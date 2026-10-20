@@ -1,6 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
-import nodemailer from "nodemailer";
-import { getClientIp, checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
+// @ts-nocheck — Deno Edge Runtime
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,68 +14,128 @@ function json(body: unknown, status = 200) {
   });
 }
 
-const PHONE_EMAIL_DOMAIN = "@phone.hrmsystem.local";
-
-function isPhoneSyntheticEmail(email?: string | null): boolean {
-  if (!email) return false;
-  return email.toLowerCase().endsWith(PHONE_EMAIL_DOMAIN);
+function getTransporter() {
+  return nodemailer.createTransport({
+    host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com",
+    port: parseInt(Deno.env.get("SMTP_PORT") || "587"),
+    secure: Deno.env.get("SMTP_SECURE") === "true",
+    auth: {
+      user: Deno.env.get("SMTP_USER"),
+      pass: Deno.env.get("SMTP_PASS"),
+    },
+  });
 }
 
-async function getDynamicTransporter(supabaseAdmin: any) {
-  const { data } = await supabaseAdmin
-    .from("system_settings")
-    .select("key, value")
-    .in("key", ["smtp_host", "smtp_port", "smtp_secure", "smtp_user", "smtp_pass", "smtp_from_name", "smtp_from_email"]);
-
-  const map: Record<string, string> = {};
-  (data || []).forEach((d: { key: string; value: string }) => { map[d.key] = d.value || ""; });
-
-  const host = map.smtp_host || Deno.env.get("SMTP_HOST") || "smtp.gmail.com";
-  const port = parseInt(map.smtp_port || Deno.env.get("SMTP_PORT") || "587");
-  const secure = port === 465 ? true : (port === 587 || port === 25 ? false : (map.smtp_secure === "true" || Deno.env.get("SMTP_SECURE") === "true"));
-  const user = map.smtp_user || map.smtp_from_email || Deno.env.get("SMTP_USER");
-  const pass = map.smtp_pass || Deno.env.get("SMTP_PASS");
-  const fromName = map.smtp_from_name || "HRSystem";
-  const fromEmail = map.smtp_from_email || user || "hrmsystem.ops@gmail.com";
-
-  return {
-    transporter: nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: { user, pass },
-      tls: { rejectUnauthorized: false },
-    }),
-    from: `${fromName} <${fromEmail}>`,
-  };
-}
-
-function buildInviteEmail(name: string, inviteLink: string): string {
+function buildInviteEmail(
+  name: string,
+  webLink: string,
+  mobileBridgeUrl: string
+): string {
   return `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>You're invited to join HR System</title>
+  <style type="text/css">
+    @media only screen and (max-width: 520px) {
+      .email-container {
+        padding: 24px 18px !important;
+      }
+      .card-table, .card-tbody, .card-tr {
+        display: block !important;
+        width: 100% !important;
+      }
+      .card-col {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .card-spacer {
+        display: block !important;
+        width: 100% !important;
+        height: 12px !important;
+        line-height: 12px !important;
+        font-size: 1px !important;
+      }
+      .card-link {
+        box-sizing: border-box !important;
+      }
+    }
+  </style>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
-    <h1 style="color: white; margin: 0; font-size: 24px;">Welcome to HR System</h1>
-  </div>
-  <div style="background: #f8fafc; padding: 30px; border-radius: 0 0 12px 12px; border: 1px solid #e2e8f0; border-top: none;">
-    <p style="font-size: 16px; margin-top: 0;">Hello <strong>${name}</strong>,</p>
-    <p style="font-size: 16px;">You have been invited to join <strong>HR System</strong>. Click the button below to set up your account and create your password.</p>
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="${inviteLink}" style="display: inline-block; background: #1e40af; color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Set Up Account</a>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; color: #1e293b; background-color: #f8fafc; margin: 0; padding: 32px 16px;">
+  <div class="email-container" style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 36px 32px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);">
+    <!-- Logo with real brand image -->
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px;">
+      <tr>
+        <td style="vertical-align: middle; line-height: 1;">
+          <img src="https://hrsystem.opssolution.tech/logo-mark.png" alt="HR System" width="38" height="38" style="display: block; width: 38px; height: 38px; object-fit: contain; border: 0;" />
+        </td>
+        <td style="padding-left: 12px; font-weight: 700; font-size: 18px; color: #0f172a; vertical-align: middle;">
+          HR System
+        </td>
+      </tr>
+    </table>
+
+    <!-- Heading -->
+    <h1 style="color: #0f172a; font-size: 24px; font-weight: 700; margin: 0 0 14px 0; letter-spacing: -0.4px;">
+      You're invited to join HR System
+    </h1>
+
+    <!-- Subtitle / Welcome Text -->
+    <p style="font-size: 15px; color: #475569; line-height: 1.6; margin: 0 0 24px 0;">
+      Hello <strong>${name}</strong>,<br><br>
+      You have been invited to join <strong>HR System</strong>. Accept the invitation to set your password and get started.
+    </p>
+
+    <!-- Accept Invitation Button -->
+    <div style="margin-bottom: 12px;">
+      <a href="${webLink}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">
+        Accept invitation
+      </a>
     </div>
-    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;">
-      <p style="font-size: 13px; color: #92400e; margin: 0;">
-        ⏰ <strong>This link expires in 24 hours.</strong> If you don't set up your account before then, ask your administrator to resend the invitation.
-      </p>
+
+    <!-- Expiration notice -->
+    <p style="font-size: 13px; color: #64748b; margin: 0 0 24px 0;">
+      This link expires in 24 hours.
+    </p>
+
+    <!-- Two Options: On a computer / On a phone (2 columns on desktop, 2 rows on mobile) -->
+    <table class="card-table" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 28px 0;">
+      <tbody class="card-tbody">
+        <tr class="card-tr">
+          <!-- Row 1 on mobile / Col 1 on desktop: On a computer card -->
+          <td class="card-col" width="48%" style="vertical-align: top;">
+            <a class="card-link" href="${webLink}" style="display: block; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 16px; text-decoration: none; color: inherit;">
+              <div style="font-size: 24px; line-height: 1; margin-bottom: 8px;">🖥️</div>
+              <div style="font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 3px;">On a computer</div>
+              <div style="font-size: 13px; color: #64748b; line-height: 1.4;">Opens the web system</div>
+            </a>
+          </td>
+
+          <!-- Spacer between cards: horizontal space on desktop, vertical gap on mobile -->
+          <td class="card-spacer" width="4%" style="font-size: 1px; line-height: 12px;">&nbsp;</td>
+
+          <!-- Row 2 on mobile / Col 2 on desktop: On a phone card -->
+          <td class="card-col" width="48%" style="vertical-align: top;">
+            <a class="card-link" href="${mobileBridgeUrl}" style="display: block; background-color: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 12px; padding: 18px 16px; text-decoration: none; color: inherit;">
+              <div style="font-size: 24px; line-height: 1; margin-bottom: 8px;">📱</div>
+              <div style="font-weight: 700; font-size: 14px; color: #1e40af; margin-bottom: 3px;">On a phone</div>
+              <div style="font-size: 13px; color: #3b82f6; line-height: 1.4;">Opens the mobile app</div>
+            </a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Fallback link -->
+    <div style="padding-top: 20px; border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b;">
+      <p style="margin: 0 0 6px 0;">Button not working? Copy this link into your browser:</p>
+      <a href="${webLink}" style="color: #2563eb; word-break: break-all; text-decoration: underline; font-size: 12px;">${webLink}</a>
     </div>
-    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
-    <p style="font-size: 12px; color: #94a3b8; margin: 0;">If you didn't expect this invitation, you can safely ignore this email.</p>
-    <p style="font-size: 12px; color: #94a3b8; margin: 8px 0 0;">— The HR System Team</p>
   </div>
 </body>
 </html>`.trim();
@@ -87,69 +147,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-
-    if (!supabaseUrl || !serviceRoleKey) {
-      return json({ error: "Missing Supabase configuration" }, 500);
-    }
-
-    // Require authentication
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (!token) return json({ error: "Not authenticated" }, 401);
-
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
-
-    // Validate caller token
-    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: { Authorization: `Bearer ${token}`, apikey: serviceRoleKey },
-    });
-    if (!authResponse.ok) {
-      return json({ error: "Not authenticated" }, 401);
-    }
-    const currentUser = await authResponse.json();
-
-    // Verify caller is admin or authorized role via PostgreSQL RBAC
-    const callerEmail = currentUser.email?.toLowerCase() || "";
-    const { data: assignment, error: assignmentError } = await supabaseAdmin
-      .from("user_role_assignments")
-      .select("app_roles(name, is_admin)")
-      .or(`user_id.eq.${currentUser.id},email.eq.${callerEmail}`)
-      .is("deleted_at", null)
-      .limit(1)
-      .maybeSingle();
-
-    if (assignmentError) throw assignmentError;
-
-    const role = assignment?.app_roles as { name?: string; is_admin?: boolean } | null;
-    const isAllowedAdmin = Boolean(
-      role?.is_admin || (role?.name && (/admin|manager|bu\s*ceo/i.test(role.name)))
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
-    if (!isAllowedAdmin) {
-      return json({ error: "Not authorized to invite users" }, 403);
-    }
-
-    // Rate limit: max 20 invites per hour per user / IP
-    const clientIp = getClientIp(req);
-    const ipLimit = await checkRateLimit(supabaseAdmin, `invite:ip:${clientIp}`, 25, 3600);
-    if (!ipLimit.allowed) {
-      return rateLimitResponse(ipLimit.retryAfterSeconds, undefined, corsHeaders);
-    }
 
     const { email, display_name, role_id, redirect_to } = await req.json();
 
     if (!email) {
       return json({ error: "Email is required" }, 400);
-    }
-
-    const userLimit = await checkRateLimit(supabaseAdmin, `invite:user:${currentUser.id}`, 20, 3600);
-    if (!userLimit.allowed) {
-      return rateLimitResponse(
-        userLimit.retryAfterSeconds,
-        "You have sent too many invitations. Please wait before inviting more users.",
-        corsHeaders
-      );
     }
 
     const { data: existing } = await supabaseAdmin
@@ -170,12 +176,11 @@ Deno.serve(async (req) => {
         return json({ error: "Could not verify account status" }, 500);
       }
 
-      const isPhone = isPhoneSyntheticEmail(email);
-      const isConfirmed = isPhone
-        ? !authUserData?.user?.user_metadata?.invite_pending
-        : (!!authUserData?.user?.email_confirmed_at || !!authUserData?.user?.confirmed_at);
+      const isConfirmed =
+        !!authUserData?.user?.email_confirmed_at ||
+        !!authUserData?.user?.confirmed_at;
 
-      if (isConfirmed && !isPhone) {
+      if (isConfirmed) {
         return json({ error: "User already has an active account" }, 400);
       }
 
@@ -191,18 +196,7 @@ Deno.serve(async (req) => {
       // Skip auth user creation; jump straight to generating a fresh link.
       const userId = existing.user_id;
 
-      if (isPhoneSyntheticEmail(email)) {
-        await supabaseAdmin.auth.admin.updateUserById(userId, {
-          email_confirm: true,
-          user_metadata: {
-            ...authUserData?.user?.user_metadata,
-            invite_pending: true,
-          },
-        });
-      }
-
-      const defaultAppUrl = (Deno.env.get("APP_URL") || "https://hrsystem.opssolution.tech").replace(/\/$/, "");
-      const defaultRedirectUrl = `${defaultAppUrl}/reset-password`;
+      const defaultRedirectUrl = "https://hrsystem.opssolution.tech/reset-password";
       const resolvedRedirectTo = (!redirect_to || redirect_to.includes("localhost") || redirect_to.includes("127.0.0.1") || redirect_to.includes("supabase.co"))
         ? defaultRedirectUrl
         : redirect_to;
@@ -222,38 +216,45 @@ Deno.serve(async (req) => {
       }
 
       const inviteLink = linkData.properties.action_link;
-      const resolvedName = display_name || authUserData?.user?.user_metadata?.display_name || email.split("@")[0];
       const cleanBase = resolvedRedirectTo.split("?")[0].replace(/\/$/, "");
-      const safeDirectLink = linkData?.properties?.hashed_token
-        ? `${cleanBase}?token_hash=${linkData.properties.hashed_token}&type=recovery`
+
+      const token = linkData?.properties?.hashed_token ||
+        (() => {
+          try {
+            const u = new URL(linkData.properties.action_link);
+            return u.searchParams.get("token_hash") || u.searchParams.get("token");
+          } catch {
+            return null;
+          }
+        })();
+
+      const webLink = token
+        ? `${cleanBase}?token_hash=${token}&type=recovery`
         : inviteLink;
 
-      if (isPhoneSyntheticEmail(email)) {
-        return json({
-          success: true,
-          message: "Invitation link generated successfully",
-          invite_link: safeDirectLink,
-          channel: "telegram",
-          user: { id: userId, email },
-        });
-      }
+      const bridgeHost = Deno.env.get("MOBILE_BRIDGE_HOST") || "192.168.20.48:8080";
 
-      const emailHtml = buildInviteEmail(resolvedName, safeDirectLink);
+      const mobileBridgeUrl = token
+        ? `http://${bridgeHost}/open-app?token_hash=${token}&type=recovery`
+        : `http://${bridgeHost}/open-app`;
+
+      const resolvedName = display_name || authUserData?.user?.user_metadata?.display_name || email.split("@")[0];
+      const emailHtml = buildInviteEmail(resolvedName, webLink, mobileBridgeUrl);
 
       let emailSent = false;
       let emailError: string | null = null;
       try {
-        const { transporter, from } = await getDynamicTransporter(supabaseAdmin);
+        const transporter = getTransporter();
         await transporter.sendMail({
-          from,
+          from: Deno.env.get("EMAIL_FROM") || "HRSystem <hrmsystem.ops@gmail.com>",
           to: email,
           subject: "Your HR System invitation — new setup link",
           html: emailHtml,
         });
         emailSent = true;
-      } catch (mailErr) {
+      } catch (mailErr: any) {
         console.error("SMTP send failed:", mailErr);
-        emailError = mailErr instanceof Error ? mailErr.message : String(mailErr);
+        emailError = mailErr.message || String(mailErr);
       }
 
       if (!emailSent) {
@@ -291,22 +292,20 @@ Deno.serve(async (req) => {
     }
 
     let userData = null;
-    let createUserError: { message?: string } | Error | null = null;
+    let createUserError = null;
 
     try {
-      const isPhoneSynthetic = isPhoneSyntheticEmail(email);
       const result = await supabaseAdmin.auth.admin.createUser({
         email,
-        email_confirm: isPhoneSynthetic,
+        email_confirm: false,
         user_metadata: {
           display_name: display_name || email.split("@")[0],
-          invite_pending: isPhoneSynthetic,
         },
       });
       userData = result.data;
       createUserError = result.error;
-    } catch (e) {
-      createUserError = e instanceof Error ? e : new Error(String(e));
+    } catch (e: any) {
+      createUserError = e;
     }
 
     let userId: string | null = null;
@@ -347,8 +346,7 @@ Deno.serve(async (req) => {
       console.error("Failed to link user_id in user_role_assignments:", linkError);
     }
 
-    const defaultAppUrl = (Deno.env.get("APP_URL") || "https://hrsystem.opssolution.tech").replace(/\/$/, "");
-    const defaultRedirectUrl = `${defaultAppUrl}/reset-password`;
+    const defaultRedirectUrl = "https://hrsystem.opssolution.tech/reset-password";
     const resolvedRedirectTo = (!redirect_to || redirect_to.includes("localhost") || redirect_to.includes("127.0.0.1") || redirect_to.includes("supabase.co"))
       ? defaultRedirectUrl
       : redirect_to;
@@ -368,37 +366,44 @@ Deno.serve(async (req) => {
 
     const inviteLink = linkData.properties.action_link;
     const cleanBase = resolvedRedirectTo.split("?")[0].replace(/\/$/, "");
-    const safeDirectLink = linkData?.properties?.hashed_token
-      ? `${cleanBase}?token_hash=${linkData.properties.hashed_token}&type=recovery`
+
+    const token = linkData?.properties?.hashed_token ||
+      (() => {
+        try {
+          const u = new URL(linkData.properties.action_link);
+          return u.searchParams.get("token_hash") || u.searchParams.get("token");
+        } catch {
+          return null;
+        }
+      })();
+
+    const webLink = token
+      ? `${cleanBase}?token_hash=${token}&type=recovery`
       : inviteLink;
 
-    if (isPhoneSyntheticEmail(email)) {
-      return json({
-        success: true,
-        message: "Invitation link generated successfully",
-        invite_link: safeDirectLink,
-        channel: "telegram",
-        user: userData?.user ?? { id: userId, email },
-      });
-    }
+    const bridgeHost = Deno.env.get("MOBILE_BRIDGE_HOST") || "192.168.20.48:8080";
 
-    const emailHtml = buildInviteEmail(display_name || email.split("@")[0], safeDirectLink);
+    const mobileBridgeUrl = token
+      ? `http://${bridgeHost}/open-app?token_hash=${token}&type=recovery`
+      : `http://${bridgeHost}/open-app`;
+
+    const emailHtml = buildInviteEmail(display_name || email.split("@")[0], webLink, mobileBridgeUrl);
 
     let emailSent = false;
     let emailError: string | null = null;
 
     try {
-      const { transporter, from } = await getDynamicTransporter(supabaseAdmin);
+      const transporter = getTransporter();
       await transporter.sendMail({
-        from,
+        from: Deno.env.get("EMAIL_FROM") || "HRSystem <hrmsystem.ops@gmail.com>",
         to: email,
         subject: "You're invited to HR System — Set up your account (link valid 24 hrs)",
         html: emailHtml,
       });
       emailSent = true;
-    } catch (mailErr) {
+    } catch (mailErr: any) {
       console.error("SMTP send failed:", mailErr);
-      emailError = mailErr instanceof Error ? mailErr.message : String(mailErr);
+      emailError = mailErr.message || String(mailErr);
     }
 
     if (!emailSent) {
@@ -415,9 +420,8 @@ Deno.serve(async (req) => {
       message: "Invitation sent successfully",
       user: userData?.user ?? { id: userId, email },
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("Function error:", err);
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return json({ error: message }, 500);
+    return json({ error: err.message || "Internal server error" }, 500);
   }
 });
