@@ -352,19 +352,28 @@ export class BiometricService {
     let dateStr = '';
     let timeStr = '';
 
-    if (typeof timestamp === 'string' && timestamp.includes(' ')) {
+    if (typeof timestamp === 'string' && timestamp.includes(' ') && !timestamp.includes('T') && !timestamp.includes('+') && !timestamp.endsWith('Z')) {
       const [d, t] = timestamp.trim().split(/\s+/);
       dateStr = d;
       timeStr = t ? t.slice(0, 8) : '00:00:00';
-    } else if (typeof timestamp === 'string' && timestamp.includes('T')) {
-      const [d, rest] = timestamp.trim().split('T');
-      dateStr = d;
-      timeStr = rest ? rest.slice(0, 8) : '00:00:00';
     } else {
       const punchDate = new Date(timestamp);
       if (isNaN(punchDate.getTime())) return;
-      dateStr = punchDate.toISOString().slice(0, 10);
-      timeStr = punchDate.toTimeString().slice(0, 8);
+      const phnomPenhFormatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Phnom_Penh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+      const parts = phnomPenhFormatter.formatToParts(punchDate);
+      const partMap: Record<string, string> = {};
+      parts.forEach((p) => { partMap[p.type] = p.value; });
+      dateStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
+      timeStr = `${partMap.hour}:${partMap.minute}:${partMap.second}`;
     }
 
     if (!dateStr || !timeStr) return;
