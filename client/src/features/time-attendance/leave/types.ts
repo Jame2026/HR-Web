@@ -56,6 +56,9 @@ export interface Employee {
   employment_type?: string | null;
   contract_type?: string | null;
   nationality?: string | null;
+  salary?: string | number | null;
+  base_salary?: string | number | null;
+  rate?: string | number | null;
   branches?: {
     id?: string;
     name?: string;

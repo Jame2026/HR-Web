@@ -140,11 +140,26 @@ export function useLeaveData() {
       .select("*")
       .then(({ data }) => {
         if (data && data.length > 0) {
-          const policies: LeaveTypePolicy[] = data.map((t: any) => ({
-            type: t.code?.toLowerCase() || t.name?.toLowerCase(),
-            default_days: t.is_unpaid ? null : (t.default_days ?? null),
-            is_unpaid: Boolean(t.is_unpaid),
-          }));
+          const policies: LeaveTypePolicy[] = data.map((t: any) => {
+            const rawType = t.code || t.name || "";
+            const lower = rawType.toLowerCase();
+            let defaultDays: number | null = t.default_days ?? null;
+            if (defaultDays == null && !t.is_unpaid) {
+              if (lower.includes("annual") || lower === "al") defaultDays = 18;
+              else if (lower.includes("sick") || lower === "sl") defaultDays = 30;
+              else if (lower.includes("special") || lower === "sp") defaultDays = 7;
+              else if (lower.includes("maternity") || lower === "ml") defaultDays = 90;
+              else if (lower.includes("paternity") || lower === "pl") defaultDays = 3;
+              else if (lower.includes("bereavement") || lower === "bl") defaultDays = 3;
+              else if (lower.includes("study") || lower === "stl") defaultDays = 5;
+              else if (lower.includes("compensat") || lower === "cl") defaultDays = 0;
+            }
+            return {
+              type: t.code?.toLowerCase() || t.name?.toLowerCase(),
+              default_days: t.is_unpaid ? null : defaultDays,
+              is_unpaid: Boolean(t.is_unpaid),
+            };
+          });
           setLeaveTypePolicies(policies);
         } else {
           supabase

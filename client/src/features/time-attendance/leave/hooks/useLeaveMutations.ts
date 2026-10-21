@@ -73,8 +73,9 @@ export function useLeaveMutations({
   });
 
   const handleSubmitRequest = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.FormEvent, options?: { isDirectCreate?: boolean }) => {
       e.preventDefault();
+      const isDirect = Boolean(options?.isDirectCreate);
       const targetEmpId = formData.employee_id || myEmployee?.id;
       if (!targetEmpId) return setToast({ type: "error", message: "Please select an employee" });
       if (!formData.start_date || !formData.end_date) return setToast({ type: "error", message: "Please select start and end dates" });
@@ -85,10 +86,10 @@ export function useLeaveMutations({
       const days = calculateDays(formData.start_date, formData.end_date);
       const slug = getLeaveTypeSlug(formData.leave_type);
 
-      // Strict quota check ONLY applies to Annual Leave when remaining allowance is exceeded
-      if (slug === "annual") {
+      // Strict quota check ONLY applies to Annual Leave when remaining allowance is exceeded (bypassed for isSuperAdmin or isDirect)
+      if (slug === "annual" && !isSuperAdmin && !isDirect) {
         const remaining = getRemaining(targetEmpId, "annual");
-        if (remaining !== null && days > remaining && !isSuperAdmin) {
+        if (remaining !== null && days > remaining) {
           return setToast({
             type: "error",
             message: `Requested ${days} days exceeds remaining Annual Leave allowance (${remaining} days available).`,
@@ -164,7 +165,7 @@ export function useLeaveMutations({
           fullReason = `${fullReason}\n\n${attachmentLines}`;
         }
 
-        const newStatus = isSuperAdmin ? "approved" : "pending";
+        const newStatus = isDirect || isSuperAdmin ? "approved" : "pending";
 
         const { data, error } = await supabase
           .from("leave_requests")
@@ -186,7 +187,9 @@ export function useLeaveMutations({
 
         setToast({
           type: "success",
-          message: isSuperAdmin
+          message: isDirect
+            ? "Leave created and approved directly without approval condition"
+            : isSuperAdmin
             ? "Leave recorded and automatically approved (Super Admin)"
             : "Leave request submitted successfully for approval",
         });
@@ -198,12 +201,14 @@ export function useLeaveMutations({
 
         logActivity({
           module: "leave",
-          action: isSuperAdmin ? "approved" : "created",
+          action: newStatus === "approved" ? "approved" : "created",
           entityType: "leave_request",
           entityId: data?.id,
           actorName,
           actorRole,
-          description: `${isSuperAdmin ? "Created & Auto-Approved" : "Submitted"} ${formData.leave_type} leave request for ${days} days (${formData.start_date} to ${formData.end_date}) for ${empName}`,
+          description: isDirect
+            ? `Directly created and approved ${formData.leave_type} leave for ${days} days (${formData.start_date} to ${formData.end_date}) for ${empName} (Super Admin - Direct Creation)`
+            : `${isSuperAdmin ? "Created & Auto-Approved" : "Submitted"} ${formData.leave_type} leave request for ${days} days (${formData.start_date} to ${formData.end_date}) for ${empName}`,
         });
 
         const roleLower = requester?.role?.toLowerCase() || "";

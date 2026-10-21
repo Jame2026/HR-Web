@@ -15,6 +15,7 @@ interface LeaveHeaderProps {
   onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
   onOpenHolidaysModal?: () => void;
   holidayCount?: number;
+  isSuperAdmin?: boolean;
 }
 
 export const LeaveHeader = memo(function LeaveHeader({
@@ -30,6 +31,7 @@ export const LeaveHeader = memo(function LeaveHeader({
   onToast,
   onOpenHolidaysModal,
   holidayCount,
+  isSuperAdmin = false,
 }: LeaveHeaderProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -84,15 +86,30 @@ export const LeaveHeader = memo(function LeaveHeader({
           <button
             type="button"
             onClick={() => setIsDropdownOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 bg-[#253C7D] hover:bg-[#1d3066] text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-2 bg-[#253C7D] hover:bg-[#1d3066] text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-2xs cursor-pointer"
           >
-            <i className="ri-add-line text-sm" />
-            <span>Request Leave</span>
+            <span>Leaves</span>
             <i className={`ri-arrow-down-s-line text-xs transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
           </button>
 
           {isDropdownOpen && (
             <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-lg border border-slate-200/90 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-slate-700 text-xs">
+              {/* 1. Create New Leave (Super Admin Direct Leave Creation) */}
+              {onCreateNewLeave && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    onCreateNewLeave();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800"
+                >
+                  <i className="ri-add-circle-line text-slate-500 text-base" />
+                  <span>Create New Leave</span>
+                </button>
+              )}
+
+              {/* 2. Submit Leave Request */}
               <button
                 type="button"
                 onClick={() => {
@@ -101,10 +118,11 @@ export const LeaveHeader = memo(function LeaveHeader({
                 }}
                 className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800"
               >
-                <i className="ri-file-add-line text-slate-500 text-sm" />
+                <i className="ri-file-add-line text-slate-500 text-base" />
                 <span>Submit Leave Request</span>
               </button>
 
+              {/* 3. Submit Leave Request for Member */}
               {canManage && onRequestLeaveFor && (
                 <button
                   type="button"
@@ -114,11 +132,12 @@ export const LeaveHeader = memo(function LeaveHeader({
                   }}
                   className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800"
                 >
-                  <i className="ri-user-shared-line text-slate-500 text-sm" />
-                  <span>Create Request for Member</span>
+                  <i className="ri-user-shared-line text-slate-500 text-base" />
+                  <span>Submit Leave Request for Member</span>
                 </button>
               )}
 
+              {/* 4. Leave Setting */}
               {canManageSettings && onOpenLeaveSettings && (
                 <button
                   type="button"
@@ -128,11 +147,12 @@ export const LeaveHeader = memo(function LeaveHeader({
                   }}
                   className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800 border-t border-slate-100"
                 >
-                  <i className="ri-settings-3-line text-slate-500 text-sm" />
-                  <span>Leave Settings</span>
+                  <i className="ri-settings-3-line text-slate-500 text-base" />
+                  <span>Leave Setting</span>
                 </button>
               )}
 
+              {/* 5. Leave Deductions */}
               <button
                 type="button"
                 onClick={() => {
@@ -145,7 +165,7 @@ export const LeaveHeader = memo(function LeaveHeader({
                 }}
                 className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800 border-t border-slate-100"
               >
-                <i className="ri-file-list-3-line text-slate-500 text-sm" />
+                <i className="ri-calendar-close-line text-slate-500 text-base" />
                 <span>Leave Deductions</span>
               </button>
             </div>

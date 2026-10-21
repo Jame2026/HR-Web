@@ -19,7 +19,7 @@ export default function Leave() {
   const l = useLeave();
   const settings = useLeaveSettings();
   const [viewMode, setViewMode] = useState<"hub" | "settings" | "create_type">("hub");
-  const [formMode, setFormMode] = useState<"self" | "for_employee">("self");
+  const [formMode, setFormMode] = useState<"self" | "for_employee" | "direct_create">("self");
   const [showHolidaysModal, setShowHolidaysModal] = useState(false);
 
   const [isMobile, setIsMobile] = useState(() =>
@@ -76,9 +76,11 @@ export default function Leave() {
   }
 
   if (l.showForm) {
-    const isSuperAdmin =
+    const isSuperAdmin = Boolean(
+      l.isSuperAdmin ||
       l.actorRole?.toLowerCase().includes("super admin") ||
-      l.actorRole?.toLowerCase().includes("superadmin");
+      l.actorRole?.toLowerCase().includes("superadmin")
+    );
 
     return (
       <CreateLeaveForm
@@ -98,7 +100,9 @@ export default function Leave() {
         myApproverName={l.myApproverName}
         hrApprovers={l.hrApprovers}
         getLeaveTypeStats={l.getLeaveTypeStats}
-        onSubmit={l.handleSubmitRequest}
+        onSubmit={async (e) => {
+          await l.handleSubmitRequest(e, { isDirectCreate: formMode === "direct_create" });
+        }}
         formMode={formMode}
         leaveTypes={settings.leaveTypes}
       />
@@ -218,11 +222,17 @@ export default function Leave() {
           onOpenHolidaysModal={() => setShowHolidaysModal(true)}
           holidayCount={l.holidays?.length || 0}
           canManageSettings={canModifyLeaveSettings}
+          isSuperAdmin={Boolean(l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))}
           onOpenLeaveSettings={() => setViewMode("settings")}
-          onCreateNewLeave={() => {
-            settings.setEditingType(null);
-            setViewMode("create_type");
-          }}
+          onCreateNewLeave={
+            Boolean(l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))
+              ? () => {
+                  setFormMode("direct_create");
+                  l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+                  l.setShowForm(true);
+                }
+              : undefined
+          }
           onOpenLeaveDeductions={() => {
             l.setActiveTab("balances");
           }}

@@ -3,7 +3,7 @@ import React from "react";
 interface LeaveFormActionsProps {
   submitting: boolean;
   isSuperAdmin: boolean;
-  formMode?: "self" | "for_employee";
+  formMode?: "self" | "for_employee" | "direct_create";
   onExportSlip?: () => void;
   onBack?: () => void;
 }
@@ -14,41 +14,40 @@ export function LeaveFormActions({
   formMode = "self",
   onBack,
 }: LeaveFormActionsProps) {
-  const submitLabel = isSuperAdmin
-    ? "Submit & Approve Direct"
-    : formMode === "for_employee"
-    ? "Submit Leave for Staff"
-    : "Submit Leave Request";
+  const isDirectCreate = formMode === "direct_create";
 
   return (
-    <div className="pt-1 flex items-center justify-end gap-2 w-full">
+    <div className="pt-2 flex items-center gap-2.5">
+      <button
+        type="submit"
+        disabled={submitting}
+        className="inline-flex items-center gap-2 px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] active:scale-[0.99] text-white font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+      >
+        {submitting ? (
+          <>
+            <i className="ri-loader-4-line animate-spin text-sm" />
+            <span>Saving...</span>
+          </>
+        ) : (
+          <>
+            <i className="ri-save-line text-sm" />
+            <span>{isDirectCreate ? "Save" : isSuperAdmin ? "Save & Approve" : "Submit Leave Request"}</span>
+            <i className="ri-arrow-down-s-line text-xs opacity-80" />
+          </>
+        )}
+      </button>
+
       {onBack && (
         <button
           type="button"
           onClick={onBack}
           disabled={submitting}
-          className="flex-1 sm:flex-initial px-4 sm:px-5 py-2 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 active:scale-[0.99] text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700 font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50 text-center"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.99] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
         >
-          Cancel
+          <i className="ri-close-line text-sm" />
+          <span>Discard</span>
         </button>
       )}
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex-[2] sm:flex-initial px-5 sm:px-6 py-2 bg-[#253C7D] hover:bg-[#1e3064] active:scale-[0.99] text-white font-bold rounded-lg text-xs shadow-sm shadow-[#253C7D]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-      >
-        {submitting ? (
-          <>
-            <i className="ri-loader-4-line animate-spin text-xs" />
-            <span>Submitting...</span>
-          </>
-        ) : (
-          <>
-            <i className="ri-send-plane-fill text-xs" />
-            <span>{submitLabel}</span>
-          </>
-        )}
-      </button>
     </div>
   );
 }

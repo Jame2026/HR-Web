@@ -5,6 +5,12 @@ import {
   getLeaveTypeSlug,
   getStoredLeaveTypes,
 } from "../../services/leaveSettingsService";
+import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
+import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
+import {
+  SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES,
+  MATERNITY_LEAVE_LABOUR_LAW_CATEGORIES,
+} from "../../constants";
 
 interface LeaveFormDatesSectionProps {
   formData: LeaveFormData;
@@ -37,18 +43,54 @@ export function LeaveFormDatesSection({
   requestedDays,
   showDeductionPeriod,
   setShowDeductionPeriod,
+  currentStats,
   remainingAfterLeave,
   isOverBalance,
   leaveTypes: propLeaveTypes,
   activeTypeCfg,
   selectedEmployee,
+  handleSelectSpecialCategory,
+  handleSelectMaternityCategory,
+  handleApply90DaysMaternity,
 }: LeaveFormDatesSectionProps) {
-  // Dynamic active leave types list from Settings (Leave Type tab)
+  // Dynamic active leave types list from Settings filtered by Cambodia Labour Law & employee eligibility
   const activeLeaveTypes = useMemo(() => {
     const list = propLeaveTypes && propLeaveTypes.length > 0 ? propLeaveTypes : getStoredLeaveTypes();
     const active = list.filter((t) => t.is_active);
-    return active.length > 0 ? active : list;
-  }, [propLeaveTypes]);
+    const available = active.length > 0 ? active : list;
+
+    if (!selectedEmployee) return available;
+    const empGender = selectedEmployee.gender?.toLowerCase() || "";
+
+    return available.filter((t) => {
+      const slug = getLeaveTypeSlug(t);
+      // Cambodia Labour Law Art. 182: Maternity leave strictly for female workers
+      if (slug === "maternity" || t.eligible_for === "female") {
+        if (empGender === "male") return false;
+      }
+      // Paternity leave strictly for male workers
+      if (slug === "paternity" || t.eligible_for === "male") {
+        if (empGender === "female") return false;
+      }
+      return true;
+    });
+  }, [propLeaveTypes, selectedEmployee]);
+
+  // If current leave_type is not allowed for this employee, fallback to annual leave
+  React.useEffect(() => {
+    if (activeLeaveTypes.length > 0) {
+      const isValid = activeLeaveTypes.some(
+        (t) => getLeaveTypeSlug(t) === formData.leave_type
+      );
+      if (!isValid) {
+        setFormData((prev) => ({
+          ...prev,
+          leave_type: getLeaveTypeSlug(activeLeaveTypes[0]),
+          category_law: "",
+        }));
+      }
+    }
+  }, [activeLeaveTypes, formData.leave_type, setFormData]);
 
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newType = e.target.value;
@@ -98,180 +140,238 @@ export function LeaveFormDatesSection({
   }, [activeTypeCfg?.excludedContractTypes, selectedEmployee?.contract_type]);
 
   return (
-    <div className="space-y-2.5 w-full my-2.5">
-      {/* Leave Type — Spans Full Width, dynamically populated from Leave Settings */}
-      <div className="space-y-1 w-full">
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
-            <span>Leave Type</span>
-            <span className="text-rose-500">*</span>
-            {activeTypeCfg?.requiresUpload && (
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"
-                title="Requires attachment / medical cert"
-              />
-            )}
-          </label>
+    <div className="space-y-4 w-full my-4">
+      {/* LEAVE TYPE INFO Blue Header */}
+      <div>
+        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
+          LEAVE TYPE INFO
+        </h3>
+      </div>
 
-          {activeTypeCfg?.periodType && (
-            <span className="text-[10px] font-semibold text-slate-400 capitalize">
-              Period: <span className="text-slate-600 dark:text-slate-300 font-bold">{activeTypeCfg.periodType}</span>
-            </span>
-          )}
-        </div>
+      {/* Row 1: Leave Type */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
+        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
+          Leave Type <span className="text-rose-500">*</span>
+        </label>
 
-        <div className="relative w-full">
+        <div className="w-full max-w-md relative">
           <select
             value={formData.leave_type}
             onChange={handleTypeChange}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 cursor-pointer transition-all shadow-2xs appearance-none pr-9"
+            className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
           >
             {activeLeaveTypes.map((type) => {
               const slug = getLeaveTypeSlug(type);
+              const display = getLeaveTypeDisplay(slug);
+              const label = type.name?.includes("(") ? type.name : display.fullName;
               return (
                 <option key={type.id || type.code} value={slug}>
-                  {type.name}
+                  {label}
                 </option>
               );
             })}
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-            <i className="ri-arrow-down-s-line text-sm" />
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+            <i className="ri-arrow-down-s-fill text-xs" />
           </div>
         </div>
-
-        {/* Dynamic policy notices */}
-        {isGenderRestricted && (
-          <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300 text-[11px] font-medium flex items-center gap-1.5">
-            <i className="ri-error-warning-line text-xs shrink-0" />
-            <span>
-              Notice: {activeTypeCfg?.label || "This leave type"} is designated for {activeTypeCfg?.eligibleFor} employees under policy.
-            </span>
-          </div>
-        )}
-
-        {isContractExcluded && (
-          <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300 text-[11px] font-medium flex items-center gap-1.5">
-            <i className="ri-information-line text-xs shrink-0" />
-            <span>
-              Notice: Not entitled under contract type &quot;{selectedEmployee?.contract_type}&quot;.
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* From Date & To Date — Width Fits Text Header */}
-      <div className="flex flex-wrap items-end gap-3 sm:gap-4 w-full">
-        {/* From Date */}
-        <div className="space-y-1">
-          <label className="block text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
-            From Date <span className="text-rose-500">*</span>
+      {/* Leave Type Balance Stats (Displaying Total Entitlement, Used, Available) */}
+      {formData.leave_type && (
+        <div className="flex flex-col sm:flex-row items-start gap-1.5 sm:gap-6 my-1">
+          <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
+          <div className="w-full max-w-2xl">
+            <LeaveFormTypeBalances currentStats={currentStats} />
+          </div>
+        </div>
+      )}
+
+      {/* Special Leave Labour Law (Art. 171) Category Selector */}
+      {formData.leave_type === "special" && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
+          <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
+            Event (Art. 171) <span className="text-rose-500">*</span>
           </label>
+          <div className="w-full max-w-md relative">
+            <select
+              value={formData.category_law || ""}
+              onChange={(e) => {
+                if (handleSelectSpecialCategory) {
+                  handleSelectSpecialCategory(e.target.value);
+                } else {
+                  setFormData((prev) => ({ ...prev, category_law: e.target.value }));
+                }
+              }}
+              className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
+            >
+              <option value="">Select Cambodia Labour Law Event...</option>
+              {SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name} — {cat.lawRef}
+                </option>
+              ))}
+            </select>
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+              <i className="ri-arrow-down-s-fill text-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Maternity Leave Labour Law (Art. 182) Category Selector */}
+      {formData.leave_type === "maternity" && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
+          <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
+            Delivery (Art. 182) <span className="text-rose-500">*</span>
+          </label>
+          <div className="w-full max-w-md relative">
+            <select
+              value={formData.category_law || ""}
+              onChange={(e) => {
+                if (handleSelectMaternityCategory) {
+                  handleSelectMaternityCategory(e.target.value);
+                } else {
+                  setFormData((prev) => ({ ...prev, category_law: e.target.value }));
+                }
+              }}
+              className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
+            >
+              <option value="">Select Delivery Option...</option>
+              {MATERNITY_LEAVE_LABOUR_LAW_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+              <i className="ri-arrow-down-s-fill text-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Policy notices if any */}
+      {(isGenderRestricted || isContractExcluded) && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
+          <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
+          <div className="w-full max-w-md">
+            {isGenderRestricted && (
+              <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-amber-800 dark:text-amber-300 text-[11px]">
+                Notice: Designated for {activeTypeCfg?.eligibleFor} employees.
+              </div>
+            )}
+            {isContractExcluded && (
+              <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-amber-800 dark:text-amber-300 text-[11px]">
+                Notice: Not entitled under &quot;{selectedEmployee?.contract_type}&quot;.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Row 2: From Date */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
+        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
+          From Date <span className="text-rose-500">*</span>
+        </label>
+
+        <div className="w-full max-w-md relative">
           <input
             type="date"
             required
             value={formData.start_date}
             onChange={handleStartDateChange}
-            className="w-32 sm:w-36 max-w-full px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 shadow-2xs cursor-pointer transition-all"
+            className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer"
           />
         </div>
+      </div>
 
-        {/* To Date */}
-        <div className="space-y-1">
-          <label className="block text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
-            To Date <span className="text-rose-500">*</span>
-          </label>
+      {/* Row 3: To Date */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
+        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
+          To Date <span className="text-rose-500">*</span>
+        </label>
+
+        <div className="w-full max-w-md relative">
           <input
             type="date"
             required
             value={formData.end_date}
             onChange={(e) => setFormData((prev) => ({ ...prev, end_date: e.target.value }))}
-            className="w-32 sm:w-36 max-w-full px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 shadow-2xs cursor-pointer transition-all"
+            className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer"
           />
         </div>
-
-        {/* Duration Badge */}
-        {requestedDays > 0 && (
-          <div className="pb-0.5">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-[11px] font-bold text-[#253C7D] dark:text-blue-300">
-              <i className="ri-time-line text-xs" />
-              <span>{requestedDays} {requestedDays === 1 ? "day" : "days"}</span>
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* Reason — Full Width */}
-      <div className="space-y-1 w-full">
-        <label className="block text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
+      {/* Row 4: Reason */}
+      <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-6">
+        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0 sm:pt-2">
           Reason <span className="text-rose-500">*</span>
         </label>
-        <input
-          type="text"
-          required
-          value={formData.reason}
-          onChange={(e) => setFormData((prev) => ({ ...prev, reason: e.target.value }))}
-          placeholder="Go to hometown"
-          className="w-full px-2.5 py-1.5 sm:px-3 sm:py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 shadow-2xs transition-all"
-        />
-      </div>
 
-      {/* Remark — Full Width with 0/500 counter inline */}
-      <div className="space-y-1 w-full">
-        <div className="flex items-center justify-between">
-          <label className="block text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
-            Remark
-          </label>
-          <span className="text-[10px] text-slate-400">
-            {formData.remark?.length || 0}/500
-          </span>
+        <div className="w-full max-w-md">
+          <textarea
+            rows={3}
+            required
+            value={formData.reason}
+            onChange={(e) => setFormData((prev) => ({ ...prev, reason: e.target.value }))}
+            placeholder="Reason"
+            className="w-full py-2 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] resize-y"
+          />
         </div>
-        <input
-          type="text"
-          maxLength={500}
-          value={formData.remark || ""}
-          onChange={(e) => setFormData((prev) => ({ ...prev, remark: e.target.value }))}
-          placeholder="Approval by HRM already"
-          className="w-full px-2.5 py-1.5 sm:px-3 sm:py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 shadow-2xs transition-all"
-        />
       </div>
 
-      {/* Show deduction period — Phone 2 Mockup Style */}
-      <div className="pt-0.5 w-full">
-        <button
-          type="button"
-          onClick={() => setShowDeductionPeriod((prev) => !prev)}
-          className="w-full py-2 px-3 bg-blue-50/70 hover:bg-blue-100/70 dark:bg-sky-950/40 border border-blue-100 dark:border-sky-900/60 text-[#1e3a8a] dark:text-sky-300 rounded-xl text-[11.5px] font-bold flex items-center justify-between shadow-2xs transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-2">
-            <i className="ri-calendar-event-fill text-[#253C7D] dark:text-sky-400 text-xs sm:text-sm" />
-            <span>{showDeductionPeriod ? "Hide deduction period" : "Show deduction period"}</span>
-            {requestedDays > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-blue-100 dark:bg-blue-900 text-[#1e3a8a] dark:text-blue-200 text-[9.5px] font-extrabold ml-1">
-                {requestedDays}d
-              </span>
-            )}
-          </div>
-          <i className={`ri-arrow-${showDeductionPeriod ? "down" : "right"}-s-line text-slate-400 text-sm`} />
-        </button>
+      {/* Row 5: Remark */}
+      <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-6">
+        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0 sm:pt-2">
+          Remark
+        </label>
 
-        {/* Deduction Breakdown Details */}
-        {showDeductionPeriod && (
-          <div className="mt-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] space-y-1.5 w-full animate-in fade-in-50 zoom-in-95 duration-100 shadow-2xs">
-            <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
-              <span className="font-medium">Requested Period:</span>
-              <span className="font-extrabold text-slate-900 dark:text-white">
-                {requestedDays} {requestedDays === 1 ? "day" : "days"}
-              </span>
+        <div className="w-full max-w-md">
+          <textarea
+            rows={3}
+            maxLength={500}
+            value={formData.remark || ""}
+            onChange={(e) => setFormData((prev) => ({ ...prev, remark: e.target.value }))}
+            placeholder="Remark"
+            className="w-full py-2 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] resize-y"
+          />
+        </div>
+      </div>
+
+      {/* Row 6: Show deduction period Button */}
+      <div className="flex flex-col sm:flex-row items-start gap-1.5 sm:gap-6 pt-1">
+        <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
+
+        <div className="w-full max-w-md space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowDeductionPeriod((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] active:scale-[0.99] text-white text-xs font-semibold rounded shadow-2xs transition-colors cursor-pointer"
+          >
+            <i className="ri-information-line text-sm" />
+            <span>{showDeductionPeriod ? "Hide deduction period" : "Show deduction period"}</span>
+          </button>
+
+          {/* Deduction Breakdown Details */}
+          {showDeductionPeriod && (
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded text-xs space-y-1.5 animate-in fade-in-50 duration-100 shadow-2xs">
+              <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
+                <span className="font-medium">Requested Period:</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {requestedDays} {requestedDays === 1 ? "day" : "days"}
+                </span>
+              </div>
+              <div className="flex justify-between items-center font-bold border-t border-slate-200 dark:border-slate-700 pt-1.5">
+                <span className="text-slate-700 dark:text-slate-200">Balance After Leave:</span>
+                <span className={isOverBalance ? "text-rose-600 font-extrabold" : "text-emerald-600 font-extrabold"}>
+                  {typeof remainingAfterLeave === "number" ? `${remainingAfterLeave} days` : remainingAfterLeave}
+                </span>
+              </div>
             </div>
-            <div className="flex justify-between items-center font-bold border-t border-slate-200 dark:border-slate-700 pt-1.5">
-              <span className="text-slate-700 dark:text-slate-200">Balance After Leave:</span>
-              <span className={isOverBalance ? "text-rose-600 font-extrabold" : "text-emerald-600 font-extrabold"}>
-                {typeof remainingAfterLeave === "number" ? `${remainingAfterLeave} days` : remainingAfterLeave}
-              </span>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

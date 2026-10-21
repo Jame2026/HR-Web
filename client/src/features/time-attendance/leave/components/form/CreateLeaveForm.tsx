@@ -25,7 +25,7 @@ export interface CreateLeaveFormProps {
   hrApprovers?: Employee[];
   getLeaveTypeStats: (empId: string, type: string) => LeaveTypeBalanceStats;
   onSubmit: (e: React.FormEvent) => Promise<void>;
-  formMode?: "self" | "for_employee";
+  formMode?: "self" | "for_employee" | "direct_create";
   isEmbedded?: boolean;
   leaveTypes?: import("../../services/leaveSettingsService").LeaveTypeSetting[];
 }
@@ -89,6 +89,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm({
     myApproverName,
     getLeaveTypeStats,
     leaveTypes,
+    formMode,
   });
 
   const isEmployeeSelectorEditable = canManage || isSuperAdmin || formMode !== "self" || employees.length > 1;
@@ -113,6 +114,78 @@ export const CreateLeaveForm = memo(function CreateLeaveForm({
     const target = formMode === "self" ? (myEmployee || selectedEmployee) : selectedEmployee;
     return getApplicantTier(target, isDirectApproval);
   }, [formMode, myEmployee, selectedEmployee, isDirectApproval]);
+
+  if (formMode === "direct_create") {
+    return (
+      <div className={isEmbedded ? "w-full font-sans pb-6" : "min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-2 sm:p-5 font-sans"}>
+        <div className="max-w-7xl mx-auto bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-3 sm:p-6 shadow-xs">
+          <LeaveFormHeader
+            onBack={onBack}
+            isSuperAdmin={isSuperAdmin}
+            formMode={formMode}
+          />
+
+          <form onSubmit={onSubmit} className="space-y-4 pt-1">
+            {/* Section 1: EMPLOYEE INFO */}
+            <LeaveFormEmployeeSection
+              selectedEmployee={selectedEmployee}
+              isEmployeeSelectorEditable={isEmployeeSelectorEditable}
+              isEmpDropdownOpen={isEmpDropdownOpen}
+              setIsEmpDropdownOpen={setIsEmpDropdownOpen}
+              empDropdownRef={empDropdownRef}
+              employeeSearch={employeeSearch}
+              setEmployeeSearch={setEmployeeSearch}
+              filteredEmployees={filteredEmployees}
+              activeEmpId={activeEmpId}
+              onSelectEmployee={(empId) => setFormData((prev) => ({ ...prev, employee_id: empId }))}
+              supervisorName={supervisorName}
+            />
+
+            {/* Section 2: LEAVE TYPE INFO */}
+            <LeaveFormDatesSection
+              formData={formData}
+              setFormData={setFormData}
+              requestedDays={requestedDays}
+              showDeductionPeriod={showDeductionPeriod}
+              setShowDeductionPeriod={setShowDeductionPeriod}
+              currentStats={currentStats}
+              remainingAfterLeave={remainingAfterLeave}
+              isOverBalance={isOverBalance}
+              leaveTypes={activeLeaveTypes}
+              activeTypeCfg={activeTypeCfg}
+              selectedEmployee={selectedEmployee}
+              handleSelectSpecialCategory={handleSelectSpecialCategory}
+              handleSelectMaternityCategory={handleSelectMaternityCategory}
+              handleApply90DaysMaternity={handleApply90DaysMaternity}
+            />
+
+            {/* Section 3: ATTACHMENT INFO */}
+            <LeaveFormAttachmentSection
+              formData={formData}
+              activeTypeCfg={activeTypeCfg}
+              fileInputRef={fileInputRef}
+              isDragOver={isDragOver}
+              setIsDragOver={setIsDragOver}
+              handleFileChange={handleFileChange}
+              handleFileDrop={handleFileDrop}
+              handleRemoveAttachment={handleRemoveAttachment}
+            />
+
+            {/* Bottom Actions: Save ▾ & Discard */}
+            <div className="pt-2">
+              <LeaveFormActions
+                submitting={submitting}
+                isSuperAdmin={isSuperAdmin}
+                formMode={formMode}
+                onExportSlip={handleExportSlip}
+                onBack={onBack}
+              />
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={isEmbedded ? "w-full font-sans pb-6" : "min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-2 sm:p-5 font-sans"}>
@@ -140,11 +213,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm({
               activeEmpId={activeEmpId}
               onSelectEmployee={(empId) => setFormData((prev) => ({ ...prev, employee_id: empId }))}
               supervisorName={supervisorName}
-            />
-
-            {/* Section 2: Entitlement Cards */}
-            <LeaveFormTypeBalances
-              currentStats={currentStats}
             />
 
             {/* Mobile Step 1 Actions: Cancel & Next (Phone 1 Mockup) */}
@@ -202,15 +270,17 @@ export const CreateLeaveForm = memo(function CreateLeaveForm({
               handleRemoveAttachment={handleRemoveAttachment}
             />
 
-            {/* Section 5: Approvers Info */}
-            <LeaveFormApproversSection
-              lineManager={lineManager}
-              myApproverName={myApproverName}
-              hrApprovers={hrApprovers}
-              selectedEmployee={selectedEmployee}
-              isDirectHrApproval={isDirectApproval}
-              employees={employees}
-            />
+            {/* Section 5: Approvers Info (Omitted for direct_create by Super Admin) */}
+            {formMode !== "direct_create" && (
+              <LeaveFormApproversSection
+                lineManager={lineManager}
+                myApproverName={myApproverName}
+                hrApprovers={hrApprovers}
+                selectedEmployee={selectedEmployee}
+                isDirectHrApproval={isDirectApproval}
+                employees={employees}
+              />
+            )}
 
             {/* Mobile Step 2 Actions: Cancel & Submit (Phone 2 Mockup) */}
             <div className="md:hidden pt-1.5 flex items-center gap-2 w-full">
@@ -230,7 +300,13 @@ export const CreateLeaveForm = memo(function CreateLeaveForm({
                 className="flex-[1.4] py-2 bg-[#253C7D] hover:bg-[#1e3064] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-sm shadow-[#253C7D]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               >
                 <i className="ri-send-plane-fill text-xs" />
-                <span className="truncate">{submitting ? "Submitting..." : "Submit Leave Request"}</span>
+                <span className="truncate">
+                  {submitting
+                    ? "Saving..."
+                    : formMode === "direct_create"
+                    ? "Save Leave"
+                    : "Submit Leave Request"}
+                </span>
               </button>
             </div>
           </div>

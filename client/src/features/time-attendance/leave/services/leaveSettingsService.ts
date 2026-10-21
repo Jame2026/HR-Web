@@ -13,6 +13,7 @@ export interface LeaveTypeSetting {
   request_in_advance: boolean;
   require_attachment: boolean;
   is_active: boolean;
+  default_days?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -31,6 +32,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: false,
     require_attachment: false,
     is_active: true,
+    default_days: 18,
   },
   {
     id: "7d138744-b59d-44c4-963c-0d8dca0a7e00",
@@ -45,6 +47,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: false,
     require_attachment: true,
     is_active: true,
+    default_days: 30,
   },
   {
     id: "2eadbf4a-dd1e-41db-a611-fe7e8587a90d",
@@ -59,6 +62,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: true,
     require_attachment: false,
     is_active: true,
+    default_days: 0,
   },
   {
     id: "83b0aee3-9627-42e8-adea-0f1e3522d3e3",
@@ -73,6 +77,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: false,
     require_attachment: false,
     is_active: true,
+    default_days: 0,
   },
   {
     id: "178c2925-7940-498c-a5f8-f31a8fc5a186",
@@ -87,6 +92,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: true,
     require_attachment: true,
     is_active: true,
+    default_days: 90,
   },
   {
     id: "81706658-877e-48c4-bb32-88f59b901d44",
@@ -101,6 +107,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: false,
     require_attachment: true,
     is_active: true,
+    default_days: 7,
   },
 ];
 

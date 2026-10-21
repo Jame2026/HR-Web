@@ -27,6 +27,7 @@ interface UseCreateLeaveFormStateParams {
   myApproverName: string;
   getLeaveTypeStats: (empId: string, type: string) => LeaveTypeBalanceStats;
   leaveTypes?: LeaveTypeSetting[];
+  formMode?: "self" | "for_employee" | "direct_create";
 }
 
 export function useCreateLeaveFormState({
@@ -38,6 +39,7 @@ export function useCreateLeaveFormState({
   myApproverName,
   getLeaveTypeStats,
   leaveTypes: propLeaveTypes,
+  formMode = "self",
 }: UseCreateLeaveFormStateParams) {
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [isEmpDropdownOpen, setIsEmpDropdownOpen] = useState(false);
@@ -101,8 +103,12 @@ export function useCreateLeaveFormState({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const activeEmpId = formData.employee_id || myEmployee?.id || "";
+  const activeEmpId =
+    formData.employee_id ||
+    (formMode === "self" ? myEmployee?.id : "") ||
+    "";
   const selectedEmployee = useMemo(() => {
+    if (!activeEmpId) return null;
     return (
       employees.find((e) => e.id === activeEmpId) ||
       (myEmployee?.id === activeEmpId ? myEmployee : null)
@@ -160,13 +166,12 @@ export function useCreateLeaveFormState({
   const isNoLimit = Boolean(
     activeTypeCfg.isUnpaid ||
     slug === "unpaid" ||
-    slug === "compensatory" ||
     currentStats.isUnpaid ||
     currentStats.available === "Unlimited"
   );
-  const numAvailable = typeof currentStats.available === "number" ? currentStats.available : 999;
+  const numAvailable = typeof currentStats.available === "number" ? currentStats.available : 0;
   const remainingAfterLeave: number | string = isNoLimit ? "Unlimited" : Math.max(0, numAvailable - requestedDays);
-  const isOverBalance = !isNoLimit && slug === "annual" && requestedDays > numAvailable && !isSuperAdmin;
+  const isOverBalance = !isNoLimit && (slug === "annual" || slug === "sick" || slug === "special") && requestedDays > numAvailable && !isSuperAdmin;
 
   const handleSelectSpecialCategory = (catId: string) => {
     const cat = SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES.find((c) => c.id === catId);

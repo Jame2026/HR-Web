@@ -111,7 +111,6 @@ export function useEmployeesMutations({
         allowance: emp.allowance || "",
         working_hour: emp.working_hour || "",
         total_working_days: emp.total_working_days || "",
-        line_manager: emp.line_manager || "",
         fdc_end_date: emp.fdc_end_date || "",
         nssf_info: emp.nssf_info || (emp as any)?.hiring_info?.nssf_info || null,
         payroll_structure: emp.payroll_structure || "Standard Monthly",
