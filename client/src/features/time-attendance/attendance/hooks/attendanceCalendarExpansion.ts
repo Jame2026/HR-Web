@@ -89,7 +89,7 @@ export function expandRecordsToCalendarDays(
           overtime_minutes: 0,
           work_location_id: emp.default_work_location_id || null,
           employees: emp,
-          work_location: (emp as any).work_locations || null,
+          work_location: (emp as any).work_locations || (emp.site ? { id: emp.default_work_location_id || "", name: emp.site } : null),
         } as unknown as AttendanceRecord);
       }
     });

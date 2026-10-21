@@ -99,7 +99,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     }
   }
 
-  const locationName = r.work_location?.name || emp?.branches?.name || "Main Office";
+  const locationName =
+    r.work_location?.name ||
+    (emp as any)?.work_locations?.name ||
+    emp?.site ||
+    emp?.branches?.name ||
+    "Main Office";
 
   return (
     <tr className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors border-b border-gray-100 dark:border-slate-800/80 text-xs ${
