@@ -3,6 +3,7 @@ import type { AttendanceRecord } from "../types";
 import { formatDMY } from "../exports";
 import type { Holiday } from "@/services/holidays/holidaysService";
 import type { ManagedShift } from "./shifts-manager/types";
+import type { ScheduleTemplate } from "./schedule-templates/types";
 import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
 import { parseTimeToMinutes } from "../constants";
 import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
@@ -18,6 +19,7 @@ interface AttendanceTableRowProps {
   isFourPunchMode: boolean;
   holidayMap?: Map<string, Holiday>;
   shifts?: ManagedShift[];
+  scheduleTemplates?: ScheduleTemplate[];
   todayYMD: string;
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
@@ -34,6 +36,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   isFourPunchMode,
   holidayMap,
   shifts = [],
+  scheduleTemplates = [],
   todayYMD,
   onSelectRecord,
   onEditRecord,
@@ -42,13 +45,14 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 }: AttendanceTableRowProps) {
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
-  const { shiftTitle, windows, totalShiftHours } = resolveRecordSchedule(r, emp, shifts);
+  const { shiftTitle, windows, totalShiftHours } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
   const hasClockIn = Boolean(r.clock_in);
   const hasClockOut = Boolean(r.clock_out);
   const isRowFourPunch = Boolean(isFourPunchMode && (r.work_location?.is_four_punch_enabled ?? true));
   const isHoliday = holidayMap?.has(r.date);
   const isSunday = day === "Sun" || new Date(`${r.date}T00:00:00`).getDay() === 0;
   const isSaturday = day === "Sat" || new Date(`${r.date}T00:00:00`).getDay() === 6;
+  const isOffScheduled = shiftTitle.includes("OFF") || totalShiftHours === 0;
 
   const lastWindow = windows && windows.length > 0 ? windows[windows.length - 1] : null;
   const scheduledEndMin = lastWindow ? parseTimeToMinutes(lastWindow.time_out) : null;
@@ -64,9 +68,9 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
     badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
-  } else if (isSunday && !hasClockIn && !hasClockOut) {
+  } else if ((isSunday || isOffScheduled) && !hasClockIn && !hasClockOut) {
     badges.push({ label: "Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
-  } else if (isSaturday && !hasClockIn && !hasClockOut) {
+  } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
     badges.push({ label: "Off", bg: "bg-slate-500 dark:bg-slate-600", text: "text-white" });
   } else if (!hasClockIn && !hasClockOut) {
     if (r.date > todayYMD) {

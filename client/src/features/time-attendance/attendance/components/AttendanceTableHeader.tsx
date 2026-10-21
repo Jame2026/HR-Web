@@ -1,11 +1,17 @@
 interface AttendanceTableHeaderProps {
   allSelected?: boolean;
   onToggleSelectAll?: () => void;
+  sortField?: string;
+  sortOrder?: "asc" | "desc";
+  onSort?: (field: string) => void;
 }
 
 export function AttendanceTableHeader({
   allSelected = false,
   onToggleSelectAll,
+  sortField = "date",
+  sortOrder = "asc",
+  onSort,
 }: AttendanceTableHeaderProps) {
   return (
     <thead>
@@ -19,16 +25,32 @@ export function AttendanceTableHeader({
           />
         </th>
         <th className="py-2.5 px-2.5 w-12 text-left font-bold text-gray-700 dark:text-slate-200">No.</th>
-        <th className="py-2.5 px-3 w-[105px] text-left font-bold text-gray-700 dark:text-slate-200 whitespace-nowrap">
+        <th
+          onClick={() => onSort?.("date")}
+          className="py-2.5 px-3 w-[105px] text-left font-bold text-gray-700 dark:text-slate-200 whitespace-nowrap cursor-pointer select-none hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors"
+          title="Click to sort by date"
+        >
           <span className="inline-flex items-center gap-1">
             Date
-            <i className="ri-arrow-up-down-line text-[10px] text-gray-400" />
+            {sortField === "date" ? (
+              <i className={sortOrder === "asc" ? "ri-arrow-up-line text-xs text-[#253C7D] dark:text-sky-400 font-bold" : "ri-arrow-down-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"} />
+            ) : (
+              <i className="ri-arrow-up-down-line text-[10px] text-gray-400" />
+            )}
           </span>
         </th>
-        <th className="py-2.5 px-3 min-w-[170px] text-left font-bold text-gray-700 dark:text-slate-200 whitespace-nowrap">
+        <th
+          onClick={() => onSort?.("employee")}
+          className="py-2.5 px-3 min-w-[170px] text-left font-bold text-gray-700 dark:text-slate-200 whitespace-nowrap cursor-pointer select-none hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors"
+          title="Click to sort by employee"
+        >
           <span className="inline-flex items-center gap-1">
             Employee
-            <i className="ri-arrow-up-down-line text-[10px] text-gray-400" />
+            {sortField === "employee" ? (
+              <i className={sortOrder === "asc" ? "ri-arrow-up-line text-xs text-[#253C7D] dark:text-sky-400 font-bold" : "ri-arrow-down-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"} />
+            ) : (
+              <i className="ri-arrow-up-down-line text-[10px] text-gray-400" />
+            )}
           </span>
         </th>
         <th className="py-2.5 px-3 min-w-[120px] text-left font-bold text-gray-700 dark:text-slate-200 whitespace-nowrap">

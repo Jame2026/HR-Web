@@ -129,7 +129,8 @@ export function matchAttendanceRecord(r: AttendanceRecord, p: MatchParams): bool
     }
   }
 
-  if (p.dateBounds && (r.date < p.dateBounds.start || r.date > p.dateBounds.end)) return false;
+  const rDate = (r.date || "").slice(0, 10);
+  if (p.dateBounds && (rDate < p.dateBounds.start || rDate > p.dateBounds.end)) return false;
 
   if (p.searchQuery.trim()) {
     const q = p.searchQuery.toLowerCase().trim();

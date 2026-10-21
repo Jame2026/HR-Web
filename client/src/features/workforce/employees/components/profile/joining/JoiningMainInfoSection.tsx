@@ -29,6 +29,7 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   if (supervisorName.toLowerCase() === "pisey pin") supervisorName = "Pin Pisey";
   if (supervisorName.toLowerCase() === "senglong te") supervisorName = "Te Senglong";
   if (supervisorName.toLowerCase() === "chem khoeurn") supervisorName = "Khoeurn Chem";
+  const headOfDepartment = employee.head_of_department || "—";
 
   const joinDate = formatDMY(employee.join_date || employee.start_date);
   const effectiveDate = formatDMY(employee.contract_effective_date || employee.join_date || employee.start_date);
@@ -111,6 +112,11 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Supervisor</span>
             <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{supervisorName}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Head of Department</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{headOfDepartment}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">

@@ -42,11 +42,11 @@ export function useAddEmployeeModalData(
   const [dbWorkLocations, setDbWorkLocations] = useState<Array<{ id: string; name: string; description: string | null; branch_id: string | null }>>([]);
   const [dbEmployees, setDbEmployees] = useState<ModalManagerEmployee[]>([]);
   const [dbDivisions, setDbDivisions] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
-  const [dbDepartments, setDbDepartments] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
+  const [dbDepartments, setDbDepartments] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null; head_of_department_id?: string | null; head_of_department_name?: string | null }>>([]);
   const [dbPositions, setDbPositions] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
   const [dbEmployeeTypes, setDbEmployeeTypes] = useState<Array<{ id: string; name: string; branch_id?: string | null }>>([]);
   const [dbEmployeeLevels, setDbEmployeeLevels] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
-  const [dbContractTypes, setDbContractTypes] = useState<Array<{ id: string; name: string; term?: string; branch_id?: string | null; status?: string | null }>>([]);
+  const [dbContractTypes, setDbContractTypes] = useState<Array<{ id: string; name: string; term?: string; period_months?: number | null; branch_id?: string | null; status?: string | null }>>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -57,9 +57,9 @@ export function useAddEmployeeModalData(
       supabase.from("employees").select("id, first_name, last_name, email, phone, department, role, position, branch_id, bu_full_name, code_bu, branches(id, name)").is("deleted_at", null).order("first_name"),
       supabase.from("user_role_assignments").select("id, user_id, email, display_name, role_id, deleted_at, app_roles(id, name, is_admin, branch_id)").is("deleted_at", null),
       supabase.from("divisions").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
-      supabase.from("departments").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
+      supabase.from("departments").select("id, name, branch_id, status, head_of_department_id, head_of_department_name").is("deleted_at", null).order("name"),
       supabase.from("positions").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
-      supabase.from("contract_types").select("id, name, term, branch_id, status").is("deleted_at", null).order("name"),
+      supabase.from("contract_types").select("id, name, term, period_months, branch_id, status").is("deleted_at", null).order("name"),
       supabase.from("employee_levels").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
     ]).then(([bRes, wRes, eRes, uRes, divRes, dRes, pRes, cRes, lvlRes]) => {
       if (bRes.data) setDbBranches(bRes.data);
@@ -183,8 +183,10 @@ export function useAddEmployeeModalData(
     employeeTypes,
     employeeLevels,
     contractTypes,
+    rawContractTypes: dbContractTypes,
     buManagers,
     buCeos: buManagers,
+    orgDepartments: dbDepartments,
     getBranchCode,
     deriveBuHandle,
   };

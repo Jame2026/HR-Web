@@ -168,6 +168,7 @@ export default function AttendancePage() {
           isFourPunchMode,
           holidays,
           shifts: shiftsManager.shifts,
+          scheduleTemplates: scheduleTemplates.templates,
           totalRecordsCount: data.records.length,
           onSelectRecord: setSelectedRecord,
           onEditRecord: setEditingRecord,

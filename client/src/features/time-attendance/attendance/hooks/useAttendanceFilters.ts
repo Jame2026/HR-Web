@@ -183,9 +183,39 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     [filterDatePreset, singleDate, fromDate, toDate, todayYMD]
   );
 
+  const isMonthOrEmployeeFiltered = Boolean(
+    (filterDatePreset && filterDatePreset !== "all") ||
+    searchQuery.trim() ||
+    (filterEmployeeId && filterEmployeeId !== "all") ||
+    fromDate ||
+    toDate
+  );
+
+  const [userSortOrder, setUserSortOrder] = useState<"asc" | "desc" | null>(null);
+  const [sortField, setSortField] = useState<string>("date");
+
+  // When filtering/searching by month or employee, display from the first day to the end day (asc: 01/10/2026 -> 30/31/10/2026).
+  // Otherwise, default to newest records first (desc).
+  const sortOrder: "asc" | "desc" = userSortOrder ?? (isMonthOrEmployeeFiltered ? "asc" : "desc");
+
+  const toggleSort = useCallback((field: string) => {
+    if (sortField === field) {
+      setUserSortOrder((prev) => {
+        const current = prev ?? (isMonthOrEmployeeFiltered ? "asc" : "desc");
+        return current === "asc" ? "desc" : "asc";
+      });
+    } else {
+      setSortField(field);
+      setUserSortOrder("asc");
+    }
+  }, [sortField, isMonthOrEmployeeFiltered]);
+
   const activeScopeRecords = useMemo(() => {
     if (dateRangeBounds) {
-      return records.filter((r) => r.date >= dateRangeBounds.start && r.date <= dateRangeBounds.end);
+      return records.filter((r) => {
+        const d = (r.date || "").slice(0, 10);
+        return d >= dateRangeBounds.start && d <= dateRangeBounds.end;
+      });
     }
     return records;
   }, [records, dateRangeBounds]);
@@ -263,11 +293,25 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     });
 
     if (matchedEmps.length > 0 && matchedEmps.length <= 15 && dateRangeBounds) {
-      return expandRecordsToCalendarDays(rawMatches, matchedEmps, dateRangeBounds, todayYMD);
+      return expandRecordsToCalendarDays(rawMatches, matchedEmps, dateRangeBounds, todayYMD, sortOrder);
     }
 
-    return rawMatches;
-  }, [records, employees, filterStatus, filterDivision, filterDepartment, filterRole, filterEmploymentType, filterEmployeeLevel, filterEmployeeId, filterWorkLocation, filterBranch, dateRangeBounds, searchQuery, todayYMD]);
+    const sortedMatches = [...rawMatches].sort((a, b) => {
+      if (sortField === "date") {
+        const comp = (a.date || "").localeCompare(b.date || "");
+        return sortOrder === "desc" ? -comp : comp;
+      }
+      if (sortField === "employee") {
+        const nameA = a.employees?.display_name || a.employees?.full_name || `${a.employees?.last_name || ""} ${a.employees?.first_name || ""}`;
+        const nameB = b.employees?.display_name || b.employees?.full_name || `${b.employees?.last_name || ""} ${b.employees?.first_name || ""}`;
+        const comp = nameA.localeCompare(nameB);
+        return sortOrder === "desc" ? -comp : comp;
+      }
+      return 0;
+    });
+
+    return sortedMatches;
+  }, [records, employees, filterStatus, filterDivision, filterDepartment, filterRole, filterEmploymentType, filterEmployeeLevel, filterEmployeeId, filterWorkLocation, filterBranch, dateRangeBounds, searchQuery, todayYMD, sortOrder, sortField]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -327,6 +371,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     setFromDate("");
     setToDate("");
     setSingleDate(todayYMD);
+    setUserSortOrder(null);
     if (typeof window !== "undefined") {
       localStorage.removeItem(ATTENDANCE_FILTERS_STORAGE_KEY);
     }
@@ -351,5 +396,6 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     rosterDate, setRosterDate, matrixMonth, setMatrixMonth, departments,
     dateRangeBounds, activeScopeRecords, filteredRecords, pagedRecords,
     totalPages, changeRosterDate, handleExportCSV, isFiltered, handleResetFilters,
+    sortField, sortOrder, toggleSort,
   };
 }

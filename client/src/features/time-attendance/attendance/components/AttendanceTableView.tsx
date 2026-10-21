@@ -2,6 +2,7 @@ import { useState, memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
 import type { Holiday } from "@/services/holidays/holidaysService";
 import type { ManagedShift } from "./shifts-manager/types";
+import type { ScheduleTemplate } from "./schedule-templates/types";
 import { AttendanceTableHeader } from "./AttendanceTableHeader";
 import { AttendanceTableRow } from "./AttendanceTableRow";
 
@@ -12,10 +13,14 @@ interface AttendanceTableViewProps {
   isFourPunchMode?: boolean;
   holidays?: Holiday[];
   shifts?: ManagedShift[];
+  scheduleTemplates?: ScheduleTemplate[];
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
+  sortField?: string;
+  sortOrder?: "asc" | "desc";
+  onSort?: (field: string) => void;
 }
 
 export const AttendanceTableView = memo(function AttendanceTableView({
@@ -25,10 +30,14 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   isFourPunchMode = false,
   holidays = [],
   shifts = [],
+  scheduleTemplates = [],
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
+  sortField,
+  sortOrder,
+  onSort,
 }: AttendanceTableViewProps) {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
@@ -67,6 +76,9 @@ export const AttendanceTableView = memo(function AttendanceTableView({
           <AttendanceTableHeader
             allSelected={allSelected}
             onToggleSelectAll={handleToggleSelectAll}
+            sortField={sortField}
+            sortOrder={sortOrder}
+            onSort={onSort}
           />
           <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
             {records.map((record, idx) => (
@@ -81,6 +93,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
                 isFourPunchMode={isFourPunchMode}
                 holidayMap={holidayMap}
                 shifts={shifts}
+                scheduleTemplates={scheduleTemplates}
                 onSelectRecord={onSelectRecord}
                 onEditRecord={onEditRecord}
                 onDeleteRecord={onDeleteRecord}

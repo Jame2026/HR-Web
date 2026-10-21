@@ -105,20 +105,6 @@ export const LeaveHeader = memo(function LeaveHeader({
                 <span>Submit Leave Request</span>
               </button>
 
-              {onCreateNewLeave && canManageSettings && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsDropdownOpen(false);
-                    onCreateNewLeave();
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800"
-                >
-                  <i className="ri-add-circle-line text-slate-500 text-sm" />
-                  <span>Create New Leave Type</span>
-                </button>
-              )}
-
               {canManage && onRequestLeaveFor && (
                 <button
                   type="button"

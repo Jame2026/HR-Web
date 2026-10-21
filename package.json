@@ -11,6 +11,8 @@
     "node": ">=20"
   },
   "scripts": {
+    "sync:env": "node scripts/sync-branch-env.mjs",
+    "predev": "node scripts/sync-branch-env.mjs",
     "dev": "concurrently -n \"CLIENT,SERVER\" -c \"cyan,magenta\" \"npm run dev:client\" \"npm run dev:server\"",
     "dev:client": "npm --prefix client run dev",
     "dev:frontend": "npm --prefix client run dev",

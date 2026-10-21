@@ -76,10 +76,12 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
     employeeTypes,
     employeeLevels,
     contractTypes,
+    rawContractTypes,
     getBranchCode,
     deriveBuHandle,
     buManagers,
     buCeos,
+    orgDepartments,
   } = useAddEmployeeModalData(isOpen, form, {
     passedDepartments,
     passedDivisions,
@@ -231,6 +233,8 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
                 employeeTypes={employeeTypes}
                 employeeLevels={employeeLevels}
                 contractTypes={contractTypes}
+                rawContractTypes={rawContractTypes}
+                orgDepartments={orgDepartments}
               />
             </div>
 

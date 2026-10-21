@@ -25,6 +25,8 @@ interface AddEmployeeTabRouterProps {
   employeeTypes?: string[];
   employeeLevels?: string[];
   contractTypes?: string[];
+  rawContractTypes?: Array<{ id: string; name: string; term?: string; period_months?: number | null; branch_id?: string | null; status?: string | null }>;
+  orgDepartments?: Array<{ id: string; name: string; branch_id?: string | null; status?: string | null; head_of_department_id?: string | null; head_of_department_name?: string | null }>;
 }
 
 export const AddEmployeeTabRouter = memo(function AddEmployeeTabRouter({
@@ -45,6 +47,8 @@ export const AddEmployeeTabRouter = memo(function AddEmployeeTabRouter({
   employeeTypes = [],
   employeeLevels,
   contractTypes = [],
+  rawContractTypes = [],
+  orgDepartments = [],
 }: AddEmployeeTabRouterProps) {
   switch (activeTab) {
     case "personal":
@@ -68,6 +72,8 @@ export const AddEmployeeTabRouter = memo(function AddEmployeeTabRouter({
           employeeTypes={employeeTypes}
           employeeLevels={employeeLevels}
           contractTypes={contractTypes}
+          rawContractTypes={rawContractTypes}
+          orgDepartments={orgDepartments}
         />
       );
     case "compensation":

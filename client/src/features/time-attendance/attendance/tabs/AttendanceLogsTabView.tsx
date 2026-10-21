@@ -26,6 +26,7 @@ interface Props {
   isFourPunchMode: boolean;
   holidays: any;
   shifts: any[];
+  scheduleTemplates?: any[];
   totalRecordsCount: number;
   onSelectRecord: (r: AttendanceRecord | null) => void;
   onEditRecord: (r: AttendanceRecord | null) => void;
@@ -52,6 +53,7 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
   isFourPunchMode,
   holidays,
   shifts,
+  scheduleTemplates,
   totalRecordsCount,
   onSelectRecord,
   onEditRecord,
@@ -113,6 +115,7 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         isFourPunchMode={isFourPunchMode}
         holidays={holidays}
         shifts={shifts}
+        scheduleTemplates={scheduleTemplates}
         pageSize={filters.pageSize}
         setPageSize={filters.setPageSize}
         page={filters.page}
@@ -125,6 +128,9 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         totalRecordsCount={totalRecordsCount}
         onResetFilters={filters.handleResetFilters}
         isFiltered={filters.isFiltered}
+        sortField={filters.sortField}
+        sortOrder={filters.sortOrder}
+        onSort={filters.toggleSort}
       />
     </>
   );

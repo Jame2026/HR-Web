@@ -4,10 +4,33 @@ import { resolve } from "node:path";
 import AutoImport from "unplugin-auto-import/vite";
 // import { readdyJsxRuntimeProxyPlugin } from "./vite.jsx-runtime-proxy";
 
+import { execSync } from "node:child_process";
+
+function getCurrentGitBranch(): string {
+  try {
+    return execSync("git rev-parse --abbrev-ref HEAD", { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] }).trim();
+  } catch {
+    return "";
+  }
+}
+
 const base = process.env.BASE_PATH || "/";
 const port = Number(process.env.PORT) || 3000;
 const isPreview = process.env.IS_PREVIEW ? true : false;
 //const proxyPlugins = isPreview ? [readdyJsxRuntimeProxyPlugin()] : [];
+
+const currentBranch = getCurrentGitBranch();
+const isLocalTesting = currentBranch === "local-testing";
+
+// Default/urgent fix DB: jnrozihprpjvnofjlbtd (team test branch: local-testing uses mltkqbcjavgfclitgvin)
+const activeSupabaseUrl = isLocalTesting
+  ? "https://mltkqbcjavgfclitgvin.supabase.co"
+  : "https://jnrozihprpjvnofjlbtd.supabase.co";
+
+const activeSupabaseAnonKey = isLocalTesting
+  ? "sb_publishable_P3DhfxCNXcp8pyrFFoGreg_UkGN96ao"
+  : "sb_publishable_qWofxyEqn3G-sIzIlRJNJg_PCXZUuuz";
+
 // https://vite.dev/config/
 export default defineConfig({
   // Load .env from the monorepo root so VITE_* vars defined in root .env are available
@@ -18,6 +41,8 @@ export default defineConfig({
     __READDY_PROJECT_ID__: JSON.stringify(process.env.PROJECT_ID || ""),
     __READDY_VERSION_ID__: JSON.stringify(process.env.VERSION_ID || ""),
     __READDY_AI_DOMAIN__: JSON.stringify(process.env.READDY_AI_DOMAIN || ""),
+    "import.meta.env.VITE_PUBLIC_SUPABASE_URL": JSON.stringify(activeSupabaseUrl),
+    "import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY": JSON.stringify(activeSupabaseAnonKey),
   },
   plugins: [
     react() as any,

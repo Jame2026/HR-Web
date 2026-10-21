@@ -47,6 +47,8 @@ export interface Employee {
   employee_level?: string | null;
   start_date?: string | null;
   line_manager?: string | null;
+  head_of_department?: string | null;
+  head_of_department_id?: string | null;
   contract_type?: string | null;
   fdc_end_date?: string | null;
   contract_effective_date?: string | null;
@@ -341,6 +343,8 @@ export interface EmployeeFormState {
   join_date: string;
   line_manager: string;
   reports_to: string;
+  head_of_department: string;
+  head_of_department_id: string;
   contract_type: string;
   fdc_end_date: string;
   contract_effective_date?: string;

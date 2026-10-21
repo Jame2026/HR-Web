@@ -361,6 +361,8 @@ export const INITIAL_EMPLOYEE_FORM: EmployeeFormState = {
   join_date: new Date().toISOString().split("T")[0],
   line_manager: "",
   reports_to: "",
+  head_of_department: "",
+  head_of_department_id: "",
   contract_type: "FDC",
   fdc_end_date: "",
   contract_effective_date: new Date().toISOString().split("T")[0],

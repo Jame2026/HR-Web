@@ -1,5 +1,5 @@
 import type { Branch, Employee } from "../types";
-import { BranchTabType } from "./tabs/types";
+import { BranchTabType, STRUCTURE_TABS } from "./tabs/types";
 import { BranchStatsRow } from "./BranchStatsRow";
 import { BranchFilters } from "./BranchFilters";
 import { BranchGrid } from "./BranchGrid";
@@ -90,11 +90,13 @@ export function BranchTabContent({
     );
   }
 
-  if (!currentBranch) return null;
+  const isStructureTab = STRUCTURE_TABS.some((tab) => tab.id === activeTab);
+
+  if (!isStructureTab && !currentBranch) return null;
 
   return (
     <>
-      {activeTab === "profile" && (
+      {activeTab === "profile" && currentBranch && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
           <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
             <BranchCompanyProfileSection
@@ -114,7 +116,7 @@ export function BranchTabContent({
         </div>
       )}
 
-      {activeTab === "sites" && (
+      {activeTab === "sites" && currentBranch && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
           <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
             <BranchWorkSitesSection
@@ -129,47 +131,47 @@ export function BranchTabContent({
 
       {activeTab === "divisions" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchDivisionsSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchDivisionsSection canManage={canManage} />
         </div>
       )}
 
       {activeTab === "departments" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchDepartmentsSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchDepartmentsSection canManage={canManage} />
         </div>
       )}
 
       {activeTab === "positions" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchPositionsSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchPositionsSection canManage={canManage} />
         </div>
       )}
 
       {activeTab === "employee-types" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchEmployeeTypesSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchEmployeeTypesSection canManage={canManage} />
         </div>
       )}
 
       {activeTab === "employee-levels" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchEmployeeLevelsSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchEmployeeLevelsSection canManage={canManage} />
         </div>
       )}
 
       {activeTab === "contract-types" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchContractTypesSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchContractTypesSection canManage={canManage} />
         </div>
       )}
 
       {activeTab === "job-statuses" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchJobStatusesSection branchId={currentBranch.id} canManage={canManage} />
+          <BranchJobStatusesSection canManage={canManage} />
         </div>
       )}
 
-      {activeTab === "schedule" && (
+      {activeTab === "schedule" && currentBranch && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
           <BranchWorkingHoursSection branch={currentBranch} canManage={canManage} />
         </div>

@@ -1,12 +1,14 @@
 import { toYMD } from "@/lib/date";
 import type { AttendanceRecord, Employee } from "../types";
 import type { DateBounds } from "./attendanceDateRangeUtils";
+import { getCachedScheduleTemplates } from "../utils/scheduleDisplayUtils";
 
 export function expandRecordsToCalendarDays(
   matchedRecords: AttendanceRecord[],
   matchedEmployees: Employee[],
   dateBounds: DateBounds | null,
-  todayYMD: string
+  todayYMD: string,
+  sortOrder: "asc" | "desc" = "asc"
 ): AttendanceRecord[] {
   if (!dateBounds || !dateBounds.start || !dateBounds.end) {
     return matchedRecords;
@@ -28,13 +30,27 @@ export function expandRecordsToCalendarDays(
 
   const existingMap = new Map<string, AttendanceRecord>();
   matchedRecords.forEach((r) => {
-    existingMap.set(`${r.employee_id}_${r.date}`, r);
+    const dStr = (r.date || "").slice(0, 10);
+    existingMap.set(`${r.employee_id}_${dStr}`, r);
   });
+
+  const templates = getCachedScheduleTemplates();
+  const templateByEmp = new Map<string, any>();
+  matchedEmployees.forEach((emp) => {
+    const t = templates.find((tmpl) => tmpl.status !== "Disabled" && tmpl.assigned_employee_ids?.includes(emp.id));
+    if (t) templateByEmp.set(emp.id, t);
+  });
+
+  const dayKeys: Array<"sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat"> = [
+    "sun", "mon", "tue", "wed", "thu", "fri", "sat"
+  ];
 
   const result: AttendanceRecord[] = [];
   let tempIdCounter = -1;
 
   matchedEmployees.forEach((emp) => {
+    const tmpl = templateByEmp.get(emp.id);
+
     dates.forEach((dateStr) => {
       const key = `${emp.id}_${dateStr}`;
       const existing = existingMap.get(key);
@@ -43,7 +59,15 @@ export function expandRecordsToCalendarDays(
       } else {
         const d = new Date(`${dateStr}T00:00:00`);
         const dayOfWeek = d.getDay();
-        const isOffDay = dayOfWeek === 0 || dayOfWeek === 6;
+        const dayKey = dayKeys[dayOfWeek];
+        const shiftVal = tmpl?.days?.[dayKey];
+
+        let isOffDay = false;
+        if (shiftVal) {
+          isOffDay = shiftVal.toUpperCase() === "OFF";
+        } else {
+          isOffDay = dayOfWeek === 0 || dayOfWeek === 6;
+        }
 
         let status: string = isOffDay ? "Off" : "absent";
         if (dateStr > todayYMD && !isOffDay) {
@@ -72,9 +96,13 @@ export function expandRecordsToCalendarDays(
   });
 
   return result.sort((a, b) => {
-    if (a.date !== b.date) return b.date.localeCompare(a.date);
     const nameA = a.employees?.display_name || a.employees?.full_name || `${a.employees?.last_name || ""} ${a.employees?.first_name || ""}`;
     const nameB = b.employees?.display_name || b.employees?.full_name || `${b.employees?.last_name || ""} ${b.employees?.first_name || ""}`;
-    return nameA.localeCompare(nameB);
+    const nameComp = nameA.localeCompare(nameB);
+    if (nameComp !== 0 && matchedEmployees.length > 1) {
+      return nameComp;
+    }
+    const dateComp = a.date.localeCompare(b.date);
+    return sortOrder === "desc" ? -dateComp : dateComp;
   });
 }

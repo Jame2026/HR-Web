@@ -14,6 +14,7 @@ interface RecordsTabProps {
   isFourPunchMode?: boolean;
   holidays?: Holiday[];
   shifts?: import("../components/shifts-manager/types").ManagedShift[];
+  scheduleTemplates?: import("../components/schedule-templates/types").ScheduleTemplate[];
   pageSize: number;
   setPageSize: (size: number) => void;
   page: number;
@@ -26,6 +27,9 @@ interface RecordsTabProps {
   totalRecordsCount?: number;
   onResetFilters?: () => void;
   isFiltered?: boolean;
+  sortField?: string;
+  sortOrder?: "asc" | "desc";
+  onSort?: (field: string) => void;
 }
 
 export const RecordsTab = memo(function RecordsTab({
@@ -36,6 +40,7 @@ export const RecordsTab = memo(function RecordsTab({
   isFourPunchMode = false,
   holidays = [],
   shifts = [],
+  scheduleTemplates = [],
   pageSize,
   setPageSize,
   page,
@@ -48,6 +53,9 @@ export const RecordsTab = memo(function RecordsTab({
   totalRecordsCount,
   onResetFilters,
   isFiltered,
+  sortField,
+  sortOrder,
+  onSort,
 }: RecordsTabProps) {
   if (filteredRecords.length === 0) {
     return (
@@ -92,10 +100,14 @@ export const RecordsTab = memo(function RecordsTab({
         isFourPunchMode={isFourPunchMode}
         holidays={holidays}
         shifts={shifts}
+        scheduleTemplates={scheduleTemplates}
         onSelectRecord={onSelectRecord}
         onEditRecord={onEditRecord}
         onDeleteRecord={onDeleteRecord}
         onLogTimeForEmployee={onLogTimeForEmployee}
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={onSort}
       />
 
       <Pagination

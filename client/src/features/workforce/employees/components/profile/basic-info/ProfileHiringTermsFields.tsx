@@ -1,7 +1,12 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import type { BasicInfoSectionProps } from "./types";
 import { formatDMY } from "../../../dateUtils";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import {
+  getContractPeriodMonths,
+  calculateContractEndDate,
+  formatIsoToDmy,
+} from "../../../utils/contractDateUtils";
 
 export const ProfileHiringTermsFields = memo(function ProfileHiringTermsFields({
   employee,
@@ -9,6 +14,75 @@ export const ProfileHiringTermsFields = memo(function ProfileHiringTermsFields({
   setForm,
   editing,
 }: BasicInfoSectionProps) {
+  const effectiveStartDate =
+    form.contract_effective_date || form.start_date || form.join_date || "";
+
+  const periodMonths = useMemo(
+    () => getContractPeriodMonths(form.contract_type),
+    [form.contract_type]
+  );
+
+  const predictedEndIso = useMemo(() => {
+    if (!effectiveStartDate || !periodMonths || periodMonths <= 0) return "";
+    return calculateContractEndDate(effectiveStartDate, periodMonths);
+  }, [effectiveStartDate, periodMonths]);
+
+  const predictedEndDmy = useMemo(() => {
+    if (!predictedEndIso) return "";
+    return formatIsoToDmy(predictedEndIso);
+  }, [predictedEndIso]);
+
+  const endDatePlaceholder = useMemo(() => {
+    if (form.contract_type) {
+      const lower = form.contract_type.toLowerCase().trim();
+      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
+        return "Continuous (UDC)";
+      }
+    }
+    if (predictedEndDmy) return predictedEndDmy;
+    if (effectiveStartDate) return formatIsoToDmy(effectiveStartDate);
+    return "31/12/2026";
+  }, [form.contract_type, predictedEndDmy, effectiveStartDate]);
+
+  const handleContractTypeChange = (val: string) => {
+    const next = { ...form, contract_type: val };
+    const lower = val.toLowerCase().trim();
+    if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
+      next.contract_end_date = "";
+      next.fdc_end_date = "";
+      setForm(next);
+      return;
+    }
+    const months = getContractPeriodMonths(val);
+    const start = next.contract_effective_date || next.start_date || next.join_date;
+    if (months && months > 0 && start) {
+      const computedEnd = calculateContractEndDate(start, months);
+      if (computedEnd) {
+        next.contract_end_date = computedEnd;
+        next.fdc_end_date = computedEnd;
+      }
+    }
+    setForm(next);
+  };
+
+  const handleStartDateChange = (iso: string) => {
+    const next = { ...form, contract_effective_date: iso };
+    if (form.contract_type && iso) {
+      const lower = form.contract_type.toLowerCase().trim();
+      if (!lower.includes("udc") && !lower.includes("permanent") && !lower.includes("unfixed")) {
+        const months = getContractPeriodMonths(form.contract_type);
+        if (months && months > 0) {
+          const computedEnd = calculateContractEndDate(iso, months);
+          if (computedEnd) {
+            next.contract_end_date = computedEnd;
+            next.fdc_end_date = computedEnd;
+          }
+        }
+      }
+    }
+    setForm(next);
+  };
+
   return (
     <>
       {/* Contract Type & Terms */}
@@ -20,7 +94,7 @@ export const ProfileHiringTermsFields = memo(function ProfileHiringTermsFields({
           <div className="space-y-1.5">
             <select
               value={form.contract_type || "Internship"}
-              onChange={(e) => setForm({ ...form, contract_type: e.target.value })}
+              onChange={(e) => handleContractTypeChange(e.target.value)}
               className="w-full px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold focus:outline-none focus:border-[#253C7D]"
             >
               <option value="Internship">Internship</option>
@@ -63,15 +137,16 @@ export const ProfileHiringTermsFields = memo(function ProfileHiringTermsFields({
               <span className="text-[10px] text-gray-400 block mb-0.5">Start</span>
               <DatePickerDMY
                 value={form.contract_effective_date || form.start_date || form.join_date || ""}
-                onChange={(iso) => setForm({ ...form, contract_effective_date: iso })}
+                onChange={handleStartDateChange}
                 className="w-full px-2 py-1 rounded-lg border border-gray-300 text-xs font-mono focus:outline-none focus:border-[#253C7D]"
               />
             </div>
             <div>
               <span className="text-[10px] text-gray-400 block mb-0.5">End</span>
               <DatePickerDMY
+                placeholder={endDatePlaceholder}
                 value={form.contract_end_date || form.fdc_end_date || ""}
-                onChange={(iso) => setForm({ ...form, contract_end_date: iso })}
+                onChange={(iso) => setForm({ ...form, contract_end_date: iso, fdc_end_date: iso })}
                 className="w-full px-2 py-1 rounded-lg border border-gray-300 text-xs font-mono focus:outline-none focus:border-[#253C7D]"
               />
             </div>

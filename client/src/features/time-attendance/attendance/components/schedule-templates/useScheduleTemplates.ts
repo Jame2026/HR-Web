@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { ScheduleTemplate } from "./types";
+import { setMemoryCachedScheduleTemplates } from "../../utils/scheduleDisplayUtils";
 
 const STORAGE_KEY = "hrm_ops_schedule_templates_v1";
 
@@ -105,6 +106,7 @@ export function useScheduleTemplates() {
 
       setTemplates(loaded);
       templatesRef.current = loaded;
+      setMemoryCachedScheduleTemplates(loaded);
     } catch (err) {
       console.warn("Error fetching schedule templates:", err);
     } finally {

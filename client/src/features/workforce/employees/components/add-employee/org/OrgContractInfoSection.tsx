@@ -1,12 +1,19 @@
-import { memo } from "react";
+import { memo, useEffect, useMemo, useCallback } from "react";
 import type { EmployeeFormState } from "../../../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import {
+  getContractPeriodMonths,
+  calculateContractEndDate,
+  formatIsoToDmy,
+  type ContractTypeRef,
+} from "../../../utils/contractDateUtils";
 
 interface OrgContractInfoSectionProps {
   form: EmployeeFormState;
   onChange: (field: keyof EmployeeFormState, value: any) => void;
   contractTypes?: string[];
+  rawContractTypes?: ContractTypeRef[];
 }
 
 export const OrgContractInfoSection = memo(function OrgContractInfoSection({
@@ -20,7 +27,119 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
     "PROBATION",
     "Internship",
   ],
+  rawContractTypes = [],
 }: OrgContractInfoSectionProps) {
+  const effectiveStartDate =
+    form.contract_effective_date || form.start_date || form.join_date || "";
+
+  const periodMonths = useMemo(
+    () => getContractPeriodMonths(form.contract_type, rawContractTypes),
+    [form.contract_type, rawContractTypes]
+  );
+
+  const predictedEndIso = useMemo(() => {
+    if (!effectiveStartDate || !periodMonths || periodMonths <= 0) return "";
+    return calculateContractEndDate(effectiveStartDate, periodMonths);
+  }, [effectiveStartDate, periodMonths]);
+
+  const predictedEndDmy = useMemo(() => {
+    if (!predictedEndIso) return "";
+    return formatIsoToDmy(predictedEndIso);
+  }, [predictedEndIso]);
+
+  // Determine placeholder: show predicted date numbers if available, or start date, or a sample date format with numbers
+  const endDatePlaceholder = useMemo(() => {
+    if (form.contract_type) {
+      const lower = form.contract_type.toLowerCase().trim();
+      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
+        return "Continuous (UDC)";
+      }
+    }
+    if (predictedEndDmy) {
+      return predictedEndDmy;
+    }
+    if (effectiveStartDate) {
+      return formatIsoToDmy(effectiveStartDate);
+    }
+    return "31/12/2026";
+  }, [form.contract_type, predictedEndDmy, effectiveStartDate]);
+
+  // Auto-populate contract_end_date if contract_type has period and effectiveStartDate exists but end date is empty
+  useEffect(() => {
+    if (form.contract_type && !form.contract_end_date && !form.fdc_end_date) {
+      const lower = form.contract_type.toLowerCase().trim();
+      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
+        return;
+      }
+      if (predictedEndIso) {
+        onChange("contract_end_date", predictedEndIso);
+        onChange("fdc_end_date", predictedEndIso);
+      }
+    }
+  }, [
+    form.contract_type,
+    form.contract_end_date,
+    form.fdc_end_date,
+    predictedEndIso,
+    onChange,
+  ]);
+
+  const handleContractTypeChange = useCallback(
+    (val: string) => {
+      onChange("contract_type", val);
+      if (!val) return;
+
+      const lower = val.toLowerCase().trim();
+      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
+        onChange("contract_end_date", "");
+        onChange("fdc_end_date", "");
+        return;
+      }
+
+      const start =
+        form.contract_effective_date ||
+        form.start_date ||
+        form.join_date ||
+        new Date().toISOString().split("T")[0];
+
+      if (!form.contract_effective_date && (form.start_date || form.join_date)) {
+        onChange("contract_effective_date", start);
+      }
+
+      const months = getContractPeriodMonths(val, rawContractTypes);
+      if (months && months > 0 && start) {
+        const computedEnd = calculateContractEndDate(start, months);
+        if (computedEnd) {
+          onChange("contract_end_date", computedEnd);
+          onChange("fdc_end_date", computedEnd);
+        }
+      }
+    },
+    [form.contract_effective_date, form.start_date, form.join_date, rawContractTypes, onChange]
+  );
+
+  const handleEffectiveDateChange = useCallback(
+    (val: string) => {
+      onChange("contract_effective_date", val);
+      if (!val || !form.contract_type) return;
+
+      const lower = form.contract_type.toLowerCase().trim();
+      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
+        return;
+      }
+
+      const months = getContractPeriodMonths(form.contract_type, rawContractTypes);
+      if (months && months > 0) {
+        const computedEnd = calculateContractEndDate(val, months);
+        if (computedEnd) {
+          onChange("contract_end_date", computedEnd);
+          onChange("fdc_end_date", computedEnd);
+        }
+      }
+    },
+    [form.contract_type, rawContractTypes, onChange]
+  );
+
   return (
     <div className="pt-6 border-t border-slate-100 w-full space-y-4">
       <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">
@@ -37,7 +156,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
             <SearchableSelect
               options={contractTypes}
               value={form.contract_type || ""}
-              onChange={(val) => onChange("contract_type", val)}
+              onChange={handleContractTypeChange}
               placeholder="Select Contract Type"
               searchPlaceholder="Search contract type..."
               showClear
@@ -54,7 +173,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
             <DatePickerDMY
               required
               value={form.contract_effective_date || form.start_date || ""}
-              onChange={(val) => onChange("contract_effective_date", val)}
+              onChange={handleEffectiveDateChange}
               className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
             />
           </div>
@@ -67,6 +186,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
           </label>
           <div className="sm:col-span-2">
             <DatePickerDMY
+              placeholder={endDatePlaceholder}
               value={form.contract_end_date || form.fdc_end_date || ""}
               onChange={(val) => {
                 onChange("contract_end_date", val);
