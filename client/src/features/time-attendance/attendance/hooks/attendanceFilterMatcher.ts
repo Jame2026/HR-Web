@@ -134,32 +134,27 @@ export function matchAttendanceRecord(r: AttendanceRecord, p: MatchParams): bool
 
   if (p.searchQuery.trim()) {
     const q = p.searchQuery.toLowerCase().trim();
+    const qWords = q.split(/\s+/).filter(Boolean);
     const emp = r.employees;
-    const empName = `${emp?.last_name || ""} ${emp?.first_name || ""}`.toLowerCase();
+    const empFirstLast = `${emp?.first_name || ""} ${emp?.last_name || ""}`.toLowerCase();
+    const empLastFirst = `${emp?.last_name || ""} ${emp?.first_name || ""}`.toLowerCase();
     const empDisplayName = (emp?.display_name || "").toLowerCase();
     const empFullName = (emp?.full_name || "").toLowerCase();
     const empRole = (emp?.role || "").toLowerCase();
     const dept = (emp?.department || "").toLowerCase();
     const notes = (r.notes || "").toLowerCase();
-    const dateStr = r.date.toLowerCase();
+    const dateStr = (r.date || "").toLowerCase();
     const site = (r.work_location?.name || "").toLowerCase();
     const bioId = (emp?.biometric_user_id || "").toLowerCase();
     const fullBuId = formatBiometricId(emp?.biometric_user_id, emp?.branches?.name).toLowerCase();
     const code = (emp?.employee_code || "").toLowerCase();
 
-    if (
-      !empName.includes(q) &&
-      !empDisplayName.includes(q) &&
-      !empFullName.includes(q) &&
-      !empRole.includes(q) &&
-      !dept.includes(q) &&
-      !notes.includes(q) &&
-      !dateStr.includes(q) &&
-      !site.includes(q) &&
-      !bioId.includes(q) &&
-      !fullBuId.includes(q) &&
-      !code.includes(q)
-    ) {
+    const allTokens = `${empFirstLast} ${empLastFirst} ${empDisplayName} ${empFullName} ${empRole} ${dept} ${notes} ${dateStr} ${site} ${bioId} ${fullBuId} ${code}`;
+
+    const matchesAllWords = qWords.length > 0 && qWords.every((word) => allTokens.includes(word));
+    const matchesExactPhrase = allTokens.includes(q);
+
+    if (!matchesExactPhrase && !matchesAllWords) {
       return false;
     }
   }
