@@ -68,15 +68,30 @@ export async function processZkPunchRecord(punch) {
   const punchMinutes = toMin(timeStr);
 
   // 1. Find employee by biometric_user_id or employee ID + their branch/site schedules
-  const { data: employee, error: empErr } = await supabase
+  let deviceBranchId = null;
+  if (deviceSerial) {
+    const { data: dev } = await supabase
+      .from("biometric_devices")
+      .select("branch_id, work_location_id")
+      .eq("device_serial", deviceSerial)
+      .maybeSingle();
+    deviceBranchId = dev?.branch_id;
+  }
+
+  let query = supabase
     .from("employees")
     .select(`
       id, first_name, last_name, branch_id, default_work_location_id,
       branches(name, work_start_time, work_end_time, late_grace_minutes, early_leave_grace_minutes, morning_check_in_start, morning_check_in_end, morning_check_out_start, morning_check_out_end, afternoon_check_in_start, afternoon_check_in_end, afternoon_check_out_start, afternoon_check_out_end),
       work_locations:default_work_location_id(name, work_start_time, break_start_time, break_end_time, work_end_time, late_grace_minutes, early_leave_grace_minutes, is_four_punch_enabled, morning_check_in_start, morning_check_in_end, morning_check_out_start, morning_check_out_end, afternoon_check_in_start, afternoon_check_in_end, afternoon_check_out_start, afternoon_check_out_end)
     `)
-    .or(`biometric_user_id.eq.${userId},id.eq.${userId}`)
-    .maybeSingle();
+    .or(`biometric_user_id.eq.${userId},id.eq.${userId}`);
+
+  if (deviceBranchId) {
+    query = query.eq("branch_id", deviceBranchId);
+  }
+
+  const { data: employee, error: empErr } = await query.maybeSingle();
 
   if (empErr || !employee) {
     console.warn(`⚠️ Biometric User ID [${userId}] is not mapped to any active employee in HR System.`);

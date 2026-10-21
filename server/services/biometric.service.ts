@@ -57,6 +57,7 @@ export class BiometricService {
   findEmployeeInMemory(
     userId: string,
     deviceBranchId: string | null | undefined,
+    deviceWorkLocationId: string | null | undefined,
     allEmployees: EmployeeWithRelations[]
   ): EmployeeWithRelations | null {
     if (!userId || !allEmployees || allEmployees.length === 0) return null;
@@ -83,13 +84,19 @@ export class BiometricService {
       );
     };
 
-    // 1. Prioritize employee in the same branch as the device
-    if (deviceBranchId) {
-      const branchMatch = allEmployees.find((e) => e.branch_id === deviceBranchId && matchFn(e));
-      if (branchMatch) return branchMatch;
+    // 1. Strict branch / work-location match if device belongs to a branch or site
+    if (deviceBranchId || deviceWorkLocationId) {
+      const locationMatch = allEmployees.find((e) => {
+        const matchesBranch = deviceBranchId && e.branch_id === deviceBranchId;
+        const matchesLocation = deviceWorkLocationId && e.default_work_location_id === deviceWorkLocationId;
+        return (matchesBranch || matchesLocation) && matchFn(e);
+      });
+      // When a biometric terminal is installed at a specific branch/site,
+      // NEVER cross-match employees from other companies/branches to prevent ID collisions.
+      return locationMatch || null;
     }
 
-    // 2. Global directory match
+    // 2. Global directory match only for unassigned / floating devices
     return allEmployees.find(matchFn) || null;
   }
 
@@ -366,7 +373,7 @@ export class BiometricService {
     // 1. Look up device and employee
     const device = await this.getOrFetchDevice(deviceSerial || '');
     const allEmployees = await this.getOrFetchEmployees();
-    const employee = this.findEmployeeInMemory(userId, device?.branch_id, allEmployees);
+    const employee = this.findEmployeeInMemory(userId, device?.branch_id, device?.work_location_id, allEmployees);
 
     if (!employee) {
       logger.warn(`[ZKTeco ADMS] User ID [${userId}] is not mapped to any employee in the directory.`);
