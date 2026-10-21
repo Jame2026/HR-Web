@@ -63,8 +63,21 @@ export async function processZkPunchRecord(punch) {
   if (!userId || !timestamp) return;
 
   const punchDate = new Date(timestamp);
-  const dateStr = punchDate.toISOString().slice(0, 10); // YYYY-MM-DD
-  const timeStr = punchDate.toTimeString().slice(0, 8); // HH:mm:ss
+  const camFormatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Phnom_Penh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  const parts = camFormatter.formatToParts(punchDate);
+  const partMap = {};
+  parts.forEach((p) => { partMap[p.type] = p.value; });
+  const dateStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
+  const timeStr = `${partMap.hour}:${partMap.minute}:${partMap.second}`;
   const punchMinutes = toMin(timeStr);
 
   // 1. Find employee by biometric_user_id or employee ID + their branch/site schedules

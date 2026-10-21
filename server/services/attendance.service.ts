@@ -3,7 +3,7 @@ import { CheckInDTO } from '../validators/attendance.validator.js';
 import { AppError } from '../utils/http-error.js';
 import { UnitOfWork, unitOfWork } from '../models/unit-of-work.js';
 import { PunchCalculationParams } from '../types/attendance.types.js';
-import { toMinutes, formatTimeStr, timeStrToDate } from '../utils/time.js';
+import { toMinutes, formatTimeStr, timeStrToDate, getCambodiaDateTime } from '../utils/time.js';
 import { attendance_records } from '@prisma/client';
 
 export class AttendanceService {
@@ -217,7 +217,7 @@ export class AttendanceService {
    */
   async checkIn(employeeId: string, dto: CheckInDTO) {
     const now = new Date();
-    const dateStr = now.toISOString().slice(0, 10);
+    const { dateStr, timeStr } = getCambodiaDateTime(now);
     const existing = await this.attendanceRepo.findTodayRecord(employeeId, dateStr);
 
     if (existing?.clock_in) {
@@ -230,7 +230,7 @@ export class AttendanceService {
         employeeId,
         dateObj,
         {
-          clock_in: now,
+          clock_in: timeStrToDate(timeStr),
           status: 'ontime',
           clock_in_latitude: dto.latitude,
           clock_in_longitude: dto.longitude,
@@ -246,7 +246,7 @@ export class AttendanceService {
    */
   async checkOut(employeeId: string, dto: CheckInDTO) {
     const now = new Date();
-    const dateStr = now.toISOString().slice(0, 10);
+    const { dateStr, timeStr, minutes: coMin } = getCambodiaDateTime(now);
     const existing = await this.attendanceRepo.findTodayRecord(employeeId, dateStr);
 
     if (!existing || !existing.clock_in) {
@@ -260,14 +260,13 @@ export class AttendanceService {
     return this.uow.execute(async (tx) => {
       const dateObj = new Date(`${dateStr}T00:00:00.000Z`);
       const ciMin = toMinutes(existing.clock_in);
-      const coMin = toMinutes(now);
       const hoursWorked = Math.min(8.0, Math.max(0, parseFloat(((coMin - ciMin) / 60).toFixed(2))));
 
       return this.attendanceRepo.upsertAttendance(
         employeeId,
         dateObj,
         {
-          clock_out: now,
+          clock_out: timeStrToDate(timeStr),
           clock_out_latitude: dto.latitude,
           clock_out_longitude: dto.longitude,
           hours_worked: hoursWorked,
