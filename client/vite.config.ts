@@ -57,7 +57,7 @@ export default defineConfig({
   ],
   base,
   build: {
-    sourcemap: true,
+    sourcemap: false,
     outDir: resolve(process.cwd(), "../out"),
     emptyOutDir: true,
     chunkSizeWarningLimit: 1000,

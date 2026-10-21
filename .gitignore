@@ -2,7 +2,7 @@
 node_modules/
 dist/
 dist-ssr/
-out/
+# out/ tracked for instant cloud deploy without building on server
 .cache/
 .parcel-cache/
 *.local
