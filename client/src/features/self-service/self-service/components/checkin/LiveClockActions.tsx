@@ -1,30 +1,20 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask, CheckInStep } from "../../types";
-import { fmtHM } from "../../selfServiceUtils";
+import { fmtHM, fmtRecordHours } from "../../selfServiceUtils";
+import { ClockGeofenceBanner } from "./ClockGeofenceBanner";
 
 interface Props {
-  activeOutsideWork: OutsideWorkTask | null;
-  todayOutsideWork?: OutsideWorkTask | null;
-  isCheckedIn: boolean;
-  isCheckedOut: boolean;
-  checkInStep: CheckInStep;
-  checkInMessage: string;
-  checkInDistance?: number | null;
-  processing: boolean;
-  notes: string;
-  setNotes: (v: string) => void;
-  earlyCheckoutReason: string;
-  setEarlyCheckoutReason: (v: string) => void;
-  earlyCheckoutMinutesNow: number;
-  isEarlyCheckoutNow: boolean;
-  branch: BranchGeofence | null;
-  branchLoading: boolean;
+  activeOutsideWork: OutsideWorkTask | null; todayOutsideWork?: OutsideWorkTask | null;
+  isCheckedIn: boolean; isCheckedOut: boolean; checkInStep: CheckInStep;
+  checkInMessage: string; checkInDistance?: number | null; processing: boolean;
+  notes: string; setNotes: (v: string) => void;
+  earlyCheckoutReason: string; setEarlyCheckoutReason: (v: string) => void;
+  earlyCheckoutMinutesNow: number; isEarlyCheckoutNow: boolean;
+  branch: BranchGeofence | null; branchLoading: boolean;
   todayRecord: AttendanceRecord | null;
-  onRequestClockIn: () => void;
-  onConfirmClockIn?: () => void;
-  onClockOut: () => void;
-  onResetCheckInFlow: () => void;
+  onRequestClockIn: () => void; onConfirmClockIn?: () => void;
+  onClockOut: () => void; onResetCheckInFlow: () => void;
 }
 
 export const LiveClockActions = memo(function LiveClockActions(props: Props) {
@@ -38,6 +28,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
 
   const currentOutsideTask = todayOutsideWork || activeOutsideWork;
   const hasOutsideToday = !!(currentOutsideTask && currentOutsideTask.work_status !== "checked_out");
+  const isDeniedOrError = checkInStep === "denied" || checkInStep === "error";
 
   return (
     <div className="flex flex-col gap-2 lg:w-72 shrink-0">
@@ -62,7 +53,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
 
       {!hasOutsideToday && !isCheckedIn && (
         <div className="space-y-2">
-          {checkInStep !== "denied" && checkInStep !== "error" && (
+          {!isDeniedOrError && (
             <input
               type="text"
               value={notes}
@@ -72,37 +63,13 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
             />
           )}
 
-          {(checkInStep === "denied" || checkInStep === "error") && (
-            <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/60 rounded-xl p-3 text-xs space-y-2">
-              <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
-                  <i className="ri-map-pin-range-line text-base" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="font-bold text-rose-900 dark:text-rose-200 text-xs uppercase tracking-wide">
-                      Outside 100m Building Area
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onResetCheckInFlow}
-                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    >
-                      <i className="ri-close-line text-sm" />
-                    </button>
-                  </div>
-                  <p className="text-[11.5px] text-rose-700 dark:text-rose-300 leading-snug mt-1">
-                    {checkInMessage}
-                  </p>
-                  {checkInDistance != null && (
-                    <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-100/80 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 text-[10.5px] font-semibold">
-                      <i className="ri-compass-3-line text-[11px]" />
-                      <span>Current: {checkInDistance}m (Allowed: max {branch?.geofence_radius_m || 100}m)</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+          {isDeniedOrError && (
+            <ClockGeofenceBanner
+              checkInMessage={checkInMessage}
+              checkInDistance={checkInDistance}
+              branchRadius={branch?.geofence_radius_m || 100}
+              onReset={onResetCheckInFlow}
+            />
           )}
 
           <button
@@ -116,7 +83,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
                 <i className="ri-loader-4-line animate-spin text-base" />
                 <span>Checking In...</span>
               </>
-            ) : checkInStep === "denied" || checkInStep === "error" ? (
+            ) : isDeniedOrError ? (
               <>
                 <i className="ri-refresh-line text-base" />
                 <span>Retry Check In</span>
@@ -140,37 +107,13 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
 
       {!hasOutsideToday && isCheckedIn && !isCheckedOut && (
         <div className="space-y-2">
-          {(checkInStep === "denied" || checkInStep === "error") && (
-            <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/60 rounded-xl p-3 text-xs space-y-2">
-              <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
-                  <i className="ri-map-pin-range-line text-base" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="font-bold text-rose-900 dark:text-rose-200 text-xs uppercase tracking-wide">
-                      Outside 100m Building Area
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onResetCheckInFlow}
-                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    >
-                      <i className="ri-close-line text-sm" />
-                    </button>
-                  </div>
-                  <p className="text-[11.5px] text-rose-700 dark:text-rose-300 leading-snug mt-1">
-                    {checkInMessage}
-                  </p>
-                  {checkInDistance != null && (
-                    <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-100/80 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 text-[10.5px] font-semibold">
-                      <i className="ri-compass-3-line text-[11px]" />
-                      <span>Current: {checkInDistance}m (Allowed: max {branch?.geofence_radius_m || 100}m)</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+          {isDeniedOrError && (
+            <ClockGeofenceBanner
+              checkInMessage={checkInMessage}
+              checkInDistance={checkInDistance}
+              branchRadius={branch?.geofence_radius_m || 100}
+              onReset={onResetCheckInFlow}
+            />
           )}
 
           {isEarlyCheckoutNow ? (
@@ -233,7 +176,11 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
           <div className="min-w-0">
             <p className="font-bold text-xs text-emerald-900 dark:text-white">Day Complete</p>
             <p className="text-emerald-700 dark:text-slate-300 text-[11px]">
-              {todayRecord?.hours_worked ? `${fmtHM(todayRecord.hours_worked)} logged` : "Shift recorded"}
+              {todayRecord?.clock_in
+                ? `${fmtRecordHours(todayRecord.clock_in, todayRecord.clock_out, todayRecord.hours_worked)} logged`
+                : todayRecord?.hours_worked
+                ? `${fmtHM(todayRecord.hours_worked)} logged`
+                : "Shift recorded"}
             </p>
           </div>
         </div>
@@ -241,4 +188,3 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
     </div>
   );
 });
-

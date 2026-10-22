@@ -179,8 +179,8 @@ export const ACTION_OVERRIDES = [
 
 export const VISIBILITY_OVERRIDES = [
   { group: "visibility" as const, key: "self_service_all_employees", label: "Can view/switch other employees in Self-Service", hint: SCOPE_HINTS.self_service_all_employees },
-  { group: "visibility" as const, key: "leave_view_all_employees", label: "Can view all employees' leave requests", hint: SCOPE_HINTS.leave_view_all_employees },
-  { group: "visibility" as const, key: "leave_view_own_branch", label: "Can view their own branch's leave requests", hint: SCOPE_HINTS.leave_view_own_branch },
+  { group: "visibility" as const, key: "leave_view_all_employees", label: "Can view other employees' leave requests (All Branches)", hint: SCOPE_HINTS.leave_view_all_employees },
+  { group: "visibility" as const, key: "leave_view_own_branch", label: "Can view other employees' leave requests (Own Branch Scope)", hint: SCOPE_HINTS.leave_view_own_branch },
   { group: "visibility" as const, key: "payroll_view_all_employees", label: "Can view all employees' payroll", hint: SCOPE_HINTS.payroll_view_all_employees },
   { group: "visibility" as const, key: "attendance_view_all_employees", label: "Can view all employees' attendance records", hint: SCOPE_HINTS.attendance_view_all_employees },
   { group: "visibility" as const, key: "attendance_view_own_branch", label: "Can view their own branch's attendance records", hint: SCOPE_HINTS.attendance_view_own_branch },

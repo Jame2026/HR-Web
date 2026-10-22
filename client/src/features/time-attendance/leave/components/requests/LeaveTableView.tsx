@@ -1,6 +1,7 @@
 import { memo, useState, useCallback } from "react";
 import type { LeaveRequest } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
+import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { LeaveTableHeader } from "./LeaveTableHeader";
 import { LeaveTableRow } from "./LeaveTableRow";
 
@@ -56,7 +57,14 @@ export const LeaveTableView = memo(function LeaveTableView({
         <tbody className="divide-y divide-gray-100 bg-white">
           {requests.map((r, idx) => {
             const isOwn = r.employee_id === myEmployeeId;
-            const canCancel = r.status === "pending" || ((isOwn || isSuperAdmin || isBranchAdmin || canApproveLeave) && r.status === "approved");
+            const canCancel = canUserCancelLeaveRequest({
+              request: r,
+              myEmployeeId,
+              isSuperAdmin,
+              isBranchAdmin,
+              canApproveLeave,
+              hasRoleApprovalAccess,
+            });
             const canDelete = r.status === "approved"
               ? Boolean(isSuperAdmin)
               : Boolean(isSuperAdmin || isBranchAdmin || canApproveLeave || isOwn);

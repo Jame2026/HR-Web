@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { AttendanceRecord } from "../../types";
-import { fmtHM } from "../../selfServiceUtils";
+import { fmtHM, fmtRecordHours } from "../../selfServiceUtils";
 
 interface Props {
   shiftProgress: number | null;
@@ -23,8 +23,8 @@ export const LiveClockShiftSnapshot = memo(function LiveClockShiftSnapshot({
 }: Props) {
   const clockInDisplay = todayRecord?.clock_in ? todayRecord.clock_in.slice(0, 5) : "—";
   const clockOutDisplay = todayRecord?.clock_out ? todayRecord.clock_out.slice(0, 5) : "—";
-  const loggedDisplay = isCheckedOut && todayRecord?.hours_worked
-    ? fmtHM(todayRecord.hours_worked)
+  const loggedDisplay = isCheckedOut && (todayRecord?.clock_in || todayRecord?.hours_worked)
+    ? fmtRecordHours(todayRecord?.clock_in, todayRecord?.clock_out, todayRecord?.hours_worked)
     : isCheckedIn && elapsedHours > 0
     ? fmtHM(elapsedHours)
     : "—";

@@ -13,6 +13,62 @@ export const fmtHM = (hours: number) => {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 };
 
+export const calcRecordMinutes = (
+  clockIn: string | null,
+  clockOut: string | null,
+  breakStart = "12:00",
+  breakEnd = "13:00"
+) => {
+  if (!clockIn || !clockOut) return 0;
+  const [ih, im] = clockIn.split(":").map(Number);
+  const [oh, om] = clockOut.split(":").map(Number);
+  let span = (oh * 60 + om) - (ih * 60 + im);
+  if (span < 0) span += 24 * 60;
+  const [bsh, bsm] = breakStart.split(":").map(Number);
+  const [beh, bem] = breakEnd.split(":").map(Number);
+  const bStart = (bsh || 12) * 60 + (bsm || 0);
+  const bEnd = (beh || 13) * 60 + (bem || 0);
+  const inMin = ih * 60 + im;
+  const outMin = oh * 60 + om;
+  if (inMin < bStart && outMin > bEnd && span > (bEnd - bStart)) {
+    span -= (bEnd - bStart);
+  }
+  return Math.max(0, span);
+};
+
+export const calcRecordHours = (
+  clockIn: string | null,
+  clockOut: string | null,
+  hoursWorked?: number | null,
+  breakStart = "12:00",
+  breakEnd = "13:00"
+) => {
+  if (clockIn && clockOut) {
+    return calcRecordMinutes(clockIn, clockOut, breakStart, breakEnd) / 60;
+  }
+  return hoursWorked != null && hoursWorked > 0 ? Number(hoursWorked) : 0;
+};
+
+export const fmtRecordHours = (
+  clockIn: string | null,
+  clockOut: string | null,
+  hoursWorked?: number | null,
+  breakStart = "12:00",
+  breakEnd = "13:00"
+) => {
+  if (clockIn && clockOut) {
+    const mins = calcRecordMinutes(clockIn, clockOut, breakStart, breakEnd);
+    if (mins <= 0) return "—";
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+  if (hoursWorked != null && hoursWorked > 0) {
+    return fmtHM(hoursWorked);
+  }
+  return "—";
+};
+
 export const fmtClock = (t: string) =>
   new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 

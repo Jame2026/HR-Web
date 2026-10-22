@@ -2,6 +2,7 @@ import { memo } from "react";
 import { createPortal } from "react-dom";
 import type { LeaveRequest } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
+import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
 import { LeaveDetailEmployeeInfo } from "../detail/LeaveDetailEmployeeInfo";
 import { LeaveDetailTypeInfo } from "../detail/LeaveDetailTypeInfo";
@@ -43,8 +44,14 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
 }: LeaveInspectModalProps) {
   if (!inspectRequest) return null;
 
-  const isOwn = inspectRequest.employee_id === myEmployeeId;
-  const canCancel = inspectRequest.status === "pending" || ((isOwn || isSuperAdmin || isBranchAdmin || hasRoleApprovalAccess) && inspectRequest.status === "approved");
+  const canCancel = canUserCancelLeaveRequest({
+    request: inspectRequest,
+    myEmployeeId,
+    isSuperAdmin,
+    isBranchAdmin,
+    canApproveLeave: _canApproveLeave,
+    hasRoleApprovalAccess,
+  });
   const { canAct, actionLabel } = canUserActOnRequest({
     request: inspectRequest,
     myEmployeeId,

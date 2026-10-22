@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { addDaysYMD, zonedDayOfWeek, zonedParts, zonedTimeToInstant } from "@/lib/date";
 import { computeHoursWorked } from "@/lib/workSchedule";
 import type { AttendanceRecord } from "../types";
+import { calcRecordMinutes } from "../selfServiceUtils";
 
 interface UseCheckInCalculationsProps {
   records: AttendanceRecord[];
@@ -58,9 +59,23 @@ export function useCheckInCalculations({
     (r) => (r.early_leave_minutes || 0) > 0
   ).length;
   const absentCount = records.filter((r) => r.status === "absent").length;
-  const totalHours = records.reduce((s, r) => s + (r.hours_worked || 0), 0);
+  const effectiveBreakStart = breakStartTime || scheduleSettings.breakStartTime || "12:00";
+  const effectiveBreakEnd = breakEndTime || scheduleSettings.breakEndTime || "13:00";
 
-  const daysWithHours = records.filter((r) => (r.hours_worked || 0) > 0).length;
+  const totalMinutes = records.reduce((s, r) => {
+    if (r.clock_in && r.clock_out) {
+      return s + calcRecordMinutes(r.clock_in, r.clock_out, effectiveBreakStart, effectiveBreakEnd);
+    }
+    return s + (r.hours_worked ? Math.round(Number(r.hours_worked) * 60) : 0);
+  }, 0);
+  const totalHours = totalMinutes / 60;
+  const totalHoursFormatted = totalMinutes > 0
+    ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
+    : "0h";
+
+  const daysWithHours = records.filter(
+    (r) => (r.clock_in && r.clock_out) || (r.hours_worked || 0) > 0
+  ).length;
   const avgHours = daysWithHours > 0 ? totalHours / daysWithHours : 0;
   const punctuality = presentCount > 0 ? Math.round(((presentCount - lateCount) / presentCount) * 100) : 0;
 
@@ -96,6 +111,7 @@ export function useCheckInCalculations({
     earlyLeaveCount,
     absentCount,
     totalHours,
+    totalHoursFormatted,
     daysWithHours,
     avgHours,
     punctuality,

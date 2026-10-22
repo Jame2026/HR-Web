@@ -81,6 +81,7 @@ export default function CheckInTab({ employeeId, employeeName, autoStart, autoCh
         earlyLeaveCount={d.earlyLeaveCount}
         absentCount={d.absentCount}
         totalHours={d.totalHours}
+        totalHoursFormatted={d.totalHoursFormatted}
         avgHours={d.avgHours}
         scheduleSettings={d.scheduleSettings}
       />
@@ -99,6 +100,7 @@ export default function CheckInTab({ employeeId, employeeName, autoStart, autoCh
         records={d.records}
         today={d.todayRecord?.date || new Date().toISOString().slice(0, 10)}
         totalHours={d.totalHours}
+        totalHoursFormatted={d.totalHoursFormatted}
         scheduleSettings={d.scheduleSettings}
         getStatusColor={getStatusColor}
       />

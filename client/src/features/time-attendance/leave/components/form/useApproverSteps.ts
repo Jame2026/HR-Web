@@ -26,7 +26,7 @@ export function useApproverSteps({
 }: Props) {
   const [internalCondition, setInternalCondition] = useState<"OR" | "AND">("OR");
   const activeCondition: "OR" | "AND" = propCondition || internalCondition;
-  const { dbDepartments, configuredHrIds } = useApproverContextData();
+  const { dbDepartments, configuredHrIds, configuredHrEmployees } = useApproverContextData();
 
   const handleConditionChange = useCallback(
     (cond: "OR" | "AND") => {
@@ -90,21 +90,22 @@ export function useApproverSteps({
     const hodAvatar = hodEmp?.avatar_url || null;
     const hodPosition = hodEmp?.position || hodEmp?.role || (hodName ? "Head of Department" : null);
 
-    // Resolve HR Reviewers (supports multiple designated HR reviewers)
+    // Resolve HR Reviewers (strictly from Leave Settings configuration)
     let resolvedHrList: Employee[] = [];
     if (configuredHrIds.length > 0) {
       resolvedHrList = configuredHrIds
-        .map((id) => employees.find((e) => e && (e.id === id || e.employee_code === id)))
+        .map((id) => {
+          return (
+            configuredHrEmployees.find((e) => e && (e.id === id || e.employee_code === id)) ||
+            employees.find((e) => e && (e.id === id || e.employee_code === id))
+          );
+        })
         .filter(Boolean) as Employee[];
     }
 
-    if (resolvedHrList.length === 0) {
+    if (resolvedHrList.length === 0 && configuredHrIds.length === 0) {
       const buEmployees = employees.filter((e) => e && (e.branch_id === branchId || (buName && e.bu_full_name?.includes(buName))));
-      const buHr = buEmployees.find((e) => {
-        if (e.id === selectedEmployee?.id) return false;
-        const p = `${e.department || ""} ${e.position || ""} ${e.role || ""}`.toLowerCase();
-        return p.includes("hr") && !p.includes("cleaner");
-      });
+      const buHr = buEmployees.find((e) => e.id !== selectedEmployee?.id && `${e.department || ""} ${e.position || ""} ${e.role || ""}`.toLowerCase().includes("hr"));
       const fallbackHr = buHr || hrApprovers.find((h) => h.id !== selectedEmployee?.id);
       if (fallbackHr) resolvedHrList = [fallbackHr];
     }
@@ -174,7 +175,7 @@ export function useApproverSteps({
   }, [
     propSupervisor, propHod, employees, branchId, buName, selectedEmployee?.id,
     selectedEmployee?.department, selectedEmployee?.head_of_department_id, selectedEmployee?.reports_to,
-    hrApprovers, activeCondition, dbDepartments, configuredHrIds
+    hrApprovers, activeCondition, dbDepartments, configuredHrIds, configuredHrEmployees
   ]);
 
   return {

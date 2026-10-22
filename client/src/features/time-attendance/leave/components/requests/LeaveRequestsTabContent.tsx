@@ -1,9 +1,14 @@
-import { memo, useState, useCallback } from "react";
+import { memo } from "react";
 import type { LeaveRequest } from "../../types";
+import type { LeaveRequestScope, LeaveScopeCount } from "../../types/scope";
+import { useLeaveSelection } from "../../hooks/useLeaveSelection";
 import { LeaveFilterBar } from "./LeaveFilterBar";
 import { LeaveTableView } from "./LeaveTableView";
 import { LeaveCardView } from "./LeaveCardView";
 import { LeavePagination } from "./LeavePagination";
+import { LeaveScopeTabs } from "./LeaveScopeTabs";
+import { LeaveSelectionActionBar } from "./LeaveSelectionActionBar";
+import { LeaveEmptyState } from "./LeaveEmptyState";
 
 interface LeaveRequestsTabContentProps {
   searchQuery: string;
@@ -41,6 +46,11 @@ interface LeaveRequestsTabContentProps {
   onDeleteRequest?: (req: LeaveRequest) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkApprove?: (ids: string[]) => void;
+  activeScope?: LeaveRequestScope;
+  onSelectScope?: (scope: LeaveRequestScope) => void;
+  counts?: LeaveScopeCount;
+  canViewOtherRequests?: boolean;
+  canReviewAnyRequest?: boolean;
 }
 
 export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent({
@@ -78,51 +88,38 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent({
   onDeleteRequest,
   onBulkDelete,
   onBulkApprove,
+  activeScope,
+  onSelectScope,
+  counts,
+  canViewOtherRequests = false,
+  canReviewAnyRequest = false,
 }: LeaveRequestsTabContentProps) {
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  const handleToggleSelect = useCallback((id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const handleSelectAll = useCallback(
-    (checked: boolean) => {
-      if (checked) {
-        setSelectedIds(new Set(pagedRows.map((r) => r.id)));
-      } else {
-        setSelectedIds(new Set());
-      }
-    },
-    [pagedRows]
-  );
-
-  const handleTriggerBulkDelete = useCallback(() => {
-    if (!onBulkDelete || selectedIds.size === 0) return;
-    if (!isSuperAdmin) {
-      const hasApproved = pagedRows.some((r) => selectedIds.has(r.id) && r.status === "approved");
-      if (hasApproved) {
-        alert("Only Super Admin can delete approved leave requests. Please deselect approved requests first.");
-        return;
-      }
-    }
-    onBulkDelete(Array.from(selectedIds));
-    setSelectedIds(new Set());
-  }, [onBulkDelete, selectedIds, isSuperAdmin, pagedRows]);
-
-  const handleTriggerBulkApprove = useCallback(() => {
-    if (!onBulkApprove || selectedIds.size === 0) return;
-    onBulkApprove(Array.from(selectedIds));
-    setSelectedIds(new Set());
-  }, [onBulkApprove, selectedIds]);
+  const {
+    selectedIds,
+    handleToggleSelect,
+    handleSelectAll,
+    handleTriggerBulkDelete,
+    handleTriggerBulkApprove,
+    handleClearSelection,
+  } = useLeaveSelection({
+    pagedRows,
+    isSuperAdmin,
+    onBulkDelete,
+    onBulkApprove,
+  });
 
   return (
     <div className="space-y-4">
-      {/* Filter Bar */}
+      {activeScope && onSelectScope && counts && (
+        <LeaveScopeTabs
+          activeScope={activeScope}
+          onSelectScope={onSelectScope}
+          counts={counts}
+          canViewOtherRequests={canViewOtherRequests}
+          canReviewAnyRequest={canReviewAnyRequest}
+        />
+      )}
+
       <LeaveFilterBar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
@@ -138,67 +135,20 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent({
         setPage={setPage}
       />
 
-      {/* Floating Selection Action Bar (shows when items are checked) */}
-      {selectedIds.size > 0 && (
-        <div className="bg-[#253C7D] rounded-2xl px-6 py-3.5 flex items-center justify-between shadow-lg shadow-[#253C7D]/20 animate-in fade-in slide-in-from-top-2 duration-150">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
-              <i className="ri-checkbox-line text-white" />
-            </div>
-            <span className="text-white text-xs font-semibold">
-              {selectedIds.size} leave request{selectedIds.size === 1 ? "" : "s"} selected
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {canApproveLeave && onBulkApprove && (
-              <button
-                type="button"
-                onClick={handleTriggerBulkApprove}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <i className="ri-checkbox-circle-line" />
-                Approve Selected
-              </button>
-            )}
-            {onBulkDelete && (
-              <button
-                type="button"
-                onClick={handleTriggerBulkDelete}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500 text-white rounded-xl text-xs font-semibold hover:bg-rose-600 active:scale-[0.98] transition-all cursor-pointer shadow-xs"
-              >
-                <i className="ri-delete-bin-line" />
-                Delete Selected
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/20 text-white rounded-xl text-xs font-medium hover:bg-white/30 active:scale-[0.98] transition-all cursor-pointer"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
-      )}
+      <LeaveSelectionActionBar
+        selectedCount={selectedIds.size}
+        canApproveLeave={canApproveLeave}
+        onBulkApprove={onBulkApprove ? handleTriggerBulkApprove : undefined}
+        onBulkDelete={onBulkDelete ? handleTriggerBulkDelete : undefined}
+        onClear={handleClearSelection}
+      />
 
-      {/* Main Table / Cards Box */}
       <div className="bg-transparent lg:bg-white rounded-3xl lg:border lg:border-gray-200/80 lg:shadow-2xs">
         {totalRows === 0 ? (
-          <div className="text-center py-20">
-            <div className="w-14 h-14 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
-              <i className="ri-file-list-3-line" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900">No Leave Requests Found</h3>
-            <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-              No leave requests match your search criteria or selected status filters.
-            </p>
-            <button
-              onClick={onRequestLeave}
-              className="mt-4 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#1E3064] transition-all cursor-pointer"
-            >
-              + Submit Leave Request
-            </button>
-          </div>
+          <LeaveEmptyState
+            activeScope={activeScope}
+            onRequestLeave={onRequestLeave}
+          />
         ) : (
           <>
             <LeaveTableView

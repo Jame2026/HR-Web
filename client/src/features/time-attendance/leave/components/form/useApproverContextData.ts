@@ -70,9 +70,27 @@ export function useApproverContextData() {
     return () => window.removeEventListener("leave_hr_reviewer_updated", handleHrUpdate);
   }, []);
 
+  const [configuredHrEmployees, setConfiguredHrEmployees] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (configuredHrIds.length === 0) {
+      setConfiguredHrEmployees([]);
+      return;
+    }
+    supabase
+      .from("employees")
+      .select("id, first_name, last_name, display_name, full_name, role, position, department, avatar_url, employee_code")
+      .in("id", configuredHrIds)
+      .is("deleted_at", null)
+      .then(({ data }) => {
+        if (data && data.length > 0) setConfiguredHrEmployees(data as any);
+      });
+  }, [configuredHrIds]);
+
   return {
     dbDepartments,
     configuredHrIds,
+    configuredHrEmployees,
     configuredHrId: configuredHrIds[0] || "",
   };
 }

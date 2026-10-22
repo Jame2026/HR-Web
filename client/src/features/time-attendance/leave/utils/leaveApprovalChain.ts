@@ -1,36 +1,18 @@
 import type { LeaveRequest } from "../types";
 import { getStoredApproverFlow } from "../services/leaveApprovalFlowService";
+import {
+  getApplicantTier,
+  getRequestTier,
+  type ApplicantTier,
+} from "./leaveApplicantTier";
 
-export type ApplicantTier = "bu_admin" | "manager" | "employee";
+export { getApplicantTier, getRequestTier, type ApplicantTier };
 
-export function getApplicantTier(
-  employee?: { role?: string | null; reports_to?: string | null } | null,
-  isDirectHr?: boolean
-): ApplicantTier {
-  if (isDirectHr) return "bu_admin";
-  const role = (employee?.role || "").toLowerCase();
-  if (
-    role.includes("ceo") ||
-    role.includes("bu admin") ||
-    role.includes("be admin") ||
-    role.includes("branch admin") ||
-    role.includes("super admin") ||
-    role.includes("superadmin") ||
-    (role.includes("bu") && (role.includes("admin") || role.includes("ceo"))) ||
-    (role.includes("branch") && (role.includes("admin") || role.includes("ceo")))
-  ) {
-    return "bu_admin";
-  }
-  if (
-    role.includes("manager") ||
-    role.includes("supervisor") ||
-    role.includes("lead") ||
-    role.includes("director") ||
-    role.includes("head")
-  ) {
-    return "manager";
-  }
-  return "employee";
+export function isSupervisorOrHod(myEmployeeId?: string, requestEmployee?: any): boolean {
+  if (!myEmployeeId || !requestEmployee) return false;
+  if (requestEmployee.reports_to && requestEmployee.reports_to === myEmployeeId) return true;
+  if ((requestEmployee as any).head_of_department_id && (requestEmployee as any).head_of_department_id === myEmployeeId) return true;
+  return false;
 }
 
 export function isHrApprover(actorRole: string, hasRoleApprovalAccess = false): boolean {
@@ -66,18 +48,6 @@ export function isBuAdminApprover(
   );
 }
 
-export function getRequestTier(request: LeaveRequest): ApplicantTier {
-  const reason = request.reason || "";
-  if (
-    reason.includes("[Stage: Final Approved by HR Division") &&
-    !reason.includes("[Stage: Manager Endorsed") &&
-    !reason.includes("[Stage: BU Admin Endorsed")
-  ) {
-    return "bu_admin";
-  }
-  return getApplicantTier(request.employees);
-}
-
 export interface CanUserActOptions {
   request?: LeaveRequest | null;
   myEmployeeId?: string;
@@ -103,7 +73,6 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     myDepartment = "",
     actorRole = "",
     hasRoleApprovalAccess = false,
-    hasManagerEndorseAccess = false,
     hasBuAdminEndorseAccess = false,
     isAdmin = false,
     isSuperAdmin = false,
@@ -129,16 +98,8 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     roleLower.includes("superadmin")
   );
 
-  const isHr = Boolean(
-    isSuper ||
-    hasRoleApprovalAccess ||
-    roleLower.includes("hr manager") ||
-    roleLower.includes("hr admin") ||
-    roleLower.includes("hr officer") ||
-    roleLower.includes("hr division") ||
-    deptLower.includes("hr") ||
-    deptLower.includes("human resource")
-  );
+  // Reviewer must be direct supervisor or head of department of requesting employee
+  const isLeader = isSupervisorOrHod(myEmployeeId, request.employees);
 
   const isBuAdmin = Boolean(
     isSuper ||
@@ -149,11 +110,6 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     roleLower.includes("branch admin") ||
     roleLower.includes("branch ceo") ||
     roleLower.includes("ceo")
-  );
-
-  const isDirectManager = Boolean(
-    (myEmployeeId && request.employees?.reports_to === myEmployeeId) ||
-    hasManagerEndorseAccess
   );
 
   // Check if current user is an explicitly configured approver in the BU flow
@@ -171,29 +127,39 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     reasonText.includes("[Stage: Manager Endorsed") ||
     reasonText.includes("[Stage: Step 1 Endorsed");
 
-  // If the BU flow only has 1 step (standard), any authorized approver can directly grant final Approval
+  // Step 1: Initial endorsement / approval
+  // Only direct supervisor, head of department, explicit BU step 1 approver, or super admin can act
+  // Reviewers from HR Reviewer (CC) CANNOT act unless the requesting employee is under their supervision or HOD
   if (!hasMultiSteps) {
-    if (isExplicitBUApprover || isDirectManager || isBuAdmin || isHr) {
+    if (isLeader || isExplicitBUApprover || isSuper) {
       return { canAct: true, actionLabel: "Approve" };
     }
     return { canAct: false, actionLabel: "" };
   }
 
-  // Multi-step BU flow: Step 1 -> Step 2
+  // Multi-step BU flow: Step 1
   if (!hasStep1Endorsed) {
     const isStep1Approver = buFlow[0]?.approvers.some((a) => a.id === myEmployeeId);
-    if (isStep1Approver || isDirectManager || isBuAdmin || isHr) {
+    if (isLeader || isStep1Approver || isSuper) {
       return { canAct: true, actionLabel: "Endorse" };
     }
     return { canAct: false, actionLabel: "" };
   }
 
-  // Step 2 in multi-step flow
+  // Step 2 in multi-step flow (Final sign-off after Step 1 is endorsed)
   const isStep2Approver = buFlow[1]?.approvers.some((a) => a.id === myEmployeeId);
-  if (isStep2Approver || isBuAdmin || isHr) {
+  const isHrFinal = Boolean(
+    isSuper ||
+    hasRoleApprovalAccess ||
+    roleLower.includes("hr manager") ||
+    roleLower.includes("hr admin") ||
+    deptLower.includes("hr") ||
+    deptLower.includes("human resource")
+  );
+
+  if (isStep2Approver || isHrFinal || isBuAdmin) {
     return { canAct: true, actionLabel: "Approve" };
   }
 
   return { canAct: false, actionLabel: "" };
 }
-

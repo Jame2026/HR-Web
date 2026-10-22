@@ -174,11 +174,21 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
             </span>
           </div>
 
+          {/* Table Column Headers (Desktop/Tablet) */}
+          <div className="hidden sm:grid grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] gap-3 px-4 py-2.5 bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 text-[10.5px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+            <span>Date</span>
+            <span>Check In</span>
+            <span>Check Out</span>
+            <span>Hours</span>
+            <span>Status & Reason</span>
+          </div>
+
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {records.map((r) => (
               <AttendanceRecordRow key={r.id} record={r} />
             ))}
           </div>
+
         </div>
       )}
     </div>

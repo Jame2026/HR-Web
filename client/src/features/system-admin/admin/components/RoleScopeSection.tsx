@@ -1,16 +1,11 @@
-import { memo, useState } from "react";
+import { memo, useState, useCallback } from "react";
 import type { RoleFormState } from "../types";
-import { ACTION_OVERRIDES, VISIBILITY_OVERRIDES, SCOPE_OVERRIDES } from "../constants";
+import { ACTION_OVERRIDES, VISIBILITY_OVERRIDES } from "../constants";
+import { RoleScopeGroup, type ScopeGroup } from "./RoleScopeGroup";
 
 interface RoleScopeSectionProps {
   roleForm: RoleFormState;
   setRoleForm: React.Dispatch<React.SetStateAction<RoleFormState>>;
-}
-
-interface ScopeGroup {
-  title: string;
-  icon: string;
-  items: (typeof SCOPE_OVERRIDES[number])[];
 }
 
 export const RoleScopeSection = memo(function RoleScopeSection({
@@ -25,6 +20,13 @@ export const RoleScopeSection = memo(function RoleScopeSection({
   const actionGrantedCount = actionItems.filter((o) => roleForm[o.key]).length;
   const visibilityGrantedCount = visibilityItems.filter((o) => roleForm[o.key]).length;
 
+  const handleToggle = useCallback((key: string) => {
+    setRoleForm((prev) => ({
+      ...prev,
+      [key]: !(prev as any)[key],
+    }));
+  }, [setRoleForm]);
+
   const toggleAllInSubTab = (grantAll: boolean) => {
     const items = activeSubTab === "action" ? actionItems : visibilityItems;
     setRoleForm((prev) => {
@@ -38,9 +40,12 @@ export const RoleScopeSection = memo(function RoleScopeSection({
 
   const actionGroups: ScopeGroup[] = [
     {
-      title: "Leave Endorsement & Approvals",
+      title: "Leave Reviewer Authority & Approvals",
       icon: "ri-calendar-check-line",
-      items: actionItems.filter((i) => i.key.startsWith("leave_")),
+      items: [
+        ...visibilityItems.filter((i) => i.key.startsWith("leave_view_")),
+        ...actionItems.filter((i) => i.key.startsWith("leave_")),
+      ],
     },
     {
       title: "Recruitment & Candidate Pipeline",
@@ -105,7 +110,6 @@ export const RoleScopeSection = memo(function RoleScopeSection({
 
   return (
     <div className="space-y-4">
-      {/* Sub-tab switcher + Bulk Action Links */}
       <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-2">
         <div className="flex items-center gap-4 text-xs">
           <button
@@ -152,49 +156,15 @@ export const RoleScopeSection = memo(function RoleScopeSection({
         </div>
       </div>
 
-      {/* Grouped Permissions List */}
       <div className="space-y-4 max-h-[360px] overflow-y-auto pr-1 custom-scrollbar">
-        {currentGroups.map((grp) => {
-          if (grp.items.length === 0) return null;
-          return (
-            <div key={grp.title} className="space-y-1.5">
-              <div className="text-[11px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                {grp.title}
-              </div>
-
-              <div className="divide-y divide-gray-100 dark:divide-slate-800 border border-gray-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-slate-800/40">
-                {grp.items.map((o) => {
-                  const checked = Boolean(roleForm[o.key]);
-                  return (
-                    <label
-                      key={o.key}
-                      onClick={() => setRoleForm((p) => ({ ...p, [o.key]: !checked }))}
-                      className="flex items-start gap-3 p-2.5 hover:bg-gray-50/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer select-none"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => {}}
-                        className="mt-0.5 rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
-                      />
-
-                      <div className="min-w-0 flex-1">
-                        <span className="text-xs font-semibold text-gray-800 dark:text-slate-200 block leading-snug">
-                          {o.label}
-                        </span>
-                        {o.hint && (
-                          <span className="text-[11px] text-gray-400 dark:text-slate-500 block leading-normal mt-0.5">
-                            {o.hint}
-                          </span>
-                        )}
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
+        {currentGroups.map((grp) => (
+          <RoleScopeGroup
+            key={grp.title}
+            group={grp}
+            roleForm={roleForm}
+            onToggle={handleToggle}
+          />
+        ))}
       </div>
     </div>
   );

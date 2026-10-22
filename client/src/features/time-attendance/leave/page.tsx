@@ -1,13 +1,7 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { LeaveHeader } from "./components/LeaveHeader";
-import { LeaveTabsBar } from "./components/LeaveTabsBar";
-import { LeaveStatsRow } from "./components/LeaveStatsRow";
-import { LeaveRequestsTabContent } from "./components/requests/LeaveRequestsTabContent";
-import { LeaveBalancesTabContent } from "./components/balances/LeaveBalancesTabContent";
-import { LeaveCalendarTabContent } from "./components/calendar/LeaveCalendarTabContent";
-import { LeaveModalsContainer } from "./components/modals/LeaveModalsContainer";
+import { LeaveHubView } from "./components/LeaveHubView";
 import { CreateLeaveForm } from "./components/form/CreateLeaveForm";
-import { HolidaysModal } from "../attendance/components/holidays/HolidaysModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { LeaveSettingsView } from "./components/settings/LeaveSettingsView";
 import { LeaveTypeForm } from "./components/settings/LeaveTypeForm";
@@ -21,18 +15,6 @@ export default function Leave() {
   const [viewMode, setViewMode] = useState<"hub" | "settings" | "create_type">("hub");
   const [formMode, setFormMode] = useState<"self" | "for_employee" | "direct_create">("self");
   const [showHolidaysModal, setShowHolidaysModal] = useState(false);
-
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth < 1024 : false
-  );
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 1024);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   const handleOpenApprovalModal = useCallback((req: any, action: "approved" | "rejected") => {
     l.setSelectedRequest(req);
@@ -108,7 +90,7 @@ export default function Leave() {
     );
   }
 
-  const canModifyLeaveSettings = l.isSuperAdmin || l.isBranchAdmin || l.isAdmin;
+  const canModifyLeaveSettings = Boolean(l.isSuperAdmin || l.isBranchAdmin || l.isAdmin);
 
   if (viewMode === "create_type") {
     if (!canModifyLeaveSettings) {
@@ -118,10 +100,7 @@ export default function Leave() {
             <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
             <h3 className="text-base font-bold text-gray-900">Permission Denied</h3>
             <p className="text-xs text-gray-500">Only BU Admin and Super Admin have permission to create or modify leave types.</p>
-            <button
-              onClick={() => setViewMode("hub")}
-              className="px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl"
-            >
+            <button onClick={() => setViewMode("hub")} className="px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl cursor-pointer">
               Back to Leave Hub
             </button>
           </div>
@@ -152,13 +131,7 @@ export default function Leave() {
     return (
       <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-6">
         {settings.toast && (
-          <div
-            className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 ${
-              settings.toast.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-rose-50 text-rose-800 border-rose-200"
-            }`}
-          >
+          <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 ${settings.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
             <span>{settings.toast.message}</span>
           </div>
         )}
@@ -189,176 +162,37 @@ export default function Leave() {
   return (
     <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-6">
       {l.toast && (
-        <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${
-            l.toast.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : l.toast.type === "error"
-              ? "bg-rose-50 text-rose-800 border-rose-200"
-              : "bg-slate-50 text-slate-800 border-slate-200"
-          }`}
-        >
-          <i
-            className={`text-sm ${
-              l.toast.type === "success"
-                ? "ri-checkbox-circle-fill text-emerald-600"
-                : l.toast.type === "error"
-                ? "ri-error-warning-fill text-rose-600"
-                : "ri-information-fill text-slate-600"
-            }`}
-          />
+        <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${l.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : l.toast.type === "error" ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-slate-50 text-slate-800 border-slate-200"}`}>
+          <i className={`text-sm ${l.toast.type === "success" ? "ri-checkbox-circle-fill text-emerald-600" : l.toast.type === "error" ? "ri-error-warning-fill text-rose-600" : "ri-information-fill text-slate-600"}`} />
           <span>{l.toast.message}</span>
         </div>
       )}
 
-      {/* Leave Management View */}
-      <div className="space-y-4 md:space-y-6">
-        <LeaveHeader
-          onLeaveTodayCount={l.stats.onLeaveToday}
-          filteredRequests={l.filteredRequests}
-          onToast={l.setToast}
-          canManage={l.canManage}
-          onOpenHolidaysModal={() => setShowHolidaysModal(true)}
-          holidayCount={l.holidays?.length || 0}
-          canManageSettings={canModifyLeaveSettings}
-          isSuperAdmin={Boolean(l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))}
-          onOpenLeaveSettings={() => setViewMode("settings")}
-          onCreateNewLeave={
-            (l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))
-              ? () => {
-                  setFormMode("direct_create");
-                  l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
-                  l.setShowForm(true);
-                }
-              : undefined
-          }
-          onOpenLeaveDeductions={() => {
-            l.setActiveTab("balances");
-          }}
-          onRequestLeave={() => {
-            setFormMode("self");
-            l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: l.myEmployee?.id || "" });
-            l.setShowForm(true);
-          }}
-          onRequestLeaveFor={() => {
-            setFormMode("for_employee");
-            l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
-            l.setShowForm(true);
-          }}
-        />
-
-        <LeaveStatsRow stats={l.stats} onSelectTab={l.setActiveTab} onFilterStatus={l.setStatusFilter} />
-
-        <LeaveTabsBar
-          activeTab={l.activeTab}
-          setActiveTab={l.setActiveTab}
-          pendingCount={l.stats.pending}
-          onLeaveTodayCount={l.stats.onLeaveToday}
-          onOpenHolidaysModal={() => setShowHolidaysModal(true)}
-          holidayCount={l.holidays?.length || 0}
-        />
-
-        {l.activeTab === "requests" && (
-          <LeaveRequestsTabContent
-            searchQuery={l.searchQuery}
-            setSearchQuery={l.setSearchQuery}
-            statusFilter={l.statusFilter}
-            setStatusFilter={l.setStatusFilter}
-            leaveTypeFilter={l.leaveTypeFilter}
-            setLeaveTypeFilter={l.setLeaveTypeFilter}
-            departmentFilter={l.departmentFilter}
-            setDepartmentFilter={l.setDepartmentFilter}
-            departments={l.departments}
-            pageSize={l.pageSize}
-            setPageSize={l.setPageSize}
-            page={l.page}
-            setPage={l.setPage}
-            pagedRows={l.pagedRows}
-            totalRows={l.filteredRequests.length}
-            pageStart={l.pageStart}
-            pageEnd={l.pageEnd}
-            safePage={l.safePage}
-            totalPages={l.totalPages}
-            canApproveLeave={l.canApproveLeave}
-            myEmployeeId={l.myEmployee?.id || ""}
-            myDepartment={l.myEmployee?.department || ""}
-            actorRole={l.actorRole}
-            isSuperAdmin={l.isSuperAdmin}
-            isBranchAdmin={l.isBranchAdmin}
-            hasRoleApprovalAccess={!!l.role?.leave_approve || !!l.role?.is_admin}
-            hasManagerEndorseAccess={!!l.role?.leave_manager_endorse}
-            hasBuAdminEndorseAccess={!!l.role?.leave_bu_admin_endorse}
-            onRequestLeave={() => {
-              l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: l.myEmployee?.id || "" });
-              l.setShowForm(true);
-            }}
-            onOpenApprovalModal={handleOpenApprovalModal}
-            onOpenCancelModal={handleOpenCancelModal}
-            onInspectRequest={l.setInspectRequest}
-            onDeleteRequest={l.handleDeleteRequest}
-            onBulkDelete={l.handleBulkDelete}
-            onBulkApprove={l.handleBulkApprove}
-          />
-        )}
-
-        {l.activeTab === "balances" && (
-          <LeaveBalancesTabContent
-            employees={l.employees}
-            myEmployee={l.myEmployee}
-            canViewAll={l.canViewAll}
-            canViewOwnBranch={l.canViewOwnBranch}
-            leaveTypePolicies={l.leaveTypePolicies}
-            getEntitlement={l.getEntitlement}
-            getUsedDays={l.getUsedDays}
-            getPendingDays={l.getPendingDays}
-            getRemaining={l.getRemaining}
-            onRequestLeaveForEmp={handleOpenRequestModalForEmp}
-          />
-        )}
-
-        {l.activeTab === "calendar" && (
-          <LeaveCalendarTabContent
-            calendarYear={l.calendarYear}
-            calendarMonth={l.calendarMonth}
-            selectedCalendarDay={l.selectedCalendarDay}
-            setSelectedCalendarDay={l.setSelectedCalendarDay}
-            calDeptFilter={l.calDeptFilter}
-            setCalDeptFilter={l.setCalDeptFilter}
-            departments={l.departments}
-            calendarDays={l.calendarDays}
-            firstDayOfWeek={l.firstDayOfWeek}
-            prevMonth={l.prevMonth}
-            nextMonth={l.nextMonth}
-            todayMonth={l.todayMonth}
-            selectedDayDateStr={l.selectedDayDateStr}
-            selectedDayLeaves={l.selectedDayLeaves}
-            selectedDayHoliday={l.selectedDayHoliday}
-            onInspectRequest={l.setInspectRequest}
-            onOpenHolidaysModal={() => setShowHolidaysModal(true)}
-            holidayCount={l.holidays?.length || 0}
-          />
-        )}
-
-        <LeaveModalsContainer
-          {...l}
-          onOpenApprovalModal={handleOpenApprovalModal}
-          onOpenCancelModal={handleOpenCancelModal}
-        />
-
-        <HolidaysModal
-          isOpen={showHolidaysModal}
-          onClose={() => setShowHolidaysModal(false)}
-          year={l.holidaysState.year}
-          setYear={l.holidaysState.setYear}
-          holidays={l.holidaysState.holidays}
-          loading={l.holidaysState.loading}
-          syncing={l.holidaysState.syncing}
-          onSync={l.holidaysState.syncYear}
-          onAddHoliday={l.holidaysState.addHoliday}
-          onDeleteHoliday={l.holidaysState.removeHoliday}
-          canManage={l.canManage}
-        />
-      </div>
+      <LeaveHubView
+        l={l}
+        canModifyLeaveSettings={canModifyLeaveSettings}
+        onOpenLeaveSettings={() => setViewMode("settings")}
+        onRequestLeaveSelf={() => {
+          setFormMode("self");
+          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: l.myEmployee?.id || "" });
+          l.setShowForm(true);
+        }}
+        onRequestLeaveFor={() => {
+          setFormMode("for_employee");
+          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+          l.setShowForm(true);
+        }}
+        onDirectCreate={() => {
+          setFormMode("direct_create");
+          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+          l.setShowForm(true);
+        }}
+        onRequestLeaveForEmp={handleOpenRequestModalForEmp}
+        onOpenApprovalModal={handleOpenApprovalModal}
+        onOpenCancelModal={handleOpenCancelModal}
+        showHolidaysModal={showHolidaysModal}
+        setShowHolidaysModal={setShowHolidaysModal}
+      />
     </div>
   );
 }

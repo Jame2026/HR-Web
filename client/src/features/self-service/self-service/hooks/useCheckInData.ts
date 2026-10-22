@@ -89,6 +89,7 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     earlyLeaveCount: calcs.earlyLeaveCount,
     absentCount: calcs.absentCount,
     totalHours: calcs.totalHours,
+    totalHoursFormatted: calcs.totalHoursFormatted,
     daysWithHours: calcs.daysWithHours,
     avgHours: calcs.avgHours,
     punctuality: calcs.punctuality,

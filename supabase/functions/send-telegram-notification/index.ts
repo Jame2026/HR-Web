@@ -117,12 +117,25 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Optional inline "open in app" button — only attached when the caller
-    // supplies both a label and an http(s) URL.
-    const replyMarkup =
-      buttonText && buttonUrl && typeof buttonUrl === "string" && /^https?:\/\//.test(buttonUrl)
-        ? { inline_keyboard: [[{ text: String(buttonText), url: buttonUrl }]] }
-        : undefined;
+    let safeButtonUrl: string | undefined = undefined;
+    if (buttonText && buttonUrl && typeof buttonUrl === "string") {
+      let trimmedUrl = buttonUrl.trim();
+      if (trimmedUrl.includes("localhost") || trimmedUrl.includes("127.0.0.1") || trimmedUrl.startsWith("http://")) {
+        try {
+          const parsed = new URL(trimmedUrl);
+          trimmedUrl = `https://hrsystem.opssolution.tech${parsed.pathname}${parsed.search}${parsed.hash}`;
+        } catch {
+          trimmedUrl = "https://hrsystem.opssolution.tech";
+        }
+      }
+      if (/^https:\/\//.test(trimmedUrl)) {
+        safeButtonUrl = trimmedUrl;
+      }
+    }
+
+    const replyMarkup = safeButtonUrl
+      ? { inline_keyboard: [[{ text: String(buttonText), url: safeButtonUrl }]] }
+      : undefined;
 
     const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
@@ -136,7 +149,36 @@ Deno.serve(async (req) => {
       }),
     });
 
-    const result = await res.json();
+    let result = await res.json();
+    if (!result.ok && replyMarkup) {
+      console.warn("Telegram sendMessage failed with markup, retrying without markup:", result.description);
+      const retryRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: resolvedChatId,
+          text: message,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+      });
+      result = await retryRes.json();
+    }
+
+    if (!result.ok && typeof result.description === "string" && result.description.includes("can't parse entities")) {
+      console.warn("Telegram sendMessage HTML parsing failed, retrying plain text:", result.description);
+      const textRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: resolvedChatId,
+          text: message.replace(/<[^>]*>/g, ""),
+          disable_web_page_preview: true,
+        }),
+      });
+      result = await textRes.json();
+    }
+
     if (!result.ok) {
       console.error("Telegram sendMessage failed:", result);
       return json({ error: result.description || "Telegram API error" }, 502);

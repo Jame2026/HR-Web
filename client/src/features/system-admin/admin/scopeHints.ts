@@ -17,8 +17,8 @@ export const SCOPE_HINTS: Record<string, string> = {
   attendance_notify: "Off by default. Receives attendance check-in / check-out alerts.",
 
   self_service_all_employees: "Off by default — only sees own account employee record.",
-  leave_view_all_employees: "Off by default — only sees own leave requests.",
-  leave_view_own_branch: "Scopes leave request viewing to own branch.",
+  leave_view_all_employees: "Reviewer/Viewer: Allows viewing all employees' leave requests and switching between My Requests and Team Requests across all branches.",
+  leave_view_own_branch: "Reviewer/Viewer: Allows viewing other employees' leave requests within their assigned branch.",
   payroll_view_all_employees: "Off by default — only sees own payroll data.",
   attendance_view_all_employees: "Off by default — only sees own attendance history.",
   attendance_view_own_branch: "Scopes attendance viewing to own branch.",

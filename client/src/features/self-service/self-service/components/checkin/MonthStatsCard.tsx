@@ -11,6 +11,7 @@ interface MonthStatsCardProps {
   earlyLeaveCount: number;
   absentCount: number;
   totalHours: number;
+  totalHoursFormatted?: string;
   avgHours: number;
   scheduleSettings: WorkScheduleSettings;
 }
@@ -25,6 +26,7 @@ export function MonthStatsCard({
   earlyLeaveCount,
   absentCount,
   totalHours,
+  totalHoursFormatted,
   avgHours,
 }: MonthStatsCardProps) {
   const stats = [
@@ -33,7 +35,7 @@ export function MonthStatsCard({
     { label: "Late Arrivals", value: lateCount, sub: "After shift start", icon: "ri-time-line" },
     { label: "Early Leaves", value: earlyLeaveCount, sub: "Before shift end", icon: "ri-logout-circle-r-line" },
     { label: "Absences", value: absentCount, sub: absentCount === 0 ? "Perfect record" : "Unexcused", icon: "ri-user-unfollow-line" },
-    { label: "Total Hours", value: `${totalHours.toFixed(0)}h`, sub: `avg ${avgHours.toFixed(1)}h/day`, icon: "ri-timer-line" },
+    { label: "Total Hours", value: totalHoursFormatted || `${totalHours.toFixed(0)}h`, sub: `avg ${avgHours.toFixed(1)}h/day`, icon: "ri-timer-line" },
   ];
 
   return (

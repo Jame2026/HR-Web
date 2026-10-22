@@ -94,12 +94,15 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
       localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(nextIds));
       localStorage.setItem("hrsystem_leave_hr_reviewer_id", nextIds[0] || "");
       localStorage.setItem("hrsystem_leave_hr_reviewer_name", names.join(", "));
-      await supabase.from("system_settings").upsert([
-        { key: "leave_hr_reviewer_ids", value: JSON.stringify(nextIds), type: "json" },
-        { key: "leave_hr_reviewer_id", value: nextIds[0] || "", type: "text" },
-        { key: "leave_hr_reviewer_names", value: JSON.stringify(names), type: "json" },
-        { key: "leave_hr_reviewer_name", value: names.join(", "), type: "text" },
-      ]);
+      await supabase.from("system_settings").upsert(
+        [
+          { key: "leave_hr_reviewer_ids", value: JSON.stringify(nextIds), type: "json" },
+          { key: "leave_hr_reviewer_id", value: nextIds[0] || "", type: "text" },
+          { key: "leave_hr_reviewer_names", value: JSON.stringify(names), type: "json" },
+          { key: "leave_hr_reviewer_name", value: names.join(", "), type: "text" },
+        ],
+        { onConflict: "key" }
+      );
       window.dispatchEvent(new Event("leave_hr_reviewer_updated"));
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 2000);

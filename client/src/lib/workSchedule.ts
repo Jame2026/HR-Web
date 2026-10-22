@@ -5,8 +5,8 @@ export const DEFAULT_WORK_SCHEDULE: WorkScheduleSettings = { workingDays: [1, 2,
 const toMinutes = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
 
 // Paid hours between two instants, minus any overlap with the daily unpaid
-// break window (e.g. the 12:00–13:00 lunch) on the check-in day — so an
-// 08:00–17:00 shift logs 8h worked, not 9h.
+// break window (e.g. the 12:00–13:00 lunch) on the check-in day only if the
+// shift actually spans across the lunch break window.
 export const computeHoursWorked = (clockInAt: Date, clockOutAt: Date, breakStart = DEFAULT_WORK_SCHEDULE.breakStartTime, breakEnd = DEFAULT_WORK_SCHEDULE.breakEndTime): number => {
   const spanMs = clockOutAt.getTime() - clockInAt.getTime();
   if (spanMs <= 0) return 0;
@@ -14,7 +14,9 @@ export const computeHoursWorked = (clockInAt: Date, clockOutAt: Date, breakStart
   dayStart.setHours(0, 0, 0, 0);
   const breakStartMs = dayStart.getTime() + toMinutes(breakStart) * 60000;
   const breakEndMs = dayStart.getTime() + toMinutes(breakEnd) * 60000;
-  const breakMs = breakEndMs > breakStartMs ? Math.max(0, Math.min(clockOutAt.getTime(), breakEndMs) - Math.max(clockInAt.getTime(), breakStartMs)) : 0;
+  const breakMs = (breakEndMs > breakStartMs && clockInAt.getTime() < breakStartMs && clockOutAt.getTime() > breakEndMs)
+    ? Math.max(0, breakEndMs - breakStartMs)
+    : 0;
   return parseFloat(((spanMs - breakMs) / 3600000).toFixed(2));
 };
 export const getScheduleForDate = (settings: WorkScheduleSettings, date = new Date()) => {
