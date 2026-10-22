@@ -11,6 +11,7 @@ interface Props {
   notes: string; setNotes: (v: string) => void;
   earlyCheckoutReason: string; setEarlyCheckoutReason: (v: string) => void;
   earlyCheckoutMinutesNow: number; isEarlyCheckoutNow: boolean;
+  isShiftEnded?: boolean; isWithinEndGrace?: boolean; rawEarlyMinutes?: number; workEndTime?: string | null;
   branch: BranchGeofence | null; branchLoading: boolean;
   todayRecord: AttendanceRecord | null;
   onRequestClockIn: () => void; onConfirmClockIn?: () => void;
@@ -22,6 +23,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
     activeOutsideWork, todayOutsideWork, isCheckedIn, isCheckedOut, checkInStep,
     checkInMessage, checkInDistance, processing, notes, setNotes, earlyCheckoutReason,
     setEarlyCheckoutReason, earlyCheckoutMinutesNow, isEarlyCheckoutNow,
+    isShiftEnded = false, isWithinEndGrace = false, rawEarlyMinutes = 0, workEndTime,
     branch, branchLoading, todayRecord, onRequestClockIn,
     onClockOut, onResetCheckInFlow,
   } = props;
@@ -59,7 +61,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional note (e.g. Office / WFH)..."
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#253C7D] dark:focus:border-[#29ABE2] focus:ring-1 focus:ring-[#253C7D]/25 transition-all shadow-2xs"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#253C7D] transition-all shadow-2xs"
             />
           )}
 
@@ -79,20 +81,11 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
             className="w-full flex items-center justify-center gap-2 bg-[#253C7D] hover:bg-[#1E3066] active:bg-[#172554] text-white font-bold py-2.5 px-4 rounded-lg text-xs transition-all disabled:opacity-60 cursor-pointer active:scale-98 shadow-sm"
           >
             {processing || checkInStep === "locating" ? (
-              <>
-                <i className="ri-loader-4-line animate-spin text-base" />
-                <span>Checking In...</span>
-              </>
+              <><i className="ri-loader-4-line animate-spin text-base" /><span>Checking In...</span></>
             ) : isDeniedOrError ? (
-              <>
-                <i className="ri-refresh-line text-base" />
-                <span>Retry Check In</span>
-              </>
+              <><i className="ri-refresh-line text-base" /><span>Retry Check In</span></>
             ) : (
-              <>
-                <i className="ri-fingerprint-line text-base" />
-                <span>Check In</span>
-              </>
+              <><i className="ri-fingerprint-line text-base" /><span>Check In</span></>
             )}
           </button>
 
@@ -133,38 +126,41 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
                 className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#253C7D] resize-none"
               />
             </div>
-          ) : (
-            <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border border-amber-400/50 dark:border-amber-400/30 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-              <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                <i className="ri-alarm-warning-fill text-xs text-amber-500 animate-bounce" />
+          ) : isShiftEnded ? (
+            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+              <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
+                <i className="ri-checkbox-circle-fill text-xs text-emerald-600 dark:text-emerald-400" />
                 <span>Shift Complete • On Time</span>
               </p>
-              <span className="flex h-2 w-2 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-              </span>
+            </div>
+          ) : (
+            <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+              <p className="text-[11px] font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <i className="ri-time-line text-xs text-[#253C7D] dark:text-sky-400" />
+                <span>Shift in Progress • Ends at {workEndTime || "17:00"} {rawEarlyMinutes > 0 ? `(${rawEarlyMinutes}m left)` : ""}</span>
+              </p>
+              {isWithinEndGrace && (
+                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                  On-Time Grace
+                </span>
+              )}
             </div>
           )}
+
           <button
             type="button"
             onClick={onClockOut}
             disabled={processing || checkInStep === "locating"}
             className={`w-full flex items-center justify-center gap-2 text-white font-bold py-2.5 px-4 rounded-lg text-xs transition-all disabled:opacity-60 cursor-pointer active:scale-98 shadow-sm ${
-              !isEarlyCheckoutNow
-                ? "bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 active:from-amber-700 ring-2 ring-amber-400/40 shadow-amber-500/25 animate-pulse"
+              isShiftEnded
+                ? "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 ring-2 ring-emerald-500/30"
                 : "bg-[#253C7D] hover:bg-[#1E3066] active:bg-[#172554]"
             }`}
           >
             {processing || checkInStep === "locating" ? (
-              <>
-                <i className="ri-loader-4-line animate-spin text-base" />
-                <span>Checking Out...</span>
-              </>
+              <><i className="ri-loader-4-line animate-spin text-base" /><span>Checking Out...</span></>
             ) : (
-              <>
-                <i className={`text-base ${!isEarlyCheckoutNow ? "ri-alarm-warning-fill text-white" : "ri-logout-box-r-line text-[#29ABE2]"}`} />
-                <span>{!isEarlyCheckoutNow ? "Check Out Now" : "Check Out"}</span>
-              </>
+              <><i className="ri-logout-box-r-line text-base text-[#29ABE2]" /><span>{isShiftEnded ? "Check Out Now" : "Check Out"}</span></>
             )}
           </button>
         </div>

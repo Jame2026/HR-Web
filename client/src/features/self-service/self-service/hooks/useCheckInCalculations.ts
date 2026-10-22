@@ -38,17 +38,20 @@ export function useCheckInCalculations({
   const isSaturday = zonedDayOfWeek(currentTime, scheduleSettings.timezone) === 6;
   const defaultEndMin = isSaturday ? 12 * 60 : 17 * 60; // 12:00 PM Sat, 5:00 PM Mon-Fri
 
-  const earlyCheckoutMinutesNow = (() => {
-    if (!isCheckedIn || isCheckedOut) return 0;
-    let endMinutes = defaultEndMin;
+  const endMinutes = (() => {
     if (workEndTime) {
       const [endH, endM] = workEndTime.split(":").map(Number);
-      endMinutes = endH * 60 + endM;
+      return endH * 60 + endM;
     }
-    const rawEarly = Math.max(0, endMinutes - zonedParts(currentTime, scheduleSettings.timezone).minutesOfDay);
-    const grace = scheduleSettings.earlyLeaveGraceMinutes ?? 15;
-    return rawEarly > grace ? rawEarly : 0;
+    return defaultEndMin;
   })();
+
+  const currentMinutes = zonedParts(currentTime, scheduleSettings.timezone).minutesOfDay;
+  const rawEarlyMinutes = Math.max(0, endMinutes - currentMinutes);
+  const isShiftEnded = currentMinutes >= endMinutes;
+  const grace = scheduleSettings.earlyLeaveGraceMinutes ?? 15;
+  const isWithinEndGrace = !isShiftEnded && rawEarlyMinutes > 0 && rawEarlyMinutes <= grace;
+  const earlyCheckoutMinutesNow = (!isCheckedIn || isCheckedOut || isShiftEnded || isWithinEndGrace) ? 0 : rawEarlyMinutes;
   const isEarlyCheckoutNow = earlyCheckoutMinutesNow > 0;
 
   const presentCount = records.filter(
@@ -106,6 +109,9 @@ export function useCheckInCalculations({
     isCheckedOut,
     earlyCheckoutMinutesNow,
     isEarlyCheckoutNow,
+    isShiftEnded,
+    isWithinEndGrace,
+    rawEarlyMinutes,
     presentCount,
     lateCount,
     earlyLeaveCount,

@@ -67,7 +67,7 @@ export const LeaveTableView = memo(function LeaveTableView({
             });
             const canDelete = r.status === "approved"
               ? Boolean(isSuperAdmin)
-              : Boolean(isSuperAdmin || isBranchAdmin || canApproveLeave || isOwn);
+              : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
             const { canAct, actionLabel } = canUserActOnRequest({
               request: r,
               myEmployeeId,

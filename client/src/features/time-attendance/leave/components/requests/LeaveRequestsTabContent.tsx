@@ -53,60 +53,46 @@ interface LeaveRequestsTabContentProps {
   canReviewAnyRequest?: boolean;
 }
 
-export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent({
-  searchQuery,
-  setSearchQuery,
-  statusFilter,
-  setStatusFilter,
-  leaveTypeFilter,
-  setLeaveTypeFilter,
-  departmentFilter,
-  setDepartmentFilter,
-  departments,
-  pageSize,
-  setPageSize,
-  setPage,
-  pagedRows,
-  totalRows,
-  pageStart,
-  pageEnd,
-  safePage,
-  totalPages,
-  canApproveLeave,
-  myEmployeeId,
-  myDepartment,
-  actorRole,
-  isSuperAdmin,
-  isBranchAdmin,
-  hasRoleApprovalAccess,
-  hasManagerEndorseAccess,
-  hasBuAdminEndorseAccess,
-  onRequestLeave,
-  onOpenApprovalModal,
-  onOpenCancelModal,
-  onInspectRequest,
-  onDeleteRequest,
-  onBulkDelete,
-  onBulkApprove,
-  activeScope,
-  onSelectScope,
-  counts,
-  canViewOtherRequests = false,
-  canReviewAnyRequest = false,
-}: LeaveRequestsTabContentProps) {
+export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(props: LeaveRequestsTabContentProps) {
   const {
-    selectedIds,
-    handleToggleSelect,
-    handleSelectAll,
-    handleTriggerBulkDelete,
-    handleTriggerBulkApprove,
-    handleClearSelection,
+    searchQuery, setSearchQuery, statusFilter, setStatusFilter, leaveTypeFilter, setLeaveTypeFilter,
+    departmentFilter, setDepartmentFilter, departments, pageSize, setPageSize, page: _p, setPage,
+    pagedRows, totalRows, pageStart, pageEnd, safePage, totalPages, canApproveLeave,
+    myEmployeeId, myDepartment, actorRole, isSuperAdmin, isBranchAdmin,
+    hasRoleApprovalAccess, hasManagerEndorseAccess, hasBuAdminEndorseAccess,
+    onRequestLeave, onOpenApprovalModal, onOpenCancelModal, onInspectRequest,
+    onDeleteRequest, onBulkDelete, onBulkApprove, activeScope, onSelectScope, counts,
+    canViewOtherRequests = false, canReviewAnyRequest = false,
+  } = props;
+
+  const canAdminBulkDelete = Boolean(isSuperAdmin || isBranchAdmin);
+
+  const {
+    selectedIds, handleToggleSelect, handleSelectAll,
+    handleTriggerBulkDelete, handleTriggerBulkApprove, handleClearSelection,
   } = useLeaveSelection({
     pagedRows,
     isSuperAdmin,
-    onBulkDelete,
+    onBulkDelete: canAdminBulkDelete ? onBulkDelete : undefined,
     onBulkApprove,
   });
+
+  const commonViewProps = {
+    requests: pagedRows,
+    canApproveLeave,
+    myEmployeeId,
+    myDepartment,
+    actorRole,
+    isSuperAdmin,
+    isBranchAdmin,
+    hasRoleApprovalAccess,
+    hasManagerEndorseAccess,
+    hasBuAdminEndorseAccess,
+    onOpenApprovalModal,
+    onOpenCancelModal,
+    onInspectRequest,
+    onDeleteRequest,
+  };
 
   return (
     <div className="space-y-4">
@@ -139,54 +125,23 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent({
         selectedCount={selectedIds.size}
         canApproveLeave={canApproveLeave}
         onBulkApprove={onBulkApprove ? handleTriggerBulkApprove : undefined}
-        onBulkDelete={onBulkDelete ? handleTriggerBulkDelete : undefined}
+        onBulkDelete={canAdminBulkDelete && onBulkDelete ? handleTriggerBulkDelete : undefined}
         onClear={handleClearSelection}
       />
 
       <div className="bg-transparent lg:bg-white rounded-3xl lg:border lg:border-gray-200/80 lg:shadow-2xs">
         {totalRows === 0 ? (
-          <LeaveEmptyState
-            activeScope={activeScope}
-            onRequestLeave={onRequestLeave}
-          />
+          <LeaveEmptyState activeScope={activeScope} onRequestLeave={onRequestLeave} />
         ) : (
           <>
             <LeaveTableView
-              requests={pagedRows}
-              canApproveLeave={canApproveLeave}
-              myEmployeeId={myEmployeeId}
-              myDepartment={myDepartment}
-              actorRole={actorRole}
-              isSuperAdmin={isSuperAdmin}
-              isBranchAdmin={isBranchAdmin}
-              hasRoleApprovalAccess={hasRoleApprovalAccess}
-              hasManagerEndorseAccess={hasManagerEndorseAccess}
-              hasBuAdminEndorseAccess={hasBuAdminEndorseAccess}
+              {...commonViewProps}
               selectedIds={selectedIds}
               onToggleSelect={handleToggleSelect}
               onSelectAll={handleSelectAll}
-              onOpenApprovalModal={onOpenApprovalModal}
-              onOpenCancelModal={onOpenCancelModal}
-              onInspectRequest={onInspectRequest}
-              onDeleteRequest={onDeleteRequest}
             />
 
-            <LeaveCardView
-              requests={pagedRows}
-              canApproveLeave={canApproveLeave}
-              myEmployeeId={myEmployeeId}
-              myDepartment={myDepartment}
-              actorRole={actorRole}
-              isSuperAdmin={isSuperAdmin}
-              isBranchAdmin={isBranchAdmin}
-              hasRoleApprovalAccess={hasRoleApprovalAccess}
-              hasManagerEndorseAccess={hasManagerEndorseAccess}
-              hasBuAdminEndorseAccess={hasBuAdminEndorseAccess}
-              onOpenApprovalModal={onOpenApprovalModal}
-              onOpenCancelModal={onOpenCancelModal}
-              onInspectRequest={onInspectRequest}
-              onDeleteRequest={onDeleteRequest}
-            />
+            <LeaveCardView {...commonViewProps} />
 
             <LeavePagination
               pageStart={pageStart}

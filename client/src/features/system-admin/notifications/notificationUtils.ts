@@ -9,7 +9,7 @@ export function isToday(date: Date, ref: Date): boolean {
 export function stripEmojis(text: string): string {
   if (!text) return "";
   return text
-    .replace(/\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Component}/gu, "")
+    .replace(/\p{Extended_Pictographic}|\p{Emoji_Presentation}/gu, "")
     .replace(/\s+/g, " ")
     .trim();
 }

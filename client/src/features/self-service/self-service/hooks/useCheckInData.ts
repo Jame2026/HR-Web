@@ -82,6 +82,9 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     isCheckedOut: calcs.isCheckedOut,
     earlyCheckoutMinutesNow: calcs.earlyCheckoutMinutesNow,
     isEarlyCheckoutNow: calcs.isEarlyCheckoutNow,
+    isShiftEnded: calcs.isShiftEnded,
+    isWithinEndGrace: calcs.isWithinEndGrace,
+    rawEarlyMinutes: calcs.rawEarlyMinutes,
     past7Days: calcs.past7Days,
 
     presentCount: calcs.presentCount,

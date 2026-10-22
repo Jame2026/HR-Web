@@ -55,7 +55,7 @@ export const LeaveCardView = memo(function LeaveCardView({
         });
         const canDelete = r.status === "approved"
           ? Boolean(isSuperAdmin)
-          : Boolean(isSuperAdmin || isBranchAdmin || _canApproveLeave || isOwn);
+          : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
         
         const empName = getLeaveEmployeeName(r.employees);
         const deptName = r.employees?.department || "General";

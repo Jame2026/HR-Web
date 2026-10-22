@@ -62,6 +62,9 @@ export default function CheckInTab({ employeeId, employeeName, autoStart, autoCh
         setEarlyCheckoutReason={d.setEarlyCheckoutReason}
         earlyCheckoutMinutesNow={d.earlyCheckoutMinutesNow}
         isEarlyCheckoutNow={d.isEarlyCheckoutNow}
+        isShiftEnded={d.isShiftEnded}
+        isWithinEndGrace={d.isWithinEndGrace}
+        rawEarlyMinutes={d.rawEarlyMinutes}
         scheduleSettings={d.scheduleSettings}
         daySchedule={d.daySchedule}
         onRequestClockIn={d.handleRequestClockIn}

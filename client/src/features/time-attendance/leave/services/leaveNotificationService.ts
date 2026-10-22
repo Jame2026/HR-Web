@@ -6,6 +6,8 @@ import { getApplicantTier } from "../utils/leaveApprovalChain";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { resolveLeaveApproverRecipients } from "./leaveApproverNotificationHelper";
 
+export { notifyLeaveManagerEndorsed, notifyLeaveFinalDecision } from "./leaveDecisionNotificationService";
+
 interface NewLeaveParams {
   request: LeaveRequest | { id: string; leave_type: string; days: number; start_date: string; end_date: string; reason?: string | null };
   requester?: Employee | null;
@@ -16,7 +18,9 @@ interface NewLeaveParams {
 export async function notifyNewLeaveRequest({ request, requester, actorName, isDirectHr }: NewLeaveParams) {
   const empName = requester ? getLeaveEmployeeName(requester) : actorName;
   const leaveLabel = LEAVE_TYPE_CONFIG[request.leave_type]?.label || request.leave_type;
-  const durationStr = `${request.days} day(s) (${request.start_date} → ${request.end_date})`;
+  const startDate = request.start_date?.split("T")[0] || request.start_date;
+  const endDate = request.end_date?.split("T")[0] || request.end_date;
+  const durationStr = `${request.days} day(s) (${startDate} → ${endDate})`;
   const tier = getApplicantTier(requester, isDirectHr);
   const branchId = requester?.branch_id || null;
 
@@ -25,7 +29,7 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
 
   // 1. Notify the Requesting Employee ONLY (Confirmation Alert)
   if (requesterUid) {
-    notify({
+    await notify({
       recipientUserId: requesterUid,
       source: "leave",
       type: "info",
@@ -39,7 +43,7 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
 
   // 2. Notify Line Supervisor ONLY (Review Required Alert)
   if (approvers.supervisorUserId && approvers.supervisorUserId !== requesterUid) {
-    notify({
+    await notify({
       recipientUserId: approvers.supervisorUserId,
       source: "leave",
       type: "action_required",
@@ -53,7 +57,7 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
 
   // 3. Notify Head of Department (if distinct from supervisor & requester)
   if (approvers.hodUserId && approvers.hodUserId !== approvers.supervisorUserId && approvers.hodUserId !== requesterUid) {
-    notify({
+    await notify({
       recipientUserId: approvers.hodUserId,
       source: "leave",
       type: "action_required",
@@ -68,7 +72,7 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
   // 4. Notify Configured HR Reviewers (CC)
   for (const hr of approvers.hrReviewers) {
     if (hr.userId && hr.userId !== requesterUid && hr.userId !== approvers.supervisorUserId && hr.userId !== approvers.hodUserId) {
-      notify({
+      await notify({
         recipientUserId: hr.userId,
         source: "leave",
         type: "info",
@@ -100,97 +104,5 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
       `<b>Status:</b> ${escapeTelegramHtml(statusStr)}\n` +
       (request.reason ? `<b>Reason:</b> ${escapeTelegramHtml(request.reason.split("\n")[0].slice(0, 150))}\n` : ""),
     { text: "Review & Endorse", url: hrNexusUrl(`/leave?highlight=${request.id}`) }
-  );
-}
-
-export async function notifyLeaveManagerEndorsed({
-  request,
-  managerName,
-  note,
-  isBuAdminEndorsement = false,
-}: {
-  request: LeaveRequest;
-  managerName: string;
-  managerRole: string;
-  note?: string;
-  isBuAdminEndorsement?: boolean;
-}) {
-  const empName = getLeaveEmployeeName(request.employees);
-  const leaveLabel = LEAVE_TYPE_CONFIG[request.leave_type]?.label || request.leave_type;
-  const durationStr = `${request.days} day(s) (${request.start_date} → ${request.end_date})`;
-  const endorserTitle = isBuAdminEndorsement ? "BU Admin" : "Line Manager";
-
-  if (request.employee_id) {
-    notify({
-      recipientUserId: request.employee_id,
-      source: "leave",
-      type: "info",
-      title: `Leave Endorsed by ${endorserTitle}`,
-      message: `${endorserTitle} ${managerName} endorsed your ${leaveLabel} leave request. Forwarded to HR Division for final approval.`,
-      entityId: request.id,
-      skipTelegram: true,
-    });
-  }
-
-  notify({
-    source: "leave",
-    type: "action_required",
-    title: `Step 1 Endorsed (${endorserTitle}) — Final HR Approval Required`,
-    message: `${endorserTitle} ${managerName} endorsed ${empName}'s ${leaveLabel} leave (${durationStr}). Ready for final authorization.`,
-    entityId: request.id,
-    skipTelegram: true,
-  });
-
-  await notifyTelegramEvent(
-    `<b>📋 Step 1 Endorsed: Awaiting Final HR Approval</b>\n\n` +
-      `<b>Employee:</b> ${escapeTelegramHtml(empName)}\n` +
-      `<b>Leave Type:</b> ${escapeTelegramHtml(leaveLabel)}\n` +
-      `<b>Duration:</b> ${durationStr}\n` +
-      `<b>Endorsed By:</b> ${escapeTelegramHtml(managerName)} (${escapeTelegramHtml(endorserTitle)})\n` +
-      (note ? `<b>Note:</b> ${escapeTelegramHtml(note)}\n` : "") +
-      `<b>Next Step:</b> Final sign-off by HR Division`,
-    { text: "Review for Final Approval", url: hrNexusUrl(`/leave?highlight=${request.id}`) }
-  );
-}
-
-export async function notifyLeaveFinalDecision({
-  request,
-  approverName,
-  approverRole,
-  isApproved,
-  note,
-}: {
-  request: LeaveRequest;
-  approverName: string;
-  approverRole: string;
-  isApproved: boolean;
-  note?: string;
-}) {
-  const empName = getLeaveEmployeeName(request.employees);
-  const leaveLabel = LEAVE_TYPE_CONFIG[request.leave_type]?.label || request.leave_type;
-  const durationStr = `${request.days} day(s) (${request.start_date} → ${request.end_date})`;
-
-  if (request.employee_id) {
-    notify({
-      recipientUserId: request.employee_id,
-      source: "leave",
-      type: isApproved ? "success" : "error",
-      title: isApproved ? "Leave Fully Approved" : "Leave Request Rejected",
-      message: isApproved
-        ? `Your ${leaveLabel} leave (${durationStr}) was granted final approval by ${approverName}.`
-        : `Your ${leaveLabel} leave request was rejected by ${approverName}.${note ? ` Reason: ${note}` : ""}`,
-      entityId: request.id,
-      skipTelegram: true,
-    });
-  }
-
-  await notifyTelegramEvent(
-    `<b>${isApproved ? "✅ Leave Request Fully Approved (HR Final)" : "❌ Leave Request Rejected"}</b>\n\n` +
-      `<b>Employee:</b> ${escapeTelegramHtml(empName)}\n` +
-      `<b>Leave Type:</b> ${escapeTelegramHtml(leaveLabel)}\n` +
-      `<b>Duration:</b> ${durationStr}\n` +
-      `<b>Authorized By:</b> ${escapeTelegramHtml(approverName)} (${escapeTelegramHtml(approverRole)})\n` +
-      (note ? `<b>Note:</b> ${escapeTelegramHtml(note)}\n` : ""),
-    { text: "View Leave Record", url: hrNexusUrl(`/leave?highlight=${request.id}`) }
   );
 }

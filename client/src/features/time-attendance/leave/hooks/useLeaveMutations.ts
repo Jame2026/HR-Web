@@ -77,9 +77,12 @@ export function useLeaveMutations({
       e.preventDefault();
       const isDirect = Boolean(options?.isDirectCreate);
       const targetEmpId = formData.employee_id || myEmployee?.id;
+      const leaveType = formData.leave_type;
+      const startDate = formData.start_date;
+      const endDate = formData.end_date;
       if (!targetEmpId) return setToast({ type: "error", message: "Please select an employee" });
-      if (!formData.start_date || !formData.end_date) return setToast({ type: "error", message: "Please select start and end dates" });
-      if (new Date(formData.end_date) < new Date(formData.start_date)) return setToast({ type: "error", message: "End date cannot be before start date" });
+      if (!startDate || !endDate) return setToast({ type: "error", message: "Please select start and end dates" });
+      if (new Date(endDate) < new Date(startDate)) return setToast({ type: "error", message: "End date cannot be before start date" });
       const cleanReason = (formData.reason || "").trim();
       if (!cleanReason) return setToast({ type: "error", message: "Please provide a reason for this leave request." });
 
@@ -223,10 +226,10 @@ export function useLeaveMutations({
           await notifyNewLeaveRequest({
             request: {
               id: data?.id,
-              leave_type: formData.leave_type,
+              leave_type: leaveType,
               days,
-              start_date: formData.start_date,
-              end_date: formData.end_date,
+              start_date: startDate,
+              end_date: endDate,
               reason: fullReason,
             },
             requester,

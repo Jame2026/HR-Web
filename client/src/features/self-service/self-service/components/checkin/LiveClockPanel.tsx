@@ -27,6 +27,9 @@ interface Props {
   setEarlyCheckoutReason: (v: string) => void;
   earlyCheckoutMinutesNow: number;
   isEarlyCheckoutNow: boolean;
+  isShiftEnded?: boolean;
+  isWithinEndGrace?: boolean;
+  rawEarlyMinutes?: number;
   scheduleSettings: any;
   daySchedule: any;
   onRequestClockIn: () => void;

@@ -181,7 +181,14 @@ export function useSelfServiceLeaveMutations({
 
         try {
           await notifyNewLeaveRequest({
-            request: newRow,
+            request: {
+              id: newRow?.id,
+              leave_type: formData.leave_type,
+              days,
+              start_date: formData.start_date,
+              end_date: formData.end_date,
+              reason: fullReason,
+            },
             requester: currentEmployee,
             actorName,
             isDirectHr,
