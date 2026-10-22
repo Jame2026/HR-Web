@@ -1,20 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { toYMD } from "@/lib/date";
 import { CreateTimeLogForm } from "@/features/time-attendance/attendance/components/CreateTimeLogForm";
+import { usePermissions } from "@/hooks/usePermissions";
 import type { Employee } from "../types";
+import { useAttendanceTabRecords } from "../hooks/useAttendanceTabRecords";
 import { AttendanceRecordRow } from "./attendance/AttendanceRecordRow";
 import { AttendanceStatsSummary } from "./attendance/AttendanceStatsSummary";
-
-interface AttendanceRecord {
-  id: string;
-  date: string;
-  clock_in: string | null;
-  clock_out: string | null;
-  status: string;
-  late_minutes: number;
-  notes: string | null;
-}
 
 interface Props {
   employeeId: string;
@@ -24,8 +15,9 @@ interface Props {
 const MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 export default function AttendanceTab({ employeeId, employee }: Props) {
-  const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { isAdmin, isSuperAdmin, isBranchAdmin, isLineManager, isChairperson, isEmployee, can } = usePermissions();
+  const canLogManualTime = !isEmployee && (isAdmin || isSuperAdmin || isBranchAdmin || isLineManager || isChairperson || can("attendance"));
+
   const [showTimeLogForm, setShowTimeLogForm] = useState(false);
   const [workLocations, setWorkLocations] = useState<any[]>([]);
   const [filterMonth, setFilterMonth] = useState<string>(() => {
@@ -33,29 +25,10 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   });
 
-  const fetchRecords = useCallback(() => {
-    if (!employeeId) return;
-    setLoading(true);
-    const [year, month] = filterMonth.split("-");
-    const startDate = `${year}-${month}-01`;
-    const endDate = toYMD(new Date(parseInt(year), parseInt(month), 0));
-
-    supabase
-      .from("attendance_records")
-      .select("id, date, clock_in, clock_out, status, late_minutes, notes")
-      .eq("employee_id", employeeId)
-      .gte("date", startDate)
-      .lte("date", endDate)
-      .order("date", { ascending: false })
-      .then(({ data }) => {
-        setRecords(data || []);
-        setLoading(false);
-      });
-  }, [employeeId, filterMonth]);
-
-  useEffect(() => {
-    fetchRecords();
-  }, [fetchRecords]);
+  const { records, loading, fetchRecords, stats, totalHoursFormatted } = useAttendanceTabRecords({
+    employeeId,
+    filterMonth,
+  });
 
   useEffect(() => {
     supabase
@@ -69,30 +42,16 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
       });
   }, []);
 
-  const stats = {
-    ontime: records.filter((r) => r.status === "ontime" || r.status === "present").length,
-    late: records.filter((r) => r.status === "late").length,
-    absent: records.filter((r) => r.status === "absent").length,
-    totalHours: records.reduce((sum, r) => {
-      if (!r.clock_in || !r.clock_out) return sum;
-      const [ih, im] = r.clock_in.split(":").map(Number);
-      const [oh, om] = r.clock_out.split(":").map(Number);
-      const diff = (oh * 60 + om) - (ih * 60 + im);
-      return sum + (diff > 0 ? diff : 0);
-    }, 0),
-  };
-
-  const totalHoursFormatted = stats.totalHours > 0
-    ? `${Math.floor(stats.totalHours / 60)}h ${stats.totalHours % 60}m`
-    : "0h";
-
-  const monthOptions: { value: string; label: string }[] = [];
-  const now = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    monthOptions.push({ value: val, label: `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}` });
-  }
+  const monthOptions = useMemo(() => {
+    const opts: { value: string; label: string }[] = [];
+    const now = new Date();
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      opts.push({ value: val, label: `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}` });
+    }
+    return opts;
+  }, []);
 
   if (loading) {
     return (
@@ -102,7 +61,7 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
     );
   }
 
-  if (showTimeLogForm) {
+  if (showTimeLogForm && canLogManualTime) {
     const formattedEmp = employee ? [{ ...employee }] : [];
     return (
       <CreateTimeLogForm
@@ -137,14 +96,16 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
             </select>
             <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-xs pointer-events-none" />
           </div>
-          <button
-            type="button"
-            onClick={() => setShowTimeLogForm(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#253C7D] dark:bg-blue-600 hover:bg-[#1E3064] dark:hover:bg-blue-500 text-white rounded-lg text-xs font-semibold shadow-2xs cursor-pointer active:scale-98 shrink-0"
-          >
-            <i className="ri-add-line text-xs" />
-            <span>Time Log</span>
-          </button>
+          {canLogManualTime && (
+            <button
+              type="button"
+              onClick={() => setShowTimeLogForm(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#253C7D] dark:bg-blue-600 hover:bg-[#1E3064] dark:hover:bg-blue-500 text-white rounded-lg text-xs font-semibold shadow-2xs cursor-pointer active:scale-98 shrink-0"
+            >
+              <i className="ri-add-line text-xs" />
+              <span>Time Log</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -188,7 +149,6 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
               <AttendanceRecordRow key={r.id} record={r} />
             ))}
           </div>
-
         </div>
       )}
     </div>
