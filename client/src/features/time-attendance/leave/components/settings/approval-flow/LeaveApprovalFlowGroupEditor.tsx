@@ -440,7 +440,7 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
                       >
                         <td className="py-2.5 px-3 text-center text-slate-500">{idx + 1}</td>
                         <td className="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100">
-                          {idx === 0 ? "" : (st.conditionPrefix || st.approvalCondition || "OR")}
+                          {idx === 0 ? "" : (st.flowType?.toLowerCase().includes("hr") || st.description?.toLowerCase().includes("hr") || st.approvalCondition === "CC" || st.conditionPrefix === "CC" ? "CC" : (st.conditionPrefix || st.approvalCondition || "OR"))}
                         </td>
                         <td className="py-2.5 px-3">{st.flowTitle || "Notified to"}</td>
                         <td className="py-2.5 px-3">{st.flowType || "Employee"}</td>

@@ -27,9 +27,12 @@ export function useSelfServiceLeaveMetadata({
 
     async function load() {
       try {
+        const FULL_FIELDS =
+          "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id, phone, branches(id, name)";
+
         const { data: empData } = await supabase
           .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, annual_leave_days, avatar_url, branch_id, email, reports_to, employee_code, biometric_user_id, phone")
+          .select(FULL_FIELDS)
           .eq("id", employeeId)
           .maybeSingle();
 
@@ -70,7 +73,7 @@ export function useSelfServiceLeaveMetadata({
 
         const { data: allStaff } = await supabase
           .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, annual_leave_days, avatar_url, branch_id, email, reports_to, employee_code, biometric_user_id")
+          .select(FULL_FIELDS)
           .is("deleted_at", null)
           .order("first_name");
 

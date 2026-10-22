@@ -407,7 +407,11 @@ export default function GeofenceCheckInAlert() {
     };
 
     checkAttendanceSchedule();
-    const interval = setInterval(checkAttendanceSchedule, 20000);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        checkAttendanceSchedule();
+      }
+    }, 300000); // Check every 5 minutes instead of every 20 seconds
 
     return () => {
       cancelled = true;

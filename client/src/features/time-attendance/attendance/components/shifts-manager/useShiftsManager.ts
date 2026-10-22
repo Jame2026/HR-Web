@@ -34,9 +34,9 @@ function deriveCode(name: string, startTime?: string | null, endTime?: string | 
   return trimmed.slice(0, 4).toUpperCase();
 }
 
-export function useShiftsManager() {
+export function useShiftsManager(enabled: boolean = true) {
   const [shifts, setShifts] = useState<ManagedShift[]>(INITIAL_MANAGED_SHIFTS);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [activeFormShift, setActiveFormShift] = useState<ManagedShift | null | "new">(null);
 
   const fetchShifts = useCallback(async () => {
@@ -137,8 +137,10 @@ export function useShiftsManager() {
   }, []);
 
   useEffect(() => {
-    fetchShifts();
-  }, [fetchShifts]);
+    if (enabled) {
+      fetchShifts();
+    }
+  }, [enabled, fetchShifts]);
 
   const handleSaveShift = useCallback(
     async (shift: ManagedShift) => {

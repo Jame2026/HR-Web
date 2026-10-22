@@ -26,7 +26,7 @@ export const AttendanceRowEmployeeCell = memo(function AttendanceRowEmployeeCell
       <div className="flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
           {emp?.avatar_url ? (
-            <img src={emp.avatar_url} alt={empName} className="w-full h-full object-cover" />
+            <img src={emp.avatar_url} alt={empName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           ) : (
             <span>{getAttendanceEmployeeInitials(emp)}</span>
           )}

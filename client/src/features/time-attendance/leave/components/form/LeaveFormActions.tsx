@@ -30,9 +30,8 @@ export function LeaveFormActions({
           </>
         ) : (
           <>
-            <i className="ri-save-line text-sm" />
-            <span>{isDirectCreate ? "Save" : isSuperAdmin ? "Save & Approve" : "Submit Leave Request"}</span>
-            <i className="ri-arrow-down-s-line text-xs opacity-80" />
+            <i className="ri-send-plane-fill text-sm" />
+            <span>{isDirectCreate ? "Save Leave" : "Submit Leave Request"}</span>
           </>
         )}
       </button>

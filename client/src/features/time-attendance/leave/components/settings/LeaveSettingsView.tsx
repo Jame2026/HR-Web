@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
 import { LeaveApprovalFlowTabContent } from "./approval-flow/LeaveApprovalFlowTabContent";
+import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
 
 interface LeaveSettingsViewProps {
   leaveTypes: LeaveTypeSetting[];
@@ -1141,35 +1142,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
             </h2>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              <div className="py-3 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white">Allow Negative Leave Balance</h3>
-                  <p className="text-slate-500">Permit employees to submit requests that exceed their current available balance.</p>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px]">
-                  Disabled (Strict Zero-Floor)
-                </span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white">Annual Leave Carry-Forward Limit</h3>
-                  <p className="text-slate-500">Maximum unused days that can roll over into the first quarter of next year.</p>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#253C7D] font-bold text-[11px]">
-                  Max 6 Days (Valid till 31-Mar)
-                </span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white">Probation Restriction</h3>
-                  <p className="text-slate-500">Lock Annual Leave application until probation evaluation is passed.</p>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-[11px]">
-                  Active (Auto-accrue 4.5d after pass)
-                </span>
-              </div>
+              <LeaveHrReviewerSetting canModify={canModify} employees={employees} />
             </div>
           </div>
         </div>

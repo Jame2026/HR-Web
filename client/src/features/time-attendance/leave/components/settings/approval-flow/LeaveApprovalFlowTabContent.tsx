@@ -537,7 +537,7 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
                               {idx + 1}
                             </td>
                             <td className="py-2.5 px-3 text-slate-800 dark:text-slate-100 font-bold text-xs">
-                              {idx === 0 ? "" : (step.conditionPrefix || step.approvalCondition || "OR")}
+                              {idx === 0 ? "" : (step.flowType?.toLowerCase().includes("hr") || step.description?.toLowerCase().includes("hr") || step.approvalCondition === "CC" || step.conditionPrefix === "CC" ? "CC" : (step.conditionPrefix || step.approvalCondition || "OR"))}
                             </td>
                             <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
                               {step.flowTitle || "Notified to"}

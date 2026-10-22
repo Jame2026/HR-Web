@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect, useMemo, useCallback } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { OrgLocationFields } from "./OrgLocationFields";
@@ -96,7 +96,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
   ]));
 
   // Helper to find department from Org page (master data does not belong to any specific BU)
-  const findOrgDepartment = (deptName?: string | null) => {
+  const findOrgDepartment = useCallback((deptName?: string | null) => {
     if (!deptName) return null;
     const trimmed = deptName.toLowerCase().trim();
     return (
@@ -106,7 +106,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
       activeOrgDepts.find((d) => d.name?.toLowerCase().trim() === trimmed) ||
       null
     );
-  };
+  }, [activeOrgDepts]);
 
   // Auto-fill Head of Department when form.department is present and head_of_department is not set
   useEffect(() => {
@@ -127,7 +127,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
       }
       onChange("head_of_department_id", hodId || "");
     }
-  }, [form.department, form.head_of_department, activeOrgDepts, buManagers, onChange]);
+  }, [form.department, form.head_of_department, activeOrgDepts, buManagers, onChange, findOrgDepartment]);
 
   // Options for Head of Department: derived strictly from the Departments page at Org
   const hodOptions = useMemo(() => {

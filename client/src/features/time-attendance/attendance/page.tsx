@@ -9,14 +9,7 @@ import { AttendanceTabsRouter } from "./components/AttendanceTabsRouter";
 import { AttendanceFullViewOverlay } from "./components/AttendanceFullViewOverlay";
 import { useAttendanceLogNavigation } from "./hooks/useAttendanceLogNavigation";
 
-const MAIN_TAB_ORDER: Array<"attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours"> = [
-  "attendance",
-  "attendance-schedule",
-  "schedule-templates",
-  "shifts",
-  "working-hours",
-];
-
+const MAIN_TAB_ORDER = ["attendance", "attendance-schedule", "schedule-templates", "shifts", "working-hours"] as const;
 function getMainTabIndex(tab: string): number {
   const idx = MAIN_TAB_ORDER.indexOf(tab as any);
   return idx >= 0 ? idx : 0;
@@ -46,8 +39,8 @@ export default function AttendancePage() {
   const [showTimeLogForm, setShowTimeLogForm] = useState(false);
   const [timeLogInitialEmployeeId, setTimeLogInitialEmployeeId] = useState<string | undefined>(undefined);
 
-  const scheduleTemplates = useScheduleTemplates();
-  const shiftsManager = useShiftsManager();
+  const scheduleTemplates = useScheduleTemplates(activeMainTab === "schedule-templates");
+  const shiftsManager = useShiftsManager(activeMainTab === "shifts" || activeMainTab === "attendance-schedule");
 
   const {
     canManage, canViewAll,

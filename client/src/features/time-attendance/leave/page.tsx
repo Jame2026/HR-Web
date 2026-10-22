@@ -96,7 +96,6 @@ export default function Leave() {
         canManage={l.canManage}
         isSuperAdmin={isSuperAdmin}
         isBranchAdmin={l.isBranchAdmin}
-        isDirectHrApproval={formMode === "self" ? (isSuperAdmin || l.isBranchAdmin) : undefined}
         myApproverName={l.myApproverName}
         hrApprovers={l.hrApprovers}
         getLeaveTypeStats={l.getLeaveTypeStats}
@@ -225,7 +224,7 @@ export default function Leave() {
           isSuperAdmin={Boolean(l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))}
           onOpenLeaveSettings={() => setViewMode("settings")}
           onCreateNewLeave={
-            Boolean(l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))
+            (l.isSuperAdmin || l.actorRole?.toLowerCase().includes("super admin") || l.actorRole?.toLowerCase().includes("superadmin"))
               ? () => {
                   setFormMode("direct_create");
                   l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });

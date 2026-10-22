@@ -122,6 +122,9 @@ export function useSelfServiceLeaveMutations({
         }
 
         let fullReason = cleanReason;
+        if (formData.approval_condition) {
+          fullReason = `[Approval Condition: ${formData.approval_condition}]\n${fullReason}`;
+        }
         if (formData.category_law) {
           fullReason = `[Category: ${formData.category_law}]\n${fullReason}`;
         }

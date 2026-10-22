@@ -13,6 +13,16 @@ export function findLineManager(
     const found = employees.find((e) => e.id === selectedEmployee.reports_to);
     if (found) return found;
   }
+  const supTarget = (selectedEmployee.line_manager || selectedEmployee.supervisor || "").trim().toLowerCase();
+  if (supTarget && supTarget !== "—" && supTarget !== "---" && supTarget !== "none") {
+    const found = employees.find((e) => {
+      const eName = getLeaveEmployeeName(e).trim().toLowerCase();
+      const eKhmer = `${e.last_name || ""} ${e.first_name || ""}`.trim().toLowerCase();
+      const eRev = `${e.first_name || ""} ${e.last_name || ""}`.trim().toLowerCase();
+      return eName === supTarget || eKhmer === supTarget || eRev === supTarget;
+    });
+    if (found) return found;
+  }
   if (activeEmpId === myEmployee?.id && myApproverName) {
     const found = employees.find(
       (e) =>

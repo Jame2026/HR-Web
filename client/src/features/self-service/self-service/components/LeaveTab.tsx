@@ -87,7 +87,6 @@ export default function LeaveTab({ employeeId, employee }: Props) {
           canManage={false}
           isSuperAdmin={isSuperAdmin}
           isBranchAdmin={isBranchAdmin}
-          isDirectHrApproval={isSuperAdmin || isBranchAdmin}
           myApproverName={myApproverName}
           hrApprovers={hrApprovers}
           getLeaveTypeStats={getLeaveTypeStats}

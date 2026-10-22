@@ -6,9 +6,9 @@ import { setMemoryCachedScheduleTemplates } from "../../utils/scheduleDisplayUti
 
 const STORAGE_KEY = "hrm_ops_schedule_templates_v1";
 
-export function useScheduleTemplates() {
+export function useScheduleTemplates(enabled: boolean = true) {
   const [templates, setTemplates] = useState<ScheduleTemplate[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [activeFormTemplate, setActiveFormTemplate] = useState<ScheduleTemplate | null | "new">(null);
   const templatesRef = useRef<ScheduleTemplate[]>([]);
 
@@ -115,8 +115,10 @@ export function useScheduleTemplates() {
   }, []);
 
   useEffect(() => {
-    fetchTemplatesFromDb();
-  }, [fetchTemplatesFromDb]);
+    if (enabled) {
+      fetchTemplatesFromDb();
+    }
+  }, [enabled, fetchTemplatesFromDb]);
 
   const handleSaveTemplate = useCallback(async (template: ScheduleTemplate) => {
     const prev = templatesRef.current;

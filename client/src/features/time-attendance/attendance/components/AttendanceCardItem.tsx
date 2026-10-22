@@ -62,7 +62,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#253C7D] to-[#17254E] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-xs">
-              {emp?.avatar_url ? <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getAttendanceEmployeeInitials(emp)}</span>}
+              {emp?.avatar_url ? <img src={emp.avatar_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /> : <span>{getAttendanceEmployeeInitials(emp)}</span>}
             </div>
             <div className="min-w-0">
               <h4 className="font-extrabold text-gray-900 dark:text-slate-100 group-hover:text-[#253C7D] dark:group-hover:text-sky-400 transition-colors text-sm truncate">

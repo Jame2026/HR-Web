@@ -43,6 +43,10 @@ export interface Employee {
   phone?: string | null;
   branch_id?: string;
   reports_to?: string | null;
+  line_manager?: string | null;
+  supervisor?: string | null;
+  head_of_department?: string | null;
+  head_of_department_id?: string | null;
   employee_id?: string | null;
   employee_code?: string | null;
   biometric_user_id?: string | null;
@@ -84,6 +88,7 @@ export interface LeaveFormData {
   attachment_file?: File | null;
   attachment_files?: File[];
   attachment_urls?: string[];
+  approval_condition?: "OR" | "AND";
 }
 
 export interface LeaveTypeBalanceStats {
