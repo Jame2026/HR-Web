@@ -29,6 +29,13 @@ export default function SelfServicePage() {
   } = useSelfServiceData();
 
   const [mobileViewMode, setMobileViewMode] = useState<"presence" | "tab">("presence");
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab");
@@ -90,42 +97,47 @@ export default function SelfServicePage() {
       )}
 
       {/* ── Mobile View: Presence Structure (< md) ── */}
-      <div className="block md:hidden max-w-md mx-auto">
-        {selectedEmployee && mobileViewMode === "presence" ? (
-          <MobilePresenceAttendance
-            employee={selectedEmployee}
-            managerName={managerName}
-            activeTab={activeTab}
-            setActiveTab={(tab) => {
-              setActiveTab(tab);
-              setMobileViewMode("tab");
-            }}
-            unreadCount={unreadCount}
-            pendingLeaveCount={pendingLeaveCount}
-          />
-        ) : (
-          <div className="space-y-4">
-            {/* Tab Navigation Strip */}
-            <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
+      {isMobile && (
+        <div className="block md:hidden max-w-md mx-auto">
+          {selectedEmployee && mobileViewMode === "presence" ? (
+            <MobilePresenceAttendance
+              employee={selectedEmployee}
+              managerName={managerName}
+              activeTab={activeTab}
+              setActiveTab={(tab) => {
+                setActiveTab(tab);
+                setMobileViewMode("tab");
+              }}
+              unreadCount={unreadCount}
+              pendingLeaveCount={pendingLeaveCount}
+              checkInData={checkInData}
+            />
+          ) : (
+            <div className="space-y-4">
+              {/* Tab Navigation Strip */}
+              <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
-            {/* Tab Content Container */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs p-4">
-              {selectedEmployee && (
-                <TabContent
-                  activeTab={activeTab}
-                  employee={selectedEmployee}
-                  employeeName={employeeName}
-                  quickCheckIn={quickCheckIn}
-                  quickCheckOut={quickCheckOut}
-                />
-              )}
+              {/* Tab Content Container */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs p-4">
+                {selectedEmployee && (
+                  <TabContent
+                    activeTab={activeTab}
+                    employee={selectedEmployee}
+                    employeeName={employeeName}
+                    quickCheckIn={quickCheckIn}
+                    quickCheckOut={quickCheckOut}
+                    checkInData={checkInData}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* ── Desktop View (>= md) ── */}
-      <div className="hidden md:block max-w-6xl mx-auto space-y-4 sm:space-y-5">
+      {!isMobile && (
+        <div className="hidden md:block max-w-6xl mx-auto space-y-4 sm:space-y-5">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
           <div>
@@ -207,10 +219,12 @@ export default function SelfServicePage() {
               employeeName={employeeName}
               quickCheckIn={quickCheckIn}
               quickCheckOut={quickCheckOut}
+              checkInData={checkInData}
             />
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

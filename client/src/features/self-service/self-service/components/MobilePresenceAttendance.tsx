@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Employee } from "../types";
-import { useCheckInData } from "../hooks/useCheckInData";
+import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
 import { usePermissions } from "@/hooks/usePermissions";
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
 import { CheckoutReasonModal } from "./checkin/CheckoutReasonModal";
@@ -16,21 +16,34 @@ interface MobilePresenceAttendanceProps {
   setActiveTab: (tab: string) => void;
   unreadCount?: number;
   pendingLeaveCount?: number;
+  checkInData?: CheckInDataReturn;
 }
 
-export const MobilePresenceAttendance = memo(function MobilePresenceAttendance({
+export const MobilePresenceAttendance = memo(function MobilePresenceAttendance(props: MobilePresenceAttendanceProps) {
+  if (props.checkInData) {
+    return <MobilePresenceAttendanceContent d={props.checkInData} {...props} />;
+  }
+  return <MobilePresenceAttendanceWithHook {...props} />;
+});
+
+function MobilePresenceAttendanceWithHook(props: MobilePresenceAttendanceProps) {
+  const employeeName = formatKhmerFullName(props.employee);
+  const d = useCheckInData({
+    employeeId: props.employee.id,
+    employeeName,
+  });
+  return <MobilePresenceAttendanceContent d={d} {...props} />;
+}
+
+function MobilePresenceAttendanceContent({
   employee,
   setActiveTab,
-}: MobilePresenceAttendanceProps) {
+  d,
+}: MobilePresenceAttendanceProps & { d: CheckInDataReturn }) {
   const navigate = useNavigate();
   const employeeName = formatKhmerFullName(employee);
   const { can } = usePermissions();
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
-
-  const d = useCheckInData({
-    employeeId: employee.id,
-    employeeName,
-  });
 
   const handleMobileClockOut = async () => {
     const res = await d.verifyLocation("check out");
@@ -237,4 +250,4 @@ export const MobilePresenceAttendance = memo(function MobilePresenceAttendance({
       </div>
     </div>
   );
-});
+}

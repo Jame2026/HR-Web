@@ -4,6 +4,15 @@ import { addDaysYMD, todayYMD, zonedDayOfWeek } from "@/lib/date";
 import { DEFAULT_WORK_SCHEDULE, getScheduleForDate, settingsFromRows } from "@/lib/workSchedule";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask } from "../types";
 import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/tasks/hooks/taskAttendanceSync";
+import { getCachedSystemScheduleSettings } from "@/services/systemSettingsCache";
+import {
+  getOrFetchScheduleTemplates,
+  getOrFetchShifts,
+  resolveEmployeeDailySchedule,
+  enrichAttendanceRecordWithDynamicSchedule,
+} from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
+import type { ScheduleTemplate } from "@/features/time-attendance/attendance/components/schedule-templates/types";
+import type { ManagedShift } from "@/features/time-attendance/attendance/components/shifts-manager/types";
 
 interface UseCheckInScheduleAndDataProps {
   employeeId: string;
@@ -12,6 +21,8 @@ interface UseCheckInScheduleAndDataProps {
 export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndDataProps) {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [todayRecord, setTodayRecord] = useState<AttendanceRecord | null>(null);
+  const [scheduleTemplates, setScheduleTemplates] = useState<ScheduleTemplate[]>([]);
+  const [shifts, setShifts] = useState<ManagedShift[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -33,12 +44,9 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
   }, []);
 
   useEffect(() => {
-    supabase.from("system_settings").select("key, value").then(({ data }) => {
-      if (data) {
-        const next = settingsFromRows(data);
-        setScheduleSettings(next);
-        setGlobalWorkStartTime(next.workStartTime);
-      }
+    getCachedSystemScheduleSettings().then((next) => {
+      setScheduleSettings(next);
+      setGlobalWorkStartTime(next.workStartTime);
     });
   }, []);
 
@@ -115,8 +123,10 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
         setActiveOutsideWork(task?.work_status === "checked_in" ? task : null);
 
         if (task?.work_checked_in_at && task.work_status === "checked_in") {
-          await syncMultiDayOutsideWorkAttendance(employeeId, scheduleSettings.timezone);
-          loadRecords();
+          const hasChanges = await syncMultiDayOutsideWorkAttendance(employeeId, scheduleSettings.timezone);
+          if (hasChanges) {
+            loadRecords();
+          }
         }
       });
   }, [employeeId, today, defaultWorkLocationId, loadRecords, scheduleSettings.timezone]);
@@ -202,14 +212,84 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     })();
   }, [employeeId]);
 
+  useEffect(() => {
+    Promise.all([getOrFetchScheduleTemplates(), getOrFetchShifts()]).then(([tmpls, shfts]) => {
+      setScheduleTemplates(tmpls);
+      setShifts(shfts);
+    });
+  }, []);
+
   const isSaturday = zonedDayOfWeek(currentTime, scheduleSettings.timezone) === 6;
   const daySchedule = getScheduleForDate(scheduleSettings);
+
+  // Compute dynamic daily schedule based on schedule templates, assigned shift, branch, etc.
+  const dynamicSchedule = useMemo(() => {
+    return resolveEmployeeDailySchedule({
+      employeeId,
+      date: today,
+      branch,
+      assignedShift,
+      shifts,
+      templates: scheduleTemplates,
+    });
+  }, [employeeId, today, branch, assignedShift, shifts, scheduleTemplates]);
+
+  // Enrich all records with their dynamic schedule so false "late" flags are corrected
+  const enrichedRecords = useMemo(() => {
+    return records.map((r) =>
+      enrichAttendanceRecordWithDynamicSchedule(r, employeeId, scheduleTemplates, shifts, branch)
+    );
+  }, [records, employeeId, scheduleTemplates, shifts, branch]);
+
+  const enrichedTodayRecord = useMemo(() => {
+    if (!todayRecord) return null;
+    return enrichAttendanceRecordWithDynamicSchedule(todayRecord, employeeId, scheduleTemplates, shifts, branch);
+  }, [todayRecord, employeeId, scheduleTemplates, shifts, branch]);
+
+  // Auto-correct today's attendance record in the database if it was erroneously marked as late
+  useEffect(() => {
+    if (!todayRecord || !todayRecord.clock_in || todayRecord.date !== today) return;
+    const enriched = enrichAttendanceRecordWithDynamicSchedule(
+      todayRecord,
+      employeeId,
+      scheduleTemplates,
+      shifts,
+      branch
+    );
+    if (enriched.status !== todayRecord.status || enriched.late_minutes !== todayRecord.late_minutes) {
+      supabase
+        .from("attendance_records")
+        .update({
+          status: enriched.status,
+          late_minutes: enriched.late_minutes,
+        })
+        .eq("id", todayRecord.id)
+        .then(({ error }) => {
+          if (!error) {
+            setTodayRecord((prev) => (prev ? { ...prev, status: enriched.status, late_minutes: enriched.late_minutes } : null));
+          }
+        });
+    }
+  }, [todayRecord, today, employeeId, scheduleTemplates, shifts, branch]);
+
   const siteOrBranchStartTime = branch?.work_start_time ? branch.work_start_time.slice(0, 5) : null;
   const siteOrBranchEndTime = branch?.work_end_time ? branch.work_end_time.slice(0, 5) : null;
+
   const workStartTime =
-    assignedShift?.start_time || (!isSaturday && siteOrBranchStartTime) || daySchedule?.startTime || globalWorkStartTime || "08:00";
+    dynamicSchedule.startTime ||
+    assignedShift?.start_time ||
+    (!isSaturday && siteOrBranchStartTime) ||
+    daySchedule?.startTime ||
+    globalWorkStartTime ||
+    "08:00";
+
   const workEndTime =
-    assignedShift?.end_time || (!isSaturday && siteOrBranchEndTime) || daySchedule?.endTime || (isSaturday ? "12:00" : "17:00");
+    dynamicSchedule.endTime ||
+    assignedShift?.end_time ||
+    (!isSaturday && siteOrBranchEndTime) ||
+    daySchedule?.endTime ||
+    (isSaturday ? "12:00" : "17:00");
+
   const breakStartTime = branch?.break_start_time ? branch.break_start_time.slice(0, 5) : scheduleSettings.breakStartTime;
   const breakEndTime = branch?.break_end_time ? branch.break_end_time.slice(0, 5) : scheduleSettings.breakEndTime;
 
@@ -223,8 +303,8 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
   }), [scheduleSettings, effectiveLateGraceMinutes, effectiveEarlyLeaveGraceMinutes]);
 
   return {
-    records,
-    todayRecord,
+    records: enrichedRecords,
+    todayRecord: enrichedTodayRecord,
     loading,
     currentTime,
     branch,
@@ -240,6 +320,10 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     workEndTime,
     breakStartTime,
     breakEndTime,
+    shiftTitle: dynamicSchedule.shiftTitle,
+    shiftCode: dynamicSchedule.shiftCode,
+    isOff: dynamicSchedule.isOff,
+    dynamicSchedule,
     loadRecords,
   };
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { todayYMD } from "@/lib/date";
@@ -9,9 +9,13 @@ import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import { SELF_SERVICE_TABS } from "../constants";
 
+const managerCache = new Map<string, string>();
+
 export function useSelfServiceData() {
   const { user } = useAuth();
   const { loading: permsLoading, can } = usePermissions();
+  const canRef = useRef(can);
+  canRef.current = can;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -79,13 +83,19 @@ export function useSelfServiceData() {
         }
         setSelectedEmployee(emp);
         if (emp.reports_to) {
-          const { data: mgr } = await supabase
-            .from("employees")
-            .select("first_name, last_name, display_name, full_name")
-            .eq("id", emp.reports_to)
-            .maybeSingle();
-          if (mgr) {
-            setManagerName(formatKhmerFullName(mgr));
+          if (managerCache.has(emp.reports_to)) {
+            setManagerName(managerCache.get(emp.reports_to)!);
+          } else {
+            const { data: mgr } = await supabase
+              .from("employees")
+              .select("first_name, last_name, display_name, full_name")
+              .eq("id", emp.reports_to)
+              .maybeSingle();
+            if (mgr) {
+              const formatted = formatKhmerFullName(mgr);
+              managerCache.set(emp.reports_to, formatted);
+              setManagerName(formatted);
+            }
           }
         }
       } else {
@@ -96,30 +106,20 @@ export function useSelfServiceData() {
   }, [permsLoading, user?.email, user?.user_metadata]);
 
   useEffect(() => {
-    if (!selectedEmployee || !user) return;
+    if (!selectedEmployee?.id || !user?.id) return;
     (async () => {
-      const today = todayYMD();
-      const [attRes, leaveRes, payRes, notifRes, outsideRes] = await Promise.all([
-        supabase.from("attendance_records").select("*").is("deleted_at", null).eq("employee_id", selectedEmployee.id).eq("date", today).maybeSingle(),
+      const [leaveRes, payRes, notifRes] = await Promise.all([
         supabase.from("leave_requests").select("id", { count: "exact", head: true }).or(`employee_id.eq.${selectedEmployee.id}`).eq("status", "pending"),
         supabase.from("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
-        can("notifications")
+        canRef.current("notifications")
           ? supabase.from("notifications").select("id", { count: "exact", head: true }).or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`).or(`branch_id.is.null,branch_id.eq.${selectedEmployee.branch_id}`).eq("is_read", false)
           : Promise.resolve({ count: 0 }),
-        supabase.from("tasks").select("id, title, due_date, work_status, work_checked_in_at, created_at").eq("assigned_to", selectedEmployee.id).eq("is_outside_work", true).is("deleted_at", null),
       ]);
-      setTodayAttendance((attRes as any).data || null);
       setPendingLeaveCount((leaveRes as any).count || 0);
       setLatestPayslip((payRes as any).data || null);
       setUnreadCount((notifRes as any).count || 0);
-      const outsideTasks = ((outsideRes as any).data as any[]) || [];
-      const outsideItem = outsideTasks.find((t) => t.work_status === "checked_in")
-        || outsideTasks.find((t) => t.due_date === today || (t.work_checked_in_at && t.work_checked_in_at.startsWith(today)))
-        || outsideTasks.find((t) => t.created_at && t.created_at.startsWith(today) && t.work_status !== "checked_out")
-        || null;
-      setActiveOutsideWork(outsideItem ? { title: outsideItem.title, work_checked_in_at: outsideItem.work_checked_in_at } : null);
     })();
-  }, [selectedEmployee, user, can, activeTab]);
+  }, [selectedEmployee?.id, selectedEmployee?.branch_id, user?.id]);
 
   const activeTabMeta = SELF_SERVICE_TABS.find((t) => t.id === activeTab) || SELF_SERVICE_TABS[0];
 

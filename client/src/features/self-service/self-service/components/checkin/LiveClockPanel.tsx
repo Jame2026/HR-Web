@@ -8,6 +8,8 @@ interface Props {
   timezone: string;
   workStartTime: string;
   workEndTime: string | null;
+  shiftTitle?: string;
+  shiftCode?: string;
   shiftProgress: number | null;
   activeOutsideWork: OutsideWorkTask | null;
   todayOutsideWork?: OutsideWorkTask | null;
@@ -51,6 +53,8 @@ export function LiveClockPanel(props: Props) {
           isCheckedOut={props.isCheckedOut}
           workStartTime={props.workStartTime}
           workEndTime={props.workEndTime}
+          shiftTitle={props.shiftTitle}
+          shiftCode={props.shiftCode}
         />
         <LiveClockActions {...props} />
       </div>

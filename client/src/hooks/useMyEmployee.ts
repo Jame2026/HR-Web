@@ -29,6 +29,7 @@ interface UseMyEmployeeReturn {
 // instead of each re-querying the employees table for the signed-in user.
 let cachedEmployee: MyEmployee | null = null;
 let cachedEmail: string | null = null;
+let pendingEmployeePromise: Promise<MyEmployee | null> | null = null;
 
 // Every mounted useMyEmployee() instance (TopBar, Sidebar, ...) registers a
 // refetch callback here. invalidateMyEmployeeCache() calls them all, so a
@@ -36,6 +37,28 @@ let cachedEmail: string | null = null;
 // instead of only after the next mount/reload.
 type Listener = () => void;
 const listeners = new Set<Listener>();
+
+import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache } from "@/services/currentUserEmployee";
+
+async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
+  const data = await getCurrentUserEmployee(email);
+  if (!data) return null;
+  return {
+    id: data.id,
+    first_name: data.first_name || "",
+    last_name: data.last_name || "",
+    display_name: data.display_name,
+    full_name: data.full_name,
+    email: data.email,
+    role: data.role,
+    department: data.department,
+    avatar_url: data.avatar_url,
+    contract_type: data.contract_type,
+    start_date: data.start_date,
+    join_date: data.join_date,
+    contract_effective_date: data.contract_effective_date,
+  };
+}
 
 /**
  * Resolves the signed-in user's own employee record (real name, role,
@@ -53,29 +76,8 @@ export function useMyEmployee(): UseMyEmployeeReturn {
 
   const fetchEmployee = useCallback(async (email: string) => {
     setLoading(true);
-    const empQuery = applyUserEmployeeFilter(
-      supabase
-        .from("employees")
-        .select(
-          "id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, contract_type, start_date, join_date, contract_effective_date"
-        ),
-      email
-    );
-    const { data: rows } = await empQuery
-      .is("deleted_at", null)
-      .limit(5);
-
-    let data: any = null;
-    if (rows && rows.length > 0) {
-      if (isPhoneSyntheticEmail(email)) {
-        data = rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) || rows[0];
-      } else {
-        data = rows.find((r: any) => r.email?.toLowerCase() === email.toLowerCase()) || rows[0];
-      }
-    }
-    cachedEmployee = (data as MyEmployee) || null;
-    cachedEmail = email;
-    setEmployee(cachedEmployee);
+    const emp = await fetchEmployeeRecord(email);
+    setEmployee(emp);
     setLoading(false);
   }, []);
 
@@ -91,7 +93,7 @@ export function useMyEmployee(): UseMyEmployeeReturn {
       return;
     }
 
-    if (cachedEmail === email) {
+    if (cachedEmail === email && cachedEmployee) {
       setEmployee(cachedEmployee);
       setLoading(false);
       return;
@@ -119,7 +121,15 @@ export function useMyEmployee(): UseMyEmployeeReturn {
 // call after the signed-in employee edits their own name/avatar/etc so the
 // nav and any other live useMyEmployee() consumer update without a reload.
 export function invalidateMyEmployeeCache() {
+  invalidateCurrentUserEmployeeCache();
   cachedEmployee = null;
   cachedEmail = null;
-  listeners.forEach((l) => l());
+  pendingEmployeePromise = null;
+  listeners.forEach((l) => {
+    try {
+      l();
+    } catch {
+      // ignore listener errors
+    }
+  });
 }

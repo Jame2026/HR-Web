@@ -5,6 +5,7 @@ import type { UserRole, UsePermissionsReturn, RoleCategoryKey } from "./permissi
 import { isBootstrapAdminEmail, bootstrapAdminRole } from "./permissions/bootstrapUtils";
 import { fetchRoleFromFunction, toUserRole } from "./permissions/roleUtils";
 import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
+import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache } from "@/services/currentUserEmployee";
 
 export type { UserRole, UsePermissionsReturn, RoleCategoryKey };
 export { isBootstrapAdminEmail };
@@ -22,37 +23,46 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
 
 let cachedRole: UserRole | null = null;
 let cachedUid: string | null = null;
+let pendingRolePromise: Promise<UserRole | null> | null = null;
+const linkedUsers = new Set<string>();
 
-export function usePermissions(): UsePermissionsReturn {
-  const { user, loading: authLoading } = useAuth();
-  const [role, setRole] = useState<UserRole | null>(cachedRole);
-  const [loading, setLoading] = useState(!cachedRole);
+type RoleListener = (role: UserRole | null) => void;
+const listeners = new Set<RoleListener>();
 
-  const resolveRole = useCallback(async (currentUser: NonNullable<typeof user>) => {
+let activeChannel: any = null;
+let activeChannelUid: string | null = null;
+let refreshTimer: any = null;
+
+async function fetchUserRole(currentUser: { id: string; email?: string | null }): Promise<UserRole | null> {
+  if (cachedUid === currentUser.id && cachedRole) {
+    return cachedRole;
+  }
+  if (pendingRolePromise) {
+    return pendingRolePromise;
+  }
+
+  pendingRolePromise = (async () => {
     try {
       // 1. Bootstrap Super Admin full bypass
       if (isBootstrapAdminEmail(currentUser.email)) {
         const fallbackRole = bootstrapAdminRole();
         cachedRole = fallbackRole;
         cachedUid = currentUser.id;
-        setRole(fallbackRole);
-        return;
+        return fallbackRole;
       }
 
-      // Non-blocking role linking in background
-      void Promise.resolve(supabase.rpc("link_my_role_assignment")).catch(() => {});
+      // Non-blocking role linking in background - once per user session
+      if (currentUser.id && !linkedUsers.has(currentUser.id)) {
+        linkedUsers.add(currentUser.id);
+        void Promise.resolve(supabase.rpc("link_my_role_assignment")).catch(() => {
+          linkedUsers.delete(currentUser.id);
+        });
+      }
 
       const cleanEmail = currentUser.email?.trim().toLowerCase() || "";
 
       // 2. Parallelize Employee Status Check & Role Assignment queries
-      const empPromise = applyUserEmployeeFilter(
-        supabase
-          .from("employees")
-          .select("id, status, deleted_at, branch_id, branches(id, status, deleted_at)"),
-        currentUser.email
-      )
-        .is("deleted_at", null)
-        .limit(5);
+      const empPromise = getCurrentUserEmployee(currentUser.email);
 
       const uraPromise = supabase
         .from("user_role_assignments")
@@ -62,16 +72,10 @@ export function usePermissions(): UsePermissionsReturn {
         .order("user_id", { nullsFirst: false })
         .limit(1);
 
-      const [{ data: empCheckRows }, { data: uraData, error: uraError }] = await Promise.all([
+      const [empCheck, { data: uraData, error: uraError }] = await Promise.all([
         empPromise,
         uraPromise,
       ]);
-
-      // Check employee status (inactive/terminated/branch invalid)
-      const activeEmp = empCheckRows?.find(
-        (e) => e.status !== "inactive" && e.status !== "terminated"
-      );
-      const empCheck = activeEmp || empCheckRows?.[0] || null;
 
       const isEmpInactive = Boolean(empCheck && (empCheck.status === "inactive" || empCheck.status === "terminated"));
       const branchInfo = (empCheck as any)?.branches;
@@ -84,8 +88,7 @@ export function usePermissions(): UsePermissionsReturn {
       if (isEmpInactive || isBranchInvalid) {
         cachedRole = null;
         cachedUid = currentUser.id;
-        setRole(null);
-        return;
+        return null;
       }
 
       // Load user role assignment
@@ -93,23 +96,101 @@ export function usePermissions(): UsePermissionsReturn {
       const assignment = row?.app_roles ? row : await fetchRoleFromFunction();
       const userRole = toUserRole(assignment);
 
-      if (userRole) {
-        cachedRole = userRole;
-        cachedUid = currentUser.id;
-        setRole(userRole);
-      } else {
-        cachedRole = null;
-        cachedUid = currentUser.id;
-        setRole(null);
-      }
+      cachedRole = userRole || null;
+      cachedUid = currentUser.id;
+      return cachedRole;
     } catch (err) {
       console.error("Failed to resolve user permissions:", err);
       cachedRole = null;
       cachedUid = currentUser.id;
-      setRole(null);
+      return null;
     } finally {
-      setLoading(false);
+      pendingRolePromise = null;
     }
+  })();
+
+  return pendingRolePromise;
+}
+
+function notifyListeners(role: UserRole | null) {
+  listeners.forEach((fn) => {
+    try {
+      fn(role);
+    } catch {
+      // ignore listener errors
+    }
+  });
+}
+
+function ensureSharedRealtimeChannel(currentUser: { id: string; email?: string | null }) {
+  if (activeChannelUid === currentUser.id && activeChannel) return;
+
+  if (activeChannel) {
+    try {
+      supabase.removeChannel(activeChannel);
+    } catch {
+      // ignore removeChannel errors
+    }
+    activeChannel = null;
+    activeChannelUid = null;
+  }
+
+  activeChannelUid = currentUser.id;
+
+  const triggerDebouncedRefresh = () => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(async () => {
+      cachedRole = null;
+      cachedUid = null;
+      const refreshed = await fetchUserRole(currentUser);
+      notifyListeners(refreshed);
+    }, 250);
+  };
+
+  activeChannel = supabase
+    .channel(`my-role-${currentUser.id}`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "user_role_assignments" },
+      (payload) => {
+        const row = (payload.new ?? payload.old) as { user_id?: string; email?: string } | null;
+        const mine =
+          row?.user_id === currentUser.id ||
+          (!!row?.email && row.email.toLowerCase() === (currentUser.email?.toLowerCase() || ""));
+        if (mine) triggerDebouncedRefresh();
+      }
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "employees" },
+      (payload) => {
+        const row = (payload.new ?? payload.old) as { email?: string } | null;
+        if (row?.email && row.email.toLowerCase() === (currentUser.email?.toLowerCase() || "")) {
+          triggerDebouncedRefresh();
+        }
+      }
+    )
+    .subscribe();
+}
+
+export function usePermissions(): UsePermissionsReturn {
+  const { user, loading: authLoading } = useAuth();
+  const [role, setRole] = useState<UserRole | null>(() => {
+    return user && cachedUid === user.id ? cachedRole : null;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    return !(user && cachedUid === user.id && cachedRole);
+  });
+
+  useEffect(() => {
+    const onRoleChange: RoleListener = (updatedRole) => {
+      setRole(updatedRole);
+      setLoading(false);
+    };
+    listeners.add(onRoleChange);
+    return () => {
+      listeners.delete(onRoleChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -125,56 +206,24 @@ export function usePermissions(): UsePermissionsReturn {
     if (cachedUid === user.id && cachedRole) {
       setRole(cachedRole);
       setLoading(false);
+      ensureSharedRealtimeChannel(user);
       return;
     }
 
-    resolveRole(user);
-  }, [user, authLoading, resolveRole]);
-
-  useEffect(() => {
-    if (authLoading || !user) return;
-
-    const refresh = () => {
-      cachedRole = null;
-      cachedUid = null;
-      resolveRole(user);
-    };
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
-    const channel = supabase
-      .channel(`my-role-${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "user_role_assignments" },
-        (payload) => {
-          const row = (payload.new ?? payload.old) as { user_id?: string; email?: string } | null;
-          const mine =
-            row?.user_id === user.id ||
-            (!!row?.email && row.email.toLowerCase() === (user.email?.toLowerCase() || ""));
-          if (mine) refresh();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "employees" },
-        (payload) => {
-          const row = (payload.new ?? payload.old) as { email?: string } | null;
-          if (row?.email && row.email.toLowerCase() === (user.email?.toLowerCase() || "")) {
-            refresh();
-          }
-        }
-      )
-      .subscribe();
+    setLoading(true);
+    let cancelled = false;
+    fetchUserRole(user).then((resolvedRole) => {
+      if (!cancelled) {
+        setRole(resolvedRole);
+        setLoading(false);
+      }
+      ensureSharedRealtimeChannel(user);
+    });
 
     return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      supabase.removeChannel(channel);
+      cancelled = true;
     };
-  }, [user, authLoading, resolveRole]);
+  }, [user, authLoading]);
 
   const roleCategory = useMemo(() => getRoleCategory(role, user?.email), [role, user?.email]);
   const isSuperAdmin = !loading && roleCategory === "super_admin";
@@ -256,4 +305,16 @@ export function usePermissions(): UsePermissionsReturn {
 export function invalidatePermissionsCache() {
   cachedRole = null;
   cachedUid = null;
+  pendingRolePromise = null;
+  linkedUsers.clear();
+  invalidateCurrentUserEmployeeCache();
+  if (activeChannel) {
+    try {
+      supabase.removeChannel(activeChannel);
+    } catch {
+      // ignore removeChannel errors
+    }
+    activeChannel = null;
+    activeChannelUid = null;
+  }
 }

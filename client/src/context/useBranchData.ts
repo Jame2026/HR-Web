@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import type { BranchInfo } from "./branchTypes";
 import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
+import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 let branchesCache: { data: BranchInfo[]; timestamp: number } | null = null;
 let inflightBranches: Promise<BranchInfo[]> | null = null;
@@ -87,12 +88,7 @@ export function useBranchData(userEmail?: string | null) {
       setLoading(false);
       return;
     }
-    const empQuery = applyUserEmployeeFilter(
-      supabase.from("employees").select("id, branch_id, default_work_location_id, branches(id, name), work_locations:default_work_location_id(id, name)"),
-      userEmail
-    );
-    const { data: rows } = await empQuery.is("deleted_at", null).limit(5);
-    const data = rows?.find((r: any) => (!r.email || isPhoneSyntheticEmail(r.email) || r.email.toLowerCase() === userEmail.toLowerCase())) || rows?.[0];
+    const data = await getCurrentUserEmployee(userEmail);
 
     if (data?.branch_id) {
       setUserBranchId(data.branch_id);

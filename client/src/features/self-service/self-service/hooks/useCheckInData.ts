@@ -59,6 +59,10 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     todayOutsideWork: data.todayOutsideWork,
     workStartTime: data.workStartTime,
     workEndTime: data.workEndTime,
+    shiftTitle: data.shiftTitle,
+    shiftCode: data.shiftCode,
+    isOff: data.isOff,
+    dynamicSchedule: data.dynamicSchedule,
     daySchedule: data.daySchedule,
 
     processing: mutations.processing,
@@ -100,3 +104,5 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     shiftProgress: calcs.shiftProgress,
   };
 }
+
+export type CheckInDataReturn = ReturnType<typeof useCheckInData>;

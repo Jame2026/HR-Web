@@ -1,0 +1,71 @@
+import { memo } from "react";
+import type { GeofenceAlertState } from "./types";
+
+interface Props {
+  alertState: GeofenceAlertState;
+  onDismiss: () => void;
+  onAction: (link: string) => void;
+}
+
+export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, onDismiss, onAction }: Props) {
+  const isCheckin = alertState.mode === "checkin";
+  const link = isCheckin
+    ? "/self-service?tab=checkin&quickCheckIn=1"
+    : "/self-service?tab=checkin&quickCheckOut=1";
+
+  const getIcon = () => {
+    switch (alertState.mode) {
+      case "auto_checkout":
+        return "ri-time-line text-amber-500";
+      case "checkin":
+        return "ri-map-pin-user-line text-[#2b8de3]";
+      case "outside_warning":
+        return "ri-map-pin-distance-line text-rose-500";
+      case "returned_notice":
+        return "ri-checkbox-circle-fill text-emerald-500";
+      default:
+        return "ri-logout-box-r-line text-[#2b8de3]";
+    }
+  };
+
+  return (
+    <div className="fixed bottom-24 lg:bottom-5 right-4 lg:right-5 left-4 sm:left-auto z-[70] sm:w-auto sm:max-w-md animate-in fade-in slide-in-from-bottom-3 duration-200 pointer-events-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl p-4 flex items-start gap-3 text-slate-800 dark:text-slate-100 backdrop-blur-md">
+        <i className={`${getIcon()} text-xl shrink-0 mt-0.5`} />
+
+        <div className="flex-1 min-w-0 pr-1">
+          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
+            {alertState.title}
+          </p>
+          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
+            {alertState.message}
+          </p>
+        </div>
+
+        {(isCheckin || alertState.mode === "checkout") && (
+          <button
+            type="button"
+            onClick={() => onAction(link)}
+            className={`px-3.5 py-2 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer shrink-0 active:scale-95 flex items-center gap-1 ${
+              alertState.mode === "checkout"
+                ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 ring-2 ring-amber-400/40 animate-pulse shadow-amber-500/25"
+                : "bg-[#29ABE2] hover:bg-[#2096C7]"
+            }`}
+          >
+            {alertState.mode === "checkout" && <i className="ri-alarm-warning-fill text-xs" />}
+            <span>{isCheckin ? "Check In" : "Check Out"}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 p-1 cursor-pointer -mr-1"
+          title="Close"
+        >
+          <i className="ri-close-line text-base" />
+        </button>
+      </div>
+    </div>
+  );
+});

@@ -2,43 +2,56 @@ import { supabase } from "@/lib/supabase";
 import { todayYMD, zonedParts, zonedTimeToInstant, addDaysYMD, DEFAULT_TIMEZONE } from "@/lib/date";
 import { computeHoursWorked, DEFAULT_WORK_SCHEDULE } from "@/lib/workSchedule";
 
+const inFlightSync = new Map<string, Promise<boolean>>();
+
 export async function syncMultiDayOutsideWorkAttendance(
   employeeId: string,
   timezone: string = DEFAULT_TIMEZONE
-) {
-  if (!employeeId) return;
+): Promise<boolean> {
+  if (!employeeId) return false;
 
-  const { data: outsideTasks } = await supabase
-    .from("tasks")
-    .select("id, title, work_status, work_checked_in_at, work_checked_out_at, work_address")
-    .eq("assigned_to", employeeId)
-    .eq("is_outside_work", true)
-    .eq("work_status", "checked_in")
-    .is("deleted_at", null);
+  const syncKey = `${employeeId}_${todayYMD(timezone)}`;
+  const existingSync = inFlightSync.get(syncKey);
+  if (existingSync) return existingSync;
 
-  if (!outsideTasks || outsideTasks.length === 0) return;
+  const syncPromise = (async (): Promise<boolean> => {
+    let hasModifications = false;
+    const { data: outsideTasks } = await supabase
+      .from("tasks")
+      .select("id, title, work_status, work_checked_in_at, work_checked_out_at, work_address")
+      .eq("assigned_to", employeeId)
+      .eq("is_outside_work", true)
+      .eq("work_status", "checked_in")
+      .is("deleted_at", null);
 
-  const today = todayYMD(timezone);
-  const nowParts = zonedParts(new Date(), timezone);
-  const autoCheckoutMinutes = 18 * 60; // 6:00 PM auto checkout
+    if (!outsideTasks || outsideTasks.length === 0) return false;
 
-  for (const task of outsideTasks) {
-    if (!task.work_checked_in_at) continue;
+    const today = todayYMD(timezone);
+    const nowParts = zonedParts(new Date(), timezone);
+    const autoCheckoutMinutes = 18 * 60; // 6:00 PM auto checkout
 
-    const startParts = zonedParts(new Date(task.work_checked_in_at), timezone);
-    const startYMD = startParts.ymd;
-    let curYMD = startYMD;
-    let guardLoop = 0;
+    for (const task of outsideTasks) {
+      if (!task.work_checked_in_at) continue;
 
-    while (curYMD <= today && guardLoop < 60) {
-      guardLoop++;
+      const startParts = zonedParts(new Date(task.work_checked_in_at), timezone);
+      const startYMD = startParts.ymd;
+      let curYMD = startYMD;
+      let guardLoop = 0;
 
-      const { data: existing } = await supabase
+      // Batch query all relevant attendance records for the date span in a single request
+      const { data: existingRows } = await supabase
         .from("attendance_records")
-        .select("id, clock_in, clock_out, notes, hours_worked")
+        .select("id, date, clock_in, clock_out, notes, hours_worked")
         .eq("employee_id", employeeId)
-        .eq("date", curYMD)
-        .maybeSingle();
+        .gte("date", startYMD)
+        .lte("date", today);
+
+      const existingMap = new Map<string, any>();
+      (existingRows || []).forEach((row) => existingMap.set(row.date, row));
+
+      while (curYMD <= today && guardLoop < 60) {
+        guardLoop++;
+        const existing = existingMap.get(curYMD) || null;
 
       const isPastDay = curYMD < today;
       const isToday = curYMD === today;
@@ -61,6 +74,7 @@ export async function syncMultiDayOutsideWorkAttendance(
         const autoNote = `Outside work: ${task.title} (Auto checkout at 6:00 PM, shift end 5:00 PM)`;
 
         if (!existing) {
+          hasModifications = true;
           await supabase.from("attendance_records").insert({
             employee_id: employeeId,
             date: curYMD,
@@ -72,6 +86,7 @@ export async function syncMultiDayOutsideWorkAttendance(
             notes: autoNote,
           });
         } else if (!existing.clock_out) {
+          hasModifications = true;
           await supabase.from("attendance_records").update({
             clock_out: "18:00:00",
             hours_worked: hoursWorked,
@@ -87,6 +102,7 @@ export async function syncMultiDayOutsideWorkAttendance(
         const isPastAutoCheckout = nowParts.minutesOfDay >= autoCheckoutMinutes;
 
         if (!existing) {
+          hasModifications = true;
           const effectiveHours = isPastAutoCheckout
             ? computeHoursWorked(
                 zonedTimeToInstant(curYMD, Number(clockInStr.split(":")[0]), Number(clockInStr.split(":")[1]), 0, timezone),
@@ -136,6 +152,7 @@ export async function syncMultiDayOutsideWorkAttendance(
           }
 
           if (Object.keys(updates).length > 0) {
+            hasModifications = true;
             await supabase.from("attendance_records").update(updates).eq("id", existing.id);
           }
         }
@@ -144,4 +161,11 @@ export async function syncMultiDayOutsideWorkAttendance(
       curYMD = addDaysYMD(curYMD, 1);
     }
   }
+  return hasModifications;
+  })().finally(() => {
+    setTimeout(() => inFlightSync.delete(syncKey), 15000);
+  });
+
+  inFlightSync.set(syncKey, syncPromise);
+  return syncPromise;
 }

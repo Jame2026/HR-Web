@@ -1,5 +1,5 @@
 import React from "react";
-import { useCheckInData } from "../hooks/useCheckInData";
+import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
 import { LiveClockPanel } from "./checkin/LiveClockPanel";
 import { MonthStatsCard } from "./checkin/MonthStatsCard";
 import { Last7DaysCard } from "./checkin/Last7DaysCard";
@@ -11,11 +11,22 @@ interface Props {
   employeeName: string;
   autoStart?: boolean;
   autoCheckOut?: boolean;
+  checkInData?: CheckInDataReturn;
 }
 
-export default function CheckInTab({ employeeId, employeeName, autoStart, autoCheckOut }: Props) {
-  const d = useCheckInData({ employeeId, employeeName, autoStart, autoCheckOut });
+export default function CheckInTab(props: Props) {
+  if (props.checkInData) {
+    return <CheckInTabContent d={props.checkInData} />;
+  }
+  return <CheckInTabWithHook {...props} />;
+}
 
+function CheckInTabWithHook({ employeeId, employeeName, autoStart, autoCheckOut }: Props) {
+  const d = useCheckInData({ employeeId, employeeName, autoStart, autoCheckOut });
+  return <CheckInTabContent d={d} />;
+}
+
+function CheckInTabContent({ d }: { d: CheckInDataReturn }) {
   if (d.loading) {
     return (
       <div className="flex items-center justify-center h-40">
@@ -43,6 +54,8 @@ export default function CheckInTab({ employeeId, employeeName, autoStart, autoCh
         timezone={d.scheduleSettings.timezone}
         workStartTime={d.workStartTime}
         workEndTime={d.workEndTime}
+        shiftTitle={d.shiftTitle}
+        shiftCode={d.shiftCode}
         shiftProgress={d.shiftProgress}
         activeOutsideWork={d.activeOutsideWork}
         todayOutsideWork={d.todayOutsideWork}

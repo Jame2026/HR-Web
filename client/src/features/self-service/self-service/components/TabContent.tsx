@@ -1,4 +1,5 @@
 import type { Employee } from "../types";
+import type { CheckInDataReturn } from "../hooks/useCheckInData";
 import PayslipTab from "./PayslipTab";
 import BenefitsTab from "./BenefitsTab";
 import CheckInTab from "./CheckInTab";
@@ -12,9 +13,10 @@ interface Props {
   employeeName: string;
   quickCheckIn: boolean;
   quickCheckOut: boolean;
+  checkInData?: CheckInDataReturn;
 }
 
-export function TabContent({ activeTab, employee, employeeName, quickCheckIn, quickCheckOut }: Props) {
+export function TabContent({ activeTab, employee, employeeName, quickCheckIn, quickCheckOut, checkInData }: Props) {
   return (
     <>
       {activeTab === "payslips" && (
@@ -29,6 +31,7 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
           employeeName={employeeName}
           autoStart={quickCheckIn}
           autoCheckOut={quickCheckOut}
+          checkInData={checkInData}
         />
       )}
       {activeTab === "work-outside" && (

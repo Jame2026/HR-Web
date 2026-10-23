@@ -10,6 +10,8 @@ interface Props {
   isCheckedOut: boolean;
   workStartTime: string;
   workEndTime: string | null;
+  shiftTitle?: string;
+  shiftCode?: string;
 }
 
 export const LiveClockShiftSnapshot = memo(function LiveClockShiftSnapshot({
@@ -20,6 +22,8 @@ export const LiveClockShiftSnapshot = memo(function LiveClockShiftSnapshot({
   isCheckedOut,
   workStartTime,
   workEndTime,
+  shiftTitle,
+  shiftCode,
 }: Props) {
   const clockInDisplay = todayRecord?.clock_in ? todayRecord.clock_in.slice(0, 5) : "—";
   const clockOutDisplay = todayRecord?.clock_out ? todayRecord.clock_out.slice(0, 5) : "—";
@@ -35,8 +39,13 @@ export const LiveClockShiftSnapshot = memo(function LiveClockShiftSnapshot({
         <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10.5px]">
           Today's Shift Schedule
         </span>
-        <span className="text-slate-700 dark:text-slate-300 text-xs font-mono font-bold">
-          {workStartTime || "08:00"} {workEndTime ? `– ${workEndTime}` : ""}
+        <span className="text-slate-700 dark:text-slate-300 text-xs font-mono font-bold flex items-center gap-1.5">
+          {shiftCode && (
+            <span className="px-1.5 py-0.2 rounded text-[10px] bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold border border-blue-200 dark:border-blue-800">
+              {shiftCode}
+            </span>
+          )}
+          <span>{workStartTime || "08:00"} {workEndTime ? `– ${workEndTime}` : ""}</span>
         </span>
       </div>
 

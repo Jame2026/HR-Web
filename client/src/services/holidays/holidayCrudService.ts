@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import type { Holiday } from "./holidayTypes";
 import { fetchCambodiaHolidaysFromApi } from "./holidayApi";
 import { getCachedHolidays, saveCachedHolidays } from "./holidayCache";
-import { getHolidaysForYear } from "./holidayQueryService";
+import { getHolidaysForYear, invalidateHolidaysCache } from "./holidayQueryService";
 
 /**
  * Sync / Upsert Cambodia Labor Law official holidays into Supabase
@@ -64,6 +64,7 @@ export async function syncCambodiaHolidays(
       };
     }
 
+    invalidateHolidaysCache();
     return { success: true, count: (data?.length || holidays.length) };
   } catch (err: any) {
     console.error("[HolidaysService] Sync failed:", err);
@@ -96,10 +97,12 @@ export async function createCustomHoliday(
       const cached = getCachedHolidays(holiday.year) || [];
       const updated = [...cached.filter((h) => h.date !== holiday.date), holiday as Holiday];
       saveCachedHolidays(holiday.year, updated);
+      invalidateHolidaysCache();
       return { success: true, holiday: holiday as Holiday };
     }
 
     // Refresh cache
+    invalidateHolidaysCache();
     const yearHolidays = await getHolidaysForYear(holiday.year, holiday.branch_id);
     saveCachedHolidays(holiday.year, yearHolidays);
 
@@ -117,6 +120,7 @@ export async function deleteHoliday(
   year?: number
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    invalidateHolidaysCache();
     if (idOrDate.includes("-")) {
       // It's a date YYYY-MM-DD
       const targetYear = year || parseInt(idOrDate.substring(0, 4), 10);

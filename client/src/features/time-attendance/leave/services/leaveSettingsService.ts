@@ -280,21 +280,43 @@ export function getStoredLeaveTypes(): LeaveTypeSetting[] {
   return getLocalSettings();
 }
 
-export async function fetchLeaveSettings(): Promise<LeaveTypeSetting[]> {
-  try {
-    const { data, error } = await supabase
-      .from("leave_types")
-      .select("*")
-      .order("created_at", { ascending: true });
+let cachedLeaveSettings: { data: LeaveTypeSetting[]; timestamp: number } | null = null;
+let inflightLeaveSettings: Promise<LeaveTypeSetting[]> | null = null;
 
-    if (!error && data && data.length > 0) {
-      saveLocalSettings(data as LeaveTypeSetting[]);
-      return data as LeaveTypeSetting[];
-    }
-  } catch (err) {
-    console.info("Using local leave types storage fallback:", err);
+export function invalidateLeaveSettingsCache() {
+  cachedLeaveSettings = null;
+}
+
+export async function fetchLeaveSettings(force = false): Promise<LeaveTypeSetting[]> {
+  if (!force && cachedLeaveSettings && Date.now() - cachedLeaveSettings.timestamp < 120000) {
+    return cachedLeaveSettings.data;
   }
-  return getLocalSettings();
+
+  if (inflightLeaveSettings) return inflightLeaveSettings;
+
+  inflightLeaveSettings = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from("leave_types")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        cachedLeaveSettings = { data: data as LeaveTypeSetting[], timestamp: Date.now() };
+        saveLocalSettings(data as LeaveTypeSetting[]);
+        return data as LeaveTypeSetting[];
+      }
+    } catch (err) {
+      console.info("Using local leave types storage fallback:", err);
+    }
+    const local = getLocalSettings();
+    cachedLeaveSettings = { data: local, timestamp: Date.now() };
+    return local;
+  })().finally(() => {
+    inflightLeaveSettings = null;
+  });
+
+  return inflightLeaveSettings;
 }
 
 export async function upsertLeaveSetting(
@@ -313,6 +335,7 @@ export async function upsertLeaveSetting(
       .select()
       .maybeSingle();
 
+    invalidateLeaveSettingsCache();
     if (!error && data) {
       const current = getLocalSettings().filter((x) => x.id !== data.id);
       saveLocalSettings([...current, data as LeaveTypeSetting]);
@@ -322,6 +345,7 @@ export async function upsertLeaveSetting(
     console.warn("Remote save failed, falling back to local:", err);
   }
 
+  invalidateLeaveSettingsCache();
   const current = getLocalSettings().filter((x) => x.id !== payload.id);
   const updated = [...current, payload as LeaveTypeSetting];
   saveLocalSettings(updated);
@@ -329,6 +353,7 @@ export async function upsertLeaveSetting(
 }
 
 export async function deleteLeaveSetting(id: string): Promise<boolean> {
+  invalidateLeaveSettingsCache();
   try {
     await supabase.from("leave_types").delete().eq("id", id);
   } catch (err) {

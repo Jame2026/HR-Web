@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { toYMD } from "@/lib/date";
 import type { AttendanceRecord } from "../types";
+import {
+  getOrFetchScheduleTemplates,
+  getOrFetchShifts,
+  enrichAttendanceRecordWithDynamicSchedule,
+} from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
 
 interface UseAttendanceTabRecordsProps {
   employeeId: string;
@@ -19,17 +24,24 @@ export function useAttendanceTabRecords({ employeeId, filterMonth }: UseAttendan
     const startDate = `${year}-${month}-01`;
     const endDate = toYMD(new Date(parseInt(year), parseInt(month), 0));
 
-    supabase
-      .from("attendance_records")
-      .select("id, employee_id, date, clock_in, clock_out, status, late_minutes, early_leave_minutes, hours_worked, notes, created_at")
-      .eq("employee_id", employeeId)
-      .gte("date", startDate)
-      .lte("date", endDate)
-      .order("date", { ascending: false })
-      .then(({ data }) => {
-        setRecords((data as AttendanceRecord[]) || []);
-        setLoading(false);
-      });
+    Promise.all([
+      supabase
+        .from("attendance_records")
+        .select("id, employee_id, date, clock_in, clock_out, status, late_minutes, early_leave_minutes, hours_worked, notes, created_at")
+        .eq("employee_id", employeeId)
+        .gte("date", startDate)
+        .lte("date", endDate)
+        .order("date", { ascending: false }),
+      getOrFetchScheduleTemplates(),
+      getOrFetchShifts(),
+    ]).then(([{ data }, templates, shifts]) => {
+      const raw = (data as AttendanceRecord[]) || [];
+      const enriched = raw.map((r) =>
+        enrichAttendanceRecordWithDynamicSchedule(r, employeeId, templates, shifts)
+      );
+      setRecords(enriched);
+      setLoading(false);
+    });
   }, [employeeId, filterMonth]);
 
   useEffect(() => {

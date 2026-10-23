@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -8,8 +8,12 @@ import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
 import { isEmployeeHrReviewer } from "../services/leaveHrReviewerService";
+import { fetchLeaveSettings } from "../services/leaveSettingsService";
 
 export { normalizeLeaveRequest };
+
+const EMPLOYEE_FIELDS =
+  "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id, branches(id, name)";
 
 export function useLeaveData() {
   const { user } = useAuth();
@@ -33,6 +37,8 @@ export function useLeaveData() {
   const [leaveTypePolicies, setLeaveTypePolicies] = useState<LeaveTypePolicy[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const inFlightRef = useRef(false);
+
   const isHrReviewer = isEmployeeHrReviewer(myEmployee?.id, myEmployee?.employee_code);
   const canViewAll = (isAdmin || isSuperAdmin || isHrReviewer || (!isBranchAdmin && !!role?.leave_view_all_employees)) && !isPartnerBranchBlocked;
   const canViewOwnBranch = !canViewAll && (isBranchAdmin || !!role?.leave_view_own_branch) && !isPartnerBranchBlocked;
@@ -41,28 +47,119 @@ export function useLeaveData() {
   const isLineManager = hasSubordinates || (myEmployee?.role?.toLowerCase().includes("manager") ?? false);
   const canApproveLeave = (isAdmin || isSuperAdmin || isBranchAdmin || isHrReviewer || !!role?.leave_approve || isLineManager) && !isPartnerBranchBlocked;
 
+  // Keep latest flags in refs to prevent unnecessary recreation of loadData
+  const flagsRef = useRef({
+    canViewAll,
+    canViewOwnBranch,
+    isSuperAdmin,
+    targetBranch,
+    isPartnerBranchBlocked,
+  });
+  flagsRef.current = {
+    canViewAll,
+    canViewOwnBranch,
+    isSuperAdmin,
+    targetBranch,
+    isPartnerBranchBlocked,
+  };
+
   const loadData = useCallback(async () => {
+    if (inFlightRef.current) return;
+    if (!user?.email || flagsRef.current.isPartnerBranchBlocked) {
+      setEmployees([]);
+      setRequests([]);
+      setCalendarRequests([]);
+      setLoading(false);
+      return;
+    }
+
+    inFlightRef.current = true;
     setLoading(true);
+
     try {
-      if (!user?.email || isPartnerBranchBlocked) {
-        setEmployees([]); setRequests([]); setCalendarRequests([]); setLoading(false); return;
+      // 1. Load HR Reviewer Setting (from localStorage if present, otherwise fetch once)
+      if (!localStorage.getItem("hrsystem_leave_hr_reviewer_ids")) {
+        const { data: hrSetting } = await supabase
+          .from("system_settings")
+          .select("value")
+          .eq("key", "leave_hr_reviewer_ids")
+          .maybeSingle();
+        if (hrSetting?.value) {
+          try {
+            localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(JSON.parse(hrSetting.value)));
+          } catch { /* ignore */ }
+        }
       }
 
-      const { data: hrSetting } = await supabase.from("system_settings").select("value").eq("key", "leave_hr_reviewer_ids").maybeSingle();
-      if (hrSetting?.value) {
-        try { localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(JSON.parse(hrSetting.value))); } catch { /* ignore */ }
+      const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
+
+      // 2. Optimized Branch / Full Team View
+      if (canAll || canBranch || isSuper) {
+        let teamQuery = supabase
+          .from("employees")
+          .select(EMPLOYEE_FIELDS)
+          .is("deleted_at", null)
+          .order("first_name");
+
+        if (curBranch && !isSuper) {
+          teamQuery = teamQuery.or(`branch_id.eq.${curBranch},branch_id.is.null`);
+        }
+
+        let reqQuery = supabase
+          .from("leave_requests")
+          .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))")
+          .is("deleted_at", null)
+          .order("created_at", { ascending: false });
+
+        // Execute employees and leave requests in parallel batch
+        const [teamRes, lrRes] = await Promise.all([teamQuery, reqQuery]);
+        const allTeam = teamRes.data || [];
+
+        // In-memory resolution of 'me'
+        const me = allTeam.find((r: any) =>
+          isPhoneSyntheticEmail(user.email!)
+            ? !r.email || isPhoneSyntheticEmail(r.email)
+            : r.email?.toLowerCase() === user.email!.toLowerCase()
+        ) || allTeam[0] || null;
+        setMyEmployee(me);
+
+        // In-memory resolution of manager
+        if (me?.reports_to) {
+          const mgr = allTeam.find((e) => e.id === me.reports_to);
+          setMyApproverName(mgr ? getLeaveEmployeeName(mgr) : "");
+        } else {
+          setMyApproverName("");
+        }
+
+        // In-memory resolution of HR Staff
+        const hrStaff = allTeam.filter((e) => {
+          const dept = (e.department || "").toLowerCase();
+          const empRole = (e.role || "").toLowerCase();
+          return dept.includes("hr") || empRole.includes("hr");
+        });
+        setHrApprovers(hrStaff);
+
+        setEmployees(allTeam);
+
+        // Normalize requests
+        let lrData = lrRes.data || [];
+        if (curBranch && !isSuper) {
+          const idsSet = new Set(allTeam.map((e) => e.id));
+          lrData = lrData.filter((r) => idsSet.has(r.employee_id));
+        }
+
+        const allReqs = lrData.map((x: any) =>
+          normalizeLeaveRequest({
+            ...x,
+            employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
+          })
+        );
+        setRequests(allReqs);
+        setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
+        return;
       }
 
-      const { data: hrStaff } = await supabase
-        .from("employees")
-        .select("id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id")
-        .or("department.ilike.%hr%,role.ilike.%hr%")
-        .is("deleted_at", null).order("first_name");
-      setHrApprovers(hrStaff || []);
-
-      const EMPLOYEE_FIELDS =
-        "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id, branches(id, name)";
-
+      // 3. Fallback for individual employee scope
       const meQuery = applyUserEmployeeFilter(supabase.from("employees").select(EMPLOYEE_FIELDS), user.email);
       const { data: rows } = await meQuery.limit(5);
       const me = rows && rows.length > 0
@@ -70,87 +167,87 @@ export function useLeaveData() {
         : null;
       setMyEmployee(me);
 
-      if (me?.reports_to) {
-        const { data: mgr } = await supabase.from("employees").select("id, first_name, last_name, display_name, full_name, role, position, avatar_url").eq("id", me.reports_to).maybeSingle();
-        setMyApproverName(mgr ? getLeaveEmployeeName(mgr) : "");
-      } else {
-        setMyApproverName("");
-      }
-
-      let mySiblings: Employee[] = me ? [me] : [];
-      if (me) {
-        const filters: string[] = [];
-        if (me.email) filters.push(`email.ilike.${me.email.trim().toLowerCase()}`);
-        if (me.first_name && me.last_name) {
-          filters.push(`and(first_name.ilike.${me.first_name.trim()},last_name.ilike.${me.last_name.trim()})`);
-        }
-        if (filters.length > 0) {
-          const { data: sibs } = await supabase.from("employees").select(EMPLOYEE_FIELDS).or(filters.join(",")).is("deleted_at", null);
-          if (sibs && sibs.length > 0) mySiblings = sibs;
-        }
-      }
-      const myEmpIds = mySiblings.map((s) => s.id);
-      const userIsReviewer = isHrReviewer || isEmployeeHrReviewer(me?.id, me?.employee_code);
-
-      if (canViewAll || canViewOwnBranch || isSuperAdmin || userIsReviewer) {
-        let teamQuery = supabase.from("employees").select(EMPLOYEE_FIELDS).is("deleted_at", null).order("first_name");
-        if (targetBranch && !isSuperAdmin && !userIsReviewer) teamQuery = teamQuery.or(`branch_id.eq.${targetBranch},branch_id.is.null`);
-        const { data: team } = await teamQuery;
-        const allTeam = [...mySiblings, ...(team || []).filter((e) => !myEmpIds.includes(e.id))];
-        setEmployees(allTeam);
-
-        let reqQuery = supabase.from("leave_requests").select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))").is("deleted_at", null).order("created_at", { ascending: false });
-        if (targetBranch && !isSuperAdmin && !userIsReviewer) {
-          const ids = allTeam.map((e) => e.id);
-          if (ids.length > 0) reqQuery = reqQuery.in("employee_id", ids);
-        }
-        const { data: lr } = await reqQuery;
-        const allReqs = (lr || []).map((x: any) => normalizeLeaveRequest({ ...x, employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null }));
-        setRequests(allReqs);
-        setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
-        setLoading(false);
+      if (!me) {
+        setEmployees([]);
+        setRequests([]);
+        setCalendarRequests([]);
         return;
       }
 
-      if (!me) { setEmployees([]); setRequests([]); setLoading(false); return; }
+      const myEmpIds = [me.id];
+      const [mgrRes, directReportsRes] = await Promise.all([
+        me.reports_to
+          ? supabase.from("employees").select("id, first_name, last_name, display_name, full_name, role, position, avatar_url").eq("id", me.reports_to).maybeSingle()
+          : Promise.resolve({ data: null }),
+        supabase.from("employees").select(EMPLOYEE_FIELDS).or(`reports_to.in.(${myEmpIds.join(",")}),head_of_department_id.in.(${myEmpIds.join(",")})`).is("deleted_at", null),
+      ]);
 
-      const { data: directReports } = await supabase.from("employees").select(EMPLOYEE_FIELDS).or(`reports_to.in.(${myEmpIds.join(",")}),head_of_department_id.in.(${myEmpIds.join(",")})`).is("deleted_at", null);
-      const combinedTeam = [...mySiblings, ...(directReports || []).filter((e) => !myEmpIds.includes(e.id))];
+      setMyApproverName(mgrRes.data ? getLeaveEmployeeName(mgrRes.data) : "");
+
+      const combinedTeam = [me, ...(directReportsRes.data || []).filter((e) => e.id !== me.id)];
       setEmployees(combinedTeam);
 
       const targetIds = combinedTeam.map((e) => e.id);
-      const { data: lr } = await supabase.from("leave_requests").select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))").in("employee_id", targetIds).is("deleted_at", null).order("created_at", { ascending: false });
-      const allReqs = (lr || []).map((x: any) => normalizeLeaveRequest({ ...x, employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null }));
+      const { data: lr } = await supabase
+        .from("leave_requests")
+        .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))")
+        .in("employee_id", targetIds)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+
+      const allReqs = (lr || []).map((x: any) =>
+        normalizeLeaveRequest({
+          ...x,
+          employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
+        })
+      );
       setRequests(allReqs);
       setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
     } catch (err) {
       console.error("Error loading leave data:", err);
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
-  }, [user?.email, canViewAll, canViewOwnBranch, isPartnerBranchBlocked, targetBranch, isSuperAdmin, isHrReviewer]);
+  }, [user?.email]);
 
+  // Load leave types once using deduped cache
   useEffect(() => {
-    supabase.from("leave_types").select("*").then(({ data }) => {
+    fetchLeaveSettings().then((data) => {
       if (data && data.length > 0) {
-        const policies: LeaveTypePolicy[] = data.map((t: any) => ({
+        const policies: LeaveTypePolicy[] = data.map((t) => ({
           type: t.code?.toLowerCase() || t.name?.toLowerCase(),
           default_days: t.is_unpaid ? null : (t.default_days ?? null),
           is_unpaid: Boolean(t.is_unpaid),
         }));
         setLeaveTypePolicies(policies);
-      } else {
-        supabase.from("leave_type_policies").select("type, default_days").then(({ data: altData }) => setLeaveTypePolicies(altData || []));
       }
     });
   }, []);
 
+  // Subscribe to realtime changes once, debounced
   useEffect(() => {
-    if (permsLoading) return;
+    if (permsLoading || !user?.email) return;
     loadData();
-    const ch = supabase.channel("leave-realtime").on("postgres_changes", { event: "*", schema: "public", table: "leave_requests" }, () => loadData()).subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [permsLoading, loadData]);
+
+    let debounceTimer: any = null;
+    const debouncedReload = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        loadData();
+      }, 300);
+    };
+
+    const ch = supabase
+      .channel("leave-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "leave_requests" }, debouncedReload)
+      .subscribe();
+
+    return () => {
+      clearTimeout(debounceTimer);
+      supabase.removeChannel(ch);
+    };
+  }, [permsLoading, user?.email, targetBranch, loadData]);
 
   return {
     user, role, isAdmin, isSuperAdmin, isBranchAdmin, isPartnerBranchBlocked, userBranchId, userBranchName, targetBranch,
