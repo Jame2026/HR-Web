@@ -22,7 +22,7 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
   const avatarUrl =
     employee?.avatar_url ||
     myEmpCached?.avatar_url ||
-    (user?.user_metadata?.avatar_url as string | undefined);
+    undefined;
 
   const handleAvatarSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -37,8 +37,10 @@ export function useTopBar() {
     user?.email?.split("@")[0] ||
     "HR Admin";
 
-  const avatarUrl =
-    myEmployee?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined);
+  // Source of truth is the employee profile in the database.
+  // Never fall back to stale auth user_metadata while loading or when avatar is unset,
+  // which causes double-fetching or showing stale Google/invite avatars on refresh.
+  const avatarUrl = myEmployee?.avatar_url || undefined;
 
   // ── Dropdown open/close state ───────────────────────────────────────────────
   const [menuOpen,    setMenuOpen]    = useState(false);

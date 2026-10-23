@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Employee, LeaveTypePolicy } from "@/features/time-attendance/leave/types";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
@@ -20,6 +20,8 @@ export function useSelfServiceLeaveMetadata({
   const [myApproverName, setMyApproverName] = useState<string>("");
   const [hrApprovers, setHrApprovers] = useState<Employee[]>([]);
   const [leaveTypePolicies, setLeaveTypePolicies] = useState<LeaveTypePolicy[]>([]);
+  const initialEmpRef = useRef(initialEmployee);
+  initialEmpRef.current = initialEmployee;
 
   useEffect(() => {
     if (!employeeId) return;
@@ -27,18 +29,22 @@ export function useSelfServiceLeaveMetadata({
 
     async function load() {
       try {
-        const FULL_FIELDS =
-          "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id, phone, branches(id, name)";
+        let activeEmp = initialEmpRef.current || null;
+        if (!activeEmp) {
+          const FULL_FIELDS =
+            "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id, phone, branches(id, name)";
 
-        const { data: empData } = await supabase
-          .from("employees")
-          .select(FULL_FIELDS)
-          .eq("id", employeeId)
-          .maybeSingle();
+          const { data: empData } = await supabase
+            .from("employees")
+            .select(FULL_FIELDS)
+            .eq("id", employeeId)
+            .maybeSingle();
 
-        if (!isMounted) return;
-        const activeEmp = (empData || initialEmployee || null) as Employee | null;
-        if (activeEmp) {
+          if (!isMounted) return;
+          activeEmp = empData as Employee | null;
+        }
+
+        if (activeEmp && isMounted) {
           setCurrentEmployee(activeEmp);
           setEntitlement(activeEmp.annual_leave_days ?? 18);
         }
@@ -57,29 +63,23 @@ export function useSelfServiceLeaveMetadata({
           }
         }
 
-        const { data: hrStaff } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id")
-          .or("department.ilike.%hr%,role.ilike.%hr%")
-          .is("deleted_at", null)
-          .order("first_name");
+        const [{ data: hrStaff }, { data: policies }] = await Promise.all([
+          supabase
+            .from("employees")
+            .select("id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id")
+            .or("department.ilike.%hr%,role.ilike.%hr%")
+            .is("deleted_at", null)
+            .order("first_name"),
+          supabase
+            .from("leave_type_policies")
+            .select("type, default_days"),
+        ]);
 
         if (hrStaff && isMounted) setHrApprovers(hrStaff as Employee[]);
-
-        const { data: policies } = await supabase
-          .from("leave_type_policies")
-          .select("type, default_days");
         if (policies && isMounted) setLeaveTypePolicies(policies as LeaveTypePolicy[]);
-
-        const { data: allStaff } = await supabase
-          .from("employees")
-          .select(FULL_FIELDS)
-          .is("deleted_at", null)
-          .order("first_name");
 
         if (isMounted) {
           const combined = [
-            ...(allStaff || []),
             ...(activeEmp ? [activeEmp] : []),
             ...(mgr ? [mgr] : []),
             ...((hrStaff as Employee[]) || []),
@@ -94,7 +94,7 @@ export function useSelfServiceLeaveMetadata({
 
     load();
     return () => { isMounted = false; };
-  }, [employeeId, initialEmployee]);
+  }, [employeeId]);
 
   return {
     entitlement,

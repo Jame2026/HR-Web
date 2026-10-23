@@ -38,7 +38,7 @@ let pendingEmployeePromise: Promise<MyEmployee | null> | null = null;
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
-import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache } from "@/services/currentUserEmployee";
+import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache, getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
   const data = await getCurrentUserEmployee(email);
@@ -69,14 +69,41 @@ async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
  */
 export function useMyEmployee(): UseMyEmployeeReturn {
   const { user, loading: authLoading } = useAuth();
-  const [employee, setEmployee] = useState<MyEmployee | null>(
-    cachedEmail === (user?.email?.toLowerCase() || null) ? cachedEmployee : null
-  );
-  const [loading, setLoading] = useState(!(cachedEmail === (user?.email?.toLowerCase() || null) && cachedEmployee));
+  const currentEmail = user?.email?.toLowerCase() || null;
+
+  const [employee, setEmployee] = useState<MyEmployee | null>(() => {
+    if (!currentEmail) return null;
+    if (cachedEmail === currentEmail && cachedEmployee) return cachedEmployee;
+    const sync = getSynchronousCurrentUserEmployee(currentEmail);
+    if (sync) {
+      cachedEmployee = {
+        id: sync.id,
+        first_name: sync.first_name || "",
+        last_name: sync.last_name || "",
+        display_name: sync.display_name,
+        full_name: sync.full_name,
+        email: sync.email,
+        role: sync.role,
+        department: sync.department,
+        avatar_url: sync.avatar_url,
+        contract_type: sync.contract_type,
+        start_date: sync.start_date,
+        join_date: sync.join_date,
+        contract_effective_date: sync.contract_effective_date,
+      };
+      cachedEmail = currentEmail;
+      return cachedEmployee;
+    }
+    return null;
+  });
+
+  const [loading, setLoading] = useState(!employee);
 
   const fetchEmployee = useCallback(async (email: string) => {
     setLoading(true);
     const emp = await fetchEmployeeRecord(email);
+    cachedEmployee = emp;
+    cachedEmail = email;
     setEmployee(emp);
     setLoading(false);
   }, []);

@@ -8,6 +8,7 @@ import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
 import { isEmployeeHrReviewer } from "../services/leaveHrReviewerService";
+import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { fetchLeaveSettings } from "../services/leaveSettingsService";
 
 export { normalizeLeaveRequest };
@@ -160,11 +161,14 @@ export function useLeaveData() {
       }
 
       // 3. Fallback for individual employee scope
-      const meQuery = applyUserEmployeeFilter(supabase.from("employees").select(EMPLOYEE_FIELDS), user.email);
-      const { data: rows } = await meQuery.limit(5);
-      const me = rows && rows.length > 0
-        ? ((isPhoneSyntheticEmail(user.email) ? rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) : rows.find((r: any) => r.email?.toLowerCase() === user.email.toLowerCase())) || rows[0])
-        : null;
+      let me: any = await getCurrentUserEmployee(user.email);
+      if (!me) {
+        const meQuery = applyUserEmployeeFilter(supabase.from("employees").select(EMPLOYEE_FIELDS), user.email);
+        const { data: rows } = await meQuery.limit(5);
+        me = rows && rows.length > 0
+          ? ((isPhoneSyntheticEmail(user.email) ? rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) : rows.find((r: any) => r.email?.toLowerCase() === user.email.toLowerCase())) || rows[0])
+          : null;
+      }
       setMyEmployee(me);
 
       if (!me) {
@@ -235,7 +239,7 @@ export function useLeaveData() {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         loadData();
-      }, 300);
+      }, 1000);
     };
 
     const ch = supabase

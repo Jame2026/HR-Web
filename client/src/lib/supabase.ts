@@ -14,7 +14,16 @@ export function markSessionAlive() {
   // Kept for backward compatibility
 }
 
-const fetchWithAuthRetry: typeof fetch = async (input, init) => {
+// Short-lived (1000ms) inflight deduplication cache for identical concurrent GET queries.
+// Prevents duplicate HTTP requests caused by React StrictMode remounts, concurrent sibling hooks,
+// or layout components requesting the same Supabase endpoints at the same time.
+const getInflightCache = new Map<string, { promise: Promise<Response>; timestamp: number }>();
+
+export function clearSupabaseGetCache() {
+  getInflightCache.clear();
+}
+
+const executeFetchWithAuthRetry: typeof fetch = async (input, init) => {
   const response = await fetch(input, init);
   if (response.status !== 401) return response;
 
@@ -52,6 +61,40 @@ const fetchWithAuthRetry: typeof fetch = async (input, init) => {
   }
 
   return response;
+};
+
+const fetchWithAuthRetry: typeof fetch = async (input, init) => {
+  const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+
+  // On any mutating call (POST, PUT, PATCH, DELETE), clear GET cache so subsequent reads see latest data
+  if (method !== 'GET') {
+    clearSupabaseGetCache();
+    return executeFetchWithAuthRetry(input, init);
+  }
+
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  const authHeader = init?.headers ? new Headers(init.headers).get('Authorization') : null;
+  const cacheKey = `${url}__${authHeader || ''}`;
+
+  const cached = getInflightCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < 1000) {
+    const res = await cached.promise;
+    return res.clone();
+  }
+
+  const promise = executeFetchWithAuthRetry(input, init);
+  getInflightCache.set(cacheKey, { promise, timestamp: Date.now() });
+
+  // Automatically prune old entries after 1200ms
+  setTimeout(() => {
+    const cur = getInflightCache.get(cacheKey);
+    if (cur && cur.promise === promise) {
+      getInflightCache.delete(cacheKey);
+    }
+  }, 1200);
+
+  const res = await promise;
+  return res.clone();
 };
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {

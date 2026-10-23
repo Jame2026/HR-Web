@@ -13,6 +13,7 @@ import {
 } from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
 import type { ScheduleTemplate } from "@/features/time-attendance/attendance/components/schedule-templates/types";
 import type { ManagedShift } from "@/features/time-attendance/attendance/components/shifts-manager/types";
+import { getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 interface UseCheckInScheduleAndDataProps {
   employeeId: string;
@@ -75,11 +76,6 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     if (!employeeId) return;
     loadRecords(true);
 
-    // Silent background polling fallback every 15 seconds
-    const pollInterval = setInterval(() => {
-      loadRecords(false);
-    }, 15000);
-
     // Supabase Realtime subscription on attendance_records for this employee
     const channel = supabase
       .channel(`attendance_emp_${employeeId}`)
@@ -98,10 +94,14 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
       .subscribe();
 
     return () => {
-      clearInterval(pollInterval);
       supabase.removeChannel(channel);
     };
   }, [employeeId, loadRecords]);
+
+  const loadRecordsRef = useRef(loadRecords);
+  loadRecordsRef.current = loadRecords;
+  const timezoneRef = useRef(scheduleSettings.timezone);
+  timezoneRef.current = scheduleSettings.timezone;
 
   useEffect(() => {
     if (!employeeId) return;
@@ -123,13 +123,13 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
         setActiveOutsideWork(task?.work_status === "checked_in" ? task : null);
 
         if (task?.work_checked_in_at && task.work_status === "checked_in") {
-          const hasChanges = await syncMultiDayOutsideWorkAttendance(employeeId, scheduleSettings.timezone);
+          const hasChanges = await syncMultiDayOutsideWorkAttendance(employeeId, timezoneRef.current);
           if (hasChanges) {
-            loadRecords();
+            loadRecordsRef.current();
           }
         }
       });
-  }, [employeeId, today, defaultWorkLocationId, loadRecords, scheduleSettings.timezone]);
+  }, [employeeId, today]);
 
   useEffect(() => {
     if (!employeeId) return;
@@ -153,20 +153,27 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
       });
   }, [employeeId, today]);
 
-  // Fetch employee record directly from Employee Directory to determine their assigned branch / work site
+  // Fetch employee record to determine their assigned branch / work site (reuses session cache if available)
   useEffect(() => {
     if (!employeeId) return;
     setBranchLoading(true);
     (async () => {
-      const { data: empData } = await supabase
-        .from("employees")
-        .select(`
-          branch_id, default_work_location_id,
-          branches(id, name, location, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, break_start_time, break_end_time, late_grace_minutes, early_leave_grace_minutes, is_four_punch_enabled),
-          work_locations:default_work_location_id(id, name, description, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, break_start_time, break_end_time, late_grace_minutes, early_leave_grace_minutes, is_four_punch_enabled)
-        `)
-        .eq("id", employeeId)
-        .maybeSingle();
+      const cached = getSynchronousCurrentUserEmployee();
+      let empData: any = null;
+      if (cached?.id === employeeId && (cached.branches || cached.work_locations)) {
+        empData = cached;
+      } else {
+        const { data } = await supabase
+          .from("employees")
+          .select(`
+            branch_id, default_work_location_id,
+            branches(id, name, location, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, break_start_time, break_end_time, late_grace_minutes, early_leave_grace_minutes, is_four_punch_enabled),
+            work_locations:default_work_location_id(id, name, description, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, break_start_time, break_end_time, late_grace_minutes, early_leave_grace_minutes, is_four_punch_enabled)
+          `)
+          .eq("id", employeeId)
+          .maybeSingle();
+        empData = data;
+      }
 
       const mainBranch = (empData as any)?.branches;
       const assignedSite = (empData as any)?.work_locations;

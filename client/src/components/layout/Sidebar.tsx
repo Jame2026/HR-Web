@@ -33,7 +33,7 @@ export default function Sidebar() {
     user?.email?.split("@")[0] ||
     "HR Admin";
   const initials = displayName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
-  const avatarUrl = myEmployee?.avatar_url || (user?.user_metadata?.avatar_url as string | undefined);
+  const avatarUrl = myEmployee?.avatar_url || undefined;
 
   const handleMouseEnter = useCallback(() => setHovered(true), []);
   const handleMouseLeave = useCallback(() => setHovered(false), []);

@@ -5,7 +5,7 @@ import { todayYMD } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { Employee } from "../types";
-import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
+import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import { SELF_SERVICE_TABS } from "../constants";
 
@@ -18,7 +18,9 @@ export function useSelfServiceData() {
   canRef.current = can;
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    () => (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null) || null
+  );
   const [activeTab, setActiveTabState] = useState(searchParams.get("tab") || "checkin");
 
   const setActiveTab = useCallback(
@@ -39,7 +41,7 @@ export function useSelfServiceData() {
 
   const quickCheckIn = searchParams.get("quickCheckIn") === "1";
   const quickCheckOut = searchParams.get("quickCheckOut") === "1";
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getSynchronousCurrentUserEmployee(user?.email));
   const [noOwnRecord, setNoOwnRecord] = useState(false);
   const [managerName, setManagerName] = useState<string>("");
 
@@ -59,28 +61,9 @@ export function useSelfServiceData() {
     if (!user?.email) { setLoading(false); return; }
 
     (async () => {
-      const empQuery = applyUserEmployeeFilter(
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, status, join_date, email, phone, avatar_url, reports_to, branch_id, branches(name)"),
-        user.email
-      );
-      const { data: rows } = await empQuery
-        .is("deleted_at", null)
-        .limit(5);
+      const emp = (await getCurrentUserEmployee(user.email)) as unknown as Employee | null;
 
-      let emp: Employee | null = null;
-      if (rows && rows.length > 0) {
-        if (isPhoneSyntheticEmail(user.email)) {
-          emp = (rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) || rows[0]) as unknown as Employee;
-        } else {
-          emp = (rows.find((r: any) => r.email?.toLowerCase() === user.email.toLowerCase()) || rows[0]) as unknown as Employee;
-        }
-      }
       if (emp) {
-        if (!emp.avatar_url && (user.user_metadata?.avatar_url || (user.user_metadata as any)?.picture)) {
-          emp.avatar_url = user.user_metadata?.avatar_url || (user.user_metadata as any)?.picture;
-        }
         setSelectedEmployee(emp);
         if (emp.reports_to) {
           if (managerCache.has(emp.reports_to)) {
@@ -103,7 +86,7 @@ export function useSelfServiceData() {
       }
       setLoading(false);
     })();
-  }, [permsLoading, user?.email, user?.user_metadata]);
+  }, [permsLoading, user?.email]);
 
   useEffect(() => {
     if (!selectedEmployee?.id || !user?.id) return;
