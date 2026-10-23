@@ -363,6 +363,7 @@ export const INITIAL_EMPLOYEE_FORM: EmployeeFormState = {
   reports_to: "",
   head_of_department: "",
   head_of_department_id: "",
+  leave_approval_condition: "",
   contract_type: "FDC",
   fdc_end_date: "",
   contract_effective_date: new Date().toISOString().split("T")[0],

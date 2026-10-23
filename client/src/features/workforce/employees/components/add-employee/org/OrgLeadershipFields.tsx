@@ -142,6 +142,24 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
           />
         </div>
       </div>
+
+      {/* 11. Approval Condition */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Approval Condition</label>
+        <div className="sm:col-span-2">
+          <SearchableSelect
+            options={[
+              { value: "OR", label: "OR (Supervisor or Head of Department)" },
+              { value: "AND", label: "AND (Supervisor and Head of Department)" },
+            ]}
+            value={form.leave_approval_condition || ""}
+            onChange={(val) => onChange("leave_approval_condition", val || "")}
+            placeholder="Select Approval Condition..."
+            searchPlaceholder="Search condition..."
+            showClear
+          />
+        </div>
+      </div>
     </>
   );
 });

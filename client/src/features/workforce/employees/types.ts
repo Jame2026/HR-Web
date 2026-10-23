@@ -49,6 +49,7 @@ export interface Employee {
   line_manager?: string | null;
   head_of_department?: string | null;
   head_of_department_id?: string | null;
+  leave_approval_condition?: "OR" | "AND" | string | null;
   contract_type?: string | null;
   fdc_end_date?: string | null;
   contract_effective_date?: string | null;
@@ -349,6 +350,7 @@ export interface EmployeeFormState {
   reports_to: string;
   head_of_department: string;
   head_of_department_id: string;
+  leave_approval_condition?: "OR" | "AND" | string;
   contract_type: string;
   fdc_end_date: string;
   contract_effective_date?: string;

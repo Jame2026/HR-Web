@@ -25,6 +25,9 @@ export interface LeaveRequest {
     biometric_user_id?: string | null;
     branch_id?: string | null;
     reports_to?: string | null;
+    head_of_department?: string | null;
+    head_of_department_id?: string | null;
+    leave_approval_condition?: "OR" | "AND" | string | null;
   } | null;
 }
 
@@ -47,6 +50,7 @@ export interface Employee {
   supervisor?: string | null;
   head_of_department?: string | null;
   head_of_department_id?: string | null;
+  leave_approval_condition?: "OR" | "AND" | string | null;
   employee_id?: string | null;
   employee_code?: string | null;
   biometric_user_id?: string | null;

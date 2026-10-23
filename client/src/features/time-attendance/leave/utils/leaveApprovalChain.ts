@@ -98,8 +98,18 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     roleLower.includes("superadmin")
   );
 
-  // Reviewer must be direct supervisor or head of department of requesting employee
-  const isLeader = isSupervisorOrHod(myEmployeeId, request.employees);
+  // Reviewer checks: Direct supervisor vs Head of department
+  const isDirectSupervisor = Boolean(
+    myEmployeeId &&
+    request.employees?.reports_to &&
+    request.employees.reports_to === myEmployeeId
+  );
+  const isDirectHod = Boolean(
+    myEmployeeId &&
+    request.employees?.head_of_department_id &&
+    request.employees.head_of_department_id === myEmployeeId
+  );
+  const isLeader = isDirectSupervisor || isDirectHod || isSupervisorOrHod(myEmployeeId, request.employees);
 
   const isBuAdmin = Boolean(
     isSuper ||
@@ -125,13 +135,35 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
   const hasStep1Endorsed =
     reasonText.includes("[Stage: BU Admin Endorsed") ||
     reasonText.includes("[Stage: Manager Endorsed") ||
-    reasonText.includes("[Stage: Step 1 Endorsed");
+    reasonText.includes("[Stage: Step 1 Endorsed") ||
+    reasonText.includes("[Stage: Supervisor Endorsed");
 
-  // Step 1: Initial endorsement / approval
-  // Only direct supervisor, head of department, explicit BU step 1 approver, or super admin can act
-  // Reviewers from HR Reviewer (CC) CANNOT act unless the requesting employee is under their supervision or HOD
+  // Check employee-specific approval condition (configured in Employee Profile)
+  const employeeCondition = (request.employees?.leave_approval_condition || "OR").toUpperCase();
+
+  // If Employee is set to 'AND' condition: Both Supervisor AND HOD must approve
+  if (employeeCondition === "AND") {
+    // If applicant has a supervisor, supervisor endorses first in Step 1
+    const hasSupervisorAssigned = Boolean(request.employees?.reports_to);
+
+    if (hasSupervisorAssigned && !hasStep1Endorsed) {
+      if (isDirectSupervisor || isSuper) {
+        return { canAct: true, actionLabel: "Endorse" };
+      }
+      return { canAct: false, actionLabel: "" };
+    }
+
+    // Step 2: Head of Department (or Admin/HR) grants final approval
+    if (isDirectHod || isSuper || isBuAdmin || hasRoleApprovalAccess) {
+      return { canAct: true, actionLabel: "Approve" };
+    }
+
+    return { canAct: false, actionLabel: "" };
+  }
+
+  // Employee is set to 'OR' condition (Default): Either Supervisor OR Head of Department can approve
   if (!hasMultiSteps) {
-    if (isLeader || isExplicitBUApprover || isSuper) {
+    if (isLeader || isExplicitBUApprover || isSuper || hasRoleApprovalAccess || isBuAdmin) {
       return { canAct: true, actionLabel: "Approve" };
     }
     return { canAct: false, actionLabel: "" };

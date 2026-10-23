@@ -31,6 +31,7 @@ export interface CurrentUserEmployee {
   line_manager: string | null;
   head_of_department: string | null;
   head_of_department_id: string | null;
+  leave_approval_condition?: string | null;
   employee_code: string | null;
   phone: string | null;
   biometric_user_id: string | null;
@@ -65,7 +66,7 @@ const COMPREHENSIVE_SELECT = `
   bu_full_name, code_bu, join_date, start_date, contract_type, contract_effective_date, nationality,
   annual_leave_days, avatar_url, status, deleted_at, branch_id, default_work_location_id, email, phone,
   payroll_structure, apply_day_in_month, apply_working_hours_per_day, hiring_info, working_hour,
-  reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id,
+  reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id,
   branches(id, name, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, status, deleted_at),
   work_locations:default_work_location_id(id, name, description, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, break_start_time, break_end_time, is_four_punch_enabled)
 `;
