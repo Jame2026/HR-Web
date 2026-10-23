@@ -2,16 +2,20 @@ import { memo, type ComponentProps } from "react";
 import { AttendanceScheduleMatrixView } from "./schedule-matrix/AttendanceScheduleMatrixView";
 import { ScheduleTemplatesView } from "./schedule-templates/ScheduleTemplatesView";
 import { ShiftsListView } from "./shifts-manager/ShiftsListView";
+import { WorkingHoursView } from "../tabs/working-hours/WorkingHoursView";
 import { AttendanceLogsTabView } from "../tabs/AttendanceLogsTabView";
 
 interface Props {
-  activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts";
-  onTabChange: (tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts") => void;
+  activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
+  onTabChange: (tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours") => void;
   scheduleTemplates: any;
   shiftsManager: any;
   logsProps: ComponentProps<typeof AttendanceLogsTabView>;
   onViewAttendanceLog?: (target: any) => void;
   slideDirection?: "next" | "prev";
+  branches?: Array<{ id: string; name: string }>;
+  userBranchId?: string;
+  canManage?: boolean;
 }
 
 export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
@@ -22,6 +26,9 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
   logsProps,
   onViewAttendanceLog,
   slideDirection = "next",
+  branches = [],
+  userBranchId,
+  canManage = true,
 }: Props) {
   let content = null;
 
@@ -43,7 +50,7 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
         onToggleStatus={scheduleTemplates.handleToggleStatus}
         onDuplicate={scheduleTemplates.handleDuplicateTemplate}
         onNavigateToShifts={() => onTabChange("shifts")}
-        onNavigateToLateEarly={() => onTabChange("shifts")}
+        onNavigateToLateEarly={() => onTabChange("working-hours")}
       />
     );
   } else if (activeMainTab === "shifts") {
@@ -55,7 +62,16 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
         onDelete={shiftsManager.handleDeleteShift}
         onDuplicate={shiftsManager.handleDuplicateShift}
         onNavigateToScheduleTemplates={() => onTabChange("schedule-templates")}
-        onNavigateToLateEarly={() => {}}
+        onNavigateToLateEarly={() => onTabChange("working-hours")}
+      />
+    );
+  } else if (activeMainTab === "working-hours") {
+    content = (
+      <WorkingHoursView
+        branches={branches.length > 0 ? branches : logsProps.branches}
+        defaultBranchId={userBranchId}
+        canManage={canManage}
+        onNavigateToShifts={() => onTabChange("shifts")}
       />
     );
   } else {

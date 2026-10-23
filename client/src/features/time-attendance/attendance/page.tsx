@@ -18,8 +18,8 @@ function getMainTabIndex(tab: string): number {
 export default function AttendancePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
-  const activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" =
-    rawTab === "attendance-schedule" || rawTab === "schedule-templates" || rawTab === "shifts"
+  const activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours" =
+    rawTab === "attendance-schedule" || rawTab === "schedule-templates" || rawTab === "shifts" || rawTab === "working-hours"
       ? rawTab
       : "attendance";
 
@@ -142,6 +142,9 @@ export default function AttendancePage() {
         shiftsManager={shiftsManager}
         onViewAttendanceLog={handleViewAttendanceLog}
         slideDirection={slideDirection}
+        branches={data.branches}
+        userBranchId={userBranchId}
+        canManage={canManage}
         logsProps={{
           myEmployee: data.myEmployee,
           myTodayRecord,

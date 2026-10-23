@@ -123,9 +123,6 @@ export function BranchWorkingHoursSection({ branch, canManage = true }: Props) {
               {isFourPunchCurrent ? "4 Punches / Day (Multi-Session)" : "2 Punches / Day (Standard)"}
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Operating schedule, lunch break, grace rules, &amp; punch window limits for this Business Unit
-          </p>
         </div>
 
         {canManage && (

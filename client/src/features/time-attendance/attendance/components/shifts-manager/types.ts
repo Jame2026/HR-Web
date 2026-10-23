@@ -28,6 +28,11 @@ export interface ManagedShift {
   come_lates?: ShiftToleranceRule[];
   leave_earliest?: ShiftToleranceRule[];
   leave_lates?: ShiftToleranceRule[];
+  late_grace_minutes?: number;
+  early_leave_grace_minutes?: number;
+  late_count_mode?: "from_start" | "after_grace";
+  deduct_late_from_hours?: boolean;
+  deduct_early_from_hours?: boolean;
   remark?: string;
   status?: "Active" | "Disabled";
 }

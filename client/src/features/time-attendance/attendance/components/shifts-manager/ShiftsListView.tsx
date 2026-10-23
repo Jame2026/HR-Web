@@ -133,16 +133,17 @@ export const ShiftsListView = memo(function ShiftsListView({
                 <th className="py-3 px-4 w-12 text-center">No.</th>
                 <th className="py-3 px-4 min-w-[120px]">Shift Code</th>
                 <th className="py-3 px-4 min-w-[280px]">Shift Name</th>
-                <th className="py-3 px-4 min-w-[220px]">Time</th>
+                <th className="py-3 px-4 min-w-[200px]">Time</th>
+                <th className="py-3 px-4 min-w-[220px]">Late &amp; Grace Policy</th>
                 <th className="py-3 px-4 text-center w-24">Color</th>
-                <th className="py-3 px-4 min-w-[140px]">Total Work Hours</th>
+                <th className="py-3 px-4 min-w-[130px]">Total Hours</th>
                 <th className="py-3 px-4 text-center w-16">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-400">
+                  <td colSpan={8} className="py-12 text-center text-gray-400">
                     <i className="ri-calendar-event-line text-3xl mb-2 block" />
                     No shifts found
                   </td>
@@ -173,6 +174,35 @@ export const ShiftsListView = memo(function ShiftsListView({
                         {s.is_overnight && (
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60">
                             Overnight
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="py-4 px-4">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
+                          <i className="ri-time-line text-[10px]" />
+                          Late: {s.late_grace_minutes ?? 15}m
+                          <span className="text-[9px] font-normal opacity-75">
+                            ({s.late_count_mode === "after_grace" ? "after grace" : "from start"})
+                          </span>
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+                          (s.early_leave_grace_minutes ?? 0) === 0
+                            ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/60"
+                            : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60"
+                        }`}>
+                          Early: {(s.early_leave_grace_minutes ?? 0) === 0 ? "Strict (No grace)" : `${s.early_leave_grace_minutes}m`}
+                        </span>
+                        {s.deduct_late_from_hours && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/60">
+                            Deduct Late
+                          </span>
+                        )}
+                        {s.deduct_early_from_hours && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/60">
+                            Deduct Early
                           </span>
                         )}
                       </div>

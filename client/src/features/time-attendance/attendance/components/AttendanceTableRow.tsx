@@ -45,7 +45,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 }: AttendanceTableRowProps) {
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
-  const { shiftTitle, windows, totalShiftHours } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
+  const { shiftTitle, windows, totalShiftHours, lateGraceMinutes, lateCountMode } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
   const hasClockIn = Boolean(r.clock_in);
   const hasClockOut = Boolean(r.clock_out);
   const isRowFourPunch = Boolean(isFourPunchMode && (r.work_location?.is_four_punch_enabled ?? true));
@@ -54,15 +54,26 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const isSaturday = day === "Sat" || new Date(`${r.date}T00:00:00`).getDay() === 6;
   const isOffScheduled = shiftTitle.includes("OFF") || totalShiftHours === 0;
 
+  const firstWindow = windows && windows.length > 0 ? windows[0] : null;
+  const scheduledStartMin = firstWindow ? parseTimeToMinutes(firstWindow.time_in) : null;
+  const clockInMin = parseTimeToMinutes(r.clock_in);
+  const shiftLateGrace = lateGraceMinutes ?? 15;
+  const rawLateMinutes = clockInMin != null && scheduledStartMin != null ? clockInMin - scheduledStartMin : 0;
+  const isDynamicLate = rawLateMinutes > shiftLateGrace;
+  const dynamicLateMinutes = isDynamicLate
+    ? (lateCountMode === "after_grace" ? Math.max(0, rawLateMinutes - shiftLateGrace) : rawLateMinutes)
+    : 0;
+
   const lastWindow = windows && windows.length > 0 ? windows[windows.length - 1] : null;
   const scheduledEndMin = lastWindow ? parseTimeToMinutes(lastWindow.time_out) : null;
   const clockOutMin = parseTimeToMinutes(r.clock_out);
   const isClockOutAfterScheduledEnd = clockOutMin != null && scheduledEndMin != null && clockOutMin >= scheduledEndMin;
 
-  const isLate = r.status === "late" || (r.late_minutes != null && r.late_minutes > 0);
+  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
+  const lateMinutesToDisplay = isDynamicLate ? dynamicLateMinutes : (r.late_minutes || 0);
   const isEarlyLeave = r.status === "early" || (!isClockOutAfterScheduledEnd && (
     (r.early_leave_minutes != null && r.early_leave_minutes > 0) ||
-    (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 5)
+    (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0)
   ));
 
   const badges: { label: string; bg: string; text: string }[] = [];
@@ -86,7 +97,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     badges.push({ label: "Working Now", bg: "bg-emerald-600", text: "text-white" });
   } else {
     if (isLate) {
-      badges.push({ label: `Late ${r.late_minutes ? `${r.late_minutes}m` : ""}`, bg: "bg-amber-500", text: "text-white" });
+      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-amber-500", text: "text-white" });
     }
     if (isEarlyLeave) {
       const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)

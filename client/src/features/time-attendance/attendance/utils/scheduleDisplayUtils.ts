@@ -8,6 +8,11 @@ export interface ResolvedShiftSchedule {
   shiftTitle: string;
   windows: Array<{ id?: string; time_in: string; time_out: string; total_work_hours?: number }>;
   totalShiftHours: number;
+  lateGraceMinutes?: number;
+  earlyLeaveGraceMinutes?: number;
+  lateCountMode?: "from_start" | "after_grace";
+  deductLateFromHours?: boolean;
+  deductEarlyFromHours?: boolean;
 }
 
 export interface ResolvedDailySchedule {
@@ -18,6 +23,11 @@ export interface ResolvedDailySchedule {
   isOff: boolean;
   totalShiftHours: number;
   source: "assignment" | "template" | "employee_shift" | "branch" | "default";
+  lateGraceMinutes?: number;
+  earlyLeaveGraceMinutes?: number;
+  lateCountMode?: "from_start" | "after_grace";
+  deductLateFromHours?: boolean;
+  deductEarlyFromHours?: boolean;
 }
 
 let memoryCachedTemplates: ScheduleTemplate[] = [];
@@ -408,6 +418,11 @@ function buildResolvedShift(shift: ManagedShift): ResolvedShiftSchedule {
     shiftTitle,
     windows,
     totalShiftHours: shift.total_work_hours || extra.total_work_hours || 8.0,
+    lateGraceMinutes: shift.late_grace_minutes ?? extra.late_grace_minutes ?? 15,
+    earlyLeaveGraceMinutes: shift.early_leave_grace_minutes ?? extra.early_leave_grace_minutes ?? 0,
+    lateCountMode: shift.late_count_mode ?? extra.late_count_mode ?? "from_start",
+    deductLateFromHours: shift.deduct_late_from_hours ?? extra.deduct_late_from_hours ?? false,
+    deductEarlyFromHours: shift.deduct_early_from_hours ?? extra.deduct_early_from_hours ?? false,
   };
 }
 
@@ -422,8 +437,8 @@ export function resolveEmployeeDailySchedule({
 }: {
   employeeId?: string;
   date: string;
-  branch?: { work_start_time?: string | null; work_end_time?: string | null } | null;
-  assignedShift?: { start_time: string; end_time: string; name?: string } | null;
+  branch?: { work_start_time?: string | null; work_end_time?: string | null; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null;
+  assignedShift?: { start_time: string; end_time: string; name?: string; late_grace_minutes?: number; early_leave_grace_minutes?: number } | null;
   employeeShiftId?: string | null;
   shifts?: ManagedShift[];
   templates?: ScheduleTemplate[];
@@ -440,6 +455,8 @@ export function resolveEmployeeDailySchedule({
       isOff: false,
       totalShiftHours: 8.0,
       source: "assignment",
+      lateGraceMinutes: (assignedShift as any)?.late_grace_minutes ?? 15,
+      earlyLeaveGraceMinutes: (assignedShift as any)?.early_leave_grace_minutes ?? 15,
     };
   }
 
@@ -467,6 +484,8 @@ export function resolveEmployeeDailySchedule({
             isOff: true,
             totalShiftHours: 0,
             source: "template",
+            lateGraceMinutes: 0,
+            earlyLeaveGraceMinutes: 0,
           };
         }
 
@@ -501,6 +520,11 @@ export function resolveEmployeeDailySchedule({
             isOff: false,
             totalShiftHours: built.totalShiftHours,
             source: "template",
+            lateGraceMinutes: built.lateGraceMinutes,
+            earlyLeaveGraceMinutes: built.earlyLeaveGraceMinutes,
+            lateCountMode: built.lateCountMode,
+            deductLateFromHours: built.deductLateFromHours,
+            deductEarlyFromHours: built.deductEarlyFromHours,
           };
         }
 
@@ -518,6 +542,9 @@ export function resolveEmployeeDailySchedule({
             isOff: false,
             totalShiftHours: parsedCode.totalShiftHours,
             source: "template",
+            lateGraceMinutes: 15,
+            earlyLeaveGraceMinutes: 0,
+            lateCountMode: "from_start",
           };
         }
 
@@ -529,6 +556,9 @@ export function resolveEmployeeDailySchedule({
           isOff: false,
           totalShiftHours: 8.0,
           source: "template",
+          lateGraceMinutes: 15,
+          earlyLeaveGraceMinutes: 0,
+          lateCountMode: "from_start",
         };
       }
     }
@@ -551,6 +581,11 @@ export function resolveEmployeeDailySchedule({
         isOff: false,
         totalShiftHours: built.totalShiftHours,
         source: "employee_shift",
+        lateGraceMinutes: built.lateGraceMinutes,
+        earlyLeaveGraceMinutes: built.earlyLeaveGraceMinutes,
+        lateCountMode: built.lateCountMode,
+        deductLateFromHours: built.deductLateFromHours,
+        deductEarlyFromHours: built.deductEarlyFromHours,
       };
     }
   }
@@ -569,6 +604,8 @@ export function resolveEmployeeDailySchedule({
       isOff: true,
       totalShiftHours: 0,
       source: "default",
+      lateGraceMinutes: 0,
+      earlyLeaveGraceMinutes: 0,
     };
   }
 
@@ -581,6 +618,8 @@ export function resolveEmployeeDailySchedule({
       isOff: false,
       totalShiftHours: 4.0,
       source: "default",
+      lateGraceMinutes: branch?.late_grace_minutes ?? 15,
+      earlyLeaveGraceMinutes: branch?.early_leave_grace_minutes ?? 0,
     };
   }
 
@@ -595,6 +634,8 @@ export function resolveEmployeeDailySchedule({
       isOff: false,
       totalShiftHours: 8.0,
       source: "branch",
+      lateGraceMinutes: branch?.late_grace_minutes ?? 15,
+      earlyLeaveGraceMinutes: branch?.early_leave_grace_minutes ?? 0,
     };
   }
 
@@ -607,6 +648,8 @@ export function resolveEmployeeDailySchedule({
     isOff: false,
     totalShiftHours: 8.0,
     source: "default",
+    lateGraceMinutes: 15,
+    earlyLeaveGraceMinutes: 0,
   };
 }
 
@@ -617,6 +660,7 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
   status: string;
   late_minutes?: number | null;
   early_leave_minutes?: number | null;
+  hours_worked?: number | null;
 }>(
   record: T,
   employeeId: string,
@@ -643,9 +687,11 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
   const inMinutes = inH * 60 + inM;
   const startMinutes = sH * 60 + sM;
   const rawLate = Math.max(0, inMinutes - startMinutes);
-  const lateGrace = branch?.late_grace_minutes ?? 15;
+  const lateGrace = sched.lateGraceMinutes ?? branch?.late_grace_minutes ?? 15;
   const isLate = rawLate > lateGrace;
-  const lateMinutes = isLate ? rawLate : 0;
+  const lateMinutes = isLate
+    ? (sched.lateCountMode === "after_grace" ? Math.max(0, rawLate - lateGrace) : rawLate)
+    : 0;
 
   let newStatus = record.status;
   if (record.status === "late" && !isLate) {
@@ -661,9 +707,19 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
     const outMinutes = outH * 60 + outM;
     const endMinutes = eH * 60 + eM;
     const rawEarly = Math.max(0, endMinutes - outMinutes);
-    const earlyGrace = branch?.early_leave_grace_minutes ?? 15;
+    const earlyGrace = sched.earlyLeaveGraceMinutes ?? branch?.early_leave_grace_minutes ?? 0;
     const isEarly = rawEarly > earlyGrace;
     earlyMinutes = isEarly ? rawEarly : 0;
+  }
+
+  let updatedHoursWorked = record.hours_worked;
+  if (typeof updatedHoursWorked === "number" && updatedHoursWorked > 0) {
+    if (sched.deductLateFromHours && lateMinutes > 0) {
+      updatedHoursWorked = Math.max(0, Number((updatedHoursWorked - lateMinutes / 60).toFixed(2)));
+    }
+    if (sched.deductEarlyFromHours && earlyMinutes > 0) {
+      updatedHoursWorked = Math.max(0, Number((updatedHoursWorked - earlyMinutes / 60).toFixed(2)));
+    }
   }
 
   return {
@@ -671,5 +727,6 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
     status: newStatus,
     late_minutes: lateMinutes,
     early_leave_minutes: earlyMinutes,
+    ...(typeof updatedHoursWorked === "number" ? { hours_worked: updatedHoursWorked } : {}),
   };
 }

@@ -100,34 +100,32 @@ export const WorkingHoursSessionWindows = memo(function WorkingHoursSessionWindo
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-            Attendance Punch Windows
+      <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2">
+          <i className="ri-time-line text-[#253C7D] dark:text-sky-400 text-sm" />
+          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+            Punch Windows
           </h3>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Valid time boundaries for automated check-in and check-out pairing
-          </p>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border ${
             is4Punch
               ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
               : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 border-blue-200 dark:border-blue-800"
           }`}
         >
           <span className={`w-1.5 h-1.5 rounded-full ${is4Punch ? "bg-emerald-500" : "bg-blue-500"}`} />
-          {is4Punch ? "4-Punch Policy Active" : "2-Punch Policy Active"}
+          {is4Punch ? "4-Punch Multi-Session" : "2-Punch Standard"}
         </span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <th className="py-2.5 px-6 font-medium">Punch Type</th>
-              <th className="py-2.5 px-6 font-medium text-center sm:text-left">Allowed Window</th>
-              <th className="py-2.5 px-6 font-medium text-right">Standard Time</th>
+            <tr className="bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <th className="py-2.5 px-5">Session</th>
+              <th className="py-2.5 px-5">Allowed Window</th>
+              <th className="py-2.5 px-5 text-right">Standard Time</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -136,31 +134,26 @@ export const WorkingHoursSessionWindows = memo(function WorkingHoursSessionWindo
                 key={w.session}
                 className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
               >
-                <td className="py-3.5 px-6">
+                <td className="py-3 px-5">
                   <div className="flex items-center gap-2.5">
                     <span className={`w-2 h-2 rounded-full ${w.dotColor} shrink-0`} />
-                    <div>
-                      <div className="font-semibold text-slate-800 dark:text-slate-200">
-                        {w.session}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {w.desc}
-                      </div>
-                    </div>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                      {w.session}
+                    </span>
                   </div>
                 </td>
-                <td className="py-3.5 px-6 text-center sm:text-left">
+                <td className="py-3 px-5">
                   <span
-                    className={`inline-block font-mono text-xs font-medium px-2.5 py-1 rounded-md ${
+                    className={`inline-block font-mono text-xs font-bold px-2.5 py-0.5 rounded-md ${
                       w.isAllTime
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-semibold"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/50"
                     }`}
                   >
                     {w.window}
                   </span>
                 </td>
-                <td className="py-3.5 px-6 text-right font-mono font-bold text-slate-900 dark:text-slate-100 text-xs">
+                <td className="py-3 px-5 text-right font-mono font-bold text-slate-900 dark:text-slate-100 text-xs">
                   {w.target}
                 </td>
               </tr>

@@ -113,6 +113,17 @@ export class AttendanceRepository extends BaseRepository<
             afternoon_check_out_end: true,
           },
         },
+        shifts: {
+          select: {
+            name: true,
+            start_time: true,
+            end_time: true,
+            late_grace_minutes: true,
+            early_leave_grace_minutes: true,
+            break_start: true,
+            break_end: true,
+          },
+        },
       },
     });
 

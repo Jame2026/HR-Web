@@ -23,14 +23,15 @@ export class AttendanceService {
     const employeeName = `${employee.first_name} ${employee.last_name}`;
     const site = employee.work_locations;
     const branch = employee.branches;
+    const shift = employee.shifts;
 
-    const workStartTime = site?.work_start_time ? formatTimeStr(site.work_start_time) : (branch?.work_start_time ? formatTimeStr(branch.work_start_time) : '07:30:00');
-    const breakStartTime = site?.break_start_time ? formatTimeStr(site.break_start_time) : (branch?.break_start_time ? formatTimeStr(branch.break_start_time) : '12:00:00');
-    const breakEndTime = site?.break_end_time ? formatTimeStr(site.break_end_time) : (branch?.break_end_time ? formatTimeStr(branch.break_end_time) : '13:00:00');
-    const workEndTime = site?.work_end_time ? formatTimeStr(site.work_end_time) : (branch?.work_end_time ? formatTimeStr(branch.work_end_time) : '17:00:00');
+    const workStartTime = shift?.start_time ? formatTimeStr(shift.start_time) : (site?.work_start_time ? formatTimeStr(site.work_start_time) : (branch?.work_start_time ? formatTimeStr(branch.work_start_time) : '07:30:00'));
+    const breakStartTime = shift?.break_start ? formatTimeStr(shift.break_start) : (site?.break_start_time ? formatTimeStr(site.break_start_time) : (branch?.break_start_time ? formatTimeStr(branch.break_start_time) : '12:00:00'));
+    const breakEndTime = shift?.break_end ? formatTimeStr(shift.break_end) : (site?.break_end_time ? formatTimeStr(site.break_end_time) : (branch?.break_end_time ? formatTimeStr(branch.break_end_time) : '13:00:00'));
+    const workEndTime = shift?.end_time ? formatTimeStr(shift.end_time) : (site?.work_end_time ? formatTimeStr(site.work_end_time) : (branch?.work_end_time ? formatTimeStr(branch.work_end_time) : '17:00:00'));
     const is4Punch = site?.is_four_punch_enabled ?? branch?.is_four_punch_enabled ?? true;
-    const lateGraceMin = site?.late_grace_minutes ?? branch?.late_grace_minutes ?? 15;
-    const earlyGraceMin = site?.early_leave_grace_minutes ?? branch?.early_leave_grace_minutes ?? 15;
+    const lateGraceMin = shift?.late_grace_minutes ?? site?.late_grace_minutes ?? branch?.late_grace_minutes ?? 15;
+    const earlyGraceMin = shift?.early_leave_grace_minutes ?? site?.early_leave_grace_minutes ?? branch?.early_leave_grace_minutes ?? 0;
 
     // Scan Windows
     const morningCheckInStart = site?.morning_check_in_start ? formatTimeStr(site.morning_check_in_start) : (branch?.morning_check_in_start ? formatTimeStr(branch.morning_check_in_start) : '06:00:00');

@@ -93,7 +93,7 @@ export function useCreateTimeLog({
     let cancelled = false;
     supabase
       .from("employees")
-      .select("id, branch_id, default_work_location_id, working_hour, shift_id, branches(id, name, work_start_time, late_grace_minutes), work_locations:default_work_location_id(id, work_start_time, late_grace_minutes)")
+      .select("id, branch_id, default_work_location_id, working_hour, shift_id, shifts(id, name, start_time, end_time, late_grace_minutes, notes), branches(id, name, work_start_time, late_grace_minutes), work_locations:default_work_location_id(id, work_start_time, late_grace_minutes)")
       .eq("id", employeeId)
       .maybeSingle()
       .then(({ data: empData }) => {
@@ -103,18 +103,35 @@ export function useCreateTimeLog({
         setEmployeeBranchName((empData.branches as any)?.name || null);
         if (buId) loadSitesForBu(buId, empData.default_work_location_id);
 
-        // Dynamically resolve scheduled work start time & grace minutes
+        // Dynamically resolve scheduled work start time & grace minutes (Shift takes priority)
         let resolvedStart: string | null = null;
         let resolvedGrace: number | null = null;
 
-        const wl = (empData as any)?.work_locations;
-        if (wl?.work_start_time) {
-          resolvedStart = wl.work_start_time.slice(0, 5);
-          if (wl.late_grace_minutes != null) resolvedGrace = wl.late_grace_minutes;
-        } else if ((empData as any)?.branches?.work_start_time) {
-          resolvedStart = (empData as any).branches.work_start_time.slice(0, 5);
-          if ((empData as any).branches.late_grace_minutes != null) {
-            resolvedGrace = (empData as any).branches.late_grace_minutes;
+        const empShift = (empData as any)?.shifts;
+        if (empShift) {
+          if (empShift.start_time) resolvedStart = empShift.start_time.slice(0, 5);
+          if (empShift.late_grace_minutes != null) resolvedGrace = empShift.late_grace_minutes;
+          if (empShift.notes) {
+            try {
+              const extra = typeof empShift.notes === "object" ? empShift.notes : JSON.parse(empShift.notes);
+              if (extra?.late_grace_minutes != null) resolvedGrace = extra.late_grace_minutes;
+              if (extra?.time_table?.[0]?.time_in) resolvedStart = extra.time_table[0].time_in.slice(0, 5);
+            } catch {
+              // ignore
+            }
+          }
+        }
+
+        if (!resolvedStart || resolvedGrace == null) {
+          const wl = (empData as any)?.work_locations;
+          if (wl?.work_start_time) {
+            if (!resolvedStart) resolvedStart = wl.work_start_time.slice(0, 5);
+            if (resolvedGrace == null && wl.late_grace_minutes != null) resolvedGrace = wl.late_grace_minutes;
+          } else if ((empData as any)?.branches?.work_start_time) {
+            if (!resolvedStart) resolvedStart = (empData as any).branches.work_start_time.slice(0, 5);
+            if (resolvedGrace == null && (empData as any).branches.late_grace_minutes != null) {
+              resolvedGrace = (empData as any).branches.late_grace_minutes;
+            }
           }
         }
 

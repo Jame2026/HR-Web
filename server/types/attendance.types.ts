@@ -42,6 +42,15 @@ export type EmployeeWithRelations = employees & {
     | 'afternoon_check_out_start'
     | 'afternoon_check_out_end'
   > | null;
+  shifts?: {
+    name?: string | null;
+    start_time?: Date | null;
+    end_time?: Date | null;
+    late_grace_minutes?: number | null;
+    early_leave_grace_minutes?: number | null;
+    break_start?: Date | null;
+    break_end?: Date | null;
+  } | null;
 };
 
 export interface PunchCalculationParams {
