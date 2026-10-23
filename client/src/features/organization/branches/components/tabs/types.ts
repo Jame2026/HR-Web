@@ -8,7 +8,6 @@ export type BranchTabType =
   | "employee-levels"
   | "contract-types"
   | "job-statuses"
-  | "schedule"
   | "staff"
   | "all";
 

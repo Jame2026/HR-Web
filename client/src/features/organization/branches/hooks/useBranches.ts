@@ -63,7 +63,6 @@ export function useBranches() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [form, setForm] = useState<BranchFormState>(INITIAL_BRANCH_FORM);
-  const [modalInitialTab, setModalInitialTab] = useState<"profile" | "schedule">("profile");
   const detailRequestId = useRef(0);
 
   const location = useBranchLocation({ showAddModal, form, setForm });
@@ -138,7 +137,6 @@ export function useBranches() {
     empLoading,
     showAddModal,
     setShowAddModal,
-    modalInitialTab,
     editingBranchId,
     searchTerm,
     setSearchTerm,
@@ -164,9 +162,8 @@ export function useBranches() {
     activeBranches: branches.filter((b) => b.status === "active").length,
     openDetail: (b: Branch) => { setSelectedBranch(b); loadBranchEmployees(b.id); },
     closeDetail: () => { setSelectedBranch(null); setBranchEmployees([]); },
-    openEditModal: (b: Branch, tab: "profile" | "schedule" = "profile") => {
+    openEditModal: (b: Branch) => {
       setEditingBranchId(b.id);
-      setModalInitialTab(tab);
       setForm(branchToFormState(b));
       location.setAddressLookup(b.physical_address || b.location || "");
       setShowAddModal(true);
@@ -174,7 +171,6 @@ export function useBranches() {
     openAddModal: () => {
       setEditingBranchId(null);
       setForm(INITIAL_BRANCH_FORM);
-      setModalInitialTab("profile");
       location.setAddressLookup("");
       setShowAddModal(true);
     },

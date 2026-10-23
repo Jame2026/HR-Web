@@ -1,6 +1,5 @@
 import React, { memo, useState } from "react";
 import type { BranchFormState } from "../types";
-import { BranchScheduleTab } from "./modal/BranchScheduleTab";
 import { CompanyInfoSection } from "./profile/CompanyInfoSection";
 import { PhysicalAddressSection } from "./profile/PhysicalAddressSection";
 import { ContactAndTimezoneSection } from "./profile/ContactAndTimezoneSection";
@@ -11,7 +10,7 @@ import { toast } from "@/components/Toast";
 
 interface BranchModalProps {
   isOpen: boolean;
-  initialTab?: "profile" | "schedule";
+  initialTab?: string;
   editingBranchId: string | null;
   form: BranchFormState;
   setForm: React.Dispatch<React.SetStateAction<BranchFormState>>;
@@ -29,7 +28,6 @@ interface BranchModalProps {
 
 export const BranchModal = memo(function BranchModal({
   isOpen,
-  initialTab = "profile",
   editingBranchId,
   form,
   setForm,
@@ -44,14 +42,7 @@ export const BranchModal = memo(function BranchModal({
   onUseCurrentLocation,
   onGeocodeAddress,
 }: BranchModalProps) {
-  const [activeTab, setActiveTab] = useState<"profile" | "schedule">(initialTab);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab || "profile");
-    }
-  }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 
@@ -105,51 +96,19 @@ export const BranchModal = memo(function BranchModal({
           </button>
         </div>
 
-        {/* Modal Navigation Tabs */}
-        <div className="flex border-b border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-3 sm:px-6 shrink-0 gap-1 overflow-x-auto no-scrollbar">
-          {(
-            [
-              { id: "profile", label: "Company Profile", icon: "ri-building-line" },
-              { id: "schedule", label: "Work Schedule", icon: "ri-time-line" },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === t.id
-                  ? "border-[#0088cc] text-[#0088cc]"
-                  : "border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800"
-              }`}
-            >
-              <i className={`${t.icon} text-sm`} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab Body */}
+        {/* Modal Body */}
         <div className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">
-          {activeTab === "profile" && (
-            <div className="space-y-6">
-              <CompanyInfoSection
-                form={form}
-                setForm={setForm}
-                uploadingLogo={uploadingLogo}
-                onUploadLogo={handleUploadLogo}
-                branchId={editingBranchId || undefined}
-                branchName={form.company_name || form.name}
-              />
-              <PhysicalAddressSection form={form} setForm={setForm} />
-              <ContactAndTimezoneSection form={form} setForm={setForm} />
-              <LegalInfoSection form={form} setForm={setForm} />
-            </div>
-          )}
-
-          {activeTab === "schedule" && (
-            <BranchScheduleTab form={form} setForm={setForm} />
-          )}
+          <CompanyInfoSection
+            form={form}
+            setForm={setForm}
+            uploadingLogo={uploadingLogo}
+            onUploadLogo={handleUploadLogo}
+            branchId={editingBranchId || undefined}
+            branchName={form.company_name || form.name}
+          />
+          <PhysicalAddressSection form={form} setForm={setForm} />
+          <ContactAndTimezoneSection form={form} setForm={setForm} />
+          <LegalInfoSection form={form} setForm={setForm} />
         </div>
 
         {/* Footer */}

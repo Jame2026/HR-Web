@@ -14,7 +14,7 @@ export default function Branches() {
   const {
     canManage, isAdmin, isSuperAdmin, branches, loading, selectedBranch,
     setSelectedBranch, activeBu, allowedBranches, setSelectedBranchId,
-    empLoading, showAddModal, modalInitialTab, editingBranchId, searchTerm,
+    empLoading, showAddModal, editingBranchId, searchTerm,
     setSearchTerm, filterStatus, setFilterStatus, submitting, locating,
     geocoding, addressLookup, setAddressLookup, addressInputRef, form,
     setForm, filteredBranches, totalEmployees, activeBranches, deptGroups,
@@ -23,10 +23,10 @@ export default function Branches() {
   } = useBranches();
 
   const [activeTab, setActiveTabState] = useState<BranchTabType>(() => {
-    const urlTab = searchParams.get("tab") as BranchTabType | null;
-    if (urlTab && (urlTab as string) !== "approval-flow") return urlTab;
-    const storedTab = localStorage.getItem(TAB_STORAGE_KEY) as BranchTabType | null;
-    if (storedTab && (storedTab as string) !== "approval-flow") return storedTab;
+    const urlTab = searchParams.get("tab") as string | null;
+    if (urlTab && urlTab !== "approval-flow" && urlTab !== "schedule") return urlTab as BranchTabType;
+    const storedTab = localStorage.getItem(TAB_STORAGE_KEY) as string | null;
+    if (storedTab && storedTab !== "approval-flow" && storedTab !== "schedule") return storedTab as BranchTabType;
     return "profile";
   });
 
@@ -78,11 +78,11 @@ export default function Branches() {
   }, [branches, setSelectedBranch, setSelectedBranchId, setSearchParams]);
 
   useEffect(() => {
-    const urlTab = searchParams.get("tab") as BranchTabType | null;
-    if ((urlTab as string) === "approval-flow") {
+    const urlTab = searchParams.get("tab") as string | null;
+    if (urlTab === "approval-flow" || urlTab === "schedule") {
       handleTabChange("profile");
     } else if (urlTab && urlTab !== activeTab) {
-      setActiveTabState(urlTab);
+      setActiveTabState(urlTab as BranchTabType);
       localStorage.setItem(TAB_STORAGE_KEY, urlTab);
     }
   }, [searchParams, activeTab, handleTabChange]);
@@ -194,7 +194,6 @@ export default function Branches() {
       {/* Add / Edit Branch & Company Profile Modal */}
       <BranchModal
         isOpen={showAddModal}
-        initialTab={modalInitialTab}
         editingBranchId={editingBranchId}
         form={form}
         setForm={setForm}

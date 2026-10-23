@@ -75,32 +75,39 @@ export const WorkingHoursView = memo(function WorkingHoursView({
     is_auto_checkout_enabled: true,
   });
 
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
     if (!selectedBranchId) return;
     let cancelled = false;
+    setLoading(true);
     (async () => {
-      const data = await fetchBranchSchedule(selectedBranchId);
-      if (cancelled || !data) return;
-      setCurrentBranch((prev) => ({ ...prev, ...data, name: activeBranchName }));
-      setFormState({
-        work_start_time: data.work_start_time?.slice(0, 5) || "08:00",
-        work_end_time: data.work_end_time?.slice(0, 5) || "17:00",
-        break_start_time: data.break_start_time?.slice(0, 5) || "12:00",
-        break_end_time: data.break_end_time?.slice(0, 5) || "13:00",
-        is_four_punch_enabled: data.is_four_punch_enabled ?? false,
-        late_grace_minutes: data.late_grace_minutes ?? 15,
-        early_leave_grace_minutes: data.early_leave_grace_minutes ?? 15,
-        morning_check_in_start: data.morning_check_in_start?.slice(0, 5) || "06:00",
-        morning_check_in_end: data.morning_check_in_end?.slice(0, 5) || "10:00",
-        morning_check_out_start: data.morning_check_out_start?.slice(0, 5) || "11:30",
-        morning_check_out_end: data.morning_check_out_end?.slice(0, 5) || "13:30",
-        afternoon_check_in_start: data.afternoon_check_in_start?.slice(0, 5) || "12:30",
-        afternoon_check_in_end: data.afternoon_check_in_end?.slice(0, 5) || "14:30",
-        afternoon_check_out_start: data.afternoon_check_out_start?.slice(0, 5) || "16:00",
-        afternoon_check_out_end: data.afternoon_check_out_end?.slice(0, 5) || "22:00",
-        auto_checkout_time: data.auto_checkout_time?.slice(0, 5) || "18:00",
-        is_auto_checkout_enabled: data.is_auto_checkout_enabled ?? true,
-      });
+      try {
+        const data = await fetchBranchSchedule(selectedBranchId);
+        if (cancelled || !data) return;
+        setCurrentBranch((prev) => ({ ...prev, ...data, name: activeBranchName }));
+        setFormState({
+          work_start_time: data.work_start_time?.slice(0, 5) || "08:00",
+          work_end_time: data.work_end_time?.slice(0, 5) || "17:00",
+          break_start_time: data.break_start_time?.slice(0, 5) || "12:00",
+          break_end_time: data.break_end_time?.slice(0, 5) || "13:00",
+          is_four_punch_enabled: data.is_four_punch_enabled ?? false,
+          late_grace_minutes: data.late_grace_minutes ?? 15,
+          early_leave_grace_minutes: data.early_leave_grace_minutes ?? 15,
+          morning_check_in_start: data.morning_check_in_start?.slice(0, 5) || "06:00",
+          morning_check_in_end: data.morning_check_in_end?.slice(0, 5) || "10:00",
+          morning_check_out_start: data.morning_check_out_start?.slice(0, 5) || "11:30",
+          morning_check_out_end: data.morning_check_out_end?.slice(0, 5) || "13:30",
+          afternoon_check_in_start: data.afternoon_check_in_start?.slice(0, 5) || "12:30",
+          afternoon_check_in_end: data.afternoon_check_in_end?.slice(0, 5) || "14:30",
+          afternoon_check_out_start: data.afternoon_check_out_start?.slice(0, 5) || "16:00",
+          afternoon_check_out_end: data.afternoon_check_out_end?.slice(0, 5) || "22:00",
+          auto_checkout_time: data.auto_checkout_time?.slice(0, 5) || "18:00",
+          is_auto_checkout_enabled: data.is_auto_checkout_enabled ?? true,
+        });
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -165,6 +172,18 @@ export const WorkingHoursView = memo(function WorkingHoursView({
                 <span className={`w-1.5 h-1.5 rounded-full ${isFourPunchCurrent ? "bg-emerald-500" : "bg-[#253C7D] dark:bg-sky-400"}`} />
                 {isFourPunchCurrent ? "4 Punches" : "2 Punches"}
               </span>
+
+              {loading ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                  <i className="ri-loader-4-line animate-spin text-[10px]" />
+                  Syncing DB...
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Live DB
+                </span>
+              )}
             </div>
             <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
               Late hours count dynamically against employee Shifts · Branch is standard fallback
@@ -197,8 +216,10 @@ export const WorkingHoursView = memo(function WorkingHoursView({
         </div>
       </div>
 
-      <WorkingHoursKpiCards branch={currentBranch} />
-      <WorkingHoursSessionWindows branch={currentBranch} />
+      <div className={`space-y-4 transition-opacity duration-200 ${loading ? "opacity-60 pointer-events-none" : "opacity-100"}`}>
+        <WorkingHoursKpiCards branch={currentBranch} />
+        <WorkingHoursSessionWindows branch={currentBranch} />
+      </div>
 
       <AdjustWorkingHoursModal
         isOpen={isEditModalOpen}

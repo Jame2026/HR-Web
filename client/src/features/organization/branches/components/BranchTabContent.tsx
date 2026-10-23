@@ -13,7 +13,6 @@ import { BranchEmployeeTypesSection } from "./BranchEmployeeTypesSection";
 import { BranchEmployeeLevelsSection } from "./BranchEmployeeLevelsSection";
 import { BranchContractTypesSection } from "./BranchContractTypesSection";
 import { BranchJobStatusesSection } from "./BranchJobStatusesSection";
-import { BranchWorkingHoursSection } from "./BranchWorkingHoursSection";
 
 interface BranchTabContentProps {
   activeTab: BranchTabType;
@@ -35,7 +34,7 @@ interface BranchTabContentProps {
   onSelectBranch: (branch: Branch) => void;
   onSelectBranchId: (id: string) => void;
   onDeleteBranch: (branch: Branch) => Promise<boolean | void> | void;
-  onOpenEditModal: (branch: Branch, tab?: "profile" | "schedule") => void;
+  onOpenEditModal: (branch: Branch) => void;
   setActiveTab: (tab: BranchTabType) => void;
 }
 
@@ -102,7 +101,7 @@ export function BranchTabContent({
             <BranchCompanyProfileSection
               branch={currentBranch}
               canManage={canManage}
-              onOpenEditModal={(b) => onOpenEditModal(b, "profile")}
+              onOpenEditModal={onOpenEditModal}
               allowedBranches={allowedBranches}
               onSelectBranchId={onSelectBranchId}
               hideHeader={false}
@@ -168,12 +167,6 @@ export function BranchTabContent({
       {activeTab === "job-statuses" && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
           <BranchJobStatusesSection canManage={canManage} />
-        </div>
-      )}
-
-      {activeTab === "schedule" && currentBranch && (
-        <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <BranchWorkingHoursSection branch={currentBranch} canManage={canManage} />
         </div>
       )}
     </>
