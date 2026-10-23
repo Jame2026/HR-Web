@@ -12,10 +12,25 @@ export const PayrollInfoSection = memo(function PayrollInfoSection({ employee }:
   const taxCurrency = employee.tax_salary_currency || "USD";
   const taxFreq = employee.tax_salary_frequency || employee.contract_rate_frequency || "Monthly";
 
-  const workingHoursText = employee.working_hour
+  const hiringInfo = (employee as any)?.hiring_info || {};
+  const dayInMonthMode = employee.day_in_month_mode || hiringInfo.day_in_month_mode || "manual";
+  const dayInMonthVal = employee.day_in_month_value ?? hiringInfo.day_in_month_value ?? "";
+  const dayInMonthText = employee.apply_day_in_month
+    ? dayInMonthMode === "actual"
+      ? "Actual"
+      : dayInMonthMode === "actual_schedule"
+      ? "Actual Schedule"
+      : `Manual ${dayInMonthVal ? `${dayInMonthVal} Days` : "Day"}`
+    : null;
+
+  const whMode = employee.working_hours_per_day_mode || hiringInfo.working_hours_per_day_mode || "manual";
+  const whVal = employee.working_hours_per_day_value ?? hiringInfo.working_hours_per_day_value ?? "8";
+  const workingHoursText = employee.apply_working_hours_per_day
+    ? whMode === "actual_schedule"
+      ? "Actual Schedule"
+      : `Manual ${whVal} Hours`
+    : employee.working_hour
     ? `Manual ${employee.working_hour}`
-    : employee.apply_working_hours_per_day
-    ? "Automatic"
     : "Manual 8 Hours";
 
   return (
@@ -33,6 +48,13 @@ export const PayrollInfoSection = memo(function PayrollInfoSection({ employee }:
               {employee.payroll_structure || ""}
             </span>
           </div>
+
+          {dayInMonthText && (
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+              <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Day in month</span>
+              <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{dayInMonthText}</span>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Tax Expense Allowance</span>

@@ -70,7 +70,11 @@ export interface Employee {
   nssf_info?: EmployeeNssfInfo | null;
   payroll_structure?: string | null;
   apply_day_in_month?: boolean | null;
+  day_in_month_mode?: "actual" | "actual_schedule" | "manual" | string | null;
+  day_in_month_value?: number | string | null;
   apply_working_hours_per_day?: boolean | null;
+  working_hours_per_day_mode?: "actual_schedule" | "manual" | string | null;
+  working_hours_per_day_value?: number | string | null;
   tax_salary?: number | string | null;
   tax_salary_currency?: string | null;
   tax_salary_frequency?: string | null;
@@ -368,7 +372,11 @@ export interface EmployeeFormState {
   nssf_number: string;
   payroll_structure: string;
   apply_day_in_month: boolean;
+  day_in_month_mode?: string;
+  day_in_month_value?: string;
   apply_working_hours_per_day: boolean;
+  working_hours_per_day_mode?: string;
+  working_hours_per_day_value?: string;
   tax_salary: string | number;
   tax_salary_currency: string;
   tax_salary_frequency: string;

@@ -64,6 +64,7 @@ const COMPREHENSIVE_SELECT = `
   id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site,
   bu_full_name, code_bu, join_date, start_date, contract_type, contract_effective_date, nationality,
   annual_leave_days, avatar_url, status, deleted_at, branch_id, default_work_location_id, email, phone,
+  payroll_structure, apply_day_in_month, apply_working_hours_per_day, hiring_info, working_hour,
   reports_to, line_manager, head_of_department, head_of_department_id, employee_code, biometric_user_id,
   branches(id, name, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, status, deleted_at),
   work_locations:default_work_location_id(id, name, description, latitude, longitude, geofence_radius_m, work_start_time, work_end_time, break_start_time, break_end_time, is_four_punch_enabled)
@@ -131,12 +132,14 @@ export function invalidateCurrentUserEmployeeCache() {
  * Allows instant initial render on page reload without waiting for the network roundtrip.
  */
 export function getSynchronousCurrentUserEmployee(email?: string | null): CurrentUserEmployee | null {
-  if (!email) return null;
-  const cleanEmail = email.trim().toLowerCase();
-  if (cachedEmail === cleanEmail && cachedEmployee) {
-    return cachedEmployee;
+  if (email) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (cachedEmail === cleanEmail && cachedEmployee) {
+      return cachedEmployee;
+    }
+    return null;
   }
-  return null;
+  return cachedEmployee;
 }
 
 export async function getCurrentUserEmployee(email?: string | null, force = false): Promise<CurrentUserEmployee | null> {

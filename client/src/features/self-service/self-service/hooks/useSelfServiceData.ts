@@ -88,19 +88,33 @@ export function useSelfServiceData() {
     })();
   }, [permsLoading, user?.email]);
 
+  const inFlightSummaryPromise = useRef<Promise<any> | null>(null);
+  const lastSummaryFetchRef = useRef<{ key: string; time: number }>({ key: "", time: 0 });
+
   useEffect(() => {
     if (!selectedEmployee?.id || !user?.id) return;
-    (async () => {
-      const [leaveRes, payRes, notifRes] = await Promise.all([
-        supabase.from("leave_requests").select("id", { count: "exact", head: true }).or(`employee_id.eq.${selectedEmployee.id}`).eq("status", "pending"),
-        supabase.from("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
-        canRef.current("notifications")
-          ? supabase.from("notifications").select("id", { count: "exact", head: true }).or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`).or(`branch_id.is.null,branch_id.eq.${selectedEmployee.branch_id}`).eq("is_read", false)
-          : Promise.resolve({ count: 0 }),
-      ]);
-      setPendingLeaveCount((leaveRes as any).count || 0);
-      setLatestPayslip((payRes as any).data || null);
-      setUnreadCount((notifRes as any).count || 0);
+    const fetchKey = `${selectedEmployee.id}_${selectedEmployee.branch_id || ""}_${user.id}`;
+    if (lastSummaryFetchRef.current.key === fetchKey && Date.now() - lastSummaryFetchRef.current.time < 10000) {
+      return;
+    }
+    if (inFlightSummaryPromise.current) return;
+
+    inFlightSummaryPromise.current = (async () => {
+      try {
+        const [leaveRes, payRes, notifRes] = await Promise.all([
+          supabase.from("leave_requests").select("id", { count: "exact", head: true }).or(`employee_id.eq.${selectedEmployee.id}`).eq("status", "pending"),
+          supabase.from("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
+          canRef.current("notifications")
+            ? supabase.from("notifications").select("id", { count: "exact", head: true }).or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`).or(`branch_id.is.null,branch_id.eq.${selectedEmployee.branch_id}`).eq("is_read", false)
+            : Promise.resolve({ count: 0 }),
+        ]);
+        setPendingLeaveCount((leaveRes as any).count || 0);
+        setLatestPayslip((payRes as any).data || null);
+        setUnreadCount((notifRes as any).count || 0);
+        lastSummaryFetchRef.current = { key: fetchKey, time: Date.now() };
+      } finally {
+        inFlightSummaryPromise.current = null;
+      }
     })();
   }, [selectedEmployee?.id, selectedEmployee?.branch_id, user?.id]);
 

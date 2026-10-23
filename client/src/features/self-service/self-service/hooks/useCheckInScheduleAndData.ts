@@ -51,25 +51,47 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     });
   }, []);
 
+  const inFlightAttendancePromise = useRef<Promise<any> | null>(null);
+  const lastAttendanceFetchRef = useRef<{ key: string; time: number }>({ key: "", time: 0 });
+
   const loadRecords = useCallback(async (isInitial = false) => {
     if (!employeeId) return;
+    const fetchKey = `${employeeId}_${today}`;
+    if (!isInitial && lastAttendanceFetchRef.current.key === fetchKey && Date.now() - lastAttendanceFetchRef.current.time < 5000) {
+      return;
+    }
+    if (inFlightAttendancePromise.current) {
+      await inFlightAttendancePromise.current;
+      return;
+    }
+
     if (isInitial && !hasLoadedOnce.current) {
       setLoading(true);
     }
-    const fromDate = addDaysYMD(today, -30);
-    const { data } = await supabase
-      .from("attendance_records")
-      .select("*")
-      .is("deleted_at", null)
-      .eq("employee_id", employeeId)
-      .gte("date", fromDate)
-      .order("date", { ascending: false });
 
-    const all = data || [];
-    setRecords(all);
-    setTodayRecord(all.find((r) => r.date === today) || null);
-    hasLoadedOnce.current = true;
-    setLoading(false);
+    inFlightAttendancePromise.current = (async () => {
+      try {
+        const fromDate = addDaysYMD(today, -30);
+        const { data } = await supabase
+          .from("attendance_records")
+          .select("*")
+          .is("deleted_at", null)
+          .eq("employee_id", employeeId)
+          .gte("date", fromDate)
+          .order("date", { ascending: false });
+
+        const all = data || [];
+        setRecords(all);
+        setTodayRecord(all.find((r) => r.date === today) || null);
+        hasLoadedOnce.current = true;
+        lastAttendanceFetchRef.current = { key: fetchKey, time: Date.now() };
+      } finally {
+        setLoading(false);
+        inFlightAttendancePromise.current = null;
+      }
+    })();
+
+    await inFlightAttendancePromise.current;
   }, [employeeId, today]);
 
   useEffect(() => {
@@ -131,8 +153,14 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
       });
   }, [employeeId, today]);
 
+  const lastShiftFetchRef = useRef<{ empId: string; date: string }>({ empId: "", date: "" });
   useEffect(() => {
     if (!employeeId) return;
+    if (lastShiftFetchRef.current.empId === employeeId && lastShiftFetchRef.current.date === today) {
+      return;
+    }
+    lastShiftFetchRef.current = { empId: employeeId, date: today };
+
     supabase
       .from("shift_assignments")
       .select("id, shift:shifts(id, start_time, end_time, shift_date, name)")

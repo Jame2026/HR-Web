@@ -40,28 +40,48 @@ export function refreshUnreadNotifications() {
   }
 }
 
+let inFlightUnreadPromise: Promise<void> | null = null;
+let lastUnreadFetchKey = "";
+let lastUnreadFetchTime = 0;
+
 /**
  * Fetches only unread rows, so the count covers the whole backlog rather than
  * whatever fits in a capped page of recent notifications.
  */
 async function loadUnread(userId: string, branchId: string | null) {
-  let q = supabase
-    .from("notifications")
-    .select("id, source, recipient_user_id, branch_id")
-    .or(`recipient_user_id.is.null,recipient_user_id.eq.${userId}`)
-    .eq("is_read", false);
-
-  if (branchId) {
-    q = q.or(`branch_id.is.null,branch_id.eq.${branchId}`);
-  }
-
-  const { data, error } = await q;
-  if (error) {
-    console.error("loadUnread error:", error);
+  const cacheKey = `${userId}_${branchId || "all"}`;
+  if (lastUnreadFetchKey === cacheKey && Date.now() - lastUnreadFetchTime < 8000) {
     return;
   }
-  if (sharedUserId !== userId) return; // signed-in user changed mid-flight
-  publish((data || []) as UnreadRow[]);
+  if (inFlightUnreadPromise) return inFlightUnreadPromise;
+
+  inFlightUnreadPromise = (async () => {
+    try {
+      let q = supabase
+        .from("notifications")
+        .select("id, source, recipient_user_id, branch_id")
+        .or(`recipient_user_id.is.null,recipient_user_id.eq.${userId}`)
+        .eq("is_read", false);
+
+      if (branchId) {
+        q = q.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+      }
+
+      const { data, error } = await q;
+      if (error) {
+        console.error("loadUnread error:", error);
+        return;
+      }
+      if (sharedUserId !== userId) return; // signed-in user changed mid-flight
+      lastUnreadFetchKey = cacheKey;
+      lastUnreadFetchTime = Date.now();
+      publish((data || []) as UnreadRow[]);
+    } finally {
+      inFlightUnreadPromise = null;
+    }
+  })();
+
+  return inFlightUnreadPromise;
 }
 
 // Realtime can drop frames while the tab is backgrounded; re-sync on return so
@@ -78,6 +98,8 @@ function disconnect() {
   document.removeEventListener("visibilitychange", handleVisibility);
   sharedUserId = null;
   sharedBranchId = null;
+  lastUnreadFetchKey = "";
+  lastUnreadFetchTime = 0;
   publish([]);
 }
 
