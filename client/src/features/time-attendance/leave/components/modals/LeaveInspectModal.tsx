@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { createPortal } from "react-dom";
-import type { LeaveRequest } from "../../types";
+import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
@@ -24,6 +24,7 @@ interface LeaveInspectModalProps {
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
   onOpenFlowSettings?: () => void;
+  getLeaveTypeStats?: (empId: string, type: string) => LeaveTypeBalanceStats;
 }
 
 export const LeaveInspectModal = memo(function LeaveInspectModal({
@@ -41,6 +42,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   onOpenApprovalModal,
   onOpenCancelModal,
   onOpenFlowSettings,
+  getLeaveTypeStats,
 }: LeaveInspectModalProps) {
   if (!inspectRequest) return null;
 
@@ -88,7 +90,10 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
         </div>
 
         {/* 1. Top Stat Cards (Entitlement, Used, Available) */}
-        <LeaveDetailStatCards request={inspectRequest} />
+        <LeaveDetailStatCards
+          request={inspectRequest}
+          getLeaveTypeStats={getLeaveTypeStats}
+        />
 
         {/* 2. Employee Info */}
         <LeaveDetailEmployeeInfo request={inspectRequest} />

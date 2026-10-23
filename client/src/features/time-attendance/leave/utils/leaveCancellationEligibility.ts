@@ -1,5 +1,4 @@
 import type { LeaveRequest } from "../types";
-import { isEmployeeHrReviewer } from "../services/leaveHrReviewerService";
 
 export interface CanCancelLeaveOptions {
   request: LeaveRequest;
@@ -14,28 +13,13 @@ export function canUserCancelLeaveRequest({
   request,
   myEmployeeId,
   isSuperAdmin,
-  isBranchAdmin,
-  canApproveLeave,
-  hasRoleApprovalAccess,
 }: CanCancelLeaveOptions): boolean {
   if (request.status !== "pending" && request.status !== "approved") {
     return false;
   }
 
   const isOwn = myEmployeeId ? request.employee_id === myEmployeeId : false;
-  if (isOwn) return true;
-
-  const isReviewer = Boolean(
-    isSuperAdmin ||
-    isBranchAdmin ||
-    canApproveLeave ||
-    hasRoleApprovalAccess ||
-    isEmployeeHrReviewer(myEmployeeId) ||
-    (myEmployeeId && (
-      request.employees?.reports_to === myEmployeeId ||
-      (request.employees as any)?.head_of_department_id === myEmployeeId
-    ))
-  );
-
-  return isReviewer;
+  
+  // Only the creator (the employee who requested the leave) and superadmin can cancel
+  return Boolean(isOwn || isSuperAdmin);
 }

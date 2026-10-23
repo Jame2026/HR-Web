@@ -132,7 +132,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
         });
       }
 
-      await loadData();
+      await (loadData as any)(true);
     } catch (err: any) {
       setToast({ type: "error", message: err.message || "Failed to process request" });
     } finally {

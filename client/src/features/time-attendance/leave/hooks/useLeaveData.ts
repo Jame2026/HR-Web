@@ -64,7 +64,9 @@ export function useLeaveData() {
     isPartnerBranchBlocked,
   };
 
-  const loadData = useCallback(async () => {
+  const lastActionTimeRef = useRef(0);
+
+  const loadData = useCallback(async (isSilent = false) => {
     if (inFlightRef.current) return;
     if (!user?.email || flagsRef.current.isPartnerBranchBlocked) {
       setEmployees([]);
@@ -75,7 +77,10 @@ export function useLeaveData() {
     }
 
     inFlightRef.current = true;
-    setLoading(true);
+    lastActionTimeRef.current = Date.now();
+    if (!isSilent) {
+      setLoading(true);
+    }
 
     try {
       // 1. Load HR Reviewer Setting (from localStorage if present, otherwise fetch once)
@@ -211,7 +216,9 @@ export function useLeaveData() {
       console.error("Error loading leave data:", err);
     } finally {
       inFlightRef.current = false;
-      setLoading(false);
+      if (!isSilent) {
+        setLoading(false);
+      }
     }
   }, [user?.email]);
 
@@ -238,7 +245,9 @@ export function useLeaveData() {
     const debouncedReload = () => {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
-        loadData();
+        // If a local user action (approve, reject, cancel) just fetched within 2.5s, skip duplicate reload
+        if (Date.now() - lastActionTimeRef.current < 2500) return;
+        loadData(true);
       }, 1000);
     };
 

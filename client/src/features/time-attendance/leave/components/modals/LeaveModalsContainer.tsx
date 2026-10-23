@@ -3,7 +3,7 @@ import { LeaveRequestModal } from "./LeaveRequestModal";
 import { LeaveApprovalModal } from "./LeaveApprovalModal";
 import { LeaveCancelModal } from "./LeaveCancelModal";
 import { LeaveInspectModal } from "./LeaveInspectModal";
-import type { Employee, LeaveRequest, LeaveFormData } from "../../types";
+import type { Employee, LeaveRequest, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
 
 interface LeaveModalsContainerProps {
   showForm: boolean;
@@ -46,6 +46,7 @@ interface LeaveModalsContainerProps {
   hasBuAdminEndorseAccess?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
+  getLeaveTypeStats?: (empId: string, type: string) => LeaveTypeBalanceStats;
 }
 
 export const LeaveModalsContainer = memo(function LeaveModalsContainer({
@@ -86,6 +87,7 @@ export const LeaveModalsContainer = memo(function LeaveModalsContainer({
   hasBuAdminEndorseAccess,
   onOpenApprovalModal,
   onOpenCancelModal,
+  getLeaveTypeStats,
 }: LeaveModalsContainerProps) {
   return (
     <>
@@ -138,6 +140,7 @@ export const LeaveModalsContainer = memo(function LeaveModalsContainer({
         hasBuAdminEndorseAccess={hasBuAdminEndorseAccess}
         onOpenApprovalModal={onOpenApprovalModal}
         onOpenCancelModal={onOpenCancelModal}
+        getLeaveTypeStats={getLeaveTypeStats}
       />
     </>
   );
