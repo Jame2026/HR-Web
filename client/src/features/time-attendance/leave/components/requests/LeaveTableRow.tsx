@@ -1,6 +1,13 @@
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
-import { getLeaveTypeDisplay, formatDMY, formatDateTime, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import {
+  getLeaveTypeDisplay,
+  formatDMY,
+  formatDateTime,
+  getLeaveEmployeeName,
+  getLeaveEmployeeInitials,
+  extractReasonAndRemark,
+} from "../../utils/leaveDisplayUtils";
 import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 import { formatBiometricId } from "@/lib/biometricUtils";
 
@@ -45,10 +52,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
     : (r.employees as any)?.branches?.name || (r.employees as any)?.bu_full_name || "";
   const bioId = formatBiometricId(rawBio, bName);
 
-  const cleanReason = (r.reason || "—")
-    .replace(/\[Stage:[^\]]+\]/g, "")
-    .replace(/\[Endorsed[^\]]+\]/g, "")
-    .trim() || "—";
+  const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
 
   const dateRangeStr = r.start_date === r.end_date
     ? `${formatDMY(r.start_date)} - ${formatDMY(r.end_date)}`
@@ -144,6 +148,14 @@ export const LeaveTableRow = memo(function LeaveTableRow({
           Requested by <span className="font-medium text-gray-700">{empName}</span> on{" "}
           <span>{formatDateTime(r.created_at)}</span>
         </div>
+      </td>
+
+      <td className="px-4 py-3 min-w-[150px]">
+        {cleanRemark !== "—" ? (
+          <div className="text-xs text-gray-700 font-medium line-clamp-2">{cleanRemark}</div>
+        ) : (
+          <span className="text-gray-400 text-xs font-normal">—</span>
+        )}
       </td>
 
       <td className="px-4 py-3 text-center whitespace-nowrap">

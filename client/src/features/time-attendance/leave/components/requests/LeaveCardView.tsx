@@ -1,7 +1,12 @@
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { formatDateShort } from "../../dateUtils";
-import { getLeaveTypeDisplay, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import {
+  getLeaveTypeDisplay,
+  getLeaveEmployeeName,
+  getLeaveEmployeeInitials,
+  extractReasonAndRemark,
+} from "../../utils/leaveDisplayUtils";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 
@@ -75,6 +80,8 @@ export const LeaveCardView = memo(function LeaveCardView({
           ? { bg: "bg-rose-50 text-rose-700 border-rose-200/90", dot: "bg-rose-500", label: "Rejected" }
           : { bg: "bg-slate-100 text-slate-600 border-slate-200", dot: "bg-slate-400", label: "Cancelled" };
 
+        const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
+
         return (
           <div
             key={r.id}
@@ -115,10 +122,16 @@ export const LeaveCardView = memo(function LeaveCardView({
               </span>
             </div>
 
-            {r.reason && (
-              <p className="text-[11px] sm:text-xs text-slate-500 italic leading-relaxed pt-0.2 line-clamp-2">
-                &ldquo;{r.reason}&rdquo;
+            {cleanReason && cleanReason !== "—" && (
+              <p className="text-[11px] sm:text-xs text-slate-600 italic leading-relaxed pt-0.2 line-clamp-2">
+                &ldquo;{cleanReason}&rdquo;
               </p>
+            )}
+
+            {cleanRemark && cleanRemark !== "—" && (
+              <div className="text-[10.5px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-md px-2 py-1">
+                <span className="font-semibold text-slate-600">Remark:</span> {cleanRemark}
+              </div>
             )}
 
             <div className="border-t border-slate-100 pt-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>

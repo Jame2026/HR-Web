@@ -119,3 +119,36 @@ export function getLeaveEmployeeInitials(emp?: {
   return (name[0] || "E").toUpperCase();
 }
 
+/**
+ * Extracts clean reason text and remark text separately.
+ * Strips [Remark: ...], [Attachment: ...], [Stage: ...], and [Endorsed ...] tags
+ * so remark data is cleanly isolated from the reason column.
+ */
+export function extractReasonAndRemark(
+  reasonStr?: string | null,
+  remarkField?: string | null
+): {
+  cleanReason: string;
+  cleanRemark: string;
+} {
+  const raw = reasonStr || "";
+
+  let extractedRemark = remarkField?.trim() || "";
+  const remarkMatch = raw.match(/\[Remark:\s*([^\]]+)\]/i);
+  if (remarkMatch && !extractedRemark) {
+    extractedRemark = remarkMatch[1].trim();
+  }
+
+  const cleanReason = raw
+    .replace(/\[Remark:[^\]]+\]/gi, "")
+    .replace(/\[Attachment:[^\]]+\]/gi, "")
+    .replace(/\[Stage:[^\]]+\]/gi, "")
+    .replace(/\[Endorsed[^\]]+\]/gi, "")
+    .trim() || "—";
+
+  return {
+    cleanReason,
+    cleanRemark: extractedRemark || "—",
+  };
+}
+

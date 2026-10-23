@@ -1,6 +1,11 @@
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
-import { getLeaveTypeDisplay, formatDateTime, getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
+import {
+  getLeaveTypeDisplay,
+  formatDateTime,
+  getLeaveEmployeeName,
+  extractReasonAndRemark,
+} from "../../utils/leaveDisplayUtils";
 
 interface LeaveDetailTypeInfoProps {
   request: LeaveRequest;
@@ -23,10 +28,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
 }: LeaveDetailTypeInfoProps) {
   const typeInfo = getLeaveTypeDisplay(r.leave_type);
   const isHalfDay = r.days < 1 || (r.reason && r.reason.toLowerCase().includes("half day"));
-  const cleanReason = (r.reason || "—")
-    .replace(/\[Stage:[^\]]+\]/g, "")
-    .replace(/\[Endorsed[^\]]+\]/g, "")
-    .trim() || "—";
+  const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
 
   const requestedBy = getLeaveEmployeeName(r.employees);
 
@@ -119,8 +121,8 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
 
         {/* Row 4 */}
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Requested On</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{formatDateTime(r.created_at)}</span>
+          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Remark</span>
+          <span className="font-semibold text-gray-900 dark:text-slate-100 break-words">{cleanRemark}</span>
         </div>
         <div>
           <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Requested By</span>

@@ -60,9 +60,7 @@ export const LeaveHeader = memo(function LeaveHeader({
       </div>
 
       <div className="flex items-center gap-2 self-start sm:self-auto">
-        <div className="hidden">
-          <LeaveExportMenu filteredRequests={filteredRequests} onToast={onToast} />
-        </div>
+        <LeaveExportMenu filteredRequests={filteredRequests} onToast={onToast} />
 
         {onOpenHolidaysModal && (
           <button

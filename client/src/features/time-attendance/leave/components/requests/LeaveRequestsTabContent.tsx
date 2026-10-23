@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import type { LeaveRequest } from "../../types";
 import type { LeaveRequestScope, LeaveScopeCount } from "../../types/scope";
 import { useLeaveSelection } from "../../hooks/useLeaveSelection";
@@ -51,6 +51,8 @@ interface LeaveRequestsTabContentProps {
   counts?: LeaveScopeCount;
   canViewOtherRequests?: boolean;
   canReviewAnyRequest?: boolean;
+  filteredRequests?: LeaveRequest[];
+  onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
 }
 
 export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(props: LeaveRequestsTabContentProps) {
@@ -63,6 +65,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
     onRequestLeave, onOpenApprovalModal, onOpenCancelModal, onInspectRequest,
     onDeleteRequest, onBulkDelete, onBulkApprove, activeScope, onSelectScope, counts,
     canViewOtherRequests = false, canReviewAnyRequest = false,
+    filteredRequests, onToast,
   } = props;
 
   const canAdminBulkDelete = Boolean(isSuperAdmin || isBranchAdmin);
@@ -76,6 +79,11 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
     onBulkDelete: canAdminBulkDelete ? onBulkDelete : undefined,
     onBulkApprove,
   });
+
+  const selectedRequests = useMemo(
+    () => pagedRows.filter((r) => selectedIds.has(r.id)),
+    [pagedRows, selectedIds]
+  );
 
   const commonViewProps = {
     requests: pagedRows,
@@ -119,6 +127,9 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         pageSize={pageSize}
         setPageSize={setPageSize}
         setPage={setPage}
+        filteredRequests={filteredRequests}
+        selectedRequests={selectedRequests}
+        onToast={onToast}
       />
 
       <LeaveSelectionActionBar

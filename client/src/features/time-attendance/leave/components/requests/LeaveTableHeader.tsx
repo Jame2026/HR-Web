@@ -47,6 +47,12 @@ export const LeaveTableHeader = memo(function LeaveTableHeader({
             <i className="ri-arrow-up-down-line text-[11px] text-gray-400" />
           </div>
         </th>
+        <th className="px-4 py-3 font-semibold text-gray-600">
+          <div className="flex items-center gap-1.5 cursor-pointer hover:text-gray-900">
+            <span>Remark</span>
+            <i className="ri-arrow-up-down-line text-[11px] text-gray-400" />
+          </div>
+        </th>
         <th className="px-4 py-3 font-semibold text-gray-600 text-center">
           Status
         </th>

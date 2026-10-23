@@ -117,6 +117,8 @@ export const LeaveHubView = memo(function LeaveHubView({
           counts={l.scopeCounts}
           canViewOtherRequests={l.canViewOtherRequests}
           canReviewAnyRequest={l.canReviewAnyRequest}
+          filteredRequests={l.filteredRequests}
+          onToast={l.setToast}
         />
       )}
 

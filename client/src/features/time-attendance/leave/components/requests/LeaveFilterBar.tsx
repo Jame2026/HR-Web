@@ -1,5 +1,7 @@
 import { memo } from "react";
+import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG, STATUS_CONFIG } from "../../constants";
+import { LeaveExportMenu } from "../LeaveExportMenu";
 
 interface LeaveFilterBarProps {
   searchQuery: string;
@@ -14,6 +16,9 @@ interface LeaveFilterBarProps {
   pageSize: number;
   setPageSize: (size: number) => void;
   setPage: (page: number) => void;
+  filteredRequests?: LeaveRequest[];
+  selectedRequests?: LeaveRequest[];
+  onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
 }
 
 export const LeaveFilterBar = memo(function LeaveFilterBar({
@@ -29,9 +34,12 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   pageSize: _pageSize,
   setPageSize: _setPageSize,
   setPage,
+  filteredRequests,
+  selectedRequests,
+  onToast,
 }: LeaveFilterBarProps) {
   return (
-    <div className="hidden lg:flex bg-white rounded-xl border border-slate-200/80 p-2 sm:p-2.5 shadow-2xs flex-col md:flex-row md:items-center justify-between gap-2">
+    <div className="flex bg-white rounded-xl border border-slate-200/80 p-2 sm:p-2.5 shadow-2xs flex-col md:flex-row md:items-center justify-between gap-2">
       {/* Search Input */}
       <div className="relative w-full md:max-w-xs">
         <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
@@ -120,6 +128,16 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
           </select>
           <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
         </div>
+
+        {/* Export Action */}
+        {filteredRequests && (
+          <LeaveExportMenu
+            filteredRequests={filteredRequests}
+            selectedRequests={selectedRequests}
+            onToast={onToast}
+            size="compact"
+          />
+        )}
       </div>
     </div>
   );
