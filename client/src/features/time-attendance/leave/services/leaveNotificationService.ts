@@ -27,61 +27,72 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
   const approvers = await resolveLeaveApproverRecipients(requester);
   const requesterUid = approvers.requesterUserId;
 
+  const requesterUids = approvers.requesterUserIds?.length > 0 ? approvers.requesterUserIds : (requesterUid ? [requesterUid] : []);
+  const supervisorUids = approvers.supervisorUserIds?.length > 0 ? approvers.supervisorUserIds : (approvers.supervisorUserId ? [approvers.supervisorUserId] : []);
+  const hodUids = approvers.hodUserIds?.length > 0 ? approvers.hodUserIds : (approvers.hodUserId ? [approvers.hodUserId] : []);
+
   // 1. Notify the Requesting Employee ONLY (Confirmation Alert)
-  if (requesterUid) {
+  for (const uid of requesterUids) {
     await notify({
-      recipientUserId: requesterUid,
+      recipientUserId: uid,
       source: "leave",
       type: "info",
       title: "New Leave Request Submitted",
       message: `Your ${leaveLabel} leave request (${durationStr}) has been submitted for approval.`,
       entityId: request.id,
-      branchId,
+      branchId: null,
       skipTelegram: true,
     });
   }
 
   // 2. Notify Line Supervisor ONLY (Review Required Alert)
-  if (approvers.supervisorUserId && approvers.supervisorUserId !== requesterUid) {
-    await notify({
-      recipientUserId: approvers.supervisorUserId,
-      source: "leave",
-      type: "action_required",
-      title: "New Leave Request — Supervisor Review Required",
-      message: `${empName} submitted a ${leaveLabel} leave request (${durationStr}). Please review and endorse.`,
-      entityId: request.id,
-      branchId,
-      skipTelegram: true,
-    });
+  for (const uid of supervisorUids) {
+    if (!requesterUids.includes(uid)) {
+      await notify({
+        recipientUserId: uid,
+        source: "leave",
+        type: "action_required",
+        title: "New Leave Request — Supervisor Review Required",
+        message: `${empName} submitted a ${leaveLabel} leave request (${durationStr}). Please review and endorse.`,
+        entityId: request.id,
+        branchId: null,
+        skipTelegram: true,
+      });
+    }
   }
 
   // 3. Notify Head of Department (if distinct from supervisor & requester)
-  if (approvers.hodUserId && approvers.hodUserId !== approvers.supervisorUserId && approvers.hodUserId !== requesterUid) {
-    await notify({
-      recipientUserId: approvers.hodUserId,
-      source: "leave",
-      type: "action_required",
-      title: "New Leave Request — Head of Department Review",
-      message: `${empName} (${requester?.department || "Department"}) submitted a ${leaveLabel} leave request (${durationStr}).`,
-      entityId: request.id,
-      branchId,
-      skipTelegram: true,
-    });
+  for (const uid of hodUids) {
+    if (!requesterUids.includes(uid) && !supervisorUids.includes(uid)) {
+      await notify({
+        recipientUserId: uid,
+        source: "leave",
+        type: "action_required",
+        title: "New Leave Request — Head of Department Review",
+        message: `${empName} (${requester?.department || "Department"}) submitted a ${leaveLabel} leave request (${durationStr}).`,
+        entityId: request.id,
+        branchId: null,
+        skipTelegram: true,
+      });
+    }
   }
 
   // 4. Notify Configured HR Reviewers (CC)
   for (const hr of approvers.hrReviewers) {
-    if (hr.userId && hr.userId !== requesterUid && hr.userId !== approvers.supervisorUserId && hr.userId !== approvers.hodUserId) {
-      await notify({
-        recipientUserId: hr.userId,
-        source: "leave",
-        type: "info",
-        title: "New Leave Request (CC) — HR Department",
-        message: `${empName} submitted a ${leaveLabel} leave request (${durationStr}). Supervisor: ${approvers.supervisorName}.`,
-        entityId: request.id,
-        branchId,
-        skipTelegram: true,
-      });
+    const hrUids = hr.userIds?.length > 0 ? hr.userIds : (hr.userId ? [hr.userId] : []);
+    for (const uid of hrUids) {
+      if (uid && !requesterUids.includes(uid) && !supervisorUids.includes(uid) && !hodUids.includes(uid)) {
+        await notify({
+          recipientUserId: uid,
+          source: "leave",
+          type: "action_required",
+          title: "New Leave Request (CC) — Review & Approval",
+          message: `${empName} submitted a ${leaveLabel} leave request (${durationStr}). Supervisor: ${approvers.supervisorName}.`,
+          entityId: request.id,
+          branchId: null,
+          skipTelegram: true,
+        });
+      }
     }
   }
 

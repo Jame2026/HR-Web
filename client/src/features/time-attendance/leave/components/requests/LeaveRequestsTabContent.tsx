@@ -39,6 +39,7 @@ interface LeaveRequestsTabContentProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   onRequestLeave: () => void;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
@@ -62,6 +63,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
     pagedRows, totalRows, pageStart, pageEnd, safePage, totalPages, canApproveLeave,
     myEmployeeId, myDepartment, actorRole, isSuperAdmin, isBranchAdmin,
     hasRoleApprovalAccess, hasManagerEndorseAccess, hasBuAdminEndorseAccess,
+    isHrReviewer,
     onRequestLeave, onOpenApprovalModal, onOpenCancelModal, onInspectRequest,
     onDeleteRequest, onBulkDelete, onBulkApprove, activeScope, onSelectScope, counts,
     canViewOtherRequests = false, canReviewAnyRequest = false,
@@ -96,6 +98,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
     hasRoleApprovalAccess,
     hasManagerEndorseAccess,
     hasBuAdminEndorseAccess,
+    isHrReviewer,
     onOpenApprovalModal,
     onOpenCancelModal,
     onInspectRequest,

@@ -16,6 +16,7 @@ interface LeaveTableViewProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onSelectAll: (checked: boolean) => void;
@@ -36,6 +37,7 @@ export const LeaveTableView = memo(function LeaveTableView({
   hasRoleApprovalAccess,
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
+  isHrReviewer,
   selectedIds,
   onToggleSelect,
   onSelectAll,
@@ -78,6 +80,7 @@ export const LeaveTableView = memo(function LeaveTableView({
               hasRoleApprovalAccess,
               hasManagerEndorseAccess,
               hasBuAdminEndorseAccess,
+              isHrReviewer,
             });
 
             return (

@@ -7,8 +7,8 @@ import type { LeaveRequest, Employee, LeaveTypePolicy } from "../types";
 import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
-import { isEmployeeHrReviewer } from "../services/leaveHrReviewerService";
-import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
+import { isEmployeeHrReviewer, getStoredHrReviewerIds } from "../services/leaveHrReviewerService";
+import { getCurrentUserEmployee, getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { fetchLeaveSettings } from "../services/leaveSettingsService";
 
 export { normalizeLeaveRequest };
@@ -29,10 +29,13 @@ export function useLeaveData() {
     role?.allowed_modules?.includes("*")
   );
 
+  const [hrReviewerIds, setHrReviewerIds] = useState<string[]>(() => getStoredHrReviewerIds());
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
   const [calendarRequests, setCalendarRequests] = useState<LeaveRequest[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [myEmployee, setMyEmployee] = useState<Employee | null>(null);
+  const [myEmployee, setMyEmployee] = useState<Employee | null>(() => {
+    return (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee) || null;
+  });
   const [myApproverName, setMyApproverName] = useState("");
   const [hrApprovers, setHrApprovers] = useState<Employee[]>([]);
   const [leaveTypePolicies, setLeaveTypePolicies] = useState<LeaveTypePolicy[]>([]);
@@ -40,7 +43,16 @@ export function useLeaveData() {
 
   const inFlightRef = useRef(false);
 
-  const isHrReviewer = isEmployeeHrReviewer(myEmployee?.id, myEmployee?.employee_code);
+  // Reactively track HR Reviewer updates
+  useEffect(() => {
+    const handleHrUpdate = () => {
+      setHrReviewerIds(getStoredHrReviewerIds());
+    };
+    window.addEventListener("leave_hr_reviewer_updated", handleHrUpdate);
+    return () => window.removeEventListener("leave_hr_reviewer_updated", handleHrUpdate);
+  }, []);
+
+  const isHrReviewer = isEmployeeHrReviewer(myEmployee?.id, myEmployee?.employee_code, hrReviewerIds);
   const canViewAll = (isAdmin || isSuperAdmin || isHrReviewer || (!isBranchAdmin && !!role?.leave_view_all_employees)) && !isPartnerBranchBlocked;
   const canViewOwnBranch = !canViewAll && (isBranchAdmin || !!role?.leave_view_own_branch) && !isPartnerBranchBlocked;
   const canManage = canViewAll || canViewOwnBranch;
@@ -83,31 +95,50 @@ export function useLeaveData() {
     }
 
     try {
-      // 1. Load HR Reviewer Setting (from localStorage if present, otherwise fetch once)
-      if (!localStorage.getItem("hrsystem_leave_hr_reviewer_ids")) {
-        const { data: hrSetting } = await supabase
-          .from("system_settings")
-          .select("value")
-          .eq("key", "leave_hr_reviewer_ids")
-          .maybeSingle();
-        if (hrSetting?.value) {
+      // 1. Synchronize HR Reviewer Setting from DB
+      const { data: hrSetting } = await supabase
+        .from("system_settings")
+        .select("value")
+        .eq("key", "leave_hr_reviewer_ids")
+        .maybeSingle();
+
+      let activeHrIds = hrReviewerIds;
+      if (hrSetting?.value) {
+        try {
+          let ids: string[] = [];
           try {
-            localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(JSON.parse(hrSetting.value)));
-          } catch { /* ignore */ }
-        }
+            ids = JSON.parse(hrSetting.value);
+          } catch {
+            ids = hrSetting.value.split(",").map((s: string) => s.trim()).filter(Boolean);
+          }
+          if (Array.isArray(ids)) {
+            activeHrIds = ids;
+            localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(ids));
+            setHrReviewerIds(ids);
+          }
+        } catch { /* ignore */ }
       }
 
+      // In-memory resolution of current user if not yet set
+      let currentMe = myEmployee;
+      if (!currentMe && user?.email) {
+        currentMe = (await getCurrentUserEmployee(user.email)) as unknown as Employee;
+        if (currentMe) setMyEmployee(currentMe);
+      }
+
+      const isUserHrReviewer = isEmployeeHrReviewer(currentMe?.id, currentMe?.employee_code, activeHrIds);
       const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
+      const shouldLoadFull = Boolean(canAll || canBranch || isSuper || isUserHrReviewer);
 
       // 2. Optimized Branch / Full Team View
-      if (canAll || canBranch || isSuper) {
+      if (shouldLoadFull) {
         let teamQuery = supabase
           .from("employees")
           .select(EMPLOYEE_FIELDS)
           .is("deleted_at", null)
           .order("first_name");
 
-        if (curBranch && !isSuper) {
+        if (curBranch && !isSuper && !isUserHrReviewer) {
           teamQuery = teamQuery.or(`branch_id.eq.${curBranch},branch_id.is.null`);
         }
 
@@ -180,6 +211,25 @@ export function useLeaveData() {
         setEmployees([]);
         setRequests([]);
         setCalendarRequests([]);
+        return;
+      }
+
+      const isMeHr = isEmployeeHrReviewer(me.id, me.employee_code, activeHrIds);
+      if (isMeHr) {
+        const { data: allLr } = await supabase
+          .from("leave_requests")
+          .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))")
+          .is("deleted_at", null)
+          .order("created_at", { ascending: false });
+
+        const allReqs = (allLr || []).map((x: any) =>
+          normalizeLeaveRequest({
+            ...x,
+            employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
+          })
+        );
+        setRequests(allReqs);
+        setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
         return;
       }
 

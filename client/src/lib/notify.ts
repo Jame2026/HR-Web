@@ -45,7 +45,13 @@ export async function notify(entry: NotifyInput): Promise<boolean> {
   try {
     let branchId = entry.branchId !== undefined ? entry.branchId : (entry.branch_id !== undefined ? entry.branch_id : undefined);
 
-    // If branchId is not explicitly provided (undefined), try to look up from session
+    // If targeted to a specific recipient user, default branchId to null so they receive it
+    // regardless of what branch the sender or recipient is assigned to.
+    if (entry.recipientUserId && branchId === undefined) {
+      branchId = null;
+    }
+
+    // If branchId is still not explicitly provided (undefined), try to look up from session
     if (branchId === undefined) {
       try {
         const { data: { session } } = await supabase.auth.getSession();

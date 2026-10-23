@@ -18,6 +18,7 @@ export interface UseLeaveScopeFilterOptions {
   canViewOwnBranch?: boolean;
   canApproveLeave?: boolean;
   hasSubordinates?: boolean;
+  isHrReviewer?: boolean;
 }
 
 export function useLeaveScopeFilter({
@@ -34,8 +35,12 @@ export function useLeaveScopeFilter({
   canViewOwnBranch,
   canApproveLeave,
   hasSubordinates,
+  isHrReviewer,
 }: UseLeaveScopeFilterOptions) {
-  const isDesignatedReviewer = isEmployeeHrReviewer(myEmployeeId);
+  const isDesignatedReviewer = Boolean(
+    isHrReviewer ||
+    (myEmployeeId && isEmployeeHrReviewer(myEmployeeId))
+  );
 
   const canViewOtherRequests = Boolean(
     isSuperAdmin ||
@@ -81,6 +86,7 @@ export function useLeaveScopeFilter({
           hasRoleApprovalAccess,
           hasManagerEndorseAccess,
           hasBuAdminEndorseAccess,
+          isHrReviewer: isDesignatedReviewer,
         });
         map.set(r.id, canAct);
         if (canAct) toReview++;
@@ -100,6 +106,7 @@ export function useLeaveScopeFilter({
     hasRoleApprovalAccess,
     hasManagerEndorseAccess,
     hasBuAdminEndorseAccess,
+    isDesignatedReviewer,
     canReviewAnyRequest,
   ]);
 

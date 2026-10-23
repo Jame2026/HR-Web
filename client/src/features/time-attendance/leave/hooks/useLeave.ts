@@ -33,6 +33,8 @@ export function useLeave() {
     leaveTypePolicies: data.leaveTypePolicies,
   });
 
+  const hasRoleApprovalAccess = Boolean(data.role?.leave_approve || data.role?.is_admin || data.isHrReviewer);
+
   // 3. Mutations hook
   const mutations = useLeaveMutations({
     requests: data.requests,
@@ -44,9 +46,10 @@ export function useLeave() {
     isAdmin: data.isAdmin,
     isSuperAdmin: data.isSuperAdmin,
     isBranchAdmin: data.isBranchAdmin,
-    hasRoleApprovalAccess: !!data.role?.leave_approve || !!data.role?.is_admin,
+    hasRoleApprovalAccess,
     hasManagerEndorseAccess: !!data.role?.leave_manager_endorse,
     hasBuAdminEndorseAccess: !!data.role?.leave_bu_admin_endorse,
+    isHrReviewer: data.isHrReviewer,
     getRemaining: balances.getRemaining,
     loadData: data.loadData,
     setToast,
@@ -63,13 +66,14 @@ export function useLeave() {
     actorRole,
     isSuperAdmin: data.isSuperAdmin,
     isBranchAdmin: data.isBranchAdmin,
-    hasRoleApprovalAccess: !!data.role?.leave_approve || !!data.role?.is_admin,
+    hasRoleApprovalAccess,
     hasManagerEndorseAccess: !!data.role?.leave_manager_endorse,
     hasBuAdminEndorseAccess: !!data.role?.leave_bu_admin_endorse,
     canViewAll: data.canViewAll,
     canViewOwnBranch: data.canViewOwnBranch,
     canApproveLeave: data.canApproveLeave,
     hasSubordinates,
+    isHrReviewer: data.isHrReviewer,
   });
 
   // 5. Filters hook (filters & paginates requests for the active scope)
@@ -104,6 +108,7 @@ export function useLeave() {
     scopeCounts: scope.counts,
     canViewOtherRequests: scope.canViewOtherRequests,
     canReviewAnyRequest: scope.canReviewAnyRequest,
+    hasRoleApprovalAccess,
     ...data,
     ...balances,
     ...filters,

@@ -44,6 +44,7 @@ interface LeaveModalsContainerProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
   getLeaveTypeStats?: (empId: string, type: string) => LeaveTypeBalanceStats;
@@ -85,6 +86,7 @@ export const LeaveModalsContainer = memo(function LeaveModalsContainer({
   hasRoleApprovalAccess,
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
+  isHrReviewer,
   onOpenApprovalModal,
   onOpenCancelModal,
   getLeaveTypeStats,
@@ -138,6 +140,7 @@ export const LeaveModalsContainer = memo(function LeaveModalsContainer({
         hasRoleApprovalAccess={hasRoleApprovalAccess}
         hasManagerEndorseAccess={hasManagerEndorseAccess}
         hasBuAdminEndorseAccess={hasBuAdminEndorseAccess}
+        isHrReviewer={isHrReviewer}
         onOpenApprovalModal={onOpenApprovalModal}
         onOpenCancelModal={onOpenCancelModal}
         getLeaveTypeStats={getLeaveTypeStats}

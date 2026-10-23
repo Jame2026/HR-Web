@@ -21,6 +21,7 @@ interface LeaveCardViewProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
   onInspectRequest: (req: LeaveRequest) => void;
@@ -38,6 +39,7 @@ export const LeaveCardView = memo(function LeaveCardView({
   hasRoleApprovalAccess,
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
+  isHrReviewer,
   onOpenApprovalModal,
   onOpenCancelModal,
   onInspectRequest,
@@ -70,6 +72,7 @@ export const LeaveCardView = memo(function LeaveCardView({
           request: r, myEmployeeId, myDepartment, actorRole,
           isSuperAdmin, isBranchAdmin, hasRoleApprovalAccess,
           hasManagerEndorseAccess, hasBuAdminEndorseAccess,
+          isHrReviewer,
         });
 
         const statusStyle = r.status === "pending"

@@ -21,6 +21,7 @@ interface LeaveInspectModalProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
   onOpenFlowSettings?: () => void;
@@ -39,6 +40,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   hasRoleApprovalAccess,
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
+  isHrReviewer,
   onOpenApprovalModal,
   onOpenCancelModal,
   onOpenFlowSettings,
@@ -64,6 +66,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
     hasRoleApprovalAccess,
     hasManagerEndorseAccess,
     hasBuAdminEndorseAccess,
+    isHrReviewer,
   });
 
   return createPortal(

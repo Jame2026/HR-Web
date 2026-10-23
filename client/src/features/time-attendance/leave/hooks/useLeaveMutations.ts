@@ -23,6 +23,7 @@ interface UseLeaveMutationsProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   getRemaining: (employeeId: string, type: string) => number | null;
   loadData: () => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
@@ -41,6 +42,7 @@ export function useLeaveMutations({
   hasRoleApprovalAccess,
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
+  isHrReviewer,
   getRemaining,
   loadData,
   setToast,
@@ -67,6 +69,7 @@ export function useLeaveMutations({
     hasRoleApprovalAccess,
     hasManagerEndorseAccess,
     hasBuAdminEndorseAccess,
+    isHrReviewer,
     requests,
     loadData,
     setToast,

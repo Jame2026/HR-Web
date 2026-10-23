@@ -1,5 +1,6 @@
 import type { LeaveRequest } from "../types";
 import { getStoredApproverFlow } from "../services/leaveApprovalFlowService";
+import { isEmployeeHrReviewer } from "../services/leaveHrReviewerService";
 import {
   getApplicantTier,
   getRequestTier,
@@ -15,9 +16,10 @@ export function isSupervisorOrHod(myEmployeeId?: string, requestEmployee?: any):
   return false;
 }
 
-export function isHrApprover(actorRole: string, hasRoleApprovalAccess = false): boolean {
+export function isHrApprover(actorRole: string, hasRoleApprovalAccess = false, isHrReviewer = false): boolean {
   const r = (actorRole || "").toLowerCase();
   return (
+    isHrReviewer ||
     hasRoleApprovalAccess ||
     r.includes("hr manager") ||
     r.includes("hr admin") ||
@@ -59,6 +61,7 @@ export interface CanUserActOptions {
   isAdmin?: boolean;
   isSuperAdmin?: boolean;
   isBranchAdmin?: boolean;
+  isHrReviewer?: boolean;
 }
 
 export interface CanUserActResult {
@@ -77,6 +80,7 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     isAdmin = false,
     isSuperAdmin = false,
     isBranchAdmin = false,
+    isHrReviewer = false,
   } = opts;
 
   if (!request || request.status !== "pending") {
@@ -90,6 +94,12 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
 
   const roleLower = (actorRole || "").toLowerCase();
   const deptLower = (myDepartment || "").toLowerCase();
+
+  // CC Reviewer check (from opts or localStorage/settings)
+  const isHrReviewerCC = Boolean(
+    isHrReviewer ||
+    (myEmployeeId && isEmployeeHrReviewer(myEmployeeId))
+  );
 
   const isSuper = Boolean(
     isSuperAdmin ||
@@ -147,14 +157,14 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     const hasSupervisorAssigned = Boolean(request.employees?.reports_to);
 
     if (hasSupervisorAssigned && !hasStep1Endorsed) {
-      if (isDirectSupervisor || isSuper) {
+      if (isDirectSupervisor || isSuper || isHrReviewerCC) {
         return { canAct: true, actionLabel: "Endorse" };
       }
       return { canAct: false, actionLabel: "" };
     }
 
-    // Step 2: Head of Department (or Admin/HR) grants final approval
-    if (isDirectHod || isSuper || isBuAdmin || hasRoleApprovalAccess) {
+    // Step 2: Head of Department (or Admin/HR/CC Reviewer) grants final approval
+    if (isDirectHod || isSuper || isBuAdmin || hasRoleApprovalAccess || isHrReviewerCC) {
       return { canAct: true, actionLabel: "Approve" };
     }
 
@@ -163,7 +173,7 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
 
   // Employee is set to 'OR' condition (Default): Either Supervisor OR Head of Department can approve
   if (!hasMultiSteps) {
-    if (isLeader || isExplicitBUApprover || isSuper || hasRoleApprovalAccess || isBuAdmin) {
+    if (isLeader || isExplicitBUApprover || isSuper || hasRoleApprovalAccess || isBuAdmin || isHrReviewerCC) {
       return { canAct: true, actionLabel: "Approve" };
     }
     return { canAct: false, actionLabel: "" };
@@ -172,7 +182,7 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
   // Multi-step BU flow: Step 1
   if (!hasStep1Endorsed) {
     const isStep1Approver = buFlow[0]?.approvers.some((a) => a.id === myEmployeeId);
-    if (isLeader || isStep1Approver || isSuper) {
+    if (isLeader || isStep1Approver || isSuper || isHrReviewerCC) {
       return { canAct: true, actionLabel: "Endorse" };
     }
     return { canAct: false, actionLabel: "" };
@@ -183,13 +193,14 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
   const isHrFinal = Boolean(
     isSuper ||
     hasRoleApprovalAccess ||
+    isHrReviewerCC ||
     roleLower.includes("hr manager") ||
     roleLower.includes("hr admin") ||
     deptLower.includes("hr") ||
     deptLower.includes("human resource")
   );
 
-  if (isStep2Approver || isHrFinal || isBuAdmin) {
+  if (isStep2Approver || isHrFinal || isBuAdmin || isHrReviewerCC) {
     return { canAct: true, actionLabel: "Approve" };
   }
 

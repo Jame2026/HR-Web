@@ -5,13 +5,40 @@ import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 
 export interface LeaveApproverRecipients {
   requesterUserId: string | null;
+  requesterUserIds: string[];
   supervisorEmp: Employee | null;
   supervisorUserId: string | null;
+  supervisorUserIds: string[];
   supervisorName: string;
   hodEmp: Employee | null;
   hodUserId: string | null;
+  hodUserIds: string[];
   hodName: string;
-  hrReviewers: Array<{ emp: Employee | null; userId: string | null; name: string }>;
+  hrReviewers: Array<{ emp: Employee | null; userId: string | null; userIds: string[]; name: string }>;
+}
+
+export async function resolveAuthUserIds(identifier: {
+  employeeId?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  name?: string | null;
+}): Promise<string[]> {
+  try {
+    const { data: rpcUids, error: rpcErr } = await supabase.rpc("resolve_auth_user_ids", {
+      p_employee_id: identifier.employeeId || null,
+      p_email: identifier.email?.trim() || null,
+      p_phone: identifier.phone?.trim() || null,
+      p_name: identifier.name?.trim() || null,
+    });
+    if (!rpcErr && Array.isArray(rpcUids) && rpcUids.length > 0) {
+      return rpcUids.filter(Boolean);
+    }
+  } catch {
+    // ignore
+  }
+
+  const single = await resolveAuthUserId(identifier);
+  return single ? [single] : [];
 }
 
 export async function resolveAuthUserId(identifier: {
@@ -113,16 +140,14 @@ export async function resolveLeaveApproverRecipients(requester?: Employee | null
     hodName = "—";
   }
 
-  // 3. Resolve Configured HR Reviewers
+  // 3. Resolve Configured HR Reviewers (CC)
   let hrIds: string[] = [];
   try {
-    const raw = localStorage.getItem("hrsystem_leave_hr_reviewer_ids");
-    if (raw) hrIds = JSON.parse(raw);
-  } catch {
-    // ignore
-  }
-  if (hrIds.length === 0) {
-    const { data: setting } = await supabase.from("system_settings").select("value").eq("key", "leave_hr_reviewer_ids").maybeSingle();
+    const { data: setting } = await supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", "leave_hr_reviewer_ids")
+      .maybeSingle();
     if (setting?.value) {
       try {
         hrIds = JSON.parse(setting.value);
@@ -130,31 +155,67 @@ export async function resolveLeaveApproverRecipients(requester?: Employee | null
         hrIds = setting.value.split(",").map((s: string) => s.trim());
       }
     }
+  } catch {
+    // ignore
   }
 
-  const hrReviewers: Array<{ emp: Employee | null; userId: string | null; name: string }> = [];
-  if (hrIds.length > 0) {
-    const { data: emps } = await supabase.from("employees").select("*").in("id", hrIds);
-    if (emps) {
-      for (const e of emps) {
-        if (e.id === reqEmp?.id) continue;
-        const uid = await resolveAuthUserId({ employeeId: e.id, email: e.email, phone: e.phone, name: formatKhmerFullName(e) || getLeaveEmployeeName(e) });
-        hrReviewers.push({ emp: e, userId: uid, name: formatKhmerFullName(e) || getLeaveEmployeeName(e) });
-      }
+  if (!hrIds || hrIds.length === 0) {
+    try {
+      const raw = localStorage.getItem("hrsystem_leave_hr_reviewer_ids");
+      if (raw) hrIds = JSON.parse(raw);
+    } catch {
+      // ignore
     }
   }
 
-  const requesterUserId = reqEmp ? await resolveAuthUserId({ employeeId: reqEmp.id, email: reqEmp.email, phone: reqEmp.phone, name: formatKhmerFullName(reqEmp) || getLeaveEmployeeName(reqEmp) }) : null;
-  const supervisorUserId = supervisorEmp ? await resolveAuthUserId({ employeeId: supervisorEmp.id, email: supervisorEmp.email, phone: supervisorEmp.phone, name: supervisorName }) : null;
-  const hodUserId = hodEmp ? await resolveAuthUserId({ employeeId: hodEmp.id, email: hodEmp.email, phone: hodEmp.phone, name: hodName }) : null;
+  const hrReviewers: Array<{ emp: Employee | null; userId: string | null; userIds: string[]; name: string }> = [];
+  if (hrIds && hrIds.length > 0) {
+    const uuidIds = hrIds.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+    const codeIds = hrIds.filter((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+
+    const empMap = new Map<string, Employee>();
+
+    if (uuidIds.length > 0) {
+      const { data: empsById } = await supabase.from("employees").select("*").in("id", uuidIds);
+      if (empsById) empsById.forEach((e) => empMap.set(e.id, e));
+    }
+    if (codeIds.length > 0) {
+      const { data: empsByCode } = await supabase.from("employees").select("*").in("employee_code", codeIds);
+      if (empsByCode) empsByCode.forEach((e) => empMap.set(e.id, e));
+    }
+
+    for (const e of empMap.values()) {
+      if (e.id === reqEmp?.id) continue;
+      const empDisplayName = formatKhmerFullName(e) || getLeaveEmployeeName(e);
+      const uids = await resolveAuthUserIds({
+        employeeId: e.id,
+        email: e.email,
+        phone: e.phone,
+        name: empDisplayName,
+      });
+      hrReviewers.push({
+        emp: e,
+        userId: uids[0] || null,
+        userIds: uids,
+        name: empDisplayName,
+      });
+    }
+  }
+
+  const requesterUserIds = reqEmp ? await resolveAuthUserIds({ employeeId: reqEmp.id, email: reqEmp.email, phone: reqEmp.phone, name: formatKhmerFullName(reqEmp) || getLeaveEmployeeName(reqEmp) }) : [];
+  const supervisorUserIds = supervisorEmp ? await resolveAuthUserIds({ employeeId: supervisorEmp.id, email: supervisorEmp.email, phone: supervisorEmp.phone, name: supervisorName }) : [];
+  const hodUserIds = hodEmp ? await resolveAuthUserIds({ employeeId: hodEmp.id, email: hodEmp.email, phone: hodEmp.phone, name: hodName }) : [];
 
   return {
-    requesterUserId,
+    requesterUserId: requesterUserIds[0] || null,
+    requesterUserIds,
     supervisorEmp,
-    supervisorUserId,
+    supervisorUserId: supervisorUserIds[0] || null,
+    supervisorUserIds,
     supervisorName,
     hodEmp,
-    hodUserId,
+    hodUserId: hodUserIds[0] || null,
+    hodUserIds,
     hodName,
     hrReviewers,
   };

@@ -23,6 +23,7 @@ interface UseLeaveApprovalDecisionProps {
   hasRoleApprovalAccess?: boolean;
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
+  isHrReviewer?: boolean;
   requests?: LeaveRequest[];
   loadData: () => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
@@ -32,6 +33,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
   const {
     actorName, actorRole, myEmployeeId, myDepartment,
     hasRoleApprovalAccess, hasManagerEndorseAccess, hasBuAdminEndorseAccess,
+    isHrReviewer,
     isAdmin, isSuperAdmin, isBranchAdmin, requests, loadData, setToast,
   } = props;
 
@@ -56,6 +58,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
         isAdmin,
         isSuperAdmin,
         isBranchAdmin,
+        isHrReviewer,
       });
 
       if (!canAct) {
@@ -141,7 +144,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
   }, [
     selectedRequest, approvalAction, approvalNote, actorName, actorRole,
     myEmployeeId, myDepartment, hasRoleApprovalAccess, hasManagerEndorseAccess,
-    hasBuAdminEndorseAccess, isAdmin, isSuperAdmin, isBranchAdmin, loadData, setToast,
+    hasBuAdminEndorseAccess, isHrReviewer, isAdmin, isSuperAdmin, isBranchAdmin, loadData, setToast,
   ]);
 
   const cancellation = useLeaveCancellation({ actorName, actorRole, loadData, setToast });
