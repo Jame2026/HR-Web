@@ -165,13 +165,13 @@ function connect(userId: string, branchId: string | null) {
 export function useUnreadNotifications() {
   const { user } = useAuth();
   const { can, loading: permsLoading } = usePermissions();
-  const { targetBranch } = useBranchScope();
+  const { targetBranch, loading: branchLoading } = useBranchScope();
   const [rows, setRows] = useState<UnreadRow[]>(sharedRows);
 
   useEffect(() => {
     const userId = user?.id;
-    if (!userId) {
-      setRows([]);
+    if (!userId || branchLoading) {
+      if (!userId) setRows([]);
       return;
     }
 
@@ -185,7 +185,7 @@ export function useUnreadNotifications() {
       subscriberCount--;
       if (subscriberCount === 0) disconnect();
     };
-  }, [user?.id, targetBranch]);
+  }, [user?.id, targetBranch, branchLoading]);
 
   const unreadCount = useMemo(() => {
     // Until permissions resolve, `can` denies everything — showing 0 briefly

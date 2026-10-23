@@ -31,19 +31,31 @@ export interface ResolvedDailySchedule {
 }
 
 let memoryCachedTemplates: ScheduleTemplate[] = [];
+let hasFetchedTemplates = false;
 let pendingTemplatesPromise: Promise<ScheduleTemplate[]> | null = null;
 
 let memoryCachedShifts: ManagedShift[] = [];
+let hasFetchedShifts = false;
 let pendingShiftsPromise: Promise<ManagedShift[]> | null = null;
 
+export function invalidateScheduleUtilsCache() {
+  hasFetchedTemplates = false;
+  hasFetchedShifts = false;
+  memoryCachedTemplates = [];
+  memoryCachedShifts = [];
+  pendingTemplatesPromise = null;
+  pendingShiftsPromise = null;
+}
+
 export function setMemoryCachedScheduleTemplates(templates: ScheduleTemplate[]) {
-  if (Array.isArray(templates) && templates.length > 0) {
+  if (Array.isArray(templates)) {
     memoryCachedTemplates = templates;
+    hasFetchedTemplates = true;
   }
 }
 
 export function getCachedScheduleTemplates(): ScheduleTemplate[] {
-  if (memoryCachedTemplates.length > 0) return memoryCachedTemplates;
+  if (hasFetchedTemplates || memoryCachedTemplates.length > 0) return memoryCachedTemplates;
   if (typeof window !== "undefined") {
     try {
       const raw = localStorage.getItem("hrm_ops_schedule_templates_v1");
@@ -51,6 +63,7 @@ export function getCachedScheduleTemplates(): ScheduleTemplate[] {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
           memoryCachedTemplates = parsed;
+          hasFetchedTemplates = true;
           return parsed;
         }
       }
@@ -63,7 +76,7 @@ export function getCachedScheduleTemplates(): ScheduleTemplate[] {
 
 export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]> {
   const cached = getCachedScheduleTemplates();
-  if (cached.length > 0) return cached;
+  if (hasFetchedTemplates || cached.length > 0) return memoryCachedTemplates;
   if (pendingTemplatesPromise) return pendingTemplatesPromise;
 
   pendingTemplatesPromise = (async () => {
@@ -85,6 +98,7 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
             } catch {
               // ignore localStorage write errors
             }
+            hasFetchedTemplates = true;
             return parsed;
           }
         } catch {
@@ -128,8 +142,10 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
         } catch {
           // ignore localStorage write errors
         }
+        hasFetchedTemplates = true;
         return loaded;
       }
+      hasFetchedTemplates = true;
       return [];
     } catch (err) {
       console.warn("Failed to fetch schedule templates:", err);
@@ -143,17 +159,15 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
 }
 
 export async function getOrFetchShifts(): Promise<ManagedShift[]> {
-  if (memoryCachedShifts.length > 0) return memoryCachedShifts;
+  if (hasFetchedShifts || memoryCachedShifts.length > 0) return memoryCachedShifts;
   if (pendingShiftsPromise) return pendingShiftsPromise;
 
   pendingShiftsPromise = (async () => {
     try {
       const { data } = await supabase.from("shifts").select("*").is("deleted_at", null);
-      if (data && data.length > 0) {
-        memoryCachedShifts = data as ManagedShift[];
-        return memoryCachedShifts;
-      }
-      return [];
+      memoryCachedShifts = (data || []) as ManagedShift[];
+      hasFetchedShifts = true;
+      return memoryCachedShifts;
     } catch (err) {
       console.warn("Failed to fetch shifts:", err);
       return [];

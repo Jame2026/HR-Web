@@ -125,8 +125,15 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
   const timezoneRef = useRef(scheduleSettings.timezone);
   timezoneRef.current = scheduleSettings.timezone;
 
+  const lastTaskFetchRef = useRef<{ empId: string; date: string }>({ empId: "", date: "" });
+
   useEffect(() => {
     if (!employeeId) return;
+    if (lastTaskFetchRef.current.empId === employeeId && lastTaskFetchRef.current.date === today) {
+      return;
+    }
+    lastTaskFetchRef.current = { empId: employeeId, date: today };
+
     supabase
       .from("tasks")
       .select("id, title, due_date, work_status, work_checked_in_at, work_checked_out_at, work_address, created_at")

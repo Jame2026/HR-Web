@@ -97,7 +97,7 @@ function LayoutContent() {
           style={{ paddingBottom: isMobile ? "calc(4.5rem + env(safe-area-inset-bottom, 0px))" : undefined }}
         >
           <div
-            key={location.pathname + location.search}
+            key={location.pathname}
             className={`w-full max-w-full overflow-x-hidden ${isMobile ? (slideDirection === "prev" ? "animate-cover-prev" : "animate-cover-next") : ""}`}
           >
             <Outlet />

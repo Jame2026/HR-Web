@@ -60,21 +60,6 @@ export function useTopBar() {
   useEffect(() => {
     if (!user?.id) return;
 
-    let q = supabase
-      .from("notifications")
-      .select("*")
-      .or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`)
-      .order("created_at", { ascending: false })
-      .limit(40);
-
-    if (userBranchId) {
-      q = q.or(`branch_id.is.null,branch_id.eq.${userBranchId}`);
-    } else {
-      q = q.is("branch_id", null);
-    }
-
-    q.then(({ data }) => setNotifs(data ?? []));
-
     const channel = supabase
       .channel("topbar-notifs")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" },
@@ -106,6 +91,26 @@ export function useTopBar() {
 
     return () => { supabase.removeChannel(channel); };
   }, [user?.id, userBranchId]);
+
+  // Lazy-load notifications only when the user opens the notification dropdown
+  useEffect(() => {
+    if (!notifOpen || !user?.id) return;
+
+    let q = supabase
+      .from("notifications")
+      .select("*")
+      .or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`)
+      .order("created_at", { ascending: false })
+      .limit(40);
+
+    if (userBranchId) {
+      q = q.or(`branch_id.is.null,branch_id.eq.${userBranchId}`);
+    } else {
+      q = q.is("branch_id", null);
+    }
+
+    q.then(({ data }) => setNotifs(data ?? []));
+  }, [notifOpen, user?.id, userBranchId]);
 
   const visibleNotifs = useMemo(
     () => notifs.filter((n) => n.recipient_user_id === user?.id || canSeeNotification(n.source, can)),
