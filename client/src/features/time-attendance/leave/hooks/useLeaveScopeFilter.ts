@@ -108,7 +108,6 @@ export function useLeaveScopeFilter({
     hasManagerEndorseAccess,
     hasBuAdminEndorseAccess,
     isDesignatedReviewer,
-    canReviewAnyRequest,
   ]);
 
   const [activeScope, setActiveScope] = useState<LeaveRequestScope>(() => {

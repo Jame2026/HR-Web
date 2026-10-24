@@ -100,3 +100,32 @@ export interface NewRecord {
 export type DisciplinaryTabKey = "all" | "warnings" | "open" | "pip" | "critical" | "resolved";
 export type ViewMode = "cards" | "table";
 
+export const isOverdueRecord = (r: Pick<DisciplinaryRecord, "follow_up_date" | "status">) =>
+  !!r.follow_up_date &&
+  r.status !== "resolved" &&
+  r.status !== "closed" &&
+  new Date(r.follow_up_date + "T00:00:00") < new Date();
+
+export const INITIAL_NEW_RECORD: NewRecord = {
+  employee_id: "",
+  type: "verbal_warning",
+  title: "",
+  description: "",
+  severity: "medium",
+  status: "open",
+  incident_date: new Date().toISOString().split("T")[0],
+  follow_up_date: "",
+  witnesses: "",
+  action_taken: "",
+  pip_start_date: "",
+  pip_end_date: "",
+  pip_goals: "",
+  warning_type: "first_written_warning",
+  warning_date: new Date().toISOString().split("T")[0],
+  action_to_take: "",
+  employee_promise: "",
+  remark: "",
+  document_url: "",
+  document_name: "",
+  document_file: null,
+};

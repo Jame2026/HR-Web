@@ -171,7 +171,7 @@ export function useCompanyDashboardData({
       clearTimeout(debounceTimer);
       channels.forEach((ch) => supabase.removeChannel(ch));
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   return {
     stats,

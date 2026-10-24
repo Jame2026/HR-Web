@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import type { DisciplinaryRecord, DisciplinaryTabKey, ViewMode } from "../types";
-import { isOverdueRecord } from "../constants";
+import { type DisciplinaryRecord, type DisciplinaryTabKey, type ViewMode, isOverdueRecord } from "../types";
 import { exportDisciplinaryCSV } from "../exportUtils";
 
 function parseToDate(dStr?: string | null): Date | null {

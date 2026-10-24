@@ -71,5 +71,5 @@ export function useFCM() {
     return () => {
       if (unsub) unsub();
     };
-  }, [user?.id]);
+  }, [user]);
 }

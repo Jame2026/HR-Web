@@ -1,3 +1,5 @@
+import type { ITAsset, ITTabType } from "../../types";
+
 export interface AssetCategoryFormData {
   name: string;
   type: string;
@@ -33,3 +35,13 @@ export const CATEGORY_TYPES = [
   "Stationery",
   "Other",
 ];
+
+export type SubTabType = "category" | "setting";
+
+export interface AssetCategoriesTabContentProps {
+  assets: ITAsset[];
+  canManage: boolean;
+  onSelectCategory: (categoryName: string) => void;
+  onOpenAssetModalForCategory: (categoryName: string) => void;
+  onSelectTab?: (tab: ITTabType) => void;
+}

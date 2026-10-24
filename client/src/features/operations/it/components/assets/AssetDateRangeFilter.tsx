@@ -1,0 +1,72 @@
+import { memo, useState, useRef, useEffect } from "react";
+
+interface AssetDateRangeFilterProps {
+  dateRangeLabel?: string;
+  setDateRangeLabel?: (label: string) => void;
+}
+
+const DATE_RANGES = [
+  "01/01/2026 - 31/12/2026",
+  "01/01/2025 - 31/12/2025",
+  "Last 30 Days",
+  "Last 90 Days",
+  "All Recorded Dates",
+];
+
+export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
+  dateRangeLabel = "01/01/2026 - 31/12/2026",
+  setDateRangeLabel,
+}: AssetDateRangeFilterProps) {
+  const [showDateMenu, setShowDateMenu] = useState(false);
+  const dateRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dateRef.current && !dateRef.current.contains(e.target as Node)) {
+        setShowDateMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  return (
+    <div className="relative" ref={dateRef}>
+      <button
+        type="button"
+        onClick={() => setShowDateMenu((prev) => !prev)}
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#253C7D]/30 bg-white hover:bg-[#253C7D]/5 text-[#253C7D] text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
+      >
+        <i className="ri-calendar-line text-xs" />
+        <span>{dateRangeLabel}</span>
+        <i className="ri-arrow-down-s-line text-xs" />
+      </button>
+
+      {showDateMenu && (
+        <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+          <div className="px-3 py-1 font-bold text-slate-400 text-[10px] uppercase tracking-wider">
+            Filter by Year / Range
+          </div>
+          {DATE_RANGES.map((range) => (
+            <button
+              key={range}
+              type="button"
+              onClick={() => {
+                setDateRangeLabel?.(range);
+                setShowDateMenu(false);
+              }}
+              className={`w-full px-3.5 py-2 text-left flex items-center justify-between font-medium ${
+                dateRangeLabel === range
+                  ? "bg-slate-50 text-[#253C7D] font-bold"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <span>{range}</span>
+              {dateRangeLabel === range && <i className="ri-check-line text-[#253C7D]" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});

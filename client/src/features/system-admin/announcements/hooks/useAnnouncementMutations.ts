@@ -6,7 +6,12 @@ import { useBranchScope } from "@/context/BranchContext";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { Announcement, AnnouncementFormState } from "../types";
-import { alertEmployeesAboutAnnouncement } from "./announcementNotificationHelpers";
+import {
+  normalizeAnnouncementPayload,
+  saveAnnouncementRecord,
+  deleteAnnouncementRecord,
+  acknowledgeUrgentAnnouncementRecord,
+} from "./announcementMutationHelpers";
 
 interface UseAnnouncementMutationsProps {
   canManage: boolean;
@@ -34,166 +39,141 @@ export function useAnnouncementMutations({
   const [acceptingUrgent, setAcceptingUrgent] = useState(false);
   const [acceptUrgentError, setAcceptUrgentError] = useState("");
 
-  const openAnnouncement = useCallback(async (a: Announcement) => {
-    setSelectedId(a.id);
-    await supabase.from("announcements").update({ view_count: (a.view_count || 0) + 1 }).eq("id", a.id);
-    setAnnouncements((prev) => prev.map((item) => (item.id === a.id ? { ...item, view_count: item.view_count + 1 } : item)));
-  }, [setAnnouncements, setSelectedId]);
+  const openAnnouncement = useCallback(
+    async (a: Announcement) => {
+      setSelectedId(a.id);
+      await supabase.from("announcements").update({ view_count: (a.view_count || 0) + 1 }).eq("id", a.id);
+      setAnnouncements((prev) =>
+        prev.map((item) => (item.id === a.id ? { ...item, view_count: item.view_count + 1 } : item))
+      );
+    },
+    [setAnnouncements, setSelectedId]
+  );
 
-  const acceptUrgentAnnouncement = useCallback(async (announcementId: string, title?: string) => {
-    if (!user?.id || !mustAcceptUrgentAnnouncements || acceptingUrgent) return;
-    setAcceptingUrgent(true);
-    setAcceptUrgentError("");
-    const { data, error } = await supabase
-      .from("announcement_acknowledgements")
-      .upsert({ announcement_id: announcementId, user_id: user.id, accepted_at: new Date().toISOString() }, { onConflict: "announcement_id,user_id" })
-      .select("announcement_id")
-      .single();
+  const acceptUrgentAnnouncement = useCallback(
+    async (announcementId: string, title?: string) => {
+      if (!user?.id || !mustAcceptUrgentAnnouncements || acceptingUrgent) return;
+      setAcceptingUrgent(true);
+      setAcceptUrgentError("");
 
-    setAcceptingUrgent(false);
-    if (error) {
-      setAcceptUrgentError("Could not accept yet. Please refresh and try again.");
-      toast("Error", "Could not acknowledge urgent announcement.", "error");
-      return;
-    }
+      try {
+        const acknowledgedId = await acknowledgeUrgentAnnouncementRecord({
+          announcementId,
+          userId: user.id,
+          title,
+          authorName,
+          authorRole: role?.name,
+        });
 
-    setAcceptedUrgentIds((prev) => new Set(prev).add(data?.announcement_id || announcementId));
-    toast("Acknowledged", "You have acknowledged this urgent announcement.", "success");
-    logActivity({
-      module: "announcements",
-      action: "updated",
-      entityType: "announcement_acknowledgement",
-      entityId: announcementId,
-      actorName: authorName,
-      actorRole: role?.name || "Staff",
-      description: `Acknowledged urgent announcement "${title || announcementId}"`,
-    });
-  }, [user?.id, mustAcceptUrgentAnnouncements, acceptingUrgent, authorName, role?.name, setAcceptedUrgentIds]);
-
-  const handleTogglePin = useCallback(async (a: Announcement, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (!canManage) return;
-
-    const newPinned = !a.pinned;
-    const { error } = await supabase.from("announcements").update({ pinned: newPinned }).eq("id", a.id);
-    if (!error) {
-      setAnnouncements((prev) => prev.map((item) => (item.id === a.id ? { ...item, pinned: newPinned } : item)));
-      toast("Pin Updated", `Announcement "${a.title}" is ${newPinned ? "pinned to top" : "unpinned"}.`, "success");
-      logActivity({
-        module: "announcements",
-        action: "updated",
-        entityType: "announcement",
-        entityId: a.id,
-        actorName: authorName,
-        actorRole: role?.name || "Unknown",
-        description: `${newPinned ? "Pinned" : "Unpinned"} announcement "${a.title}"`,
-      });
-    }
-  }, [canManage, authorName, role?.name, setAnnouncements]);
-
-  const handleSaveAnnouncement = useCallback(async (form: AnnouncementFormState, editingId: string | null) => {
-    if (!canManage) {
-      toast("Permission Required", "You do not have permission to manage announcements.", "error");
-      return false;
-    }
-    if (!form.title.trim()) {
-      toast("Title Required", "Please enter an announcement headline.", "warning");
-      return false;
-    }
-    if (submitting) return false;
-    setSubmitting(true);
-
-    try {
-      const VALID_CATEGORIES = ["event", "policy", "news", "benefits", "compliance", "hr", "general"];
-      const VALID_VISIBILITIES = ["all", "hq", "management"];
-      const category = VALID_CATEGORIES.includes(form.category?.toLowerCase() || "") ? form.category.toLowerCase() : "general";
-      const priority = ["urgent", "high", "normal"].includes(form.priority?.toLowerCase() || "") ? form.priority.toLowerCase() : "normal";
-      const normalizedVis = form.visible_to?.toLowerCase() || "all";
-      const visible_to = VALID_VISIBILITIES.includes(normalizedVis) ? normalizedVis : /admin|manager|lead|director/i.test(normalizedVis) ? "management" : /hq/i.test(normalizedVis) ? "hq" : "all";
-      const urgent_alert_hours = Math.max(1, Math.min(168, Math.round(Number(form.urgent_alert_hours) || 24)));
-      const rawBranchId = isSuperAdmin ? form.branch_id : targetBranch;
-      const branch_id = rawBranchId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(rawBranchId)) ? String(rawBranchId) : null;
-
-      const payload = {
-        title: form.title.trim(),
-        content: form.content.trim(),
-        category,
-        priority,
-        urgent_alert_hours,
-        pinned: Boolean(form.pinned),
-        visible_to,
-        author_name: authorName || form.author_name || "Admin",
-        author_role: role?.name || form.author_role || "Corporate Operations",
-        branch_id,
-      };
-
-      if (editingId) {
-        const { error } = await supabase.from("announcements").update(payload).eq("id", editingId);
-        if (error) {
-          toast("Error", error.message || "Failed to update announcement", "error");
-          return false;
-        }
-        if (payload.priority === "urgent" && user?.id) {
-          try {
-            await supabase.from("announcement_acknowledgements").upsert(
-              { announcement_id: editingId, user_id: user.id, accepted_at: new Date().toISOString() },
-              { onConflict: "announcement_id,user_id" }
-            );
-            setAcceptedUrgentIds((prev) => new Set(prev).add(editingId));
-          } catch {
-            // non-blocking
-          }
-        }
-        toast("Announcement Updated", "Announcement changes saved successfully.", "success");
-        alertEmployeesAboutAnnouncement({ id: editingId, ...payload } as Announcement, true);
-        logActivity({ module: "announcements", action: "updated", entityType: "announcement", entityId: editingId, actorName: authorName, actorRole: role?.name || "Unknown", description: `Updated announcement "${form.title}"` });
-      } else {
-        const { data, error } = await supabase.from("announcements").insert({ ...payload, published_at: new Date().toISOString(), view_count: 0 }).select().single();
-        if (error) {
-          toast("Error", error.message || "Failed to post announcement", "error");
-          return false;
-        }
-        if (payload.priority === "urgent" && user?.id && data?.id) {
-          try {
-            await supabase.from("announcement_acknowledgements").upsert(
-              { announcement_id: data.id, user_id: user.id, accepted_at: new Date().toISOString() },
-              { onConflict: "announcement_id,user_id" }
-            );
-            setAcceptedUrgentIds((prev) => new Set(prev).add(data.id));
-          } catch {
-            // non-blocking
-          }
-        }
-        toast("Broadcast Posted", "New company announcement published successfully.", "success");
-        alertEmployeesAboutAnnouncement(data as Announcement, false);
-        logActivity({ module: "announcements", action: "created", entityType: "announcement", entityId: data.id, actorName: authorName, actorRole: role?.name || "Unknown", description: `Published announcement "${form.title}" (${form.category})` });
+        setAcceptedUrgentIds((prev) => new Set(prev).add(acknowledgedId));
+        toast("Acknowledged", "You have acknowledged this urgent announcement.", "success");
+      } catch (error) {
+        setAcceptUrgentError("Could not accept yet. Please refresh and try again.");
+        toast("Error", "Could not acknowledge urgent announcement.", "error");
+      } finally {
+        setAcceptingUrgent(false);
       }
+    },
+    [user?.id, mustAcceptUrgentAnnouncements, acceptingUrgent, authorName, role?.name, setAcceptedUrgentIds]
+  );
 
-      await loadAnnouncements();
-      return true;
-    } catch (err: any) {
-      console.error("Save announcement error:", err);
-      toast("Save Failed", err?.message || "An unexpected error occurred while saving.", "error");
-      return false;
-    } finally {
-      setSubmitting(false);
-    }
-  }, [canManage, submitting, authorName, role?.name, isSuperAdmin, targetBranch, user?.id, setAcceptedUrgentIds, loadAnnouncements]);
+  const handleTogglePin = useCallback(
+    async (a: Announcement, e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      if (!canManage) return;
 
-  const deleteAnnouncement = useCallback(async (a: Announcement, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (!canManage) return;
-    if (!confirm(`Move announcement "${a.title}" to the Recycle Bin? It can be restored later.`)) return;
+      const newPinned = !a.pinned;
+      const { error } = await supabase.from("announcements").update({ pinned: newPinned }).eq("id", a.id);
+      if (!error) {
+        setAnnouncements((prev) =>
+          prev.map((item) => (item.id === a.id ? { ...item, pinned: newPinned } : item))
+        );
+        toast("Pin Updated", `Announcement "${a.title}" is ${newPinned ? "pinned to top" : "unpinned"}.`, "success");
+        logActivity({
+          module: "announcements",
+          action: "updated",
+          entityType: "announcement",
+          entityId: a.id,
+          actorName: authorName,
+          actorRole: role?.name || "Unknown",
+          description: `${newPinned ? "Pinned" : "Unpinned"} announcement "${a.title}"`,
+        });
+      }
+    },
+    [canManage, authorName, role?.name, setAnnouncements]
+  );
 
-    const { error } = await supabase.from("announcements").update({ deleted_at: new Date().toISOString(), deleted_by: authorName }).eq("id", a.id);
-    if (error) { toast("Error", "Failed to delete announcement", "error"); return; }
+  const handleSaveAnnouncement = useCallback(
+    async (form: AnnouncementFormState, editingId: string | null) => {
+      if (!canManage) {
+        toast("Permission Required", "You do not have permission to manage announcements.", "error");
+        return false;
+      }
+      if (!form.title.trim()) {
+        toast("Title Required", "Please enter an announcement headline.", "warning");
+        return false;
+      }
+      if (submitting) return false;
+      setSubmitting(true);
 
-    await supabase.from("notifications").delete().eq("source", "announcements").eq("entity_id", a.id);
-    setSelectedId((prev) => (prev === a.id ? null : prev));
-    toast("Moved to Recycle Bin", `"${a.title}" moved to Recycle Bin.`, "success");
-    logActivity({ module: "announcements", action: "deleted", entityType: "announcement", entityId: a.id, actorName: authorName, actorRole: role?.name || "Unknown", description: `Moved announcement "${a.title}" to Recycle Bin` });
-    loadAnnouncements();
-  }, [canManage, authorName, role?.name, setSelectedId, loadAnnouncements]);
+      try {
+        const payload = normalizeAnnouncementPayload(form, isSuperAdmin, targetBranch, authorName, role?.name);
+
+        const savedId = await saveAnnouncementRecord({
+          payload,
+          editingId,
+          userId: user?.id,
+          authorName,
+          authorRole: role?.name,
+        });
+
+        if (payload.priority === "urgent" && savedId) {
+          setAcceptedUrgentIds((prev) => new Set(prev).add(savedId));
+        }
+
+        toast(
+          editingId ? "Announcement Updated" : "Broadcast Posted",
+          editingId
+            ? "Announcement changes saved successfully."
+            : "New company announcement published successfully.",
+          "success"
+        );
+
+        await loadAnnouncements();
+        return true;
+      } catch (err: any) {
+        console.error("Save announcement error:", err);
+        toast("Save Failed", err?.message || "An unexpected error occurred while saving.", "error");
+        return false;
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [canManage, submitting, isSuperAdmin, targetBranch, authorName, role?.name, user?.id, setAcceptedUrgentIds, loadAnnouncements]
+  );
+
+  const deleteAnnouncement = useCallback(
+    async (a: Announcement, e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      if (!canManage) return;
+      if (!confirm(`Move announcement "${a.title}" to the Recycle Bin? It can be restored later.`)) return;
+
+      try {
+        await deleteAnnouncementRecord({
+          announcement: a,
+          authorName,
+          authorRole: role?.name,
+        });
+
+        setSelectedId((prev) => (prev === a.id ? null : prev));
+        toast("Moved to Recycle Bin", `"${a.title}" moved to Recycle Bin.`, "success");
+        await loadAnnouncements();
+      } catch (error) {
+        toast("Error", "Failed to delete announcement", "error");
+      }
+    },
+    [canManage, authorName, role?.name, setSelectedId, loadAnnouncements]
+  );
 
   return {
     submitting,

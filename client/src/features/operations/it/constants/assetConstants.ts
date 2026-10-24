@@ -1,0 +1,90 @@
+import type { AssetFormState } from "../types";
+
+export const ASSET_TYPE_CONFIG: Record<
+  string,
+  { label: string; icon: string; color: string; bg: string }
+> = {
+  Laptop: { label: "Laptop", icon: "ri-macbook-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Display: { label: "Monitor / Display", icon: "ri-tv-2-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Mobile: { label: "Mobile Device", icon: "ri-smartphone-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Phone: { label: "VoIP / Desk Phone", icon: "ri-phone-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Peripheral: { label: "Peripheral & Accessory", icon: "ri-keyboard-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Server: { label: "Server Infrastructure", icon: "ri-server-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Network: { label: "Network & Router", icon: "ri-wifi-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Power: { label: "Power & UPS", icon: "ri-flashlight-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  Furniture: { label: "Office Equipment", icon: "ri-armchair-line", color: "text-slate-600", bg: "bg-slate-100" },
+  Other: { label: "Other Asset", icon: "ri-box-3-line", color: "text-slate-600", bg: "bg-slate-100" },
+};
+
+export const ASSET_STATUS_CONFIG: Record<
+  string,
+  { label: string; bg: string; text: string; border: string; dot: string }
+> = {
+  active: {
+    label: "Active / Deployed",
+    bg: "bg-emerald-50",
+    text: "text-emerald-700",
+    border: "border-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  inventory: {
+    label: "In Stock / Ready",
+    bg: "bg-slate-100",
+    text: "text-slate-700",
+    border: "border-slate-200",
+    dot: "bg-slate-500",
+  },
+  maintenance: {
+    label: "Under Repair",
+    bg: "bg-amber-50",
+    text: "text-amber-700",
+    border: "border-amber-200",
+    dot: "bg-amber-500",
+  },
+  retired: {
+    label: "Retired / Decommissioned",
+    bg: "bg-rose-50",
+    text: "text-rose-700",
+    border: "border-rose-200",
+    dot: "bg-rose-500",
+  },
+};
+
+export const ASSET_CATEGORIES = [
+  "Contact: Phone, Sim Card Number",
+  "Desktop: Mouse, Pad, Keyboard, Monitor, System Unit, Extension Cord",
+  "Laptop: Mouse, Pad, Charger, Bag, Extension",
+  "Off. Equipment: Name Tage, Officer Card",
+  "Peripherals: Headset, Mouse, Keyboard, Webcam",
+  "Display: 24\" & 27\" LED Workstation Monitors",
+  "Office Furniture: Ergonomic Chair, Desk, Cabinet",
+  "Network & Server: Router, Access Point, Switch, Rack",
+  "Other",
+];
+
+export const ASSET_CONDITIONS = [
+  "New",
+  "Good",
+  "Fair",
+  "Poor",
+  "Damaged",
+];
+
+export const INITIAL_ASSET_FORM: AssetFormState = {
+  name: "",
+  asset_tag: "",
+  type: "Laptop",
+  category: "",
+  purchase_date: new Date().toISOString().split("T")[0],
+  description: "",
+  condition: "New",
+  price: 0,
+  price_currency: "USD",
+  site: "",
+  serial_number: "",
+  branch_id: "",
+  employee_id: "",
+  status: "inventory",
+  photo_url: null,
+  attachments: [],
+};

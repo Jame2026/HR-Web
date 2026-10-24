@@ -2,6 +2,14 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
+import {
+  fetchCacheStatusAndConfig,
+  postToggleCache,
+  postClearCache,
+  postRunBenchmark,
+  postTestConnection,
+  postUpdateConfig,
+} from "./cacheApiService";
 
 export interface CacheStatus {
   enabled: boolean;
@@ -52,24 +60,9 @@ export function useCacheSettings(actorName: string) {
     setLoading(true);
     try {
       const authHeader = await getAuthHeader();
-      const [statusRes, configRes] = await Promise.all([
-        fetch("/api/settings/cache/status", {
-          headers: { "Content-Type": "application/json", ...authHeader },
-        }),
-        fetch("/api/settings/cache/config", {
-          headers: { "Content-Type": "application/json", ...authHeader },
-        }),
-      ]);
-
-      const statusJson = await statusRes.json();
-      if (statusJson.ok && statusJson.data) {
-        setStatus(statusJson.data);
-      }
-
-      const configJson = await configRes.json();
-      if (configJson.ok && configJson.data) {
-        setConfig(configJson.data);
-      }
+      const res = await fetchCacheStatusAndConfig(authHeader);
+      if (res.status) setStatus(res.status);
+      if (res.config) setConfig(res.config);
     } catch (err: any) {
       console.warn("Failed to load cache status/config:", err?.message || err);
     } finally {
@@ -86,16 +79,7 @@ export function useCacheSettings(actorName: string) {
       setToggling(true);
       try {
         const authHeader = await getAuthHeader();
-        const res = await fetch("/api/settings/cache/toggle", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeader,
-          },
-          body: JSON.stringify({ enabled: nextEnabled }),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.message || "Failed to update cache setting");
+        await postToggleCache(authHeader, nextEnabled);
 
         setStatus((prev) => ({ ...prev, enabled: nextEnabled }));
         toast(
@@ -126,15 +110,7 @@ export function useCacheSettings(actorName: string) {
     setClearing(true);
     try {
       const authHeader = await getAuthHeader();
-      const res = await fetch("/api/settings/cache/clear", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeader,
-        },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed to clear cache");
+      await postClearCache(authHeader);
 
       setStatus((prev) => ({ ...prev, l1CachedItems: 0 }));
       toast(
@@ -163,15 +139,7 @@ export function useCacheSettings(actorName: string) {
     setBenchmarking(true);
     try {
       const authHeader = await getAuthHeader();
-      const res = await fetch("/api/settings/cache/benchmark", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeader,
-        },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Benchmark failed");
+      const json = await postRunBenchmark(authHeader);
 
       setStatus((prev) => ({ ...prev, latencyMs: json.latencyMs }));
       toast(
@@ -191,16 +159,7 @@ export function useCacheSettings(actorName: string) {
       setTestingConnection(true);
       try {
         const authHeader = await getAuthHeader();
-        const res = await fetch("/api/settings/cache/test-connection", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeader,
-          },
-          body: JSON.stringify({ redisUrl: targetUrl, isTls }),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.message || "Connection failed");
+        const json = await postTestConnection(authHeader, targetUrl, isTls);
 
         toast(
           "Connection Verified",
@@ -223,16 +182,7 @@ export function useCacheSettings(actorName: string) {
       setSavingConfig(true);
       try {
         const authHeader = await getAuthHeader();
-        const res = await fetch("/api/settings/cache/update-config", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeader,
-          },
-          body: JSON.stringify({ redisUrl: newUrl, isTls }),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.message || "Failed to update configuration");
+        const json = await postUpdateConfig(authHeader, newUrl, isTls);
 
         setConfig({ redisUrl: newUrl, isTls, isCustom: true });
         toast("Redis Reconnected", json.message || "Configuration saved and active.", "success");

@@ -76,6 +76,7 @@ export function useLeaveData() {
     isSuperAdmin,
     targetBranch,
     isPartnerBranchBlocked,
+    myEmployee,
   });
   flagsRef.current = {
     canViewAll,
@@ -83,6 +84,7 @@ export function useLeaveData() {
     isSuperAdmin,
     targetBranch,
     isPartnerBranchBlocked,
+    myEmployee,
   };
 
   const lastActionTimeRef = useRef(0);
@@ -112,7 +114,7 @@ export function useLeaveData() {
       const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
       let shouldLoadFull = Boolean(canAll || canBranch || isSuper);
 
-      let currentMe = myEmployee || (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null);
+      let currentMe = flagsRef.current.myEmployee || (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null);
       if (!shouldLoadFull && !currentMe && user?.email) {
         currentMe = (await getCurrentUserEmployee(user.email)) as unknown as Employee;
         if (currentMe) setMyEmployee(currentMe);

@@ -1,5 +1,7 @@
 import { memo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { DisciplinaryDateFilter } from "./DisciplinaryDateFilter";
+import { useWarningTypeOptions } from "../hooks/useWarningTypeOptions";
 
 interface WarningFilterBarProps {
   searchQuery: string;
@@ -32,6 +34,8 @@ export const WarningFilterBar = memo(function WarningFilterBar({
   setEndDate,
   onExportCSV,
 }: WarningFilterBarProps) {
+  const navigate = useNavigate();
+  const { options: warningTypeOptions } = useWarningTypeOptions();
   const [showExport, setShowExport] = useState(false);
 
   return (
@@ -88,20 +92,18 @@ export const WarningFilterBar = memo(function WarningFilterBar({
           </div>
         )}
 
-        {/* Warning Type Dropdown */}
+        {/* Warning Type Dropdown from Database */}
         <select
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
           className="px-3 py-1 text-xs border border-slate-300 rounded-full bg-white text-slate-700 hover:bg-slate-50 cursor-pointer focus:outline-none focus:border-[#253C7D] shadow-2xs"
         >
           <option value="">Warning Type</option>
-          <option value="First Written">First Written</option>
-          <option value="Second Written">Second Written</option>
-          <option value="Final Warning">Final Warning</option>
-          <option value="Verbal">Verbal</option>
-          <option value="Instruction">Instruction</option>
-          <option value="Notice">Notice</option>
-          <option value="Suspense">Suspense</option>
+          {warningTypeOptions.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt}
+            </option>
+          ))}
         </select>
 
         {/* Date Filter Pill with Presets + Custom Date Range */}
@@ -129,7 +131,8 @@ export const WarningFilterBar = memo(function WarningFilterBar({
         {/* Settings Icon Button */}
         <button
           type="button"
-          title="Settings"
+          title="Warning Settings"
+          onClick={() => navigate("/disciplinary/settings")}
           className="w-7 h-7 rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
         >
           <i className="ri-settings-3-line text-xs" />

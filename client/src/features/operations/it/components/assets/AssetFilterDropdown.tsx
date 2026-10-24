@@ -1,0 +1,165 @@
+import { memo, useState, useRef, useEffect } from "react";
+import type { Branch } from "../../types";
+import { ASSET_CATEGORIES, ASSET_CONDITIONS } from "../../constants";
+
+interface AssetFilterDropdownProps {
+  assetTypeFilter: string;
+  setAssetTypeFilter: (type: string) => void;
+  assetStatusFilter: string;
+  setAssetStatusFilter: (status: string) => void;
+  assetConditionFilter?: string;
+  setAssetConditionFilter?: (condition: string) => void;
+  assetBranchFilter: string;
+  setAssetBranchFilter: (branch: string) => void;
+  branches: Branch[];
+}
+
+export const AssetFilterDropdown = memo(function AssetFilterDropdown({
+  assetTypeFilter,
+  setAssetTypeFilter,
+  assetStatusFilter,
+  setAssetStatusFilter,
+  assetConditionFilter = "all",
+  setAssetConditionFilter,
+  assetBranchFilter,
+  setAssetBranchFilter,
+  branches,
+}: AssetFilterDropdownProps) {
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setShowFilterMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const hasActiveFilters =
+    assetTypeFilter !== "all" ||
+    assetStatusFilter !== "all" ||
+    assetConditionFilter !== "all" ||
+    assetBranchFilter !== "all";
+
+  const clearAllFilters = () => {
+    setAssetTypeFilter("all");
+    setAssetStatusFilter("all");
+    if (setAssetConditionFilter) setAssetConditionFilter("all");
+    setAssetBranchFilter("all");
+    setShowFilterMenu(false);
+  };
+
+  return (
+    <div className="relative" ref={filterRef}>
+      <button
+        type="button"
+        onClick={() => setShowFilterMenu((prev) => !prev)}
+        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#253C7D]/30 bg-white hover:bg-[#253C7D]/5 text-[#253C7D] text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7 ${
+          hasActiveFilters ? "ring-2 ring-[#253C7D]/20 font-bold" : ""
+        }`}
+      >
+        <span>Filter</span>
+        <i className="ri-arrow-down-s-line text-xs" />
+      </button>
+
+      {showFilterMenu && (
+        <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-lg shadow-xl border border-slate-200 p-4 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+            <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+              Filter Assets
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="text-[11px] font-semibold text-[#253C7D] hover:underline"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              Asset Category
+            </label>
+            <select
+              value={assetTypeFilter}
+              onChange={(e) => setAssetTypeFilter(e.target.value)}
+              className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+            >
+              <option value="all">All Categories</option>
+              {ASSET_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Status Filter */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Status</label>
+            <select
+              value={assetStatusFilter}
+              onChange={(e) => setAssetStatusFilter(e.target.value)}
+              className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active / Deployed</option>
+              <option value="inventory">In Stock / Ready</option>
+              <option value="maintenance">Under Repair</option>
+              <option value="retired">Retired</option>
+            </select>
+          </div>
+
+          {/* Condition Filter */}
+          {setAssetConditionFilter && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Condition
+              </label>
+              <select
+                value={assetConditionFilter}
+                onChange={(e) => setAssetConditionFilter(e.target.value)}
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              >
+                <option value="all">All Conditions</option>
+                {ASSET_CONDITIONS.map((cond) => (
+                  <option key={cond} value={cond}>
+                    {cond}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Site / Branch Filter */}
+          {branches.length > 0 && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Work Site / Branch
+              </label>
+              <select
+                value={assetBranchFilter}
+                onChange={(e) => setAssetBranchFilter(e.target.value)}
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              >
+                <option value="all">All Sites</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});

@@ -1,0 +1,108 @@
+import { supabase } from "@/lib/supabase";
+import type { BinItem } from "../types";
+
+export async function restoreSingleItem(item: BinItem): Promise<any> {
+  let error: any = null;
+
+  if (item.table === "user_role_assignments") {
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const res = await fetch(`${import.meta.env.VITE_PUBLIC_SUPABASE_URL}/functions/v1/manage-user-role`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token}`,
+          apikey: import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ action: "restore_assignment", assignment_id: item.id }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || result.error) throw new Error(result.error || "Failed to restore user");
+    } catch {
+      const { error: dbErr } = await supabase
+        .from("user_role_assignments")
+        .update({ deleted_at: null, deleted_by: null })
+        .eq("id", item.id);
+      error = dbErr;
+    }
+  } else if (item.table === "employees") {
+    const { data: emp } = await supabase.from("employees").select("email").eq("id", item.id).maybeSingle();
+    const { error: dbErr } = await supabase.from("employees").update({ deleted_at: null, deleted_by: null }).eq("id", item.id);
+    if (emp?.email) {
+      await supabase.from("user_role_assignments").update({ deleted_at: null, deleted_by: null }).eq("email", emp.email.toLowerCase());
+    }
+    error = dbErr;
+  } else if (item.table === "onboarding_requests") {
+    const [{ error: dbErr }] = await Promise.all([
+      supabase
+        .from("onboarding_requests")
+        .update({ deleted_at: null, deleted_by: null })
+        .eq("id", item.id),
+      supabase
+        .from("onboarding_checklist_tasks")
+        .update({ deleted_at: null, deleted_by: null })
+        .eq("onboarding_request_id", item.id),
+    ]);
+    error = dbErr;
+  } else if (item.table === "branches") {
+    const { error: bErr } = await supabase
+      .from("branches")
+      .update({ deleted_at: null, deleted_by: null, status: "active" })
+      .eq("id", item.id);
+
+    if (!bErr) {
+      const { data: emps } = await supabase
+        .from("employees")
+        .select("id, email")
+        .eq("branch_id", item.id);
+
+      if (emps && emps.length > 0) {
+        const empIds = emps.map((e) => e.id);
+        const empEmails = emps.map((e) => e.email?.toLowerCase()).filter(Boolean);
+
+        await supabase
+          .from("employees")
+          .update({ deleted_at: null, deleted_by: null, status: "active" })
+          .in("id", empIds);
+
+        if (empEmails.length > 0) {
+          await supabase
+            .from("user_role_assignments")
+            .update({ deleted_at: null, deleted_by: null })
+            .in("email", empEmails);
+        }
+      }
+
+      await supabase
+        .from("work_locations")
+        .update({ deleted_at: null })
+        .eq("branch_id", item.id);
+    }
+    error = bErr;
+  } else if (item.table === "offer_letters") {
+    const { error: dbErr } = await supabase
+      .from("offer_letters")
+      .update({ deleted_at: null, deleted_by: null })
+      .eq("id", item.id);
+    try {
+      const raw = localStorage.getItem("hrm_offer_letters_store");
+      if (raw) {
+        const list = JSON.parse(raw);
+        const updated = list.map((o: any) =>
+          o.id === item.id ? { ...o, deleted_at: null, deleted_by: null } : o
+        );
+        localStorage.setItem("hrm_offer_letters_store", JSON.stringify(updated));
+      }
+    } catch (_e) { /* localStorage unavailable – Supabase is source of truth */ }
+    error = dbErr;
+  } else {
+    const { error: dbErr } = await supabase
+      .from(item.table)
+      .update({ deleted_at: null, deleted_by: null })
+      .eq("id", item.id);
+    error = dbErr;
+  }
+  return error;
+}
