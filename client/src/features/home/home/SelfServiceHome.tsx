@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { todayYMD } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
+import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
+import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 interface MyEmployee {
   id: string;
@@ -27,46 +28,49 @@ const QUICK_ACTIONS = [
 export default function SelfServiceHome() {
   const { user } = useAuth();
   const { can } = usePermissions();
-  const [me, setMe] = useState<MyEmployee | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { unreadCount } = useUnreadNotifications();
+  const [me, setMe] = useState<MyEmployee | null>(
+    () => getSynchronousCurrentUserEmployee(user?.email) as unknown as MyEmployee | null
+  );
+  const [loading, setLoading] = useState(() => !getSynchronousCurrentUserEmployee(user?.email));
   const [myLeave, setMyLeave] = useState<any[]>([]);
   const [todayAttendance, setTodayAttendance] = useState<any | null>(null);
   const [announcements, setAnnouncements] = useState<any[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Guard: only fetch once per mount regardless of how many times `can` re-renders
+  const hasFetched = useRef(false);
 
   useEffect(() => {
-    if (!user?.email) return;
-    (async () => {
-      const empQuery = applyUserEmployeeFilter(
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, avatar_url, branches(name)"),
-        user.email
-      );
-      const { data: rows } = await empQuery.limit(5);
-      const emp = rows && rows.length > 0
-        ? ((isPhoneSyntheticEmail(user.email) ? rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) : rows.find((r: any) => r.email?.toLowerCase() === user.email.toLowerCase())) || rows[0])
-        : null;
+    if (!user?.email || hasFetched.current) return;
+    hasFetched.current = true;
 
-      const myEmp = emp as unknown as MyEmployee | null;
-      setMe(myEmp);
+    (async () => {
+      // Reuse the shared employee service cache — avoids a duplicate Supabase query
+      // when useSelfServiceData / useCheckInScheduleAndData are also mounted.
+      const cached = getSynchronousCurrentUserEmployee(user.email);
+      const emp = (cached ?? await getCurrentUserEmployee(user.email)) as unknown as MyEmployee | null;
+      setMe(emp);
 
       const today = todayYMD();
-      const [leaveRes, attRes, annRes, notifRes] = await Promise.all([
-        myEmp ? supabase.from("leave_requests").select("id, leave_type, start_date, end_date, status").eq("employee_id", myEmp.id).order("created_at", { ascending: false }).limit(5) : Promise.resolve({ data: [] }),
-        myEmp ? supabase.from("attendance_records").select("status").is("deleted_at", null).eq("employee_id", myEmp.id).eq("date", today).maybeSingle() : Promise.resolve({ data: null }),
-        can("announcements") ? supabase.from("announcements").select("id, title, content").is("deleted_at", null).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(3) : Promise.resolve({ data: [] }),
-        can("notifications") ? supabase.from("notifications").select("id", { count: "exact", head: true }).or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`).or(`branch_id.is.null,branch_id.eq.${(myEmp as any)?.branch_id}`).eq("is_read", false) : Promise.resolve({ count: 0 }),
+      const [leaveRes, attRes, annRes] = await Promise.all([
+        emp
+          ? supabase.from("leave_requests").select("id, leave_type, start_date, end_date, status").eq("employee_id", emp.id).order("created_at", { ascending: false }).limit(5)
+          : Promise.resolve({ data: [] }),
+        emp
+          ? supabase.from("attendance_records").select("status").is("deleted_at", null).eq("employee_id", emp.id).eq("date", today).maybeSingle()
+          : Promise.resolve({ data: null }),
+        can("announcements")
+          ? supabase.from("announcements").select("id, title, content").is("deleted_at", null).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(3)
+          : Promise.resolve({ data: [] }),
       ]);
 
       setMyLeave((leaveRes as any).data || []);
       setTodayAttendance((attRes as any).data || null);
       setAnnouncements((annRes as any).data || []);
-      setUnreadCount((notifRes as any).count || 0);
       setLoading(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.email, can]);
+  }, [user?.email]);
 
   const displayName = me
     ? (me.display_name?.trim() || me.full_name?.trim() || `${me.last_name} ${me.first_name}`.trim())

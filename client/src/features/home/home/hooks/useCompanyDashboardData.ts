@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import type { LiveStats, HrKpiState, AttendanceBucket, HiringTrendItem, AnnouncementItem, DateRange } from "../types";
 import { computeHrKpis, computeAttendanceBreakdown, computeHiringTrend } from "../dashboardUtils";
@@ -142,12 +142,22 @@ export function useCompanyDashboardData({
     setRefreshing(false);
   }, [refreshing, loadAllData]);
 
+  // Effect 1: Reload data whenever the user / branch / dateRange changes.
   useEffect(() => {
     loadAllData();
+  }, [loadAllData]);
+
+  // Effect 2: Stable realtime subscriptions — created once, never recreated.
+  // The ref always points to the latest loadAllData without needing it as a dep,
+  // so changing dateRange / targetBranch does NOT tear down and rebuild all 11 channels.
+  const loadAllDataRef = useRef(loadAllData);
+  loadAllDataRef.current = loadAllData;
+
+  useEffect(() => {
     let debounceTimer: ReturnType<typeof setTimeout>;
     const debouncedLoad = () => {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => loadAllData(), 1500);
+      debounceTimer = setTimeout(() => loadAllDataRef.current(), 1500);
     };
 
     const channels = TABLES_TO_SUBSCRIBE.map((table) =>
@@ -161,7 +171,7 @@ export function useCompanyDashboardData({
       clearTimeout(debounceTimer);
       channels.forEach((ch) => supabase.removeChannel(ch));
     };
-  }, [loadAllData]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     stats,

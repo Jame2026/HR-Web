@@ -147,8 +147,8 @@ export async function getCurrentUserEmployee(email?: string | null, force = fals
   if (!email) return null;
   const cleanEmail = email.trim().toLowerCase();
 
-  // Return cached result if valid for 3 minutes
-  if (!force && cachedEmail === cleanEmail && cachedEmployee && Date.now() - cachedTimestamp < 180000) {
+  // Return cached result if valid for 3 minutes (even if null, to avoid query thrashing)
+  if (!force && cachedEmail === cleanEmail && Date.now() - cachedTimestamp < 180000) {
     return cachedEmployee;
   }
 
@@ -175,15 +175,19 @@ export async function getCurrentUserEmployee(email?: string | null, force = fals
         }
       }
 
+      cachedEmail = cleanEmail;
+      cachedTimestamp = Date.now();
+
       if (data) {
         cachedEmployee = {
           ...data,
           branches: Array.isArray(data.branches) ? data.branches[0] || null : data.branches || null,
           work_locations: Array.isArray(data.work_locations) ? data.work_locations[0] || null : data.work_locations || null,
         } as CurrentUserEmployee;
-        cachedEmail = cleanEmail;
-        cachedTimestamp = Date.now();
         saveToSession(cachedEmployee, cachedEmail, cachedTimestamp);
+      } else {
+        cachedEmployee = null;
+        saveToSession(null, cachedEmail, cachedTimestamp);
       }
 
       return cachedEmployee;

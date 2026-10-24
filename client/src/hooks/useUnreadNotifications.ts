@@ -36,7 +36,7 @@ export function clearAllUnreadNotifications() {
 
 export function refreshUnreadNotifications() {
   if (sharedUserId) {
-    loadUnread(sharedUserId, sharedBranchId);
+    loadUnread(sharedUserId);
   }
 }
 
@@ -48,32 +48,26 @@ let lastUnreadFetchTime = 0;
  * Fetches only unread rows, so the count covers the whole backlog rather than
  * whatever fits in a capped page of recent notifications.
  */
-async function loadUnread(userId: string, branchId: string | null) {
-  const cacheKey = `${userId}_${branchId || "all"}`;
-  if (lastUnreadFetchKey === cacheKey && Date.now() - lastUnreadFetchTime < 8000) {
+async function loadUnread(userId: string) {
+  if (lastUnreadFetchKey === userId && Date.now() - lastUnreadFetchTime < 15000) {
     return;
   }
   if (inFlightUnreadPromise) return inFlightUnreadPromise;
 
   inFlightUnreadPromise = (async () => {
     try {
-      let q = supabase
+      const { data, error } = await supabase
         .from("notifications")
         .select("id, source, recipient_user_id, branch_id")
         .or(`recipient_user_id.is.null,recipient_user_id.eq.${userId}`)
         .eq("is_read", false);
 
-      if (branchId) {
-        q = q.or(`branch_id.is.null,branch_id.eq.${branchId}`);
-      }
-
-      const { data, error } = await q;
       if (error) {
         console.error("loadUnread error:", error);
         return;
       }
       if (sharedUserId !== userId) return; // signed-in user changed mid-flight
-      lastUnreadFetchKey = cacheKey;
+      lastUnreadFetchKey = userId;
       lastUnreadFetchTime = Date.now();
       publish((data || []) as UnreadRow[]);
     } finally {
@@ -87,7 +81,7 @@ async function loadUnread(userId: string, branchId: string | null) {
 // Realtime can drop frames while the tab is backgrounded; re-sync on return so
 // the badge never sits on a stale number.
 function handleVisibility() {
-  if (document.visibilityState === "visible" && sharedUserId) loadUnread(sharedUserId, sharedBranchId);
+  if (document.visibilityState === "visible" && sharedUserId) loadUnread(sharedUserId);
 }
 
 function disconnect() {
@@ -98,14 +92,23 @@ function disconnect() {
   document.removeEventListener("visibilitychange", handleVisibility);
   sharedUserId = null;
   sharedBranchId = null;
-  lastUnreadFetchKey = "";
-  lastUnreadFetchTime = 0;
+  // NOTE: Do NOT reset lastUnreadFetchKey / lastUnreadFetchTime here.
+  // They are reset by connect() only when the signed-in user changes,
+  // so same-user branch switches don't bypass the 8-second throttle
+  // and fire a redundant network request.
   publish([]);
 }
 
 function connect(userId: string, branchId: string | null) {
   if (sharedUserId === userId && sharedBranchId === branchId && channel) return;
+  // Only invalidate the fetch throttle when the signed-in user changes.
+  // A branch switch for the same user should re-use any recent fetch.
+  const userChanged = sharedUserId !== userId;
   disconnect();
+  if (userChanged) {
+    lastUnreadFetchKey = "";
+    lastUnreadFetchTime = 0;
+  }
   sharedUserId = userId;
   sharedBranchId = branchId;
 
@@ -149,7 +152,7 @@ function connect(userId: string, branchId: string | null) {
     .subscribe();
 
   document.addEventListener("visibilitychange", handleVisibility);
-  loadUnread(userId, branchId);
+  loadUnread(userId);
 }
 
 /**
@@ -191,10 +194,11 @@ export function useUnreadNotifications() {
     // Until permissions resolve, `can` denies everything — showing 0 briefly
     // beats flashing a wrong number that then jumps.
     if (permsLoading) return 0;
-    return rows.filter(
-      (n) => n.recipient_user_id === user?.id || canSeeNotification(n.source, can)
-    ).length;
-  }, [rows, can, permsLoading, user?.id]);
+    return rows.filter((n) => {
+      if (targetBranch && n.branch_id && n.branch_id !== targetBranch) return false;
+      return n.recipient_user_id === user?.id || canSeeNotification(n.source, can);
+    }).length;
+  }, [rows, can, permsLoading, user?.id, targetBranch]);
 
   /**
    * Drop one notification from the badge right away, for callers that just

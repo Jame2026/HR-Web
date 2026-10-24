@@ -7,7 +7,7 @@ import type { LeaveRequest, Employee, LeaveTypePolicy } from "../types";
 import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
-import { isEmployeeHrReviewer, getStoredHrReviewerIds } from "../services/leaveHrReviewerService";
+import { isEmployeeHrReviewer, getStoredHrReviewerIds, fetchHrReviewerIds } from "../services/leaveHrReviewerService";
 import { getCurrentUserEmployee, getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { fetchLeaveSettings } from "../services/leaveSettingsService";
 
@@ -104,42 +104,24 @@ export function useLeaveData() {
     }
 
     try {
-      // 1. Synchronize HR Reviewer Setting from DB
-      const { data: hrSetting } = await supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", "leave_hr_reviewer_ids")
-        .maybeSingle();
+      // 1. Synchronize HR Reviewer Setting from DB (using deduped cache)
+      const activeHrIds = await fetchHrReviewerIds();
+      setHrReviewerIds(activeHrIds);
 
-      let activeHrIds = hrReviewerIds;
-      if (hrSetting?.value) {
-        try {
-          let ids: string[] = [];
-          try {
-            ids = JSON.parse(hrSetting.value);
-          } catch {
-            ids = hrSetting.value.split(",").map((s: string) => s.trim()).filter(Boolean);
-          }
-          if (Array.isArray(ids)) {
-            activeHrIds = ids;
-            localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(ids));
-            setHrReviewerIds(ids);
-          }
-        } catch { /* ignore */ }
-      }
+      // 2. Check permissions first to avoid redundant current-user employee query
+      const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
+      let shouldLoadFull = Boolean(canAll || canBranch || isSuper);
 
-      // In-memory resolution of current user if not yet set
-      let currentMe = myEmployee;
-      if (!currentMe && user?.email) {
+      let currentMe = myEmployee || (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null);
+      if (!shouldLoadFull && !currentMe && user?.email) {
         currentMe = (await getCurrentUserEmployee(user.email)) as unknown as Employee;
         if (currentMe) setMyEmployee(currentMe);
       }
 
       const isUserHrReviewer = isEmployeeHrReviewer(currentMe?.id, currentMe?.employee_code, activeHrIds);
-      const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
-      const shouldLoadFull = Boolean(canAll || canBranch || isSuper || isUserHrReviewer);
+      if (isUserHrReviewer) shouldLoadFull = true;
 
-      // 2. Optimized Branch / Full Team View
+      // 3. Optimized Branch / Full Team View
       if (shouldLoadFull) {
         let teamQuery = supabase
           .from("employees")
@@ -325,7 +307,10 @@ export function useLeaveData() {
       clearTimeout(debounceTimer);
       supabase.removeChannel(ch);
     };
-  }, [permsLoading, user?.email, targetBranch, loadData]);
+  // NOTE: targetBranch is intentionally omitted — it is already read via
+  // flagsRef.current inside loadData, so listing it here would cause a
+  // second fetch every time BranchContext resolves (double-fire on mount).
+  }, [permsLoading, user?.email, loadData]);
 
   return {
     user, role, isAdmin, isSuperAdmin, isBranchAdmin, isPartnerBranchBlocked, userBranchId, userBranchName, targetBranch,

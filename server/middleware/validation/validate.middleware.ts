@@ -2,6 +2,14 @@ import { Request, Response, NextFunction } from 'express';
 import { ZodSchema, ZodError } from 'zod';
 import { ValidationError } from '../../utils/http-error.js';
 
+function extractZodDetails(error: ZodError) {
+  const issues = error.issues || (error as any).errors || [];
+  return issues.map((e: any) => ({
+    field: Array.isArray(e.path) ? e.path.join('.') : String(e.path || ''),
+    message: e.message,
+  }));
+}
+
 /**
  * Validate request body against a Zod schema
  */
@@ -12,11 +20,7 @@ export function validateBody(schema: ZodSchema) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        const details = error.errors.map((e) => ({
-          field: e.path.join('.'),
-          message: e.message,
-        }));
-        next(new ValidationError('Invalid request body payload', details));
+        next(new ValidationError('Invalid request body payload', extractZodDetails(error)));
       } else {
         next(error);
       }
@@ -39,11 +43,7 @@ export function validateQuery(schema: ZodSchema) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        const details = error.errors.map((e) => ({
-          field: e.path.join('.'),
-          message: e.message,
-        }));
-        next(new ValidationError('Invalid query parameters', details));
+        next(new ValidationError('Invalid query parameters', extractZodDetails(error)));
       } else {
         next(error);
       }
@@ -61,11 +61,7 @@ export function validateParams(schema: ZodSchema) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        const details = error.errors.map((e) => ({
-          field: e.path.join('.'),
-          message: e.message,
-        }));
-        next(new ValidationError('Invalid path parameters', details));
+        next(new ValidationError('Invalid path parameters', extractZodDetails(error)));
       } else {
         next(error);
       }
