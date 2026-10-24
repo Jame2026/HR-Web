@@ -99,19 +99,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                   type="button"
                   onClick={() => {
                     setLogsMenuOpen(false);
-                    onOpenLogModal();
-                  }}
-                  disabled={!canViewAll && !hasEmployee}
-                  className="w-full px-3.5 py-2 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2.5 cursor-pointer font-medium disabled:opacity-50"
-                >
-                  <i className="ri-add-circle-line text-sm text-[#253C7D] dark:text-sky-400" />
-                  <span>Log Attendance</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogsMenuOpen(false);
                     if (setActiveMainTab) setActiveMainTab("schedule-templates");
                   }}
                   className="w-full px-3.5 py-2 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2.5 cursor-pointer font-medium"

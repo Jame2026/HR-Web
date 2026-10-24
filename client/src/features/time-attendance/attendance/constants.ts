@@ -83,23 +83,27 @@ export function formatTime(t: string | null) {
   return `${hour12}:${m} ${hour >= 12 ? "PM" : "AM"}`;
 }
 
-export function calcHours(clockIn: string | null, clockOut: string | null): string {
-  if (!clockIn || !clockOut) return "—";
-  const [ih, im] = clockIn.split(":").map(Number);
-  const [oh, om] = clockOut.split(":").map(Number);
-  let mins = oh * 60 + om - (ih * 60 + im);
-  if (mins < 0) mins += 24 * 60; // overnight shift
-  if (mins === 0) return "—";
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+export function calcHours(clockIn: string | null, clockOut: string | null, hoursWorked?: number | string | null): string {
+  return calcNetHours(clockIn, clockOut, null, null, hoursWorked);
 }
 
-export function calcHoursNum(clockIn: string | null, clockOut: string | null): number {
+export function calcHoursNum(clockIn: string | null, clockOut: string | null, hoursWorked?: number | string | null): number {
+  const numHours = hoursWorked != null ? Number(hoursWorked) : null;
+  if (numHours != null && !isNaN(numHours) && numHours > 0) {
+    return +numHours.toFixed(2);
+  }
   if (!clockIn || !clockOut) return 0;
   const [ih, im] = clockIn.split(":").map(Number);
   const [oh, om] = clockOut.split(":").map(Number);
-  let mins = oh * 60 + om - (ih * 60 + im);
+  const inMin = ih * 60 + im;
+  const outMin = oh * 60 + om;
+  let mins = outMin - inMin;
   if (mins < 0) mins += 24 * 60;
-  return +(mins / 60).toFixed(1);
+  // Deduct 1 hour (12:00 - 13:00) lunch break if attendance spans across lunch
+  if (inMin < 12 * 60 && outMin > 13 * 60 && mins > 60) {
+    mins -= 60;
+  }
+  return +(mins / 60).toFixed(2);
 }
 
 export function calcNetHours(
@@ -107,11 +111,12 @@ export function calcNetHours(
   clockOut: string | null,
   breakOut?: string | null,
   breakIn?: string | null,
-  hoursWorked?: number | null
+  hoursWorked?: number | string | null
 ): string {
-  if (hoursWorked != null && hoursWorked > 0) {
-    const h = Math.floor(hoursWorked);
-    const m = Math.round((hoursWorked - h) * 60);
+  const numHours = hoursWorked != null ? Number(hoursWorked) : null;
+  if (numHours != null && !isNaN(numHours) && numHours > 0) {
+    const h = Math.floor(numHours);
+    const m = Math.round((numHours - h) * 60);
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
   }
   if (!clockIn || !clockOut) return "—";

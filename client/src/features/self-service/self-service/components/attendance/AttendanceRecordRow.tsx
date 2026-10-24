@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { calcNetHours } from "@/features/time-attendance/attendance/constants";
 
 interface RecordItem {
   id: string;
@@ -8,6 +9,9 @@ interface RecordItem {
   status: string;
   late_minutes: number;
   early_leave_minutes?: number;
+  hours_worked?: number | string | null;
+  break_out?: string | null;
+  break_in?: string | null;
   notes: string | null;
 }
 
@@ -32,17 +36,6 @@ function formatTime(t: string | null) {
   const hour = parseInt(h);
   const ampm = hour >= 12 ? "PM" : "AM";
   return `${hour % 12 || 12}:${m} ${ampm}`;
-}
-
-function calcHours(clockIn: string | null, clockOut: string | null): string {
-  if (!clockIn || !clockOut) return "—";
-  const [ih, im] = clockIn.split(":").map(Number);
-  const [oh, om] = clockOut.split(":").map(Number);
-  const diff = (oh * 60 + om) - (ih * 60 + im);
-  if (diff <= 0) return "—";
-  const h = Math.floor(diff / 60);
-  const m = diff % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
 export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r, isToday }: Props) {
@@ -116,7 +109,7 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
         {/* Hours Logged */}
         <div>
           <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-            {calcHours(r.clock_in, r.clock_out)}
+            {calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked)}
           </span>
           <span className="block text-[10.5px] text-slate-400 dark:text-slate-500">logged</span>
         </div>
@@ -176,7 +169,9 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
           <div className="text-slate-300 dark:text-slate-600 text-sm">|</div>
           <div className="text-right">
             <span className="text-[10px] text-slate-400 uppercase font-semibold block">Hours</span>
-            <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">{calcHours(r.clock_in, r.clock_out)}</span>
+            <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+              {calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked)}
+            </span>
           </div>
         </div>
 

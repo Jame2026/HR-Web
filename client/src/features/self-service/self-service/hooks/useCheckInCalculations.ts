@@ -66,10 +66,14 @@ export function useCheckInCalculations({
   const effectiveBreakEnd = breakEndTime || scheduleSettings.breakEndTime || "13:00";
 
   const totalMinutes = records.reduce((s, r) => {
+    const numHours = r.hours_worked != null ? Number(r.hours_worked) : null;
+    if (numHours != null && !isNaN(numHours) && numHours > 0) {
+      return s + Math.round(numHours * 60);
+    }
     if (r.clock_in && r.clock_out) {
       return s + calcRecordMinutes(r.clock_in, r.clock_out, effectiveBreakStart, effectiveBreakEnd);
     }
-    return s + (r.hours_worked ? Math.round(Number(r.hours_worked) * 60) : 0);
+    return s;
   }, 0);
   const totalHours = totalMinutes / 60;
   const totalHoursFormatted = totalMinutes > 0

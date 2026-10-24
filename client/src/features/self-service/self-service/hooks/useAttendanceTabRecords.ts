@@ -54,9 +54,19 @@ export function useAttendanceTabRecords({ employeeId, filterMonth }: UseAttendan
     const absent = records.filter((r) => r.status === "absent").length;
     const totalMinutes = records.reduce((sum, r) => {
       if (!r.clock_in || !r.clock_out) return sum;
+      const numHours = r.hours_worked != null ? Number(r.hours_worked) : null;
+      if (numHours != null && !isNaN(numHours) && numHours > 0) {
+        return sum + Math.round(numHours * 60);
+      }
       const [ih, im] = r.clock_in.split(":").map(Number);
       const [oh, om] = r.clock_out.split(":").map(Number);
-      const diff = (oh * 60 + om) - (ih * 60 + im);
+      const inMin = ih * 60 + im;
+      const outMin = oh * 60 + om;
+      let diff = outMin - inMin;
+      if (diff < 0) diff += 24 * 60;
+      if (inMin < 12 * 60 && outMin > 13 * 60 && diff > 60) {
+        diff -= 60;
+      }
       return sum + (diff > 0 ? diff : 0);
     }, 0);
 

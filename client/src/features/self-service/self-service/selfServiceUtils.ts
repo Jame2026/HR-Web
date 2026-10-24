@@ -43,10 +43,13 @@ export const calcRecordHours = (
   breakStart = "12:00",
   breakEnd = "13:00"
 ) => {
+  if (hoursWorked != null && Number(hoursWorked) > 0) {
+    return Number(hoursWorked);
+  }
   if (clockIn && clockOut) {
     return calcRecordMinutes(clockIn, clockOut, breakStart, breakEnd) / 60;
   }
-  return hoursWorked != null && hoursWorked > 0 ? Number(hoursWorked) : 0;
+  return 0;
 };
 
 export const fmtRecordHours = (
@@ -56,15 +59,15 @@ export const fmtRecordHours = (
   breakStart = "12:00",
   breakEnd = "13:00"
 ) => {
+  if (hoursWorked != null && Number(hoursWorked) > 0) {
+    return fmtHM(Number(hoursWorked));
+  }
   if (clockIn && clockOut) {
     const mins = calcRecordMinutes(clockIn, clockOut, breakStart, breakEnd);
     if (mins <= 0) return "—";
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  }
-  if (hoursWorked != null && hoursWorked > 0) {
-    return fmtHM(hoursWorked);
   }
   return "—";
 };

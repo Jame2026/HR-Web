@@ -75,20 +75,6 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
               </button>
             )}
 
-            {canManage && onLogTimeForEmployee && emp?.id && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActionMenuOpen(false);
-                  onLogTimeForEmployee(emp.id);
-                }}
-                className="w-full px-3 py-1.5 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2 cursor-pointer"
-              >
-                <i className="ri-time-line text-[#253C7D] dark:text-sky-400" />
-                <span>Log Time</span>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => {
