@@ -16,6 +16,9 @@ export { normalizeLeaveRequest };
 const EMPLOYEE_FIELDS =
   "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id, branches(id, name)";
 
+const LEAVE_REQUEST_EMPLOYEE_FIELDS =
+  "id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id, branches(id, name)";
+
 export function useLeaveData() {
   const { user } = useAuth();
   const { role, isAdmin, isSuperAdmin: isSuperRole, loading: permsLoading } = usePermissions();
@@ -56,7 +59,13 @@ export function useLeaveData() {
   const canViewAll = (isAdmin || isSuperAdmin || isHrReviewer || (!isBranchAdmin && !!role?.leave_view_all_employees)) && !isPartnerBranchBlocked;
   const canViewOwnBranch = !canViewAll && (isBranchAdmin || !!role?.leave_view_own_branch) && !isPartnerBranchBlocked;
   const canManage = canViewAll || canViewOwnBranch;
-  const hasSubordinates = employees.some((e) => e.reports_to === myEmployee?.id && e.id !== myEmployee?.id);
+  const hasSubordinates = employees.some(
+    (e) =>
+      (e.reports_to === myEmployee?.id ||
+        (e as any).line_manager === myEmployee?.id ||
+        (e as any).head_of_department_id === myEmployee?.id) &&
+      e.id !== myEmployee?.id
+  );
   const isLineManager = hasSubordinates || (myEmployee?.role?.toLowerCase().includes("manager") ?? false);
   const canApproveLeave = (isAdmin || isSuperAdmin || isBranchAdmin || isHrReviewer || !!role?.leave_approve || isLineManager) && !isPartnerBranchBlocked;
 
@@ -144,7 +153,7 @@ export function useLeaveData() {
 
         let reqQuery = supabase
           .from("leave_requests")
-          .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))")
+          .select(`id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(${LEAVE_REQUEST_EMPLOYEE_FIELDS})`)
           .is("deleted_at", null)
           .order("created_at", { ascending: false });
 
@@ -185,12 +194,15 @@ export function useLeaveData() {
           lrData = lrData.filter((r) => idsSet.has(r.employee_id));
         }
 
-        const allReqs = lrData.map((x: any) =>
-          normalizeLeaveRequest({
+        const empMap = new Map(allTeam.map((e) => [e.id, e]));
+        const allReqs = lrData.map((x: any) => {
+          const rawEmp = Array.isArray(x.employees) ? x.employees[0] : x.employees || null;
+          const fullEmp = (x.employee_id && empMap.get(x.employee_id)) || rawEmp;
+          return normalizeLeaveRequest({
             ...x,
-            employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
-          })
-        );
+            employees: fullEmp ? { ...rawEmp, ...fullEmp } : rawEmp,
+          });
+        });
         setRequests(allReqs);
         setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
         return;
@@ -218,7 +230,7 @@ export function useLeaveData() {
       if (isMeHr) {
         const { data: allLr } = await supabase
           .from("leave_requests")
-          .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))")
+          .select(`id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(${LEAVE_REQUEST_EMPLOYEE_FIELDS})`)
           .is("deleted_at", null)
           .order("created_at", { ascending: false });
 
@@ -238,7 +250,7 @@ export function useLeaveData() {
         me.reports_to
           ? supabase.from("employees").select("id, first_name, last_name, display_name, full_name, role, position, avatar_url").eq("id", me.reports_to).maybeSingle()
           : Promise.resolve({ data: null }),
-        supabase.from("employees").select(EMPLOYEE_FIELDS).or(`reports_to.in.(${myEmpIds.join(",")}),head_of_department_id.in.(${myEmpIds.join(",")})`).is("deleted_at", null),
+        supabase.from("employees").select(EMPLOYEE_FIELDS).or(`reports_to.in.(${myEmpIds.join(",")}),line_manager.in.(${myEmpIds.join(",")}),head_of_department_id.in.(${myEmpIds.join(",")})`).is("deleted_at", null),
       ]);
 
       setMyApproverName(mgrRes.data ? getLeaveEmployeeName(mgrRes.data) : "");
@@ -249,17 +261,20 @@ export function useLeaveData() {
       const targetIds = combinedTeam.map((e) => e.id);
       const { data: lr } = await supabase
         .from("leave_requests")
-        .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, employee_code, biometric_user_id, branches(id, name))")
+        .select(`id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(${LEAVE_REQUEST_EMPLOYEE_FIELDS})`)
         .in("employee_id", targetIds)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
 
-      const allReqs = (lr || []).map((x: any) =>
-        normalizeLeaveRequest({
+      const empMap = new Map(combinedTeam.map((e) => [e.id, e]));
+      const allReqs = (lr || []).map((x: any) => {
+        const rawEmp = Array.isArray(x.employees) ? x.employees[0] : x.employees || null;
+        const fullEmp = (x.employee_id && empMap.get(x.employee_id)) || rawEmp;
+        return normalizeLeaveRequest({
           ...x,
-          employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
-        })
-      );
+          employees: fullEmp ? { ...rawEmp, ...fullEmp } : rawEmp,
+        });
+      });
       setRequests(allReqs);
       setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
     } catch (err) {

@@ -12,6 +12,7 @@ export { getApplicantTier, getRequestTier, type ApplicantTier };
 export function isSupervisorOrHod(myEmployeeId?: string, requestEmployee?: any): boolean {
   if (!myEmployeeId || !requestEmployee) return false;
   if (requestEmployee.reports_to && requestEmployee.reports_to === myEmployeeId) return true;
+  if (requestEmployee.line_manager && requestEmployee.line_manager === myEmployeeId) return true;
   if ((requestEmployee as any).head_of_department_id && (requestEmployee as any).head_of_department_id === myEmployeeId) return true;
   return false;
 }
@@ -109,15 +110,18 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
   );
 
   // Reviewer checks: Direct supervisor vs Head of department
+  const reportsTo = request.employees?.reports_to || (request.employees as any)?.line_manager;
+  const hodId = request.employees?.head_of_department_id;
+
   const isDirectSupervisor = Boolean(
     myEmployeeId &&
-    request.employees?.reports_to &&
-    request.employees.reports_to === myEmployeeId
+    reportsTo &&
+    reportsTo === myEmployeeId
   );
   const isDirectHod = Boolean(
     myEmployeeId &&
-    request.employees?.head_of_department_id &&
-    request.employees.head_of_department_id === myEmployeeId
+    hodId &&
+    hodId === myEmployeeId
   );
   const isLeader = isDirectSupervisor || isDirectHod || isSupervisorOrHod(myEmployeeId, request.employees);
 
@@ -154,7 +158,7 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
   // If Employee is set to 'AND' condition: Both Supervisor AND HOD must approve
   if (employeeCondition === "AND") {
     // If applicant has a supervisor, supervisor endorses first in Step 1
-    const hasSupervisorAssigned = Boolean(request.employees?.reports_to);
+    const hasSupervisorAssigned = Boolean(reportsTo);
 
     if (hasSupervisorAssigned && !hasStep1Endorsed) {
       if (isDirectSupervisor || isSuper || isHrReviewerCC) {

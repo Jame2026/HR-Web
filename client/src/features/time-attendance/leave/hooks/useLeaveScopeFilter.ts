@@ -58,7 +58,8 @@ export function useLeaveScopeFilter({
     isDesignatedReviewer ||
     hasRoleApprovalAccess ||
     hasManagerEndorseAccess ||
-    hasBuAdminEndorseAccess
+    hasBuAdminEndorseAccess ||
+    hasSubordinates
   );
 
   const { myCount, toReviewCount, teamCount, toReviewMap } = useMemo(() => {
@@ -75,7 +76,7 @@ export function useLeaveScopeFilter({
         team++;
       }
 
-      if (canReviewAnyRequest && r.status === "pending") {
+      if (r.status === "pending") {
         const { canAct } = canUserActOnRequest({
           request: r,
           myEmployeeId,

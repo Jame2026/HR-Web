@@ -85,7 +85,7 @@ export function useLeaveFilters(
     // Direct fallback fetch if request is cross-branch or not yet in array
     supabase
       .from("leave_requests")
-      .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, reports_to, employee_code, biometric_user_id)")
+      .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id)")
       .or(`id.eq.${targetId},employee_id.eq.${targetId}`)
       .order("created_at", { ascending: false })
       .limit(1)

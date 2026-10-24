@@ -57,7 +57,11 @@ export function useLeave() {
 
   // 4. Scope filter hook (My Requests vs To Review vs Team Requests)
   const hasSubordinates = data.employees.some(
-    (e) => e.reports_to === data.myEmployee?.id && e.id !== data.myEmployee?.id
+    (e) =>
+      (e.reports_to === data.myEmployee?.id ||
+        (e as any).line_manager === data.myEmployee?.id ||
+        (e as any).head_of_department_id === data.myEmployee?.id) &&
+      e.id !== data.myEmployee?.id
   );
   const scope = useLeaveScopeFilter({
     requests: data.requests,
