@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import type { BasicInfoOrgProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "../../../nameUtils";
+import { cleanOrgUnitName } from "../../../orgUnitUtils";
 
 export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields({
   employee,
@@ -101,7 +102,7 @@ export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields
             showClear
           />
         ) : (
-          <p className="text-xs text-gray-900 font-bold">{employee.division || "—"}</p>
+          <p className="text-xs text-gray-900 font-bold">{cleanOrgUnitName(employee.division) || "—"}</p>
         )}
       </div>
 
@@ -117,7 +118,7 @@ export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields
             className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold focus:outline-none focus:border-[#253C7D]"
           />
         ) : (
-          <p className="text-xs text-gray-900 font-bold">{employee.department || "IT"}</p>
+          <p className="text-xs text-gray-900 font-bold">{cleanOrgUnitName(employee.department) || "—"}</p>
         )}
       </div>
 

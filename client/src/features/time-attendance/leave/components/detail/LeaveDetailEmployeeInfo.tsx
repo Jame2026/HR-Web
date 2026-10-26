@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { LeaveRequest } from "../../types";
 import { formatDMY, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { formatDepartmentName } from "@/features/workforce/employees/orgUnitUtils";
 
 interface LeaveDetailEmployeeInfoProps {
   request: LeaveRequest;
@@ -113,7 +114,7 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
         {/* Department */}
         <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium">
           <i className="ri-briefcase-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
-          <span className="truncate uppercase">{emp?.department || "TECHNOLOGY & DEVELOPMENT"}</span>
+          <span className="truncate uppercase">{formatDepartmentName(emp?.department || "TECHNOLOGY & DEVELOPMENT")}</span>
         </div>
 
         {/* 2-Column Row 1: Supervisor & BU Location with Employee Code */}

@@ -5,6 +5,7 @@ import { getProfileStatusMeta } from "../../constants";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { ProfileQuickContacts } from "./ProfileQuickContacts";
 import { formatKhmerFullName } from "../../nameUtils";
+import { formatDepartmentName, formatDivisionName } from "../../orgUnitUtils";
 
 interface ProfileHeaderProps {
   employee: Employee;
@@ -27,6 +28,8 @@ export const ProfileHeader = memo(function ProfileHeader({
 }: ProfileHeaderProps) {
   const statusMeta = getProfileStatusMeta(employee.status);
   const fullName = formatKhmerFullName(employee);
+  const divisionName = formatDivisionName(employee.division);
+  const departmentName = formatDepartmentName(employee.department);
 
   return (
     <>
@@ -120,10 +123,16 @@ export const ProfileHeader = memo(function ProfileHeader({
                   )}
                 </span>
               )}
-              {employee.department && (
+              {divisionName && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200/60" title="Division">
+                  <i className="ri-node-tree text-sky-500" />
+                  {divisionName}
+                </span>
+              )}
+              {departmentName && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200/60" title="Department">
                   <i className="ri-community-line text-indigo-500" />
-                  {employee.department}
+                  {departmentName}
                 </span>
               )}
               {employee.work_locations?.name && (

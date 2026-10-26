@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import type { Employee, ReportEntry } from "../../../types";
 import { formatDMY } from "../../../dateUtils";
 import { formatKhmerFullName } from "../../../nameUtils";
+import { cleanOrgUnitName } from "../../../orgUnitUtils";
 
 interface Props {
   employee: Employee;
@@ -17,7 +18,8 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   const [showAfterRate, setShowAfterRate] = useState(false);
 
   const site = employee.site || employee.work_locations?.name || employee.branches?.name || "—";
-  const department = employee.department || employee.division || "—";
+  const department = cleanOrgUnitName(employee.department || employee.division) || "—";
+  const division = cleanOrgUnitName(employee.division) || "—";
   const designation = employee.position || employee.employee_level || employee.title || "—";
   const businessUnit = employee.bu_full_name || employee.branches?.name || employee.code_bu || "—";
   const employeeLevel = employee.employee_level || (employee as any).level || "—";
@@ -70,7 +72,7 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Division</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.division || "—"}</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{division}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">

@@ -1,0 +1,1 @@
+function r(e){if(!e)return"";let t=e.trim();return!t||t==="—"||t==="-"||t.toUpperCase()==="N/A"?"":(t=t.replace(/^(department|division|dept|div)[:\s-]+/i,"").trim(),t)}function n(e){const t=r(e);return t?`Department: ${t}`:""}function i(e){const t=r(e);return t?`Division: ${t}`:""}export{n as a,r as c,i as f};

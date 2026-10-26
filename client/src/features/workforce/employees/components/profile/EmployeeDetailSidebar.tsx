@@ -2,6 +2,7 @@ import { memo, useRef, useState } from "react";
 import type { Employee } from "../../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { formatKhmerFullName } from "../../nameUtils";
+import { formatDepartmentName, formatDivisionName } from "../../orgUnitUtils";
 
 interface EmployeeDetailSidebarProps {
   employee: Employee;
@@ -40,7 +41,8 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
     (employee as any).company ||
     "";
 
-  const departmentName = employee.department || employee.division || "";
+  const divisionName = formatDivisionName(employee.division);
+  const departmentName = formatDepartmentName(employee.department);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -142,16 +144,32 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
         {/* Subtle, compact Info Pills */}
         <div className="flex items-center justify-center gap-1.5 mt-3.5 flex-wrap">
           {buName && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700">
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
+              title="Business Unit"
+            >
               <i className="ri-building-line text-slate-400 text-[11px]" />
               <span className="truncate max-w-[180px]">{buName}</span>
             </span>
           )}
 
+          {divisionName && (
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
+              title={divisionName}
+            >
+              <i className="ri-node-tree text-slate-400 text-[11px]" />
+              <span className="truncate max-w-[240px]">{divisionName}</span>
+            </span>
+          )}
+
           {departmentName && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700">
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
+              title={departmentName}
+            >
               <i className="ri-team-line text-slate-400 text-[11px]" />
-              <span className="truncate max-w-[180px]">{departmentName}</span>
+              <span className="truncate max-w-[240px]">{departmentName}</span>
             </span>
           )}
         </div>
