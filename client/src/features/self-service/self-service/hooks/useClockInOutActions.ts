@@ -136,8 +136,7 @@ export function useClockInOutActions({
 
     setProcessing(true);
     const checkoutNotes = isEarlyLeave
-      ? [todayRecord.notes, `Early checkout reason: ${earlyCheckoutReason.trim()}`].filter(Boolean).join("
-")
+      ? [todayRecord.notes, `Early checkout reason: ${earlyCheckoutReason.trim()}`].filter(Boolean).join("\n")
       : todayRecord.notes;
 
     const { error } = await supabase
