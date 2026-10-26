@@ -1,5 +1,7 @@
+import { useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
+
 import { useTasks } from "./hooks/useTasks";
 import { TasksHeader } from "./components/TasksHeader";
 import { TasksStatsCards } from "./components/TasksStatsCards";
@@ -12,6 +14,7 @@ import { TaskFormModal } from "./components/modals/TaskFormModal";
 import { TaskDetailDrawer } from "./components/modals/TaskDetailDrawer";
 import { TaskDeleteModal } from "./components/modals/TaskDeleteModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { exportTasksPDF, exportTasksXLSX, exportTasksCSV } from "./exportUtils";
 import CheckInOutModal from "./CheckInOutModal";
 
 export default function TasksPage() {
@@ -26,10 +29,51 @@ export default function TasksPage() {
     checkInOutTask, setCheckInOutTask, handleStatusChange, handleSaveTask, handleDeleteTask,
   } = useTasks();
 
+  const [defaultOutsideWork, setDefaultOutsideWork] = useState(false);
+
+  // Report filters state
+  const [reportDatePreset, setReportDatePreset] = useState<"all" | "today" | "week" | "month" | "custom">("month");
+  const [reportDept, setReportDept] = useState("all");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+
+  const departments = useMemo(() => {
+    const set = new Set<string>();
+    employees.forEach((e) => e.department && set.add(e.department));
+    return Array.from(set).sort();
+  }, [employees]);
+
+  const reportFilteredTasks = useMemo(() => {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    return tasks.filter((t) => {
+      if (reportDept !== "all") {
+        const empDept = t.employees?.department;
+        if (empDept !== reportDept) return false;
+      }
+      const taskDate = t.due_date || (t.created_at ? t.created_at.slice(0, 10) : "");
+      if (reportDatePreset === "today") return taskDate === todayStr;
+      if (reportDatePreset === "week") {
+        if (!taskDate) return false;
+        const diff = (now.getTime() - new Date(taskDate).getTime()) / (1000 * 3600 * 24);
+        return diff >= 0 && diff <= 7;
+      }
+      if (reportDatePreset === "month") {
+        return taskDate.startsWith(todayStr.slice(0, 7));
+      }
+      if (reportDatePreset === "custom") {
+        if (customFrom && taskDate < customFrom) return false;
+        if (customTo && taskDate > customTo) return false;
+      }
+      return true;
+    });
+  }, [tasks, reportDept, reportDatePreset, customFrom, customTo]);
+
   if (isPartnerBranchBlocked) {
     return (
       <div className="w-full min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-5 font-sans">
-        <TasksHeader onNewOutsideWork={() => {}} />
+        <TasksHeader onNewOutsideWork={() => {}} onNewTask={() => {}} />
         <PartnerBranchPrivacyShield
           moduleName="Task Management"
           userBranchName={userBranchName}
@@ -52,22 +96,21 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-50/60 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans">
-      {/* Mobile Coming Soon View */}
-      <div className="block md:hidden min-h-[65vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-[#253C7D] dark:text-sky-400 flex items-center justify-center text-3xl mb-4 shadow-sm border border-sky-100 dark:border-sky-900/50">
-          <i className="ri-task-line" />
-        </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Coming Soon</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-xs">
-          Task Management is currently under development for mobile and will be available soon.
-        </p>
-      </div>
+    <div className="w-full min-h-screen bg-white dark:bg-slate-950 px-4 py-4 sm:px-6 sm:py-5 font-sans">
+      <div className="space-y-4">
+        <TasksHeader
+          onNewOutsideWork={() => {
+            setDefaultOutsideWork(true);
+            setShowCreateModal(true);
+          }}
+          onNewTask={() => {
+            setDefaultOutsideWork(false);
+            setShowCreateModal(true);
+          }}
+        />
 
-      {/* Desktop Portal View */}
-      <div className="hidden md:block space-y-5">
-        <TasksHeader onNewOutsideWork={() => setShowCreateModal(true)} />
-        <TasksStatsCards stats={stats} />
+        {/* Operational stats cards are only shown on Board view to match the human designer mockup */}
+        {viewMode === "board" && <TasksStatsCards stats={stats} />}
 
         <TasksFilterBar
           viewMode={viewMode}
@@ -83,6 +126,18 @@ export default function TasksPage() {
           employees={managedEmployees || employees}
           isManager={isManager}
           hasSubordinates={hasSubordinates}
+          reportDatePreset={reportDatePreset}
+          onReportDatePresetChange={setReportDatePreset}
+          customFrom={customFrom}
+          onCustomFromChange={setCustomFrom}
+          customTo={customTo}
+          onCustomToChange={setCustomTo}
+          reportDept={reportDept}
+          onReportDeptChange={setReportDept}
+          departments={departments}
+          onExportPDF={() => exportTasksPDF(reportFilteredTasks, "workforce_tasks_report.pdf")}
+          onExportExcel={() => exportTasksXLSX(reportFilteredTasks, "workforce_tasks_report.xlsx")}
+          onExportCSV={() => exportTasksCSV(reportFilteredTasks, "workforce_tasks_report.csv")}
         />
 
         {loading ? (
@@ -98,7 +153,10 @@ export default function TasksPage() {
             onDelete={setDeletingTask}
             onStatusChange={handleStatusChange}
             onCheckInOut={(task, mode) => setCheckInOutTask({ task, mode })}
-            onQuickCreate={() => setShowCreateModal(true)}
+            onQuickCreate={() => {
+              setDefaultOutsideWork(false);
+              setShowCreateModal(true);
+            }}
           />
         ) : viewMode === "list" ? (
           <TaskTableView
@@ -115,17 +173,23 @@ export default function TasksPage() {
           />
         ) : (
           <TaskReportsView
-            tasks={tasks}
-            employees={managedEmployees || employees}
+            tasks={reportFilteredTasks}
             onSelectTask={setSelectedTask}
-            assigneeFilter={assigneeFilter}
-            priorityFilter={priorityFilter}
-            search={search}
-            quickTab={quickTab}
-            currentEmployeeId={currentEmployeeId}
           />
         )}
       </div>
+
+      {/* Mobile Floating Action Button (FAB) */}
+      <button
+        onClick={() => {
+          setDefaultOutsideWork(false);
+          setShowCreateModal(true);
+        }}
+        className="fixed bottom-6 right-5 z-40 w-13 h-13 rounded-full bg-[#253C7D] text-white flex items-center justify-center shadow-xl active:scale-95 transition-transform md:hidden cursor-pointer hover:bg-[#1E3064]"
+        title="Create New Task"
+      >
+        <i className="ri-add-line text-2xl font-bold" />
+      </button>
 
       {(showCreateModal || editingTask) && (
         <TaskFormModal
@@ -134,9 +198,11 @@ export default function TasksPage() {
           currentEmployeeId={currentEmployeeId}
           saving={saving}
           onSave={handleSaveTask}
+          defaultOutsideWork={defaultOutsideWork}
           onClose={() => {
             setShowCreateModal(false);
             setEditingTask(null);
+            setDefaultOutsideWork(false);
           }}
         />
       )}

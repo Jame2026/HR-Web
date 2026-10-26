@@ -49,11 +49,12 @@ export const PRIORITY_META: Record<
   Task["priority"],
   { label: string; bg: string; text: string; border: string; icon: string; weight: number }
 > = {
-  low: { label: "Low", bg: "bg-slate-100", text: "text-slate-600", border: "border-slate-200", icon: "ri-arrow-down-line", weight: 1 },
-  medium: { label: "Medium", bg: "bg-sky-50", text: "text-sky-700", border: "border-sky-200/70", icon: "ri-equal-line", weight: 2 },
-  high: { label: "High", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200/80", icon: "ri-arrow-up-line", weight: 3 },
-  urgent: { label: "Urgent", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-300", icon: "ri-fire-line", weight: 4 },
+  low: { label: "Low", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200/70", icon: "ri-arrow-down-line", weight: 1 },
+  medium: { label: "Medium", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200/70", icon: "ri-equal-line", weight: 2 },
+  high: { label: "High", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200/80", icon: "ri-arrow-up-line", weight: 3 },
+  urgent: { label: "Urgent", bg: "bg-red-100", text: "text-red-700", border: "border-red-300", icon: "ri-fire-line", weight: 4 },
 };
+
 
 export const ACTIVITY_ICON: Record<TaskActivity["action"], string> = {
   created: "ri-add-circle-line",

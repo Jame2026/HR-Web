@@ -23,7 +23,8 @@ export const TaskBoardView = memo(function TaskBoardView({
   onQuickCreate,
 }: TaskBoardViewProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-stretch">
+
       {STATUS_COLUMNS.map((col) => {
         const colTasks = tasks.filter((t) => t.status === col.key);
         return (

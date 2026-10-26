@@ -38,23 +38,24 @@ export const TaskReportsToolbar = memo(function TaskReportsToolbar({
   totalEmployeesCount,
 }: TaskReportsToolbarProps) {
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Date Range:</span>
+    <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs space-y-2.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Date Range:</span>
           {(["all", "today", "week", "month", "custom"] as const).map((p) => (
             <button
               key={p}
               onClick={() => setDatePreset(p)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer capitalize ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer capitalize ${
                 datePreset === p
                   ? "bg-[#253C7D] text-white shadow-2xs"
-                  : "bg-gray-100/80 text-gray-600 hover:bg-gray-200"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/60"
               }`}
             >
               {p === "all" ? "All Time" : p === "week" ? "This Week" : p === "month" ? "This Month" : p}
             </button>
           ))}
+
 
           {datePreset === "custom" && (
             <div className="flex items-center gap-1.5 ml-1">

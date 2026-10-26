@@ -36,6 +36,31 @@ export const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
+const AVATAR_PALETTES = [
+  { bg: "bg-sky-100 text-sky-700 ring-sky-200" },
+  { bg: "bg-indigo-100 text-indigo-700 ring-indigo-200" },
+  { bg: "bg-violet-100 text-violet-700 ring-violet-200" },
+  { bg: "bg-purple-100 text-purple-700 ring-purple-200" },
+  { bg: "bg-blue-100 text-blue-700 ring-blue-200" },
+  { bg: "bg-emerald-100 text-emerald-700 ring-emerald-200" },
+  { bg: "bg-amber-100 text-amber-700 ring-amber-200" },
+  { bg: "bg-rose-100 text-rose-700 ring-rose-200" },
+];
+
+export const getAvatarColor = (name: string) => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  const idx = Math.abs(hash) % AVATAR_PALETTES.length;
+  return AVATAR_PALETTES[idx];
+};
+
+export const formatMonthDay = (v: string | null) => {
+  if (!v) return "";
+  const d = new Date(`${v}T00:00:00`);
+  if (isNaN(d.getTime())) return v;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
 export const formatDueDate = (v: string | null) => {
   if (!v) return "";
   const d = new Date(`${v}T00:00:00`);
@@ -47,6 +72,105 @@ export const formatDueDate = (v: string | null) => {
   const tomStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
   if (v === tomStr) return "Tomorrow";
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
+export interface SubtaskInfo {
+  items: { id: string; title: string; completed: boolean }[];
+  total: number;
+  completed: number;
+}
+
+export const extractTaskMetadata = (desc: string | null) => {
+  if (!desc) {
+    return {
+      cleanDescription: "",
+      taskType: "Department Task",
+      startDate: "",
+      subtasks: [] as { id: string; title: string; completed: boolean }[],
+      blockerNote: "",
+    };
+  }
+
+  let text = desc;
+  let taskType = "Department Task";
+  let startDate = "";
+  let blockerNote = "";
+  const subtasks: { id: string; title: string; completed: boolean }[] = [];
+
+  // Match [Task Type: ...]
+  const typeMatch = text.match(/\[Task Type:\s*([^\]]+)\]/i);
+  if (typeMatch) {
+    taskType = typeMatch[1].trim();
+    text = text.replace(typeMatch[0], "");
+  }
+
+  // Match [Start Date: ...]
+  const startMatch = text.match(/\[Start Date:\s*([^\]]+)\]/i);
+  if (startMatch) {
+    startDate = startMatch[1].trim();
+    text = text.replace(startMatch[0], "");
+  }
+
+  // Match [Blocker: ...]
+  const blockerMatch = text.match(/\[Blocker:\s*([^\]]+)\]/i);
+  if (blockerMatch) {
+    blockerNote = blockerMatch[1].trim();
+    text = text.replace(blockerMatch[0], "");
+  }
+
+  // Parse markdown checkbox subtasks: - [x] or - [ ]
+  const lines = text.split("\n");
+  const cleanLines: string[] = [];
+
+  lines.forEach((line, idx) => {
+    const match = line.match(/^\s*-\s*\[([ xX])\]\s*(.+)$/);
+    if (match) {
+      subtasks.push({
+        id: `st-${idx}`,
+        completed: match[1].toLowerCase() === "x",
+        title: match[2].trim(),
+      });
+    } else {
+      cleanLines.push(line);
+    }
+  });
+
+  return {
+    cleanDescription: cleanLines.join("\n").trim(),
+    taskType,
+    startDate,
+    subtasks,
+    blockerNote,
+  };
+};
+
+export const formatSubtasksToDescription = (
+  cleanDesc: string,
+  subtasks: { id: string; title: string; completed: boolean }[] = [],
+  taskType: string = "Department Task",
+  startDate: string = "",
+  blockerNote: string = ""
+) => {
+  const parts: string[] = [];
+  if (taskType && taskType !== "Department Task") {
+    parts.push(`[Task Type: ${taskType}]`);
+  }
+  if (startDate) {
+    parts.push(`[Start Date: ${startDate}]`);
+  }
+  if (blockerNote) {
+    parts.push(`[Blocker: ${blockerNote}]`);
+  }
+  if (cleanDesc.trim()) {
+    parts.push(cleanDesc.trim());
+  }
+  if (subtasks.length > 0) {
+    const subtaskLines = subtasks.map(
+      (st) => `- [${st.completed ? "x" : " "}] ${st.title.trim()}`
+    );
+    parts.push("\n" + subtaskLines.join("\n"));
+  }
+  return parts.join("\n\n").trim();
 };
 
 export const formatShortDate = (ts: string) =>

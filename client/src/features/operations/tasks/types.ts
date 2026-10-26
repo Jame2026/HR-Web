@@ -44,6 +44,12 @@ export interface Task {
 
 export type QuickTabType = "all" | "team" | "my" | "urgent" | "outside";
 
+export interface SubtaskItem {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
 export interface TaskActivity {
   id: string;
   task_id: string;
@@ -63,9 +69,14 @@ export interface FormState {
   status: Task["status"];
   priority: Task["priority"];
   due_date: string;
+  start_date?: string;
+  task_type?: string;
+  department?: string;
+  subtasks?: SubtaskItem[];
   is_outside_work: boolean;
 }
 
 export type TaskViewMode = "board" | "list" | "calendar" | "report";
 export type TaskSortField = "due_date" | "priority" | "created_at" | "title";
 export type TaskSortOrder = "asc" | "desc";
+

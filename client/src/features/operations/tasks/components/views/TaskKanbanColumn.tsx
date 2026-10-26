@@ -63,16 +63,16 @@ export const TaskKanbanColumn = memo(function TaskKanbanColumn({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`flex flex-col bg-white rounded-3xl border ${
-        isOver ? "border-[#253C7D] ring-2 ring-[#253C7D]/20 bg-blue-50/20" : cfg.border
-      } p-3.5 min-h-[500px] shadow-2xs transition-all`}
+      className={`flex flex-col bg-slate-50/60 rounded-2xl border ${
+        isOver ? "border-[#253C7D] ring-2 ring-[#253C7D]/20 bg-blue-50/30" : "border-slate-200/80"
+      } p-2.5 sm:p-3 min-h-[450px] shadow-2xs transition-all`}
     >
       {/* Column Header */}
-      <div className="flex items-center justify-between mb-3.5 px-1">
-        <div className="flex items-center gap-2">
-          <span className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
-          <h3 className="text-xs font-black uppercase tracking-wider text-gray-900">{cfg.label}</h3>
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-gray-100 text-gray-600">
+      <div className="flex items-center justify-between mb-2 px-1 pt-0.5">
+        <div className="flex items-center gap-1.5">
+          <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+          <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800">{cfg.label}</h3>
+          <span className="text-[11px] font-bold text-slate-400">
             {tasks.length}
           </span>
         </div>
@@ -80,7 +80,7 @@ export const TaskKanbanColumn = memo(function TaskKanbanColumn({
         {onQuickCreate && (
           <button
             onClick={() => onQuickCreate(status)}
-            className="w-6 h-6 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 transition-colors cursor-pointer text-sm font-bold"
+            className="w-5 h-5 rounded-md hover:bg-slate-200/60 flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors cursor-pointer text-xs font-bold"
             title={`Add task to ${cfg.label}`}
           >
             <i className="ri-add-line" />
@@ -89,7 +89,7 @@ export const TaskKanbanColumn = memo(function TaskKanbanColumn({
       </div>
 
       {/* Cards list */}
-      <div className="flex-1 space-y-3 overflow-y-auto max-h-[calc(100vh-290px)] pr-0.5">
+      <div className="flex-1 space-y-2 overflow-y-auto max-h-[calc(100vh-320px)] pr-0.5">
         {tasks.map((task) => (
           <TaskCard
             key={task.id}
@@ -102,13 +102,13 @@ export const TaskKanbanColumn = memo(function TaskKanbanColumn({
         ))}
 
         {tasks.length === 0 && (
-          <div className="h-44 border-2 border-dashed border-gray-200/80 rounded-2xl flex flex-col items-center justify-center text-center p-4">
-            <i className="ri-inbox-line text-2xl text-gray-300 mb-1.5" />
-            <p className="text-xs font-bold text-gray-400">No tasks in {cfg.label}</p>
+          <div className="h-32 border border-dashed border-slate-200/90 rounded-xl flex flex-col items-center justify-center text-center p-3">
+            <i className="ri-inbox-line text-xl text-slate-300 mb-1" />
+            <p className="text-[11px] font-bold text-slate-400">No tasks in {cfg.label}</p>
             {onQuickCreate && (
               <button
                 onClick={() => onQuickCreate(status)}
-                className="mt-2 text-xs font-extrabold text-[#253C7D] hover:underline cursor-pointer"
+                className="mt-1.5 text-[11px] font-bold text-[#253C7D] hover:underline cursor-pointer"
               >
                 + Create one
               </button>
@@ -119,3 +119,4 @@ export const TaskKanbanColumn = memo(function TaskKanbanColumn({
     </div>
   );
 });
+
