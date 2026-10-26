@@ -331,15 +331,22 @@ export const TaskFormModal = memo(function TaskFormModal({
             </div>
           </div>
 
-          {/* Outside Work section if Outside Work selected */}
-          {isOutsideWork && (
-            <div className="pt-2">
-              <TaskOutsideWorkSection
-                location={owLocation}
-                setLocation={setOwLocation}
-              />
-            </div>
-          )}
+          {/* Outside Work Toggle & Location Section */}
+          <div className="pt-1">
+            <TaskOutsideWorkSection
+              isOutsideWork={isOutsideWork}
+              setIsOutsideWork={(val) => {
+                setIsOutsideWork(val);
+                if (val) {
+                  setTaskType("Outside Work / Mission");
+                } else if (taskType === "Outside Work / Mission") {
+                  setTaskType("Department Task");
+                }
+              }}
+              location={owLocation}
+              setLocation={setOwLocation}
+            />
+          </div>
 
           {/* Attachments Upload Zone */}
           <div>
