@@ -13,16 +13,18 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function getTransporter() {
-  return nodemailer.createTransport({
-    host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com",
-    port: parseInt(Deno.env.get("SMTP_PORT") || "587"),
-    secure: Deno.env.get("SMTP_SECURE") === "true",
-    auth: {
-      user: Deno.env.get("SMTP_USER"),
-      pass: Deno.env.get("SMTP_PASS"),
-    },
-  });
+async function getDynamicTransporter(supabaseAdmin: any) {
+  const { data } = await supabaseAdmin.from("system_settings").select("key, value").in("key", ["smtp_host", "smtp_port", "smtp_secure", "smtp_user", "smtp_pass", "smtp_from_name", "smtp_from_email"]);
+  const settings: Record<string, string> = {};
+  (data || []).forEach((setting: { key: string; value: string }) => { settings[setting.key] = setting.value || ""; });
+  const host = settings.smtp_host || Deno.env.get("SMTP_HOST") || "smtp.gmail.com";
+  const port = parseInt(settings.smtp_port || Deno.env.get("SMTP_PORT") || "587");
+  const secure = port === 465 ? true : (port === 587 || port === 25 ? false : (settings.smtp_secure === "true" || Deno.env.get("SMTP_SECURE") === "true"));
+  const user = settings.smtp_user || settings.smtp_from_email || Deno.env.get("SMTP_USER");
+  const pass = settings.smtp_pass || Deno.env.get("SMTP_PASS");
+  const fromName = settings.smtp_from_name || "HRSystem";
+  const fromEmail = settings.smtp_from_email || user || "hrmsystem.ops@gmail.com";
+  return { transporter: nodemailer.createTransport({ host, port, secure, auth: { user, pass }, tls: { rejectUnauthorized: false } }), from: `${fromName} <${fromEmail}>` };
 }
 
 Deno.serve(async (req) => {
@@ -145,9 +147,9 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-        const transporter = getTransporter();
+        const { transporter, from } = await getDynamicTransporter(admin);
         await transporter.sendMail({
-          from: Deno.env.get("EMAIL_FROM") || "HRSystem <hrmsystem.ops@gmail.com>",
+          from: Deno.env.get("EMAIL_FROM") || from,
           to: resetRequest.email,
           subject: "Password Reset Approved — HR System",
           html: resetHtml,

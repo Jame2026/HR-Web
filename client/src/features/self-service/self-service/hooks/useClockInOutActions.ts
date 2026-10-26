@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { zonedDayOfWeek, zonedParts, zonedTimeToInstant } from "@/lib/date";
 import { computeHoursWorked } from "@/lib/workSchedule";
@@ -39,8 +39,12 @@ export function useClockInOutActions({
   resetCheckInFlow, showToast, loadRecords,
 }: UseClockInOutActionsProps) {
   const [processing, setProcessing] = useState(false);
+  const clockInInFlight = useRef(false);
 
   const handleClockIn = useCallback(async (distance?: number | null) => {
+    if (clockInInFlight.current) return;
+    clockInInFlight.current = true;
+    try {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
       showToast("error", "You have an outside work task today. Please check in via Task Management.");
       return;
@@ -88,11 +92,14 @@ export function useClockInOutActions({
       showToast("success", `Checked in at ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${distInfo}${lateMessage}`);
       setNotes("");
       setEarlyCheckoutReason("");
-      loadRecords();
+      loadRecords(false, true);
       notifyAttendanceEvent({
         employeeName, employeeId, type: "in", isException: isLate,
         exceptionMinutes: isLate ? lateMinutes : 0, date: today, time: timeStr, branchName: branch?.name,
       });
+    }
+    } finally {
+      clockInInFlight.current = false;
     }
   }, [todayOutsideWork, daySchedule, scheduleSettings, workStartTime, employeeId, today, notes, defaultWorkLocationId, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, branch]);
 
@@ -129,7 +136,8 @@ export function useClockInOutActions({
 
     setProcessing(true);
     const checkoutNotes = isEarlyLeave
-      ? [todayRecord.notes, `Early checkout reason: ${earlyCheckoutReason.trim()}`].filter(Boolean).join("\n")
+      ? [todayRecord.notes, `Early checkout reason: ${earlyCheckoutReason.trim()}`].filter(Boolean).join("
+")
       : todayRecord.notes;
 
     const { error } = await supabase

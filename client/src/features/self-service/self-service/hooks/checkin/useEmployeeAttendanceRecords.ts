@@ -22,7 +22,7 @@ export function useEmployeeAttendanceRecords(
   const lastAttendanceFetchRef = useRef<{ key: string; time: number }>({ key: "", time: 0 });
 
   const loadRecords = useCallback(
-    async (isInitial = false) => {
+    async (isInitial = false, force = false) => {
       if (!employeeId) return;
       const fetchKey = `${employeeId}_${today}`;
       if (
