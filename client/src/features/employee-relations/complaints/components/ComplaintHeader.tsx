@@ -48,73 +48,22 @@ export const ComplaintHeader = memo(function ComplaintHeader({
             />
           </button>
 
-          {showDropdown && (
+          {showDropdown && canManage && (
             <div
               onClick={(e) => e.stopPropagation()}
               className="absolute right-0 top-8 w-56 rounded-md bg-white border border-slate-200/90 shadow-xl py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
             >
-              <div className="py-0.5">
-                <Link
-                  to="/employees"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-[#253C7D] hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <i className="ri-team-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                  <span>Employees</span>
-                </Link>
-
-                <Link
-                  to="/change-statuses"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-[#253C7D] hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <i className="ri-route-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                  <span>Change Status</span>
-                </Link>
-
-                <Link
-                  to="/exit"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-[#253C7D] hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <i className="ri-user-unfollow-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                  <span>Exits</span>
-                </Link>
-
-                <Link
-                  to="/warnings"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-[#253C7D] hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <i className="ri-error-warning-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                  <span>Warnings</span>
-                </Link>
-
-                <Link
-                  to="/complaints"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#253C7D] bg-[#253C7D]/10 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <i className="ri-feedback-line text-base text-[#253C7D] shrink-0 w-5 text-center" />
-                  <span>Complaints/Suggestions</span>
-                </Link>
-              </div>
-
-              {canManage && (
-                <div className="border-t border-slate-100 pt-1 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDropdown(false);
-                      onNew();
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
-                  >
-                    <i className="ri-add-circle-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
-                    <span>Create New Complaint/Suggestion</span>
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDropdown(false);
+                  onNew();
+                }}
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+              >
+                <i className="ri-add-circle-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
+                <span>Create New Complaint/Suggestion</span>
+              </button>
             </div>
           )}
         </div>

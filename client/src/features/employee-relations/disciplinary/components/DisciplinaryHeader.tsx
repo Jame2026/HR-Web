@@ -60,83 +60,22 @@ export const DisciplinaryHeader = memo(function DisciplinaryHeader({
             />
           </button>
 
-          {showDropdown && (
+          {showDropdown && canManage && (
             <div
               onClick={(e) => e.stopPropagation()}
               className="absolute right-0 top-8 w-56 rounded-md bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
             >
-              {/* Workforce Navigation */}
-              <div className="py-0.5">
-                {canViewEmployees && (
-                  <Link
-                    to="/employees"
-                    onClick={() => setShowDropdown(false)}
-                    className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 dark:text-slate-200 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <i className="ri-team-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                    <span>Employees</span>
-                  </Link>
-                )}
-
-                {canViewChangeStatus && (
-                  <Link
-                    to="/change-statuses"
-                    onClick={() => setShowDropdown(false)}
-                    className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 dark:text-slate-200 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <i className="ri-route-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                    <span>Change Status</span>
-                  </Link>
-                )}
-
-                {canViewExits && (
-                  <Link
-                    to="/exit"
-                    onClick={() => setShowDropdown(false)}
-                    className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 dark:text-slate-200 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <i className="ri-user-unfollow-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                    <span>Exits</span>
-                  </Link>
-                )}
-
-                <Link
-                  to="/warnings"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-semibold text-sky-600 bg-sky-50/70 dark:bg-sky-950/40 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <i className="ri-error-warning-line text-base text-sky-600 shrink-0 w-5 text-center" />
-                  <span>Warnings</span>
-                </Link>
-
-                {canViewComplaints && (
-                  <Link
-                    to="/complaints"
-                    onClick={() => setShowDropdown(false)}
-                    className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 dark:text-slate-200 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <i className="ri-feedback-line text-base text-slate-400 shrink-0 w-5 text-center" />
-                    <span>Complaints/Suggestions</span>
-                  </Link>
-                )}
-              </div>
-
-              {/* Actions for managers/admins */}
-              {canManage && (
-                <div className="border-t border-slate-100 dark:border-slate-700 pt-1 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDropdown(false);
-                      onOpenCreateModal();
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
-                  >
-                    <i className="ri-add-circle-line text-sm text-[#1b62a5] shrink-0 w-5 text-center" />
-                    <span>Issue Warning / Log Incident</span>
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDropdown(false);
+                  onOpenCreateModal();
+                }}
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+              >
+                <i className="ri-add-circle-line text-sm text-[#1b62a5] shrink-0 w-5 text-center" />
+                <span>Issue Warning / Log Incident</span>
+              </button>
             </div>
           )}
         </div>

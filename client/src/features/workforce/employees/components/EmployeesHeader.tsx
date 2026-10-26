@@ -52,88 +52,30 @@ export const EmployeesHeader = memo(function EmployeesHeader({
             <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
           </button>
 
-          {showDropdown && (
+          {showDropdown && canManage && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-8 w-56 rounded-md bg-white border border-slate-200/90 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs overflow-hidden"
+              className="absolute right-0 top-10 w-56 rounded-md bg-white border border-slate-200/90 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs overflow-hidden"
             >
-              {/* Items matching Image 2 */}
-              <div className="py-0.5">
-                {/* 1. Employees */}
-                <Link
-                  to="/employees"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-sky-600 hover:bg-slate-50 flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <i className="ri-team-line text-base text-slate-400 group-hover:text-sky-600 transition-colors shrink-0 w-5 text-center" />
-                  <span>Employees</span>
-                </Link>
-
-                {/* 2. Change Status */}
-                <Link
-                  to="/change-statuses"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-sky-600 hover:bg-slate-50 flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <i className="ri-route-line text-base text-slate-400 group-hover:text-sky-600 transition-colors shrink-0 w-5 text-center" />
-                  <span>Change Status</span>
-                </Link>
-
-                {/* 3. Exits */}
-                <Link
-                  to="/exit"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-sky-600 hover:bg-slate-50 flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <i className="ri-user-unfollow-line text-base text-slate-400 group-hover:text-sky-600 transition-colors shrink-0 w-5 text-center" />
-                  <span>Exits</span>
-                </Link>
-
-                {/* 4. Warnings */}
-                <Link
-                  to="/warnings"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-sky-600 hover:bg-slate-50 flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <i className="ri-error-warning-line text-base text-slate-400 group-hover:text-sky-600 transition-colors shrink-0 w-5 text-center" />
-                  <span>Warnings</span>
-                </Link>
-
-                {/* 5. Complaints/Suggestions */}
-                <Link
-                  to="/complaints"
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-left px-3.5 py-2 text-xs font-normal text-slate-700 hover:text-sky-600 hover:bg-slate-50 flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <i className="ri-feedback-line text-base text-slate-400 group-hover:text-sky-600 transition-colors shrink-0 w-5 text-center" />
-                  <span>Complaints/Suggestions</span>
-                </Link>
-              </div>
-
-              {/* Management actions (Add Employee / Hire New) */}
-              {canManage && (
-                <div className="border-t border-slate-100 pt-1 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDropdown(false);
-                      onOpenAddModal();
-                    }}
-                    className="w-full text-left px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-3 cursor-pointer"
-                  >
-                    <i className="ri-user-add-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
-                    <span>Add Employee</span>
-                  </button>
-                  <Link
-                    to="/hire"
-                    onClick={() => setShowDropdown(false)}
-                    className="w-full text-left px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-3 cursor-pointer"
-                  >
-                    <i className="ri-user-search-line text-sm text-slate-500 shrink-0 w-5 text-center" />
-                    <span>Hire New</span>
-                  </Link>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDropdown(false);
+                  onOpenAddModal();
+                }}
+                className="w-full text-left px-4 py-2.5 text-sm font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-3 cursor-pointer"
+              >
+                <i className="ri-user-add-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
+                <span>Add Employee</span>
+              </button>
+              <Link
+                to="/hire"
+                onClick={() => setShowDropdown(false)}
+                className="w-full text-left px-4 py-2.5 text-sm font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-3 cursor-pointer"
+              >
+                <i className="ri-user-search-line text-sm text-slate-500 shrink-0 w-5 text-center" />
+                <span>Hire New</span>
+              </Link>
             </div>
           )}
         </div>

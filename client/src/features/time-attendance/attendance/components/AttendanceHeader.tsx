@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import type { ManagedShift } from "./shifts-manager/types";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
-import { AttendanceMainTabs } from "./AttendanceMainTabs";
 import { exportAttendanceRecordsXLSX } from "../exportUtils";
 
 interface AttendanceHeaderProps {
@@ -50,6 +49,10 @@ export const AttendanceHeader = memo(function AttendanceHeader({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [logsMenuOpen]);
 
+  if (activeMainTab !== "attendance") {
+    return null;
+  }
+
   return (
     <div className="space-y-4 mb-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -94,26 +97,14 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             </button>
 
             {logsMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-52 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl shadow-xl py-2 z-40 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogsMenuOpen(false);
-                    if (setActiveMainTab) setActiveMainTab("schedule-templates");
-                  }}
-                  className="w-full px-3.5 py-2 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2.5 cursor-pointer font-medium"
-                >
-                  <i className="ri-calendar-schedule-line text-sm text-[#253C7D] dark:text-sky-400" />
-                  <span>Schedule Request</span>
-                </button>
-
+              <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-40 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setLogsMenuOpen(false);
                     exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2.5 cursor-pointer font-medium border-t border-gray-100 dark:border-slate-700 mt-1 pt-1.5"
+                  className="w-full px-3.5 py-2 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2.5 cursor-pointer font-medium"
                 >
                   <i className="ri-file-excel-2-line text-sm text-emerald-600 dark:text-emerald-400" />
                   <span>Export to Excel</span>
@@ -124,15 +115,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-200/70 dark:border-slate-800">
-        {setActiveMainTab && (
-          <AttendanceMainTabs
-            activeMainTab={activeMainTab}
-            setActiveMainTab={setActiveMainTab}
-          />
-        )}
-
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center justify-end gap-2 flex-wrap pt-2 border-t border-gray-200/70 dark:border-slate-800">
           <Link
             to={`/reports?module=${activeTab === "summary" ? "attendance-summary" : "attendance"}${
               dateRangeBounds ? `&from=${dateRangeBounds.start}&to=${dateRangeBounds.end}` : "&from=&to="
@@ -151,7 +134,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             isFourPunchMode={isFourPunchMode}
             shifts={shifts}
           />
-        </div>
       </div>
     </div>
   );

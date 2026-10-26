@@ -13,8 +13,6 @@ interface LeaveHeaderProps {
   onOpenLeaveDeductions?: () => void;
   canManageSettings?: boolean;
   onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
-  onOpenHolidaysModal?: () => void;
-  holidayCount?: number;
   isSuperAdmin?: boolean;
 }
 
@@ -29,8 +27,6 @@ export const LeaveHeader = memo(function LeaveHeader({
   onOpenLeaveDeductions,
   canManageSettings = true,
   onToast,
-  onOpenHolidaysModal,
-  holidayCount,
   isSuperAdmin = false,
 }: LeaveHeaderProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -61,23 +57,6 @@ export const LeaveHeader = memo(function LeaveHeader({
 
       <div className="flex items-center gap-2 self-start sm:self-auto">
         <LeaveExportMenu filteredRequests={filteredRequests} onToast={onToast} />
-
-        {onOpenHolidaysModal && (
-          <button
-            type="button"
-            onClick={onOpenHolidaysModal}
-            className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-2xs hover:border-slate-300 cursor-pointer"
-            title="Cambodia Public Holidays & Labor Law Calendar"
-          >
-            <i className="ri-calendar-event-line text-sm text-slate-500" />
-            <span>Holidays</span>
-            {holidayCount !== undefined && holidayCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                {holidayCount}
-              </span>
-            )}
-          </button>
-        )}
 
         {/* Enterprise Actions Dropdown */}
         <div className="relative" ref={dropdownRef}>

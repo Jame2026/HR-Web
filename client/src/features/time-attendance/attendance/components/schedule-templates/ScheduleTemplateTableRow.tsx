@@ -34,6 +34,11 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
 }: Props) {
   const isMenuOpen = actionMenuId === item.id;
 
+  const dayOffCount = DAYS_HEADER.filter(
+    (d) => (item.days[d.key] || "OFF").toUpperCase() === "OFF"
+  ).length;
+  const workingDayCount = DAYS_HEADER.length - dayOffCount;
+
   return (
     <tr className="hover:bg-gray-50/60 dark:hover:bg-slate-800/40 transition-colors">
       <td className="py-4 px-4 text-center font-bold text-gray-400">{idx + 1}</td>
@@ -75,6 +80,10 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
           </div>
         </div>
       </td>
+      {/* Day Off / Weekend */}
+      <td className="py-4 px-4 text-center font-bold text-gray-800 dark:text-slate-200">{dayOffCount}</td>
+      {/* Working Days */}
+      <td className="py-4 px-4 text-center font-bold text-gray-800 dark:text-slate-200">{workingDayCount}</td>
       <td className="py-4 px-4 text-center font-bold text-gray-800 dark:text-slate-200">{item.total_employee}</td>
       <td className="py-4 px-4 text-gray-600 dark:text-slate-300 text-xs">{item.remark || "—"}</td>
       <td className="py-4 px-4 text-center">

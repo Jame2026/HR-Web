@@ -72,29 +72,6 @@ export const ShiftsListView = memo(function ShiftsListView({
                 <i className="ri-add-circle-line text-emerald-600 text-base" />
                 <span>Create New Shift</span>
               </button>
-              <div className="my-1 border-t border-gray-100 dark:border-slate-800" />
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onNavigateToLateEarly?.();
-                }}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 flex items-center gap-2.5 font-medium cursor-pointer"
-              >
-                <i className="ri-time-line text-amber-500 text-sm" />
-                <span>Late &amp; Early</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onNavigateToScheduleTemplates?.();
-                }}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 flex items-center gap-2.5 font-medium cursor-pointer"
-              >
-                <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-sm" />
-                <span>Schedule Templates</span>
-              </button>
             </div>
           )}
         </div>

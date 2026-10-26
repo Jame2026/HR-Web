@@ -96,7 +96,7 @@ export default function TopBar() {
             <nav className="hidden md:flex items-center gap-5" aria-label="Primary">
               {can("employees") && (
                 <Link to="/employees" className={`text-[13px] font-medium ${textColor} transition-colors`}>
-                  Directory
+                  Employment
                 </Link>
               )}
               {can("analytics") && (

@@ -53,7 +53,7 @@ export default function EmployeeSettingsPage() {
           className="inline-flex items-center gap-2 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl"
         >
           <i className="ri-arrow-left-line" />
-          Back to Directory
+          Back to Employment
         </button>
       </div>
     );
@@ -66,7 +66,7 @@ export default function EmployeeSettingsPage() {
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
             <Link to="/employees" className="hover:text-slate-600 transition-colors">
-              Employee Directory
+              Employee Employment
             </Link>
             <i className="ri-arrow-right-s-line text-xs" />
             <span className="text-[#253C7D] font-bold">Settings</span>
@@ -80,7 +80,7 @@ export default function EmployeeSettingsPage() {
           className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 transition-colors shadow-2xs"
         >
           <i className="ri-arrow-left-line" />
-          Back to Directory
+          Back to Employment
         </Link>
       </div>
 

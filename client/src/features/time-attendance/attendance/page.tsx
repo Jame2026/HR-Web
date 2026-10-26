@@ -119,21 +119,23 @@ export default function AttendancePage() {
 
   return (
     <div className="attendance-hub min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
-      <AttendanceHeader
-        currentTime={data.currentTime}
-        activeTab={filters.activeTab}
-        dateRangeBounds={filters.dateRangeBounds}
-        canViewAll={canViewAll}
-        hasEmployee={!!data.myEmployee}
-        onExportCSV={filters.handleExportCSV}
-        onOpenLogModal={() => handleOpenTimeLog()}
-        activeMainTab={activeMainTab}
-        setActiveMainTab={handleTabChange}
-        records={filters.filteredRecords.length > 0 ? filters.filteredRecords : data.records}
-        summaries={metrics.employeeSummary || []}
-        isFourPunchMode={isFourPunchMode}
-        shifts={shiftsManager.shifts}
-      />
+      {activeMainTab === "attendance" && (
+        <AttendanceHeader
+          currentTime={data.currentTime}
+          activeTab={filters.activeTab}
+          dateRangeBounds={filters.dateRangeBounds}
+          canViewAll={canViewAll}
+          hasEmployee={!!data.myEmployee}
+          onExportCSV={filters.handleExportCSV}
+          onOpenLogModal={() => handleOpenTimeLog()}
+          activeMainTab={activeMainTab}
+          setActiveMainTab={handleTabChange}
+          records={filters.filteredRecords.length > 0 ? filters.filteredRecords : data.records}
+          summaries={metrics.employeeSummary || []}
+          isFourPunchMode={isFourPunchMode}
+          shifts={shiftsManager.shifts}
+        />
+      )}
 
       <AttendanceTabsRouter
         activeMainTab={activeMainTab}

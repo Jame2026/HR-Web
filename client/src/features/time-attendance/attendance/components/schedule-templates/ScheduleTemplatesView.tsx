@@ -71,23 +71,6 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
                 <i className="ri-add-circle-line text-emerald-600 text-base" />
                 <span>Create New Schedule Templates</span>
               </button>
-              <div className="my-1 border-t border-gray-100 dark:border-slate-800" />
-              <button
-                type="button"
-                onClick={() => { setMenuOpen(false); onNavigateToShifts?.(); }}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 flex items-center gap-2.5 font-medium cursor-pointer"
-              >
-                <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-sm" />
-                <span>Shifts</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMenuOpen(false); onNavigateToLateEarly?.(); }}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 flex items-center gap-2.5 font-medium cursor-pointer"
-              >
-                <i className="ri-time-line text-amber-500 text-sm" />
-                <span>Late &amp; Early</span>
-              </button>
             </div>
           )}
         </div>
@@ -123,6 +106,8 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
                 <th className="py-3 px-4 w-12 text-center">No.</th>
                 <th className="py-3 px-4 min-w-[240px]">Title</th>
                 <th className="py-3 px-4 min-w-[320px] text-center">Schedule Template Info</th>
+                <th className="py-3 px-4 text-center min-w-[100px]">Day Off/Weekend</th>
+                <th className="py-3 px-4 text-center min-w-[100px]">Working Days</th>
                 <th className="py-3 px-4 text-center min-w-[110px]">Total Employee</th>
                 <th className="py-3 px-4 min-w-[180px]">Remark</th>
                 <th className="py-3 px-4 text-center min-w-[100px]">Status</th>
@@ -132,7 +117,7 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-400">
+                  <td colSpan={9} className="py-12 text-center text-gray-400">
                     <i className="ri-calendar-line text-3xl mb-2 block" />
                     No schedule templates found
                   </td>

@@ -13,6 +13,7 @@ export interface DrawerItem {
   icon: string;
   module: string;
   sublabel?: string;
+  children?: { path: string; label: string; icon: string }[];
 }
 
 export interface DrawerGroup {
@@ -23,18 +24,45 @@ export interface DrawerGroup {
 const CORE_ITEMS: DrawerItem[] = [
   { path: "/self-service", label: "Self-Service", sublabel: "Employee view", icon: "ri-user-settings-line", module: "self-service" },
   { path: "/dashboard", label: "Dashboard", sublabel: "Main overview", icon: "ri-dashboard-line", module: "dashboard" },
-  { path: "/employees", label: "Directory", sublabel: "Browse all staff", icon: "ri-user-search-line", module: "employees" },
+  {
+    path: "/employees",
+    label: "Employment",
+    sublabel: "Employment records",
+    icon: "ri-user-search-line",
+    module: "employees",
+    children: [
+      { path: "/employees", label: "Employees", icon: "ri-team-line" },
+      { path: "/change-statuses", label: "Change Status", icon: "ri-route-line" },
+      { path: "/exit", label: "Exits", icon: "ri-user-unfollow-line" },
+      { path: "/warnings", label: "Warnings", icon: "ri-error-warning-line" },
+      { path: "/complaints", label: "Complaints/Suggestions", icon: "ri-feedback-line" },
+    ],
+  },
   { path: "/analytics", label: "Analytics", sublabel: "Charts & insights", icon: "ri-bar-chart-2-line", module: "analytics" },
 ];
 
 const WORKFORCE_ITEMS: DrawerItem[] = [
   { path: "/onboarding", label: "Onboarding", sublabel: "New hire pipeline", icon: "ri-user-add-line", module: "onboarding" },
   { path: "/onboarding-checklist", label: "Checklists", sublabel: "Task assignments", icon: "ri-task-line", module: "onboarding-checklist" },
-  { path: "/leave", label: "Leave", sublabel: "Approve / reject", icon: "ri-calendar-event-line", module: "leave" },
   { path: "/hire", label: "Hire", sublabel: "Candidates & jobs", icon: "ri-briefcase-line", module: "hire" },
   { path: "/org-chart", label: "Org Chart", sublabel: "Reporting structure", icon: "ri-organization-chart", module: "org-chart" },
   { path: "/performance", label: "Performance", sublabel: "Reviews & goals", icon: "ri-star-line", module: "performance" },
-  { path: "/attendance", label: "Time & Attendance", sublabel: "Punch records & schedules", icon: "ri-fingerprint-line", module: "attendance" },
+  {
+    path: "/attendance",
+    label: "Time & Attendance",
+    sublabel: "Punch records & schedules",
+    icon: "ri-fingerprint-line",
+    module: "attendance",
+    children: [
+      { path: "/attendance", label: "Attendance Logs", icon: "ri-fingerprint-line" },
+      { path: "/attendance?tab=attendance-schedule", label: "Monthly Attendance & Schedule", icon: "ri-calendar-todo-line" },
+      { path: "/attendance?tab=schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line" },
+      { path: "/attendance?tab=shifts", label: "Shifts", icon: "ri-time-line" },
+      { path: "/attendance?tab=working-hours", label: "Working Hours", icon: "ri-time-zone-line" },
+      { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line" },
+      { path: "/leave?view=holidays", label: "Holidays", icon: "ri-sun-line" },
+    ],
+  },
   { path: "/training", label: "Training", sublabel: "Courses & programs", icon: "ri-graduation-cap-line", module: "training" },
   { path: "/meeting-rooms", label: "Meeting Rooms", sublabel: "Book a room", icon: "ri-door-open-line", module: "meeting-rooms" },
   { path: "/tasks", label: "Tasks", sublabel: "Track and assign work", icon: "ri-checkbox-multiple-line", module: "tasks" },

@@ -40,37 +40,14 @@ export const ScheduleMatrixHeader = memo(function ScheduleMatrixHeader({
           {headerMenuOpen && (
             <>
               <div className="fixed inset-0 z-20" onClick={() => setHeaderMenuOpen(false)} />
-              <div className="absolute right-0 top-full mt-1.5 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-30 py-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHeaderMenuOpen(false);
-                    onNavigateToTemplates?.();
-                  }}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-gray-700 hover:bg-gray-50 font-medium"
-                >
-                  <i className="ri-layout-grid-line text-sm text-[#253C7D]" />
-                  Manage Schedule Templates
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHeaderMenuOpen(false);
-                    onNavigateToShifts?.();
-                  }}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-gray-700 hover:bg-gray-50 font-medium"
-                >
-                  <i className="ri-time-line text-sm text-amber-600" />
-                  Shift Manager Definitions
-                </button>
-                <div className="border-t border-gray-100 my-1" />
+              <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-30 py-1 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setHeaderMenuOpen(false);
                     window.print();
                   }}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-gray-700 hover:bg-gray-50 font-medium"
+                  className="flex items-center gap-2 w-full px-4 py-2.5 text-gray-700 hover:bg-gray-50 font-medium cursor-pointer"
                 >
                   <i className="ri-printer-line text-sm text-gray-400" />
                   Print / Export Schedule

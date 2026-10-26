@@ -149,11 +149,11 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
   return (
     <div className="space-y-2 font-sans">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-slate-900 dark:text-white text-sm sm:text-base">
-          <span className="underline underline-offset-2">{typeLabel}</span> : {effectiveDate}
+        <h3 className="font-normal text-slate-900 dark:text-white text-sm sm:text-base">
+          <strong className="underline underline-offset-2">{typeLabel}</strong> : {effectiveDate}
         </h3>
         {isCurrent && (
-          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-normal">
             Current Status
           </span>
         )}
@@ -164,7 +164,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
           <tbody>
             <tr>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {division}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -172,7 +172,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {department}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -180,7 +180,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {position}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -188,7 +188,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {bu}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -196,7 +196,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {contractPeriod}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -207,7 +207,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
 
             <tr>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {site}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -215,7 +215,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {empType}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -223,7 +223,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {supervisor}
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
@@ -231,18 +231,18 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
                   <span>USD {salaryDisplay}</span>
-                  <span className="bg-[#FFFF00] text-black px-1 font-bold inline-block">Gross</span>
+                  <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">Gross</span>
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
                   Salary
                 </div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
-                <div className="font-bold text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
+                <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
                   <span>USD {salaryAfterDisplay}</span>
-                  <span className="bg-[#FFFF00] text-black px-1 font-bold inline-block">Gross</span>
+                  <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">Gross</span>
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
                   Salary After Probation

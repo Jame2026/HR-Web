@@ -80,7 +80,7 @@ export default function EmployeeProfile() {
         <i className="ri-user-search-line text-4xl text-gray-300 mb-3 block" />
         <p className="text-gray-500">Employee not found</p>
         <Link to="/employees" className="text-[13px] text-[#253C7D] hover:underline mt-2 inline-block">
-          Back to Directory
+          Back to Employment
         </Link>
       </div>
     );

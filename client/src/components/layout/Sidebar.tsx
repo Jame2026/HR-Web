@@ -8,7 +8,139 @@ import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useTheme } from "@/context/ThemeContext";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 
-import { DRAWER_GROUPS as navGroups } from "./topbar/constants";
+import { DRAWER_GROUPS as navGroups, type DrawerItem } from "./topbar/constants";
+
+interface NavItemProps {
+  item: DrawerItem;
+  location: ReturnType<typeof useLocation>;
+  isExpanded: boolean;
+  activeClass: string;
+  inactiveClass: string;
+  tooltipClass: string;
+  unreadCount: number;
+}
+
+function NavItem({ item, location, isExpanded, activeClass, inactiveClass, tooltipClass, unreadCount }: NavItemProps) {
+  const itemBasePath = item.path.split("?")[0];
+  const isActive = itemBasePath === "/admin"
+    ? location.pathname === "/admin"
+    : location.pathname === itemBasePath;
+  const isNotifications = item.module === "notifications";
+  const hasChildren = item.children && item.children.length > 0;
+
+  // Match child active state accounting for ?tab= query params
+  const isChildActive = hasChildren && item.children!.some((c) => {
+    const [cPath, cQuery] = c.path.split("?");
+    if (location.pathname !== cPath) return false;
+    if (cQuery) {
+      // child has a query string — check it matches exactly
+      return location.search === `?${cQuery}`;
+    }
+    // child has no query — active only when no tab param is present
+    return !location.search || location.search === "";
+  });
+  const [hovered, setHovered] = useState(false);
+
+  if (hasChildren) {
+    return (
+      <div
+        className="relative"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        {/* Parent row */}
+        <div
+          className={`flex items-center rounded-lg transition-colors duration-150 px-3 py-2 mx-2 select-none cursor-pointer ${
+            isChildActive || isActive ? activeClass : inactiveClass
+          }`}
+        >
+          <div className="relative w-5 h-5 flex items-center justify-center shrink-0">
+            <i className={`${item.icon} text-lg w-5 h-5 flex items-center justify-center`} />
+          </div>
+          {isExpanded && (
+            <>
+              <span className="text-[13px] ml-3 whitespace-nowrap truncate flex-1">{item.label}</span>
+              <i className={`ri-arrow-right-s-line text-sm transition-transform duration-200 ${hovered ? "rotate-90" : ""}`} />
+            </>
+          )}
+          {!isExpanded && <span className={tooltipClass}>{item.label}</span>}
+        </div>
+
+        {/* Sub-menu: inline when expanded, flyout when collapsed */}
+        {hovered && (
+          isExpanded ? (
+            /* Inline drop-down below parent when sidebar is wide */
+            <div className="ml-4 mt-0.5 space-y-0.5">
+              {item.children!.map((child) => {
+                const [cPath, cQuery] = child.path.split("?");
+                const childActive = location.pathname === cPath &&
+                  (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === ""));
+                return (
+                  <Link
+                    key={child.path}
+                    to={child.path}
+                    className={`flex items-center rounded-lg transition-colors duration-150 px-3 py-1.5 mx-2 select-none ${
+                      childActive ? activeClass : inactiveClass
+                    }`}
+                  >
+                    <div className="w-4 h-4 flex items-center justify-center shrink-0">
+                      <i className={`${child.icon} text-sm`} />
+                    </div>
+                    <span className="text-[12px] ml-2.5 whitespace-nowrap truncate">{child.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            /* Flyout panel to the right of icon when sidebar is collapsed */
+            <div className="absolute left-full top-0 ml-2 w-52 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-3 pb-1.5 mb-1 border-b border-gray-100 dark:border-slate-800">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{item.label}</span>
+              </div>
+              {item.children!.map((child) => {
+                const [cPath, cQuery] = child.path.split("?");
+                const childActive = location.pathname === cPath &&
+                  (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === ""));
+                return (
+                  <Link
+                    key={child.path}
+                    to={child.path}
+                    className={`flex items-center gap-2.5 px-3 py-2 text-[13px] transition-colors duration-150 ${
+                      childActive ? "text-[#253C7D] font-semibold bg-[#253C7D]/5" : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <i className={`${child.icon} text-sm shrink-0`} />
+                    <span>{child.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      to={item.path}
+      className={`flex items-center rounded-lg transition-colors duration-150 group relative px-3 py-2 mx-2 select-none ${
+        isActive ? activeClass : inactiveClass
+      }`}
+    >
+      <div className="relative w-5 h-5 flex items-center justify-center shrink-0">
+        <i className={`${item.icon} text-lg w-5 h-5 flex items-center justify-center`} />
+        {isNotifications && unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1.5 min-w-3.5 h-3.5 px-1 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </div>
+      {isExpanded && <span className="text-[13px] ml-3 whitespace-nowrap truncate">{item.label}</span>}
+      {!isExpanded && <span className={tooltipClass}>{item.label}</span>}
+    </Link>
+  );
+}
 
 
 export default function Sidebar() {
@@ -75,32 +207,18 @@ export default function Sidebar() {
               </span>
             )}
             <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const itemBasePath = item.path.split("?")[0];
-                const isActive = itemBasePath === "/admin" ? location.pathname === "/admin" : location.pathname === itemBasePath;
-                const isNotifications = item.module === "notifications";
-
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`flex items-center rounded-lg transition-colors duration-150 group relative px-3 py-2 mx-2 select-none ${
-                      isActive ? activeClass : inactiveClass
-                    }`}
-                  >
-                    <div className="relative w-5 h-5 flex items-center justify-center shrink-0">
-                      <i className={`${item.icon} text-lg w-5 h-5 flex items-center justify-center`} />
-                      {isNotifications && unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1.5 min-w-3.5 h-3.5 px-1 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-                          {unreadCount > 9 ? "9+" : unreadCount}
-                        </span>
-                      )}
-                    </div>
-                    {isExpanded && <span className="text-[13px] ml-3 whitespace-nowrap truncate">{item.label}</span>}
-                    {!isExpanded && <span className={tooltipClass}>{item.label}</span>}
-                  </Link>
-                );
-              })}
+              {group.items.map((item) => (
+                <NavItem
+                  key={item.path}
+                  item={item}
+                  location={location}
+                  isExpanded={isExpanded}
+                  activeClass={activeClass}
+                  inactiveClass={inactiveClass}
+                  tooltipClass={tooltipClass}
+                  unreadCount={unreadCount}
+                />
+              ))}
             </div>
           </div>
         ))}

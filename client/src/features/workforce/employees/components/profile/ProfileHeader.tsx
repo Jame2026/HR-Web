@@ -40,7 +40,7 @@ export const ProfileHeader = memo(function ProfileHeader({
         </Link>
         <i className="ri-arrow-right-s-line" />
         <Link to="/employees" className="hover:text-[#253C7D] transition-colors">
-          Directory
+          Employment
         </Link>
         <i className="ri-arrow-right-s-line" />
         <span className="text-gray-900 font-medium">
