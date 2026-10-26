@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -26,8 +26,14 @@ export function usePerformanceData() {
   const [evaluators, setEvaluators] = useState<Employee[]>([]);
   const [currentEmployee, setCurrentEmployee] = useState<Employee | null>(null);
   const [loading, setLoading] = useState(true);
+  const lastLoadRef = useRef<{ key: string; startedAt: number }>({ key: "", startedAt: 0 });
 
   const loadData = useCallback(async () => {
+    const loadKey = `${targetBranch || ""}:${myEmployee?.id || ""}:${isLeader ? "leader" : "staff"}`;
+    const now = Date.now();
+    if (lastLoadRef.current.key === loadKey && now - lastLoadRef.current.startedAt < 2000) return;
+    lastLoadRef.current = { key: loadKey, startedAt: now };
+
     if (isPartnerBranchBlocked || !targetBranch) {
       setReviews([]); setGoals([]); setEmployees([]); setEvaluators([]); setLoading(false); return;
     }

@@ -14,9 +14,10 @@ export function markSessionAlive() {
   // Kept for backward compatibility
 }
 
-// Short-lived (1000ms) inflight deduplication cache for identical concurrent GET queries.
+// Short-lived deduplication cache for identical GET queries.
 // Prevents duplicate HTTP requests caused by React StrictMode remounts, concurrent sibling hooks,
 // or layout components requesting the same Supabase endpoints at the same time.
+const GET_DEDUPE_WINDOW_MS = 5000;
 const getInflightCache = new Map<string, { promise: Promise<Response>; timestamp: number }>();
 
 export function clearSupabaseGetCache() {
@@ -77,7 +78,7 @@ const fetchWithAuthRetry: typeof fetch = async (input, init) => {
   const cacheKey = `${url}__${authHeader || ''}`;
 
   const cached = getInflightCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < 1000) {
+  if (cached && Date.now() - cached.timestamp < GET_DEDUPE_WINDOW_MS) {
     const res = await cached.promise;
     return res.clone();
   }
@@ -85,13 +86,13 @@ const fetchWithAuthRetry: typeof fetch = async (input, init) => {
   const promise = executeFetchWithAuthRetry(input, init);
   getInflightCache.set(cacheKey, { promise, timestamp: Date.now() });
 
-  // Automatically prune old entries after 1200ms
+  // Automatically prune old entries after the dedupe window
   setTimeout(() => {
     const cur = getInflightCache.get(cacheKey);
     if (cur && cur.promise === promise) {
       getInflightCache.delete(cacheKey);
     }
-  }, 1200);
+  }, GET_DEDUPE_WINDOW_MS + 200);
 
   const res = await promise;
   return res.clone();

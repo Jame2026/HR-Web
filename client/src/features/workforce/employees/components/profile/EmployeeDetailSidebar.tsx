@@ -1,4 +1,4 @@
-import { memo, useRef } from "react";
+import { memo, useRef, useState } from "react";
 import type { Employee } from "../../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { formatKhmerFullName } from "../../nameUtils";
@@ -17,6 +17,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   onUploadAvatar,
 }: EmployeeDetailSidebarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
   const fullName = formatKhmerFullName(employee);
 
   const honorific =
@@ -53,7 +54,19 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md p-6 text-center flex flex-col items-center">
         {/* Profile Avatar */}
         <div className="relative group mb-3.5">
-          <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center">
+          <div
+            className={`w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center ${employee.avatar_url ? "cursor-zoom-in" : ""}`}
+            onClick={() => employee.avatar_url && setShowPhotoPreview(true)}
+            role={employee.avatar_url ? "button" : undefined}
+            tabIndex={employee.avatar_url ? 0 : undefined}
+            onKeyDown={(event) => {
+              if (employee.avatar_url && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                setShowPhotoPreview(true);
+              }
+            }}
+            aria-label={employee.avatar_url ? "View employee photo" : undefined}
+          >
             {employee.avatar_url ? (
               <img
                 src={employee.avatar_url}
@@ -87,6 +100,30 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
           )}
         </div>
 
+        {showPhotoPreview && employee.avatar_url && (
+          <div
+            className="fixed inset-0 z-[100] bg-slate-950/85 p-4 sm:p-8 flex items-center justify-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${fullName} photo preview`}
+            onClick={() => setShowPhotoPreview(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setShowPhotoPreview(false)}
+              className="absolute top-4 right-4 sm:top-8 sm:right-8 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl cursor-pointer"
+              aria-label="Close photo preview"
+            >
+              <i className="ri-close-line" />
+            </button>
+            <img
+              src={employee.avatar_url}
+              alt={fullName}
+              className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>
+        )}
         {/* Employee Full Name + Honorific Tag */}
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <h2 className="text-[15px] font-semibold text-slate-800 dark:text-slate-100 tracking-tight">
