@@ -93,7 +93,7 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
             </div>
           ) : (
             /* Flyout panel to the right of icon when sidebar is collapsed */
-            <div className="absolute left-full top-0 ml-2 w-52 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute left-full top-0 ml-2 w-52 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[85vh] overflow-y-auto">
               <div className="px-3 pb-1.5 mb-1 border-b border-gray-100 dark:border-slate-800">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{item.label}</span>
               </div>
@@ -155,7 +155,25 @@ export default function Sidebar() {
   const { isDark, toggleTheme } = useTheme();
 
   const visibleGroups = navGroups
-    .map((g) => ({ ...g, items: g.items.filter((i) => can(i.module)) }))
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .filter((i) => {
+          if (i.children && i.children.length > 0) {
+            return can(i.module) || i.children.some((c) => can(c.module || i.module));
+          }
+          return can(i.module);
+        })
+        .map((i) => {
+          if (i.children && i.children.length > 0) {
+            return {
+              ...i,
+              children: i.children.filter((c) => can(c.module || i.module)),
+            };
+          }
+          return i;
+        }),
+    }))
     .filter((g) => g.items.length > 0);
 
   const isExpanded = !collapsed || hovered;

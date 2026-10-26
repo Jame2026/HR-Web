@@ -53,7 +53,25 @@ const MobileDrawer = memo(function MobileDrawer({
   };
 
   const visibleGroups = DRAWER_GROUPS
-    .map((g) => ({ ...g, items: g.items.filter((item) => can(item.module)) }))
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .filter((i) => {
+          if (i.children && i.children.length > 0) {
+            return can(i.module) || i.children.some((c) => can(c.module || i.module));
+          }
+          return can(i.module);
+        })
+        .map((i) => {
+          if (i.children && i.children.length > 0) {
+            return {
+              ...i,
+              children: i.children.filter((c) => can(c.module || i.module)),
+            };
+          }
+          return i;
+        }),
+    }))
     .filter((g) => g.items.length > 0);
 
   if (isAdmin || isBranchAdmin || canOpenRecycleBin) {
@@ -129,7 +147,42 @@ const MobileDrawer = memo(function MobileDrawer({
               <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-sky-300/80 px-2 mb-1 block">{group.label}</span>
               <div className="space-y-1">
                 {group.items.map((item) => {
+                  const hasChildren = item.children && item.children.length > 0;
                   const isActive = location.pathname === item.path;
+
+                  if (hasChildren) {
+                    return (
+                      <div key={item.path} className="space-y-0.5">
+                        <div className="flex items-center gap-2 px-2.5 py-1 text-[11px] font-bold text-sky-200/90">
+                          <i className={`${item.icon} text-xs w-4 h-4 flex items-center justify-center shrink-0 text-[#29ABE2]`} />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        <div className="pl-3 space-y-0.5">
+                          {item.children!.map((child) => {
+                            const [cPath, cQuery] = child.path.split("?");
+                            const isChildActive = location.pathname === cPath &&
+                              (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === ""));
+                            return (
+                              <Link
+                                key={child.path}
+                                to={child.path}
+                                onClick={handleDrawerClose}
+                                className={`flex items-center gap-2 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
+                                  isChildActive
+                                    ? "bg-white/20 text-white font-bold border border-white/30"
+                                    : "text-sky-100/70 hover:bg-white/10 hover:text-white"
+                                }`}
+                              >
+                                <i className={`${child.icon} text-xs`} />
+                                <span className="truncate">{child.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <Link
                       key={item.path}

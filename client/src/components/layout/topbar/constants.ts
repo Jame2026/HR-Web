@@ -23,7 +23,17 @@ export interface DrawerGroup {
 
 const CORE_ITEMS: DrawerItem[] = [
   { path: "/self-service", label: "Self-Service", sublabel: "Employee view", icon: "ri-user-settings-line", module: "self-service" },
-  { path: "/dashboard", label: "Dashboard", sublabel: "Main overview", icon: "ri-dashboard-line", module: "dashboard" },
+  {
+    path: "/dashboard",
+    label: "Dashboard & Analytics",
+    sublabel: "Overview & charts",
+    icon: "ri-dashboard-line",
+    module: "dashboard",
+    children: [
+      { path: "/dashboard", label: "Dashboard", icon: "ri-dashboard-line", module: "dashboard" },
+      { path: "/analytics", label: "Analytics", icon: "ri-bar-chart-2-line", module: "analytics" },
+    ],
+  },
   {
     path: "/employees",
     label: "Employment",
@@ -38,7 +48,6 @@ const CORE_ITEMS: DrawerItem[] = [
       { path: "/complaints", label: "Complaints/Suggestions", icon: "ri-feedback-line" },
     ],
   },
-  { path: "/analytics", label: "Analytics", sublabel: "Charts & insights", icon: "ri-bar-chart-2-line", module: "analytics" },
 ];
 
 const WORKFORCE_ITEMS: DrawerItem[] = [
@@ -46,7 +55,6 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
   { path: "/onboarding-checklist", label: "Checklists", sublabel: "Task assignments", icon: "ri-task-line", module: "onboarding-checklist" },
   { path: "/hire", label: "Hire", sublabel: "Candidates & jobs", icon: "ri-briefcase-line", module: "hire" },
   { path: "/org-chart", label: "Org Chart", sublabel: "Reporting structure", icon: "ri-organization-chart", module: "org-chart" },
-  { path: "/performance", label: "Performance", sublabel: "Reviews & goals", icon: "ri-star-line", module: "performance" },
   {
     path: "/attendance",
     label: "Time & Attendance",
@@ -63,32 +71,69 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
       { path: "/leave?view=holidays", label: "Holidays", icon: "ri-sun-line" },
     ],
   },
-  { path: "/training", label: "Training", sublabel: "Courses & programs", icon: "ri-graduation-cap-line", module: "training" },
-  { path: "/meeting-rooms", label: "Meeting Rooms", sublabel: "Book a room", icon: "ri-door-open-line", module: "meeting-rooms" },
+  {
+    path: "/training",
+    label: "Talent & Development",
+    sublabel: "Training, rooms & performance",
+    icon: "ri-award-line",
+    module: "training",
+    children: [
+      { path: "/training", label: "Training", icon: "ri-graduation-cap-line", module: "training" },
+      { path: "/meeting-rooms", label: "Meeting Rooms", icon: "ri-door-open-line", module: "meeting-rooms" },
+      { path: "/performance", label: "Performance", icon: "ri-star-line", module: "performance" },
+    ],
+  },
   { path: "/tasks", label: "Tasks", sublabel: "Track and assign work", icon: "ri-checkbox-multiple-line", module: "tasks" },
 ];
 
 const OPERATIONS_ITEMS: DrawerItem[] = [
-  { path: "/payroll-module", label: "Payroll", sublabel: "Monthly payroll", icon: "ri-money-dollar-circle-line", module: "payroll" },
-  { path: "/payroll-approval", label: "Pay Approval", sublabel: "Review & approve runs", icon: "ri-file-check-line", module: "payroll-approval" },
-  { path: "/finance", label: "Finance", sublabel: "Expense tracking", icon: "ri-bank-line", module: "finance" },
-  { path: "/it-management", label: "Assets", sublabel: "Assets & equipment", icon: "ri-computer-line", module: "it-management" },
-  { path: "/benefits", label: "Benefits", sublabel: "Plans & enrollment", icon: "ri-heart-pulse-line", module: "benefits" },
-  { path: "/tools", label: "Tools", sublabel: "Productivity tools", icon: "ri-tools-line", module: "tools" },
-  { path: "/announcements", label: "Announcements", sublabel: "Company news", icon: "ri-megaphone-line", module: "announcements" },
-  { path: "/documents", label: "Documents", sublabel: "Company files", icon: "ri-folder-line", module: "documents" },
+  {
+    path: "/payroll-module",
+    label: "Operations",
+    sublabel: "Payroll, assets & services",
+    icon: "ri-stack-line",
+    module: "payroll",
+    children: [
+      { path: "/payroll-module", label: "Payroll", icon: "ri-money-dollar-circle-line", module: "payroll" },
+      { path: "/payroll-approval", label: "Pay Approval", icon: "ri-file-check-line", module: "payroll-approval" },
+      { path: "/finance", label: "Finance", icon: "ri-bank-line", module: "finance" },
+      { path: "/it-management", label: "Assets", icon: "ri-computer-line", module: "it-management" },
+      { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },
+      { path: "/tools", label: "Tools", icon: "ri-tools-line", module: "tools" },
+      { path: "/announcements", label: "Announcements", icon: "ri-megaphone-line", module: "announcements" },
+      { path: "/documents", label: "Documents", icon: "ri-folder-line", module: "documents" },
+    ],
+  },
 ];
 
 const INSIGHTS_ITEMS: DrawerItem[] = [
-  { path: "/reports", label: "Reports", sublabel: "CSV / PDF reports", icon: "ri-file-chart-line", module: "reports" },
-  { path: "/audit-log", label: "Audit Log", sublabel: "Activity history", icon: "ri-shield-check-line", module: "audit-log" },
+  {
+    path: "/reports",
+    label: "Insights",
+    sublabel: "Reports & audit activity",
+    icon: "ri-file-chart-line",
+    module: "reports",
+    children: [
+      { path: "/reports", label: "Reports", icon: "ri-file-chart-line", module: "reports" },
+      { path: "/audit-log", label: "Audit Log", icon: "ri-shield-check-line", module: "audit-log" },
+    ],
+  },
 ];
 
 const SYSTEM_ITEMS: DrawerItem[] = [
-  { path: "/admin?tab=users", label: "Admin Portal", sublabel: "Accounts & permissions", icon: "ri-user-settings-line", module: "admin" },
   { path: "/notifications", label: "Notifications", sublabel: "Alerts & updates", icon: "ri-notification-3-line", module: "notifications" },
-  { path: "/branches", label: "Organization", sublabel: "Organization & Units", icon: "ri-building-line", module: "branches" },
-  { path: "/settings", label: "Settings", sublabel: "System configuration", icon: "ri-settings-3-line", module: "settings" },
+  {
+    path: "/settings",
+    label: "Administration",
+    sublabel: "Admin, units & settings",
+    icon: "ri-settings-3-line",
+    module: "settings",
+    children: [
+      { path: "/admin?tab=users", label: "Admin Portal", icon: "ri-user-settings-line", module: "admin" },
+      { path: "/branches", label: "Organization", icon: "ri-building-line", module: "branches" },
+      { path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" },
+    ],
+  },
 ];
 
 export const DRAWER_GROUPS: DrawerGroup[] = [
@@ -105,14 +150,25 @@ export const MODULE_SEARCH_RESULTS: SearchResult[] = [
   ...OPERATIONS_ITEMS,
   ...INSIGHTS_ITEMS,
   ...SYSTEM_ITEMS,
-].map((item) => ({
-  id: `m-${item.module}`,
-  label: item.label,
-  sublabel: item.sublabel || "",
-  icon: item.icon,
-  path: item.path,
-  category: "Module" as const,
-}));
+].flatMap((item) => {
+  const main: SearchResult = {
+    id: `m-${item.module}`,
+    label: item.label,
+    sublabel: item.sublabel || "",
+    icon: item.icon,
+    path: item.path,
+    category: "Module" as const,
+  };
+  const childResults: SearchResult[] = (item.children || []).map((c) => ({
+    id: `m-${c.path}`,
+    label: c.label,
+    sublabel: `${item.label} module`,
+    icon: c.icon,
+    path: c.path,
+    category: "Module" as const,
+  }));
+  return [main, ...childResults];
+});
 
 export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/": "self-service",
