@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import type { BranchGeofence } from "../../types";
-import { getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 export function useEmployeeBranchGeofence(employeeId: string) {
   const [branch, setBranch] = useState<BranchGeofence | null>(null);
@@ -12,11 +11,8 @@ export function useEmployeeBranchGeofence(employeeId: string) {
     if (!employeeId) return;
     setBranchLoading(true);
     (async () => {
-      const cached = getSynchronousCurrentUserEmployee();
       let empData: any = null;
-      if (cached?.id === employeeId && (cached.branches || cached.work_locations)) {
-        empData = cached;
-      } else {
+      {
         const { data } = await supabase
           .from("employees")
           .select(`
