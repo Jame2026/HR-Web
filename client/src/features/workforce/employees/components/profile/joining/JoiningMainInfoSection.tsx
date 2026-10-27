@@ -17,21 +17,21 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   const [showContractRate, setShowContractRate] = useState(false);
   const [showAfterRate, setShowAfterRate] = useState(false);
 
-  const site = employee.site || employee.work_locations?.name || employee.branches?.name || "—";
-  const department = cleanOrgUnitName(employee.department || employee.division) || "—";
-  const division = cleanOrgUnitName(employee.division) || "—";
-  const designation = employee.position || employee.employee_level || employee.title || "—";
-  const businessUnit = employee.bu_full_name || employee.branches?.name || employee.code_bu || "—";
-  const employeeLevel = employee.employee_level || (employee as any).level || "—";
+  const site = employee.site || employee.work_locations?.name || employee.branches?.name || "-";
+  const department = cleanOrgUnitName(employee.department) || "-";
+  const division = cleanOrgUnitName(employee.division) || "-";
+  const designation = employee.position || employee.employee_level || employee.title || "-";
+  const businessUnit = employee.bu_full_name || employee.branches?.name || employee.code_bu || "-";
+  const employeeLevel = employee.employee_level || (employee as any).level || "-";
   let supervisorName = manager
-    ? formatKhmerFullName(manager) !== "—"
+    ? formatKhmerFullName(manager) !== "-"
       ? formatKhmerFullName(manager)
-      : employee.line_manager || "—"
-    : employee.line_manager || "—";
+      : employee.line_manager || "-"
+    : employee.line_manager || "-";
   if (supervisorName.toLowerCase() === "pisey pin") supervisorName = "Pin Pisey";
   if (supervisorName.toLowerCase() === "senglong te") supervisorName = "Te Senglong";
   if (supervisorName.toLowerCase() === "chem khoeurn") supervisorName = "Khoeurn Chem";
-  const headOfDepartment = employee.head_of_department || "—";
+  const headOfDepartment = employee.head_of_department || "-";
 
   const joinDate = formatDMY(employee.join_date || employee.start_date);
   const effectiveDate = formatDMY(employee.contract_effective_date || employee.join_date || employee.start_date);
@@ -122,8 +122,23 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Approval Condition</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.leave_approval_condition || "-"}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Working Shift</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{(employee as any).working_shift_name || "-"}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Business Unit</span>
             <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{businessUnit}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary Type</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{(employee as any).payroll_structure || "-"}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
@@ -203,7 +218,7 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Remark</span>
             <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
-              {employee.contract_remark || "—"}
+              {employee.contract_remark || "-"}
             </span>
           </div>
         </div>

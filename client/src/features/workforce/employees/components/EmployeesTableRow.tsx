@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { Employee } from "../types";
-import { getJobStatusBadge, getBranchCode } from "../constants";
+import { getJobStatusBadge } from "../constants";
 import { EmployeeInfoCell, DepartmentLocationCell } from "./table/EmployeeRowCells";
 import { EmployeeActionDropdown } from "./table/EmployeeActionDropdown";
 import { formatKhmerFullName } from "../nameUtils";
@@ -48,13 +48,11 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
   onDisable,
   onDeactivate,
 }: EmployeesTableRowProps) {
-  const buName = e.branches?.name || e.bu_full_name || (e as any).company || "";
-  const buCode = e.code_bu || (buName ? getBranchCode(buName) : "HQ");
   const employeeCode = e.employee_code || e.id.slice(0, 8);
   const fullName = formatKhmerFullName(e);
   const designation = e.position || e.role || "Staff";
   const empType = e.employment_type || "Full Time";
-  const department = e.department || "—";
+  const department = e.department || "-";
   const siteName = e.work_locations?.name || e.site || "";
   const contractType = e.contract_type || "FDC";
   const contractPeriod = e.contract_end_date ? `End: ${formatDate(e.contract_end_date)}` : "Ongoing";
@@ -83,7 +81,6 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
       <EmployeeInfoCell
         employee={e}
         fullName={fullName}
-        buCode={buCode}
         employeeCode={employeeCode}
       />
 
@@ -98,7 +95,7 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
       {/* Division */}
       <td className="py-2.5 px-3">
         <p className="font-medium text-slate-800 dark:text-slate-200 truncate text-[11px]">
-          {e.division || "—"}
+          {e.division || "-"}
         </p>
       </td>
 

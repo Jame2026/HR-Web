@@ -20,6 +20,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
   orgDepartments,
 }: OrgLeadershipFieldsProps) {
   const [fetchedDepts, setFetchedDepts] = useState<OrgJoiningDepartmentItem[]>([]);
+  const [workingShifts, setWorkingShifts] = useState<Array<{ id: string; name: string; start_time: string; end_time: string }>>([]);
 
   useEffect(() => {
     if (orgDepartments && orgDepartments.length > 0) return;
@@ -35,6 +36,25 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
 
   const activeOrgDepts = orgDepartments && orgDepartments.length > 0 ? orgDepartments : fetchedDepts;
 
+  useEffect(() => {
+    let query = supabase
+      .from("shifts")
+      .select("id, name, start_time, end_time, shift_date, branch_id")
+      .is("deleted_at", null)
+      .order("shift_date").order("start_time");
+
+    if (form.branch_id) query = query.eq("branch_id", form.branch_id);
+
+    query.then(({ data }) => {
+      if (!data) return;
+      const unique = new Map<string, { id: string; name: string; start_time: string; end_time: string }>();
+      data.forEach((shift) => {
+        const key = `${shift.name}|${shift.start_time}|${shift.end_time}`;
+        if (!unique.has(key)) unique.set(key, shift);
+      });
+      setWorkingShifts(Array.from(unique.values()));
+    });
+  }, [form.branch_id]);
   // Options for Head of Department: derived strictly from the Departments page at Org
   const hodOptions = useMemo(() => {
     const list: Array<{ value: string; label: string; sublabel: string; id?: string }> = [];
@@ -160,6 +180,24 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
           />
         </div>
       </div>
-    </>
+
+      {/* 12. Working Shift */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Working Shift</label>
+        <div className="sm:col-span-2">
+          <SearchableSelect
+            options={workingShifts.map((shift) => ({
+              value: shift.id,
+              label: `${shift.start_time?.slice(0, 5) || "--:--"} - ${shift.end_time?.slice(0, 5) || "--:--"}`,
+              sublabel: shift.name || "Working shift",
+            }))}
+            value={form.working_shift_id || ""}
+            onChange={(val) => onChange("working_shift_id", val || "")}
+            placeholder="Add Working Shift..."
+            searchPlaceholder="Search working shift..."
+            showClear
+          />
+        </div>
+      </div>    </>
   );
 });

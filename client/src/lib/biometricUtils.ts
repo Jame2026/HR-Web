@@ -37,7 +37,7 @@ export function extractMachinePin(rawId?: string | number | null): string {
 
 /**
  * Formats an employee's BU Biometric ID to the full standard format:
- * e.g. "Pinex Agro 001", "Pinex Agro 090", "OPS sulotion 005", etc.
+ * e.g. "001", "090", "005".
  */
 export function formatBiometricId(rawId?: string | null, branchName?: string | null): string {
   if (!rawId) return "";
@@ -45,18 +45,7 @@ export function formatBiometricId(rawId?: string | null, branchName?: string | n
   if (!trimmed) return "";
 
   const paddedPin = formatPaddedPin(trimmed);
-  const bu = branchName?.trim() || "";
-
-  if (!bu) {
-    return paddedPin;
-  }
-
-  // If rawId already contains the BU name, normalize to single BU + 3-digit padded PIN
-  if (trimmed.toLowerCase().startsWith(bu.toLowerCase())) {
-    return `${bu} ${paddedPin}`;
-  }
-
-  return `${bu} ${paddedPin}`;
+  return paddedPin;
 }
 
 /**

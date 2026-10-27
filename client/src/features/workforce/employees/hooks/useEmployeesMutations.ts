@@ -77,6 +77,7 @@ export function useEmployeesMutations({
         head_of_department: emp.head_of_department || "",
         head_of_department_id: emp.head_of_department_id || "",
         leave_approval_condition: (emp as any).leave_approval_condition || "",
+        working_shift_id: (emp as any).working_shift_id || "",
         employment_type: emp.employment_type || "FULL-TIME",
         employee_level: emp.employee_level || (emp as any)?.level || "",
         start_date: emp.start_date || emp.join_date || "",
@@ -176,7 +177,7 @@ export function useEmployeesMutations({
         });
 
         if (!res.ok || result.error) {
-          const detailMsg = [result.error, result.detail].filter(Boolean).join(" — ");
+          const detailMsg = [result.error, result.detail].filter(Boolean).join(" â€” ");
           toast("Invitation Failed", detailMsg || "Could not send invite.", "error");
           return false;
         }
@@ -222,7 +223,7 @@ export function useEmployeesMutations({
         });
 
         if (!res.ok || result.error) {
-          const detailMsg = [result.error, result.detail].filter(Boolean).join(" — ");
+          const detailMsg = [result.error, result.detail].filter(Boolean).join(" â€” ");
           toast("Setup Failed", detailMsg || "Could not set up phone account.", "error");
           return false;
         }

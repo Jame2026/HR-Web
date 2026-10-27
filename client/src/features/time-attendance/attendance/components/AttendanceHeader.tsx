@@ -116,16 +116,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
       </div>
 
       <div className="flex items-center justify-end gap-2 flex-wrap pt-2 border-t border-gray-200/70 dark:border-slate-800">
-          <Link
-            to={`/reports?module=${activeTab === "summary" ? "attendance-summary" : "attendance"}${
-              dateRangeBounds ? `&from=${dateRangeBounds.start}&to=${dateRangeBounds.end}` : "&from=&to="
-            }`}
-            title="Open the full Attendance Report in the Reports Center"
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-          >
-            <i className="ri-file-chart-line text-[#253C7D] dark:text-sky-400 text-sm" />
-            Full Report
-          </Link>
 
           <AttendanceExportMenu
             activeTab={activeTab}

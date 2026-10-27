@@ -73,7 +73,39 @@ export function useEmployeeProfile(id: string | undefined) {
       remark: "",
       status: "Active",
     };
-    const resolvedEmp = { ...emp, nssf_info: nssfInfo };
+    const { data: shiftAssignment } = await supabase
+      .from("shift_assignments")
+      .select("status, shifts(name, start_time, end_time, shift_date)")
+      .eq("employee_id", empId)
+      .is("deleted_at", null)
+      .limit(1)
+      .maybeSingle();
+    let assignedShift = Array.isArray(shiftAssignment?.shifts)
+      ? shiftAssignment.shifts[0]
+      : shiftAssignment?.shifts;
+    if (!assignedShift) {
+      const { data: attendanceSchedule } = await supabase
+        .from("attendance_records")
+        .select("date, shift_id")
+        .eq("employee_id", empId)
+        .is("deleted_at", null)
+        .not("shift_id", "is", null)
+        .order("date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (attendanceSchedule?.shift_id) {
+        const { data: attendanceShift } = await supabase
+          .from("shifts")
+          .select("name, start_time, end_time, shift_date")
+          .eq("id", attendanceSchedule.shift_id)
+          .maybeSingle();
+        assignedShift = attendanceShift;
+      }
+    }
+    const workingShiftName = assignedShift
+      ? `${assignedShift.name || "Working shift"} (${String(assignedShift.start_time || "").slice(0, 5)} - ${String(assignedShift.end_time || "").slice(0, 5)})`
+      : "";
+    const resolvedEmp = { ...emp, working_shift_name: workingShiftName, nssf_info: nssfInfo };
     setEmployee(resolvedEmp as Employee);
     setForm(resolvedEmp as Employee);
 

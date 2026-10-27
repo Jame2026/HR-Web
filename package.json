@@ -31,6 +31,7 @@
     "restore:s3": "node scripts/restore-db-from-s3.mjs",
     "zkteco:sync": "node scripts/zkteco-sync-agent.mjs",
     "lint": "npm --prefix client run lint",
+    "test:modules": "node scripts/test-modules.mjs",
     "type": "npm run type:all",
     "type:all": "npm --prefix client run type-check && npm --prefix server run type-check",
     "type:client": "npm --prefix client run type-check",

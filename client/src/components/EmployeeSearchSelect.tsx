@@ -41,8 +41,8 @@ export function getSearchableEmployeeInitials(e?: SearchableEmployee | null): st
 }
 
 /**
- * Searchable employee combobox — type to filter by name, ID, department, role, or BU/branch;
- * pick with mouse or keyboard (↑/↓ + Enter, Esc to close). Reused by the
+ * Searchable employee combobox - type to filter by name, ID, department, role, or BU/branch;
+ * pick with mouse or keyboard (up/down + Enter, Esc to close). Reused by the
  * Leave request modal and the Shifts assign-employee modal.
  */
 export default function EmployeeSearchSelect({
@@ -168,17 +168,12 @@ export default function EmployeeSearchSelect({
                           </span>
                         )}
                       </div>
-                      {emp.branch_name && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-blue-50 text-[#253C7D] border border-blue-200/60 shrink-0">
-                          {emp.branch_name}
-                        </span>
-                      )}
                     </div>
                     <span className="block text-[11px] text-gray-400 truncate">
                       {emp.department}{
                         (emp.app_role && /manager|admin|director|head|lead|ceo|supervisor/i.test(emp.app_role))
-                          ? ` · ${emp.app_role}`
-                          : (emp.role ? ` · ${emp.role}` : "")
+                          ? ` Ã‚ -  ${emp.app_role}`
+                          : (emp.role ? ` Ã‚ -  ${emp.role}` : "")
                       }
                     </span>
                   </span>

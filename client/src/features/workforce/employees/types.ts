@@ -351,6 +351,7 @@ export interface EmployeeFormState {
   head_of_department: string;
   head_of_department_id: string;
   leave_approval_condition?: "OR" | "AND" | string;
+  working_shift_id?: string;
   contract_type: string;
   fdc_end_date: string;
   contract_effective_date?: string;
