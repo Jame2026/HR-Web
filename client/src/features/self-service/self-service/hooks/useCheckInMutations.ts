@@ -64,6 +64,10 @@ export function useCheckInMutations({
     setTimeout(() => setToast(null), 3500);
   }, []);
 
+  const clearToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
   const clockActions = useClockInOutActions({
     employeeId,
     employeeName,
@@ -154,6 +158,7 @@ export function useCheckInMutations({
 
   return {
     toast,
+    clearToast,
     notes,
     setNotes,
     earlyCheckoutReason,

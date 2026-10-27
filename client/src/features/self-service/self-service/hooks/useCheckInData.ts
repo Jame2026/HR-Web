@@ -67,6 +67,7 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
 
     processing: mutations.processing,
     toast: mutations.toast,
+    clearToast: mutations.clearToast,
     notes: mutations.notes,
     setNotes: mutations.setNotes,
     earlyCheckoutReason: mutations.earlyCheckoutReason,
