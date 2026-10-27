@@ -13,7 +13,7 @@ export interface DrawerItem {
   icon: string;
   module: string;
   sublabel?: string;
-  children?: { path: string; label: string; icon: string }[];
+  children?: { path: string; label: string; icon: string; module?: string }[];
 }
 
 export interface DrawerGroup {
@@ -51,10 +51,19 @@ const CORE_ITEMS: DrawerItem[] = [
 ];
 
 const WORKFORCE_ITEMS: DrawerItem[] = [
-  { path: "/onboarding", label: "Onboarding", sublabel: "New hire pipeline", icon: "ri-user-add-line", module: "onboarding" },
-  { path: "/onboarding-checklist", label: "Checklists", sublabel: "Task assignments", icon: "ri-task-line", module: "onboarding-checklist" },
-  { path: "/hire", label: "Hire", sublabel: "Candidates & jobs", icon: "ri-briefcase-line", module: "hire" },
-  { path: "/org-chart", label: "Org Chart", sublabel: "Reporting structure", icon: "ri-organization-chart", module: "org-chart" },
+  {
+    path: "/onboarding",
+    label: "Recruitment & Onboarding",
+    sublabel: "Hiring, onboarding, checklists & org chart",
+    icon: "ri-user-add-line",
+    module: "onboarding",
+    children: [
+      { path: "/onboarding", label: "Onboarding", icon: "ri-user-add-line", module: "onboarding" },
+      { path: "/onboarding-checklist", label: "Checklists", icon: "ri-task-line", module: "onboarding-checklist" },
+      { path: "/hire", label: "Hire", icon: "ri-briefcase-line", module: "hire" },
+      { path: "/org-chart", label: "Org Chart", icon: "ri-organization-chart", module: "org-chart" },
+    ],
+  },
   {
     path: "/attendance",
     label: "Time & Attendance",

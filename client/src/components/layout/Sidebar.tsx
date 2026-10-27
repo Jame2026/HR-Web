@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "@/context/AuthContext";
 import { isBootstrapAdminEmail, usePermissions } from "@/hooks/usePermissions";
@@ -39,9 +39,19 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
     // child has no query — active only when no tab param is present
     return !location.search || location.search === "";
   });
+  const [isOpen, setIsOpen] = useState(isChildActive);
   const [hovered, setHovered] = useState(false);
 
+  // Automatically keep open/fixed when a child route is active
+  useEffect(() => {
+    if (isChildActive) {
+      setIsOpen(true);
+    }
+  }, [isChildActive]);
+
   if (hasChildren) {
+    const showSubmenu = isExpanded ? isOpen : (hovered || isOpen);
+
     return (
       <div
         className="relative"
@@ -50,6 +60,7 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
       >
         {/* Parent row */}
         <div
+          onClick={() => setIsOpen((prev) => !prev)}
           className={`flex items-center rounded-lg transition-colors duration-150 px-3 py-2 mx-2 select-none cursor-pointer ${
             isChildActive || isActive ? activeClass : inactiveClass
           }`}
@@ -60,14 +71,14 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
           {isExpanded && (
             <>
               <span className="text-[13px] ml-3 whitespace-nowrap truncate flex-1">{item.label}</span>
-              <i className={`ri-arrow-right-s-line text-sm transition-transform duration-200 ${hovered ? "rotate-90" : ""}`} />
+              <i className={`ri-arrow-right-s-line text-sm transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`} />
             </>
           )}
           {!isExpanded && <span className={tooltipClass}>{item.label}</span>}
         </div>
 
         {/* Sub-menu: inline when expanded, flyout when collapsed */}
-        {hovered && (
+        {showSubmenu && (
           isExpanded ? (
             /* Inline drop-down below parent when sidebar is wide */
             <div className="ml-4 mt-0.5 space-y-0.5">
@@ -105,6 +116,7 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
                   <Link
                     key={child.path}
                     to={child.path}
+                    onClick={() => setIsOpen(false)}
                     className={`flex items-center gap-2.5 px-3 py-2 text-[13px] transition-colors duration-150 ${
                       childActive ? "text-[#253C7D] font-semibold bg-[#253C7D]/5" : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800"
                     }`}
