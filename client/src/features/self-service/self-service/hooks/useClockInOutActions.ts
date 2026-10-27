@@ -29,7 +29,7 @@ interface UseClockInOutActionsProps {
   setEarlyCheckoutReason: (r: string) => void;
   resetCheckInFlow: () => void;
   showToast: (type: string, message: string) => void;
-  loadRecords: () => Promise<void>;
+  loadRecords: (isInitial?: boolean, force?: boolean) => Promise<void>;
 }
 
 export function useClockInOutActions({
@@ -92,7 +92,7 @@ export function useClockInOutActions({
       showToast("success", `Checked in at ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${distInfo}${lateMessage}`);
       setNotes("");
       setEarlyCheckoutReason("");
-      loadRecords(false, true);
+      await loadRecords(false, true);
       notifyAttendanceEvent({
         employeeName, employeeId, type: "in", isException: isLate,
         exceptionMinutes: isLate ? lateMinutes : 0, date: today, time: timeStr, branchName: branch?.name,

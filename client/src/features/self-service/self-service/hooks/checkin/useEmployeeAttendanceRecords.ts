@@ -27,6 +27,7 @@ export function useEmployeeAttendanceRecords(
       const fetchKey = `${employeeId}_${today}`;
       if (
         !isInitial &&
+        !force &&
         lastAttendanceFetchRef.current.key === fetchKey &&
         Date.now() - lastAttendanceFetchRef.current.time < 5000
       ) {

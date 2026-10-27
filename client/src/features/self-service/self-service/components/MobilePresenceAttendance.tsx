@@ -132,49 +132,46 @@ function MobilePresenceAttendanceContent({
         onClockIn={d.handleRequestClockIn}
       />
 
-      {/* 100m Geofence Warning Card if Outside Allowed Building Area */}
+      {/* Geofence warning */}
       {(d.checkInStep === "denied" || d.checkInStep === "error") && (
-        <div className="mx-4 bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700/60 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div className="mx-4 rounded-2xl border-2 border-rose-200 bg-rose-50/40 dark:bg-rose-950/30 dark:border-rose-800/70 p-4 shadow-[0_8px_24px_rgba(225,29,72,0.10)]">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
-              <i className="ri-map-pin-range-line text-xl" />
+            <div className="w-11 h-11 rounded-full bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
+              <i className="ri-map-pin-range-fill text-2xl" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wide">
-                  Outside 100m Building Area
+              <div className="flex items-start justify-between gap-2">
+                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">
+                  Outside Check-In Area
                 </h4>
-                <button
-                  type="button"
-                  onClick={d.resetCheckInFlow}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer"
-                >
-                  <i className="ri-close-line text-sm" />
+                <button type="button" onClick={d.resetCheckInFlow} className="text-rose-300 hover:text-rose-500 dark:text-rose-400 dark:hover:text-rose-200 cursor-pointer">
+                  <i className="ri-close-line text-2xl" />
                 </button>
               </div>
-              <p className="text-[12px] text-rose-700 dark:text-rose-300 mt-1 leading-snug">
+              <p className="text-[14px] leading-relaxed text-rose-800 dark:text-rose-200 mt-1">
                 {d.checkInMessage}
               </p>
-              {d.checkInDistance != null && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100/80 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 text-[11px] font-semibold">
-                  <i className="ri-compass-3-line text-xs" />
-                  <span>Current Distance: {d.checkInDistance}m (Max allowed: {d.branch?.geofence_radius_m || 100}m)</span>
-                </div>
-              )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={d.isCheckedIn && !d.isCheckedOut ? handleMobileClockOut : d.handleRequestClockIn}
-            disabled={d.processing}
-            className="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-          >
-            <i className="ri-refresh-line text-sm" />
-            <span>{d.isCheckedIn && !d.isCheckedOut ? "Retry Check Out" : "Retry Check In"}</span>
-          </button>
+          {d.checkInDistance != null && (
+            <div className="mt-4 flex flex-col sm:flex-row gap-3">
+              <div className="flex-1 grid grid-cols-2 divide-x divide-rose-200 dark:divide-rose-800 rounded-2xl bg-rose-100/70 dark:bg-rose-900/40 px-3 py-2.5 text-rose-800 dark:text-rose-200">
+                <div className="flex items-center gap-2 pr-3">
+                  <i className="ri-map-pin-2-fill text-lg text-rose-700" />
+                  <div><p className="text-xs">Current Distance</p><p className="text-lg font-extrabold leading-tight">{d.checkInDistance} m</p></div>
+                </div>
+                <div className="flex items-center gap-2 pl-3">
+                  <i className="ri-focus-3-line text-lg text-rose-700" />
+                  <div><p className="text-xs">Allowed Radius</p><p className="text-lg font-extrabold leading-tight">{d.branch?.geofence_radius_m || 100} m</p></div>
+                </div>
+              </div>
+              <button type="button" onClick={d.isCheckedIn && !d.isCheckedOut ? handleMobileClockOut : d.handleRequestClockIn} disabled={d.processing} className="sm:w-40 py-3 px-4 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white rounded-2xl text-sm font-extrabold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-60">
+                <i className="ri-refresh-line text-lg" /><span>{d.isCheckedIn && !d.isCheckedOut ? "Retry Check Out" : "Retry Check-In"}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
-
       {/* Early Check Out Reason Modal (Only shown if leaving before shift end time) */}
       <CheckoutReasonModal
         isOpen={showCheckoutModal}
