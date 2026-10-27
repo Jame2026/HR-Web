@@ -13,6 +13,7 @@ interface SubmitParams {
   position?: string;
   designation?: string;
   employeeType: string;
+  employeeLevel: string;
   supervisor: string;
   salaryType: string;
   salary: string;
@@ -34,6 +35,7 @@ export async function submitChangeStatus({
   position,
   designation,
   employeeType,
+  employeeLevel,
   supervisor,
   salaryType,
   salary,
@@ -72,6 +74,7 @@ export async function submitChangeStatus({
     position: resolvedPosition,
     new_role: resolvedPosition,
     employee_type: employeeType,
+    employee_level: employeeLevel || undefined,
     supervisor: supervisor,
     salary: salary ? parseFloat(salary) : undefined,
     salary_freq: "Monthly",

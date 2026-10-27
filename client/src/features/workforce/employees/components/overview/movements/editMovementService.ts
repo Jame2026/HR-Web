@@ -17,6 +17,7 @@ export interface MovementEditPayload {
   contractStartDate?: string;
   contractEndDate?: string;
   employeeType: string;
+  employeeLevel?: string;
   supervisor: string;
   salaryType?: string;
   salary: number | null;
@@ -71,6 +72,7 @@ export async function saveMovementInfo(
     contract_end_date: payload.contractEndDate || movement?.new_values?.contract_end_date,
     employment_type: payload.employeeType,
     employee_type: payload.employeeType,
+    employee_level: payload.employeeLevel !== undefined ? payload.employeeLevel : movement?.new_values?.employee_level,
     supervisor: payload.supervisor,
     salary_type: payload.salaryType || movement?.new_values?.salary_type || "Gross",
     new_salary: payload.salary,
@@ -144,6 +146,7 @@ export async function saveMovementInfo(
       role: newPos || undefined,
       position: newPos || undefined,
       employment_type: payload.employeeType || undefined,
+      employee_level: payload.employeeLevel !== undefined ? payload.employeeLevel : undefined,
       line_manager: payload.supervisor || undefined,
       contract_remark: payload.remarks || undefined,
     };
@@ -179,6 +182,7 @@ export async function applyNewMovement(
     contract_start_date: employee.contract_effective_date || employee.join_date || "",
     contract_end_date: employee.contract_end_date || "",
     employment_type: employee.employment_type || "FULL-TIME",
+    employee_level: (employee as any).employee_level || (employee as any).level || "",
     supervisor: employee.line_manager || "",
     salary: employee.basic_salary || employee.contract_rate || null,
     contract_rate_frequency: employee.contract_rate_frequency || "Monthly",

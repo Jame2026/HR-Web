@@ -1,0 +1,68 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+
+export function useChangeStatusFields() {
+  const [statusType, setStatusType] = useState<string>("Promotion");
+  const [effectiveDate, setEffectiveDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  const [bu, setBu] = useState<string>("");
+  const [site, setSite] = useState<string>("");
+  const [division, setDivision] = useState<string>("");
+  const [department, setDepartment] = useState<string>("");
+  const [position, setPosition] = useState<string>("");
+  const [employeeType, setEmployeeType] = useState<string>("FULL-TIME");
+  const [employeeLevel, setEmployeeLevel] = useState<string>("");
+  const [supervisor, setSupervisor] = useState<string>("");
+  const [isSupervisorDropdownOpen, setIsSupervisorDropdownOpen] = useState<boolean>(false);
+  const [salaryType, setSalaryType] = useState<string>("Gross");
+  const [salary, setSalary] = useState<string>("");
+  const [remark, setRemark] = useState<string>("");
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
+
+  const supervisorDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (supervisorDropdownRef.current && !supervisorDropdownRef.current.contains(e.target as Node)) {
+        setIsSupervisorDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const resetFields = useCallback(() => {
+    setStatusType("Promotion");
+    setEffectiveDate(new Date().toISOString().split("T")[0]);
+    setBu("");
+    setSite("");
+    setDivision("");
+    setDepartment("");
+    setPosition("");
+    setEmployeeType("FULL-TIME");
+    setEmployeeLevel("");
+    setSupervisor("");
+    setSalaryType("Gross");
+    setSalary("");
+    setRemark("");
+    setAttachmentFile(null);
+  }, []);
+
+  return {
+    statusType, setStatusType,
+    effectiveDate, setEffectiveDate,
+    bu, setBu,
+    site, setSite,
+    division, setDivision,
+    department, setDepartment,
+    position, setPosition,
+    employeeType, setEmployeeType,
+    employeeLevel, setEmployeeLevel,
+    supervisor, setSupervisor,
+    isSupervisorDropdownOpen, setIsSupervisorDropdownOpen,
+    supervisorDropdownRef,
+    salaryType, setSalaryType,
+    salary, setSalary,
+    remark, setRemark,
+    attachmentFile, setAttachmentFile,
+    resetFields,
+  };
+}

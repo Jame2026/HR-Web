@@ -69,7 +69,7 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
     };
     window.addEventListener("employee-movement-created", handleCreated);
     return () => window.removeEventListener("employee-movement-created", handleCreated);
-  }, [loadEmployeeMovements]);
+  }, [loadEmployeeMovements, employee.id]);
 
   const handleMovementSaved = (updated: EmployeeMovement) => {
     setMovements((prev) => {

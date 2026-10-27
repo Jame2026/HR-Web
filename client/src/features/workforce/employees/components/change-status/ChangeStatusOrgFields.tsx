@@ -2,6 +2,7 @@ import React from "react";
 import { STATUS_TYPES, EMPLOYEE_TYPES, type BranchOption } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { BU_DEFAULT_EMPLOYEE_LEVELS } from "../../constants";
 
 interface Props {
   statusType: string;
@@ -22,11 +23,14 @@ interface Props {
   setDesignation?: (v: string) => void;
   employeeType: string;
   setEmployeeType: (v: string) => void;
+  employeeLevel: string;
+  setEmployeeLevel: (v: string) => void;
   buOptions: BranchOption[];
   siteOptions?: string[];
   divisions?: string[];
   departments?: string[];
   positions?: string[];
+  employeeLevels?: string[];
   onReloadBranches?: () => void;
   onReloadSites?: () => void;
 }
@@ -46,9 +50,9 @@ export const ChangeStatusOrgFields: React.FC<Props> = ({
   statusType, setStatusType, effectiveDate, setEffectiveDate,
   bu = "", setBu, site, setSite, division = "", setDivision,
   department, setDepartment, position, setPosition,
-  designation, setDesignation, employeeType, setEmployeeType,
+  designation, setDesignation, employeeType, setEmployeeType, employeeLevel, setEmployeeLevel,
   buOptions = [], siteOptions = [], divisions = [],
-  departments = [], positions = [], onReloadBranches, onReloadSites,
+  departments = [], positions = [], employeeLevels = [], onReloadBranches, onReloadSites,
 }) => {
   const currentPosition = position !== undefined ? position : designation || "";
   const handlePositionChange = (val: string) => {
@@ -185,6 +189,17 @@ export const ChangeStatusOrgFields: React.FC<Props> = ({
           onChange={setEmployeeType}
           placeholder="Select Employee Type"
           searchPlaceholder="Search type..."
+        />
+      </FieldRow>
+      {/* Employee Level */}
+      <FieldRow label="Employee Level">
+        <SearchableSelect
+          options={employeeLevels && employeeLevels.length > 0 ? employeeLevels : BU_DEFAULT_EMPLOYEE_LEVELS}
+          value={employeeLevel}
+          onChange={setEmployeeLevel}
+          placeholder="Select Employee Level"
+          searchPlaceholder="Search employee level..."
+          showClear
         />
       </FieldRow>
     </>

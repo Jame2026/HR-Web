@@ -22,6 +22,8 @@ interface Props {
   setDesignation?: (v: string) => void;
   employeeType: string;
   setEmployeeType: (v: string) => void;
+  employeeLevel: string;
+  setEmployeeLevel: (v: string) => void;
   supervisor: string;
   setSupervisor: (v: string) => void;
   isSupervisorDropdownOpen: boolean;
@@ -38,6 +40,7 @@ interface Props {
   divisions?: string[];
   departments?: string[];
   positions?: string[];
+  employeeLevels?: string[];
   supervisorOptions: any[];
   onReloadBranches?: () => void;
   onReloadSites?: () => void;
@@ -52,7 +55,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   department, setDepartment,
   position, setPosition,
   designation, setDesignation,
-  employeeType, setEmployeeType,
+  employeeType, setEmployeeType, employeeLevel, setEmployeeLevel,
   supervisor, setSupervisor,
   isSupervisorDropdownOpen, setIsSupervisorDropdownOpen,
   supervisorDropdownRef,
@@ -64,6 +67,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   divisions = [],
   departments = [],
   positions = [],
+  employeeLevels = [],
   supervisorOptions,
   onReloadBranches,
   onReloadSites,
@@ -94,11 +98,14 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
           setDesignation={setDesignation}
           employeeType={employeeType}
           setEmployeeType={setEmployeeType}
+          employeeLevel={employeeLevel}
+          setEmployeeLevel={setEmployeeLevel}
           buOptions={buOptions}
           siteOptions={siteOptions}
           divisions={divisions}
           departments={departments}
           positions={positions}
+          employeeLevels={employeeLevels}
           onReloadBranches={onReloadBranches}
           onReloadSites={onReloadSites}
         />
