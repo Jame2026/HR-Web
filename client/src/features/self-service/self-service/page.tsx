@@ -84,18 +84,17 @@ export default function SelfServicePage() {
 
   return (
     <div className="min-h-screen bg-[#F4F7FB] dark:bg-slate-950 px-0 md:px-6 lg:px-8 pt-0 md:pt-8 pb-24 font-sans">
-      {/* Toast Notification */}
+      {/* Attendance status notification */}
       {checkInData.toast && (
-        <div
-          className={`fixed left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 px-5 py-3 rounded-2xl text-[13px] font-semibold text-white shadow-xl border border-slate-700/40 ${
-            checkInData.toast.type === "success" ? "bg-[#253C7D]" : "bg-[#1E3066] border-[#29ABE2]/50"
-          }`}
-          style={{ top: "calc(env(safe-area-inset-top, 0px) + 14px)" }}
-        >
-          {checkInData.toast.message}
+        <div className={`fixed left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 rounded-3xl text-white shadow-2xl border overflow-hidden ${checkInData.toast.type === "success" ? "bg-gradient-to-br from-[#17458F] to-[#0B2B68] border-sky-400/70" : "bg-rose-600 border-rose-300/70"}`} style={{ top: "calc(env(safe-area-inset-top, 0px) + 14px)" }}>
+          {checkInData.toast.type === "success" ? (() => {
+            const [summary, detail = ""] = checkInData.toast.message.split(" � ");
+            const distance = detail.match(/\(.*?\)/)?.[0]?.replace(/[()]/g, "") || "";
+            const late = detail.replace(/\(.*?\)/, "").trim();
+            return <div className="p-5"><div className="flex items-start gap-3"><div className="w-14 h-14 rounded-full bg-emerald-400 flex items-center justify-center shrink-0 shadow-lg"><i className="ri-check-line text-3xl text-white" /></div><div className="min-w-0 flex-1"><p className="text-xl font-extrabold leading-tight">Check-in Successful</p><p className="text-base text-sky-100 mt-1">{summary}</p>{distance && <p className="text-sm font-bold text-white mt-2"><i className="ri-map-pin-fill mr-2" />{distance.replace("?? ", "")}</p>}{late && <p className="text-sm font-bold text-amber-300 mt-2"><i className="ri-time-line mr-2" />{late}</p>}</div></div></div>;
+          })() : <div className="px-5 py-4 text-sm font-semibold">{checkInData.toast.message}</div>}
         </div>
       )}
-
       {/* ── Mobile View: Presence Structure (< md) ── */}
       {isMobile && (
         <div className="block md:hidden max-w-md mx-auto">
