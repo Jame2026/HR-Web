@@ -99,10 +99,11 @@ export async function recordInitialJoiningMovement(
     employee.code_bu ||
     (Array.isArray(employee.branches) ? employee.branches[0]?.name : employee.branches?.name) ||
     employee.work_locations?.name ||
-    "—";
-  const department = employee.department || employee.division || "—";
+    "-";
+  const department = employee.department || employee.division || "-";
+  const division = employee.division || "-";
   const role = employee.position || employee.role || employee.employee_level || "Staff";
-  const supervisor = employee.line_manager || employee.reports_to || "—";
+  const supervisor = employee.line_manager || employee.reports_to || "-";
   const contractType = employee.contract_type || "PERMANENT (UDC)";
   const employeeType = employee.employment_type || "Full Time";
   const rawSalary = employee.basic_salary ?? employee.contract_rate ?? 0;
@@ -119,10 +120,19 @@ export async function recordInitialJoiningMovement(
     previous_values: {},
     new_values: {
       site,
+      division,
       department,
+      head_of_department: employee.head_of_department || "-",
+      approval_condition: employee.leave_approval_condition || "-",
+      bu_full_name: employee.bu_full_name || employee.code_bu || "-",
       role,
+      position: employee.position || employee.role || "-",
+      employee_level: employee.employee_level || "-",
       contract_type: contractType,
+      contract_start_date: employee.contract_effective_date || joinDate,
+      contract_end_date: employee.contract_end_date || employee.fdc_end_date || "",
       employment_type: employeeType,
+      working_shift: employee.working_hour || "-",
       supervisor,
       new_salary: rawSalary,
       salary_after_contract: rawSalaryAfter,

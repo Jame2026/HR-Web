@@ -28,13 +28,21 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
         const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
         return timeB - timeA;
       });
-      if (sorted.length > 0) {
-        setMovements(sorted);
-      } else if (employee) {
-        setMovements(buildInitialEmploymentRecord(employee));
-      } else {
-        setMovements([]);
-      }
+      const initialJoin = employee ? buildInitialEmploymentRecord(employee)[0] : null;
+      const joinRecord = sorted.find((movement) =>
+        movement.id === initialJoin?.id || movement.title?.trim().toLowerCase() === "join"
+      );
+      const enriched = joinRecord && initialJoin
+        ? sorted.map((movement) => movement.id === joinRecord.id
+            ? { ...initialJoin, ...movement, new_values: { ...initialJoin.new_values, ...movement.new_values } }
+            : movement)
+        : sorted;
+      const combined = initialJoin && !joinRecord ? [...sorted, initialJoin] : enriched;
+      setMovements(combined.sort((a, b) => {
+        const timeA = new Date(a.effective_date || a.created_at || 0).getTime();
+        const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
+        return timeB - timeA;
+      }));
     } catch (err) {
       console.warn("Could not load employee movements:", err);
       if (employee) {
@@ -47,7 +55,18 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
 
   useEffect(() => {
     loadEmployeeMovements();
-    const handleCreated = () => loadEmployeeMovements();
+    const handleCreated = (event: Event) => {
+      const created = (event as CustomEvent<EmployeeMovement>).detail;
+      if (created?.employee_id !== employee.id) return;
+      setMovements((prev) => {
+        const next = [created, ...prev.filter((movement) => movement.id !== created.id)];
+        return next.sort((a, b) => {
+          const timeA = new Date(a.effective_date || a.created_at || 0).getTime();
+          const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
+          return timeB - timeA;
+        });
+      });
+    };
     window.addEventListener("employee-movement-created", handleCreated);
     return () => window.removeEventListener("employee-movement-created", handleCreated);
   }, [loadEmployeeMovements]);

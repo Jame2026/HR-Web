@@ -66,13 +66,13 @@ export function resolveMovementDisplayValues(m: EmployeeMovement, emp: Employee)
     emp.code_bu ||
     (Array.isArray(emp.branches) ? emp.branches[0]?.name : emp.branches?.name) ||
     (emp as any).work_locations?.name ||
-    "—";
+    "-";
   const department =
     newV.department ||
     newV.target_department ||
     emp.department ||
     emp.division ||
-    "—";
+    "-";
   const designation =
     newV.role ||
     newV.new_role ||
@@ -81,10 +81,10 @@ export function resolveMovementDisplayValues(m: EmployeeMovement, emp: Employee)
     emp.role ||
     emp.employee_level ||
     emp.title ||
-    "—";
+    "-";
   const contractTypeStr = formatContractType(m, emp);
-  const employeeType = newV.employment_type || emp.employment_type || "—";
-  let supervisor = newV.supervisor || newV.target_reports_to || emp.line_manager || emp.reports_to || "—";
+  const employeeType = newV.employment_type || emp.employment_type || "-";
+  let supervisor = newV.supervisor || newV.target_reports_to || emp.line_manager || emp.reports_to || "-";
   if (supervisor.toLowerCase() === "pisey pin") supervisor = "Pin Pisey";
   if (supervisor.toLowerCase() === "senglong te") supervisor = "Te Senglong";
   if (supervisor.toLowerCase() === "chem khoeurn") supervisor = "Khoeurn Chem";
@@ -118,10 +118,11 @@ export function buildInitialEmploymentRecord(emp: Employee): EmployeeMovement[] 
     emp.code_bu ||
     (Array.isArray(emp.branches) ? emp.branches[0]?.name : emp.branches?.name) ||
     (emp as any).work_locations?.name ||
-    "—";
-  const department = emp.department || emp.division || "—";
+    "-";
+  const department = emp.department || emp.division || "-";
+  const division = emp.division || "-";
   const role = emp.position || emp.role || emp.employee_level || emp.title || "Staff";
-  let supervisor = emp.line_manager || emp.reports_to || "—";
+  let supervisor = emp.line_manager || emp.reports_to || "-";
   if (supervisor.toLowerCase() === "pisey pin") supervisor = "Pin Pisey";
   if (supervisor.toLowerCase() === "senglong te") supervisor = "Te Senglong";
   if (supervisor.toLowerCase() === "chem khoeurn") supervisor = "Khoeurn Chem";
@@ -144,10 +145,19 @@ export function buildInitialEmploymentRecord(emp: Employee): EmployeeMovement[] 
     previous_values: {},
     new_values: {
       site,
+      division,
       department,
+      head_of_department: emp.head_of_department || "-",
+      approval_condition: emp.leave_approval_condition || "-",
+      bu_full_name: emp.bu_full_name || emp.code_bu || "-",
       role,
+      position: emp.position || emp.role || "-",
+      employee_level: emp.employee_level || "-",
       contract_type: contractType,
+      contract_start_date: emp.contract_effective_date || joinDate,
+      contract_end_date: emp.contract_end_date || emp.fdc_end_date || "",
       employment_type: employeeType,
+      working_shift: emp.working_hour || "-",
       supervisor,
       new_salary: rawSalary,
       salary_after_contract: rawSalaryAfter,
