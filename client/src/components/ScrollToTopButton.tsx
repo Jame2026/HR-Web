@@ -2,50 +2,85 @@ import { useState, useEffect, useCallback } from "react";
 
 export default function ScrollToTopButton() {
   const [visible, setVisible] = useState(false);
+  const [progress, setProgress] = useState(0);
 
-  const toggleVisible = useCallback(() => {
-    const scrolled =
+  const handleScroll = useCallback(() => {
+    const scrollTop =
       window.scrollY ||
       document.documentElement.scrollTop ||
       document.body.scrollTop ||
       0;
-    setVisible(scrolled > 200);
+
+    const scrollHeight =
+      document.documentElement.scrollHeight - document.documentElement.clientHeight;
+
+    const scrollPercent = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    setProgress(Math.min(100, Math.max(0, scrollPercent)));
+    setVisible(scrollTop > 180);
   }, []);
 
   useEffect(() => {
-    window.addEventListener("scroll", toggleVisible, { passive: true });
-    toggleVisible();
-    return () => window.removeEventListener("scroll", toggleVisible);
-  }, [toggleVisible]);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [handleScroll]);
 
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
       behavior: "smooth",
     });
-    document.documentElement.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-    document.body.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
+
+  // SVG circle calculations for circumference (radius = 20)
+  const radius = 20;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (circumference * progress) / 100;
 
   return (
     <button
       type="button"
       onClick={scrollToTop}
-      aria-label="Scroll to top"
-      className={`fixed z-40 p-2.5 rounded-full border border-slate-300 dark:border-slate-600 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm shadow-md hover:shadow-lg hover:border-slate-400 dark:hover:border-slate-500 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition-all duration-300 transform cursor-pointer flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 right-5 bottom-20 lg:bottom-7 lg:right-7 group ${
+      aria-label="Scroll back to top"
+      title="Back to top"
+      className={`fixed z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full cursor-pointer flex items-center justify-center transition-all duration-300 transform select-none right-5 bottom-20 lg:bottom-8 lg:right-8 group shadow-lg hover:shadow-xl hover:-translate-y-1 active:scale-95 bg-white dark:bg-slate-900 border-none outline-none focus:outline-none focus:ring-0 ${
         visible
           ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
           : "opacity-0 translate-y-4 scale-90 pointer-events-none"
       }`}
-      title="Back to top"
     >
-      <i className="ri-arrow-up-line text-lg sm:text-xl transition-transform group-hover:-translate-y-0.5" />
+      {/* SVG Progress Ring */}
+      <svg
+        className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-0.5"
+        viewBox="0 0 44 44"
+      >
+        {/* Subtle background track */}
+        <circle
+          cx="22"
+          cy="22"
+          r={radius}
+          className="text-slate-100 dark:text-slate-800/80"
+          strokeWidth="2.5"
+          stroke="currentColor"
+          fill="transparent"
+        />
+        {/* Dynamic progress track */}
+        <circle
+          cx="22"
+          cy="22"
+          r={radius}
+          className="text-[#253C7D] dark:text-[#29ABE2] transition-all duration-150 ease-out"
+          strokeWidth="2.5"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          stroke="currentColor"
+          fill="transparent"
+        />
+      </svg>
+
+      {/* Up Arrow Icon */}
+      <i className="ri-arrow-up-line text-lg sm:text-xl text-slate-700 dark:text-slate-200 group-hover:text-[#253C7D] dark:group-hover:text-[#29ABE2] transition-all duration-200 group-hover:-translate-y-0.5 relative z-10" />
     </button>
   );
 }
