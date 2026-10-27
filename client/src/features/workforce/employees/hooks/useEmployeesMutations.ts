@@ -148,6 +148,20 @@ export function useEmployeesMutations({
         achievement_history: (emp.achievement_history as any) || [],
       });
       setShowAddModal(true);
+      if (emp.id) {
+        supabase
+          .from("shift_assignments")
+          .select("shift_id")
+          .eq("employee_id", emp.id)
+          .is("deleted_at", null)
+          .limit(1)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data?.shift_id) {
+              setForm((prev) => ({ ...prev, working_shift_id: data.shift_id }));
+            }
+          });
+      }
     },
     [setForm, setShowAddModal]
   );
@@ -177,7 +191,7 @@ export function useEmployeesMutations({
         });
 
         if (!res.ok || result.error) {
-          const detailMsg = [result.error, result.detail].filter(Boolean).join(" â€” ");
+          const detailMsg = [result.error, result.detail].filter(Boolean).join(" ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ");
           toast("Invitation Failed", detailMsg || "Could not send invite.", "error");
           return false;
         }
@@ -223,7 +237,7 @@ export function useEmployeesMutations({
         });
 
         if (!res.ok || result.error) {
-          const detailMsg = [result.error, result.detail].filter(Boolean).join(" â€” ");
+          const detailMsg = [result.error, result.detail].filter(Boolean).join(" ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ");
           toast("Setup Failed", detailMsg || "Could not set up phone account.", "error");
           return false;
         }
@@ -317,8 +331,7 @@ export function useEmployeesMutations({
               .select("id, first_name, last_name, phone")
               .is("deleted_at", null)
               .or(`phone.ilike.%${normPhone}%,phone.eq.${cleanPhone}`);
-
-            if (editingEmployeeId) {
+        if (editingEmployeeId) {
               phoneQuery = phoneQuery.neq("id", editingEmployeeId);
             }
 
@@ -348,8 +361,7 @@ export function useEmployeesMutations({
             .select("id, first_name, last_name, email")
             .is("deleted_at", null)
             .ilike("email", cleanEmail);
-
-          if (editingEmployeeId) {
+        if (editingEmployeeId) {
             emailQuery = emailQuery.neq("id", editingEmployeeId);
           }
 
@@ -392,8 +404,7 @@ export function useEmployeesMutations({
             .select("id, first_name, last_name, employee_code")
             .is("deleted_at", null)
             .ilike("employee_code", candidateEmpCode);
-
-          if (editingEmployeeId) {
+        if (editingEmployeeId) {
             codeQuery = codeQuery.neq("id", editingEmployeeId);
           }
 
@@ -541,7 +552,19 @@ export function useEmployeesMutations({
           default_work_location_id: resolvedLocation,
           biometric_user_id: resolvedBiometricId,
         };
-
+        const syncWorkingShift = async (employeeId: string) => {
+          const { error: clearShiftError } = await supabase
+            .from("shift_assignments")
+            .delete()
+            .eq("employee_id", employeeId);
+          if (clearShiftError) throw clearShiftError;
+          if (form.working_shift_id?.trim()) {
+            const { error: assignShiftError } = await supabase
+              .from("shift_assignments")
+              .insert({ employee_id: employeeId, shift_id: form.working_shift_id.trim(), status: "scheduled" });
+            if (assignShiftError) throw assignShiftError;
+          }
+        };
         if (editingEmployeeId) {
           const { error: updateErr } = await supabase
             .from("employees")
@@ -549,6 +572,7 @@ export function useEmployeesMutations({
             .eq("id", editingEmployeeId);
 
           if (updateErr) throw updateErr;
+          await syncWorkingShift(editingEmployeeId);
 
           toast("Updated", `${resolvedFullName} has been updated.`, "success");
           await logActivity({
@@ -577,6 +601,7 @@ export function useEmployeesMutations({
 
         const { data: newEmp, error } = await supabase.from("employees").insert(payload).select().single();
         if (error) throw error;
+        if (newEmp?.id) await syncWorkingShift(newEmp.id);
 
         // Record initial joining movement record
         if (newEmp?.id) {
