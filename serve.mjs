@@ -6,7 +6,21 @@ import { extname, join, normalize } from "node:path";
 import dotenv from "dotenv";
 dotenv.config();
 
-const ROOT = join(import.meta.dirname, "out");
+const FRONTEND_CANDIDATES = [
+  join(import.meta.dirname, "out"),
+  join(import.meta.dirname, "client", "dist"),
+  join(import.meta.dirname, "dist"),
+];
+
+function getFrontendRoot() {
+  for (const dir of FRONTEND_CANDIDATES) {
+    if (existsSync(join(dir, "index.html"))) {
+      return dir;
+    }
+  }
+  return FRONTEND_CANDIDATES[0];
+}
+
 const PORT = Number(process.env.PORT) || 3000;
 const BACKEND_PORT = Number(process.env.BACKEND_PORT) || 4000;
 const BACKEND_HOST = process.env.BACKEND_HOST || "127.0.0.1";
@@ -108,9 +122,10 @@ const MIME_TYPES = {
 };
 
 async function resolveFile(urlPath) {
+  const root = getFrontendRoot();
   const safePath = normalize(urlPath).replace(/^(\.\.[/\\])+/, "");
-  const filePath = join(ROOT, safePath);
-  if (!filePath.startsWith(ROOT)) return null;
+  const filePath = join(root, safePath);
+  if (!filePath.startsWith(root)) return null;
   try {
     const s = await stat(filePath);
     if (s.isFile()) return filePath;
@@ -210,7 +225,14 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    const filePath = (await resolveFile(requested)) || join(ROOT, "index.html");
+    const root = getFrontendRoot();
+    const filePath = (await resolveFile(requested)) || join(root, "index.html");
+    if (!existsSync(filePath)) {
+      console.error(`[Frontend SPA Server] Entry file not found at ${filePath}. Checked candidate directories:`, FRONTEND_CANDIDATES);
+      res.writeHead(503, { "Content-Type": "text/html; charset=utf-8" });
+      res.end("<h1>HR System Starting Up...</h1><p>Frontend assets are not yet available or are currently rebuilding. Please refresh shortly.</p>");
+      return;
+    }
     const body = await readFile(filePath);
     const type = MIME_TYPES[extname(filePath)] || "application/octet-stream";
     res.writeHead(200, { "Content-Type": type });
@@ -222,7 +244,8 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`[Frontend SPA Server] Serving ${ROOT} on http://0.0.0.0:${PORT}`);
+  const activeRoot = getFrontendRoot();
+  console.log(`[Frontend SPA Server] Serving ${activeRoot} on http://0.0.0.0:${PORT}`);
   console.log(`[Proxy] Forwarding /api/* and /iclock/* to Backend at http://${BACKEND_HOST}:${BACKEND_PORT}`);
   startBackendServer();
 });

@@ -23,6 +23,7 @@ SWAP_MIB=${SWAP_MIB:-2048}
 log()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 fail() { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 as_app() { runuser -u "$APP_USER" -- "$@"; }
+
 ensure_build_swap() {
   local required_kib available_kib current_swap_kib
   required_kib=$((SWAP_MIB * 1024))
@@ -50,14 +51,28 @@ ensure_build_swap() {
 
   available_kib=$(df -Pk / | awk 'NR == 2 { print $4 }')
   if [ "$available_kib" -lt "$required_kib" ]; then
-    fail "Need ${SWAP_MIB} MiB of free disk space to create build swap; only $((available_kib / 1024)) MiB is available."
+    # If existing swap is already at least 512 MiB, proceed without failing
+    if [ "${current_swap_kib:-0}" -ge 524288 ]; then
+      log "Notice: free disk space ($((available_kib / 1024)) MiB) is below ${SWAP_MIB} MiB, but existing swap ($((current_swap_kib / 1024)) MiB) is active. Continuing."
+      return
+    fi
+
+    # Dynamically scale swap size to fit available disk space (leaving a 512 MiB safety buffer)
+    local safe_swap_mib=$(( (available_kib / 1024) - 512 ))
+    if [ "$safe_swap_mib" -ge 256 ]; then
+      log "Notice: adjusting build swap to ${safe_swap_mib} MiB to safely fit disk space."
+      SWAP_MIB=$safe_swap_mib
+    else
+      log "Warning: low disk space ($((available_kib / 1024)) MiB free). Skipping swap allocation to prevent disk exhaustion."
+      return
+    fi
   fi
 
   log "Creating ${SWAP_MIB} MiB swap for reliable builds"
   fallocate -l "${SWAP_MIB}M" "$SWAP_FILE" || dd if=/dev/zero of="$SWAP_FILE" bs=1M count="$SWAP_MIB" status=none
   chmod 600 "$SWAP_FILE"
   mkswap "$SWAP_FILE" >/dev/null
-  swapon "$SWAP_FILE"
+  swapon "$SWAP_FILE" 2>/dev/null || true
   grep -qF "$SWAP_FILE none swap sw 0 0" /etc/fstab || echo "$SWAP_FILE none swap sw 0 0" >> /etc/fstab
 }
 
@@ -86,20 +101,33 @@ log "Refreshing settings and building the website"
 install -o "$APP_USER" -g "$APP_USER" -m 600 "$ENV_FILE" "$APP_DIR/.env"
 as_app env NODE_OPTIONS=--max-old-space-size=2048 npm run build
 
+# Synchronize frontend build artifacts between out and client/dist for complete reliability
+if [ -f "$APP_DIR/client/dist/index.html" ] && [ ! -f "$APP_DIR/out/index.html" ]; then
+  log "Synchronizing client/dist build to out"
+  mkdir -p "$APP_DIR/out"
+  cp -a "$APP_DIR/client/dist/." "$APP_DIR/out/"
+  chown -R "$APP_USER:$APP_USER" "$APP_DIR/out"
+elif [ -f "$APP_DIR/out/index.html" ] && [ ! -f "$APP_DIR/client/dist/index.html" ]; then
+  log "Synchronizing out build to client/dist"
+  mkdir -p "$APP_DIR/client/dist"
+  cp -a "$APP_DIR/out/." "$APP_DIR/client/dist/"
+  chown -R "$APP_USER:$APP_USER" "$APP_DIR/client/dist"
+fi
+
 log "Restarting the app"
 systemctl restart "$SERVICE"
 
 CODE=000
 for _ in $(seq 1 30); do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 3 "http://127.0.0.1:$PORT/" || true)
-  [ "$CODE" != 000 ] && break
+  [ "$CODE" = "200" ] && break
   sleep 1
 done
 
 case "$CODE" in
   200) echo "The app is running." ;;
   *)   journalctl -u "$SERVICE" -n 30 --no-pager || true
-       fail "the app did not start. The last log lines are above. Previous version was $BEFORE." ;;
+       fail "the app did not start. HTTP status: $CODE. The last log lines are above. Previous version was $BEFORE." ;;
 esac
 }
 

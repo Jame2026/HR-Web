@@ -6,6 +6,8 @@ import AutoImport from "unplugin-auto-import/vite";
 
 import { execSync } from "node:child_process";
 
+const clientDir = import.meta.dirname || resolve(process.cwd(), "client");
+
 function getCurrentGitBranch(): string {
   try {
     return execSync("git rev-parse --abbrev-ref HEAD", { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] }).trim();
@@ -34,7 +36,7 @@ const activeSupabaseAnonKey = isLocalTesting
 // https://vite.dev/config/
 export default defineConfig({
   // Load .env from the monorepo root so VITE_* vars defined in root .env are available
-  envDir: resolve(process.cwd(), ".."),
+  envDir: resolve(clientDir, ".."),
   define: {
     __BASE_PATH__: JSON.stringify(base),
     __IS_PREVIEW__: JSON.stringify(isPreview),
@@ -58,7 +60,7 @@ export default defineConfig({
   base,
   build: {
     sourcemap: false,
-    outDir: resolve(process.cwd(), "../out"),
+    outDir: resolve(clientDir, "../out"),
     emptyOutDir: true,
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
@@ -73,10 +75,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": resolve(process.cwd(), "./src"),
-      "@shared": resolve(process.cwd(), "./src/shared"),
-      "@features": resolve(process.cwd(), "./src/features"),
-      "xlsx": resolve(process.cwd(), "./src/lib/xlsx.ts"),
+      "@": resolve(clientDir, "./src"),
+      "@shared": resolve(clientDir, "./src/shared"),
+      "@features": resolve(clientDir, "./src/features"),
+      "xlsx": resolve(clientDir, "./src/lib/xlsx.ts"),
     },
   },
   server: {

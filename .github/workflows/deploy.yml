@@ -21,8 +21,9 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-          # Pass command directly over SSH to clean up any stuck swapfile and deploy
-          if ! ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST" "swapoff /swapfile 2>/dev/null; rm -f /swapfile; /opt/hrmsystem/app/deploy/deploy.sh"; then
+          # The deploy key is forced to run /opt/hrmsystem/app/deploy/deploy.sh on the server.
+          # deploy.sh replaces itself from Git. Retry once if a first attempt needs a fresh script.
+          if ! ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST"; then
             echo "First deployment attempt failed; retrying with standard invocation."
             ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST"
           fi
