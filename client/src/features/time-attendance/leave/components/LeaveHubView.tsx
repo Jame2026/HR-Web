@@ -54,7 +54,7 @@ export const LeaveHubView = memo(function LeaveHubView({
     } else if (!canCalendar && l.activeTab === "calendar" && canRequests) {
       l.setActiveTab("requests");
     }
-  }, [isSuperAdmin, canRequests, canCalendar, l.activeTab, l.setActiveTab]);
+  }, [isSuperAdmin, canRequests, canCalendar, l]);
 
   return (
     <div className="space-y-4 md:space-y-6">

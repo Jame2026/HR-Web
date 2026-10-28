@@ -11,6 +11,8 @@ interface LeaveHeaderProps {
   onCreateNewLeave?: () => void;
   onOpenLeaveSettings?: () => void;
   onOpenLeaveDeductions?: () => void;
+  onOpenHolidaysModal?: () => void;
+  holidayCount?: number;
   canManageSettings?: boolean;
   onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
   isSuperAdmin?: boolean;
@@ -25,6 +27,8 @@ export const LeaveHeader = memo(function LeaveHeader({
   onCreateNewLeave,
   onOpenLeaveSettings,
   onOpenLeaveDeductions,
+  onOpenHolidaysModal: _onOpenHolidaysModal,
+  holidayCount: _holidayCount,
   canManageSettings = true,
   onToast,
   isSuperAdmin = false,

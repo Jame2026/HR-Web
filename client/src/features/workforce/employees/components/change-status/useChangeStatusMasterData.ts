@@ -88,9 +88,10 @@ export function useChangeStatusMasterData({
   }, []);
 
   const reloadEmployeeLevels = useCallback(() => {
-    supabase.from("employee_levels").select("name, status, sort_order").is("deleted_at", null)
-      .order("sort_order", { ascending: true }).order("name")
-      .then(({ data, error }) => {
+    void Promise.resolve(
+      supabase.from("employee_levels").select("name, status, sort_order").is("deleted_at", null)
+        .order("sort_order", { ascending: true }).order("name")
+    ).then(({ data, error }) => {
         if (!error && data && data.length > 0) {
           const list = Array.from(new Set(
             data.filter((l: any) => !l.status || l.status.toLowerCase() !== "disabled").map((l: any) => l.name?.trim()).filter(Boolean)

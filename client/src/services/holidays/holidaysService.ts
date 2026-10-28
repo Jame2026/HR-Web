@@ -19,5 +19,6 @@ export {
 export {
   syncCambodiaHolidays,
   createCustomHoliday,
+  updateHoliday,
   deleteHoliday,
 } from "./holidayCrudService";

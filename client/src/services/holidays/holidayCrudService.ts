@@ -49,7 +49,7 @@ export async function syncCambodiaHolidays(
       console.warn("[HolidaysService] Could not clear existing holidays in DB:", delError.message);
     }
 
-    const { data, error: insertError } = await supabase
+    const { error: insertError } = await supabase
       .from("holidays")
       .insert(recordsToInsert)
       .select();
@@ -65,7 +65,9 @@ export async function syncCambodiaHolidays(
     }
 
     invalidateHolidaysCache();
-    return { success: true, count: (data?.length || holidays.length) };
+    // Report the source-of-truth count from Nager.Date, not a database response
+    // that may differ because of triggers, permissions, or select limitations.
+    return { success: true, count: holidays.length };
   } catch (err: any) {
     console.error("[HolidaysService] Sync failed:", err);
     return { success: false, count: 0, error: err?.message || "Sync failed" };
@@ -112,6 +114,28 @@ export async function createCustomHoliday(
   }
 }
 
+export async function updateHoliday(
+  id: string,
+  holiday: Omit<Holiday, "id" | "created_at">
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.from("holidays").update({
+      date: holiday.date,
+      name: holiday.name,
+      local_name: holiday.local_name || null,
+      year: holiday.year,
+      is_paid: holiday.is_paid,
+      branch_id: holiday.branch_id || null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", id);
+    if (error) throw error;
+    invalidateHolidaysCache();
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Failed to update holiday" };
+  }
+}
+
 /**
  * Delete a holiday
  */
@@ -121,15 +145,16 @@ export async function deleteHoliday(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     invalidateHolidaysCache();
-    if (idOrDate.includes("-")) {
-      // It's a date YYYY-MM-DD
+    const isIsoDate = /^\d{4}-\d{2}-\d{2}$/.test(idOrDate);
+    if (isIsoDate) {
       const targetYear = year || parseInt(idOrDate.substring(0, 4), 10);
-      await supabase.from("holidays").delete().eq("date", idOrDate);
+      const { error } = await supabase.from("holidays").delete().eq("date", idOrDate);
+      if (error) throw error;
       const cached = getCachedHolidays(targetYear) || [];
       saveCachedHolidays(targetYear, cached.filter((h) => h.date !== idOrDate));
     } else {
-      // It's a UUID
-      await supabase.from("holidays").delete().eq("id", idOrDate);
+      const { error } = await supabase.from("holidays").delete().eq("id", idOrDate);
+      if (error) throw error;
       if (year) {
         const cached = getCachedHolidays(year) || [];
         saveCachedHolidays(year, cached.filter((h) => h.id !== idOrDate));

@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   type Holiday,
   getHolidaysForYear,
   getHolidaysForDateRange,
   syncCambodiaHolidays,
   createCustomHoliday,
+  updateHoliday as updateHolidayRecord,
   deleteHoliday,
   findHolidayForDate,
 } from "@/services/holidays/holidaysService";
@@ -16,16 +17,32 @@ export function useHolidays(branchId?: string | null, initialYear?: number) {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [syncing, setSyncing] = useState<boolean>(false);
+  const latestLoadId = useRef(0);
+
+  // Consumers can change the selected year after this hook has mounted.
+  // Keep the internal fetch year in sync so each year loads its own calendar data.
+  useEffect(() => {
+    if (initialYear && initialYear !== year) {
+      setHolidays([]);
+      setLoading(true);
+      setYear(initialYear);
+    }
+  }, [initialYear, year]);
 
   const loadHolidays = useCallback(async (targetYear: number) => {
+    const loadId = ++latestLoadId.current;
     setLoading(true);
     try {
       const data = await getHolidaysForYear(targetYear, branchId);
-      setHolidays(data);
+      if (loadId === latestLoadId.current) {
+        setHolidays(data);
+      }
     } catch (err) {
       console.error("[useHolidays] Failed to load holidays:", err);
     } finally {
-      setLoading(false);
+      if (loadId === latestLoadId.current) {
+        setLoading(false);
+      }
     }
   }, [branchId]);
 
@@ -80,6 +97,15 @@ export function useHolidays(branchId?: string | null, initialYear?: number) {
     [year, loadHolidays]
   );
 
+  const updateHoliday = useCallback(
+    async (id: string, holiday: Omit<Holiday, "id" | "created_at">) => {
+      const res = await updateHolidayRecord(id, holiday);
+      if (res.success) await loadHolidays(holiday.year);
+      return res;
+    },
+    [loadHolidays]
+  );
+
   return {
     year,
     setYear,
@@ -91,6 +117,7 @@ export function useHolidays(branchId?: string | null, initialYear?: number) {
     loadHolidays,
     syncYear,
     addHoliday,
+    updateHoliday,
     removeHoliday,
     getHolidaysForDateRange,
   };

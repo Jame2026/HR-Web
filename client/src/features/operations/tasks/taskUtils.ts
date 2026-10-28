@@ -37,14 +37,14 @@ export const initials = (name: string) =>
     .toUpperCase();
 
 const AVATAR_PALETTES = [
-  { bg: "bg-sky-100 text-sky-700 ring-sky-200" },
-  { bg: "bg-indigo-100 text-indigo-700 ring-indigo-200" },
-  { bg: "bg-violet-100 text-violet-700 ring-violet-200" },
-  { bg: "bg-purple-100 text-purple-700 ring-purple-200" },
-  { bg: "bg-blue-100 text-blue-700 ring-blue-200" },
-  { bg: "bg-emerald-100 text-emerald-700 ring-emerald-200" },
-  { bg: "bg-amber-100 text-amber-700 ring-amber-200" },
-  { bg: "bg-rose-100 text-rose-700 ring-rose-200" },
+  { bg: "bg-sky-100", text: "text-sky-700", ring: "ring-sky-200" },
+  { bg: "bg-indigo-100", text: "text-indigo-700", ring: "ring-indigo-200" },
+  { bg: "bg-violet-100", text: "text-violet-700", ring: "ring-violet-200" },
+  { bg: "bg-purple-100", text: "text-purple-700", ring: "ring-purple-200" },
+  { bg: "bg-blue-100", text: "text-blue-700", ring: "ring-blue-200" },
+  { bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" },
+  { bg: "bg-amber-100", text: "text-amber-700", ring: "ring-amber-200" },
+  { bg: "bg-rose-100", text: "text-rose-700", ring: "ring-rose-200" },
 ];
 
 export const getAvatarColor = (name: string) => {

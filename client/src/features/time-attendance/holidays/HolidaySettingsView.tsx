@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import { supabase } from "@/lib/supabase";
 import type { HolidayTypeItem } from "@/services/holidays/holidayTypes";
@@ -16,16 +17,41 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
   const [types, setTypes] = useState<HolidayTypeItem[]>([]);
   const [form, setForm] = useState<TypeForm>(blank);
   const [editing, setEditing] = useState<HolidayTypeItem | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [menuCoords, setMenuCoords] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const [selectedType, setSelectedType] = useState<HolidayTypeItem | null>(null);
+
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase.from("holiday_types").select("*").is("deleted_at", null).order("created_at");
     setTypes(error || !data?.length ? defaults.map((value, index) => ({ ...value, id: `default-${index}` })) : data as HolidayTypeItem[]);
     setLoading(false);
   }, []);
+
   useEffect(() => { void load(); }, [load]);
-  const reset = () => { setEditing(null); setForm(blank); };
+
+  useEffect(() => {
+    const handleClickOutside = () => setActiveMenuId(null);
+    const handleScrollOrResize = () => setActiveMenuId(null);
+    window.addEventListener("click", handleClickOutside);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    return () => {
+      window.removeEventListener("click", handleClickOutside);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+    };
+  }, []);
+
+  const closeForm = () => { setEditing(null); setForm(blank); setFormOpen(false); };
+  const openForm = (item?: HolidayTypeItem) => {
+    setEditing(item ?? null);
+    setForm(item ? { code: item.code, name: item.name, remark: item.remark ?? "" } : blank);
+    setFormOpen(true);
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!form.code.trim() || !form.name.trim()) return toast("Required", "Code and name are required", "warning");
@@ -35,7 +61,7 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
     const { error } = await query;
     setSaving(false);
     if (error) return toast("Error", error.message, "error");
-    toast("Saved", "Holiday type saved", "success"); reset(); await load();
+    toast("Saved", "Holiday type saved", "success"); closeForm(); await load();
   };
   const remove = async (item: HolidayTypeItem) => {
     if (!item.id || item.id.startsWith("default-") || !confirm(`Delete ${item.code}?`)) return;
@@ -50,7 +76,113 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
   };
   return <main className="min-h-screen bg-[#F8F9FB] p-4 dark:bg-slate-950 sm:p-8">
     <header className="mb-6 flex justify-between"><h1 className="text-2xl text-[#5A6A85]">Holiday Settings</h1><button type="button" onClick={onBack} className="rounded bg-slate-200 px-3 py-2 text-xs">Back</button></header>
-    <section className="grid gap-6 lg:grid-cols-[1fr_340px]"><div className="rounded-xl border bg-white p-5 dark:bg-slate-900"><div className="mb-4 flex justify-between"><h2 className="font-semibold text-[#1668A1]">HOLIDAY TYPE INFO</h2><button type="button" disabled={saving} onClick={() => void sync()} className="rounded border border-[#1668A1] px-3 py-2 text-xs text-[#1668A1]">Sync defaults</button></div><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Code</th><th className="p-2">Name</th><th className="p-2">Remark</th><th /></tr></thead><tbody>{loading ? <tr><td colSpan={4} className="p-5 text-center">Loading…</td></tr> : types.map((item) => <tr key={item.id ?? item.code} className="border-b"><td className="p-2 font-medium">{item.code}</td><td className="p-2">{item.name}</td><td className="p-2 text-slate-500">{item.remark ?? "—"}</td><td className="p-2 text-right"><button type="button" onClick={() => { setEditing(item); setForm({ code: item.code, name: item.name, remark: item.remark ?? "" }); }} className="mr-2 text-sky-700">Edit</button><button type="button" onClick={() => void remove(item)} className="text-rose-600">Delete</button></td></tr>)}</tbody></table></div></div>
-      <form onSubmit={(event) => void save(event)} className="h-fit rounded-xl border bg-white p-5 dark:bg-slate-900"><h2 className="mb-4 font-semibold">{editing ? "Edit holiday type" : "Add holiday type"}</h2>{(["code", "name", "remark"] as const).map((field) => <label key={field} className="mb-3 block text-xs capitalize">{field}<input required={field !== "remark"} value={form[field]} onChange={(event) => setForm({ ...form, [field]: event.target.value })} className="mt-1 w-full rounded border p-2 text-sm" /></label>)}<div className="flex gap-2"><button disabled={saving} className="rounded bg-[#1668A1] px-3 py-2 text-xs text-white">{saving ? "Saving…" : "Save"}</button><button type="button" onClick={reset} className="rounded border px-3 py-2 text-xs">Clear</button></div></form></section>
+    <section className="rounded-xl border bg-white p-5 dark:bg-slate-900">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+        <h2 className="font-semibold text-[#1668A1]">HOLIDAY TYPE INFO</h2>
+        <div className="flex gap-2">
+          <button type="button" disabled={saving} onClick={() => void sync()} className="rounded border border-[#1668A1] px-3 py-2 text-xs text-[#1668A1]">Sync Default Holiday Type</button>
+          <button type="button" onClick={() => openForm()} className="rounded border border-[#1668A1] px-3 py-2 text-xs text-[#1668A1]">Add More Holiday Types</button>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b">
+              <th className="p-2">Code</th>
+              <th className="p-2">Name</th>
+              <th className="p-2">Remark</th>
+              <th className="p-2 text-right" />
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? <tr><td colSpan={4} className="p-5 text-center">Loading...</td></tr> : types.map((item) => {
+              const rowKey = item.id ?? item.code;
+              return (
+                <tr key={rowKey} className="border-b">
+                  <td className="p-2 font-medium">{item.code}</td>
+                  <td className="p-2">{item.name}</td>
+                  <td className="p-2 text-slate-500">{item.remark ?? "-"}</td>
+                  <td className="p-2 text-right">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const target = e.currentTarget;
+                        const rect = target.getBoundingClientRect();
+                        const spaceBelow = window.innerHeight - rect.bottom;
+                        const right = window.innerWidth - rect.right;
+                        if (spaceBelow < 160 && rect.top > 140) {
+                          setMenuCoords({ bottom: window.innerHeight - rect.top + 4, right: Math.max(12, right) });
+                        } else {
+                          setMenuCoords({ top: rect.bottom + 4, right: Math.max(12, right) });
+                        }
+                        setSelectedType(item);
+                        setActiveMenuId(activeMenuId === rowKey ? null : rowKey);
+                      }}
+                      className={`h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
+                        activeMenuId === rowKey
+                          ? "bg-[#2990ea] text-white border border-[#2990ea]"
+                          : "bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50"
+                      }`}
+                    >
+                      <i className="ri-settings-3-fill text-xs" />
+                      <i className="ri-arrow-down-s-line text-[11px]" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {activeMenuId && selectedType && menuCoords && createPortal(
+      <>
+        <div
+          className="fixed inset-0 z-[9998]"
+          onClick={(ev) => {
+            ev.stopPropagation();
+            setActiveMenuId(null);
+          }}
+        />
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "fixed",
+            top: menuCoords.top !== undefined ? `${menuCoords.top}px` : undefined,
+            bottom: menuCoords.bottom !== undefined ? `${menuCoords.bottom}px` : undefined,
+            right: `${menuCoords.right}px`,
+          }}
+          className="w-56 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 rounded-sm shadow-xl py-1.5 z-[9999] text-[13px] text-left animate-in fade-in zoom-in-95 duration-100"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMenuId(null);
+              openForm(selectedType);
+            }}
+            className="w-full text-left px-4 py-2 text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+          >
+            <i className="ri-edit-box-line text-sm text-slate-500 shrink-0" />
+            <span>Edit this holiday type</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMenuId(null);
+              void remove(selectedType);
+            }}
+            className="w-full text-left px-4 py-2 text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+          >
+            <i className="ri-delete-bin-line text-sm text-slate-500 shrink-0" />
+            <span>Delete this holiday type</span>
+          </button>
+        </div>
+      </>,
+      document.body
+    )}
+
+    {formOpen && <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-6 sm:items-center"><form onSubmit={(event) => void save(event)} className="w-full max-w-3xl overflow-hidden rounded-sm bg-white shadow-2xl dark:bg-slate-900"><header className="border-b px-5 py-5"><h2 className="text-lg font-semibold text-[#3d98dd]">HOLIDAY TYPE</h2></header><div className="space-y-5 px-5 py-6 sm:px-10">{([["code", "Holiday Type Code"], ["name", "Holiday Type Name"]] as const).map(([field, label]) => <label key={field} className="grid gap-2 text-sm sm:grid-cols-[190px_1fr] sm:items-center"><span className="text-right text-slate-700 dark:text-slate-200">{label} <b className="text-red-500">*</b></span><input required value={form[field]} placeholder={label} onChange={(event) => setForm({ ...form, [field]: event.target.value })} className="w-full rounded border border-slate-300 px-4 py-2.5 text-base outline-none focus:border-[#3d98dd]" /></label>)}<label className="grid gap-2 text-sm sm:grid-cols-[190px_1fr] sm:items-start"><span className="pt-2 text-right text-slate-700 dark:text-slate-200">Remark</span><textarea rows={5} value={form.remark} placeholder="Remark" onChange={(event) => setForm({ ...form, remark: event.target.value })} className="w-full resize-y rounded border border-slate-300 px-4 py-2.5 text-base outline-none focus:border-[#3d98dd]" /></label></div><footer className="flex justify-end gap-3 border-t px-5 py-5"><button disabled={saving} className="rounded bg-[#3d98dd] px-5 py-2 text-sm font-medium text-white">{saving ? "Saving..." : "Done"}</button><button type="button" onClick={closeForm} className="rounded border border-slate-300 px-5 py-2 text-sm text-slate-700">Cancel</button></footer></form></div>}
   </main>;
 }

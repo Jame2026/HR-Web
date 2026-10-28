@@ -48,7 +48,7 @@ export function HolidaysModalControls({
               onClick={onSync}
               disabled={syncing}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-[#253C7D] dark:text-blue-300 hover:bg-blue-100 text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-              title="Sync official 21 Cambodia Labor Law holidays from API"
+              title="Sync official Cambodia public holidays from the calendar API"
             >
               <i className={`ri-refresh-line text-xs ${syncing ? "animate-spin" : ""}`} />
               <span>{syncing ? "Syncing..." : `Sync ${year}`}</span>

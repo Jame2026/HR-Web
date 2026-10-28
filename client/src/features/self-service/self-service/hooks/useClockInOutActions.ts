@@ -141,7 +141,7 @@ export function useClockInOutActions({
 
     const { error } = await supabase
       .from("attendance_records")
-      .update({ clock_out: timeStr, hours_worked: hoursWorked, early_leave_minutes: earlyLeaveMinutes, notes: checkoutNotes })
+      .update({ clock_out: timeStr, hours_worked: hoursWorked, early_leave_minutes: rawEarlyMinutes, notes: checkoutNotes })
       .eq("id", todayRecord.id);
 
     setProcessing(false);
@@ -150,13 +150,13 @@ export function useClockInOutActions({
       showToast("error", "Failed to check out. Please try again.");
     } else {
       const hrs = hoursWorked ? `${Math.floor(hoursWorked)}h ${Math.round((hoursWorked % 1) * 60)}m worked` : "";
-      const earlyNote = isEarlyLeave ? ` — ${earlyLeaveMinutes} min early` : "";
+      const earlyNote = isEarlyLeave ? ` — ${rawEarlyMinutes} min early` : "";
       const distInfo = opts?.distance != null ? ` (📍 ${opts.distance}m from ${branch?.name || "building"})` : "";
       showToast("success", `Checked out at ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${distInfo}${hrs ? ` — ${hrs}` : ""}${earlyNote}`);
       loadRecords();
       notifyAttendanceEvent({
         employeeName, employeeId, type: "out", isException: isEarlyLeave,
-        exceptionMinutes: isEarlyLeave ? earlyLeaveMinutes : 0, date: today, time: timeStr, branchName: branch?.name,
+        exceptionMinutes: isEarlyLeave ? rawEarlyMinutes : 0, date: today, time: timeStr, branchName: branch?.name,
       });
     }
   }, [todayOutsideWork, todayRecord, scheduleSettings, today, workEndTime, earlyCheckoutReason, showToast, loadRecords, employeeName, employeeId, branch, resetCheckInFlow]);
