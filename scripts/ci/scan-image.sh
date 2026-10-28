@@ -12,6 +12,7 @@ RAW_DIR=$(mktemp -d "$RUNNER_TEMP/hrmsystem-trivy.XXXXXX")
 trap 'rm -rf -- "$RAW_DIR"' EXIT
 
 status=0
+printf 'Scanning %s image with Trivy.\n' "$name"
 docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL \
   --security-opt no-new-privileges:true \
   --volume "$release_path:/release:ro" --volume "$RAW_DIR:/reports" \
@@ -25,5 +26,8 @@ if [[ -s "$RAW_DIR/trivy.json" ]]; then
 else
   echo "Trivy did not produce a report for $name." >&2
   exit 1
+fi
+if (( status != 0 )); then
+  echo "Trivy blocked $name or encountered a scan error; review $REPORT_DIR/trivy-$name.json." >&2
 fi
 exit "$status"

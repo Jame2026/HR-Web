@@ -22,13 +22,17 @@ images before reading its public endpoint and anon key over SSH. See the
    manifest digest as a job output.
 4. **Scan:** verify the release against that digest, then scan all three image
    archives with Trivy. HIGH/CRITICAL vulnerabilities and secret findings
-   block deployment.
+   block deployment. After a successful scan, Telegram sends a short CI passed
+   message with the run and commit links.
 5. **Deploy:** wait for approval of the `staging` environment, verify the same
    release again, and stream it over SSH to the receiver. The receiver checks
    image IDs and runs Compose with `--no-build --pull never --wait`. Failed
    health checks trigger rollback to the previous successful release.
-6. **Notify:** run after successful, failed, or skipped jobs. Send the Telegram
-   report, retain a copy on the runner, and remove the temporary release handoff.
+6. **Notify:** run after successful, failed, or skipped jobs. Send a CI failure
+   message when an earlier gate failed, or a deployment result message after
+   the review decision. Retain a copy on the runner and remove the temporary
+   release handoff. Approval and rejection happen in GitHub Actions; Telegram
+   notifications cannot bypass failed scans.
 
 Only one staging pipeline runs at a time. All six jobs target the same
 `[self-hosted, linux, staging-runner]` build host. Give that label to exactly
@@ -37,7 +41,7 @@ one runner: the release is passed between jobs through a private directory under
 storage. Every downstream job checks the Build job's manifest digest and file
 checksums. The directory is removed by the final job; stale directories from
 cancelled runs are pruned after seven days. Sanitized Semgrep and Trivy
-JSON plus the text report stay in
+JSON plus the final Telegram message stay in
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/app/` on that runner for seven
 days. First-time data scan reports use the sibling `data/` directory. Each
 new run removes older report directories. Successful releases are
@@ -97,9 +101,13 @@ the runner host, outside an Actions job, then re-run the workflow. See the
 [runner permission setup](SELF_HOSTED_STAGING.md#runner-docker-socket-permission).
 
 The bot must already be a member of the target group and have permission to
-send documents. Keep the local `Telegram` file out of Git. If it was staged
+send messages. Keep the local `Telegram` file out of Git. If it was staged
 before `.gitignore` was updated, unstage it before committing; ignore rules
 do not untrack existing index entries. Rotate any token already published.
+
+The Notify job uses GitHub's automatic token with read-only Actions access to
+name the failed step when GitHub exposes it. If that lookup is unavailable,
+the Telegram message links to the workflow run and names the failed job stage.
 
 To import the values from that file without printing them or placing them in
 command arguments, authenticate GitHub CLI with repository secret-management
@@ -162,8 +170,8 @@ Existing lint errors and type errors still block the pipeline. Trivy findings
 also block deployment; Semgrep findings are advisory until the audit gate is
 restored. Once runner, secrets, environment reviewers, and receiver are
 configured, manually dispatch **Staging CI/CD** and inspect the six jobs
-and the Telegram document. A local test is not evidence that a
-live staging deployment or Telegram upload has occurred.
+and the Telegram message. A local test is not evidence that a
+live staging deployment or Telegram delivery has occurred.
 
 Successful releases remain under `/opt/hrmsystem/staging/releases/<tag>`;
 `current` points to the last healthy release. Retain the prior images and

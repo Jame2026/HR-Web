@@ -38,7 +38,8 @@ class Reports(unittest.TestCase):
         private = 'private-value-never-publish'
         semgrep = {'errors': [], 'results': [{'check_id': 'rule', 'path': 'app.ts', 'start': {'line': 1},
                                'extra': {'severity': 'ERROR', 'lines': private, 'metavars': {'value': private}}}]}
-        trivy = {'Results': [{'Target': 'app.ts', 'Secrets': [
+        trivy = {'SchemaVersion': 2, 'ArtifactType': 'container_image',
+                 'ArtifactName': 'test-image', 'Results': [{'Target': 'app.ts', 'Secrets': [
             {'RuleID': 'token', 'StartLine': 1, 'Severity': 'HIGH', 'Match': private,
              'Code': {'Lines': [private]}}]}]}
         for kind, data in [('semgrep', semgrep), ('trivy', trivy)]:
@@ -50,6 +51,17 @@ class Reports(unittest.TestCase):
         for kind in ['semgrep', 'trivy']:
             with self.assertRaises(ValueError):
                 scan_report.summarize(kind, {})
+
+    def test_trivy_report_without_results_is_clean_only_with_valid_image_metadata(self):
+        report = {'SchemaVersion': 2, 'ArtifactType': 'container_image',
+                  'ArtifactName': 'scanned-image'}
+        self.assertEqual(scan_report.summarize('trivy', report),
+                         {'scanner': 'trivy', 'findings': []})
+        for invalid in [{**report, 'Results': None},
+                        {**report, 'ArtifactType': 'filesystem'},
+                        {**report, 'SchemaVersion': '2'}]:
+            with self.assertRaises(ValueError):
+                scan_report.summarize('trivy', invalid)
 
 
 class LocalStagingConfiguration(unittest.TestCase):
@@ -87,8 +99,10 @@ class LocalStagingConfiguration(unittest.TestCase):
                                 'ANON_KEY=public-test-key\n'
                                 'FRONTEND_URL=https://app.example.test\n')
             github_env = app / 'github-env'
+            github_output = app / 'github-output'
             env = {**os.environ, 'STAGING_DEPLOY_LOCAL': 'true',
-                   'APP_DIR': str(app), 'GITHUB_ENV': str(github_env)}
+                   'APP_DIR': str(app), 'GITHUB_ENV': str(github_env),
+                   'GITHUB_OUTPUT': str(github_output)}
             command = ['bash', str(ROOT / 'scripts/ci/read-staging-config.sh')]
             result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -96,6 +110,7 @@ class LocalStagingConfiguration(unittest.TestCase):
                              'STAGING_SUPABASE_URL=https://staging.example.test\n'
                              'STAGING_SUPABASE_ANON_KEY=public-test-key\n'
                              'STAGING_FRONTEND_URL=https://app.example.test\n')
+            self.assertEqual(github_output.read_text(), 'frontend_url=https://app.example.test\n')
             env_file.write_text(env_file.read_text().replace('staging.example.test', 'hosted.supabase.co'))
             result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)

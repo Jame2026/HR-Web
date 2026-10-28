@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 150
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
+      frontend_url: ${{ steps.config.outputs.frontend_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -122,6 +123,7 @@ jobs:
           STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-data-stack.sh
       - name: Read public configuration from staging over SSH
+        id: config
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
@@ -173,6 +175,21 @@ jobs:
             bash scripts/ci/scan-image.sh "$image" || scan_exit=1
           done
           exit "$scan_exit"
+      - name: Send CI passed status to Telegram
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --env TELEGRAM_BOT_TOKEN --env TELEGRAM_CHAT_ID \
+            --env COMMIT_MESSAGE --env GITHUB_EVENT_NAME --env GITHUB_ACTOR \
+            --env GITHUB_REF_NAME --env GITHUB_RUN_NUMBER \
+            --env GITHUB_REPOSITORY --env GITHUB_SHA --env GITHUB_RUN_ID \
+            --env GITHUB_SERVER_URL \
+            --volume "$PWD:/workspace:ro" \
+            "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --ci-success
 
   deploy:
     name: Deploy
@@ -180,10 +197,15 @@ jobs:
     runs-on: [self-hosted, linux, staging-runner]
     environment: staging
     timeout-minutes: 25
+    outputs:
+      duration_seconds: ${{ steps.duration.outputs.seconds }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Mark deployment start
+        id: start
+        run: printf 'epoch=%s\n' "$(date +%s)" >> "$GITHUB_OUTPUT"
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
       - name: Verify approved release
@@ -203,6 +225,12 @@ jobs:
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
           STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-staging.sh
+      - name: Record deployment duration
+        id: duration
+        run: |
+          started=${{ steps.start.outputs.epoch }}
+          [[ "$started" =~ ^[0-9]+$ ]]
+          printf 'seconds=%s\n' "$(( $(date +%s) - started ))" >> "$GITHUB_OUTPUT"
 
   notify:
     name: Notify
@@ -210,15 +238,22 @@ jobs:
     needs: [clone, test, build, scan, deploy]
     runs-on: [self-hosted, linux, staging-runner]
     timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Prepare private reports on the runner
         run: bash scripts/ci/prepare-local-reports.sh app
-      - name: Generate Telegram text report
+      - name: Generate Telegram status message
         id: report
         env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+          PUBLIC_FRONTEND_URL: ${{ needs.build.outputs.frontend_url }}
+          DEPLOY_DURATION_SECONDS: ${{ needs.deploy.outputs.duration_seconds }}
           PIPELINE_RESULTS: >-
             {"clone":{"result":"${{ needs.clone.result }}"},
             "test":{"result":"${{ needs.test.result }}"},
@@ -226,15 +261,17 @@ jobs:
             "scan":{"result":"${{ needs.scan.result }}"},
             "deploy":{"result":"${{ needs.deploy.result }}"}}
         run: |
-          docker run --rm --network none --user "$(id -u):$(id -g)" \
-            --env PIPELINE_RESULTS \
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --env PIPELINE_RESULTS --env GITHUB_TOKEN --env COMMIT_MESSAGE \
+            --env PUBLIC_FRONTEND_URL --env DEPLOY_DURATION_SECONDS \
             --env GITHUB_REPOSITORY --env GITHUB_REF_NAME \
             --env GITHUB_SHA --env GITHUB_ACTOR --env GITHUB_RUN_ID \
-            --env GITHUB_RUN_ATTEMPT --env GITHUB_SERVER_URL \
+            --env GITHUB_RUN_ATTEMPT --env GITHUB_RUN_NUMBER \
+            --env GITHUB_EVENT_NAME --env GITHUB_SERVER_URL --env GITHUB_API_URL \
             --volume "$PWD:/workspace:ro" \
             --volume "$REPORT_DIR:/reports" \
             "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --report-only
-      - name: Send report file to Telegram
+      - name: Send status message to Telegram
         if: ${{ steps.report.outcome == 'success' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

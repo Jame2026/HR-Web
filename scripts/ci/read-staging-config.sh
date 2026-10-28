@@ -33,4 +33,6 @@ for key in ("url","anon_key","frontend_url"):
 if (urlparse(c["url"]).hostname or "").endswith(".supabase.co"):raise SystemExit("Hosted Supabase is not allowed for staging")
 with open(os.environ["GITHUB_ENV"],"a") as f:
     for name,key in [("STAGING_SUPABASE_URL","url"),("STAGING_SUPABASE_ANON_KEY","anon_key"),("STAGING_FRONTEND_URL","frontend_url")]:f.write(name+"="+c[key]+"\n")
+if os.environ.get("GITHUB_OUTPUT"):
+    with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("frontend_url="+c["frontend_url"]+"\n")
 '
