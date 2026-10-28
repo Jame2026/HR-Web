@@ -2,7 +2,7 @@
 
 Staging uses local Docker-hosted data services. Complete the
 [self-hosted data setup](SELF_HOSTED_STAGING.md) first. The application build
-reads its public endpoint and anon key directly from staging through SSH.
+reads its public endpoint and anon key from the local staging configuration.
 
 `.github/workflows/deploy-staging.yml` runs this sequence on pushes to
 `docker-compose`, `dev-staging`, and `staging`, or by manual dispatch:
@@ -20,7 +20,7 @@ reads its public endpoint and anon key directly from staging through SSH.
    secrets, including vulnerabilities without available fixes. All three
    scans are attempted when checksum verification passed. Any finding or
    scanner failure blocks deployment.
-5. **Deploy:** stream the scanned release over SSH, verify checksums and image
+5. **Deploy:** pass the scanned release to the local receiver, verify checksums and image
    IDs, load the images, and run Compose with `--no-build --pull never --wait`.
    Failed health checks trigger rollback to the previous successful release.
 6. **Telegram:** run after successful, failed, or skipped preceding stages.
@@ -46,16 +46,13 @@ variables → Actions:
 
 | Secret | Value |
 | --- | --- |
-| `STAGING_SVR_IP` | Staging SSH hostname or IP |
-| `STAGING_SVR_USER` | SSH account allowed to run the receiver and Docker |
-| `STAGING_SSHKEY` | Unencrypted private key, multiline or base64 encoded |
 | `TELEGRAM_BOT_TOKEN` | `BOTTOKEN` from the local `Telegram` reference file |
 | `TELEGRAM_CHAT_ID` | `GROUPID` from that file, including its leading minus sign |
 
-`STAGING_SSH_KNOWN_HOSTS` is an optional, recommended secret containing the
-server's independently verified SSH host-key line. Otherwise the workflow
-collects the host key with `ssh-keyscan` during deployment, as the old workflow
-did. Raw scanner matches and temporary SSH keys are deleted after use.
+Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
+address. It is used for first-time browser-facing data URLs, so it must not be
+`127.0.0.1`. The local staging workflows do not use the old SSH secrets.
+Raw scanner matches are deleted after use.
 
 Set the repository **variable** `STAGING_FRONTEND_URL` to the public staging
 origin. Optional integrations use secrets `STAGING_VITE_GOOGLE_MAPS_API_KEY`
@@ -63,14 +60,15 @@ and `STAGING_VITE_FIREBASE_API_KEY`, and variables
 `STAGING_VITE_FIREBASE_VAPID_KEY`, `STAGING_VITE_S3_PUBLIC_URL`, and
 `STAGING_VITE_R2_PUBLIC_URL`.
 
-The runner needs Bash, Python 3, Git, OpenSSH client tools, gzip, and Docker
-Engine with Compose v2 and BuildKit. It needs access to Docker Hub, the Semgrep
-rules registry, Trivy vulnerability databases, the
-staging SSH server, and Telegram. No Semgrep subscription, Qodana token, or
+The runner needs Bash, Python 3, Git, gzip, and Docker Engine with Compose v2
+and BuildKit. It needs access to Docker Hub, the Semgrep rules registry,
+Trivy vulnerability databases, and Telegram. No Semgrep subscription, Qodana token, or
 container-registry push credential is required. The separate existing Qodana
 workflow is not used as the staging audit gate.
 
-The runner service account also needs Docker socket access. For permission
+The runner service account also needs write access to `/opt/hrmsystem/staging`
+and read access to its private `.env` file. This gives the runner access to
+staging runtime credentials. It also needs Docker socket access. For permission
 errors, run `sudo bash deploy/setup-runner-docker.sh --restart` over SSH on
 the runner host, outside an Actions job, then re-run the workflow. See the
 [runner permission setup](SELF_HOSTED_STAGING.md#runner-docker-socket-permission).
@@ -95,32 +93,17 @@ The helper passes values to `gh secret set` on standard input. Use
 ## One-time staging host setup
 
 Install Docker Engine, Compose v2, Bash, GNU tar/coreutils, gzip, and `flock`.
-The receiver account must own `/opt/hrmsystem/staging` and be able to invoke
-Docker. Provision the host's `/opt/hrmsystem/staging/.env` from
-`.env.docker.example` through your normal secret-management process, readable
-only by that account. Match the Supabase project, browser public settings,
-and `FRONTEND_URL` to the Actions build settings. Runtime database and service
-role credentials stay on the staging host and are never image build inputs.
+The runner account must own `/opt/hrmsystem/staging` and be able to invoke
+Docker. The first data workflow run creates `/opt/hrmsystem/staging/.env` with
+mode 0600. Match the browser public settings and `FRONTEND_URL` to the Actions
+build settings. Runtime database and service role credentials stay on the
+staging host and are never image build inputs. See the
+[first-deployment instructions](SELF_HOSTED_STAGING.md#first-deployment).
 
-Install the reviewed receiver from this repository on the staging host:
-
-```sh
-install -m 0750 deploy/deploy-compose.sh /opt/hrmsystem/staging/deploy-compose.sh
-```
-
-Authorize the public half of `STAGING_SSHKEY` for `STAGING_SVR_USER`. Its forced
-command must point to the new receiver:
-
-```text
-command="/opt/hrmsystem/staging/staging-ssh-dispatch.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 <public-key>
-```
-
-Install the dispatcher and data receiver described in the self-hosted guide.
-Replace the old forced command pointing at `deploy/deploy.sh`; that script
-pulls and rebuilds code and cannot deploy this scanned artifact format. The
-receiver expects a streamed archive on standard input and cannot be invoked
-by the old no-input deployment workflow. Updates to the receiver itself are
-reviewed and installed separately on the host.
+The data workflow executes its receiver from the checked-out repository and
+installs the application receiver after successful setup. The application
+workflow passes its scanned archive to that installed receiver on standard
+input. Receiver updates are reviewed in the repository.
 
 The Compose project name is `hrmsystem-staging`. `HTTP_PORT` in the host's
 environment file must be free. For an initial migration from systemd/PM2,
@@ -131,7 +114,7 @@ this is not a zero-downtime deployment mechanism.
 ## Verification and rollback
 
 Run these offline checks locally; they mock Docker and Telegram, and make no
-SSH connections to the real server:
+connections to the real server:
 
 ```sh
 node --test scripts/ci/telegram-report.test.mjs
@@ -158,7 +141,7 @@ matching secret settings. For manual rollback on the staging host, replace
 `<previous-tag>` with a retained release and run:
 
 ```sh
-IMAGE_TAG=<previous-tag> REDIS_IMAGE=hrmsystem-redis:<previous-tag> docker compose --project-name hrmsystem-staging --env-file /opt/hrmsystem/staging/.env.docker --file /opt/hrmsystem/staging/releases/<previous-tag>/compose.yaml up --detach --no-build --pull never --wait
+IMAGE_TAG=<previous-tag> REDIS_IMAGE=hrmsystem-redis:<previous-tag> docker compose --project-name hrmsystem-staging --env-file /opt/hrmsystem/staging/.env --file /opt/hrmsystem/staging/releases/<previous-tag>/compose.yaml --file /opt/hrmsystem/staging/releases/<previous-tag>/compose.staging.yaml up --detach --no-build --pull never --wait
 ```
 
 After a manual rollback, update `current` to that release before the next

@@ -2,11 +2,6 @@ name: Staging self-hosted data services
 
 on:
   workflow_dispatch:
-    inputs:
-      bootstrap_receivers:
-        description: Install deployment receivers first (requires an unrestricted SSH key)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -20,6 +15,7 @@ defaults:
     shell: bash
 
 env:
+  STAGING_DEPLOY_LOCAL: 'true'
   IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
@@ -53,18 +49,5 @@ jobs:
             bash scripts/ci/scan-image.sh "$service" || scan_exit=1
           done
           exit "$scan_exit"
-      - name: Install receivers for an unrestricted first-time setup key
-        if: ${{ inputs.bootstrap_receivers }}
-        env:
-          STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
-          STAGING_SVR_USER: ${{ secrets.STAGING_SVR_USER || vars.STAGING_SVR_USER }}
-          STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
-          STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
-        run: bash scripts/ci/install-staging-receivers.sh
       - name: Provision the isolated persistent staging data stack
-        env:
-          STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
-          STAGING_SVR_USER: ${{ secrets.STAGING_SVR_USER || vars.STAGING_SVR_USER }}
-          STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
-          STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: bash scripts/ci/deploy-data-stack.sh

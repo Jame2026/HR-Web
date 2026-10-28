@@ -52,6 +52,61 @@ class Reports(unittest.TestCase):
                 scan_report.summarize(kind, {})
 
 
+class LocalStagingConfiguration(unittest.TestCase):
+    def test_reads_public_values_with_expected_build_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory)
+            config_dir = app / 'data' / 'current'
+            config_dir.mkdir(parents=True)
+            (config_dir / 'configure.py').symlink_to(ROOT / 'deploy/self-hosted/configure.py')
+            env_file = app / '.env'
+            env_file.write_text('SUPABASE_PUBLIC_URL=https://staging.example.test\n'
+                                'ANON_KEY=public-test-key\n'
+                                'FRONTEND_URL=https://app.example.test\n')
+            github_env = app / 'github-env'
+            env = {**os.environ, 'STAGING_DEPLOY_LOCAL': 'true',
+                   'APP_DIR': str(app), 'GITHUB_ENV': str(github_env)}
+            command = ['bash', str(ROOT / 'scripts/ci/read-staging-config.sh')]
+            result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(github_env.read_text(),
+                             'STAGING_SUPABASE_URL=https://staging.example.test\n'
+                             'STAGING_SUPABASE_ANON_KEY=public-test-key\n'
+                             'STAGING_FRONTEND_URL=https://app.example.test\n')
+            env_file.write_text(env_file.read_text().replace('staging.example.test', 'hosted.supabase.co'))
+            result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(github_env.read_text().count('STAGING_SUPABASE_URL='), 1)
+
+    def test_local_deploy_passes_verified_release_to_receiver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            release = root / 'release'
+            release.mkdir()
+            names = ['compose.yaml', 'compose.staging.yaml', 'image-tag.txt',
+                     'image-ids.txt', 'web.tar.gz', 'api.tar.gz', 'redis.tar.gz']
+            for name in names:
+                (release / name).write_bytes(name.encode())
+            (release / 'SHA256SUMS').write_text(''.join(
+                f'{hashlib.sha256((release / name).read_bytes()).hexdigest()}  {name}\n'
+                for name in names))
+            receiver = root / 'deploy-compose.sh'
+            receiver.write_text('#!/usr/bin/env bash\ncat > "$APP_DIR/received.tar"\n')
+            env = {**os.environ, 'STAGING_DEPLOY_LOCAL': 'true',
+                   'APP_DIR': str(root), 'RELEASE_DIR': str(release)}
+            result = subprocess.run(['bash', str(ROOT / 'scripts/ci/deploy-staging.sh')],
+                                    cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with tarfile.open(root / 'received.tar') as archive:
+                self.assertEqual(set(archive.getnames()), set(names + ['SHA256SUMS']))
+            (release / 'web.tar.gz').write_bytes(b'tampered')
+            (root / 'received.tar').unlink()
+            result = subprocess.run(['bash', str(ROOT / 'scripts/ci/deploy-staging.sh')],
+                                    cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / 'received.tar').exists())
+
+
 class RunnerDockerAccess(unittest.TestCase):
     def test_preflight_reports_permissions_and_missing_compose(self):
         with tempfile.TemporaryDirectory() as directory:
