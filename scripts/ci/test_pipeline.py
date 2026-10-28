@@ -130,6 +130,34 @@ class LocalStagingConfiguration(unittest.TestCase):
             self.assertFalse((root / 'received.tar').exists())
 
 
+class StagingSshConfiguration(unittest.TestCase):
+    def test_uses_local_host_key_with_new_deploy_secret_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key = root / 'deploy_key'
+            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key)],
+                           check=True, capture_output=True)
+            public_fields = (root / 'deploy_key.pub').read_text().split()
+            env = {**os.environ, 'RUNNER_TEMP': str(root),
+                   'STAGING_DEPLOY_HOST': '127.0.0.1',
+                   'STAGING_DEPLOY_USER': 'ubuntu',
+                   'STAGING_DEPLOY_SSH_KEY': key.read_text(),
+                   'STAGING_HOST_PUBLIC_KEY_FILE': str(root / 'deploy_key.pub')}
+            command = ['bash', '-c',
+                       'set -euo pipefail; source scripts/ci/staging-ssh.sh; '
+                       'trap staging_ssh_cleanup EXIT; staging_ssh_init; cat "$SSH_DIR/known_hosts"']
+            result = subprocess.run(command, cwd=ROOT, env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(),
+                             f'127.0.0.1 {public_fields[0]} {public_fields[1]}')
+            self.assertFalse(list(root.glob('hrmsystem-staging.*')))
+            result = subprocess.run(command, cwd=ROOT,
+                                    env={**env, 'STAGING_DEPLOY_SSH_KEY': 'bad-key'},
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+
+
 class RunnerDockerAccess(unittest.TestCase):
     def test_preflight_reports_permissions_and_missing_compose(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -13,7 +13,19 @@ WebAuthn, and geolocation on a public staging domain.
 
 ## Repository settings
 
-The Linux `staging-runner` runs on the staging server and deploys locally.
+The Linux `staging-runner` runs on the staging server and connects to its SSH
+service for deployment. Set these repository Actions secrets:
+
+- `STAGING_DEPLOY_HOST`: use `127.0.0.1` when sshd listens on loopback, or the
+  staging server's address if it does not.
+- `STAGING_DEPLOY_USER`: the SSH account allowed to run the staging receivers.
+- `STAGING_DEPLOY_SSH_KEY`: the matching unencrypted private key, raw or base64 encoded.
+
+The runner pins SSH to `/etc/ssh/ssh_host_ed25519_key.pub` on the same machine;
+that public key must be readable by the runner account. The SSH target must
+resolve to this machine. The workflow does not use `ssh-keyscan` or an
+additional host-key secret.
+
 Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
 address. It is used to construct browser-facing URLs during first-time data
 setup; do not set it to `127.0.0.1`.
@@ -21,11 +33,10 @@ setup; do not set it to `127.0.0.1`.
 Optional repository variables are `STAGING_SUPABASE_URL` (your server's public
 gateway URL, not a `supabase.co` URL) and `STAGING_FRONTEND_URL`. Their initial
 defaults are `http://<STAGING_SVR_IP>:8000` and `http://<STAGING_SVR_IP>:3002`.
-The staging workflows no longer need `STAGING_SVR_USER`, `STAGING_SSHKEY`, or
-`STAGING_SSH_KNOWN_HOSTS`. The runner account needs Docker access and write
-access to `/opt/hrmsystem/staging`; it must also be able to read that
-directory's private `.env` file. Grant these permissions on the host through
-your normal account-management process before running the workflows.
+The old `STAGING_SVR_USER`, `STAGING_SSHKEY`, and `STAGING_SSH_KNOWN_HOSTS`
+settings are not used. The runner account needs Docker access for builds and
+scans. The SSH receiver account needs Docker access and ownership of
+`/opt/hrmsystem/staging`, including access to its private `.env` file.
 
 ### Runner Docker socket permission
 
@@ -53,26 +64,27 @@ container. The systemd setup script applies to a host-installed runner.
 You do not need to enter database passwords, signing keys, an anon key, or a
 service-role key into repository settings. Initialization generates them once
 on staging and stores them in `/opt/hrmsystem/staging/.env` with mode 0600.
-The application pipeline reads only the public URL and anon key from the
-local configuration helper and exports them to later build steps.
+The application pipeline reads only the public URL and anon key through the
+restricted SSH dispatcher and exports them to later build steps.
 Existing private configuration is preserved when running setup again.
 
 Before the first data workflow run, create `/opt/hrmsystem/staging` for the
-non-root runner service account. Substitute the actual account and its primary
+SSH receiver account. Substitute the actual account and its primary
 group; check existing ownership before changing an already provisioned host:
 
 ```sh
-sudo install -d -m 0700 -o <runner-user> -g <runner-group> /opt/hrmsystem/staging
+sudo install -d -m 0700 -o <deploy-user> -g <deploy-group> /opt/hrmsystem/staging
 ```
 
 ## First deployment
 
 1. Push the reviewed changes to GitHub.
-2. Run **Staging self-hosted data services** manually. The runner executes the
-   reviewed data receiver from the checkout after the image scan gate; the
-   receiver installs the application receiver for subsequent deploys.
+2. Run **Staging self-hosted data services** manually. If the SSH key is
+   unrestricted for initial setup, enable `bootstrap_receivers` once to
+   install the reviewed receivers after the image scan gate. If the key has a
+   forced command, install the receivers on the host first as shown below.
 3. The runner packages the eight service images, scans every archive using
-   Trivy, passes the verified artifacts to the local receiver, initializes the private settings,
+   Trivy, streams the verified artifacts to the SSH receiver, initializes the private settings,
    starts the containers, and applies the staging SQL migrations.
 4. Run **Staging CI/CD** to build and deploy the application against those
    local services. No hosted Supabase build secrets are needed.
@@ -81,9 +93,23 @@ The data workflow keeps sanitized Trivy reports under
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/data/` on the self-hosted
 runner for seven days. It does not upload GitHub artifacts.
 
-The runner executes the checked-out receivers directly. A missing application
-receiver or unreadable private configuration fails the workflow; private
-configuration is never returned as a fallback.
+To install receivers manually when using a forced-command key, run on the
+staging host from a trusted checkout:
+
+```sh
+install -m 0750 deploy/deploy-compose.sh /opt/hrmsystem/staging/deploy-compose.sh
+install -m 0750 deploy/deploy-self-hosted.sh /opt/hrmsystem/staging/deploy-self-hosted.sh
+install -m 0750 deploy/staging-ssh-dispatch.sh /opt/hrmsystem/staging/staging-ssh-dispatch.sh
+```
+
+Use this forced command for the deployment key in `authorized_keys`:
+
+```text
+command="/opt/hrmsystem/staging/staging-ssh-dispatch.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 <public-key>
+```
+
+A missing receiver or unreadable private configuration fails the workflow;
+private configuration is never returned as a fallback.
 
 This creates a separate staging database from the repository's historical
 migrations, including their demo data. It does not copy hosted production

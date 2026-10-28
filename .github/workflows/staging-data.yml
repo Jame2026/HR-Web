@@ -2,6 +2,11 @@ name: Staging self-hosted data services
 
 on:
   workflow_dispatch:
+    inputs:
+      bootstrap_receivers:
+        description: Install receivers using an unrestricted staging SSH key
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ defaults:
     shell: bash
 
 env:
-  STAGING_DEPLOY_LOCAL: 'true'
+  STAGING_DEPLOY_LOCAL: 'false'
   IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
@@ -49,5 +54,16 @@ jobs:
             bash scripts/ci/scan-image.sh "$service" || scan_exit=1
           done
           exit "$scan_exit"
+      - name: Install staging receivers for first-time setup
+        if: ${{ inputs.bootstrap_receivers }}
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+        run: bash scripts/ci/install-staging-receivers.sh
       - name: Provision the isolated persistent staging data stack
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
         run: bash scripts/ci/deploy-data-stack.sh
