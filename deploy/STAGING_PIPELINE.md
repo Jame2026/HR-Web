@@ -1,6 +1,6 @@
 # Staging pipeline
 
-Staging uses Docker-hosted data services on the staging runner's machine.
+Staging uses Docker-hosted data services on a server separate from the runner.
 Complete the [self-hosted data setup](SELF_HOSTED_STAGING.md) first. The
 application build reads its public endpoint and anon key over SSH from that host.
 
@@ -24,8 +24,8 @@ application build reads its public endpoint and anon key over SSH from that host
    Notification failures remain visible and do not undo a successful deployment.
 
 Only one staging pipeline runs at a time. All four jobs target the same
-`[self-hosted, linux, staging-runner]` host. Give that label to exactly one
-runner: the release is passed through a private directory under
+`[self-hosted, linux, staging-runner]` build host. Give that label to exactly
+one runner: the release is passed between jobs through a private directory under
 `~/hrmsystem-actions-handoff/<run-id>-<attempt>/`, without GitHub artifact
 storage. Every downstream job checks the Build job's manifest digest and file
 checksums. The directory is removed by the final job; stale directories from
@@ -33,7 +33,9 @@ cancelled runs are pruned after seven days. Sanitized Semgrep and Trivy
 JSON plus the text report stay in
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/app/` on that runner for seven
 days. Each new run removes older report directories. Successful releases are
-retained on the staging server. The existing production workflow is unchanged.
+retained on the separate staging server. The runner and staging server must
+use the same CPU architecture for the image archives. The existing production
+workflow is unchanged.
 
 ## Actions configuration
 
@@ -42,19 +44,19 @@ variables → Actions:
 
 | Secret | Value |
 | --- | --- |
-| `STAGING_DEPLOY_HOST` | SSH target on the staging host; use `127.0.0.1` if sshd listens on loopback |
+| `STAGING_DEPLOY_HOST` | Reachable SSH hostname or IP of the separate staging server |
 | `STAGING_DEPLOY_USER` | Account authorized to run the staging receivers |
 | `STAGING_DEPLOY_SSH_KEY` | Unencrypted private key for that account, raw or base64 encoded |
 | `TELEGRAM_BOT_TOKEN` | `BOTTOKEN` from the local `Telegram` reference file |
 | `TELEGRAM_CHAT_ID` | `GROUPID` from that file, including its leading minus sign |
 
+Set the repository **variable** `STAGING_DEPLOY_HOST_KEY` to the ED25519
+public host key line from the staging server's trusted console
+(`cat /etc/ssh/ssh_host_ed25519_key.pub`), after verifying its fingerprint.
+The key is public; the three deployment credentials above remain secrets.
 Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
-address. It is used for first-time browser-facing data URLs, so it must not be
-`127.0.0.1`. The staging runner and SSH target must be the same machine. The
-runner pins the connection to that machine's
-`/etc/ssh/ssh_host_ed25519_key.pub`; the file must be readable by the runner.
-The old SSH secrets are not used. Raw scanner matches and temporary SSH keys
-are deleted after use.
+address used for first-time browser-facing data URLs. The old SSH secrets are
+not used. Raw scanner matches and temporary SSH keys are deleted after use.
 
 Create a GitHub environment named `staging` under **Settings → Environments**
 and configure **Required reviewers**. The `Publish staging` job references
@@ -68,13 +70,14 @@ and `STAGING_VITE_FIREBASE_API_KEY`, and variables
 `STAGING_VITE_FIREBASE_VAPID_KEY`, `STAGING_VITE_S3_PUBLIC_URL`, and
 `STAGING_VITE_R2_PUBLIC_URL`.
 
-The runner needs Bash, Python 3, Git, OpenSSH client tools, gzip, and Docker Engine with Compose v2
-and BuildKit. It needs access to Docker Hub, the Semgrep rules registry,
-Trivy vulnerability databases, and Telegram. No Semgrep subscription, Qodana token, or
+The runner needs Bash, Python 3, Git, OpenSSH client tools, gzip, and Docker
+Engine with Compose v2 and BuildKit. It needs access to Docker Hub, the
+Semgrep rules registry, Trivy vulnerability databases, the staging server's
+SSH port, and Telegram. No Semgrep subscription, Qodana token, or
 container-registry push credential is required. The separate existing Qodana
 workflow is not used as the staging audit gate.
 
-The SSH receiver account needs ownership of `/opt/hrmsystem/staging`, read
+The SSH receiver account on the staging server needs ownership of `/opt/hrmsystem/staging`, read
 access to its private `.env` file, and Docker socket access. The runner
 account also needs Docker socket access for builds and scans. For permission
 errors, run `sudo bash deploy/setup-runner-docker.sh --restart` over SSH on
@@ -101,7 +104,7 @@ The helper passes values to `gh secret set` on standard input. Use
 ## One-time staging host setup
 
 Install Docker Engine, Compose v2, Bash, GNU tar/coreutils, gzip, and `flock`.
-The SSH receiver account must own `/opt/hrmsystem/staging` and be able to invoke
+The SSH receiver account on the staging server must own `/opt/hrmsystem/staging` and be able to invoke
 Docker. The first data workflow run creates `/opt/hrmsystem/staging/.env` with
 mode 0600. Match the browser public settings and `FRONTEND_URL` to the Actions
 build settings. Runtime database and service role credentials stay on the

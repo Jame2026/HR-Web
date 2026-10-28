@@ -9,9 +9,9 @@ Linux self-hosted `staging-runner` label.
 See [staging pipeline setup and rollback](STAGING_PIPELINE.md) for the required
 Actions secrets and the one-time server-side deployment receiver setup.
 
-Staging data services run in Docker on the staging host. Start with
-[self-hosted staging setup](SELF_HOSTED_STAGING.md); the runner connects back
-to that host with `STAGING_DEPLOY_HOST`, `STAGING_DEPLOY_USER`, and
+Staging data services run in Docker on a separate staging host. Start with
+[self-hosted staging setup](SELF_HOSTED_STAGING.md); the runner connects to
+that host with `STAGING_DEPLOY_HOST`, `STAGING_DEPLOY_USER`, and
 `STAGING_DEPLOY_SSH_KEY`. `STAGING_SVR_IP` remains the public URL address.
 
 ## Production server

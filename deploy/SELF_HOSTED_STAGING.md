@@ -13,18 +13,20 @@ WebAuthn, and geolocation on a public staging domain.
 
 ## Repository settings
 
-The Linux `staging-runner` runs on the staging server and connects to its SSH
-service for deployment. Set these repository Actions secrets:
+The Linux `staging-runner` builds and scans releases on one machine, then
+connects to the separate staging server over SSH. Set these repository Actions
+secrets:
 
-- `STAGING_DEPLOY_HOST`: use `127.0.0.1` when sshd listens on loopback, or the
-  staging server's address if it does not.
+- `STAGING_DEPLOY_HOST`: the staging server's reachable SSH hostname or IP.
 - `STAGING_DEPLOY_USER`: the SSH account allowed to run the staging receivers.
 - `STAGING_DEPLOY_SSH_KEY`: the matching unencrypted private key, raw or base64 encoded.
 
-The runner pins SSH to `/etc/ssh/ssh_host_ed25519_key.pub` on the same machine;
-that public key must be readable by the runner account. The SSH target must
-resolve to this machine. The workflow does not use `ssh-keyscan` or an
-additional host-key secret.
+Set the repository **variable** `STAGING_DEPLOY_HOST_KEY` to the staging
+server's verified ED25519 public host key line, for example the output of
+`cat /etc/ssh/ssh_host_ed25519_key.pub` on that server's trusted console.
+Verify its SHA256 fingerprint there before saving the value. The public key
+is not a credential. The workflow pins it for strict SSH host verification;
+it does not trust a key collected with `ssh-keyscan` during deployment.
 
 Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
 address. It is used to construct browser-facing URLs during first-time data
@@ -35,7 +37,7 @@ gateway URL, not a `supabase.co` URL) and `STAGING_FRONTEND_URL`. Their initial
 defaults are `http://<STAGING_SVR_IP>:8000` and `http://<STAGING_SVR_IP>:3002`.
 The old `STAGING_SVR_USER`, `STAGING_SSHKEY`, and `STAGING_SSH_KNOWN_HOSTS`
 settings are not used. The runner account needs Docker access for builds and
-scans. The SSH receiver account needs Docker access and ownership of
+scans. The SSH receiver account on the staging server needs Docker access and ownership of
 `/opt/hrmsystem/staging`, including access to its private `.env` file.
 
 ### Runner Docker socket permission

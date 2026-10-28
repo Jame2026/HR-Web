@@ -39,11 +39,12 @@ jobs:
         run: |
           release_dir=$(bash scripts/ci/staging-handoff.sh create)
           printf 'RELEASE_DIR=%s\n' "$release_dir" >> "$GITHUB_ENV"
-      - name: Read public configuration from local staging
+      - name: Read public configuration from staging over SSH
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ vars.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/read-staging-config.sh
       - name: Build immutable images and release archive
         env:
@@ -120,11 +121,12 @@ jobs:
           [[ "$EXPECTED_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ $(sha256sum "$release_dir/SHA256SUMS" | cut -d ' ' -f 1) == "$EXPECTED_MANIFEST_SHA256" ]]
           (cd "$release_dir" && sha256sum --check SHA256SUMS)
-      - name: Deploy scanned images to local staging
+      - name: Deploy scanned images to staging over SSH
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ vars.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-staging.sh
 
   notify:

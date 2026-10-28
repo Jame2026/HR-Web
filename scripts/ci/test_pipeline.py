@@ -131,7 +131,7 @@ class LocalStagingConfiguration(unittest.TestCase):
 
 
 class StagingSshConfiguration(unittest.TestCase):
-    def test_uses_local_host_key_with_new_deploy_secret_names(self):
+    def test_pins_verified_remote_host_key_with_deploy_secret_names(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             key = root / 'deploy_key'
@@ -139,10 +139,10 @@ class StagingSshConfiguration(unittest.TestCase):
                            check=True, capture_output=True)
             public_fields = (root / 'deploy_key.pub').read_text().split()
             env = {**os.environ, 'RUNNER_TEMP': str(root),
-                   'STAGING_DEPLOY_HOST': '127.0.0.1',
+                   'STAGING_DEPLOY_HOST': 'staging.example.test',
                    'STAGING_DEPLOY_USER': 'ubuntu',
                    'STAGING_DEPLOY_SSH_KEY': key.read_text(),
-                   'STAGING_HOST_PUBLIC_KEY_FILE': str(root / 'deploy_key.pub')}
+                   'STAGING_DEPLOY_HOST_KEY': (root / 'deploy_key.pub').read_text().strip()}
             command = ['bash', '-c',
                        'set -euo pipefail; source scripts/ci/staging-ssh.sh; '
                        'trap staging_ssh_cleanup EXIT; staging_ssh_init; cat "$SSH_DIR/known_hosts"']
@@ -150,10 +150,15 @@ class StagingSshConfiguration(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(),
-                             f'127.0.0.1 {public_fields[0]} {public_fields[1]}')
+                             f'staging.example.test {public_fields[0]} {public_fields[1]}')
             self.assertFalse(list(root.glob('hrmsystem-staging.*')))
             result = subprocess.run(command, cwd=ROOT,
                                     env={**env, 'STAGING_DEPLOY_SSH_KEY': 'bad-key'},
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            result = subprocess.run(command, cwd=ROOT,
+                                    env={**env, 'STAGING_DEPLOY_HOST_KEY':
+                                         env['STAGING_DEPLOY_HOST_KEY'] + '\nssh-ed25519 injected'},
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
 
