@@ -1,67 +1,38 @@
 import dotenv from 'dotenv';
-import { execSync } from 'node:child_process';
 
 dotenv.config();
 
-function getCurrentGitBranch(): string {
-  try {
-    return execSync('git rev-parse --abbrev-ref HEAD', {
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return '';
-  }
+// Explicit environment configuration works in containers and detached checkouts.
+// Never infer database credentials from the current Git branch.
+function required(name: string, value = process.env[name]): string {
+  if (!value?.trim()) throw new Error(`Missing required environment variable: ${name}`);
+  return value;
 }
 
-const currentBranch = getCurrentGitBranch();
-const isLocalTesting = currentBranch === 'local-testing';
+const databaseUrl = required('DATABASE_URL');
+const directUrl = process.env.DIRECT_URL || databaseUrl;
+const supabaseUrl = required('SUPABASE_URL', process.env.SUPABASE_URL || process.env.VITE_PUBLIC_SUPABASE_URL);
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+const anonKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_PUBLIC_SUPABASE_ANON_KEY || '';
+if (!serviceRoleKey && !anonKey) {
+  throw new Error('Set SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY');
+}
+const jwksUrl = process.env.SUPABASE_JWKS_URL || `${supabaseUrl.replace(/\/$/, '')}/auth/v1/.well-known/jwks.json`;
 
-// Default project (for all branches except local-testing): jnrozihprpjvnofjlbtd
-// Team test project (for local-testing branch): mltkqbcjavgfclitgvin
-const branchSupabaseUrl = isLocalTesting
-  ? 'https://mltkqbcjavgfclitgvin.supabase.co'
-  : 'https://jnrozihprpjvnofjlbtd.supabase.co';
-
-const branchDatabaseUrl = isLocalTesting
-  ? 'postgresql://postgres.mltkqbcjavgfclitgvin:y4TKXWuPJh586jwN@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true'
-  : 'postgresql://postgres.jnrozihprpjvnofjlbtd:aUBj7JySbMn1b4sH@aws-0-ap-northeast-2.pooler.supabase.com:6543/postgres?pgbouncer=true';
-
-const branchDirectUrl = isLocalTesting
-  ? 'postgresql://postgres.mltkqbcjavgfclitgvin:y4TKXWuPJh586jwN@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres'
-  : 'postgresql://postgres.jnrozihprpjvnofjlbtd:aUBj7JySbMn1b4sH@aws-0-ap-northeast-2.pooler.supabase.com:5432/postgres';
-
-const branchServiceRoleKey = isLocalTesting
-  ? 'sb_secret_l-UtHRfvhGJAGud5usQtRA_TLiVC2WG'
-  : 'sb_secret_y7CgZdpSBJJi1N84UpNsgA_-_EdRkpl';
-
-const branchAnonKey = isLocalTesting
-  ? 'sb_publishable_P3DhfxCNXcp8pyrFFoGreg_UkGN96ao'
-  : 'sb_publishable_qWofxyEqn3G-sIzIlRJNJg_PCXZUuuz';
-
-const branchJwksUrl = isLocalTesting
-  ? 'https://mltkqbcjavgfclitgvin.supabase.co/auth/v1/.well-known/jwks.json'
-  : 'https://jnrozihprpjvnofjlbtd.supabase.co/auth/v1/.well-known/jwks.json';
-
-// Sync process.env so that external modules (Prisma, Supabase SDK) always reflect the active branch DB
-process.env.DATABASE_URL = branchDatabaseUrl;
-process.env.DIRECT_URL = branchDirectUrl;
-process.env.SUPABASE_URL = branchSupabaseUrl;
-process.env.SUPABASE_SERVICE_ROLE_KEY = branchServiceRoleKey;
-process.env.SUPABASE_SECRET_KEY = branchServiceRoleKey;
-process.env.SUPABASE_PUBLISHABLE_KEY = branchAnonKey;
-process.env.SUPABASE_ANON_KEY = branchAnonKey;
-process.env.SUPABASE_JWKS_URL = branchJwksUrl;
+// Normalize aliases for integrations that read process.env directly.
+process.env.SUPABASE_URL = supabaseUrl;
+process.env.SUPABASE_SERVICE_ROLE_KEY = serviceRoleKey;
+process.env.SUPABASE_ANON_KEY = anonKey;
 
 export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: Number(process.env.PORT) || 4000,
-  DATABASE_URL: branchDatabaseUrl,
-  DIRECT_URL: branchDirectUrl,
-  SUPABASE_URL: branchSupabaseUrl,
-  SUPABASE_SERVICE_ROLE_KEY: branchServiceRoleKey,
-  SUPABASE_ANON_KEY: branchAnonKey,
-  SUPABASE_JWKS_URL: branchJwksUrl,
+  DATABASE_URL: databaseUrl,
+  DIRECT_URL: directUrl,
+  SUPABASE_URL: supabaseUrl,
+  SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
+  SUPABASE_ANON_KEY: anonKey,
+  SUPABASE_JWKS_URL: jwksUrl,
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
   FRONTEND_URL: process.env.FRONTEND_URL || process.env.VITE_APP_URL || process.env.CLIENT_URL || process.env.APP_URL || '',

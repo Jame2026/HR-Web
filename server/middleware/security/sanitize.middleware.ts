@@ -35,7 +35,14 @@ export function sanitizeRequest(req: Request, _res: Response, next: NextFunction
     req.body = sanitizeValue(req.body);
   }
   if (req.query && typeof req.query === 'object') {
-    req.query = sanitizeValue(req.query);
+    // Express 5 exposes query as a getter. Store one sanitized request-local
+    // value so subsequent validation and branch scoping can safely use it.
+    Object.defineProperty(req, 'query', {
+      value: sanitizeValue(req.query),
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
   }
   if (req.params && typeof req.params === 'object') {
     req.params = sanitizeValue(req.params);

@@ -1,0 +1,20 @@
+# Allow only build inputs. Local settings, Git history, archives and credentials
+# (including .aws/, .env* and branch-env scripts) never enter the build context.
+**
+!package.json
+!package-lock.json
+!Dockerfile
+!client/
+!client/**
+!server/
+!server/**
+!serve.mjs
+!deploy/
+!deploy/docker-healthcheck.mjs
+**/node_modules
+**/dist
+**/.env*
+**/*.log
+server/scripts
+server/prisma/seed.ts
+

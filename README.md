@@ -1,5 +1,8 @@
 # Custom Email Invitation Function for HR System
 
+For container setup, configuration, verification, and rollback, see
+[Docker Compose deployment](deploy/DOCKER.md).
+
 ## How It Works
 
 This custom function handles user invitations by:
