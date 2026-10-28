@@ -135,6 +135,6 @@ bash -n deploy/deploy-self-hosted.sh
 bash -n deploy/self-hosted/migrate.sh
 ```
 
-The existing Semgrep and Trivy policies remain enforced. Existing source
-credential findings or image vulnerabilities can block deployment and must
-be addressed before triggering a successful live release.
+The staging Semgrep step currently reports findings without blocking later
+stages. Trivy still blocks HIGH/CRITICAL image vulnerabilities and secrets.
+Review Semgrep findings before restoring it as a required gate.

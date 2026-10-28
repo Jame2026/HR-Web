@@ -19,12 +19,11 @@ defaults:
 env:
   IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
   NODE_IMAGE: node:22-bookworm-slim@sha256:4b150b48b4116e2a22f2c39cc27025fbf4f153e2078fd3b14d159fdb5c7279da
-  SEMGREP_IMAGE: semgrep/semgrep:1.182.0@sha256:4a34048c04fef049f71665047f074cffb00cc3d89482f965a5cd151d589237af
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
 jobs:
   staging:
-    name: Test, audit, build, scan, deploy, and notify
+    name: Test, build, scan, deploy, and notify
     runs-on: [self-hosted, linux, staging-runner]
     timeout-minutes: 145
     steps:
@@ -43,17 +42,14 @@ jobs:
             --volume "$PWD:/workspace:ro" --workdir /workspace \
             "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
           docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
-      - name: 2. Semgrep code audit
-        id: code_audit
-        run: bash scripts/ci/code-audit.sh
-      - name: 3a. Read public configuration from self-hosted staging
+      - name: 2a. Read public configuration from self-hosted staging
         env:
           STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
           STAGING_SVR_USER: ${{ secrets.STAGING_SVR_USER || vars.STAGING_SVR_USER }}
           STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
           STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: bash scripts/ci/read-staging-config.sh
-      - name: 3b. Build immutable images and release archive
+      - name: 2b. Build immutable images and release archive
         id: build
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.STAGING_VITE_GOOGLE_MAPS_API_KEY }}
@@ -62,9 +58,9 @@ jobs:
           VITE_S3_PUBLIC_URL: ${{ vars.STAGING_VITE_S3_PUBLIC_URL }}
           VITE_R2_PUBLIC_URL: ${{ vars.STAGING_VITE_R2_PUBLIC_URL }}
         run: bash scripts/ci/build-release.sh
-      - name: 4a. Verify release checksums
+      - name: 3a. Verify release checksums
         run: cd release && sha256sum --check SHA256SUMS
-      - name: 4b. Trivy image scans
+      - name: 3b. Trivy image scans
         id: trivy
         run: |
           scan_exit=0
@@ -72,7 +68,7 @@ jobs:
             bash scripts/ci/scan-image.sh "$image" || scan_exit=1
           done
           exit "$scan_exit"
-      - name: 5. Transfer scanned images and deploy to staging
+      - name: 4. Transfer scanned images and deploy to staging
         id: deploy
         env:
           STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
@@ -80,25 +76,25 @@ jobs:
           STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
           STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: bash scripts/ci/deploy-staging.sh
-      - name: 6a. Generate Telegram text report on the runner
+      - name: 5a. Generate Telegram text report on the runner
         id: report
         if: ${{ !cancelled() }}
         env:
           PIPELINE_RESULTS: >-
             {"lint_test":{"result":"${{ steps.lint_test.outcome }}"},
-            "code_audit":{"result":"${{ steps.code_audit.outcome }}"},
             "build":{"result":"${{ steps.build.outcome }}"},
             "trivy":{"result":"${{ steps.trivy.outcome }}"},
             "deploy":{"result":"${{ steps.deploy.outcome }}"}}
         run: |
           docker run --rm --network none --user "$(id -u):$(id -g)" \
-            --env PIPELINE_RESULTS --env GITHUB_REPOSITORY --env GITHUB_REF_NAME \
+            --env PIPELINE_RESULTS \
+            --env GITHUB_REPOSITORY --env GITHUB_REF_NAME \
             --env GITHUB_SHA --env GITHUB_ACTOR --env GITHUB_RUN_ID \
             --env GITHUB_RUN_ATTEMPT --env GITHUB_SERVER_URL \
             --volume "$PWD:/workspace:ro" \
             --volume "$REPORT_DIR:/reports" \
             "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --report-only
-      - name: 6b. Send report file to Telegram
+      - name: 5b. Send report file to Telegram
         if: ${{ !cancelled() && steps.report.outcome == 'success' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

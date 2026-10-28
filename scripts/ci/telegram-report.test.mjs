@@ -28,6 +28,13 @@ test('failed gates and skipped deployment never produce a success report', () =>
   assert.equal(createReport({ ...env, PIPELINE_RESULTS: '{"deploy":{"result":"cancelled"}}' }).overall, 'CANCELLED');
 });
 
+test('an advisory audit warning is visible without reporting a successful deployment as failed', () => {
+  const findings = { ...results, code_audit: { result: 'failure' } };
+  const report = createReport({ ...env, PIPELINE_AUDIT_ADVISORY: 'true', PIPELINE_RESULTS: JSON.stringify(findings) });
+  assert.equal(report.overall, 'SUCCESS WITH AUDIT WARNING');
+  assert.match(report.text, /Code audit: failure \(advisory\)/);
+});
+
 test('sends a text document using multipart form data', async () => {
   let called = false;
   await sendReport(env, 'pipeline result', async (url, options) => {
@@ -45,8 +52,11 @@ test('sends a text document using multipart form data', async () => {
 });
 
 test('rejects missing credentials, API errors, and transport errors', async () => {
-  await assert.rejects(sendReport({}, 'report', () => assert.fail('must not contact Telegram')));
-  await assert.rejects(sendReport(env, 'report', async () => ({ ok: false, json: async () => ({ ok: false }) })));
+  await assert.rejects(sendReport({}, 'report', () => assert.fail('must not contact Telegram')),
+    /Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID/);
+  await assert.rejects(sendReport(env, 'report', async () => ({ ok: false, status: 403, json: async () => ({ ok: false }) })),
+    /HTTP 403/);
   await assert.rejects(sendReport(env, 'report', async () => ({ ok: true, json: async () => ({ ok: false }) })));
-  await assert.rejects(sendReport(env, 'report', async () => { throw new Error('network unavailable'); }));
+  await assert.rejects(sendReport(env, 'report', async () => { throw new Error(`request to ${env.TELEGRAM_BOT_TOKEN} failed`); }),
+    (error) => error.message.includes('connection failed') && !error.message.includes(env.TELEGRAM_BOT_TOKEN));
 });

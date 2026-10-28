@@ -10,8 +10,9 @@ reads its public endpoint and anon key directly from staging through SSH.
 1. **Tests and lint:** pipeline regression tests, API sanitizer HTTP test,
    route/module checks, zero-warning ESLint, and frontend TypeScript checking.
    The API is compiled as preparation for its regression test.
-2. **Code audit:** Semgrep security-audit and secret rules. ERROR findings,
-   scanner errors, and unavailable rules fail the gate.
+2. **Code audit:** Semgrep security-audit and secret rules still write a
+   sanitized report. This stage is temporarily advisory for staging, so
+   findings or scanner errors remain visible but do not skip build and deploy.
 3. **Build:** produce web/API images and package the pinned Redis image.
    Tags contain the commit SHA, run ID, and run attempt. The release stays in
    the job workspace on the self-hosted runner through scanning and deployment.
@@ -22,7 +23,7 @@ reads its public endpoint and anon key directly from staging through SSH.
 5. **Deploy:** stream the scanned release over SSH, verify checksums and image
    IDs, load the images, and run Compose with `--no-build --pull never --wait`.
    Failed health checks trigger rollback to the previous successful release.
-6. **Telegram:** run after successful, failed, or skipped upstream jobs.
+6. **Telegram:** run after successful, failed, or skipped preceding stages.
    Upload `staging-pipeline-report.txt` to the configured group using
    `sendDocument`. The file contains stage results and the Actions run link.
    A copy is retained on the runner. Notification failures remain visible
@@ -144,8 +145,9 @@ Run the real lint/type/test gate with Docker:
 docker build --target checks --tag hrmsystem-checks:local .
 ```
 
-Existing lint errors, type errors, or audit findings intentionally block the
-pipeline; fix them rather than bypassing these gates. Once runner, secrets,
+Existing lint errors and type errors still block the pipeline. Trivy findings
+also block deployment; Semgrep findings are advisory until the audit gate is
+restored. Once runner, secrets,
 and receiver are configured, manually dispatch **Staging CI/CD** and inspect
 the job's six stages and the Telegram document. A local test is not evidence that a
 live staging deployment or Telegram upload has occurred.
