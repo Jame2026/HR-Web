@@ -2,21 +2,19 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const stages = [
-  ['lint_test', 'Tests and lint'], ['code_audit', 'Code audit'],
-  ['build', 'Build'], ['trivy', 'Trivy scan'], ['deploy', 'Staging deployment'],
+  ['lint_test', 'Tests and lint'], ['config_read', 'Staging config read'],
+  ['build', 'Build'], ['checksums', 'Release checksums'],
+  ['trivy', 'Trivy scan'], ['deploy', 'Staging deployment'],
 ];
 const clean = (value) => String(value || 'unknown').replace(/[\r\n\x00-\x1f\x7f]/g, ' ').slice(0, 500);
 class SafeReportError extends Error {}
 
 export function createReport(env) {
   const results = JSON.parse(env.PIPELINE_RESULTS || '{}');
-  const advisoryAudit = env.PIPELINE_AUDIT_ADVISORY === 'true';
   const statuses = stages.map(([id, label]) => [id, label, results[id]?.result || 'skipped']);
-  const blocking = statuses.filter(([id]) => id !== 'code_audit' || !advisoryAudit);
-  const auditStatus = statuses.find(([id]) => id === 'code_audit')[2];
-  const overall = blocking.every(([, , status]) => status === 'success')
-    ? advisoryAudit && auditStatus !== 'success' ? 'SUCCESS WITH AUDIT WARNING' : 'SUCCESS'
-    : blocking.some(([, , status]) => status === 'cancelled') ? 'CANCELLED' : 'FAILED';
+  const overall = statuses.every(([, , status]) => status === 'success')
+    ? 'SUCCESS'
+    : statuses.some(([, , status]) => status === 'cancelled') ? 'CANCELLED' : 'FAILED';
   const runUrl = `${env.GITHUB_SERVER_URL || 'https://github.com'}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
   return {
     overall,
@@ -26,8 +24,7 @@ export function createReport(env) {
       `Commit: ${clean(env.GITHUB_SHA)}`, `Actor: ${clean(env.GITHUB_ACTOR)}`,
       `Run: ${clean(env.GITHUB_RUN_ID)} (attempt ${clean(env.GITHUB_RUN_ATTEMPT)})`,
       `URL: ${clean(runUrl)}`, `Generated: ${new Date().toISOString()}`, '',
-      ...statuses.map(([id, label, status]) =>
-        `${label}: ${clean(status)}${id === 'code_audit' && advisoryAudit ? ' (advisory)' : ''}`), '',
+      ...statuses.map(([, label, status]) => `${label}: ${clean(status)}`), '',
       'Deployment requires tests, build, Trivy, and health checks to pass.',
       'Trivy blocks HIGH/CRITICAL vulnerabilities and secret findings in web, API, and Redis images.',
       'Sanitized scanner reports are retained on the self-hosted runner for 7 days.',

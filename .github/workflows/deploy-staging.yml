@@ -43,6 +43,7 @@ jobs:
             "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
           docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
       - name: 2a. Read public configuration from self-hosted staging
+        id: config_read
         env:
           STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
           STAGING_SVR_USER: ${{ secrets.STAGING_SVR_USER || vars.STAGING_SVR_USER }}
@@ -59,6 +60,7 @@ jobs:
           VITE_R2_PUBLIC_URL: ${{ vars.STAGING_VITE_R2_PUBLIC_URL }}
         run: bash scripts/ci/build-release.sh
       - name: 3a. Verify release checksums
+        id: checksums
         run: cd release && sha256sum --check SHA256SUMS
       - name: 3b. Trivy image scans
         id: trivy
@@ -82,7 +84,9 @@ jobs:
         env:
           PIPELINE_RESULTS: >-
             {"lint_test":{"result":"${{ steps.lint_test.outcome }}"},
+            "config_read":{"result":"${{ steps.config_read.outcome }}"},
             "build":{"result":"${{ steps.build.outcome }}"},
+            "checksums":{"result":"${{ steps.checksums.outcome }}"},
             "trivy":{"result":"${{ steps.trivy.outcome }}"},
             "deploy":{"result":"${{ steps.deploy.outcome }}"}}
         run: |

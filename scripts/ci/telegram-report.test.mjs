@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createReport, sendReport } from './telegram-report.mjs';
 
-const ids = ['lint_test', 'code_audit', 'build', 'trivy', 'deploy'];
+const ids = ['lint_test', 'config_read', 'build', 'checksums', 'trivy', 'deploy'];
 const env = {
   GITHUB_REPOSITORY: 'example/hrmsystem', GITHUB_SHA: 'abc123',
   GITHUB_RUN_ID: '123', GITHUB_REF_NAME: 'staging', GITHUB_RUN_ATTEMPT: '1',
@@ -26,13 +26,6 @@ test('failed gates and skipped deployment never produce a success report', () =>
   assert.match(report.text, /Staging deployment: skipped/);
   assert.equal(createReport(env).overall, 'FAILED');
   assert.equal(createReport({ ...env, PIPELINE_RESULTS: '{"deploy":{"result":"cancelled"}}' }).overall, 'CANCELLED');
-});
-
-test('an advisory audit warning is visible without reporting a successful deployment as failed', () => {
-  const findings = { ...results, code_audit: { result: 'failure' } };
-  const report = createReport({ ...env, PIPELINE_AUDIT_ADVISORY: 'true', PIPELINE_RESULTS: JSON.stringify(findings) });
-  assert.equal(report.overall, 'SUCCESS WITH AUDIT WARNING');
-  assert.match(report.text, /Code audit: failure \(advisory\)/);
 });
 
 test('sends a text document using multipart form data', async () => {
