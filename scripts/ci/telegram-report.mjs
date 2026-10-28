@@ -1,0 +1,63 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+const stages = [
+  ['lint_test', 'Tests and lint'], ['code_audit', 'Code audit'],
+  ['build', 'Build'], ['trivy', 'Trivy scan'], ['deploy', 'Staging deployment'],
+];
+const clean = (value) => String(value || 'unknown').replace(/[\r\n\x00-\x1f\x7f]/g, ' ').slice(0, 500);
+
+export function createReport(env) {
+  const results = JSON.parse(env.PIPELINE_RESULTS || '{}');
+  const statuses = stages.map(([id, label]) => [label, results[id]?.result || 'skipped']);
+  const overall = statuses.every(([, status]) => status === 'success') ? 'SUCCESS'
+    : statuses.some(([, status]) => status === 'cancelled') ? 'CANCELLED' : 'FAILED';
+  const runUrl = `${env.GITHUB_SERVER_URL || 'https://github.com'}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
+  return {
+    overall,
+    text: [
+      'HRMS staging pipeline report', `Result: ${overall}`,
+      `Repository: ${clean(env.GITHUB_REPOSITORY)}`, `Branch: ${clean(env.GITHUB_REF_NAME)}`,
+      `Commit: ${clean(env.GITHUB_SHA)}`, `Actor: ${clean(env.GITHUB_ACTOR)}`,
+      `Run: ${clean(env.GITHUB_RUN_ID)} (attempt ${clean(env.GITHUB_RUN_ATTEMPT)})`,
+      `URL: ${clean(runUrl)}`, `Generated: ${new Date().toISOString()}`, '',
+      ...statuses.map(([label, status]) => `${label}: ${clean(status)}`), '',
+      'Deployment requires every preceding gate to pass.',
+      'Trivy blocks HIGH/CRITICAL vulnerabilities and secret findings in web, API, and Redis images.',
+      'Sanitized scanner reports and full job logs are available in the GitHub Actions run.',
+      'This report excludes credentials, source excerpts, and raw scanner matches.', '',
+    ].join('\n'),
+  };
+}
+
+export async function sendReport(env, text, fetchImpl = fetch) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
+    throw new Error('Configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID Actions secrets');
+  }
+  const form = new FormData();
+  form.set('chat_id', env.TELEGRAM_CHAT_ID);
+  form.set('caption', text.split('\n').slice(0, 2).join('\n').slice(0, 1024));
+  form.set('document', new Blob([text], { type: 'text/plain;charset=utf-8' }), 'staging-pipeline-report.txt');
+  const response = await fetchImpl(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, {
+    method: 'POST', body: form, signal: AbortSignal.timeout(30000),
+  });
+  const result = await response.json();
+  if (!response.ok || result.ok !== true) throw new Error('Telegram rejected the report upload');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const path = process.env.REPORT_PATH || '/reports/staging-pipeline-report.txt';
+    if (process.argv.includes('--send-only')) {
+      await sendReport(process.env, await readFile(path, 'utf8'));
+      console.info('Telegram text report delivered.');
+    } else {
+      await writeFile(path, createReport(process.env).text, { mode: 0o600 });
+      console.info('Pipeline text report generated.');
+    }
+  } catch {
+    // Never log fetch exceptions: their URLs can contain the private bot token.
+    console.error('Pipeline report failed. Check report permissions and Telegram Actions secrets.');
+    process.exitCode = 1;
+  }
+}

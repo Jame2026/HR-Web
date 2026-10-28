@@ -23,6 +23,14 @@ RUN node node_modules/prisma/build/index.js generate --schema=server/prisma/sche
     && node node_modules/typescript/bin/tsc -p server/tsconfig.build.json \
     && node --test server/tests/unit/sanitize.test.mjs
 
+FROM api-build AS checks
+COPY client ./client
+COPY scripts/test-modules.mjs ./scripts/test-modules.mjs
+RUN node scripts/test-modules.mjs
+WORKDIR /app/client
+RUN node ../node_modules/eslint/bin/eslint.js src --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+RUN node ../node_modules/typescript/bin/tsc --noEmit --project tsconfig.app.json
+
 FROM dependencies AS web-build
 ARG VITE_PUBLIC_SUPABASE_URL
 ARG VITE_PUBLIC_SUPABASE_ANON_KEY

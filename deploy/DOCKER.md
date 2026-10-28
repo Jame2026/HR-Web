@@ -1,5 +1,10 @@
 # Docker Compose
 
+For staging with its own Docker-hosted database and local Auth, Storage,
+Realtime, and Functions, see [self-hosted staging](SELF_HOSTED_STAGING.md).
+The standalone configuration below still supports an externally managed
+Supabase-compatible API.
+
 Compose runs three services: `web` serves the Vite build and proxies `/api/*`
 and `/iclock/*` to `api`; `api` runs Express and Prisma; `redis` provides an
 internal, disposable cache. PostgreSQL, authentication, storage, and Edge

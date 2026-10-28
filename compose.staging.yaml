@@ -1,0 +1,11 @@
+# Staging app services join the database/API stack created by the data workflow.
+services:
+  api:
+    environment:
+      SUPABASE_URL: http://supabase-gateway:8000
+    networks: [default, staging-data]
+
+networks:
+  staging-data:
+    external: true
+    name: hrmsystem-staging-data

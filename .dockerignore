@@ -8,6 +8,8 @@
 !client/**
 !server/
 !server/**
+!scripts/
+!scripts/test-modules.mjs
 !serve.mjs
 !deploy/
 !deploy/docker-healthcheck.mjs

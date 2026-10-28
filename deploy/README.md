@@ -1,5 +1,20 @@
 # Deploying hrmsystem
 
+## Staging GitHub Actions
+
+The staging pipeline runs tests/lint, code audit, image builds, Trivy scans,
+Compose deployment, then sends a Telegram text report. Every job uses the
+Linux self-hosted `staging-runner` label.
+
+See [staging pipeline setup and rollback](STAGING_PIPELINE.md) for the required
+Actions secrets and the one-time server-side deployment receiver setup.
+
+Staging data services now run locally in Docker. Start with
+[self-hosted staging setup](SELF_HOSTED_STAGING.md); the runner uses the existing
+`STAGING_SVR_IP`, `STAGING_SVR_USER`, and `STAGING_SSHKEY` settings.
+
+## Production server
+
 hrmsystem runs on the `104.248.154.28` droplet (`hrsystem.opssolution.tech`),
 alongside the stockmanagement and surveyapp/idiapp services, following the
 same pattern: a dedicated system user, a systemd service, and an nginx vhost
