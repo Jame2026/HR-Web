@@ -21,10 +21,11 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
   onClose,
   onSubmit,
 }: BiometricDeviceModalProps) {
+  const [connectionType, setConnectionType] = useState<"cloud" | "local">("cloud");
   const [form, setForm] = useState<BiometricDeviceFormState>({
     device_name: "",
     device_serial: "",
-    device_ip: "192.168.1.201",
+    device_ip: "",
     device_port: "4370",
     device_model: "ZKTeco K40 / SilkBio",
     work_location_id: "",
@@ -35,6 +36,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
 
   useEffect(() => {
     if (editingDevice) {
+      setConnectionType(editingDevice.device_ip ? "local" : "cloud");
       setForm({
         device_name: editingDevice.device_name || "",
         device_serial: editingDevice.device_serial || "",
@@ -44,10 +46,11 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
         work_location_id: editingDevice.work_location_id || "",
       });
     } else {
+      setConnectionType("cloud");
       setForm({
         device_name: "",
         device_serial: "",
-        device_ip: "192.168.1.201",
+        device_ip: "",
         device_port: "4370",
         device_model: "ZKTeco K40 / SilkBio",
         work_location_id: sites[0]?.id || "",
@@ -66,7 +69,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
       toast("Required fields", "Please enter device name and serial number.", "error");
       return;
     }
-    onSubmit(form);
+    onSubmit({ ...form, device_ip: connectionType === "cloud" ? "" : form.device_ip });
   };
 
   if (!isOpen) return null;
@@ -84,9 +87,9 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
             </div>
             <div>
               <h2 className="text-[15px] font-bold text-gray-900">
-                {editingDevice ? "Edit Fingerprint Machine" : "Register Fingerprint Machine"}
+                {editingDevice ? "Edit Connected Device" : "Connect Fingerprint Machine"}
               </h2>
-              <p className="text-[11px] text-gray-400">Configure ZKTeco IP or Cloud Push for this branch</p>
+              <p className="text-[11px] text-gray-400">Set up a terminal for {branchName || "this business unit"}</p>
             </div>
           </div>
           <button
@@ -127,7 +130,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
 
           {/* Assigned Branch Site */}
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Assigned Branch Site</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Assigned BU Site</label>
             <select
               value={form.work_location_id}
               onChange={(e) => setForm({ ...form, work_location_id: e.target.value })}
@@ -140,29 +143,32 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
             </select>
           </div>
 
-          {/* IP Address & Port */}
-          <div className="grid grid-cols-3 gap-3 border-t border-gray-100 pt-3">
-            <div className="col-span-2">
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">Local IP Address (Wi-Fi / Ethernet)</label>
-              <input
-                type="text"
-                value={form.device_ip}
-                onChange={(e) => setForm({ ...form, device_ip: e.target.value })}
-                placeholder="e.g. 192.168.1.201"
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#253C7D]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">TCP Port</label>
-              <input
-                type="number"
-                value={form.device_port}
-                onChange={(e) => setForm({ ...form, device_port: e.target.value })}
-                placeholder="4370"
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#253C7D]"
-              />
+          <div className="border-t border-gray-100 pt-4">
+            <label className="mb-2 block text-[11px] font-semibold text-gray-700">Connection method</label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => setConnectionType("cloud")} className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${connectionType === "cloud" ? "border-[#253C7D] bg-[#253C7D]/5 ring-1 ring-[#253C7D]/10" : "border-gray-200 hover:border-gray-300"}`}>
+                <span className="flex items-center gap-2 text-xs font-bold text-slate-800"><i className="ri-cloud-line text-base text-[#253C7D]" /> Cloud ADMS / Push</span>
+                <span className="mt-1 block text-[10px] leading-relaxed text-slate-500">Recommended for devices at any BU or remote site.</span>
+              </button>
+              <button type="button" onClick={() => setConnectionType("local")} className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${connectionType === "local" ? "border-[#253C7D] bg-[#253C7D]/5 ring-1 ring-[#253C7D]/10" : "border-gray-200 hover:border-gray-300"}`}>
+                <span className="flex items-center gap-2 text-xs font-bold text-slate-800"><i className="ri-router-line text-base text-[#253C7D]" /> Local network</span>
+                <span className="mt-1 block text-[10px] leading-relaxed text-slate-500">Use the device IP when it is reachable from this network.</span>
+              </button>
             </div>
           </div>
+
+          {connectionType === "local" && (
+            <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="col-span-2">
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">Device IP address</label>
+                <input type="text" value={form.device_ip} onChange={(e) => setForm({ ...form, device_ip: e.target.value })} placeholder="e.g. 192.168.1.201" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#253C7D]" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">TCP port</label>
+                <input type="number" value={form.device_port} onChange={(e) => setForm({ ...form, device_port: e.target.value })} placeholder="4370" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#253C7D]" />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">Hardware Model / Brand</label>
@@ -175,7 +181,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
             />
           </div>
 
-          {/* Cloud Push ADMS Box */}
+          {connectionType === "cloud" && (
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
@@ -201,6 +207,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
               <span className="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-bold">HTTPS Port 443</span>
             </div>
           </div>
+          )}
         </div>
 
         <div className="flex gap-2.5 p-5 border-t border-gray-100 shrink-0">
@@ -216,7 +223,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
             disabled={saving}
             className="flex-1 py-2 bg-[#253C7D] text-white text-xs font-semibold rounded-lg hover:bg-[#1F336A] transition-colors disabled:opacity-60 cursor-pointer"
           >
-            {saving ? "Saving..." : editingDevice ? "Save Changes" : "Register Machine"}
+            {saving ? "Saving..." : editingDevice ? "Save Changes" : "Connect Device"}
           </button>
         </div>
       </form>

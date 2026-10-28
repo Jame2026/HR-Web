@@ -254,6 +254,7 @@ export function usePermissions(): UsePermissionsReturn {
         if (module === "home") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "dashboard") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "assets") return allowed.includes("it-management") || allowed.includes("assets");
+        if (module === "terminal") return allowed.includes("terminal") || allowed.includes("attendance") || allowed.includes("branches") || isAdmin;
         // Security guardrail: Normal employees can never access system audit logs
         if (module === "audit-log" && (cat === "employee" || isEmployee)) return false;
         return allowed.includes(module);

@@ -24,6 +24,7 @@ export const ALL_MODULES: ModuleConfig[] = [
   { key: "org-chart", label: "Org Chart", icon: "ri-organization-chart", group: "Workforce", description: "Visual corporate hierarchy and reporting structures." },
   { key: "performance", label: "Performance", icon: "ri-star-line", group: "Workforce", description: "KPI evaluations, 360 appraisals, and goals." },
   { key: "attendance", label: "Time & Attendance", icon: "ri-fingerprint-line", group: "Workforce", description: "Clock in/out records, biometric logs, and overtime." },
+  { key: "terminal", label: "Terminal", icon: "ri-calculator-line", group: "Workforce", description: "Biometric attendance machines, clock locations, employee sync, and device migration." },
   { key: "training", label: "Training", icon: "ri-graduation-cap-line", group: "Workforce", description: "Skill development, course enrollments, and certs." },
   { key: "disciplinary", label: "Disciplinary", icon: "ri-alert-line", group: "Workforce", description: "Warning letters, code of conduct, and investigations." },
   { key: "shifts", label: "Attendance Schedules", icon: "ri-calendar-schedule-line", group: "Workforce", description: "Shift assignments, roster rotations, and schedules." },

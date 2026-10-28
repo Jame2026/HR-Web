@@ -61,11 +61,14 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
         {/* Parent row */}
         <div
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex items-center rounded-lg transition-colors duration-150 px-3 py-2 mx-2 select-none cursor-pointer ${
+          className={`flex items-center rounded-lg transition-colors duration-150 px-3 py-2 mx-2 select-none cursor-pointer relative ${
             isChildActive || isActive ? activeClass : inactiveClass
           }`}
         >
-          <div className="relative w-5 h-5 flex items-center justify-center shrink-0">
+          {(isChildActive || isActive) && !isExpanded && (
+            <span className="absolute -left-2 top-1.5 bottom-1.5 w-1 bg-[#253C7D] dark:bg-[#29ABE2] rounded-r" />
+          )}
+      <div className="relative w-5 h-5 flex items-center justify-center shrink-0">
             <i className={`${item.icon} text-lg w-5 h-5 flex items-center justify-center`} />
           </div>
           {isExpanded && (
@@ -104,9 +107,9 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
             </div>
           ) : (
             /* Flyout panel to the right of icon when sidebar is collapsed */
-            <div className="absolute left-full top-0 ml-2 w-52 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[85vh] overflow-y-auto">
+            <div className="absolute left-full top-0 ml-2 w-56 bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-700 rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[85vh] overflow-y-auto">
               <div className="px-3 pb-1.5 mb-1 border-b border-gray-100 dark:border-slate-800">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{item.label}</span>
+                <span className="text-[14px] font-medium text-[#253C7D] dark:text-[#29ABE2] tracking-wide">{item.label}</span>
               </div>
               {item.children!.map((child) => {
                 const [cPath, cQuery] = child.path.split("?");
@@ -118,10 +121,10 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
                     to={child.path}
                     onClick={() => setIsOpen(false)}
                     className={`flex items-center gap-2.5 px-3 py-2 text-[13px] transition-colors duration-150 ${
-                      childActive ? "text-[#253C7D] font-semibold bg-[#253C7D]/5" : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                      childActive ? "text-[#253C7D] dark:text-[#29ABE2] font-semibold bg-[#253C7D]/8 dark:bg-[#29ABE2]/15" : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800"
                     }`}
                   >
-                    <i className={`${child.icon} text-sm shrink-0`} />
+                    <i className={`${child.icon} text-base shrink-0 ${childActive ? "text-[#253C7D] dark:text-[#29ABE2]" : "text-gray-400 dark:text-slate-400"}`} />
                     <span>{child.label}</span>
                   </Link>
                 );
@@ -140,6 +143,9 @@ function NavItem({ item, location, isExpanded, activeClass, inactiveClass, toolt
         isActive ? activeClass : inactiveClass
       }`}
     >
+      {isActive && !isExpanded && (
+        <span className="absolute -left-2 top-1.5 bottom-1.5 w-1 bg-[#253C7D] dark:bg-[#29ABE2] rounded-r" />
+      )}
       <div className="relative w-5 h-5 flex items-center justify-center shrink-0">
         <i className={`${item.icon} text-lg w-5 h-5 flex items-center justify-center`} />
         {isNotifications && unreadCount > 0 && (

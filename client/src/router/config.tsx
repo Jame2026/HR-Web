@@ -44,6 +44,7 @@ const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
 const Tasks = lazy(() => import("@/features/operations/tasks/page"));
 const Attendance = lazy(() => import("@/features/time-attendance/attendance/page"));
+const TerminalPage = lazy(() => import("@/features/time-attendance/terminal/page"));
 const Training = lazy(() => import("@/features/employee-relations/training/page"));
 const Disciplinary = lazy(() => import("@/features/employee-relations/disciplinary/page"));
 const WarningSettingsPage = lazy(() => import("@/features/employee-relations/disciplinary/settings/WarningSettingsPage"));
@@ -112,6 +113,8 @@ const routes: RouteObject[] = [
       { path: "meeting-rooms", element: mod("meeting-rooms", <MeetingRooms />) },
       { path: "tasks", element: mod("tasks", <Tasks />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
+      { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
+      { path: "terminal/:tab", element: mod(["attendance", "branches", "terminal"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },
       { path: "disciplinary", element: mod("disciplinary", <Disciplinary />) },
       { path: "disciplinary/create", element: mod("disciplinary", <Disciplinary />) },
