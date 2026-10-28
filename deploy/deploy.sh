@@ -1,22 +1,41 @@
 #!/usr/bin/env bash
 # Update hrmsystem on the server: download the latest code, rebuild, restart.
 #
-#   /opt/hrmsystem/app/deploy/deploy.sh        (as root, on the server)
+#   deploy.sh        (as root or sudo, on the server)
 #
-# Run manually after a change, or automatically by the GitHub Actions
-# "Deploy to Production" workflow over SSH on every push to main.
+# Supports standard /opt/hrmsystem/app (hrmapp user) and /var/www paths (ubuntu user).
 set -euo pipefail
 
-# git pull replaces THIS file while it runs. Bash reads a script as it goes, so a changed
-# file would run garbled. Everything lives in main() so bash has read it all before starting.
 main() {
-APP_USER=hrmapp
-APP_DIR=/opt/hrmsystem/app
-ENV_FILE=/etc/hrmsystem.env
-SERVICE=hrmsystem
-PORT=3002
-BRANCH=${BRANCH:-main}
-KEY=/home/$APP_USER/.ssh/id_ed25519
+# 1. Auto-detect application directory
+if [ -z "${APP_DIR:-}" ]; then
+  if [ -d "/var/www/hrmsystem/.git" ]; then
+    APP_DIR="/var/www/hrmsystem"
+  elif [ -d "/var/www/ubuntu/.git" ]; then
+    APP_DIR="/var/www/ubuntu"
+  elif [ -d "/opt/hrmsystem/app/.git" ]; then
+    APP_DIR="/opt/hrmsystem/app"
+  else
+    # Default fallback
+    APP_DIR="/var/www/hrmsystem"
+  fi
+fi
+
+# 2. Auto-detect application user
+if [ -z "${APP_USER:-}" ]; then
+  if id "hrmapp" >/dev/null 2>&1; then
+    APP_USER="hrmapp"
+  elif id "ubuntu" >/dev/null 2>&1; then
+    APP_USER="ubuntu"
+  else
+    APP_USER="root"
+  fi
+fi
+
+ENV_FILE=${ENV_FILE:-/etc/hrmsystem.env}
+SERVICE=${SERVICE:-hrmsystem}
+PORT=${PORT:-3002}
+KEY=${KEY:-/home/$APP_USER/.ssh/id_ed25519}
 SWAP_FILE=/swapfile
 SWAP_MIB=${SWAP_MIB:-2048}
 
@@ -24,46 +43,47 @@ log()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 fail() { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 as_app() { runuser -u "$APP_USER" -- "$@"; }
 
+[ "$(id -u)" = 0 ] || fail "run as root (or use sudo)"
+[ -d "$APP_DIR/.git" ] || fail "$APP_DIR is not set up yet (git repository missing)."
+[ -r "$ENV_FILE" ] || fail "$ENV_FILE is missing."
+
+# Auto-detect branch: if BRANCH is not set, use currently checked-out branch (e.g. dev-staging or main)
+CURRENT_BRANCH=$(as_app git -C "$APP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")
+[ "$CURRENT_BRANCH" = "HEAD" ] && CURRENT_BRANCH="main"
+BRANCH=${BRANCH:-$CURRENT_BRANCH}
+
 ensure_build_swap() {
   local required_kib available_kib current_swap_kib
   required_kib=$((SWAP_MIB * 1024))
 
-  # A Vite build can briefly need considerably more memory than the running
-  # service. Add persistent swap on small droplets so the kernel does not kill
-  # the build with exit code 137.
-  # Allow a 32 MiB margin for swap partition/file filesystem headers.
   current_swap_kib=$(free -k | awk '/^Swap:/ { print $2 }')
   if [ "${current_swap_kib:-0}" -ge "$((required_kib - 32768))" ]; then
     return
   fi
 
   if [ -e "$SWAP_FILE" ]; then
-    # Try enabling existing swapfile if it was not already active
     swapon "$SWAP_FILE" 2>/dev/null || true
     current_swap_kib=$(free -k | awk '/^Swap:/ { print $2 }')
     if [ "${current_swap_kib:-0}" -ge "$((required_kib - 32768))" ]; then
       return
     fi
-    # If total swap is still smaller than required, recreate it
     swapoff "$SWAP_FILE" 2>/dev/null || true
     rm -f "$SWAP_FILE"
   fi
 
   available_kib=$(df -Pk / | awk 'NR == 2 { print $4 }')
   if [ "$available_kib" -lt "$required_kib" ]; then
-    # If existing swap is already at least 512 MiB, proceed without failing
     if [ "${current_swap_kib:-0}" -ge 524288 ]; then
       log "Notice: free disk space ($((available_kib / 1024)) MiB) is below ${SWAP_MIB} MiB, but existing swap ($((current_swap_kib / 1024)) MiB) is active. Continuing."
       return
     fi
 
-    # Dynamically scale swap size to fit available disk space (leaving a 512 MiB safety buffer)
     local safe_swap_mib=$(( (available_kib / 1024) - 512 ))
     if [ "$safe_swap_mib" -ge 256 ]; then
       log "Notice: adjusting build swap to ${safe_swap_mib} MiB to safely fit disk space."
       SWAP_MIB=$safe_swap_mib
     else
-      log "Warning: low disk space ($((available_kib / 1024)) MiB free). Skipping swap allocation to prevent disk exhaustion."
+      log "Warning: low disk space ($((available_kib / 1024)) MiB free). Skipping swap allocation."
       return
     fi
   fi
@@ -76,19 +96,19 @@ ensure_build_swap() {
   grep -qF "$SWAP_FILE none swap sw 0 0" /etc/fstab || echo "$SWAP_FILE none swap sw 0 0" >> /etc/fstab
 }
 
-[ "$(id -u)" = 0 ] || fail "run as root"
-[ -d "$APP_DIR/.git" ] || fail "$APP_DIR is not set up yet."
-[ -r "$ENV_FILE" ] || fail "$ENV_FILE is missing."
-
 cd "$APP_DIR"
 BEFORE=$(as_app git rev-parse --short HEAD)
 
-log "Downloading the latest code"
-# Edits made on the server (often as root) must never block a deploy: give the tree back to
-# the app user, then hard-reset to the remote branch instead of pulling.
+log "Deploying to $APP_DIR as user $APP_USER (branch: $BRANCH)"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
-as_app env GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
-  git fetch origin "$BRANCH"
+
+if [ -f "$KEY" ]; then
+  as_app env GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+    git fetch origin "$BRANCH"
+else
+  as_app git fetch origin "$BRANCH"
+fi
+
 as_app git reset --hard "origin/$BRANCH"
 echo "$BEFORE -> $(as_app git rev-parse --short HEAD)"
 
