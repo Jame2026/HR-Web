@@ -1,8 +1,9 @@
 # Staging pipeline
 
 Staging uses Docker-hosted data services on a server separate from the runner.
-Complete the [self-hosted data setup](SELF_HOSTED_STAGING.md) first. The
-application build reads its public endpoint and anon key over SSH from that host.
+On a fresh server, Build initializes the data stack from scanned service
+images before reading its public endpoint and anon key over SSH. See the
+[self-hosted data setup](SELF_HOSTED_STAGING.md) for host requirements.
 
 `.github/workflows/deploy-staging.yml` runs this job graph on pushes to
 `docker-compose`, or by manual dispatch from that branch:
@@ -13,9 +14,12 @@ application build reads its public endpoint and anon key over SSH from that host
    rejects a checkout that differs from the workflow commit. This source
    checkout is separate from the running release.
 2. **Test:** run regression tests, zero-warning lint, and TypeScript checks.
-3. **Build:** read staging's public configuration, build the web/API images,
-   and package the pinned Redis image. Tags contain the commit SHA, run ID,
-   and run attempt. Record the release manifest digest as a job output.
+3. **Build:** if the data stack is missing, package and scan its eight service
+   images, install the staging receivers, and initialize the data services and
+   private `.env`. Then read staging's public configuration, build the web/API
+   images, and package the pinned Redis image. Later runs skip data setup.
+   Tags contain the commit SHA, run ID, and run attempt. Record the release
+   manifest digest as a job output.
 4. **Scan:** verify the release against that digest, then scan all three image
    archives with Trivy. HIGH/CRITICAL vulnerabilities and secret findings
    block deployment.
@@ -35,7 +39,8 @@ checksums. The directory is removed by the final job; stale directories from
 cancelled runs are pruned after seven days. Sanitized Semgrep and Trivy
 JSON plus the text report stay in
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/app/` on that runner for seven
-days. Each new run removes older report directories. Successful releases are
+days. First-time data scan reports use the sibling `data/` directory. Each
+new run removes older report directories. Successful releases are
 retained on the separate staging server. The runner and staging server must
 use the same CPU architecture for the image archives. The existing production
 workflow is unchanged.
@@ -53,14 +58,17 @@ variables → Actions:
 | `TELEGRAM_BOT_TOKEN` | `BOTTOKEN` from the local `Telegram` reference file |
 | `TELEGRAM_CHAT_ID` | `GROUPID` from that file, including its leading minus sign |
 
-Set the repository **secret or variable** `STAGING_DEPLOY_HOST_KEY` to the ED25519
+Set the repository **secret** `STAGING_DEPLOY_HOST_KEY` to the ED25519
 public host key line from the staging server's trusted console
 (`cat /etc/ssh/ssh_host_ed25519_key.pub`), after verifying its fingerprint.
-The key is public; either repository setting works, and the secret wins if
-both are present. The three deployment credentials above remain secrets.
-Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
-address used for first-time browser-facing data URLs. The old SSH secrets are
-not used. Raw scanner matches and temporary SSH keys are deleted after use.
+The key is public, but this workflow reads it from repository secrets along
+with the three deployment credentials above.
+Set `STAGING_SVR_IP` as a repository secret if the browser-facing
+address differs from `STAGING_DEPLOY_HOST`. First-time setup uses it for data
+URLs and otherwise uses the deploy host. Set `STAGING_SUPABASE_URL` and
+`STAGING_FRONTEND_URL` as repository secrets when HTTPS or a different
+public origin is required. The old SSH secrets are not used. Raw scanner
+matches and temporary SSH keys are deleted after use.
 
 Create a GitHub environment named `staging` under **Settings → Environments**
 and configure **Required reviewers**. The `Deploy` job references
@@ -68,8 +76,8 @@ this environment and waits for its approval after Scan passes. Naming
 the environment in YAML alone does not enable the approval rule. Restrict its
 deployment branches to the branches this workflow should publish from.
 
-Set the repository **variable** `STAGING_FRONTEND_URL` to the public staging
-origin. Optional integrations use secrets `STAGING_VITE_GOOGLE_MAPS_API_KEY`
+If the frontend uses a public domain, set the repository secret
+`STAGING_FRONTEND_URL` to that origin. Optional integrations use secrets `STAGING_VITE_GOOGLE_MAPS_API_KEY`
 and `STAGING_VITE_FIREBASE_API_KEY`, and variables
 `STAGING_VITE_FIREBASE_VAPID_KEY`, `STAGING_VITE_S3_PUBLIC_URL`, and
 `STAGING_VITE_R2_PUBLIC_URL`.
@@ -109,9 +117,10 @@ The helper passes values to `gh secret set` on standard input. Use
 
 Install Docker Engine, Compose v2, Bash, Git, GNU tar/coreutils, gzip, and `flock`.
 The SSH receiver account on the staging server must own `/opt/hrmsystem/staging` and be able to invoke
-Docker. The first data workflow run creates `/opt/hrmsystem/staging/.env` with
-mode 0600. Match the browser public settings and `FRONTEND_URL` to the Actions
-build settings. Runtime database and service role credentials stay on the
+Docker. The first application Build or manual data workflow run creates
+`/opt/hrmsystem/staging/.env` with mode 0600. Match the browser public settings
+and `FRONTEND_URL` to the Actions build settings. Runtime database and service
+role credentials stay on the
 staging host and are never image build inputs. See the
 [first-deployment instructions](SELF_HOSTED_STAGING.md#first-deployment).
 
@@ -120,9 +129,11 @@ script on the staging server. It requires the staging SSH account to execute
 commands and to have read access to this GitHub repository through its own
 read-only GitHub deploy key. Pin GitHub's SSH host key in that account's
 `known_hosts` file. A forced-command-only SSH key cannot run this Clone job.
-The data workflow still installs the application and data receivers. The
-application workflow sends only the scanned release to the deployment
-receiver. Receiver updates are reviewed in the repository.
+The application workflow installs receivers during first-time data setup; the
+standalone data workflow remains available for manual data updates. Data setup
+runs in Build after scanning its images, before the application Deploy approval.
+The application workflow sends only the scanned application release to the
+deployment receiver. Receiver updates are reviewed in the repository.
 
 The Compose project name is `hrmsystem-staging`. `HTTP_PORT` in the host's
 environment file must be free. For an initial migration from systemd/PM2,

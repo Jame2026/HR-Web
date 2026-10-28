@@ -41,9 +41,9 @@ jobs:
         run: python3 deploy/self-hosted/test_configure.py
       - name: Package pinned service images and application functions
         env:
-          STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
-          STAGING_DATA_PUBLIC_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          STAGING_FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL }}
+          STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DATA_PUBLIC_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
         run: python3 scripts/ci/package-data-stack.py
       - name: Scan every infrastructure image before touching staging
         env:
@@ -60,12 +60,12 @@ jobs:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/install-staging-receivers.sh
       - name: Provision the isolated persistent staging data stack
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-data-stack.sh

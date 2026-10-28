@@ -4,7 +4,7 @@ staging_ssh_init() {
   : "${STAGING_DEPLOY_HOST:?Set the STAGING_DEPLOY_HOST Actions secret}"
   : "${STAGING_DEPLOY_USER:?Set the STAGING_DEPLOY_USER Actions secret}"
   : "${STAGING_DEPLOY_SSH_KEY:?Set the STAGING_DEPLOY_SSH_KEY Actions secret}"
-  : "${STAGING_DEPLOY_HOST_KEY:?Set STAGING_DEPLOY_HOST_KEY as a repository Actions secret or variable with the verified staging server public host key}"
+  : "${STAGING_DEPLOY_HOST_KEY:?Set the STAGING_DEPLOY_HOST_KEY Actions secret to the verified staging server public host key}"
   : "${RUNNER_TEMP:?}"
   [[ "$STAGING_DEPLOY_HOST" =~ ^[a-zA-Z0-9._:-]+$ ]] || return 2
   [[ "$STAGING_DEPLOY_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]] || return 2

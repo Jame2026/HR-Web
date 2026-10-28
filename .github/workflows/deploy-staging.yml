@@ -36,7 +36,7 @@ jobs:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/clone-staging-source.sh
 
   test:
@@ -64,7 +64,7 @@ jobs:
     name: Build
     needs: test
     runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 70
+    timeout-minutes: 150
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
@@ -77,12 +77,56 @@ jobs:
         run: |
           release_dir=$(bash scripts/ci/staging-handoff.sh create)
           printf 'RELEASE_DIR=%s\n' "$release_dir" >> "$GITHUB_ENV"
+      - name: Check whether staging data needs first-time setup
+        id: data_state
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
+        run: bash scripts/ci/check-staging-data.sh
+      - name: Prepare private data scan reports on the runner
+        if: ${{ steps.data_state.outputs.missing == 'true' }}
+        run: bash scripts/ci/prepare-local-reports.sh data
+      - name: Package staging data services for first-time setup
+        if: ${{ steps.data_state.outputs.missing == 'true' }}
+        env:
+          STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DATA_PUBLIC_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
+        run: python3 scripts/ci/package-data-stack.py
+      - name: Scan every data service image before setup
+        if: ${{ steps.data_state.outputs.missing == 'true' }}
+        env:
+          RELEASE_DIR: data-release
+        run: |
+          scan_exit=0
+          for service in db auth rest realtime storage imgproxy functions gateway; do
+            bash scripts/ci/scan-image.sh "$service" || scan_exit=1
+          done
+          exit "$scan_exit"
+      - name: Install staging data receivers for first-time setup
+        if: ${{ steps.data_state.outputs.missing == 'true' }}
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
+        run: bash scripts/ci/install-staging-receivers.sh
+      - name: Initialize the staging data stack
+        if: ${{ steps.data_state.outputs.missing == 'true' }}
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
+        run: bash scripts/ci/deploy-data-stack.sh
       - name: Read public configuration from staging over SSH
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/read-staging-config.sh
       - name: Build immutable images and release archive
         env:
@@ -157,7 +201,7 @@ jobs:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-staging.sh
 
   notify:

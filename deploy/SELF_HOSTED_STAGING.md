@@ -21,21 +21,21 @@ secrets:
 - `STAGING_DEPLOY_USER`: the SSH account allowed to run the staging receivers.
 - `STAGING_DEPLOY_SSH_KEY`: the matching unencrypted private key, raw or base64 encoded.
 
-Set the repository **secret or variable** `STAGING_DEPLOY_HOST_KEY` to the staging
+Set the repository **secret** `STAGING_DEPLOY_HOST_KEY` to the staging
 server's verified ED25519 public host key line, for example the output of
 `cat /etc/ssh/ssh_host_ed25519_key.pub` on that server's trusted console.
 Verify its SHA256 fingerprint there before saving the value. The public key
-is not a credential. If both a secret and variable exist, the secret wins. The
-workflow pins it for strict SSH host verification;
+is not a credential. The workflow reads it from repository secrets and pins it
+for strict SSH host verification;
 it does not trust a key collected with `ssh-keyscan` during deployment.
 
-Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
-address. It is used to construct browser-facing URLs during first-time data
-setup; do not set it to `127.0.0.1`.
+Set `STAGING_SVR_IP` as a repository secret if the public staging
+address differs from `STAGING_DEPLOY_HOST`. It is used to construct
+browser-facing URLs during first-time data setup; do not set it to `127.0.0.1`.
 
-Optional repository variables are `STAGING_SUPABASE_URL` (your server's public
+Optional repository secrets are `STAGING_SUPABASE_URL` (your server's public
 gateway URL, not a `supabase.co` URL) and `STAGING_FRONTEND_URL`. Their initial
-defaults are `http://<STAGING_SVR_IP>:8000` and `http://<STAGING_SVR_IP>:3002`.
+defaults are `http://<public-address>:8000` and `http://<public-address>:3002`.
 The old `STAGING_SVR_USER`, `STAGING_SSHKEY`, and `STAGING_SSH_KNOWN_HOSTS`
 settings are not used. The runner account needs Docker access for builds and
 scans. The SSH receiver account on the staging server needs Docker access and ownership of
@@ -71,8 +71,9 @@ The application pipeline reads only the public URL and anon key through the
 restricted SSH dispatcher and exports them to later build steps.
 Existing private configuration is preserved when running setup again.
 
-Before the first data workflow run, create `/opt/hrmsystem/staging` for the
-SSH receiver account. Substitute the actual account and its primary
+Before the first application or data workflow run, create
+`/opt/hrmsystem/staging` for the SSH receiver account. Substitute the actual
+account and its primary
 group; check existing ownership before changing an already provisioned host:
 
 ```sh
@@ -81,21 +82,25 @@ sudo install -d -m 0700 -o <deploy-user> -g <deploy-group> /opt/hrmsystem/stagin
 
 ## First deployment
 
-1. Push the reviewed changes to GitHub.
-2. Run **Staging self-hosted data services** manually. If the SSH key is
-   unrestricted for initial setup, enable `bootstrap_receivers` once to
-   install the reviewed receivers after the image scan gate. The application
-   pipeline's direct Clone step requires that SSH account to remain able to
-   run remote commands. If the key already has a forced command, install the
-   receivers on the host first as shown below; the Clone job will require a
-   separate unrestricted deployment account or key.
-3. The runner packages the eight service images, scans every archive using
-   Trivy, streams the verified artifacts to the SSH receiver, initializes the private settings,
-   starts the containers, and applies the staging SQL migrations.
-4. Run **Staging CI/CD** to build and deploy the application against those
-   local services. No hosted Supabase build secrets are needed.
+1. Push the reviewed changes to GitHub and run **Staging CI/CD** from the
+   `docker-compose` branch. Clone checks out the source on the staging server.
+2. If `data/current` is missing, Build packages the eight data service images,
+   scans them with Trivy, installs the receivers, generates the private `.env`,
+   starts the containers, and applies the staging SQL migrations. It then reads
+   the public configuration and builds the application images. No hosted
+   Supabase build secrets are needed.
+3. After the application scan passes, approve the `staging` environment to
+   deploy the application. Initial data setup has already happened during
+   Build; the approval applies to the application release.
 
-The data workflow keeps sanitized Trivy reports under
+The separate **Staging self-hosted data services** workflow remains available
+for manual data updates. Its `bootstrap_receivers` option installs receivers
+after image scanning when setting up a new host outside the application
+workflow. Clone and automatic first-time setup require the SSH account to run
+remote commands; a forced-command-only key cannot perform those steps.
+
+The data workflow and the application's first-time data setup keep sanitized
+Trivy reports under
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/data/` on the self-hosted
 runner for seven days. It does not upload GitHub artifacts.
 
