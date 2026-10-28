@@ -84,9 +84,11 @@ sudo install -d -m 0700 -o <deploy-user> -g <deploy-group> /opt/hrmsystem/stagin
 1. Push the reviewed changes to GitHub.
 2. Run **Staging self-hosted data services** manually. If the SSH key is
    unrestricted for initial setup, enable `bootstrap_receivers` once to
-   install the reviewed receivers after the image scan gate, then restrict the
-   key to the dispatcher shown below. If the key already has a forced command,
-   install the receivers on the host first as shown below.
+   install the reviewed receivers after the image scan gate. The application
+   pipeline's direct Clone step requires that SSH account to remain able to
+   run remote commands. If the key already has a forced command, install the
+   receivers on the host first as shown below; the Clone job will require a
+   separate unrestricted deployment account or key.
 3. The runner packages the eight service images, scans every archive using
    Trivy, streams the verified artifacts to the SSH receiver, initializes the private settings,
    starts the containers, and applies the staging SQL migrations.
@@ -104,7 +106,6 @@ staging host from a trusted checkout:
 install -m 0750 deploy/deploy-compose.sh /opt/hrmsystem/staging/deploy-compose.sh
 install -m 0750 deploy/deploy-self-hosted.sh /opt/hrmsystem/staging/deploy-self-hosted.sh
 install -m 0750 deploy/staging-ssh-dispatch.sh /opt/hrmsystem/staging/staging-ssh-dispatch.sh
-install -m 0750 deploy/staging-clone.sh /opt/hrmsystem/staging/staging-clone.sh
 ```
 
 Use this forced command for the deployment key in `authorized_keys`:
@@ -115,13 +116,17 @@ command="/opt/hrmsystem/staging/staging-ssh-dispatch.sh",no-port-forwarding,no-X
 
 A missing receiver or unreadable private configuration fails the workflow;
 private configuration is never returned as a fallback.
-The SSH jobs request fixed executable commands so initial setup also works
-before the key is restricted. Once the receivers are installed, keep only the
-forced-command entry for this deployment key in `authorized_keys`.
-The later application workflow clones its source into
+The data and application deployment jobs request fixed receiver commands.
+The direct Clone job uses a remote shell command and cannot use the
+forced-command entry shown above.
+The later application workflow uses a direct remote `git clone` command to put
+its source into
 `/opt/hrmsystem/staging/source/repo`. This checkout is separate from
 `/opt/hrmsystem/staging/data/current`, which the data workflow creates only
 after service startup and migrations succeed.
+That direct Clone command requires an unrestricted SSH account; a key limited
+to the dispatcher above cannot run it. Use a dedicated deployment account
+where possible and give it a separate read-only GitHub deploy key for cloning.
 
 This creates a separate staging database from the repository's historical
 migrations, including their demo data. It does not copy hosted production

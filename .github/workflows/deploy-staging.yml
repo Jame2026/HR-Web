@@ -2,7 +2,7 @@ name: Staging CI/CD
 
 on:
   push:
-    branches: [docker-compose, dev-staging, staging]
+    branches: [docker-compose]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - name: Clone exact commit under /opt on staging
         env:

@@ -23,7 +23,6 @@ def main():
     shutil.copytree('server/prisma/migrations', release / 'data/migrations')
     shutil.copyfile('deploy/deploy-compose.sh', release / 'app-receiver.sh')
     shutil.copyfile('deploy/staging-ssh-dispatch.sh', release / 'ssh-dispatch.sh')
-    shutil.copyfile('deploy/staging-clone.sh', release / 'source-receiver.sh')
     ip = os.environ['STAGING_SVR_IP']
     public_url = os.environ.get('STAGING_DATA_PUBLIC_URL') or f'http://{ip}:8000'
     frontend_url = os.environ.get('STAGING_FRONTEND_URL') or f'http://{ip}:3002'

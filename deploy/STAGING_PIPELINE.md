@@ -5,12 +5,13 @@ Complete the [self-hosted data setup](SELF_HOSTED_STAGING.md) first. The
 application build reads its public endpoint and anon key over SSH from that host.
 
 `.github/workflows/deploy-staging.yml` runs this job graph on pushes to
-`docker-compose`, `dev-staging`, and `staging`, or by manual dispatch:
+`docker-compose`, or by manual dispatch from that branch:
 
-1. **Clone:** check out the exact workflow commit on the runner, make a Git
-   bundle, and clone it to `/opt/hrmsystem/staging/source/repo` on the staging
-   server. The bundle contains the repository history reachable from that
-   commit. The source checkout is separate from the running release.
+1. **Clone:** check out the workflow commit on the runner, then run `git clone
+   --branch docker-compose` over SSH on the staging server into
+   `/opt/hrmsystem/staging/source/repo`. Later runs fetch the branch. The job
+   rejects a checkout that differs from the workflow commit. This source
+   checkout is separate from the running release.
 2. **Test:** run regression tests, zero-warning lint, and TypeScript checks.
 3. **Build:** read staging's public configuration, build the web/API images,
    and package the pinned Redis image. Tags contain the commit SHA, run ID,
@@ -114,13 +115,14 @@ build settings. Runtime database and service role credentials stay on the
 staging host and are never image build inputs. See the
 [first-deployment instructions](SELF_HOSTED_STAGING.md#first-deployment).
 
-The data workflow can bootstrap the receivers with an unrestricted SSH key, or
-they can be installed on the host before running the workflow with a forced
-command key. It installs `staging-clone.sh` with the other receivers. Restrict
-an unrestricted bootstrap key to the dispatcher after setup. The application
-workflow clones source to `/opt/hrmsystem/staging/source/repo`, then sends only
-the scanned release to the deployment receiver. Receiver updates are reviewed
-in the repository.
+The Clone job runs a fixed remote shell command and does not need a receiver
+script on the staging server. It requires the staging SSH account to execute
+commands and to have read access to this GitHub repository through its own
+read-only GitHub deploy key. Pin GitHub's SSH host key in that account's
+`known_hosts` file. A forced-command-only SSH key cannot run this Clone job.
+The data workflow still installs the application and data receivers. The
+application workflow sends only the scanned release to the deployment
+receiver. Receiver updates are reviewed in the repository.
 
 The Compose project name is `hrmsystem-staging`. `HTTP_PORT` in the host's
 environment file must be free. For an initial migration from systemd/PM2,
