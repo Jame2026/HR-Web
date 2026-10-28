@@ -26,6 +26,29 @@ defaults are `http://<STAGING_SVR_IP>:8000` and `http://<STAGING_SVR_IP>:3002`.
 SSH host key. The SSH account needs Docker access and ownership of
 `/opt/hrmsystem/staging`.
 
+### Runner Docker socket permission
+
+If Actions reports `permission denied` for `/var/run/docker.sock`, SSH into
+the **runner host** and run this from the checked-out repository after the
+failed job has ended:
+
+```sh
+sudo bash deploy/setup-runner-docker.sh --restart
+```
+
+The script reads the actual runner account from its systemd service, verifies
+the socket's Docker group, grants that account group membership, verifies
+access in a fresh process, and restarts the runner. If several runners are
+installed, add `--service actions.runner.YOUR_RUNNER.service` to select the
+staging runner. Re-run the failed workflow afterward. Adding only your SSH
+account to the group does not fix a runner using another account, and a
+running runner must restart to acquire new groups. Do not run this setup from
+an active job, because restarting the runner interrupts that job.
+
+For a runner itself hosted in a container, configure its supplementary group
+to match the mounted Docker socket's host group ID and recreate the runner
+container. The systemd setup script applies to a host-installed runner.
+
 You do not need to enter database passwords, signing keys, an anon key, or a
 service-role key into repository settings. Initialization generates them once
 on staging and stores them in `/opt/hrmsystem/staging/.env` with mode 0600.

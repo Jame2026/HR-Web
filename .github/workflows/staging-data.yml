@@ -32,6 +32,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Check runner Docker access
+        run: bash scripts/ci/check-docker-access.sh
       - name: Test credential generation and database initialization helpers
         run: python3 deploy/self-hosted/test_configure.py
       - name: Package pinned service images and application functions

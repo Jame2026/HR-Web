@@ -11,6 +11,7 @@ import tempfile
 import unittest
 import hashlib
 import sys
+import socket
 
 sys.dont_write_bytecode = True
 
@@ -49,6 +50,61 @@ class Reports(unittest.TestCase):
         for kind in ['semgrep', 'trivy']:
             with self.assertRaises(ValueError):
                 scan_report.summarize(kind, {})
+
+
+class RunnerDockerAccess(unittest.TestCase):
+    def test_preflight_reports_permissions_and_missing_compose(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            docker=root/'docker'
+            docker.write_text('''#!/bin/bash
+if [[ "$1" == info && "${MOCK_FAILURE:-}" == permission ]]; then
+  echo 'permission denied while trying to connect to the docker API' >&2; exit 1
+fi
+if [[ "$1" == compose && "${MOCK_FAILURE:-}" == compose ]]; then exit 1; fi
+''')
+            docker.chmod(0o700)
+            for failure,expected in [('',None),('permission','setup-runner-docker.sh --restart'),('compose','Compose v2')]:
+                result=subprocess.run(['bash',str(ROOT/'scripts/ci/check-docker-access.sh')],
+                                      env={**os.environ,'PATH':str(root)+':'+os.environ['PATH'],'MOCK_FAILURE':failure},
+                                      capture_output=True,text=True)
+                self.assertEqual(result.returncode,0 if not failure else 1)
+                if expected:self.assertIn(expected,result.stderr)
+
+    def test_host_setup_targets_the_service_user_and_refuses_wrong_socket_groups(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); bin_dir=root/'bin'; bin_dir.mkdir()
+            unix_socket=socket.socket(socket.AF_UNIX)
+            self.addCleanup(unix_socket.close)
+            unix_socket.bind(str(root/'docker.sock'))
+            log=root/'commands.jsonl'
+            mock='''#!/usr/bin/env python3
+import json,os,sys
+from pathlib import Path
+name=Path(sys.argv[0]).name
+args=sys.argv[1:]
+with open(os.environ['MOCK_COMMAND_LOG'],'a') as f:f.write(json.dumps([name,*args])+'\\n')
+if name=='id' and args==['-u']:print('0')
+elif name=='systemctl' and args[0]=='list-unit-files':print('actions.runner.example.staging.service enabled')
+elif name=='systemctl' and args[0]=='show':print('ci-runner')
+elif name=='getent':print('docker:x:999:')
+elif name=='stat':print(os.environ.get('MOCK_SOCKET_GID','999'))
+'''
+            for name in ['id','systemctl','getent','stat','usermod','runuser']:
+                path=bin_dir/name;path.write_text(mock);path.chmod(0o700)
+            env={**os.environ,'PATH':str(bin_dir)+':'+os.environ['PATH'],
+                 'DOCKER_SOCKET':str(root/'docker.sock'),'MOCK_COMMAND_LOG':str(log)}
+            result=subprocess.run(['bash',str(ROOT/'deploy/setup-runner-docker.sh'),'--restart'],env=env,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            calls=[json.loads(line) for line in log.read_text().splitlines()]
+            self.assertIn(['usermod','--append','--groups','docker','ci-runner'],calls)
+            self.assertIn(['systemctl','restart','actions.runner.example.staging.service'],calls)
+            log.write_text('')
+            result=subprocess.run(['bash',str(ROOT/'deploy/setup-runner-docker.sh'),'--restart'],
+                                  env={**env,'MOCK_SOCKET_GID':'0'},capture_output=True,text=True)
+            self.assertNotEqual(result.returncode,0)
+            calls=[json.loads(line) for line in log.read_text().splitlines()]
+            self.assertFalse(any(call[0] in ['usermod','runuser'] for call in calls))
 
 
 class Receiver(unittest.TestCase):

@@ -65,6 +65,11 @@ staging SSH server, and Telegram. No Semgrep subscription, Qodana token, or
 container-registry push credential is required. The separate existing Qodana
 workflow is not used as the staging audit gate.
 
+The runner service account also needs Docker socket access. For permission
+errors, run `sudo bash deploy/setup-runner-docker.sh --restart` over SSH on
+the runner host, outside an Actions job, then re-run the workflow. See the
+[runner permission setup](SELF_HOSTED_STAGING.md#runner-docker-socket-permission).
+
 The bot must already be a member of the target group and have permission to
 send documents. Keep the local `Telegram` file out of Git. If it was staged
 before `.gitignore` was updated, unstage it before committing; ignore rules
