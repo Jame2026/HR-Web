@@ -2,8 +2,9 @@
 
 ## Staging GitHub Actions
 
-The staging pipeline runs tests/lint, code audit, image builds, Trivy scans,
-Compose deployment, then sends a Telegram text report. Every job uses the
+The staging pipeline clones the exact commit under `/opt` on the staging
+server, then runs tests/lint, builds images, runs Trivy scans, deploys with
+Compose, and sends a Telegram text report. Every job uses the
 Linux self-hosted `staging-runner` label.
 
 See [staging pipeline setup and rollback](STAGING_PIPELINE.md) for the required

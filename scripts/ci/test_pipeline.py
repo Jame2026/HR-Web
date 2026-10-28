@@ -131,6 +131,43 @@ class LocalStagingConfiguration(unittest.TestCase):
 
 
 class StagingSshConfiguration(unittest.TestCase):
+    def test_remote_clone_receives_exact_commit_under_app_dir(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'source'
+            source.mkdir()
+            subprocess.run(['git', 'init', '--quiet', str(source)], check=True)
+            subprocess.run(['git', '-C', str(source), 'config', 'user.name', 'CI Test'], check=True)
+            subprocess.run(['git', '-C', str(source), 'config', 'user.email', 'ci@example.test'], check=True)
+            (source / 'README.md').write_text('verified source\n')
+            subprocess.run(['git', '-C', str(source), 'add', 'README.md'], check=True)
+            subprocess.run(['git', '-C', str(source), 'commit', '--quiet', '-m', 'test'], check=True)
+            commit = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+            bundle = root / 'source.bundle'
+            subprocess.run(['git', '-C', str(source), 'bundle', 'create', str(bundle), 'HEAD'], check=True)
+            archive = io.BytesIO()
+            with tarfile.open(fileobj=archive, mode='w') as stream:
+                for name, data in [('source.bundle', bundle.read_bytes()),
+                                   ('commit.txt', (commit + '\n').encode())]:
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    stream.addfile(info, io.BytesIO(data))
+            app = root / 'app'
+            command = ['bash', str(ROOT / 'deploy/staging-clone.sh')]
+            env = {**os.environ, 'APP_DIR': str(app)}
+            for _ in range(2):
+                result = subprocess.run(command, input=archive.getvalue(), env=env,
+                                        capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr.decode())
+                self.assertEqual(subprocess.check_output(
+                    ['git', '-C', str(app / 'source/repo'), 'rev-parse', 'HEAD'], text=True).strip(), commit)
+            self.assertEqual((app / 'source/repo/README.md').read_text(), 'verified source\n')
+            (app / 'source/repo/README.md').write_text('local change\n')
+            result = subprocess.run(command, input=archive.getvalue(), env=env,
+                                    capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual((app / 'source/repo/README.md').read_text(), 'local change\n')
+
     def test_pins_verified_remote_host_key_with_deploy_secret_names(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

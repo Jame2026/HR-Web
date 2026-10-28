@@ -2,8 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const stages = [
-  ['build', 'Build'], ['test', 'Test and security scan'],
-  ['publish', 'Staging deployment'],
+  ['clone', 'Clone'], ['test', 'Test'], ['build', 'Build'],
+  ['scan', 'Scan'], ['deploy', 'Staging deployment'],
 ];
 const clean = (value) => String(value || 'unknown').replace(/[\r\n\x00-\x1f\x7f]/g, ' ').slice(0, 500);
 class SafeReportError extends Error {}

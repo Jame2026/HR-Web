@@ -9,5 +9,7 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
     exec bash "$APP_DIR/deploy-compose.sh" ;;
   hrmsystem-setup-data|/opt/hrmsystem/staging/deploy-self-hosted.sh)
     exec bash "$APP_DIR/deploy-self-hosted.sh" ;;
+  /opt/hrmsystem/staging/staging-clone.sh)
+    exec bash "$APP_DIR/staging-clone.sh" ;;
   *) echo 'Unsupported staging deployment operation.' >&2; exit 2 ;;
 esac

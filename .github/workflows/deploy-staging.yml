@@ -23,8 +23,47 @@ env:
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
 jobs:
+  clone:
+    name: Clone
+    runs-on: [self-hosted, linux, staging-runner]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Clone exact commit under /opt on staging
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
+        run: bash scripts/ci/clone-staging-source.sh
+
+  test:
+    name: Test
+    needs: clone
+    runs-on: [self-hosted, linux, staging-runner]
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check runner Docker access
+        run: bash scripts/ci/check-docker-access.sh
+      - name: Prepare private reports on the runner
+        run: bash scripts/ci/prepare-local-reports.sh app
+      - name: Run tests and lint
+        run: |
+          python3 scripts/ci/test_pipeline.py
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --volume "$PWD:/workspace:ro" --workdir /workspace \
+            "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
+          docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
+
   build:
     name: Build
+    needs: test
     runs-on: [self-hosted, linux, staging-runner]
     timeout-minutes: 70
     outputs:
@@ -61,11 +100,11 @@ jobs:
           digest=$(sha256sum "$RELEASE_DIR/SHA256SUMS" | cut -d ' ' -f 1)
           printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
 
-  test:
-    name: Test
+  scan:
+    name: Scan
     needs: build
     runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 65
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -84,13 +123,6 @@ jobs:
           (cd "$release_dir" && sha256sum --check SHA256SUMS)
       - name: Prepare private reports on the runner
         run: bash scripts/ci/prepare-local-reports.sh app
-      - name: Run tests and lint
-        run: |
-          python3 scripts/ci/test_pipeline.py
-          docker run --rm --network none --user "$(id -u):$(id -g)" \
-            --volume "$PWD:/workspace:ro" --workdir /workspace \
-            "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
-          docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
       - name: Scan every application image
         run: |
           scan_exit=0
@@ -99,9 +131,9 @@ jobs:
           done
           exit "$scan_exit"
 
-  publish:
-    name: Publish staging
-    needs: [build, test]
+  deploy:
+    name: Deploy
+    needs: [build, scan]
     runs-on: [self-hosted, linux, staging-runner]
     environment: staging
     timeout-minutes: 25
@@ -130,9 +162,9 @@ jobs:
         run: bash scripts/ci/deploy-staging.sh
 
   notify:
-    name: Notify and clean up
+    name: Notify
     if: ${{ always() }}
-    needs: [build, test, publish]
+    needs: [clone, test, build, scan, deploy]
     runs-on: [self-hosted, linux, staging-runner]
     timeout-minutes: 15
     steps:
@@ -145,9 +177,11 @@ jobs:
         id: report
         env:
           PIPELINE_RESULTS: >-
-            {"build":{"result":"${{ needs.build.result }}"},
+            {"clone":{"result":"${{ needs.clone.result }}"},
             "test":{"result":"${{ needs.test.result }}"},
-            "publish":{"result":"${{ needs.publish.result }}"}}
+            "build":{"result":"${{ needs.build.result }}"},
+            "scan":{"result":"${{ needs.scan.result }}"},
+            "deploy":{"result":"${{ needs.deploy.result }}"}}
         run: |
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             --env PIPELINE_RESULTS \

@@ -104,6 +104,7 @@ staging host from a trusted checkout:
 install -m 0750 deploy/deploy-compose.sh /opt/hrmsystem/staging/deploy-compose.sh
 install -m 0750 deploy/deploy-self-hosted.sh /opt/hrmsystem/staging/deploy-self-hosted.sh
 install -m 0750 deploy/staging-ssh-dispatch.sh /opt/hrmsystem/staging/staging-ssh-dispatch.sh
+install -m 0750 deploy/staging-clone.sh /opt/hrmsystem/staging/staging-clone.sh
 ```
 
 Use this forced command for the deployment key in `authorized_keys`:
@@ -117,6 +118,10 @@ private configuration is never returned as a fallback.
 The SSH jobs request fixed executable commands so initial setup also works
 before the key is restricted. Once the receivers are installed, keep only the
 forced-command entry for this deployment key in `authorized_keys`.
+The later application workflow clones its source into
+`/opt/hrmsystem/staging/source/repo`. This checkout is separate from
+`/opt/hrmsystem/staging/data/current`, which the data workflow creates only
+after service startup and migrations succeed.
 
 This creates a separate staging database from the repository's historical
 migrations, including their demo data. It does not copy hosted production

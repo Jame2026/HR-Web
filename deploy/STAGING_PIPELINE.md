@@ -7,23 +7,25 @@ application build reads its public endpoint and anon key over SSH from that host
 `.github/workflows/deploy-staging.yml` runs this job graph on pushes to
 `docker-compose`, `dev-staging`, and `staging`, or by manual dispatch:
 
-1. **Build:** read staging's public configuration, build the web/API images,
+1. **Clone:** check out the exact workflow commit on the runner, make a Git
+   bundle, and clone it to `/opt/hrmsystem/staging/source/repo` on the staging
+   server. The bundle contains the repository history reachable from that
+   commit. The source checkout is separate from the running release.
+2. **Test:** run regression tests, zero-warning lint, and TypeScript checks.
+3. **Build:** read staging's public configuration, build the web/API images,
    and package the pinned Redis image. Tags contain the commit SHA, run ID,
    and run attempt. Record the release manifest digest as a job output.
-2. **Test:** verify the release against that digest, run regression tests,
-   zero-warning lint and TypeScript checks, and scan all three image archives
-   with Trivy. HIGH/CRITICAL vulnerabilities and secret findings block publish.
-3. **Publish staging:** wait for approval of the `staging` environment, verify
-   the same release again, and stream it over SSH to the receiver. The receiver
-   verifies image IDs and runs Compose with `--no-build --pull never --wait`.
-   Failed health checks trigger rollback to the previous successful release.
-4. **Notify and clean up:** run after successful, failed, or skipped jobs.
-   Upload `staging-pipeline-report.txt` to the configured group using
-   `sendDocument`. The file contains stage results and the Actions run link.
-   A copy is retained on the runner. Remove the temporary release handoff.
-   Notification failures remain visible and do not undo a successful deployment.
+4. **Scan:** verify the release against that digest, then scan all three image
+   archives with Trivy. HIGH/CRITICAL vulnerabilities and secret findings
+   block deployment.
+5. **Deploy:** wait for approval of the `staging` environment, verify the same
+   release again, and stream it over SSH to the receiver. The receiver checks
+   image IDs and runs Compose with `--no-build --pull never --wait`. Failed
+   health checks trigger rollback to the previous successful release.
+6. **Notify:** run after successful, failed, or skipped jobs. Send the Telegram
+   report, retain a copy on the runner, and remove the temporary release handoff.
 
-Only one staging pipeline runs at a time. All four jobs target the same
+Only one staging pipeline runs at a time. All six jobs target the same
 `[self-hosted, linux, staging-runner]` build host. Give that label to exactly
 one runner: the release is passed between jobs through a private directory under
 `~/hrmsystem-actions-handoff/<run-id>-<attempt>/`, without GitHub artifact
@@ -60,8 +62,8 @@ address used for first-time browser-facing data URLs. The old SSH secrets are
 not used. Raw scanner matches and temporary SSH keys are deleted after use.
 
 Create a GitHub environment named `staging` under **Settings → Environments**
-and configure **Required reviewers**. The `Publish staging` job references
-this environment and waits for its approval after Build and Test pass. Naming
+and configure **Required reviewers**. The `Deploy` job references
+this environment and waits for its approval after Scan passes. Naming
 the environment in YAML alone does not enable the approval rule. Restrict its
 deployment branches to the branches this workflow should publish from.
 
@@ -104,7 +106,7 @@ The helper passes values to `gh secret set` on standard input. Use
 
 ## One-time staging host setup
 
-Install Docker Engine, Compose v2, Bash, GNU tar/coreutils, gzip, and `flock`.
+Install Docker Engine, Compose v2, Bash, Git, GNU tar/coreutils, gzip, and `flock`.
 The SSH receiver account on the staging server must own `/opt/hrmsystem/staging` and be able to invoke
 Docker. The first data workflow run creates `/opt/hrmsystem/staging/.env` with
 mode 0600. Match the browser public settings and `FRONTEND_URL` to the Actions
@@ -114,9 +116,11 @@ staging host and are never image build inputs. See the
 
 The data workflow can bootstrap the receivers with an unrestricted SSH key, or
 they can be installed on the host before running the workflow with a forced
-command key. Restrict an unrestricted bootstrap key to the dispatcher after
-setup. The application workflow streams its scanned archive to the
-installed receiver. Receiver updates are reviewed in the repository.
+command key. It installs `staging-clone.sh` with the other receivers. Restrict
+an unrestricted bootstrap key to the dispatcher after setup. The application
+workflow clones source to `/opt/hrmsystem/staging/source/repo`, then sends only
+the scanned release to the deployment receiver. Receiver updates are reviewed
+in the repository.
 
 The Compose project name is `hrmsystem-staging`. `HTTP_PORT` in the host's
 environment file must be free. For an initial migration from systemd/PM2,
@@ -144,7 +148,7 @@ docker build --target checks --tag hrmsystem-checks:local .
 Existing lint errors and type errors still block the pipeline. Trivy findings
 also block deployment; Semgrep findings are advisory until the audit gate is
 restored. Once runner, secrets, environment reviewers, and receiver are
-configured, manually dispatch **Staging CI/CD** and inspect the four jobs
+configured, manually dispatch **Staging CI/CD** and inspect the six jobs
 and the Telegram document. A local test is not evidence that a
 live staging deployment or Telegram upload has occurred.
 

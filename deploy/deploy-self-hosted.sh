@@ -50,6 +50,7 @@ compose_data up --detach --no-build --pull never --wait --wait-timeout 300
 ENV_FILE="$ENV_FILE" DATA_DIR="$DATA_DIR" MIGRATIONS_DIR="$DATA_DIR/migrations" bash "$DATA_DIR/migrate.sh"
 install -m 0750 "$incoming/app-receiver.sh" "$APP_DIR/deploy-compose.sh"
 install -m 0750 "$incoming/ssh-dispatch.sh" "$APP_DIR/staging-ssh-dispatch.sh"
+install -m 0750 "$incoming/source-receiver.sh" "$APP_DIR/staging-clone.sh"
 ln -s "$DATA_DIR" "$APP_DIR/data/current.$tag"
 mv -Tf "$APP_DIR/data/current.$tag" "$APP_DIR/data/current"
 printf '{"event":"self_hosted_staging_ready","release":"%s"}\n' "$tag"
