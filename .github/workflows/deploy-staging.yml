@@ -44,7 +44,7 @@ jobs:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/read-staging-config.sh
       - name: Build immutable images and release archive
         env:
@@ -126,7 +126,7 @@ jobs:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-staging.sh
 
   notify:

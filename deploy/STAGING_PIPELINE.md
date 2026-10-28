@@ -50,10 +50,11 @@ variables → Actions:
 | `TELEGRAM_BOT_TOKEN` | `BOTTOKEN` from the local `Telegram` reference file |
 | `TELEGRAM_CHAT_ID` | `GROUPID` from that file, including its leading minus sign |
 
-Set the repository **variable** `STAGING_DEPLOY_HOST_KEY` to the ED25519
+Set the repository **secret or variable** `STAGING_DEPLOY_HOST_KEY` to the ED25519
 public host key line from the staging server's trusted console
 (`cat /etc/ssh/ssh_host_ed25519_key.pub`), after verifying its fingerprint.
-The key is public; the three deployment credentials above remain secrets.
+The key is public; either repository setting works, and the secret wins if
+both are present. The three deployment credentials above remain secrets.
 Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
 address used for first-time browser-facing data URLs. The old SSH secrets are
 not used. Raw scanner matches and temporary SSH keys are deleted after use.

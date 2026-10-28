@@ -21,11 +21,12 @@ secrets:
 - `STAGING_DEPLOY_USER`: the SSH account allowed to run the staging receivers.
 - `STAGING_DEPLOY_SSH_KEY`: the matching unencrypted private key, raw or base64 encoded.
 
-Set the repository **variable** `STAGING_DEPLOY_HOST_KEY` to the staging
+Set the repository **secret or variable** `STAGING_DEPLOY_HOST_KEY` to the staging
 server's verified ED25519 public host key line, for example the output of
 `cat /etc/ssh/ssh_host_ed25519_key.pub` on that server's trusted console.
 Verify its SHA256 fingerprint there before saving the value. The public key
-is not a credential. The workflow pins it for strict SSH host verification;
+is not a credential. If both a secret and variable exist, the secret wins. The
+workflow pins it for strict SSH host verification;
 it does not trust a key collected with `ssh-keyscan` during deployment.
 
 Set `STAGING_SVR_IP` as a repository variable or secret to the public staging

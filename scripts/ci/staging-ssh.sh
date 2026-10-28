@@ -4,7 +4,7 @@ staging_ssh_init() {
   : "${STAGING_DEPLOY_HOST:?Set the STAGING_DEPLOY_HOST Actions secret}"
   : "${STAGING_DEPLOY_USER:?Set the STAGING_DEPLOY_USER Actions secret}"
   : "${STAGING_DEPLOY_SSH_KEY:?Set the STAGING_DEPLOY_SSH_KEY Actions secret}"
-  : "${STAGING_DEPLOY_HOST_KEY:?Set the STAGING_DEPLOY_HOST_KEY Actions variable to the verified staging server public host key}"
+  : "${STAGING_DEPLOY_HOST_KEY:?Set STAGING_DEPLOY_HOST_KEY as a repository Actions secret or variable with the verified staging server public host key}"
   : "${RUNNER_TEMP:?}"
   [[ "$STAGING_DEPLOY_HOST" =~ ^[a-zA-Z0-9._:-]+$ ]] || return 2
   [[ "$STAGING_DEPLOY_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]] || return 2
@@ -17,7 +17,7 @@ staging_ssh_init() {
   fi
   ssh-keygen -y -P '' -f "$SSH_DIR/deploy_key" > /dev/null
   # The staging server is separate from this runner. Its host public key must
-  # be verified on the server console before it is saved as a repository variable.
+  # be verified on the server console before it is saved in repository settings.
   local key_type key_data comment
   [[ "$STAGING_DEPLOY_HOST_KEY" != *$'\n'* && "$STAGING_DEPLOY_HOST_KEY" != *$'\r'* ]] || return 2
   read -r key_type key_data comment <<< "$STAGING_DEPLOY_HOST_KEY"

@@ -60,12 +60,12 @@ jobs:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/install-staging-receivers.sh
       - name: Provision the isolated persistent staging data stack
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ vars.STAGING_DEPLOY_HOST_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY || vars.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/deploy-data-stack.sh
