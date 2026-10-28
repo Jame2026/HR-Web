@@ -2,11 +2,20 @@
 set -euo pipefail
 if [[ "${STAGING_DEPLOY_LOCAL:-false}" == true ]]; then
   APP_DIR=${APP_DIR:-/opt/hrmsystem/staging}
-  [[ -r "$APP_DIR/data/current/configure.py" ]] || {
-    echo 'Staging data stack is missing; deploy it before the application.' >&2
+  config_py="$APP_DIR/data/current/configure.py"
+  if [[ ! -e "$config_py" ]]; then
+    echo 'Staging data/current/configure.py is missing; finish the data-stack deployment first.' >&2
+    exit 1
+  fi
+  [[ -r "$config_py" ]] || {
+    echo 'Staging data/current/configure.py is not readable by the runner account.' >&2
     exit 1
   }
-  config=$(python3 "$APP_DIR/data/current/configure.py" \
+  [[ -r "$APP_DIR/.env" ]] || {
+    echo 'Staging .env is missing or not readable by the runner account.' >&2
+    exit 1
+  }
+  config=$(python3 "$config_py" \
     --env-file "$APP_DIR/.env" --public-only)
 else
   source scripts/ci/staging-ssh.sh
