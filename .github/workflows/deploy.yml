@@ -25,7 +25,7 @@ jobs:
           # (see deploy/README.md), so no remote command is passed here.
           # deploy.sh replaces itself from Git. Retry once so a script update that
           # fixes a failed first build takes effect without manual intervention.
-          if ! ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST"; then
+          if ! ssh -i ~/.ssh/deploy_key -o SetEnv=SWAP_MIB=0 -o SendEnv=SWAP_MIB -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST"; then
             echo "First deployment attempt failed; retrying with the updated deployment script."
-            ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST"
+            ssh -i ~/.ssh/deploy_key -o SetEnv=SWAP_MIB=0 -o SendEnv=SWAP_MIB -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST"
           fi
