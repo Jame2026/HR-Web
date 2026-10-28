@@ -99,6 +99,7 @@ export function createDeploymentMessage(env, status, details = {}) {
   const health = success ? healthUrl(env.PUBLIC_FRONTEND_URL) : null;
   const elapsed = duration(env.DEPLOY_DURATION_SECONDS);
   const shortSha = clean(env.GITHUB_SHA, 40).slice(0, 7) || 'unknown';
+  const version = clean(env.RELEASE_VERSION, 60) || shortSha;
   const links = [
     ...(health ? [link(health, 'Health Check')] : []),
     link(target.commit, 'Commit Diff'),
@@ -106,7 +107,7 @@ export function createDeploymentMessage(env, status, details = {}) {
   ];
   return { text: [
     `<b>${title}</b>`, '', 'Service: HRM System', 'Environment: staging',
-    `Version: <code>${field(shortSha)}</code>`,
+    `Version: <code>${field(version)}</code>`,
     `Operator: @${field(env.GITHUB_ACTOR || 'unknown', 100)}`,
     ...(elapsed ? [`⏱ Duration: ${elapsed}`] : []),
     ...(!success && details.failedStep ? [`⚠️ Failed Step: ${field(details.failedStep, 160)}`] : []),

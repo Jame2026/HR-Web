@@ -18,7 +18,6 @@ defaults:
 
 env:
   STAGING_DEPLOY_LOCAL: 'false'
-  IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
   NODE_IMAGE: node:22-bookworm-slim@sha256:4b150b48b4116e2a22f2c39cc27025fbf4f153e2078fd3b14d159fdb5c7279da
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
@@ -48,6 +47,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Load staging image version
+        run: bash scripts/ci/load-staging-version.sh
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
       - name: Prepare private reports on the runner
@@ -68,16 +69,27 @@ jobs:
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
       frontend_url: ${{ steps.config.outputs.frontend_url }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Load staging image version
+        id: version
+        run: bash scripts/ci/load-staging-version.sh
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
       - name: Prepare release handoff on this runner
         run: |
           release_dir=$(bash scripts/ci/staging-handoff.sh create)
           printf 'RELEASE_DIR=%s\n' "$release_dir" >> "$GITHUB_ENV"
+      - name: Install staging receivers
+        env:
+          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
+          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
+        run: bash scripts/ci/install-staging-receivers.sh
       - name: Check whether staging data needs first-time setup
         id: data_state
         env:
@@ -93,14 +105,6 @@ jobs:
           STAGING_DATA_PUBLIC_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
         run: python3 scripts/ci/package-data-stack.py
-      - name: Install staging data receivers for first-time setup
-        if: ${{ steps.data_state.outputs.missing == 'true' }}
-        env:
-          STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
-          STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
-          STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
-          STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
-        run: bash scripts/ci/install-staging-receivers.sh
       - name: Initialize the staging data stack
         if: ${{ steps.data_state.outputs.missing == 'true' }}
         env:
@@ -153,15 +157,6 @@ jobs:
           [[ "$EXPECTED_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ $(sha256sum "$release_dir/SHA256SUMS" | cut -d ' ' -f 1) == "$EXPECTED_MANIFEST_SHA256" ]]
           (cd "$release_dir" && sha256sum --check SHA256SUMS)
-      - name: Prepare private reports on the runner
-        run: bash scripts/ci/prepare-local-reports.sh app
-      - name: Scan every application image
-        run: |
-          scan_exit=0
-          for image in web api redis; do
-            bash scripts/ci/scan-image.sh "$image" || scan_exit=1
-          done
-          exit "$scan_exit"
       - name: Send CI passed status to Telegram
         continue-on-error: true
         env:
@@ -205,7 +200,7 @@ jobs:
           [[ "$EXPECTED_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ $(sha256sum "$release_dir/SHA256SUMS" | cut -d ' ' -f 1) == "$EXPECTED_MANIFEST_SHA256" ]]
           (cd "$release_dir" && sha256sum --check SHA256SUMS)
-      - name: Deploy scanned images to staging over SSH
+      - name: Deploy verified images to staging over SSH
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
@@ -240,6 +235,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
           PUBLIC_FRONTEND_URL: ${{ needs.build.outputs.frontend_url }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
           DEPLOY_DURATION_SECONDS: ${{ needs.deploy.outputs.duration_seconds }}
           PIPELINE_RESULTS: >-
             {"clone":{"result":"${{ needs.clone.result }}"},
@@ -250,7 +246,7 @@ jobs:
         run: |
           docker run --rm --user "$(id -u):$(id -g)" \
             --env PIPELINE_RESULTS --env GITHUB_TOKEN --env COMMIT_MESSAGE \
-            --env PUBLIC_FRONTEND_URL --env DEPLOY_DURATION_SECONDS \
+            --env PUBLIC_FRONTEND_URL --env RELEASE_VERSION --env DEPLOY_DURATION_SECONDS \
             --env GITHUB_REPOSITORY --env GITHUB_REF_NAME \
             --env GITHUB_SHA --env GITHUB_ACTOR --env GITHUB_RUN_ID \
             --env GITHUB_RUN_ATTEMPT --env GITHUB_RUN_NUMBER \

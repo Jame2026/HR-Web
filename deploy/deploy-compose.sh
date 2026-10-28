@@ -17,8 +17,8 @@ for file in compose.yaml compose.staging.yaml image-tag.txt image-ids.txt SHA256
 done
 (cd "$INCOMING" && sha256sum --check SHA256SUMS)
 tag=$(cat "$INCOMING/image-tag.txt")
-[[ "$tag" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]] || exit 2
-[[ ! -e "$APP_DIR/releases/$tag" ]] || { echo 'Release already exists; refusing to overwrite it.' >&2; exit 1; }
+[[ "$tag" =~ ^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,2}$ ]] || exit 2
+[[ ! -e "$APP_DIR/releases/$tag" && ! -L "$APP_DIR/releases/$tag" ]] || { echo "Release $tag already exists; bump deploy/STAGING_VERSION before deploying again." >&2; exit 1; }
 [[ $(wc -l < "$INCOMING/image-ids.txt") -eq 3 ]] || exit 2
 for name in web api redis; do
   docker image load --input "$INCOMING/$name.tar.gz"

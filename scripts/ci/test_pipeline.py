@@ -65,6 +65,31 @@ class Reports(unittest.TestCase):
 
 
 class LocalStagingConfiguration(unittest.TestCase):
+    def test_staging_version_loader_accepts_release_versions_and_rejects_invalid_tags(self):
+        script = ROOT / 'scripts/ci/load-staging-version.sh'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'deploy').mkdir()
+            github_env = root / 'github.env'
+            github_output = root / 'github.output'
+            env = {**os.environ, 'GITHUB_ENV': str(github_env),
+                   'GITHUB_OUTPUT': str(github_output)}
+            for version in ['v1', 'v1.1', 'v1.1.1']:
+                (root / 'deploy/STAGING_VERSION').write_text(version + '\n')
+                result = subprocess.run(['bash', str(script)], cwd=root, env=env,
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(github_env.read_text(),
+                             'IMAGE_TAG=v1\nIMAGE_TAG=v1.1\nIMAGE_TAG=v1.1.1\n')
+            self.assertEqual(github_output.read_text(),
+                             'version=v1\nversion=v1.1\nversion=v1.1.1\n')
+            for version in ['v01', 'v1.01', 'v1.1.1.1', 'bad-tag', 'v1\nEVIL=1']:
+                (root / 'deploy/STAGING_VERSION').write_text(version + '\n')
+                result = subprocess.run(['bash', str(script)], cwd=root, env=env,
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+            self.assertEqual(github_env.read_text().count('IMAGE_TAG='), 3)
+
     def test_release_handoff_is_scoped_to_run_attempt(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory) / 'handoff'
@@ -308,10 +333,11 @@ if 'up' in sys.argv and os.environ.get('IMAGE_TAG')==os.environ.get('MOCK_FAIL_T
         return subprocess.run(['bash', str(ROOT / 'deploy/deploy-compose.sh')],
                               input=self.archive(tag, **kwargs), env=self.env, capture_output=True)
 
-    def test_deploy_and_rollback_keep_the_scanned_image_tags(self):
-        first='1'*40+'-1-1'; second='2'*40+'-2-1'
+    def test_deploy_and_rollback_keep_the_release_image_tags(self):
+        first='v1'; second='v1.1'
         self.assertEqual(self.receive(first).returncode, 0)
         self.assertEqual((self.app/'current').resolve().name, first)
+        self.assertNotEqual(self.receive(first).returncode, 0)
         self.env['MOCK_FAIL_TAG']=second
         self.assertNotEqual(self.receive(second).returncode,0)
         self.assertEqual((self.app/'current').resolve().name,first)
@@ -323,12 +349,12 @@ if 'up' in sys.argv and os.environ.get('IMAGE_TAG')==os.environ.get('MOCK_FAIL_T
         self.assertEqual(list((self.app/'releases').glob('incoming.*')),[])
 
     def test_tampered_archive_is_rejected_before_loading_images(self):
-        self.assertNotEqual(self.receive('3'*40+'-3-1',tamper=True).returncode,0)
+        self.assertNotEqual(self.receive('v1.1.1',tamper=True).returncode,0)
         self.assertFalse(self.log.exists())
         self.assertFalse((self.app/'current').exists())
 
     def test_duplicate_refs_and_invalid_tags_cannot_deploy(self):
-        self.assertNotEqual(self.receive('4'*40+'-4-1',duplicate=True).returncode,0)
+        self.assertNotEqual(self.receive('v2',duplicate=True).returncode,0)
         self.assertNotEqual(self.receive('bad-tag').returncode,0)
         self.assertFalse((self.app/'current').exists())
         calls=[json.loads(line) for line in self.log.read_text().splitlines()]

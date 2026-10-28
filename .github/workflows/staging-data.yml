@@ -2,11 +2,6 @@ name: Staging self-hosted data services
 
 on:
   workflow_dispatch:
-    inputs:
-      bootstrap_receivers:
-        description: Install receivers using an unrestricted staging SSH key
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -21,7 +16,6 @@ defaults:
 
 env:
   STAGING_DEPLOY_LOCAL: 'false'
-  IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
 jobs:
@@ -33,6 +27,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Load staging image version
+        run: bash scripts/ci/load-staging-version.sh
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
       - name: Prepare private reports on the runner
@@ -54,8 +50,7 @@ jobs:
             bash scripts/ci/scan-image.sh "$service" || scan_exit=1
           done
           exit "$scan_exit"
-      - name: Install staging receivers for first-time setup
-        if: ${{ inputs.bootstrap_receivers }}
+      - name: Install staging receivers
         env:
           STAGING_DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           STAGING_DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}

@@ -3,7 +3,7 @@ set -euo pipefail
 : "${IMAGE_TAG:?}"
 : "${STAGING_SUPABASE_URL:?Set the STAGING_SUPABASE_URL Actions secret}"
 : "${STAGING_SUPABASE_ANON_KEY:?Set the STAGING_SUPABASE_ANON_KEY Actions secret}"
-[[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]] || exit 2
+[[ "$IMAGE_TAG" =~ ^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,2}$ ]] || exit 2
 RELEASE_DIR=${RELEASE_DIR:-release}
 mkdir -p "$RELEASE_DIR"
 

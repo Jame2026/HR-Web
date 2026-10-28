@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install once beside the SSH dispatcher. CI supplies only scanned images and source assets.
+# Install beside the SSH dispatcher. CI supplies verified images and source assets.
 set -euo pipefail
 umask 077
 APP_DIR=${APP_DIR:-/opt/hrmsystem/staging}
@@ -13,7 +13,8 @@ tar --extract --file - --directory "$incoming" --no-same-owner --no-same-permiss
 [[ -z $(find "$incoming" -type l -print -quit) ]] || exit 2
 (cd "$incoming" && sha256sum --check SHA256SUMS > /dev/null)
 tag=$(cat "$incoming/image-tag.txt")
-[[ "$tag" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]] || exit 2
+[[ "$tag" =~ ^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,2}$ ]] || exit 2
+[[ ! -e "$APP_DIR/data/releases/$tag" && ! -L "$APP_DIR/data/releases/$tag" ]] || { echo "Data release $tag already exists; bump deploy/STAGING_VERSION before deploying again." >&2; exit 1; }
 [[ $(wc -l < "$incoming/image-ids.txt") -eq 8 ]] || exit 2
 declare -A seen=()
 for name in db auth rest realtime storage imgproxy functions gateway; do
@@ -32,7 +33,6 @@ if [[ ! -f "$ENV_FILE" ]]; then
   frontend_url=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["frontend_url"])' "$incoming/public-config.json")
   python3 "$incoming/data/configure.py" --env-file "$ENV_FILE" --public-url "$public_url" --frontend-url "$frontend_url"
 fi
-[[ ! -e "$APP_DIR/data/releases/$tag" ]] || { echo 'Data release already exists.' >&2; exit 1; }
 if [[ -e "$APP_DIR/data/current/compose.yaml" ]]; then
   bash "$APP_DIR/data/current/backup.sh"
 fi

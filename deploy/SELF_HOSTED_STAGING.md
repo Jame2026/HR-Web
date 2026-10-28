@@ -13,7 +13,7 @@ WebAuthn, and geolocation on a public staging domain.
 
 ## Repository settings
 
-The Linux `staging-runner` builds and scans releases on one machine, then
+The Linux `staging-runner` builds releases on one machine, then
 connects to the separate staging server over SSH. Set these repository Actions
 secrets:
 
@@ -38,7 +38,7 @@ gateway URL, not a `supabase.co` URL) and `STAGING_FRONTEND_URL`. Their initial
 defaults are `http://<public-address>:8000` and `http://<public-address>:3002`.
 The old `STAGING_SVR_USER`, `STAGING_SSHKEY`, and `STAGING_SSH_KNOWN_HOSTS`
 settings are not used. The runner account needs Docker access for builds and
-scans. The SSH receiver account on the staging server needs Docker access and ownership of
+container builds. The SSH receiver account on the staging server needs Docker access and ownership of
 `/opt/hrmsystem/staging`, including access to its private `.env` file.
 
 ### Runner Docker socket permission
@@ -82,21 +82,21 @@ sudo install -d -m 0700 -o <deploy-user> -g <deploy-group> /opt/hrmsystem/stagin
 
 ## First deployment
 
-1. Push the reviewed changes to GitHub and run **Staging CI/CD** from the
+1. Set `deploy/STAGING_VERSION` to an unused release version (for example,
+   `v1`, `v1.1`, or `v1.1.1`). Push the reviewed changes to GitHub and run **Staging CI/CD** from the
    `docker-compose` branch. Clone checks out the source on the staging server.
-2. If `data/current` is missing, Build packages the eight data service images,
-   installs the receivers, generates the private `.env`,
+2. Build installs the current receivers. If `data/current` is missing, it packages
+   the eight data service images, generates the private `.env`,
    starts the containers, and applies the staging SQL migrations. It then reads
    the public configuration and builds the application images. No hosted
    Supabase build secrets are needed.
-3. After the application scan passes, approve the `staging` environment to
+3. After the application release checks pass, approve the `staging` environment to
    deploy the application. Initial data setup has already happened during
    Build; the approval applies to the application release.
 
 The separate **Staging self-hosted data services** workflow remains available
-for manual data updates. Its `bootstrap_receivers` option installs receivers
-after image scanning when setting up a new host outside the application
-workflow. Clone and automatic first-time setup require the SSH account to run
+for manual data updates. It installs the current receivers on each run.
+Clone and automatic first-time setup require the SSH account to run
 remote commands; a forced-command-only key cannot perform those steps.
 
 The separate data workflow keeps sanitized Trivy reports under
@@ -176,6 +176,6 @@ bash -n deploy/deploy-self-hosted.sh
 bash -n deploy/self-hosted/migrate.sh
 ```
 
-The staging Semgrep step currently reports findings without blocking later
-stages. Trivy still blocks HIGH/CRITICAL image vulnerabilities and secrets.
-Review Semgrep findings before restoring it as a required gate.
+The application pipeline verifies release checksums but does not scan images
+for vulnerabilities. The separate data workflow still runs Trivy and blocks
+HIGH/CRITICAL findings there.

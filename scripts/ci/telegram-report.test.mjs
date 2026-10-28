@@ -49,12 +49,13 @@ test('CI failure reports the exact failed step when GitHub supplies it', () => {
 
 test('deployment completion includes real duration and readiness link', () => {
   const message = createReport({ ...env, PIPELINE_RESULTS: JSON.stringify(results),
-    DEPLOY_DURATION_SECONDS: '134', PUBLIC_FRONTEND_URL: 'https://staging.example.test/' });
+    DEPLOY_DURATION_SECONDS: '134', RELEASE_VERSION: 'v1.1.1',
+    PUBLIC_FRONTEND_URL: 'https://staging.example.test/' });
   assert.equal(message.overall, 'SUCCESS');
   assert.match(message.text, /🚀 Deployment Complete/);
   assert.match(message.text, /Service: HRM System/);
   assert.match(message.text, /Environment: staging/);
-  assert.match(message.text, /Version: <code>aaaaaaa<\/code>/);
+  assert.match(message.text, /Version: <code>v1\.1\.1<\/code>/);
   assert.match(message.text, /Operator: @octocat/);
   assert.match(message.text, /Duration: 2m 14s/);
   assert.match(message.text, /https:\/\/staging\.example\.test\/api\/v1\/health\/ready/);

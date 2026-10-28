@@ -3,7 +3,7 @@
 ## Staging GitHub Actions
 
 The staging pipeline clones the exact commit under `/opt` on the staging
-server, then runs tests/lint, builds images, runs Trivy scans, deploys with
+server, then runs tests/lint, builds images, verifies release checksums, deploys with
 Compose, and sends Telegram CI and deployment status messages. Every job uses the
 Linux self-hosted `staging-runner` label.
 
