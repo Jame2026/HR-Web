@@ -21,7 +21,7 @@ else
   source scripts/ci/staging-ssh.sh
   trap staging_ssh_cleanup EXIT
   staging_ssh_init
-  config=$(staging_ssh hrmsystem-public-config)
+  config=$(staging_ssh 'python3 /opt/hrmsystem/staging/data/current/configure.py --env-file /opt/hrmsystem/staging/.env --public-only')
 fi
 # Public values only; reject incomplete/hosted configuration before building.
 printf '%s' "$config" | python3 -c '

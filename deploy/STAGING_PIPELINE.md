@@ -114,7 +114,8 @@ staging host and are never image build inputs. See the
 
 The data workflow can bootstrap the receivers with an unrestricted SSH key, or
 they can be installed on the host before running the workflow with a forced
-command key. The application workflow streams its scanned archive to the
+command key. Restrict an unrestricted bootstrap key to the dispatcher after
+setup. The application workflow streams its scanned archive to the
 installed receiver. Receiver updates are reviewed in the repository.
 
 The Compose project name is `hrmsystem-staging`. `HTTP_PORT` in the host's

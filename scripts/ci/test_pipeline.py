@@ -162,6 +162,29 @@ class StagingSshConfiguration(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_dispatcher_accepts_executable_remote_operations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory)
+            (app / 'data/current').mkdir(parents=True)
+            (app / 'data/current/configure.py').write_text('print("public-config")\n')
+            (app / 'deploy-self-hosted.sh').write_text('printf "data-ready\\n"\n')
+            command = ['bash', str(ROOT / 'deploy/staging-ssh-dispatch.sh')]
+            operations = [
+                ('python3 /opt/hrmsystem/staging/data/current/configure.py '
+                 '--env-file /opt/hrmsystem/staging/.env --public-only', 'public-config'),
+                ('/opt/hrmsystem/staging/deploy-self-hosted.sh', 'data-ready'),
+            ]
+            for operation, expected in operations:
+                result = subprocess.run(command, env={**os.environ, 'APP_DIR': str(app),
+                                                  'SSH_ORIGINAL_COMMAND': operation},
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected)
+            result = subprocess.run(command, env={**os.environ, 'APP_DIR': str(app),
+                                              'SSH_ORIGINAL_COMMAND': 'id'},
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+
 
 class RunnerDockerAccess(unittest.TestCase):
     def test_preflight_reports_permissions_and_missing_compose(self):

@@ -84,8 +84,9 @@ sudo install -d -m 0700 -o <deploy-user> -g <deploy-group> /opt/hrmsystem/stagin
 1. Push the reviewed changes to GitHub.
 2. Run **Staging self-hosted data services** manually. If the SSH key is
    unrestricted for initial setup, enable `bootstrap_receivers` once to
-   install the reviewed receivers after the image scan gate. If the key has a
-   forced command, install the receivers on the host first as shown below.
+   install the reviewed receivers after the image scan gate, then restrict the
+   key to the dispatcher shown below. If the key already has a forced command,
+   install the receivers on the host first as shown below.
 3. The runner packages the eight service images, scans every archive using
    Trivy, streams the verified artifacts to the SSH receiver, initializes the private settings,
    starts the containers, and applies the staging SQL migrations.
@@ -113,6 +114,9 @@ command="/opt/hrmsystem/staging/staging-ssh-dispatch.sh",no-port-forwarding,no-X
 
 A missing receiver or unreadable private configuration fails the workflow;
 private configuration is never returned as a fallback.
+The SSH jobs request fixed executable commands so initial setup also works
+before the key is restricted. Once the receivers are installed, keep only the
+forced-command entry for this deployment key in `authorized_keys`.
 
 This creates a separate staging database from the repository's historical
 migrations, including their demo data. It does not copy hosted production

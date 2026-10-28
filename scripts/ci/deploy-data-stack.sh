@@ -7,5 +7,5 @@ else
   source scripts/ci/staging-ssh.sh
   trap staging_ssh_cleanup EXIT
   staging_ssh_init
-  tar -C data-release -cf - . | staging_ssh hrmsystem-setup-data
+  tar -C data-release -cf - . | staging_ssh /opt/hrmsystem/staging/deploy-self-hosted.sh
 fi
