@@ -68,8 +68,6 @@ ensure_build_swap() {
 cd "$APP_DIR"
 BEFORE=$(as_app git rev-parse --short HEAD)
 
-ensure_build_swap
-
 log "Downloading the latest code"
 # Edits made on the server (often as root) must never block a deploy: give the tree back to
 # the app user, then hard-reset to the remote branch instead of pulling.
@@ -78,6 +76,8 @@ as_app env GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyCh
   git fetch origin "$BRANCH"
 as_app git reset --hard "origin/$BRANCH"
 echo "$BEFORE -> $(as_app git rev-parse --short HEAD)"
+
+ensure_build_swap
 
 log "Installing libraries"
 as_app env REDISMS_DISABLE_POSTINSTALL=1 npm ci --no-audit --no-fund
