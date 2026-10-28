@@ -84,7 +84,7 @@ export default defineConfig({
   server: {
     port,
     host: "0.0.0.0",
-    allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech"],
+    allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech", "13.229.227.173", "localhost", "127.0.0.1"],
     proxy: {
       "/api": {
         target: "http://localhost:4000",
@@ -106,6 +106,6 @@ export default defineConfig({
   preview: {
     port,
     host: "0.0.0.0",
-    allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech"],
+    allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech", "13.229.227.173", "localhost", "127.0.0.1"],
   },
 });

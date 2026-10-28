@@ -9,9 +9,14 @@ const STATIC_ALLOWED_ORIGINS: string[] = [
   'https://hrsystem.opssolution.tech',
   'http://localhost:5173',
   'http://localhost:3000',
+  'http://localhost:3002',
   'http://localhost:4173',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:3000',
+  'http://127.0.0.1:3002',
+  'http://13.229.227.173',
+  'http://13.229.227.173:3002',
+  'https://13.229.227.173',
 ];
 
 /**
@@ -48,35 +53,30 @@ function getAllowedOrigins(): string[] | boolean {
 }
 
 const corsOptions: CorsOptions = {
-  origin: (origin, callback) => {
+  origin: (requestOrigin, callback) => {
     const allowed = getAllowedOrigins();
 
-    // Allow non-browser clients (cURL, Postman, server-to-server, ADMS terminals)
-    if (!origin || allowed === true) {
+    // 1. Allow mobile apps, curl, server-to-server (no Origin header)
+    if (!requestOrigin) {
       return callback(null, true);
     }
 
-    const normalizedOrigin = origin.replace(/\/$/, '');
-
-    if (Array.isArray(allowed)) {
-      const isAllowed = allowed.some((allowedUrl) => {
-        // Direct domain match
-        if (allowedUrl === normalizedOrigin) return true;
-
-        // Wildcard subdomain match (e.g. *.opssolution.tech)
-        if (allowedUrl.startsWith('*.')) {
-          const rootDomain = allowedUrl.slice(2);
-          return normalizedOrigin.endsWith(rootDomain);
-        }
-        return false;
-      });
-
-      if (isAllowed) {
-        return callback(null, true);
-      }
+    // 2. Wildcard mode
+    if (allowed === true) {
+      return callback(null, true);
     }
 
-    return callback(new Error(`CORS blocked: Origin "${origin}" is not authorized.`));
+    // 3. Exact origin match or preview domain matching (*.opssolution.tech)
+    const normalizedOrigin = requestOrigin.replace(/\/$/, '');
+    const isAllowed =
+      (allowed as string[]).includes(normalizedOrigin) ||
+      /\.opssolution\.tech$/.test(new URL(requestOrigin).hostname);
+
+    if (isAllowed) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS blocked for origin: ${requestOrigin}`));
+    }
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -86,16 +86,10 @@ const corsOptions: CorsOptions = {
     'X-Requested-With',
     'X-Request-Id',
     'Accept',
+    'Origin',
   ],
-  exposedHeaders: [
-    'X-Request-Id',
-    'RateLimit-Limit',
-    'RateLimit-Remaining',
-    'RateLimit-Reset',
-    'Retry-After',
-    'X-Cache',
-  ],
-  maxAge: 86400, // Cache preflight OPTIONS responses for 24h
+  exposedHeaders: ['X-Request-Id'],
+  maxAge: 86400, // 24 hours pre-flight caching
 };
 
 export const corsSecurity = cors(corsOptions);

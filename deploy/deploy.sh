@@ -3,7 +3,7 @@
 #
 #   deploy.sh        (as root or sudo, on the server)
 #
-# Supports standard /opt/hrmsystem/app (hrmapp user) and /var/www paths (ubuntu user).
+# Supports systemd or PM2, standard /opt/hrmsystem/app (hrmapp user) and /var/www paths (ubuntu user).
 set -euo pipefail
 
 main() {
@@ -16,7 +16,6 @@ if [ -z "${APP_DIR:-}" ]; then
   elif [ -d "/opt/hrmsystem/app/.git" ]; then
     APP_DIR="/opt/hrmsystem/app"
   else
-    # Default fallback
     APP_DIR="/var/www/hrmsystem"
   fi
 fi
@@ -135,7 +134,26 @@ elif [ -f "$APP_DIR/out/index.html" ] && [ ! -f "$APP_DIR/client/dist/index.html
 fi
 
 log "Restarting the app"
-systemctl restart "$SERVICE"
+if command -v pm2 >/dev/null 2>&1 && as_app pm2 describe "$SERVICE" >/dev/null 2>&1; then
+  log "Restarting via PM2"
+  as_app pm2 reload "$SERVICE" || as_app pm2 restart "$SERVICE"
+elif systemctl is-active --quiet "$SERVICE" 2>/dev/null || systemctl is-enabled --quiet "$SERVICE" 2>/dev/null; then
+  log "Restarting via systemd"
+  systemctl restart "$SERVICE"
+elif command -v pm2 >/dev/null 2>&1; then
+  log "Starting via PM2 with ecosystem config"
+  (
+    cd "$APP_DIR"
+    if [ -f "ecosystem.config.cjs" ]; then
+      as_app pm2 start ecosystem.config.cjs
+    else
+      as_app pm2 start serve.mjs --name "$SERVICE"
+    fi
+    as_app pm2 save || true
+  )
+else
+  systemctl restart "$SERVICE"
+fi
 
 CODE=000
 for _ in $(seq 1 30); do
@@ -146,7 +164,11 @@ done
 
 case "$CODE" in
   200) echo "The app is running." ;;
-  *)   journalctl -u "$SERVICE" -n 30 --no-pager || true
+  *)   if command -v pm2 >/dev/null 2>&1 && as_app pm2 describe "$SERVICE" >/dev/null 2>&1; then
+         as_app pm2 logs "$SERVICE" --lines 30 --nostream || true
+       else
+         journalctl -u "$SERVICE" -n 30 --no-pager || true
+       fi
        fail "the app did not start. HTTP status: $CODE. The last log lines are above. Previous version was $BEFORE." ;;
 esac
 }
