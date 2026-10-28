@@ -8,7 +8,6 @@ import {
 } from "./onboardingConstants";
 
 export * from "./onboardingConstants";
-export { startOnboardingForCandidate } from "./onboardingCandidate";
 
 const addDays = (from: Date, days: number) => new Date(from.getTime() + days * 24 * 60 * 60 * 1000);
 

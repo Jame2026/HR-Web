@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
-import { startOnboardingForCandidate } from "@/lib/onboarding";
+import { startOnboardingForCandidate } from "@/lib/onboardingCandidate";
 import type { Candidate, Job, Interview } from "../types";
 import { executeSaveJob } from "../utils/jobSaveHelper";
 import { dispatchCandidateStageNotification } from "../utils/candidateStageNotificationHelper";

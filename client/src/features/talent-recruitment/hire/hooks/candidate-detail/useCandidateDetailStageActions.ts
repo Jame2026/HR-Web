@@ -3,7 +3,7 @@ import type { NavigateFunction } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import { startOnboardingForCandidate } from "@/lib/onboarding";
+import { startOnboardingForCandidate } from "@/lib/onboardingCandidate";
 import { STAGE_CONFIG } from "../../constants";
 import { checkInterviewStageProgressionGate } from "../../constants/evidenceConfig";
 import type { Candidate, Interview } from "../../types";

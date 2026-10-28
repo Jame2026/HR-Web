@@ -24,18 +24,28 @@ log()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 fail() { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 as_app() { runuser -u "$APP_USER" -- "$@"; }
 ensure_build_swap() {
-  local required_kib available_kib
+  local required_kib available_kib current_swap_kib
   required_kib=$((SWAP_MIB * 1024))
 
   # A Vite build can briefly need considerably more memory than the running
   # service. Add persistent swap on small droplets so the kernel does not kill
   # the build with exit code 137.
-  if [ "$(free -k | awk '/^Swap:/ { print $2 }')" -ge "$required_kib" ]; then
+  # Allow a 32 MiB margin for swap partition/file filesystem headers.
+  current_swap_kib=$(free -k | awk '/^Swap:/ { print $2 }')
+  if [ "${current_swap_kib:-0}" -ge "$((required_kib - 32768))" ]; then
     return
   fi
 
   if [ -e "$SWAP_FILE" ]; then
-    fail "$SWAP_FILE exists but total swap is smaller than ${SWAP_MIB} MiB. Increase swap manually, then redeploy."
+    # Try enabling existing swapfile if it was not already active
+    swapon "$SWAP_FILE" 2>/dev/null || true
+    current_swap_kib=$(free -k | awk '/^Swap:/ { print $2 }')
+    if [ "${current_swap_kib:-0}" -ge "$((required_kib - 32768))" ]; then
+      return
+    fi
+    # If total swap is still smaller than required, recreate it
+    swapoff "$SWAP_FILE" 2>/dev/null || true
+    rm -f "$SWAP_FILE"
   fi
 
   available_kib=$(df -Pk / | awk 'NR == 2 { print $4 }')
@@ -44,7 +54,7 @@ ensure_build_swap() {
   fi
 
   log "Creating ${SWAP_MIB} MiB swap for reliable builds"
-  fallocate -l "${SWAP_MIB}M" "$SWAP_FILE"
+  fallocate -l "${SWAP_MIB}M" "$SWAP_FILE" || dd if=/dev/zero of="$SWAP_FILE" bs=1M count="$SWAP_MIB" status=none
   chmod 600 "$SWAP_FILE"
   mkswap "$SWAP_FILE" >/dev/null
   swapon "$SWAP_FILE"
@@ -74,7 +84,7 @@ as_app env REDISMS_DISABLE_POSTINSTALL=1 npm ci --no-audit --no-fund
 
 log "Refreshing settings and building the website"
 install -o "$APP_USER" -g "$APP_USER" -m 600 "$ENV_FILE" "$APP_DIR/.env"
-as_app env NODE_OPTIONS=--max-old-space-size=1024 npm run build
+as_app env NODE_OPTIONS=--max-old-space-size=2048 npm run build
 
 log "Restarting the app"
 systemctl restart "$SERVICE"
