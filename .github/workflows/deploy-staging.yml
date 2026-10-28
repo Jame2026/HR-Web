@@ -23,66 +23,38 @@ env:
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
 jobs:
-  lint_test:
-    name: 1. Tests and lint
+  staging:
+    name: Test, audit, build, scan, deploy, and notify
     runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 25
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
-      - name: Pipeline helper regression tests
+      - name: Prepare private reports on the runner
+        run: bash scripts/ci/prepare-local-reports.sh app
+      - name: 1. Tests and lint
+        id: lint_test
         run: |
           python3 scripts/ci/test_pipeline.py
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             --volume "$PWD:/workspace:ro" --workdir /workspace \
             "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
-      - name: Regression tests, module smoke checks, ESLint, and TypeScript
-        run: docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
-
-  code_audit:
-    name: 2. Code audit
-    needs: lint_test
-    runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Check runner Docker access
-        run: bash scripts/ci/check-docker-access.sh
-      - name: Semgrep security and secret audit
+          docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
+      - name: 2. Semgrep code audit
+        id: code_audit
         run: bash scripts/ci/code-audit.sh
-      - name: Preserve sanitized audit findings
-        if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: code-audit-${{ github.run_id }}-${{ github.run_attempt }}
-          path: reports/code-audit.json
-          retention-days: 7
-          if-no-files-found: warn
-
-  build:
-    name: 3. Build immutable images
-    needs: code_audit
-    runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Check runner Docker access
-        run: bash scripts/ci/check-docker-access.sh
-      - name: Read public configuration from self-hosted staging
+      - name: 3a. Read public configuration from self-hosted staging
         env:
           STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
           STAGING_SVR_USER: ${{ secrets.STAGING_SVR_USER || vars.STAGING_SVR_USER }}
           STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
           STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: bash scripts/ci/read-staging-config.sh
-      - name: Build and package the release
+      - name: 3b. Build immutable images and release archive
+        id: build
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.STAGING_VITE_GOOGLE_MAPS_API_KEY }}
           VITE_FIREBASE_API_KEY: ${{ secrets.STAGING_VITE_FIREBASE_API_KEY }}
@@ -90,103 +62,43 @@ jobs:
           VITE_S3_PUBLIC_URL: ${{ vars.STAGING_VITE_S3_PUBLIC_URL }}
           VITE_R2_PUBLIC_URL: ${{ vars.STAGING_VITE_R2_PUBLIC_URL }}
         run: bash scripts/ci/build-release.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: staging-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: release/
-          compression-level: 0
-          retention-days: 3
-          if-no-files-found: error
-
-  trivy:
-    name: 4. Trivy image scan
-    needs: build
-    runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Check runner Docker access
-        run: bash scripts/ci/check-docker-access.sh
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: staging-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: release
-      - name: Verify release checksums
-        id: verify
+      - name: 4a. Verify release checksums
         run: cd release && sha256sum --check SHA256SUMS
-      - name: Scan web image
-        run: bash scripts/ci/scan-image.sh web
-      - name: Scan API image
-        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
-        run: bash scripts/ci/scan-image.sh api
-      - name: Scan Redis image
-        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
-        run: bash scripts/ci/scan-image.sh redis
-      - name: Preserve sanitized scan findings
-        if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: trivy-${{ github.run_id }}-${{ github.run_attempt }}
-          path: reports/trivy-*.json
-          retention-days: 7
-          if-no-files-found: warn
-
-  deploy:
-    name: 5. Deploy to staging
-    needs: trivy
-    runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: staging-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: release
-      - name: Transfer scanned images and wait for healthy containers
+      - name: 4b. Trivy image scans
+        id: trivy
+        run: |
+          scan_exit=0
+          for image in web api redis; do
+            bash scripts/ci/scan-image.sh "$image" || scan_exit=1
+          done
+          exit "$scan_exit"
+      - name: 5. Transfer scanned images and deploy to staging
+        id: deploy
         env:
           STAGING_SVR_IP: ${{ secrets.STAGING_SVR_IP || vars.STAGING_SVR_IP }}
           STAGING_SVR_USER: ${{ secrets.STAGING_SVR_USER || vars.STAGING_SVR_USER }}
           STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
           STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: bash scripts/ci/deploy-staging.sh
-
-  telegram:
-    name: 6. Telegram text report
-    if: ${{ always() }}
-    needs: [lint_test, code_audit, build, trivy, deploy]
-    runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 5
-    env:
-      PIPELINE_RESULTS: ${{ toJSON(needs) }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Check runner Docker access
-        run: bash scripts/ci/check-docker-access.sh
-      - name: Generate the report for successful, failed, or skipped stages
+      - name: 6a. Generate Telegram text report on the runner
         id: report
+        if: ${{ !cancelled() }}
+        env:
+          PIPELINE_RESULTS: >-
+            {"lint_test":{"result":"${{ steps.lint_test.outcome }}"},
+            "code_audit":{"result":"${{ steps.code_audit.outcome }}"},
+            "build":{"result":"${{ steps.build.outcome }}"},
+            "trivy":{"result":"${{ steps.trivy.outcome }}"},
+            "deploy":{"result":"${{ steps.deploy.outcome }}"}}
         run: |
-          mkdir -p "$RUNNER_TEMP/hrmsystem-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             --env PIPELINE_RESULTS --env GITHUB_REPOSITORY --env GITHUB_REF_NAME \
             --env GITHUB_SHA --env GITHUB_ACTOR --env GITHUB_RUN_ID \
             --env GITHUB_RUN_ATTEMPT --env GITHUB_SERVER_URL \
             --volume "$PWD:/workspace:ro" \
-            --volume "$RUNNER_TEMP/hrmsystem-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT:/reports" \
+            --volume "$REPORT_DIR:/reports" \
             "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --report-only
-      - name: Preserve the text report
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: staging-report-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/hrmsystem-report-${{ github.run_id }}-${{ github.run_attempt }}/staging-pipeline-report.txt
-          if-no-files-found: error
-          retention-days: 14
-      - name: Send the text file to the Telegram group
+      - name: 6b. Send report file to Telegram
         if: ${{ !cancelled() && steps.report.outcome == 'success' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -195,5 +107,5 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" \
             --env TELEGRAM_BOT_TOKEN --env TELEGRAM_CHAT_ID \
             --volume "$PWD:/workspace:ro" \
-            --volume "$RUNNER_TEMP/hrmsystem-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT:/reports:ro" \
+            --volume "$REPORT_DIR:/reports:ro" \
             "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --send-only

@@ -24,7 +24,8 @@ export function createReport(env) {
       ...statuses.map(([label, status]) => `${label}: ${clean(status)}`), '',
       'Deployment requires every preceding gate to pass.',
       'Trivy blocks HIGH/CRITICAL vulnerabilities and secret findings in web, API, and Redis images.',
-      'Sanitized scanner reports and full job logs are available in the GitHub Actions run.',
+      'Sanitized scanner reports are retained on the self-hosted runner for 7 days.',
+      'Full job logs are available in the GitHub Actions run.',
       'This report excludes credentials, source excerpts, and raw scanner matches.', '',
     ].join('\n'),
   };

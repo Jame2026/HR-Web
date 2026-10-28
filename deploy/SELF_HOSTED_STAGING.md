@@ -67,6 +67,10 @@ Existing private configuration is preserved when running setup again.
 4. Run **Staging CI/CD** to build and deploy the application against those
    local services. No hosted Supabase build secrets are needed.
 
+The data workflow keeps sanitized Trivy reports under
+`~/hrmsystem-actions-reports/<run-id>-<attempt>/data/` on the self-hosted
+runner for seven days. It does not upload GitHub artifacts.
+
 If the SSH key already has a forced command, install these three reviewed
 files on the staging host instead of enabling the unrestricted-key bootstrap:
 

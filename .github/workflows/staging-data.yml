@@ -34,6 +34,8 @@ jobs:
           persist-credentials: false
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
+      - name: Prepare private reports on the runner
+        run: bash scripts/ci/prepare-local-reports.sh data
       - name: Test credential generation and database initialization helpers
         run: python3 deploy/self-hosted/test_configure.py
       - name: Package pinned service images and application functions
@@ -45,7 +47,6 @@ jobs:
       - name: Scan every infrastructure image before touching staging
         env:
           RELEASE_DIR: data-release
-          REPORT_DIR: data-reports
         run: |
           scan_exit=0
           for service in db auth rest realtime storage imgproxy functions gateway; do
@@ -67,11 +68,3 @@ jobs:
           STAGING_SSHKEY: ${{ secrets.STAGING_SSHKEY }}
           STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: bash scripts/ci/deploy-data-stack.sh
-      - name: Retain sanitized vulnerability reports
-        if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: staging-data-scans-${{ github.run_id }}-${{ github.run_attempt }}
-          path: data-reports/*.json
-          if-no-files-found: warn
-          retention-days: 7
