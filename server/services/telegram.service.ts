@@ -12,7 +12,7 @@ export class TelegramService {
       let botToken = env.TELEGRAM_BOT_TOKEN;
       let targetChatId = chatIdOverride || env.TELEGRAM_CHAT_ID;
 
-      // Fallback: Read credentials from system_settings table if not provided in .env
+      // Fallback: Read credentials from system_settings table if not provided in .env.docker
       if (!botToken) {
         const tokenSetting = await prisma.system_settings.findUnique({
           where: { key: 'telegram_bot_token' },

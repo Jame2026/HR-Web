@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    // Load .env from the monorepo root so VITE_* vars defined in root .env are available
+    // Load .env.docker from the monorepo root so VITE_* vars defined in root .env.docker are available
     envDir: resolve(clientDir, ".."),
     define: {
       __BASE_PATH__: JSON.stringify(base),

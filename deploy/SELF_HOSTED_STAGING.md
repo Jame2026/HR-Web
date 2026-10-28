@@ -111,7 +111,7 @@ the database runs as its PostgreSQL operating-system user.
 On the staging server:
 
 ```sh
-docker compose --project-name hrmsystem-staging-data --env-file /opt/hrmsystem/staging/.env --file /opt/hrmsystem/staging/data/current/compose.yaml --file /opt/hrmsystem/staging/data/current/images.yaml ps
+docker compose --project-name hrmsystem-staging-data --env-file /opt/hrmsystem/staging/.env.docker --file /opt/hrmsystem/staging/data/current/compose.yaml --file /opt/hrmsystem/staging/data/current/images.yaml ps
 bash /opt/hrmsystem/staging/data/current/backup.sh
 ```
 

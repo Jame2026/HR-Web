@@ -17,7 +17,7 @@ Install Docker Engine or Docker Desktop with Docker Compose v2 or newer.
 Run all commands from the repository root.
 
 ```sh
-cp .env.docker.example .env.docker
+cp .env.docker.docker.example .env.docker.docker
 ```
 
 Edit `.env.docker` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
@@ -27,9 +27,9 @@ Use the pooled PostgreSQL connection string for `DATABASE_URL`, including
 in database passwords. The example intentionally contains no credentials.
 
 ```sh
-docker compose --env-file .env.docker config --quiet
-docker compose --env-file .env.docker up --build --detach --wait --wait-timeout 180
-docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker.docker config --quiet
+docker compose --env-file .env.docker.docker up --build --detach --wait --wait-timeout 180
+docker compose --env-file .env.docker.docker ps
 curl --fail --max-time 10 http://localhost:3002/api/v1/health/ready
 ```
 
@@ -72,11 +72,11 @@ requires them; never use `prisma migrate dev` against production.
 ## Operate and verify
 
 ```sh
-docker compose --env-file .env.docker logs --tail 100 api web redis
-docker compose --env-file .env.docker exec api id
-docker compose --env-file .env.docker exec redis redis-cli ping
-docker compose --env-file .env.docker exec web node deploy/docker-healthcheck.mjs
-docker compose --env-file .env.docker stop
+docker compose --env-file .env.docker.docker logs --tail 100 api web redis
+docker compose --env-file .env.docker.docker exec api id
+docker compose --env-file .env.docker.docker exec redis redis-cli ping
+docker compose --env-file .env.docker.docker exec web node deploy/docker-healthcheck.mjs
+docker compose --env-file .env.docker.docker stop
 ```
 
 Use a unique `IMAGE_TAG` for each release, for example the Git commit ID, and

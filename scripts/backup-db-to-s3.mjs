@@ -138,7 +138,7 @@ async function runBackup() {
   }
 
   if (!SUPABASE_URL || !SUPABASE_KEY) {
-    console.error("❌ Missing Supabase URL or Service Key in .env");
+    console.error("❌ Missing Supabase URL or Service Key in .env.docker");
     process.exit(1);
   }
 

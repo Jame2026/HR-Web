@@ -156,7 +156,7 @@ matching secret settings. For manual rollback on the staging host, replace
 `<previous-tag>` with a retained release and run:
 
 ```sh
-IMAGE_TAG=<previous-tag> REDIS_IMAGE=hrmsystem-redis:<previous-tag> docker compose --project-name hrmsystem-staging --env-file /opt/hrmsystem/staging/.env --file /opt/hrmsystem/staging/releases/<previous-tag>/compose.yaml up --detach --no-build --pull never --wait
+IMAGE_TAG=<previous-tag> REDIS_IMAGE=hrmsystem-redis:<previous-tag> docker compose --project-name hrmsystem-staging --env-file /opt/hrmsystem/staging/.env.docker --file /opt/hrmsystem/staging/releases/<previous-tag>/compose.yaml up --detach --no-build --pull never --wait
 ```
 
 After a manual rollback, update `current` to that release before the next

@@ -35,7 +35,7 @@ const DEVICE_PORT = parseInt(process.env.ZKTECO_PORT || process.argv.find((a, i)
 const DEVICE_TIMEOUT = 10000;
 
 if (!SUPABASE_KEY) {
-  console.error("❌ Missing SUPABASE_SERVICE_ROLE_KEY in .env");
+  console.error("❌ Missing SUPABASE_SERVICE_ROLE_KEY in .env.docker");
   process.exit(1);
 }
 

@@ -20,7 +20,7 @@ const STATIC_ALLOWED_ORIGINS: string[] = [
 ];
 
 /**
- * ⚙️ 2. Dynamic Origins from Environment Variables (.env)
+ * ⚙️ 2. Dynamic Origins from Environment Variables (.env.docker)
  * Resolves env.FRONTEND_URL and env.CORS_ORIGIN
  */
 function getAllowedOrigins(): string[] | boolean {

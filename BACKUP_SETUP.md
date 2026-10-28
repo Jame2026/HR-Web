@@ -43,7 +43,7 @@ This guide provides instructions on how your Supabase database is backed up to y
 | `SUPABASE_DB_HOST` *(optional)* | Supabase Pooler / Host | `aws-0-ap-southeast-1.pooler.supabase.com` |
 | `SUPABASE_DB_PORT` *(optional)* | Port (Session or Transaction) | `6543` or `5432` |
 
-### 2. For Local `.env` Usage:
+### 2. For Local `.env.docker` Usage:
 
 ```env
 AWS_ACCESS_KEY_ID=your_aws_key_id
