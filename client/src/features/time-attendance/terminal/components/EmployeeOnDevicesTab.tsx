@@ -1,0 +1,392 @@
+import React, { useState, useMemo, useEffect } from "react";
+import type { TerminalDevice, TerminalEmployee } from "../types";
+
+interface EmployeeOnDevicesTabProps {
+  employees: TerminalEmployee[];
+  devices: TerminalDevice[];
+  loading: boolean;
+  onSyncEmployees: (device: TerminalDevice, specificEmpIds?: string[]) => void;
+  onRemoveEmployee: (device: TerminalDevice, pin: string, empName: string) => void;
+  onAutoAssignPins: () => void;
+  syncingDeviceId: string | null;
+}
+
+export function EmployeeOnDevicesTab({
+  employees,
+  devices,
+  loading,
+  onSyncEmployees,
+  onRemoveEmployee,
+  onAutoAssignPins,
+  syncingDeviceId,
+}: EmployeeOnDevicesTabProps) {
+  const [selectedTargetDeviceId, setSelectedTargetDeviceId] = useState<string>(
+    devices[0]?.id || ""
+  );
+  // Default site filter to KampongThom as requested
+  const [selectedSite, setSelectedSite] = useState<string>("KampongThom");
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+  const [selectedEmpIds, setSelectedEmpIds] = useState<string[]>([]);
+
+  // Unique sites for filter
+  const sites = useMemo(() => {
+    const set = new Set<string>();
+    employees.forEach((e) => {
+      const siteName = e.site || e.work_locations?.name;
+      if (siteName) set.add(siteName);
+    });
+    // Ensure KampongThom is present
+    if (!set.has("KampongThom")) set.add("KampongThom");
+    return Array.from(set).sort();
+  }, [employees]);
+
+  // Unique departments for filter
+  const departments = useMemo(() => {
+    const set = new Set<string>();
+    employees.forEach((e) => {
+      const dept = e.department || e.departments?.name;
+      if (dept) set.add(dept);
+    });
+    return Array.from(set).sort();
+  }, [employees]);
+
+  // Filtered employees by site & department
+  const visibleEmployees = useMemo(() => {
+    return employees.filter((e) => {
+      // Department filter
+      if (selectedDepartment !== "all") {
+        const dept = e.department || e.departments?.name;
+        if (dept !== selectedDepartment) return false;
+      }
+
+      // Site filter
+      if (selectedSite !== "all") {
+        const empSite = (e.site || e.work_locations?.name || "").toLowerCase();
+        const targetSite = selectedSite.toLowerCase();
+        const matchSite = empSite.includes(targetSite) || targetSite.includes(empSite);
+        const matchLocId =
+          targetSite.includes("kampong") &&
+          (e.default_work_location_id === "bf59e1cb-febb-4f35-8d5d-87124729f09f" ||
+            e.default_work_location_id === "ccdfd652-dcaf-43f3-9b27-646b2841f0f1");
+        if (!matchSite && !matchLocId) return false;
+      }
+
+      return true;
+    });
+  }, [employees, selectedSite, selectedDepartment]);
+
+  // Automatically select all visible employees when filtered list changes (select all KampongThom)
+  useEffect(() => {
+    if (visibleEmployees.length > 0) {
+      setSelectedEmpIds(visibleEmployees.map((e) => e.id));
+    } else {
+      setSelectedEmpIds([]);
+    }
+  }, [visibleEmployees]);
+
+  const targetDevice = devices.find((d) => d.id === selectedTargetDeviceId) || devices[0];
+  const isSyncing = targetDevice && syncingDeviceId === targetDevice.id;
+
+  const toggleSelectAll = () => {
+    if (selectedEmpIds.length === visibleEmployees.length) {
+      setSelectedEmpIds([]);
+    } else {
+      setSelectedEmpIds(visibleEmployees.map((e) => e.id));
+    }
+  };
+
+  const toggleSelectEmp = (id: string) => {
+    setSelectedEmpIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Control bar */}
+      <div className="bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-xl border border-gray-200/80 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Target Terminal selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
+              Target Terminal:
+            </span>
+            <select
+              value={selectedTargetDeviceId}
+              onChange={(e) => setSelectedTargetDeviceId(e.target.value)}
+              className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer max-w-[210px] truncate"
+            >
+              {devices.length === 0 && <option value="">No Terminals Registered</option>}
+              {devices.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.device_name} ({d.device_serial})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Site Filter (default: KampongThom) */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
+              Site:
+            </span>
+            <select
+              value={selectedSite}
+              onChange={(e) => setSelectedSite(e.target.value)}
+              className="text-xs px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/40 text-[#1976D2] dark:text-sky-300 font-semibold focus:outline-none cursor-pointer"
+            >
+              <option value="all">All Sites</option>
+              {sites.map((site) => (
+                <option key={site} value={site}>
+                  {site}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Department filter */}
+          {departments.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
+                Dept:
+              </span>
+              <select
+                value={selectedDepartment}
+                onChange={(e) => setSelectedDepartment(e.target.value)}
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Departments</option>
+                {departments.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* Action buttons */}
+        <div className="flex items-center gap-2 self-end md:self-auto">
+          {/* Quick toggle selection button */}
+          {visibleEmployees.length > 0 && (
+            <button
+              type="button"
+              onClick={toggleSelectAll}
+              className="px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 cursor-pointer transition-colors"
+            >
+              {selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : `Select All (${visibleEmployees.length})`}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onAutoAssignPins}
+            title="Auto assign incremental biometric PINs to employees missing them"
+            className="px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 cursor-pointer flex items-center gap-1.5 transition-colors"
+          >
+            <i className="ri-magic-line text-sm text-purple-600" />
+            <span className="hidden sm:inline">Auto-Assign PINs</span>
+          </button>
+
+          {targetDevice && (
+            <button
+              type="button"
+              disabled={isSyncing || selectedEmpIds.length === 0}
+              onClick={() => onSyncEmployees(targetDevice, selectedEmpIds)}
+              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 rounded-lg shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <i
+                className={
+                  isSyncing
+                    ? "ri-loader-4-line animate-spin text-sm"
+                    : "ri-user-shared-line text-sm"
+                }
+              />
+              <span>
+                {isSyncing
+                  ? "Syncing..."
+                  : `Sync Selected (${selectedEmpIds.length})`}
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Employees Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-gray-50/80 dark:bg-slate-800/60 text-gray-500 dark:text-slate-400 font-semibold border-b border-gray-200/80 dark:border-slate-800">
+              <tr>
+                <th className="p-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={
+                      visibleEmployees.length > 0 &&
+                      selectedEmpIds.length === visibleEmployees.length
+                    }
+                    onChange={toggleSelectAll}
+                    className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+                    title={selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : "Select All"}
+                  />
+                </th>
+                <th className="p-3">Biometric PIN</th>
+                <th className="p-3">Employee</th>
+                <th className="p-3">Department</th>
+                <th className="p-3">BU / Clock Site</th>
+                <th className="p-3">Enrollment Status</th>
+                <th className="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+              {loading && employees.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-gray-400">
+                    <i className="ri-loader-4-line animate-spin text-lg mr-2 inline-block" />
+                    Loading employees...
+                  </td>
+                </tr>
+              ) : visibleEmployees.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-gray-400 italic">
+                    No active employees found matching criteria.
+                  </td>
+                </tr>
+              ) : (
+                visibleEmployees.map((emp) => {
+                  const isSelected = selectedEmpIds.includes(emp.id);
+                  const hasPin = Boolean(emp.biometric_user_id);
+                  const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim();
+                  const siteName = emp.site || emp.work_locations?.name || "KampongThom";
+
+                  return (
+                    <tr
+                      key={emp.id}
+                      className={`hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors ${
+                        isSelected ? "bg-blue-50/40 dark:bg-blue-950/20" : ""
+                      }`}
+                    >
+                      <td className="p-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectEmp(emp.id)}
+                          className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+                        />
+                      </td>
+
+                      {/* Biometric PIN */}
+                      <td className="p-3 font-mono">
+                        {hasPin ? (
+                          <span className="font-bold text-gray-900 dark:text-white px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700">
+                            {emp.biometric_user_id}
+                          </span>
+                        ) : (
+                          <span className="text-amber-600 dark:text-amber-400 italic text-[11px]">
+                            Not Assigned
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Employee info */}
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          {emp.avatar_url ? (
+                            <img
+                              src={emp.avatar_url}
+                              alt={fullName}
+                              className="w-7 h-7 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-slate-700 text-[#253C7D] dark:text-[#29ABE2] font-bold text-[10px] flex items-center justify-center shrink-0">
+                              {emp.first_name?.[0]}
+                              {emp.last_name?.[0]}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-gray-900 dark:text-white truncate">
+                              {fullName}
+                            </p>
+                            <p className="text-[10px] text-gray-400 truncate">
+                              {emp.employee_code || emp.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Department */}
+                      <td className="p-3 text-gray-600 dark:text-slate-300">
+                        {emp.department || emp.departments?.name || "General"}
+                      </td>
+
+                      {/* Branch & Site */}
+                      <td className="p-3 text-gray-600 dark:text-slate-300">
+                        <div>
+                          <p className="font-medium text-gray-800 dark:text-slate-200">
+                            {emp.branches?.name || "PINEX AGRO CO., LTD"}
+                          </p>
+                          <p className="text-[10px] text-gray-400 font-mono">
+                            {siteName}
+                          </p>
+                        </div>
+                      </td>
+
+                      {/* Enrollment status */}
+                      <td className="p-3">
+                        {hasPin ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Ready for Terminal
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            Needs PIN
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Single action */}
+                      <td className="p-3 text-right">
+                        {targetDevice && (
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onSyncEmployees(targetDevice, [emp.id])}
+                              title={`Push ${fullName} to ${targetDevice.device_name}`}
+                              className="px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-800 rounded border border-emerald-200 dark:border-emerald-800 cursor-pointer flex items-center gap-1"
+                            >
+                              <i className="ri-user-shared-line text-xs" />
+                              <span className="hidden sm:inline">Push</span>
+                            </button>
+
+                            {hasPin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onRemoveEmployee(
+                                    targetDevice,
+                                    emp.biometric_user_id!,
+                                    fullName
+                                  )
+                                }
+                                title={`Queue deletion from ${targetDevice.device_name}`}
+                                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
+                              >
+                                <i className="ri-user-unfollow-line text-xs" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

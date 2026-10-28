@@ -81,6 +81,20 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
     ],
   },
   {
+    path: "/terminal",
+    label: "Terminal",
+    sublabel: "Biometric devices & sync",
+    icon: "ri-calculator-line",
+    module: "terminal",
+    children: [
+      { path: "/terminal/devices", label: "Devices", icon: "ri-device-line", module: "terminal" },
+      { path: "/terminal/clock-locations", label: "Clock Locations", icon: "ri-map-pin-2-line", module: "terminal" },
+      { path: "/terminal/employee-on-devices", label: "Employee On Devices", icon: "ri-user-shared-line", module: "terminal" },
+      { path: "/terminal/device-identifications", label: "Device Identifications", icon: "ri-smartphone-line", module: "terminal" },
+      { path: "/terminal/device-migration", label: "Device Migration", icon: "ri-arrow-left-right-line", module: "terminal" },
+    ],
+  },
+  {
     path: "/training",
     label: "Talent & Development",
     sublabel: "Training, rooms & performance",
@@ -187,6 +201,7 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/payroll-module": "payroll",
   "/admin": "admin",
   "/holidays": "leave-calendar",
+  "/terminal": "terminal",
 };
 
 export function pathToModule(path: string): string {
