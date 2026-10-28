@@ -10,7 +10,7 @@ router.get('/getrequest', biometricController.handleGetRequest);
 router.post('/devicecmd', biometricController.handleDeviceCmd);
 
 // Catch-all fallback for any other device subpaths
-router.all('*', (_req, res) => {
+router.use((_req, res) => {
   res.setHeader('Content-Type', 'text/plain');
   res.status(200).send('OK\r\n');
 });

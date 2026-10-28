@@ -27,8 +27,11 @@ const BACKEND_HOST = process.env.BACKEND_HOST || "127.0.0.1";
 
 // --- Backend Process Supervisor ---
 let backendChild = null;
+let isShuttingDown = false;
+let restartTimeout = null;
 
 function startBackendServer() {
+  if (isShuttingDown) return;
   const distPath = join(import.meta.dirname, "server", "dist", "server.js");
   if (!existsSync(distPath)) {
     console.warn(`[Supervisor] Backend build not found at ${distPath}. Running in proxy-only mode.`);
@@ -44,6 +47,11 @@ function startBackendServer() {
   backendChild.on("exit", (code, signal) => {
     console.warn(`[Supervisor] Backend process exited (code=${code}, signal=${signal}).`);
     backendChild = null;
+    if (!isShuttingDown) {
+      console.log("[Supervisor] Restarting backend server in 3 seconds...");
+      clearTimeout(restartTimeout);
+      restartTimeout = setTimeout(startBackendServer, 3000);
+    }
   });
 
   backendChild.on("error", (err) => {
@@ -52,6 +60,8 @@ function startBackendServer() {
 }
 
 function stopBackendServer() {
+  isShuttingDown = true;
+  clearTimeout(restartTimeout);
   if (backendChild) {
     backendChild.kill("SIGTERM");
     backendChild = null;
