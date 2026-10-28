@@ -86,9 +86,6 @@ jobs:
           STAGING_DEPLOY_SSH_KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
           STAGING_DEPLOY_HOST_KEY: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
         run: bash scripts/ci/check-staging-data.sh
-      - name: Prepare private data scan reports on the runner
-        if: ${{ steps.data_state.outputs.missing == 'true' }}
-        run: bash scripts/ci/prepare-local-reports.sh data
       - name: Package staging data services for first-time setup
         if: ${{ steps.data_state.outputs.missing == 'true' }}
         env:
@@ -96,16 +93,6 @@ jobs:
           STAGING_DATA_PUBLIC_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
         run: python3 scripts/ci/package-data-stack.py
-      - name: Scan every data service image before setup
-        if: ${{ steps.data_state.outputs.missing == 'true' }}
-        env:
-          RELEASE_DIR: data-release
-        run: |
-          scan_exit=0
-          for service in db auth rest realtime storage imgproxy functions gateway; do
-            bash scripts/ci/scan-image.sh "$service" || scan_exit=1
-          done
-          exit "$scan_exit"
       - name: Install staging data receivers for first-time setup
         if: ${{ steps.data_state.outputs.missing == 'true' }}
         env:

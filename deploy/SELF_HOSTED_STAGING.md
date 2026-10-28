@@ -85,7 +85,7 @@ sudo install -d -m 0700 -o <deploy-user> -g <deploy-group> /opt/hrmsystem/stagin
 1. Push the reviewed changes to GitHub and run **Staging CI/CD** from the
    `docker-compose` branch. Clone checks out the source on the staging server.
 2. If `data/current` is missing, Build packages the eight data service images,
-   scans them with Trivy, installs the receivers, generates the private `.env`,
+   installs the receivers, generates the private `.env`,
    starts the containers, and applies the staging SQL migrations. It then reads
    the public configuration and builds the application images. No hosted
    Supabase build secrets are needed.
@@ -99,8 +99,7 @@ after image scanning when setting up a new host outside the application
 workflow. Clone and automatic first-time setup require the SSH account to run
 remote commands; a forced-command-only key cannot perform those steps.
 
-The data workflow and the application's first-time data setup keep sanitized
-Trivy reports under
+The separate data workflow keeps sanitized Trivy reports under
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/data/` on the self-hosted
 runner for seven days. It does not upload GitHub artifacts.
 

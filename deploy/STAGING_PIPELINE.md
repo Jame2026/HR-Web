@@ -1,7 +1,7 @@
 # Staging pipeline
 
 Staging uses Docker-hosted data services on a server separate from the runner.
-On a fresh server, Build initializes the data stack from scanned service
+On a fresh server, Build initializes the data stack from pinned service
 images before reading its public endpoint and anon key over SSH. See the
 [self-hosted data setup](SELF_HOSTED_STAGING.md) for host requirements.
 
@@ -14,7 +14,7 @@ images before reading its public endpoint and anon key over SSH. See the
    rejects a checkout that differs from the workflow commit. This source
    checkout is separate from the running release.
 2. **Test:** run regression tests, zero-warning lint, and TypeScript checks.
-3. **Build:** if the data stack is missing, package and scan its eight service
+3. **Build:** if the data stack is missing, package its eight service
    images, install the staging receivers, and initialize the data services and
    private `.env`. Then read staging's public configuration, build the web/API
    images, and package the pinned Redis image. Later runs skip data setup.
@@ -43,8 +43,8 @@ checksums. The directory is removed by the final job; stale directories from
 cancelled runs are pruned after seven days. Sanitized Semgrep and Trivy
 JSON plus the final Telegram message stay in
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/app/` on that runner for seven
-days. First-time data scan reports use the sibling `data/` directory. Each
-new run removes older report directories. Successful releases are
+days. The separate data workflow keeps its scan reports in the sibling `data/`
+directory. Each new run removes older report directories. Successful releases are
 retained on the separate staging server. The runner and staging server must
 use the same CPU architecture for the image archives. The existing production
 workflow is unchanged.

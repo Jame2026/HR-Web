@@ -35,12 +35,12 @@ test('CI failure reports the exact failed step when GitHub supplies it', () => {
   const failed = { ...results, build: { result: 'failure' },
     scan: { result: 'skipped' }, deploy: { result: 'skipped' } };
   const message = createReport({ ...env, PIPELINE_RESULTS: JSON.stringify(failed) }, {
-    failedStep: 'Scan every data service image before setup',
+    failedStep: 'Package staging data services for first-time setup',
     logsUrl: 'https://github.com/example/hrmsystem/actions/runs/123/job/456',
   });
   assert.equal(message.overall, 'FAILED');
   assert.match(message.text, /🔴 CI Pipeline — Failed/);
-  assert.match(message.text, /Failed Step: Scan every data service image before setup/);
+  assert.match(message.text, /Failed Step: Package staging data services for first-time setup/);
   assert.match(message.text, /View Failure Logs/);
   assert.doesNotMatch(message.text, /Deployment Complete/);
   const fallback = createReport({ ...env, PIPELINE_RESULTS: JSON.stringify(failed) });
