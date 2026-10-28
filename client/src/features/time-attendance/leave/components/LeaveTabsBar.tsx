@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface LeaveTabsBarProps {
   activeTab: "requests" | "balances" | "calendar";
@@ -7,6 +8,7 @@ interface LeaveTabsBarProps {
   onLeaveTodayCount: number;
   onOpenHolidaysModal?: () => void;
   holidayCount?: number;
+  isSuperAdmin?: boolean;
 }
 
 export const LeaveTabsBar = memo(function LeaveTabsBar({
@@ -14,11 +16,22 @@ export const LeaveTabsBar = memo(function LeaveTabsBar({
   setActiveTab,
   pendingCount,
   onLeaveTodayCount,
+  isSuperAdmin = false,
 }: LeaveTabsBarProps) {
+  const { can, role } = usePermissions();
+  const canRequests = isSuperAdmin || can("leave") || Boolean(role?.leave_approve);
+  const canCalendar = isSuperAdmin || can("leave-calendar");
+
   const tabs = [
-    { key: "requests" as const, label: "Leave Requests", icon: "ri-file-list-3-line", count: pendingCount },
-    { key: "balances" as const, label: "Balances & Entitlements", icon: "ri-pie-chart-line", count: null },
-    { key: "calendar" as const, label: "Leave Calendar", icon: "ri-calendar-event-line", count: onLeaveTodayCount > 0 ? onLeaveTodayCount : null },
+    ...(canRequests
+      ? [{ key: "requests" as const, label: "Leave Requests", icon: "ri-file-list-3-line", count: pendingCount }]
+      : []),
+    ...(isSuperAdmin
+      ? [{ key: "balances" as const, label: "Balances & Entitlements", icon: "ri-pie-chart-line", count: null }]
+      : []),
+    ...(canCalendar
+      ? [{ key: "calendar" as const, label: "Leave Calendar", icon: "ri-calendar-event-line", count: onLeaveTodayCount > 0 ? onLeaveTodayCount : null }]
+      : []),
   ];
 
   const activeObj = tabs.find((t) => t.key === activeTab);

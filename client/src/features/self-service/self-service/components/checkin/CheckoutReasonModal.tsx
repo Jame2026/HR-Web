@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface CheckoutReasonModalProps {
   isOpen: boolean;
@@ -24,44 +25,43 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
   const [touched, setTouched] = useState(false);
 
   if (!isOpen) return null;
+  if (typeof document === "undefined") return null;
 
-  const earlyH = Math.floor(earlyMinutes / 60);
-  const earlyM = earlyMinutes % 60;
-  const earlyTimeStr = earlyH > 0 ? `${earlyH}h ${earlyM}m` : `${earlyM} mins`;
+  const trimmedLen = reason.trim().length;
+  const isTooShort = isEarly && trimmedLen < 30;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (isEarly && !reason.trim()) return;
+    if (isEarly && isTooShort) return;
     onConfirm();
   };
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 animate-fadeIn">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn"
+      onClick={onClose}
+    >
       <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all animate-slideUp"
+        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden transform transition-all animate-slideUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header bar */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
-              <i className="ri-alarm-warning-line" />
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-500 dark:bg-amber-500/20 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center text-xl shrink-0">
+              <i className="ri-alarm-warning-fill" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                {isEarly ? "Early Check Out" : "Confirm Check Out"}
-              </h3>
-              <p className="text-[12px] text-slate-500">
-                {isEarly ? `Leaving ${earlyTimeStr} before shift end` : "End your shift today"}
-              </p>
-            </div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
+              {isEarly ? "Early Check Out" : "Confirm Check Out"}
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={processing}
-            className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            aria-label="Close modal"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -69,50 +69,56 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          {isEarly && (
-            <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-[12px] text-amber-800 flex items-start gap-2.5">
-              <i className="ri-information-fill text-amber-500 text-sm shrink-0 mt-0.5" />
-              <span>
-                You are checking out before the official work schedule end time. A reason is required for the attendance log.
-              </span>
-            </div>
-          )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              {isEarly ? "Reason for Early Departure *" : "Optional Note"}
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isEarly ? "Reason for Early Departure" : "Optional Note"} {isEarly && <span className="text-rose-500">*</span>}
+              </label>
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                {isEarly ? `${reason.length}/300 (min 30)` : `${reason.length}/300`}
+              </span>
+            </div>
             <textarea
               rows={3}
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
-              placeholder={isEarly ? "e.g. Doctor appointment, urgent personal task..." : "e.g. Finished daily tasks..."}
+              placeholder={isEarly ? "Reason for early departure (at least 30 characters)..." : "e.g. Finished daily tasks..."}
               maxLength={300}
               autoFocus
-              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#253C7D]/20 transition-all resize-none ${
-                isEarly && touched && !reason.trim()
-                  ? "border-rose-300 bg-rose-50/30"
-                  : "border-slate-200 focus:border-[#253C7D]"
+              className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800/50 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all resize-none ${
+                isEarly && touched && isTooShort
+                  ? "border-rose-400 bg-rose-50/30 dark:border-rose-600 dark:bg-rose-950/30"
+                  : "border-slate-200 dark:border-slate-700 focus:border-amber-500"
               }`}
             />
-            {isEarly && touched && !reason.trim() && (
-              <p className="text-[11px] text-rose-500 mt-1">Please provide a reason before checking out.</p>
+            {isEarly && touched && isTooShort && (
+              <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1 font-medium">
+                <i className="ri-error-warning-line" />
+                {trimmedLen === 0
+                  ? "Please provide a reason before checking out."
+                  : `Please enter at least 30 characters (${trimmedLen}/30 entered).`}
+              </p>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 pt-2">
+          <div className="flex items-center gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={processing}
-              className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={processing || (isEarly && !reason.trim())}
-              className="flex-1 py-2.5 rounded-xl bg-[#29ABE2] hover:bg-[#2096C7] active:bg-[#1984B2] text-xs font-bold text-white transition-all shadow-md shadow-[#29ABE2]/25 disabled:opacity-60 cursor-pointer flex items-center justify-center gap-1.5"
+              disabled={processing || isTooShort}
+              className={`flex-1 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
+                isEarly
+                  ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-amber-500/25 active:scale-[0.99]"
+                  : "bg-[#29ABE2] hover:bg-[#2096C7] shadow-[#29ABE2]/25 active:scale-[0.99]"
+              }`}
             >
               {processing ? (
                 <>
@@ -129,6 +135,7 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

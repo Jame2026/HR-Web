@@ -129,22 +129,20 @@ export const LeaveHeader = memo(function LeaveHeader({
                 </button>
               )}
 
-              {/* 5. Leave Deductions */}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDropdownOpen(false);
-                  if (onOpenLeaveDeductions) {
+              {/* 5. Leave Deductions (Super Admin Only) */}
+              {isSuperAdmin && onOpenLeaveDeductions && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
                     onOpenLeaveDeductions();
-                  } else if (onToast) {
-                    onToast({ type: "info", message: "Navigating to Leave Deductions" });
-                  }
-                }}
-                className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800 border-t border-slate-100"
-              >
-                <i className="ri-calendar-close-line text-slate-500 text-base" />
-                <span>Leave Deductions</span>
-              </button>
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium text-slate-800 border-t border-slate-100"
+                >
+                  <i className="ri-calendar-close-line text-slate-500 text-base" />
+                  <span>Leave Deductions</span>
+                </button>
+              )}
             </div>
           )}
         </div>

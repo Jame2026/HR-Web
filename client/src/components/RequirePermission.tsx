@@ -45,15 +45,22 @@ export function RequireRecycleBin({ children }: { children: ReactNode }) {
   return <ErrorBoundary fallbackTitle="Recycle Bin Error">{children}</ErrorBoundary>;
 }
 
-export function RequireModule({ module, children }: { module: string; children: ReactNode }) {
-  const { can, loading, role } = usePermissions();
+export function RequireModule({ module, children }: { module: string | string[]; children: ReactNode }) {
+  const { can, loading, role, isSuperAdmin } = usePermissions();
 
   if (loading) return <LoadingScreen />;
-  if (module === "leave" && (can("leave") || role?.leave_approve)) {
-    return <ErrorBoundary fallbackTitle="Error loading leave module">{children}</ErrorBoundary>;
+  if (isSuperAdmin) {
+    return <ErrorBoundary fallbackTitle="Module Error">{children}</ErrorBoundary>;
   }
-  if (!can(module)) {
+
+  const checkSingle = (m: string) => {
+    if (m === "leave" && (can("leave") || role?.leave_approve)) return true;
+    return can(m);
+  };
+
+  const hasAccess = Array.isArray(module) ? module.some(checkSingle) : checkSingle(module);
+  if (!hasAccess) {
     return <AccessDenied message="You don't have permission to access this module. Ask an admin to grant it in the Admin Portal." />;
   }
-  return <ErrorBoundary fallbackTitle={`Error loading ${module} module`}>{children}</ErrorBoundary>;
+  return <ErrorBoundary fallbackTitle={`Error loading ${Array.isArray(module) ? module.join(", ") : module} module`}>{children}</ErrorBoundary>;
 }

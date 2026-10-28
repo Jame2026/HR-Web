@@ -3054,3 +3054,18 @@ model leave_entitlement_rules {
 
   @@schema("public")
 }
+
+model holiday_types {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code       String    @unique
+  name       String
+  remark     String?   @default("")
+  is_default Boolean   @default(false)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+

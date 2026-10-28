@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { LeaveHeader } from "./components/LeaveHeader";
 import { LeaveHubView } from "./components/LeaveHubView";
 import { CreateLeaveForm } from "./components/form/CreateLeaveForm";
@@ -8,8 +9,10 @@ import { LeaveTypeForm } from "./components/settings/LeaveTypeForm";
 import { useLeaveSettings } from "./hooks/useLeaveSettings";
 import { useLeave } from "./hooks/useLeave";
 import { INITIAL_LEAVE_FORM } from "./constants";
+import { HolidaysView } from "../holidays/HolidaysView";
 
 export default function Leave() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const l = useLeave();
   const settings = useLeaveSettings();
   const [viewMode, setViewMode] = useState<"hub" | "settings" | "create_type">("hub");
@@ -54,6 +57,20 @@ export default function Leave() {
         <LeaveHeader onLeaveTodayCount={0} filteredRequests={[]} onRequestLeave={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Leave Management" userBranchName={l.userBranchName} hasNoBranch={!l.userBranchId} />
       </div>
+    );
+  }
+
+  if (searchParams.get("view") === "holidays") {
+    return (
+      <HolidaysView
+        onBackToLeave={() => {
+          setSearchParams((prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete("view");
+            return next;
+          });
+        }}
+      />
     );
   }
 

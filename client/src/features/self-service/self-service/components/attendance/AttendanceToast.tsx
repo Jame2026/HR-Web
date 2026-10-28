@@ -11,68 +11,95 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
   const isCheckOut = /checked\s*out/i.test(rawMsg);
   const title = isCheckOut ? "Check-out Successful" : "Check-in Successful";
 
-  const [summary, detail = ""] = rawMsg.split(" — ");
-  const distance = rawMsg.match(/\(.*?\)/)?.[0]?.replace(/[()]/g, "") || "";
-  const cleanSummary = summary.replace(/\(.*?\)/, "").trim();
-  const detailNote = detail.replace(/\(.*?\)/, "").trim();
+  const [summary, detail = ""] = rawMsg.split(/\s*—\s*/);
+  const distMatch = rawMsg.match(/\(📍\s*([^)]+)\)/);
+  const distance = distMatch
+    ? distMatch[1].trim()
+    : rawMsg.match(/\(.*?\)/)?.[0]?.replace(/[()]/g, "").trim() || "";
+  const cleanSummary = summary
+    .replace(/\(.*?\)/g, "")
+    .replace(/[()]/g, "")
+    .trim();
+  const detailNote = detail
+    .replace(/\(.*?\)/g, "")
+    .replace(/[()]/g, "")
+    .trim();
 
   return (
     <div
       role="alert"
-      className={`fixed left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 rounded-3xl text-white shadow-2xl border overflow-hidden transition-all duration-300 ${
+      className={`fixed left-3.5 right-3.5 sm:left-auto sm:right-5 sm:max-w-sm z-50 rounded-2xl text-white shadow-2xl border overflow-hidden transition-all duration-300 bottom-20 sm:bottom-auto sm:top-5 ${
         isSuccess
-          ? "bg-gradient-to-br from-[#17458F] to-[#0B2B68] border-sky-400/70"
-          : "bg-rose-600 border-rose-300/70"
+          ? "bg-gradient-to-br from-[#17458F] to-[#0B2B68] border-sky-400/60 shadow-[0_12px_32px_rgba(11,43,104,0.35)]"
+          : "bg-rose-600 border-rose-300/70 shadow-[0_12px_32px_rgba(225,29,72,0.35)]"
       }`}
-      style={{ top: "calc(env(safe-area-inset-top, 0px) + 14px)" }}
+      style={{
+        marginBottom: "env(safe-area-inset-bottom, 0px)",
+      }}
     >
       {isSuccess ? (
-        <div className="p-5">
-          <div className="flex items-start gap-3">
-            <div className="w-14 h-14 rounded-full bg-emerald-400 flex items-center justify-center shrink-0 shadow-lg">
-              <i className="ri-check-line text-3xl text-white" />
+        <div className="p-3 sm:p-3.5">
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-400 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+              <i className="ri-check-line text-lg text-white" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-xl font-extrabold leading-tight">{title}</p>
+                <p className="text-xs sm:text-sm font-bold leading-tight">{title}</p>
                 {onClose && (
                   <button
                     type="button"
                     onClick={onClose}
-                    className="text-white/70 hover:text-white transition-colors cursor-pointer p-0.5"
+                    className="text-white/70 hover:text-white transition-colors cursor-pointer p-0.5 -mt-0.5 -mr-1 rounded-md hover:bg-white/10"
                     aria-label="Close notification"
                   >
-                    <i className="ri-close-line text-xl" />
+                    <i className="ri-close-line text-base" />
                   </button>
                 )}
               </div>
-              <p className="text-base text-sky-100 mt-1">{cleanSummary}</p>
-              {distance && (
-                <p className="text-sm font-bold text-white mt-2">
-                  <i className="ri-map-pin-fill mr-2" />
-                  {distance.replace("📍 ", "")}
-                </p>
+              {cleanSummary && (
+                <p className="text-xs text-sky-100 mt-0.5 leading-snug">{cleanSummary}</p>
               )}
-              {detailNote && (
-                <p className="text-sm font-bold text-amber-300 mt-2">
-                  <i className="ri-time-line mr-2" />
-                  {detailNote}
-                </p>
+              {(distance || detailNote) && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium mt-1.5 pt-1.5 border-t border-white/15">
+                  {distance && (
+                    <span className="inline-flex items-center gap-1 text-white/95">
+                      <i className="ri-map-pin-2-fill text-sky-300 text-xs" />
+                      <span className="truncate max-w-[200px] sm:max-w-none">
+                        {distance.replace("📍 ", "")}
+                      </span>
+                    </span>
+                  )}
+                  {distance && detailNote && <span className="text-white/40">•</span>}
+                  {detailNote && (
+                    <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
+                      <i className="ri-time-line text-xs" />
+                      <span>{detailNote}</span>
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           </div>
         </div>
       ) : (
-        <div className="px-5 py-4 text-sm font-semibold flex items-center justify-between gap-3">
-          <span>{rawMsg}</span>
+        <div className="p-3 sm:p-3.5 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <i className="ri-error-warning-line text-lg text-white" />
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-white leading-snug">
+              {rawMsg}
+            </p>
+          </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="text-white/70 hover:text-white transition-colors cursor-pointer"
+              className="text-white/70 hover:text-white transition-colors cursor-pointer p-1 rounded-md hover:bg-white/10 shrink-0"
               aria-label="Close notification"
             >
-              <i className="ri-close-line text-lg" />
+              <i className="ri-close-line text-base" />
             </button>
           )}
         </div>
@@ -80,3 +107,4 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
     </div>
   );
 }
+

@@ -1,9 +1,7 @@
-import { useState, useRef, useEffect, memo } from "react";
-import { Link } from "react-router-dom";
+import { memo } from "react";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import type { ManagedShift } from "./shifts-manager/types";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
-import { exportAttendanceRecordsXLSX } from "../exportUtils";
 
 interface AttendanceHeaderProps {
   currentTime: Date;
@@ -36,25 +34,12 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   isFourPunchMode = false,
   shifts = [],
 }: AttendanceHeaderProps) {
-  const [logsMenuOpen, setLogsMenuOpen] = useState(false);
-  const logsMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (logsMenuRef.current && !logsMenuRef.current.contains(e.target as Node)) {
-        setLogsMenuOpen(false);
-      }
-    }
-    if (logsMenuOpen) document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [logsMenuOpen]);
-
   if (activeMainTab !== "attendance") {
     return null;
   }
 
   return (
-    <div className="space-y-4 mb-6">
+    <div className="mb-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 dark:text-slate-400 uppercase tracking-wider mb-1">
@@ -86,37 +71,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             </div>
           </div>
 
-          <div ref={logsMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setLogsMenuOpen((p) => !p)}
-              className="inline-flex items-center justify-center gap-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition-all shadow-sm hover:shadow-md cursor-pointer whitespace-nowrap"
-            >
-              <span>Attendance Logs</span>
-              <i className={`ri-arrow-${logsMenuOpen ? "up" : "down"}-s-line text-sm`} />
-            </button>
-
-            {logsMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-40 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogsMenuOpen(false);
-                    exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
-                  }}
-                  className="w-full px-3.5 py-2 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2.5 cursor-pointer font-medium"
-                >
-                  <i className="ri-file-excel-2-line text-sm text-emerald-600 dark:text-emerald-400" />
-                  <span>Export to Excel</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-end gap-2 flex-wrap pt-2 border-t border-gray-200/70 dark:border-slate-800">
-
           <AttendanceExportMenu
             activeTab={activeTab}
             records={records}
@@ -124,7 +78,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             isFourPunchMode={isFourPunchMode}
             shifts={shifts}
           />
+        </div>
       </div>
     </div>
   );
 });
+

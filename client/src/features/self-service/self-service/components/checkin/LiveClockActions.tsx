@@ -117,12 +117,16 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
                   <span>Early Checkout ({earlyCheckoutMinutesNow}m early)</span>
                 </p>
               </div>
+              <div className="flex items-center justify-between text-[10.5px]">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Reason for Early Departure *</span>
+                <span className="text-slate-400 text-[10.5px] font-medium">{earlyCheckoutReason.length}/300 (min 30)</span>
+              </div>
               <textarea
                 value={earlyCheckoutReason}
                 onChange={(e) => setEarlyCheckoutReason(e.target.value)}
-                rows={1}
+                rows={2}
                 maxLength={300}
-                placeholder="Reason for early departure..."
+                placeholder="Reason for early departure (at least 30 characters)..."
                 className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#253C7D] resize-none"
               />
             </div>
@@ -150,7 +154,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
           <button
             type="button"
             onClick={onClockOut}
-            disabled={processing || checkInStep === "locating"}
+            disabled={processing || checkInStep === "locating" || (isEarlyCheckoutNow && earlyCheckoutReason.trim().length < 30)}
             className={`w-full flex items-center justify-center gap-2 text-white font-bold py-2.5 px-4 rounded-lg text-xs transition-all disabled:opacity-60 cursor-pointer active:scale-98 shadow-sm ${
               isShiftEnded
                 ? "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 ring-2 ring-emerald-500/30"

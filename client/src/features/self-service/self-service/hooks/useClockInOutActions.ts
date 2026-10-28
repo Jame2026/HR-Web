@@ -128,9 +128,9 @@ export function useClockInOutActions({
 
     const effectiveEarlyGrace = branch?.early_leave_grace_minutes ?? scheduleSettings.earlyLeaveGraceMinutes ?? 15;
     const isEarlyLeave = rawEarlyMinutes > effectiveEarlyGrace;
-    const earlyLeaveMinutes = isEarlyLeave ? rawEarlyMinutes : 0;
-    if (isEarlyLeave && !earlyCheckoutReason.trim()) {
-      showToast("error", "Please enter a reason before checking out early.");
+    const isReasonInvalid = isEarlyLeave && (!earlyCheckoutReason.trim() || earlyCheckoutReason.trim().length < 30);
+    if (isReasonInvalid) {
+      showToast("error", "Please enter an early check-out reason with at least 30 characters.");
       return;
     }
 

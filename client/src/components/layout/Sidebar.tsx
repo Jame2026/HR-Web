@@ -170,20 +170,20 @@ export default function Sidebar() {
     .map((g) => ({
       ...g,
       items: g.items
-        .filter((i) => {
-          if (i.children && i.children.length > 0) {
-            return can(i.module) || i.children.some((c) => can(c.module || i.module));
-          }
-          return can(i.module);
-        })
         .map((i) => {
-          if (i.children && i.children.length > 0) {
+          if (i.children) {
             return {
               ...i,
               children: i.children.filter((c) => can(c.module || i.module)),
             };
           }
           return i;
+        })
+        .filter((i) => {
+          if (i.children) {
+            return i.children.length > 0;
+          }
+          return can(i.module);
         }),
     }))
     .filter((g) => g.items.length > 0);

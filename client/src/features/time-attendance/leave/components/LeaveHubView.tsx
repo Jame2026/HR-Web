@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { LeaveHeader } from "./LeaveHeader";
 import { LeaveTabsBar } from "./LeaveTabsBar";
 import { LeaveStatsRow } from "./LeaveStatsRow";
@@ -8,6 +8,7 @@ import { LeaveCalendarTabContent } from "./calendar/LeaveCalendarTabContent";
 import { LeaveModalsContainer } from "./modals/LeaveModalsContainer";
 import { HolidaysModal } from "../../attendance/components/holidays/HolidaysModal";
 import type { useLeave } from "../hooks/useLeave";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface LeaveHubViewProps {
   l: ReturnType<typeof useLeave>;
@@ -36,11 +37,24 @@ export const LeaveHubView = memo(function LeaveHubView({
   showHolidaysModal,
   setShowHolidaysModal,
 }: LeaveHubViewProps) {
+  const { can, role } = usePermissions();
   const isSuperAdmin = Boolean(
     l.isSuperAdmin ||
     l.actorRole?.toLowerCase().includes("super admin") ||
     l.actorRole?.toLowerCase().includes("superadmin")
   );
+  const canRequests = isSuperAdmin || can("leave") || Boolean(role?.leave_approve);
+  const canCalendar = isSuperAdmin || can("leave-calendar");
+
+  useEffect(() => {
+    if (!isSuperAdmin && l.activeTab === "balances") {
+      l.setActiveTab(canRequests ? "requests" : "calendar");
+    } else if (!canRequests && l.activeTab === "requests" && canCalendar) {
+      l.setActiveTab("calendar");
+    } else if (!canCalendar && l.activeTab === "calendar" && canRequests) {
+      l.setActiveTab("requests");
+    }
+  }, [isSuperAdmin, canRequests, canCalendar, l.activeTab, l.setActiveTab]);
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -55,7 +69,7 @@ export const LeaveHubView = memo(function LeaveHubView({
         isSuperAdmin={isSuperAdmin}
         onOpenLeaveSettings={onOpenLeaveSettings}
         onCreateNewLeave={isSuperAdmin ? onDirectCreate : undefined}
-        onOpenLeaveDeductions={() => l.setActiveTab("balances")}
+        onOpenLeaveDeductions={isSuperAdmin ? () => l.setActiveTab("balances") : undefined}
         onRequestLeave={onRequestLeaveSelf}
         onRequestLeaveFor={onRequestLeaveFor}
       />
@@ -64,6 +78,7 @@ export const LeaveHubView = memo(function LeaveHubView({
         stats={l.stats}
         onSelectTab={l.setActiveTab}
         onFilterStatus={l.setStatusFilter}
+        isSuperAdmin={isSuperAdmin}
       />
 
       <LeaveTabsBar
@@ -73,6 +88,7 @@ export const LeaveHubView = memo(function LeaveHubView({
         onLeaveTodayCount={l.stats.onLeaveToday}
         onOpenHolidaysModal={() => setShowHolidaysModal(true)}
         holidayCount={l.holidays?.length || 0}
+        isSuperAdmin={isSuperAdmin}
       />
 
       {l.activeTab === "requests" && (
@@ -123,7 +139,7 @@ export const LeaveHubView = memo(function LeaveHubView({
         />
       )}
 
-      {l.activeTab === "balances" && (
+      {isSuperAdmin && l.activeTab === "balances" && (
         <LeaveBalancesTabContent
           employees={l.employees}
           myEmployee={l.myEmployee}

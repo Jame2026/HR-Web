@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface Props {
   activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
@@ -9,17 +10,22 @@ export const AttendanceMainTabs = memo(function AttendanceMainTabs({
   activeMainTab,
   setActiveMainTab,
 }: Props) {
-  const tabs: Array<{
+  const { can, isSuperAdmin } = usePermissions();
+
+  const allTabs: Array<{
     id: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
     label: string;
     icon: string;
+    module: string;
   }> = [
-    { id: "attendance", label: "Attendance Logs", icon: "ri-fingerprint-line" },
-    { id: "attendance-schedule", label: "Monthly Attendance & Schedule", icon: "ri-calendar-todo-line" },
-    { id: "schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line" },
-    { id: "shifts", label: "Shifts", icon: "ri-time-line" },
-    { id: "working-hours", label: "Working Hours", icon: "ri-time-zone-line" },
+    { id: "attendance", label: "Attendance Logs", icon: "ri-fingerprint-line", module: "attendance" },
+    { id: "attendance-schedule", label: "Monthly Attendance & Schedule", icon: "ri-calendar-todo-line", module: "shifts" },
+    { id: "schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line", module: "shifts" },
+    { id: "shifts", label: "Shifts", icon: "ri-time-line", module: "shifts" },
+    { id: "working-hours", label: "Working Hours", icon: "ri-time-zone-line", module: "shifts" },
   ];
+
+  const tabs = allTabs.filter((t) => isSuperAdmin || can(t.module));
 
   return (
     <div className="inline-flex bg-gray-100 dark:bg-slate-800 p-1 rounded-xl border border-gray-200/80 dark:border-slate-700 overflow-x-auto max-w-full">

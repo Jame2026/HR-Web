@@ -8,6 +8,7 @@ import { useShiftsManager } from "./components/shifts-manager/useShiftsManager";
 import { AttendanceTabsRouter } from "./components/AttendanceTabsRouter";
 import { AttendanceFullViewOverlay } from "./components/AttendanceFullViewOverlay";
 import { useAttendanceLogNavigation } from "./hooks/useAttendanceLogNavigation";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const MAIN_TAB_ORDER = ["attendance", "attendance-schedule", "schedule-templates", "shifts", "working-hours"] as const;
 function getMainTabIndex(tab: string): number {
@@ -16,12 +17,23 @@ function getMainTabIndex(tab: string): number {
 }
 
 export default function AttendancePage() {
+  const { can, isSuperAdmin } = usePermissions();
+  const canAttendance = isSuperAdmin || can("attendance");
+  const canShifts = isSuperAdmin || can("shifts");
+
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
-  const activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours" =
+  const requestedTab =
     rawTab === "attendance-schedule" || rawTab === "schedule-templates" || rawTab === "shifts" || rawTab === "working-hours"
       ? rawTab
       : "attendance";
+
+  let activeMainTab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours" = requestedTab;
+  if (requestedTab === "attendance" && !canAttendance && canShifts) {
+    activeMainTab = "attendance-schedule";
+  } else if (requestedTab !== "attendance" && !canShifts && canAttendance) {
+    activeMainTab = "attendance";
+  }
 
   const tabIdx = getMainTabIndex(activeMainTab);
   const prevTabIdxRef = useRef(tabIdx);
@@ -61,7 +73,7 @@ export default function AttendancePage() {
     if (searchParams.get("action") === "new-log") handleOpenTimeLog();
   }, [searchParams, handleOpenTimeLog]);
 
-  const handleTabChange = useCallback((tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts") => {
+  const handleTabChange = useCallback((tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours") => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (tab === "attendance") {

@@ -22,4 +22,5 @@ export interface SearchResult {
   icon: string;
   path: string;
   category: string;
+  module?: string;
 }

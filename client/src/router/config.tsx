@@ -40,6 +40,7 @@ const PayrollApproval = lazy(() => import("@/features/payroll-finance/payroll-ap
 const Performance = lazy(() => import("@/features/employee-relations/performance/page"));
 const Announcements = lazy(() => import("@/features/system-admin/announcements/page"));
 const Shifts = lazy(() => import("@/features/time-attendance/shifts/page"));
+const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page"));
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
 const Tasks = lazy(() => import("@/features/operations/tasks/page"));
 const Attendance = lazy(() => import("@/features/time-attendance/attendance/page"));
@@ -55,8 +56,8 @@ const Profile = lazy(() => import("@/features/workforce/profile/page"));
 const fallback = <div className="p-10 text-center text-gray-400">Loading...</div>;
 
 // Wraps a lazy page in its Suspense boundary plus a module-permission guard.
-// `module` must match a key in ALL_MODULES / app_roles.allowed_modules.
-function mod(module: string, element: ReactElement) {
+// `module` must match key(s) in ALL_MODULES / app_roles.allowed_modules.
+function mod(module: string | string[], element: ReactElement) {
   return (
     <Suspense fallback={fallback}>
       <RequireModule module={module}>{element}</RequireModule>
@@ -78,7 +79,7 @@ const routes: RouteObject[] = [
       { path: "employees/settings", element: mod("employees", <EmployeeSettingsPage />) },
       { path: "employees/:id", element: mod("employees", <EmployeeProfile />) },
       { path: "onboarding", element: mod("onboarding", <Onboarding />) },
-      { path: "leave", element: mod("leave", <Leave />) },
+      { path: "leave", element: mod(["leave", "leave-calendar"], <Leave />) },
       { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
       { path: "finance", element: mod("finance", <Finance />) },
       { path: "it-management", element: mod("it-management", <ITManagement />) },
@@ -107,9 +108,10 @@ const routes: RouteObject[] = [
       { path: "performance", element: mod("performance", <Performance />) },
       { path: "announcements", element: mod("announcements", <Announcements />) },
       { path: "shifts", element: mod("shifts", <Shifts />) },
+      { path: "holidays", element: mod("leave-calendar", <HolidaysPage />) },
       { path: "meeting-rooms", element: mod("meeting-rooms", <MeetingRooms />) },
       { path: "tasks", element: mod("tasks", <Tasks />) },
-      { path: "attendance", element: mod("attendance", <Attendance />) },
+      { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
       { path: "training", element: mod("training", <Training />) },
       { path: "disciplinary", element: mod("disciplinary", <Disciplinary />) },
       { path: "disciplinary/create", element: mod("disciplinary", <Disciplinary />) },

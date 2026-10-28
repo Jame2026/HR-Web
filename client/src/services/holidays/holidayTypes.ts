@@ -9,6 +9,16 @@ export interface Holiday {
   created_at?: string;
 }
 
+export interface HolidayTypeItem {
+  id?: string;
+  code: string;
+  name: string;
+  remark?: string | null;
+  is_default?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface KhmerLunarDayInfo {
   isSilDay: boolean;
   lunarDayShort: string; // e.g. "៦កើត", "១៥កើត", "៨រោច"
@@ -17,3 +27,4 @@ export interface KhmerLunarDayInfo {
   buddhistEraYear: number; // e.g. 2570
   fullText: string;
 }
+

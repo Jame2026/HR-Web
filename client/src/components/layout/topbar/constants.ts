@@ -41,11 +41,11 @@ const CORE_ITEMS: DrawerItem[] = [
     icon: "ri-user-search-line",
     module: "employees",
     children: [
-      { path: "/employees", label: "Employees", icon: "ri-team-line" },
-      { path: "/change-statuses", label: "Change Status", icon: "ri-route-line" },
-      { path: "/exit", label: "Exits", icon: "ri-user-unfollow-line" },
-      { path: "/warnings", label: "Warnings", icon: "ri-error-warning-line" },
-      { path: "/complaints", label: "Complaints/Suggestions", icon: "ri-feedback-line" },
+      { path: "/employees", label: "Employees", icon: "ri-team-line", module: "employees" },
+      { path: "/change-statuses", label: "Change Status", icon: "ri-route-line", module: "employees" },
+      { path: "/exit", label: "Exits", icon: "ri-user-unfollow-line", module: "exit" },
+      { path: "/warnings", label: "Warnings", icon: "ri-error-warning-line", module: "disciplinary" },
+      { path: "/complaints", label: "Complaints/Suggestions", icon: "ri-feedback-line", module: "complaints" },
     ],
   },
 ];
@@ -71,13 +71,13 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
     icon: "ri-fingerprint-line",
     module: "attendance",
     children: [
-      { path: "/attendance", label: "Attendance Logs", icon: "ri-fingerprint-line" },
-      { path: "/attendance?tab=attendance-schedule", label: "Monthly Attendance & Schedule", icon: "ri-calendar-todo-line" },
-      { path: "/attendance?tab=schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line" },
-      { path: "/attendance?tab=shifts", label: "Shifts", icon: "ri-time-line" },
-      { path: "/attendance?tab=working-hours", label: "Working Hours", icon: "ri-time-zone-line" },
-      { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line" },
-      { path: "/leave?view=holidays", label: "Holidays", icon: "ri-sun-line" },
+      { path: "/attendance", label: "Attendance Logs", icon: "ri-fingerprint-line", module: "attendance" },
+      { path: "/attendance?tab=attendance-schedule", label: "Monthly Attendance & Schedule", icon: "ri-calendar-todo-line", module: "shifts" },
+      { path: "/attendance?tab=schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line", module: "shifts" },
+      { path: "/attendance?tab=shifts", label: "Shifts", icon: "ri-time-line", module: "shifts" },
+      { path: "/attendance?tab=working-hours", label: "Working Hours", icon: "ri-time-zone-line", module: "shifts" },
+      { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line", module: "leave" },
+      { path: "/holidays", label: "Holidays", icon: "ri-sun-line", module: "leave-calendar" },
     ],
   },
   {
@@ -166,6 +166,7 @@ export const MODULE_SEARCH_RESULTS: SearchResult[] = [
     sublabel: item.sublabel || "",
     icon: item.icon,
     path: item.path,
+    module: item.module,
     category: "Module" as const,
   };
   const childResults: SearchResult[] = (item.children || []).map((c) => ({
@@ -174,6 +175,7 @@ export const MODULE_SEARCH_RESULTS: SearchResult[] = [
     sublabel: `${item.label} module`,
     icon: c.icon,
     path: c.path,
+    module: c.module || item.module,
     category: "Module" as const,
   }));
   return [main, ...childResults];
@@ -184,8 +186,10 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/dashboard": "dashboard",
   "/payroll-module": "payroll",
   "/admin": "admin",
+  "/holidays": "leave-calendar",
 };
 
 export function pathToModule(path: string): string {
-  return PATH_MODULE_OVERRIDES[path] ?? path.slice(1);
+  const cleanPath = path.split("?")[0];
+  return PATH_MODULE_OVERRIDES[cleanPath] ?? cleanPath.slice(1);
 }

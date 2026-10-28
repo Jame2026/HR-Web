@@ -94,7 +94,7 @@ export function useGlobalSearch(can: (module: string) => boolean) {
       const matchedModules = MODULE_SEARCH_RESULTS
         .filter(
           (m) =>
-            can(pathToModule(m.path)) &&
+            can(m.module || pathToModule(m.path)) &&
             (m.label.toLowerCase().includes(query) || m.sublabel.toLowerCase().includes(query))
         )
         .slice(0, 4);
