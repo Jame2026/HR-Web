@@ -23,31 +23,25 @@ env:
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
 jobs:
-  staging:
-    name: Test, build, scan, deploy, and notify
+  build:
+    name: Build
     runs-on: [self-hosted, linux, staging-runner]
-    timeout-minutes: 145
+    timeout-minutes: 70
+    outputs:
+      manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check runner Docker access
         run: bash scripts/ci/check-docker-access.sh
-      - name: Prepare private reports on the runner
-        run: bash scripts/ci/prepare-local-reports.sh app
-      - name: 1. Tests and lint
-        id: lint_test
+      - name: Prepare release handoff on this runner
         run: |
-          python3 scripts/ci/test_pipeline.py
-          docker run --rm --network none --user "$(id -u):$(id -g)" \
-            --volume "$PWD:/workspace:ro" --workdir /workspace \
-            "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
-          docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
-      - name: 2a. Read public configuration from self-hosted staging
-        id: config_read
+          release_dir=$(bash scripts/ci/staging-handoff.sh create)
+          printf 'RELEASE_DIR=%s\n' "$release_dir" >> "$GITHUB_ENV"
+      - name: Read public configuration from local staging
         run: bash scripts/ci/read-staging-config.sh
-      - name: 2b. Build immutable images and release archive
-        id: build
+      - name: Build immutable images and release archive
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.STAGING_VITE_GOOGLE_MAPS_API_KEY }}
           VITE_FIREBASE_API_KEY: ${{ secrets.STAGING_VITE_FIREBASE_API_KEY }}
@@ -55,31 +49,95 @@ jobs:
           VITE_S3_PUBLIC_URL: ${{ vars.STAGING_VITE_S3_PUBLIC_URL }}
           VITE_R2_PUBLIC_URL: ${{ vars.STAGING_VITE_R2_PUBLIC_URL }}
         run: bash scripts/ci/build-release.sh
-      - name: 3a. Verify release checksums
-        id: checksums
-        run: cd release && sha256sum --check SHA256SUMS
-      - name: 3b. Trivy image scans
-        id: trivy
+      - name: Record release manifest digest
+        id: manifest
+        run: |
+          (cd "$RELEASE_DIR" && sha256sum --check SHA256SUMS)
+          digest=$(sha256sum "$RELEASE_DIR/SHA256SUMS" | cut -d ' ' -f 1)
+          printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test
+    needs: build
+    runs-on: [self-hosted, linux, staging-runner]
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check runner Docker access
+        run: bash scripts/ci/check-docker-access.sh
+      - name: Find and verify release from Build
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ needs.build.outputs.manifest_sha256 }}
+        run: |
+          bash scripts/ci/staging-handoff.sh check
+          release_dir=$(bash scripts/ci/staging-handoff.sh path)
+          printf 'RELEASE_DIR=%s\n' "$release_dir" >> "$GITHUB_ENV"
+          [[ "$EXPECTED_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ $(sha256sum "$release_dir/SHA256SUMS" | cut -d ' ' -f 1) == "$EXPECTED_MANIFEST_SHA256" ]]
+          (cd "$release_dir" && sha256sum --check SHA256SUMS)
+      - name: Prepare private reports on the runner
+        run: bash scripts/ci/prepare-local-reports.sh app
+      - name: Run tests and lint
+        run: |
+          python3 scripts/ci/test_pipeline.py
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --volume "$PWD:/workspace:ro" --workdir /workspace \
+            "$NODE_IMAGE" node --test scripts/ci/telegram-report.test.mjs
+          docker build --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
+      - name: Scan every application image
         run: |
           scan_exit=0
           for image in web api redis; do
             bash scripts/ci/scan-image.sh "$image" || scan_exit=1
           done
           exit "$scan_exit"
-      - name: 4. Transfer scanned images and deploy to staging
-        id: deploy
+
+  publish:
+    name: Publish staging
+    needs: [build, test]
+    runs-on: [self-hosted, linux, staging-runner]
+    environment: staging
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check runner Docker access
+        run: bash scripts/ci/check-docker-access.sh
+      - name: Verify approved release
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ needs.build.outputs.manifest_sha256 }}
+        run: |
+          bash scripts/ci/staging-handoff.sh check
+          release_dir=$(bash scripts/ci/staging-handoff.sh path)
+          printf 'RELEASE_DIR=%s\n' "$release_dir" >> "$GITHUB_ENV"
+          [[ "$EXPECTED_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ $(sha256sum "$release_dir/SHA256SUMS" | cut -d ' ' -f 1) == "$EXPECTED_MANIFEST_SHA256" ]]
+          (cd "$release_dir" && sha256sum --check SHA256SUMS)
+      - name: Deploy scanned images to local staging
         run: bash scripts/ci/deploy-staging.sh
-      - name: 5a. Generate Telegram text report on the runner
+
+  notify:
+    name: Notify and clean up
+    if: ${{ always() }}
+    needs: [build, test, publish]
+    runs-on: [self-hosted, linux, staging-runner]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare private reports on the runner
+        run: bash scripts/ci/prepare-local-reports.sh app
+      - name: Generate Telegram text report
         id: report
-        if: ${{ !cancelled() }}
         env:
           PIPELINE_RESULTS: >-
-            {"lint_test":{"result":"${{ steps.lint_test.outcome }}"},
-            "config_read":{"result":"${{ steps.config_read.outcome }}"},
-            "build":{"result":"${{ steps.build.outcome }}"},
-            "checksums":{"result":"${{ steps.checksums.outcome }}"},
-            "trivy":{"result":"${{ steps.trivy.outcome }}"},
-            "deploy":{"result":"${{ steps.deploy.outcome }}"}}
+            {"build":{"result":"${{ needs.build.result }}"},
+            "test":{"result":"${{ needs.test.result }}"},
+            "publish":{"result":"${{ needs.publish.result }}"}}
         run: |
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             --env PIPELINE_RESULTS \
@@ -89,8 +147,8 @@ jobs:
             --volume "$PWD:/workspace:ro" \
             --volume "$REPORT_DIR:/reports" \
             "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --report-only
-      - name: 5b. Send report file to Telegram
-        if: ${{ !cancelled() && steps.report.outcome == 'success' }}
+      - name: Send report file to Telegram
+        if: ${{ steps.report.outcome == 'success' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -100,3 +158,6 @@ jobs:
             --volume "$PWD:/workspace:ro" \
             --volume "$REPORT_DIR:/reports:ro" \
             "$NODE_IMAGE" node /workspace/scripts/ci/telegram-report.mjs --send-only
+      - name: Remove temporary release handoff
+        if: ${{ always() }}
+        run: bash scripts/ci/staging-handoff.sh cleanup

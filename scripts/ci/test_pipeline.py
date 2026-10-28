@@ -53,6 +53,29 @@ class Reports(unittest.TestCase):
 
 
 class LocalStagingConfiguration(unittest.TestCase):
+    def test_release_handoff_is_scoped_to_run_attempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory) / 'handoff'
+            env = {**os.environ, 'STAGING_HANDOFF_ROOT': str(base),
+                   'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '2'}
+            command = ['bash', str(ROOT / 'scripts/ci/staging-handoff.sh')]
+            created = subprocess.run(command + ['create'], env=env, capture_output=True, text=True)
+            self.assertEqual(created.returncode, 0, created.stderr)
+            release = Path(created.stdout.strip())
+            self.assertEqual(release, base / '123-2')
+            self.assertNotEqual(subprocess.run(command + ['create'], env=env,
+                                               capture_output=True).returncode, 0)
+            (release / 'SHA256SUMS').write_text('')
+            self.assertEqual(subprocess.run(command + ['check'], env=env,
+                                            capture_output=True).returncode, 0)
+            self.assertNotEqual(subprocess.run(command + ['cleanup'],
+                                               env={**env, 'GITHUB_RUN_ID': '../123'},
+                                               capture_output=True).returncode, 0)
+            self.assertTrue(release.exists())
+            self.assertEqual(subprocess.run(command + ['cleanup'], env=env,
+                                            capture_output=True).returncode, 0)
+            self.assertFalse(release.exists())
+
     def test_reads_public_values_with_expected_build_names(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory)

@@ -4,40 +4,36 @@ Staging uses local Docker-hosted data services. Complete the
 [self-hosted data setup](SELF_HOSTED_STAGING.md) first. The application build
 reads its public endpoint and anon key from the local staging configuration.
 
-`.github/workflows/deploy-staging.yml` runs this sequence on pushes to
+`.github/workflows/deploy-staging.yml` runs this job graph on pushes to
 `docker-compose`, `dev-staging`, and `staging`, or by manual dispatch:
 
-1. **Tests and lint:** pipeline regression tests, API sanitizer HTTP test,
-   route/module checks, zero-warning ESLint, and frontend TypeScript checking.
-   The API is compiled as preparation for its regression test.
-2. **Code audit:** Semgrep security-audit and secret rules still write a
-   sanitized report. This stage is temporarily advisory for staging, so
-   findings or scanner errors remain visible but do not skip build and deploy.
-3. **Build:** produce web/API images and package the pinned Redis image.
-   Tags contain the commit SHA, run ID, and run attempt. The release stays in
-   the job workspace on the self-hosted runner through scanning and deployment.
-4. **Trivy:** scan all three archives for HIGH/CRITICAL vulnerabilities and
-   secrets, including vulnerabilities without available fixes. All three
-   scans are attempted when checksum verification passed. Any finding or
-   scanner failure blocks deployment.
-5. **Deploy:** pass the scanned release to the local receiver, verify checksums and image
-   IDs, load the images, and run Compose with `--no-build --pull never --wait`.
+1. **Build:** read staging's public configuration, build the web/API images,
+   and package the pinned Redis image. Tags contain the commit SHA, run ID,
+   and run attempt. Record the release manifest digest as a job output.
+2. **Test:** verify the release against that digest, run regression tests,
+   zero-warning lint and TypeScript checks, and scan all three image archives
+   with Trivy. HIGH/CRITICAL vulnerabilities and secret findings block publish.
+3. **Publish staging:** wait for approval of the `staging` environment, verify
+   the same release again, and pass it to the local receiver. The receiver
+   verifies image IDs and runs Compose with `--no-build --pull never --wait`.
    Failed health checks trigger rollback to the previous successful release.
-6. **Telegram:** run after successful, failed, or skipped preceding stages.
+4. **Notify and clean up:** run after successful, failed, or skipped jobs.
    Upload `staging-pipeline-report.txt` to the configured group using
    `sendDocument`. The file contains stage results and the Actions run link.
-   A copy is retained on the runner. Notification failures remain visible
-   in the job and do not undo a successful deployment.
+   A copy is retained on the runner. Remove the temporary release handoff.
+   Notification failures remain visible and do not undo a successful deployment.
 
-Only one staging pipeline runs at a time. Its six stages run as steps in one
-job on `[self-hosted, linux, staging-runner]`, so they share the exact release
-files without consuming GitHub artifact storage. Sanitized Semgrep and Trivy
+Only one staging pipeline runs at a time. All four jobs target the same
+`[self-hosted, linux, staging-runner]` host. Give that label to exactly one
+runner: the release is passed through a private directory under
+`~/hrmsystem-actions-handoff/<run-id>-<attempt>/`, without GitHub artifact
+storage. Every downstream job checks the Build job's manifest digest and file
+checksums. The directory is removed by the final job; stale directories from
+cancelled runs are pruned after seven days. Sanitized Semgrep and Trivy
 JSON plus the text report stay in
 `~/hrmsystem-actions-reports/<run-id>-<attempt>/app/` on that runner for seven
-days. Each new run removes older report directories. Image archives remain in
-the job workspace until its next checkout; successful releases are retained
-on the staging server. Runners must use the same CPU architecture as the
-staging server. The existing production workflow is unchanged.
+days. Each new run removes older report directories. Successful releases are
+retained on the staging server. The existing production workflow is unchanged.
 
 ## Actions configuration
 
@@ -53,6 +49,12 @@ Set `STAGING_SVR_IP` as a repository variable or secret to the public staging
 address. It is used for first-time browser-facing data URLs, so it must not be
 `127.0.0.1`. The local staging workflows do not use the old SSH secrets.
 Raw scanner matches are deleted after use.
+
+Create a GitHub environment named `staging` under **Settings → Environments**
+and configure **Required reviewers**. The `Publish staging` job references
+this environment and waits for its approval after Build and Test pass. Naming
+the environment in YAML alone does not enable the approval rule. Restrict its
+deployment branches to the branches this workflow should publish from.
 
 Set the repository **variable** `STAGING_FRONTEND_URL` to the public staging
 origin. Optional integrations use secrets `STAGING_VITE_GOOGLE_MAPS_API_KEY`
@@ -130,9 +132,9 @@ docker build --target checks --tag hrmsystem-checks:local .
 
 Existing lint errors and type errors still block the pipeline. Trivy findings
 also block deployment; Semgrep findings are advisory until the audit gate is
-restored. Once runner, secrets,
-and receiver are configured, manually dispatch **Staging CI/CD** and inspect
-the job's six stages and the Telegram document. A local test is not evidence that a
+restored. Once runner, secrets, environment reviewers, and receiver are
+configured, manually dispatch **Staging CI/CD** and inspect the four jobs
+and the Telegram document. A local test is not evidence that a
 live staging deployment or Telegram upload has occurred.
 
 Successful releases remain under `/opt/hrmsystem/staging/releases/<tag>`;

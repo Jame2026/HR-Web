@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createReport, sendReport } from './telegram-report.mjs';
 
-const ids = ['lint_test', 'config_read', 'build', 'checksums', 'trivy', 'deploy'];
+const ids = ['build', 'test', 'publish'];
 const env = {
   GITHUB_REPOSITORY: 'example/hrmsystem', GITHUB_SHA: 'abc123',
   GITHUB_RUN_ID: '123', GITHUB_REF_NAME: 'staging', GITHUB_RUN_ATTEMPT: '1',
@@ -19,13 +19,13 @@ test('reports all stages and excludes credentials', () => {
 });
 
 test('failed gates and skipped deployment never produce a success report', () => {
-  const failed = { ...results, trivy: { result: 'failure' }, deploy: { result: 'skipped' } };
+  const failed = { ...results, test: { result: 'failure' }, publish: { result: 'skipped' } };
   const report = createReport({ ...env, PIPELINE_RESULTS: JSON.stringify(failed) });
   assert.equal(report.overall, 'FAILED');
-  assert.match(report.text, /Trivy scan: failure/);
+  assert.match(report.text, /Test and security scan: failure/);
   assert.match(report.text, /Staging deployment: skipped/);
   assert.equal(createReport(env).overall, 'FAILED');
-  assert.equal(createReport({ ...env, PIPELINE_RESULTS: '{"deploy":{"result":"cancelled"}}' }).overall, 'CANCELLED');
+  assert.equal(createReport({ ...env, PIPELINE_RESULTS: '{"publish":{"result":"cancelled"}}' }).overall, 'CANCELLED');
 });
 
 test('sends a text document using multipart form data', async () => {
