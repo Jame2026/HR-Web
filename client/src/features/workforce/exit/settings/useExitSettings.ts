@@ -104,7 +104,8 @@ export function useExitSettings() {
 
   const filteredExitTypes = useMemo(() => {
     return exitTypes.filter((item) => {
-      const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase().trim());
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch = !q || item.name.toLowerCase().includes(q) || (item.code && item.code.toLowerCase().includes(q));
       const matchStatus = statusFilter === "all" || item.status === statusFilter;
       return matchSearch && matchStatus;
     });
@@ -112,7 +113,12 @@ export function useExitSettings() {
 
   const filteredReasonTypes = useMemo(() => {
     return reasonTypes.filter((item) => {
-      const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase().trim());
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.code && item.code.toLowerCase().includes(q)) ||
+        (item.remark && item.remark.toLowerCase().includes(q));
       const matchStatus = statusFilter === "all" || item.status === statusFilter;
       return matchSearch && matchStatus;
     });

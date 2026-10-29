@@ -19,6 +19,8 @@ export function useExitReasonTypesMutations(
           const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
           const updatePayload = {
             name: form.name.trim(),
+            code: form.code?.trim() || null,
+            remark: form.remark?.trim() || null,
             status: form.status,
             display_order: Number(form.display_order) || 0,
             updated_at: new Date().toISOString(),
@@ -40,6 +42,8 @@ export function useExitReasonTypesMutations(
         } else {
           const insertPayload = {
             name: form.name.trim(),
+            code: form.code?.trim() || null,
+            remark: form.remark?.trim() || null,
             status: form.status,
             display_order: Number(form.display_order) || reasonTypes.length + 1,
           };
@@ -53,6 +57,8 @@ export function useExitReasonTypesMutations(
           const newItem: ExitReasonTypeSetting = {
             id: inserted?.id || `ert-${Date.now()}`,
             name: form.name.trim(),
+            code: form.code?.trim() || null,
+            remark: form.remark?.trim() || null,
             status: form.status,
             display_order: insertPayload.display_order,
           };

@@ -62,7 +62,9 @@ export const ExitReasonTypeTable = memo(function ExitReasonTypeTable({
                 <i className="ri-arrow-up-down-line text-xs text-slate-300 dark:text-slate-600" />
               </span>
             </th>
-            <th className="py-3 px-3 w-28 text-right"></th>
+            <th className="py-3 px-3">Remark</th>
+            <th className="py-3 px-3 w-28">Status</th>
+            <th className="py-3 px-3 w-20 text-right"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
@@ -75,11 +77,30 @@ export const ExitReasonTypeTable = memo(function ExitReasonTypeTable({
                 key={item.id}
                 className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group"
               >
-                <td className="py-3 px-3 font-semibold text-slate-500 dark:text-slate-400">
+                <td className="py-3.5 px-3 font-semibold text-slate-500 dark:text-slate-400">
                   {index + 1}
                 </td>
-                <td className="py-3 px-3 font-medium text-slate-800 dark:text-slate-200">
-                  {item.name}
+                <td className="py-3.5 px-3 font-medium text-slate-800 dark:text-slate-200">
+                  <span>{item.name}</span>
+                  {item.code && (
+                    <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                      {item.code}
+                    </span>
+                  )}
+                </td>
+                <td className="py-3.5 px-3 text-slate-500 dark:text-slate-400 text-xs max-w-xs truncate">
+                  {item.remark || ""}
+                </td>
+                <td className="py-3.5 px-3">
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-medium ${
+                      isActive
+                        ? "bg-[#10b981] text-white"
+                        : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
+                    }`}
+                  >
+                    {isActive ? "Active" : "Inactive"}
+                  </span>
                 </td>
                 <td className="py-2.5 px-3 text-right relative">
                   <div className="relative inline-block text-left" ref={isMenuOpen ? menuRef : null}>
