@@ -10,7 +10,7 @@ import { DeviceIdentificationsTab } from "./components/DeviceIdentificationsTab"
 import { DeviceMigrationTab } from "./components/DeviceMigrationTab";
 import { ClockLocationModal } from "./components/ClockLocationModal";
 import { BiometricDeviceModal } from "@/features/organization/branches/components/BiometricDeviceModal";
-import type { TerminalTab } from "./types";
+import type { TerminalEmployee, TerminalTab } from "./types";
 import type { BiometricDevice } from "@/features/organization/branches/types";
 
 const VALID_TABS: TerminalTab[] = [
@@ -20,6 +20,9 @@ const VALID_TABS: TerminalTab[] = [
   "device-identifications",
   "device-migration",
 ];
+
+const isAtKampongThom = (employee: TerminalEmployee) =>
+  (employee.work_locations?.name || employee.site || "").trim().toLocaleLowerCase() === "kampongthom";
 
 export default function TerminalPage() {
   const { tab: paramTab } = useParams<{ tab?: string }>();
@@ -75,6 +78,13 @@ export default function TerminalPage() {
     refreshData,
   } = useTerminalData();
 
+  // Employee On Devices opens at KampongThom, so its badge must show the
+  // number of employees assigned to that site rather than every employee.
+  const kampongThomEmployeeCount = useMemo(
+    () => employees.filter(isAtKampongThom).length,
+    [employees]
+  );
+
   // Convert editingDevice to BiometricDevice type for the modal
   const editingDeviceForModal: BiometricDevice | null = useMemo(() => {
     if (!editingDevice) return null;
@@ -98,7 +108,7 @@ export default function TerminalPage() {
         activeTab={activeTab}
         deviceCount={devices.length}
         locationCount={locations.length}
-        employeeCount={employees.length}
+        employeeCount={kampongThomEmployeeCount}
       />
 
       {/* 2. Content */}

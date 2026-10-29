@@ -1,6 +1,12 @@
 import React, { useState, useMemo, useEffect } from "react";
 import type { TerminalDevice, TerminalEmployee } from "../types";
 
+const normalizeSiteName = (siteName?: string | null) =>
+  (siteName || "").trim().toLocaleLowerCase();
+
+const getAssignedSiteName = (employee: TerminalEmployee) =>
+  employee.work_locations?.name || employee.site || "";
+
 interface EmployeeOnDevicesTabProps {
   employees: TerminalEmployee[];
   devices: TerminalDevice[];
@@ -32,7 +38,7 @@ export function EmployeeOnDevicesTab({
   const sites = useMemo(() => {
     const set = new Set<string>();
     employees.forEach((e) => {
-      const siteName = e.site || e.work_locations?.name;
+      const siteName = getAssignedSiteName(e);
       if (siteName) set.add(siteName);
     });
     // Ensure KampongThom is present
@@ -61,14 +67,11 @@ export function EmployeeOnDevicesTab({
 
       // Site filter
       if (selectedSite !== "all") {
-        const empSite = (e.site || e.work_locations?.name || "").toLowerCase();
-        const targetSite = selectedSite.toLowerCase();
-        const matchSite = empSite.includes(targetSite) || targetSite.includes(empSite);
-        const matchLocId =
-          targetSite.includes("kampong") &&
-          (e.default_work_location_id === "bf59e1cb-febb-4f35-8d5d-87124729f09f" ||
-            e.default_work_location_id === "ccdfd652-dcaf-43f3-9b27-646b2841f0f1");
-        if (!matchSite && !matchLocId) return false;
+        // A location must match exactly. This prevents employees from other
+        // sites with similar names being included in the sync selection.
+        if (normalizeSiteName(getAssignedSiteName(e)) !== normalizeSiteName(selectedSite)) {
+          return false;
+        }
       }
 
       return true;
