@@ -57,6 +57,10 @@ export function EmployeeOnDevicesTab({
     return Array.from(set).sort();
   }, [employees]);
 
+  const targetDevice = devices.find((d) => d.id === selectedTargetDeviceId) || devices[0];
+  const isSyncing = targetDevice && syncingDeviceId === targetDevice.id;
+  const hasAuthoritativeDeviceIds = usesAuthoritativeDeviceUserIds(targetDevice);
+
   // Filtered employees by site & department
   const visibleEmployees = useMemo(() => {
     return employees.filter((e) => {
@@ -76,8 +80,14 @@ export function EmployeeOnDevicesTab({
       }
 
       return true;
+    }).sort((a, b) => {
+      const aId = getDeviceUserId(targetDevice, a);
+      const bId = getDeviceUserId(targetDevice, b);
+      const aNumber = aId && /^\d+$/.test(aId) ? Number(aId) : Number.POSITIVE_INFINITY;
+      const bNumber = bId && /^\d+$/.test(bId) ? Number(bId) : Number.POSITIVE_INFINITY;
+      return aNumber - bNumber;
     });
-  }, [employees, selectedSite, selectedDepartment]);
+  }, [employees, selectedSite, selectedDepartment, targetDevice]);
 
   // Automatically select all visible employees when filtered list changes (select all KampongThom)
   useEffect(() => {
@@ -87,10 +97,6 @@ export function EmployeeOnDevicesTab({
       setSelectedEmpIds([]);
     }
   }, [visibleEmployees]);
-
-  const targetDevice = devices.find((d) => d.id === selectedTargetDeviceId) || devices[0];
-  const isSyncing = targetDevice && syncingDeviceId === targetDevice.id;
-  const hasAuthoritativeDeviceIds = usesAuthoritativeDeviceUserIds(targetDevice);
 
   const toggleSelectAll = () => {
     if (selectedEmpIds.length === visibleEmployees.length) {
