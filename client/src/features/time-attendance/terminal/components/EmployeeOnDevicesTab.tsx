@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import type { TerminalDevice, TerminalEmployee } from "../types";
 import { getDeviceUserId, usesAuthoritativeDeviceUserIds } from "../deviceUserIdMapping";
 
@@ -34,6 +34,18 @@ export function EmployeeOnDevicesTab({
   const [selectedSite, setSelectedSite] = useState<string>("KampongThom");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [selectedEmpIds, setSelectedEmpIds] = useState<string[]>([]);
+  const [openActionEmployeeId, setOpenActionEmployeeId] = useState<string | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const closeActionMenu = (event: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(event.target as Node)) {
+        setOpenActionEmployeeId(null);
+      }
+    };
+    document.addEventListener("mousedown", closeActionMenu);
+    return () => document.removeEventListener("mousedown", closeActionMenu);
+  }, []);
 
   // Unique sites for filter
   const sites = useMemo(() => {
@@ -367,32 +379,47 @@ export function EmployeeOnDevicesTab({
                       {/* Single action */}
                       <td className="p-3 text-right">
                         {targetDevice && (
-                          <div className="flex items-center justify-end gap-1">
+                          <div
+                            className="relative inline-flex"
+                            ref={openActionEmployeeId === emp.id ? actionMenuRef : undefined}
+                          >
                             <button
                               type="button"
-                              onClick={() => onSyncEmployees(targetDevice, [emp.id])}
-                              title={`Push ${fullName} to ${targetDevice.device_name}`}
-                              className="px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-800 rounded border border-emerald-200 dark:border-emerald-800 cursor-pointer flex items-center gap-1"
+                              onClick={() => setOpenActionEmployeeId((current) => current === emp.id ? null : emp.id)}
+                              title={`Manage ${fullName} on ${targetDevice.device_name}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1976D2] dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded border border-[#1976D2]/50 dark:border-sky-700 cursor-pointer"
                             >
-                              <i className="ri-user-shared-line text-xs" />
-                              <span className="hidden sm:inline">Push</span>
+                              <i className="ri-settings-3-line text-sm" />
+                              <i className={`ri-arrow-down-s-line text-sm transition-transform ${openActionEmployeeId === emp.id ? "rotate-180" : ""}`} />
                             </button>
 
-                            {hasDeviceUserId && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onRemoveEmployee(
-                                    targetDevice,
-                                    deviceUserId!,
-                                    fullName
-                                  )
-                                }
-                                title={`Queue deletion from ${targetDevice.device_name}`}
-                                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
-                              >
-                                <i className="ri-user-unfollow-line text-xs" />
-                              </button>
+                            {openActionEmployeeId === emp.id && (
+                              <div className="absolute right-0 top-full mt-1 z-30 w-48 overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-left shadow-lg">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    onSyncEmployees(targetDevice, [emp.id]);
+                                  }}
+                                  disabled={!hasDeviceUserId}
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                                >
+                                  <i className="ri-user-add-line text-sm text-emerald-600" />
+                                  Enroll Employee
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    if (deviceUserId) onRemoveEmployee(targetDevice, deviceUserId, fullName);
+                                  }}
+                                  disabled={!hasDeviceUserId}
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                                >
+                                  <i className="ri-user-unfollow-line text-sm text-rose-500" />
+                                  Unenroll Employee
+                                </button>
+                              </div>
                             )}
                           </div>
                         )}
