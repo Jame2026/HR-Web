@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export interface LeaveTypeSetting {
   id: string;
@@ -355,7 +356,7 @@ export async function upsertLeaveSetting(
 export async function deleteLeaveSetting(id: string): Promise<boolean> {
   invalidateLeaveSettingsCache();
   try {
-    await supabase.from("leave_types").delete().eq("id", id);
+    await api.delete(`/reference/leave-types/${id}`);
   } catch (err) {
     console.warn("Remote delete failed:", err);
   }

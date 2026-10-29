@@ -1,5 +1,16 @@
 import type { ReactNode } from "react";
-import type { User } from "@supabase/supabase-js";
+
+/**
+ * App user shape returned by the Express auth stack. Mirrors the subset of the
+ * former supabase-js User object that the UI consumes (id, email, metadata).
+ */
+export interface AuthUser {
+  id: string;
+  email?: string;
+  role?: string;
+  user_metadata?: Record<string, any>;
+  app_metadata?: Record<string, any>;
+}
 
 export interface BackendLoginResponse {
   accessToken: string;
@@ -17,6 +28,7 @@ export interface BackendLoginResponse {
 export interface UserProfileUpdates {
   display_name?: string;
   avatar_url?: string;
+  [key: string]: unknown;
 }
 
 export interface LoginResult {
@@ -28,7 +40,7 @@ export interface AuthProviderProps {
 }
 
 export interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
   sendOTP: (email: string) => Promise<void>;

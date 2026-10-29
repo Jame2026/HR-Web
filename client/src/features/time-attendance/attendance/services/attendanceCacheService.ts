@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee, AttendanceRecord, WorkLocation, BiometricDevice } from "../types";
 import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 
@@ -42,23 +43,22 @@ class AttendanceCacheManager {
 
   async getBranches(force = false): Promise<{ id: string; name: string }[]> {
     return this.getOrFetch("ref_branches", async () => {
-      const { data } = await supabase.from("branches").select("id, name").is("deleted_at", null).order("name");
-      return (data as { id: string; name: string }[]) || [];
+      return api.get<{ id: string; name: string }[]>("/reference/branches");
     }, DEFAULT_TTL_MS, force);
   }
 
   async getWorkLocations(force = false): Promise<WorkLocation[]> {
     return this.getOrFetch("ref_work_locations", async () => {
-      const { data } = await supabase.from("work_locations").select("id, name, branch_id, is_default, status, is_four_punch_enabled").is("deleted_at", null).order("is_default", { ascending: false }).order("name");
-      return (data as WorkLocation[]) || [];
+      return api.get<WorkLocation[]>("/reference/work-locations");
     }, DEFAULT_TTL_MS, force);
   }
 
   async getTableValues(table: string, fallback: string[] = [], force = false): Promise<string[]> {
     return this.getOrFetch(`ref_table_${table}`, async () => {
       try {
-        const { data, error } = await supabase.from(table).select("name").is("deleted_at", null).order("sort_order", { ascending: true }).order("name", { ascending: true });
-        if (!error && data) {
+        const endpoint = table === "departments" ? "/reference/departments" : table === "divisions" ? "/reference/divisions" : null;
+        const data = endpoint ? await api.get<any[]>(endpoint) : (await supabase.from(table).select("name").is("deleted_at", null).order("name")).data;
+        if (data) {
           const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean)));
           return vals.length > 0 ? (vals as string[]) : fallback;
         }
@@ -70,8 +70,8 @@ class AttendanceCacheManager {
   async getBiometricDevices(branchId: string, force = false): Promise<BiometricDevice[]> {
     if (!branchId) return [];
     return this.getOrFetch(`ref_bio_devices_${branchId}`, async () => {
-      const { data } = await supabase.from("biometric_devices").select("id, branch_id, work_location_id, device_name, device_serial, status").eq("branch_id", branchId);
-      return (data as BiometricDevice[]) || [];
+      const data = await api.get<BiometricDevice[]>(`/reference/biometric-devices?branchId=${encodeURIComponent(branchId)}`);
+      return data.filter((device) => device.branch_id === branchId);
     }, DEFAULT_TTL_MS, force);
   }
 

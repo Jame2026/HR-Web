@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../types";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
@@ -23,6 +24,7 @@ export async function resolveAuthUserIds(identifier: {
   phone?: string | null;
   name?: string | null;
 }): Promise<string[]> {
+  try { return await api.post<string[]>("/reference/resolve-user-ids", identifier); } catch { /* fallback below */ }
   try {
     const { data: rpcUids, error: rpcErr } = await supabase.rpc("resolve_auth_user_ids", {
       p_employee_id: identifier.employeeId || null,
@@ -48,6 +50,10 @@ export async function resolveAuthUserId(identifier: {
   name?: string | null;
 }): Promise<string | null> {
   try {
+    const ids = await api.post<string[]>("/reference/resolve-user-ids", identifier);
+    if (ids?.[0]) return ids[0];
+  } catch { /* fallback below */ }
+  try {
     // 1. Primary resolution via secure server RPC (bypasses RLS safely)
     const { data: rpcUid, error: rpcErr } = await supabase.rpc("resolve_auth_user_id", {
       p_employee_id: identifier.employeeId || null,
@@ -72,7 +78,7 @@ export async function resolveAuthUserId(identifier: {
     }
 
     if (identifier.employeeId) {
-      const { data: emp } = await supabase.from("employees").select("email, phone, first_name, last_name, display_name").eq("id", identifier.employeeId).maybeSingle();
+      const emp = await api.get<any>(`/employees/${identifier.employeeId}`);
       if (emp) {
         return resolveAuthUserId({ email: emp.email, phone: emp.phone, name: emp.display_name || `${emp.last_name || ""} ${emp.first_name || ""}`.trim() });
       }
@@ -87,7 +93,7 @@ export async function resolveAuthUserId(identifier: {
 export async function resolveLeaveApproverRecipients(requester?: Employee | null): Promise<LeaveApproverRecipients> {
   let reqEmp = requester;
   if (requester?.id && (!requester.reports_to || !requester.line_manager)) {
-    const { data } = await supabase.from("employees").select("*").eq("id", requester.id).maybeSingle();
+    const data = await api.get<any>(`/employees/${requester.id}`);
     if (data) reqEmp = data;
   }
 
@@ -98,7 +104,7 @@ export async function resolveLeaveApproverRecipients(requester?: Employee | null
 
   // 1. Resolve Supervisor
   if (reqEmp?.reports_to) {
-    const { data } = await supabase.from("employees").select("*").eq("id", reqEmp.reports_to).maybeSingle();
+    const data = await api.get<any>(`/employees/${reqEmp.reports_to}`);
     if (data) {
       supervisorEmp = data;
       supervisorName = formatKhmerFullName(data) || getLeaveEmployeeName(data);
@@ -106,21 +112,22 @@ export async function resolveLeaveApproverRecipients(requester?: Employee | null
   }
   if (!supervisorEmp && reqEmp?.line_manager) {
     supervisorName = reqEmp.line_manager;
-    const { data } = await supabase.from("employees").select("*").or(`display_name.ilike.%${supervisorName}%,full_name.ilike.%${supervisorName}%`).limit(1);
+    const data = await api.get<any[]>(`/employees/directory?search=${encodeURIComponent(supervisorName)}`);
     if (data && data.length > 0) supervisorEmp = data[0];
   }
 
   // 2. Resolve Head of Department
   if (reqEmp?.head_of_department_id) {
-    const { data } = await supabase.from("employees").select("*").eq("id", reqEmp.head_of_department_id).maybeSingle();
+    const data = await api.get<any>(`/employees/${reqEmp.head_of_department_id}`);
     if (data) {
       hodEmp = data;
       hodName = formatKhmerFullName(data) || getLeaveEmployeeName(data);
     }
   } else if (reqEmp?.department) {
-    const { data: dept } = await supabase.from("departments").select("head_of_department_id, head_of_department_name").ilike("name", reqEmp.department.trim()).maybeSingle();
+    const departments = await api.get<any[]>("/reference/departments");
+    const dept = departments.find((item) => item.name?.toLowerCase() === reqEmp.department.trim().toLowerCase());
     if (dept?.head_of_department_id) {
-      const { data } = await supabase.from("employees").select("*").eq("id", dept.head_of_department_id).maybeSingle();
+      const data = await api.get<any>(`/employees/${dept.head_of_department_id}`);
       if (data) {
         hodEmp = data;
         hodName = formatKhmerFullName(data) || getLeaveEmployeeName(data);
@@ -143,16 +150,12 @@ export async function resolveLeaveApproverRecipients(requester?: Employee | null
   // 3. Resolve Configured HR Reviewers (CC)
   let hrIds: string[] = [];
   try {
-    const { data: setting } = await supabase
-      .from("system_settings")
-      .select("value")
-      .eq("key", "leave_hr_reviewer_ids")
-      .maybeSingle();
-    if (setting?.value) {
+    const settingValue = await api.get<string | null>("/reference/leave-hr-reviewers");
+    if (settingValue) {
       try {
-        hrIds = JSON.parse(setting.value);
+        hrIds = JSON.parse(settingValue);
       } catch {
-        hrIds = setting.value.split(",").map((s: string) => s.trim());
+        hrIds = settingValue.split(",").map((s: string) => s.trim());
       }
     }
   } catch {
@@ -176,12 +179,14 @@ export async function resolveLeaveApproverRecipients(requester?: Employee | null
     const empMap = new Map<string, Employee>();
 
     if (uuidIds.length > 0) {
-      const { data: empsById } = await supabase.from("employees").select("*").in("id", uuidIds);
-      if (empsById) empsById.forEach((e) => empMap.set(e.id, e));
+      const empsById = await api.get<any[]>("/employees/directory");
+      empsById.filter((e) => uuidIds.includes(e.id)).forEach((e) => empMap.set(e.id, e));
     }
     if (codeIds.length > 0) {
-      const { data: empsByCode } = await supabase.from("employees").select("*").in("employee_code", codeIds);
-      if (empsByCode) empsByCode.forEach((e) => empMap.set(e.id, e));
+      await Promise.all(codeIds.map(async (code) => {
+        const matches = await api.get<any[]>(`/employees/directory?employeeCode=${encodeURIComponent(code)}`);
+        matches.forEach((e) => empMap.set(e.id, e));
+      }));
     }
 
     for (const e of empMap.values()) {

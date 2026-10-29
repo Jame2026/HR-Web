@@ -3,6 +3,7 @@ import { CreateEmployeeDTO } from '../validators/employee.validator.js';
 import { ConflictError, NotFoundError } from '../utils/http-error.js';
 import { PageRequest } from '../types/pagination.types.js';
 import { cacheService } from './cache.service.js';
+import { prisma } from '../config/database.js';
 
 export class EmployeeService {
   constructor(private employeeRepo: EmployeeRepository = employeeRepository) {}
@@ -17,6 +18,40 @@ export class EmployeeService {
       ];
     }
     return this.employeeRepo.findPaginated(pageReq, where, { created_at: 'desc' } as any);
+  }
+
+  async listDirectory(search?: string, branchId?: string, employeeCode?: string) {
+    const where: any = { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) };
+    if (employeeCode) where.employee_code = employeeCode;
+    if (search) where.OR = [
+      { first_name: { contains: search, mode: 'insensitive' } },
+      { last_name: { contains: search, mode: 'insensitive' } },
+      { employee_code: { contains: search, mode: 'insensitive' } },
+    ];
+    return prisma.employees.findMany({
+      where,
+      orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
+      include: {
+        branches: { select: { id: true, name: true } },
+        work_locations: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  async getDirectoryMetadata(emails: string[] = []) {
+    const [roles, assignments] = await Promise.all([
+      prisma.app_roles.findMany({ select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } }),
+      prisma.user_role_assignments.findMany({
+        where: { deleted_at: null, ...(emails.length ? { email: { in: emails, mode: 'insensitive' } } : {}) },
+        select: { email: true, user_id: true, app_roles: { select: { name: true } } },
+      }),
+    ]);
+    const managerEmails = assignments.filter((row) => /manager/i.test(row.app_roles?.name || '') && row.email)
+      .map((row) => row.email.toLowerCase());
+    const accountStatus = Object.fromEntries(assignments.filter((row) => row.email).map((row) => [
+      row.email.toLowerCase(), { invited: true, hasAccount: Boolean(row.user_id) },
+    ]));
+    return { roles, managerEmails, accountStatus };
   }
 
   async getEmployeeById(id: string) {

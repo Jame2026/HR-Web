@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/context/AuthContext";
+import { api } from "@/shared/lib/apiClient";
 import { invalidatePermissionsCache } from "@/hooks/usePermissions";
 import { invalidateMyEmployeeCache } from "@/hooks/useMyEmployee";
 import { resolveResetPasswordSession } from "./resetPasswordSessionResolver";
@@ -14,46 +13,27 @@ export function useResetPassword() {
   const [checking, setChecking] = useState(true);
   const [hasSession, setHasSession] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState("");
-  const { updatePassword } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     let isMounted = true;
-    let fallbackTimer: any = null;
 
     const init = async () => {
       const result = await resolveResetPasswordSession();
       if (!isMounted) return;
-      if (fallbackTimer) clearTimeout(fallbackTimer);
       setHasSession(result.hasSession);
       setInvitedEmail(result.email);
       setChecking(false);
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user && isMounted) {
-        const isInviteMode = new URLSearchParams(window.location.search).get("mode") === "invite";
-        if (isInviteMode && session.user.user_metadata?.account_activated === true) {
-          setHasSession(false);
-          setChecking(false);
-          return;
-        }
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-        setHasSession(true);
-        setInvitedEmail(session.user.email || "");
-        setChecking(false);
-      }
-    });
-
     init();
-    fallbackTimer = setTimeout(() => {
+    const fallbackTimer = setTimeout(() => {
       if (isMounted) setChecking(false);
     }, 10000);
 
     return () => {
       isMounted = false;
-      if (fallbackTimer) clearTimeout(fallbackTimer);
-      subscription.unsubscribe();
+      clearTimeout(fallbackTimer);
     };
   }, []);
 
@@ -68,19 +48,17 @@ export function useResetPassword() {
       setError("Passwords do not match");
       return;
     }
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) {
+      setError("This setup link is invalid or has already been used");
+      return;
+    }
     setLoading(true);
     try {
-      await updatePassword(password);
-      await supabase.auth.updateUser({
-        data: {
-          invite_pending: false,
-          account_activated: true,
-          invite_completed_at: new Date().toISOString(),
-        },
-      }).catch(() => {});
+      await api.post("/auth/reset-password", { token, newPassword: password });
       invalidatePermissionsCache();
       invalidateMyEmployeeCache();
-      navigate("/", { replace: true });
+      navigate("/login", { replace: true });
     } catch (err: any) {
       setError(err.message || "Failed to update password");
     } finally {

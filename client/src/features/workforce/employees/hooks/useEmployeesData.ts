@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { phoneToSyntheticEmail, isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { compareBiometricIds } from "@/lib/biometricUtils";
@@ -10,9 +11,6 @@ interface UseEmployeesDataProps {
   targetBranch: string | null;
   selectedSiteId: string | null;
 }
-
-const EMPLOYEE_SELECT_FIELDS =
-  "*, branches(name), work_locations:default_work_location_id(id, name)";
 
 export function useEmployeesData({
   isPartnerBranchBlocked,
@@ -39,17 +37,9 @@ export function useEmployeesData({
       return;
     }
 
-    supabase
-      .from("employees")
-      .select(EMPLOYEE_SELECT_FIELDS)
-      .is("deleted_at", null)
-      .order("first_name")
-      .then(({ data, error }) => {
+    api.get<any[]>("/employees/directory")
+      .then((data) => {
         setLoading(false);
-        if (error) {
-          toast("Error", "Failed to load employee directory", "error");
-          return;
-        }
         const formatted = (data || []).map((x: any) => ({
           ...x,
           branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
@@ -63,7 +53,8 @@ export function useEmployeesData({
         });
 
         setEmployees(formatted);
-      });
+      })
+      .catch(() => { setLoading(false); toast("Error", "Failed to load employee directory", "error"); });
   }, [isPartnerBranchBlocked]);
 
   useEffect(() => {
@@ -73,24 +64,17 @@ export function useEmployeesData({
       return;
     }
 
-    supabase.from("branches").select("id, name").is("deleted_at", null).order("name").then(({ data }) => {
-      if (data) setBranches(data as Branch[]);
-    });
-
-    supabase.from("work_locations").select("id, name, branch_id, is_default").is("deleted_at", null).order("is_default", { ascending: false }).order("name").then(({ data }) => {
-      if (data) setWorkSites(data);
-    });
+    api.get<Branch[]>("/reference/branches").then(setBranches).catch(() => setBranches([]));
+    api.get<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>("/reference/work-locations")
+      .then(setWorkSites).catch(() => setWorkSites([]));
 
     const loadRealTable = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
       try {
-        const { data, error } = await supabase
-          .from(tbl)
-          .select("name")
-          .is("deleted_at", null)
-          .order("sort_order", { ascending: true })
-          .order("name", { ascending: true });
-
-        if (!error && data) {
+        const endpoint = tbl === "departments" ? "/reference/departments" : tbl === "divisions" ? "/reference/divisions" : null;
+        const data = endpoint
+          ? await api.get<any[]>(endpoint)
+          : (await supabase.from(tbl).select("name").is("deleted_at", null).order("name")).data;
+        if (data) {
           const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean)));
           setter(vals.length > 0 ? vals : fallback);
         } else if (fallback.length > 0) {
@@ -109,22 +93,13 @@ export function useEmployeesData({
     loadRealTable("contract_types", setContractTypes);
     loadRealTable("job_statuses", setJobStatuses);
 
-    supabase.from("app_roles").select("id, name, color").order("name").then(({ data }) => {
-      if (data) setRoles(data);
-    });
+    api.get<any>("/employees/directory-metadata").then((metadata) => {
+      setRoles(metadata.roles || []);
+      setManagerEmails(new Set(metadata.managerEmails || []));
+    }).catch(() => { setRoles([]); setManagerEmails(new Set()); });
 
-    supabase.from("user_role_assignments").select("email, app_roles(name)").is("deleted_at", null).then(({ data }) => {
-      if (!data) return;
-      const emails = new Set<string>();
-      data.forEach((row: any) => {
-        if (/manager/i.test(row.app_roles?.name || "") && row.email) emails.add(row.email.toLowerCase());
-      });
-      setManagerEmails(emails);
-    });
-
-    supabase.from("biometric_devices").select("id, branch_id, work_location_id").then(({ data }) => {
-      setBiometricDevices((data as BiometricDeviceRef[]) || []);
-    });
+    api.get<BiometricDeviceRef[]>("/reference/biometric-devices")
+      .then(setBiometricDevices).catch(() => setBiometricDevices([]));
   }, [loadEmployees, isPartnerBranchBlocked]);
 
   useEffect(() => {
@@ -136,23 +111,13 @@ export function useEmployeesData({
       setAccountStatus({});
       return;
     }
-    supabase
-      .from("user_role_assignments")
-      .select("email, user_id, role_id")
-      .in("email", identifiers)
-      .is("deleted_at", null)
-      .not("role_id", "is", null)
-      .then(({ data }) => {
-        const statusMap: Record<string, AccountStatus> = {};
-        (data || []).forEach((row: any) => {
-          if (row.email) {
-            const key = row.email.toLowerCase();
-            statusMap[key] = { invited: true, hasAccount: Boolean(row.user_id) };
-            if (isPhoneSyntheticEmail(key)) statusMap[syntheticEmailToPhone(key)] = { invited: true, hasAccount: Boolean(row.user_id) };
-          }
-        });
-        setAccountStatus(statusMap);
+    api.get<any>(`/employees/directory-metadata?emails=${encodeURIComponent(identifiers.join(","))}`).then((metadata) => {
+      const statusMap: Record<string, AccountStatus> = { ...(metadata.accountStatus || {}) };
+      Object.entries(statusMap).forEach(([key, value]) => {
+        if (isPhoneSyntheticEmail(key)) statusMap[syntheticEmailToPhone(key)] = value as AccountStatus;
       });
+      setAccountStatus(statusMap);
+    }).catch(() => setAccountStatus({}));
   }, [employees]);
 
   return {

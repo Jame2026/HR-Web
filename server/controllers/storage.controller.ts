@@ -1,0 +1,38 @@
+import { Request, Response, NextFunction } from 'express';
+import { BaseController } from './base.controller.js';
+import { StorageService, storageService } from '../services/storage.service.js';
+
+export class StorageController extends BaseController {
+  constructor(private service: StorageService = storageService) {
+    super();
+  }
+
+  uploadUrl = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.createUploadUrl(req.body.key, req.body.contentType);
+      return this.ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  downloadUrl = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.createDownloadUrl(req.body.key);
+      return this.ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  deleteObject = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.service.deleteObject(req.body.key);
+      return this.ok(res, { success: true });
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+export const storageController = new StorageController();

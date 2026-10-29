@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Shift } from "../types";
 import { formatDate } from "../utils";
@@ -35,7 +35,7 @@ export function useShiftDuplicateDeleteMutations({
       nextDay.setDate(nextDay.getDate() + 1);
       const targetDate = formatDate(nextDay);
 
-      const { error } = await supabase.from("shifts").insert({
+      await api.post("/reference/managed-shifts", {
         name: shift.name,
         branch_id: shift.branch_id || null,
         department: shift.department || null,
@@ -46,11 +46,6 @@ export function useShiftDuplicateDeleteMutations({
         color: shift.color,
         notes: shift.notes,
       });
-
-      if (error) {
-        toast("Error", "Failed to duplicate shift: " + error.message, "error");
-        return;
-      }
       toast("Success", `Duplicated "${shift.name}" to ${targetDate}`, "success");
       loadData();
     },
@@ -62,7 +57,7 @@ export function useShiftDuplicateDeleteMutations({
       e.preventDefault();
       if (!selectedShift) return;
       setSubmitting(true);
-      const { error } = await supabase.from("shifts").insert({
+      await api.post("/reference/managed-shifts", {
         name: `${selectedShift.name}`,
         branch_id: selectedShift.branch_id || null,
         department: selectedShift.department || null,
@@ -75,10 +70,6 @@ export function useShiftDuplicateDeleteMutations({
       });
 
       setSubmitting(false);
-      if (error) {
-        toast("Error", "Failed to duplicate shift: " + error.message, "error");
-        return;
-      }
       toast("Success", `Shift cloned to ${duplicateDate}`, "success");
       setShowDuplicateModal(false);
       loadData();
@@ -91,16 +82,9 @@ export function useShiftDuplicateDeleteMutations({
     if (!window.confirm(`Are you sure you want to delete ${selectedShiftIds.length} selected shift(s)?`)) return;
 
     setSubmitting(true);
-    const { error } = await supabase.from("shifts").update({
-      deleted_at: new Date().toISOString(),
-      deleted_by: actorName,
-    }).in("id", selectedShiftIds);
+    await api.post("/reference/managed-shifts/bulk-delete", { ids: selectedShiftIds });
     setSubmitting(false);
 
-    if (error) {
-      toast("Error", "Failed to delete shifts: " + error.message, "error");
-      return;
-    }
     toast("Success", `Deleted ${selectedShiftIds.length} shift(s) (moved to Recycle Bin)`, "success");
     setSelectedShiftIds([]);
     setSelectedShift(null);
@@ -110,16 +94,9 @@ export function useShiftDuplicateDeleteMutations({
   const handleDeleteShift = useCallback(async () => {
     if (!selectedShift) return;
     setSubmitting(true);
-    const { error } = await supabase.from("shifts").update({
-      deleted_at: new Date().toISOString(),
-      deleted_by: actorName,
-    }).eq("id", selectedShift.id);
+    await api.delete(`/reference/managed-shifts/${selectedShift.id}`);
     setSubmitting(false);
 
-    if (error) {
-      toast("Error", "Failed to delete shift: " + error.message, "error");
-      return;
-    }
     toast("Success", "Shift deleted (moved to Recycle Bin)", "success");
     setSelectedShift(null);
     setShowDeleteConfirm(false);

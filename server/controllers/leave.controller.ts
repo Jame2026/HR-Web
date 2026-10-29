@@ -38,6 +38,11 @@ export class LeaveController extends BaseController {
       next(err);
     }
   };
+
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await this.service.listLeaves(req.query.branchId as string | undefined, req.query.employeeId as string | undefined)); }
+    catch (err) { next(err); }
+  };
 }
 
 export const leaveController = new LeaveController();

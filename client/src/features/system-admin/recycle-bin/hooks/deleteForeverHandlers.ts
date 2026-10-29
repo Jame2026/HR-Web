@@ -83,7 +83,7 @@ export async function deleteForeverSingleItem(item: BinItem): Promise<any> {
         if (key) deleteDocument(key).catch(() => {});
       } else if (item.raw.file_url.includes("/storage/v1/")) {
         const filePath = item.raw.file_url.split("/documents/")[1];
-        if (filePath) supabase.storage.from("documents").remove([filePath]).catch(() => {});
+        if (filePath) deleteDocument(filePath).catch(() => {});
       }
     }
   }

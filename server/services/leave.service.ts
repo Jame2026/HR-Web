@@ -2,6 +2,7 @@ import { LeaveRepository, leaveRepository } from '../models/leave.repository.js'
 import { CreateLeaveDTO } from '../validators/leave.validator.js';
 import { AppError, NotFoundError } from '../utils/http-error.js';
 import { UnitOfWork, unitOfWork } from '../models/unit-of-work.js';
+import { prisma } from '../config/database.js';
 
 export class LeaveService {
   constructor(
@@ -51,6 +52,15 @@ export class LeaveService {
         approved_by_id: approverId,
         approved_at: new Date(),
       } as any, tx);
+    });
+  }
+
+  async listLeaves(branchId?: string, employeeId?: string) {
+    const employeeIds = employeeId?.split(',').map((id) => id.trim()).filter(Boolean) || [];
+    return prisma.leave_requests.findMany({
+      where: { deleted_at: null, ...(employeeIds.length === 1 ? { employee_id: employeeIds[0] } : employeeIds.length > 1 ? { employee_id: { in: employeeIds } } : {}), ...(branchId ? { employees: { branch_id: branchId } } : {}) },
+      orderBy: { created_at: 'desc' },
+      include: { employees: true },
     });
   }
 }

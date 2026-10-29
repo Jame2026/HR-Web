@@ -42,5 +42,26 @@ export const env = {
   REDIS_PORT: Number(process.env.REDIS_PORT) || 6379,
   REDIS_PASSWORD: process.env.REDIS_PASSWORD || '',
   REDIS_TLS: process.env.REDIS_TLS === 'true',
+
+  // Local auth stack (replaces Supabase Auth / GoTrue).
+  // When this equals the Supabase project JWT secret, tokens issued by the API are
+  // also accepted by Supabase PostgREST/Realtime while the migration is in progress.
+  AUTH_JWT_SECRET: process.env.AUTH_JWT_SECRET || process.env.SUPABASE_JWT_SECRET || '',
+  ACCESS_TOKEN_TTL_SECONDS: Number(process.env.ACCESS_TOKEN_TTL_SECONDS) || 3600,
+  REFRESH_TOKEN_TTL_DAYS: Number(process.env.REFRESH_TOKEN_TTL_DAYS) || 30,
+
+  // S3-compatible object storage (replaces the s3-*/r2-* edge functions).
+  // S3_ENDPOINT is used for server-side operations; S3_PUBLIC_ENDPOINT is used
+  // for presigning so browsers receive URLs they can actually reach (the compose
+  // network name is not resolvable outside Docker). Leave unset to disable storage.
+  S3_ENDPOINT: process.env.S3_ENDPOINT || '',
+  S3_PUBLIC_ENDPOINT: process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT || '',
+  S3_REGION: process.env.S3_REGION || 'us-east-1',
+  S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID || '',
+  S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY || '',
+  S3_BUCKET: process.env.S3_BUCKET || '',
+  S3_PUBLIC_URL: (process.env.S3_PUBLIC_URL || '').replace(/\/+$/, ''),
+  S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
+  S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };
 

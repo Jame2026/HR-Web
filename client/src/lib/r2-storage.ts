@@ -1,50 +1,20 @@
-import { supabase } from "./supabase";
+import { api } from "@/shared/lib/apiClient";
 
 const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL || "";
-const FUNCTIONS_URL = `${import.meta.env.VITE_PUBLIC_SUPABASE_URL}/functions/v1`;
 
 export async function getDocumentUploadUrl(key: string): Promise<{ uploadUrl: string; publicUrl: string }> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error("Not authenticated");
-
-  const res = await fetch(`${FUNCTIONS_URL}/r2-upload`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ key }),
-  });
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Failed to get upload URL");
-  return data;
+  return api.post("/storage/upload-url", { key });
 }
 
 export async function deleteDocument(key: string): Promise<void> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error("Not authenticated");
-
-  const res = await fetch(`${FUNCTIONS_URL}/r2-delete`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ key }),
-  });
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Failed to delete document");
+  await api.post("/storage/delete", { key });
 }
 
 export function getDocumentPublicUrl(key: string): string {
   return `${R2_PUBLIC_URL}/${key}`;
 }
 
-// Uploads any File to Cloudflare R2 under the given folder and returns its
-// public URL. Uses the same presigned-URL flow as the Documents page
-// (Supabase Edge Function "r2-upload" -> direct PUT to R2).
+// Uploads any File to the configured S3-compatible object store.
 export async function uploadFileToR2(file: File, folder: string): Promise<string> {
   const key = `${folder}/${Date.now()}_${file.name}`;
   const { uploadUrl, publicUrl } = await getDocumentUploadUrl(key);

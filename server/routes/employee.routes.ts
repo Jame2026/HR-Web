@@ -4,6 +4,7 @@ import { validateBody } from '../middleware/validation.middleware.js';
 import { CreateEmployeeSchema } from '../validators/employee.validator.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { cacheResponse } from '../middleware/cache.middleware.js';
+import { prisma } from '../config/database.js';
 
 const router = Router();
 
@@ -11,6 +12,77 @@ router.use(authenticate);
 
 // Cached for 120s (2 minutes)
 router.get('/', cacheResponse(120), employeeController.list);
+router.get('/directory', cacheResponse(120), employeeController.directory);
+router.get('/directory-metadata', cacheResponse(120), employeeController.directoryMetadata);
+router.get('/me', async (req, res, next) => {
+  try {
+    if (!req.user?.id) return res.json({ success: true, data: null });
+    const syntheticEmail = req.user.email?.toLowerCase().endsWith('@phone.hrmsystem.local')
+      ? req.user.email.toLowerCase() : null;
+    const phoneDigits = syntheticEmail?.split('@')[0].replace(/\D/g, '') || '';
+    const localPhone = phoneDigits.replace(/^855/, '0');
+    const phoneTail = localPhone.replace(/^0+/, '');
+    const phoneVariants = phoneTail ? [localPhone, phoneTail, `+855${phoneTail}`, `855${phoneTail}`] : [];
+    const employee = await prisma.employees.findFirst({
+      where: {
+        deleted_at: null,
+        ...(req.user.employeeId ? { id: req.user.employeeId } : { OR: [
+          { id: req.user.id },
+          ...(syntheticEmail ? [
+            { email: { equals: syntheticEmail, mode: 'insensitive' as const } },
+            { phone: { in: phoneVariants } },
+          ] : []),
+        ] }),
+      },
+      select: {
+        id: true, first_name: true, last_name: true, display_name: true, full_name: true,
+        gender: true, role: true, position: true, department: true, division: true, site: true,
+        bu_full_name: true, code_bu: true, join_date: true, start_date: true,
+        contract_type: true, contract_effective_date: true, nationality: true,
+        annual_leave_days: true, avatar_url: true, status: true, deleted_at: true,
+        branch_id: true, default_work_location_id: true, email: true, phone: true,
+        payroll_structure: true, apply_day_in_month: true, apply_working_hours_per_day: true,
+        hiring_info: true, working_hour: true, reports_to: true, line_manager: true,
+        employee_code: true, biometric_user_id: true,
+        branches: { select: {
+          id: true, name: true, latitude: true, longitude: true, geofence_radius_m: true,
+          work_start_time: true, work_end_time: true, status: true, deleted_at: true,
+        } },
+        work_locations: { select: {
+          id: true, name: true, description: true, latitude: true, longitude: true,
+          geofence_radius_m: true, work_start_time: true, work_end_time: true,
+          break_start_time: true, break_end_time: true, is_four_punch_enabled: true,
+        } },
+      },
+    });
+    if (!employee) return res.json({ success: true, data: null });
+    const date = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
+    const time = (value: Date | null) => value?.toISOString().slice(11, 19) ?? null;
+    return res.json({ success: true, data: {
+      ...employee,
+      join_date: date(employee.join_date),
+      start_date: date(employee.start_date),
+      contract_effective_date: date(employee.contract_effective_date),
+      head_of_department: null,
+      head_of_department_id: null,
+      leave_approval_condition: null,
+      branches: employee.branches ? {
+        ...employee.branches,
+        latitude: employee.branches.latitude == null ? null : Number(employee.branches.latitude),
+        longitude: employee.branches.longitude == null ? null : Number(employee.branches.longitude),
+        work_start_time: time(employee.branches.work_start_time),
+        work_end_time: time(employee.branches.work_end_time),
+      } : null,
+      work_locations: employee.work_locations ? {
+        ...employee.work_locations,
+        work_start_time: time(employee.work_locations.work_start_time),
+        work_end_time: time(employee.work_locations.work_end_time),
+        break_start_time: time(employee.work_locations.break_start_time),
+        break_end_time: time(employee.work_locations.break_end_time),
+      } : null,
+    } });
+  } catch (error) { next(error); }
+});
 router.get('/:id', cacheResponse(120), employeeController.getById);
 router.post('/', validateBody(CreateEmployeeSchema), employeeController.create);
 

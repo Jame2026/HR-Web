@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import {
   type LeaveApprovalFlowGroup,
   STORAGE_KEY,
@@ -72,12 +72,8 @@ export function deleteLeaveApprovalGroup(groupId: string): boolean {
 
 export async function fetchLeaveApprovalGroupsFromDb(): Promise<LeaveApprovalFlowGroup[]> {
   try {
-    const { data, error } = await supabase
-      .from("leave_approval_groups")
-      .select("*")
-      .order("sort_order", { ascending: true });
-
-    if (!error && data) {
+    const data = await api.get<any[]>("/reference/leave-approval-groups");
+    if (data) {
       const groups: LeaveApprovalFlowGroup[] = data
         .filter((d: any) => d.id !== "group-ckop-area-2" && d.flow_name?.toLowerCase() !== "ckop_area 2")
         .map((d: any) => ({
@@ -129,10 +125,8 @@ export async function saveLeaveApprovalGroupToDb(group: LeaveApprovalFlowGroup):
       updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase.from("leave_approval_groups").upsert(payload, {
-      onConflict: "id",
-    });
-    return !error;
+    await api.put("/reference/leave-approval-groups", payload);
+    return true;
   } catch (err) {
     console.error("Exception saving leave_approval_groups:", err);
     return false;
@@ -141,8 +135,8 @@ export async function saveLeaveApprovalGroupToDb(group: LeaveApprovalFlowGroup):
 
 export async function deleteLeaveApprovalGroupFromDb(groupId: string): Promise<boolean> {
   try {
-    const { error } = await supabase.from("leave_approval_groups").delete().eq("id", groupId);
-    return !error;
+    await api.delete(`/reference/leave-approval-groups/${groupId}`);
+    return true;
   } catch (err) {
     console.error("Exception deleting leave_approval_groups:", err);
     return false;

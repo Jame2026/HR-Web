@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState("");
@@ -27,39 +28,19 @@ export default function ForgotPasswordPage() {
     setError("");
     setLoading(true);
     try {
-      const supabaseUrl = import.meta.env.VITE_PUBLIC_SUPABASE_URL;
-      const anonKey = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
-
-      const res = await fetch(`${supabaseUrl}/functions/v1/request-password-reset`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": anonKey,
-        },
-        body: JSON.stringify({
-          identifier: identifier.trim(),
-          company_hp: honeypot,
-        }),
+      const data: any = await api.post("/auth/password-reset/request", {
+        identifier: identifier.trim(),
+        companyHp: honeypot,
       });
-
-      let data: any = {};
-      try { data = await res.json(); } catch { /* empty body */ }
-
-      if (res.status === 429) {
-        const wait = data?.retry_after_seconds || 60;
-        setCooldown(wait);
-        throw new Error(data?.error || `Too many requests. Please wait ${wait}s before trying again.`);
-      }
-
-      if (!res.ok || data?.error) {
-        throw new Error(data?.error || "Failed to submit password reset request");
-      }
 
       // Enforce a minimum 30-second cooldown between legitimate requests
       setCooldown(30);
       setRequestId(data?.requestId || null);
       setRequestStatus("pending");
     } catch (err: any) {
+      if (err?.details?.retry_after_seconds || err?.statusCode === 429) {
+        setCooldown(Number(err?.details?.retry_after_seconds || 60));
+      }
       setError(err.message || "Failed to submit reset request");
     } finally {
       setLoading(false);
@@ -85,9 +66,7 @@ export default function ForgotPasswordPage() {
 
     const checkStatus = async () => {
       try {
-        const { data } = await supabase.functions.invoke("request-password-reset", {
-          body: { action: "check_status", requestId },
-        });
+        const data: any = await api.get(`/auth/password-reset/status/${requestId}`);
         if (!isMounted) return;
         if (data?.status === "approved" && data?.resetLink) {
           handleApprovedRedirect(data.resetLink);

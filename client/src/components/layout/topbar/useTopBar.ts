@@ -1,9 +1,8 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { getNotificationTarget, canSeeNotification } from "@/lib/notificationRoutes";
@@ -22,7 +21,6 @@ export function useTopBar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { can, isAdmin, isBranchAdmin, role } = usePermissions();
-  const { userBranchId } = useBranchScope();
   const { employee: myEmployee } = useMyEmployee();
   const { unreadCount, dismissUnread } = useUnreadNotifications();
 
@@ -50,67 +48,24 @@ export function useTopBar() {
   // ── Notifications ───────────────────────────────────────────────────────────
   const [notifs, setNotifs] = useState<NotificationRow[]>([]);
 
-  // usePermissions() creates a new `can` function identity each render; closing
-  // over it in the realtime callback below would recreate the subscription
-  // constantly. A ref lets the callback always read the latest value without
-  // listing it as a dependency.
-  const canRef = useRef(can);
-  canRef.current = can;
-
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const channel = supabase
-      .channel("topbar-notifs")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const row = payload.new as NotificationRow;
-          if (row.recipient_user_id && row.recipient_user_id !== user.id) return;
-          if (row.branch_id !== null && row.branch_id !== userBranchId) return;
-          setNotifs((prev) => [row, ...prev].slice(0, 40));
-          if (row.recipient_user_id === user.id || canSeeNotification(row.source, canRef.current)) {
-            toast(row.title, row.message, row.type);
-          }
-        }
-      )
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications" },
-        (payload) => {
-          const row = payload.new as NotificationRow;
-          if (row.recipient_user_id && row.recipient_user_id !== user.id) return;
-          setNotifs((prev) => prev.map((n) => (n.id === row.id ? row : n)));
-        }
-      )
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications" },
-        (payload) => {
-          const old = payload.old as NotificationRow;
-          if (old.recipient_user_id && old.recipient_user_id !== user.id) return;
-          setNotifs((prev) => prev.filter((n) => n.id !== old.id));
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [user?.id, userBranchId]);
-
   // Lazy-load notifications only when the user opens the notification dropdown
   useEffect(() => {
     if (!notifOpen || !user?.id) return;
-
-    let q = supabase
-      .from("notifications")
-      .select("*")
-      .or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`)
-      .order("created_at", { ascending: false })
-      .limit(40);
-
-    if (userBranchId) {
-      q = q.or(`branch_id.is.null,branch_id.eq.${userBranchId}`);
-    } else {
-      q = q.is("branch_id", null);
-    }
-
-    q.then(({ data }) => setNotifs(data ?? []));
-  }, [notifOpen, user?.id, userBranchId]);
+    let active = true;
+    const load = async () => {
+      try {
+        const data = await api.get<NotificationRow[]>("/notifications?limit=40");
+        if (active) setNotifs(data);
+      } catch (error) {
+        console.error("Failed to load notifications:", error);
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 20000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [notifOpen, user?.id]);
 
   const visibleNotifs = useMemo(
     () => notifs.filter((n) => n.recipient_user_id === user?.id || canSeeNotification(n.source, can)),
@@ -120,7 +75,7 @@ export function useTopBar() {
 
   const markRead = useCallback(async (id: string) => {
     dismissUnread(id);
-    await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    await api.patch(`/notifications/${encodeURIComponent(id)}/read`);
     setNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
   }, [dismissUnread]);
 

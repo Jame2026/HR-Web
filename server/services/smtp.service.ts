@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { supabaseAdminClient } from '../config/supabase.js';
+import { prisma } from '../config/database.js';
 
 const SMTP_KEYS = [
   'smtp_host', 'smtp_port', 'smtp_secure',
@@ -9,21 +9,15 @@ const SMTP_KEYS = [
 
 type SmtpKey = typeof SMTP_KEYS[number];
 
-/** Load SMTP config from system_settings table using the existing admin client */
+/** Load SMTP config from the system_settings table */
 async function loadSmtpConfig(): Promise<Record<SmtpKey, string>> {
-  const client = supabaseAdminClient;
-  if (!client) throw new Error('Supabase admin client is not configured on the server.');
-
-  const { data, error } = await client
-    .from('system_settings')
-    .select('key, value')
-    .in('key', [...SMTP_KEYS]);
-
-  if (error) throw new Error(`Failed to load SMTP config: ${error.message}`);
+  const rows = await prisma.system_settings.findMany({
+    where: { key: { in: [...SMTP_KEYS] } },
+  });
 
   const map: Partial<Record<SmtpKey, string>> = {};
-  (data || []).forEach(({ key, value }: { key: string; value: string }) => {
-    if (SMTP_KEYS.includes(key as SmtpKey)) {
+  rows.forEach(({ key, value }) => {
+    if ((SMTP_KEYS as readonly string[]).includes(key)) {
       map[key as SmtpKey] = value ?? '';
     }
   });

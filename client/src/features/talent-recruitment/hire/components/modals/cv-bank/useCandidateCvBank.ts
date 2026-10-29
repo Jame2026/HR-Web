@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { uploadFileToS3 } from "@/lib/s3-storage";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { Candidate } from "../../../types";
@@ -59,12 +60,8 @@ export function useCandidateCvBank(
   const handleReuploadCv = async (candidateId: string, file: File) => {
     try {
       toast("Uploading", `Uploading ${file.name} to AWS S3 storage...`, "info");
-      const fileExt = file.name.split(".").pop();
-      const filePath = `resumes/${candidateId}_${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from("candidate-resumes").upload(filePath, file, { upsert: true });
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage.from("candidate-resumes").getPublicUrl(filePath);
+      const uploaded = await uploadFileToS3(file, `resumes/${candidateId}`);
+      const publicUrl = uploaded.url;
       const { error: dbError } = await supabase.from("candidates").update({ resume_url: publicUrl, resume_name: file.name }).eq("id", candidateId);
       if (dbError) throw dbError;
 

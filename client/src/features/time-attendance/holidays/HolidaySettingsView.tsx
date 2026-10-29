@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { HolidayTypeItem } from "@/services/holidays/holidayTypes";
 
 const defaults: Array<Omit<HolidayTypeItem, "id" | "created_at">> = [
@@ -26,9 +26,15 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("holiday_types").select("*").is("deleted_at", null).order("created_at");
-    setTypes(error || !data?.length ? defaults.map((value, index) => ({ ...value, id: `default-${index}` })) : data as HolidayTypeItem[]);
-    setLoading(false);
+    try {
+      const data = await api.get<HolidayTypeItem[]>("/holidays/types");
+      setTypes(data.length ? data : defaults.map((value, index) => ({ ...value, id: `default-${index}` })));
+    } catch (error) {
+      setTypes([]);
+      toast("Error", error instanceof Error ? error.message : "Unable to load holiday types", "error");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -56,23 +62,28 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
     event.preventDefault();
     if (!form.code.trim() || !form.name.trim()) return toast("Required", "Code and name are required", "warning");
     setSaving(true);
-    const payload = { code: form.code.trim().toUpperCase(), name: form.name.trim(), remark: form.remark.trim() || null, updated_at: new Date().toISOString() };
-    const query = editing?.id && !editing.id.startsWith("default-") ? supabase.from("holiday_types").update(payload).eq("id", editing.id) : supabase.from("holiday_types").insert({ ...payload, is_default: false });
-    const { error } = await query;
-    setSaving(false);
-    if (error) return toast("Error", error.message, "error");
-    toast("Saved", "Holiday type saved", "success"); closeForm(); await load();
+    const payload = { code: form.code.trim().toUpperCase(), name: form.name.trim(), remark: form.remark.trim() || null };
+    try {
+      if (editing?.id && !editing.id.startsWith("default-")) await api.put(`/holidays/types/${editing.id}`, payload);
+      else await api.post("/holidays/types", payload);
+      toast("Saved", "Holiday type saved", "success"); closeForm(); await load();
+    } catch (error) {
+      toast("Error", error instanceof Error ? error.message : "Unable to save holiday type", "error");
+    } finally { setSaving(false); }
   };
   const remove = async (item: HolidayTypeItem) => {
     if (!item.id || item.id.startsWith("default-") || !confirm(`Delete ${item.code}?`)) return;
-    const { error } = await supabase.from("holiday_types").update({ deleted_at: new Date().toISOString() }).eq("id", item.id);
-    if (error) return toast("Error", error.message, "error");
-    await load();
+    try { await api.delete(`/holidays/types/${item.id}`); await load(); }
+    catch (error) { toast("Error", error instanceof Error ? error.message : "Unable to delete holiday type", "error"); }
   };
   const sync = async () => {
-    setSaving(true); const { error } = await supabase.from("holiday_types").upsert(defaults, { onConflict: "code" }); setSaving(false);
-    if (error) return toast("Error", error.message, "error");
-    toast("Synced", "Default holiday types synchronized", "success"); await load();
+    setSaving(true);
+    try {
+      await api.post("/holidays/types/defaults");
+      toast("Synced", "Default holiday types synchronized", "success"); await load();
+    } catch (error) {
+      toast("Error", error instanceof Error ? error.message : "Unable to sync holiday types", "error");
+    } finally { setSaving(false); }
   };
   return <main className="min-h-screen bg-[#F8F9FB] p-4 dark:bg-slate-950 sm:p-8">
     <header className="mb-6 flex justify-between"><h1 className="text-2xl text-[#5A6A85]">Holiday Settings</h1><button type="button" onClick={onBack} className="rounded bg-slate-200 px-3 py-2 text-xs">Back</button></header>

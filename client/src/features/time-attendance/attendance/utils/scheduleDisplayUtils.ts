@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { AttendanceRecord, Employee } from "../types";
 import type { ManagedShift } from "../components/shifts-manager/types";
 import type { ScheduleTemplate } from "../components/schedule-templates/types";
@@ -164,8 +165,8 @@ export async function getOrFetchShifts(): Promise<ManagedShift[]> {
 
   pendingShiftsPromise = (async () => {
     try {
-      const { data } = await supabase.from("shifts").select("*").is("deleted_at", null);
-      memoryCachedShifts = (data || []) as ManagedShift[];
+      const data = await api.get<ManagedShift[]>("/reference/shifts");
+      memoryCachedShifts = data || [];
       hasFetchedShifts = true;
       return memoryCachedShifts;
     } catch (err) {

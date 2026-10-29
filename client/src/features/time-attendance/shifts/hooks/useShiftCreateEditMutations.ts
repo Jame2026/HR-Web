@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Shift, ShiftForm, ShiftTemplate } from "../types";
 import { formatDate } from "../utils";
@@ -84,9 +84,8 @@ export function useShiftCreateEditMutations({
       }
       setSubmitting(true);
       const assignedBranch = !isSuperAdmin && userBranchId ? userBranchId : shiftForm.branch_id || effectiveBranchId || null;
-      const { data, error } = await supabase
-        .from("shifts")
-        .insert({
+      try {
+      const data = await api.post<any>("/reference/managed-shifts", {
           name: shiftForm.name.trim(),
           branch_id: assignedBranch,
           department: shiftForm.department.trim() || null,
@@ -96,19 +95,14 @@ export function useShiftCreateEditMutations({
           capacity: Number(shiftForm.capacity) || 1,
           color: shiftForm.color || "#253C7D",
           notes: shiftForm.notes.trim() || null,
-        })
-        .select()
-        .single();
+        });
 
       setSubmitting(false);
-      if (error) {
-        toast("Error", "Failed to create shift: " + error.message, "error");
-        return;
-      }
       toast("Success", `Shift "${shiftForm.name}" created!`, "success");
       setShowCreateModal(false);
       await loadData();
       if (data) setSelectedShift({ ...data, assignmentCount: 0 });
+      } catch (error: any) { setSubmitting(false); toast("Error", "Failed to create shift: " + error.message, "error"); }
     },
     [shiftForm, isSuperAdmin, userBranchId, effectiveBranchId, setSubmitting, loadData, setSelectedShift]
   );
@@ -133,9 +127,7 @@ export function useShiftCreateEditMutations({
       e.preventDefault();
       if (!selectedShift) return;
       setSubmitting(true);
-      const { error } = await supabase
-        .from("shifts")
-        .update({
+      try { await api.patch(`/reference/managed-shifts/${selectedShift.id}`, {
           name: shiftForm.name.trim(),
           branch_id: shiftForm.branch_id || null,
           department: shiftForm.department.trim() || null,
@@ -145,17 +137,13 @@ export function useShiftCreateEditMutations({
           capacity: Number(shiftForm.capacity) || 1,
           color: shiftForm.color || "#253C7D",
           notes: shiftForm.notes.trim() || null,
-        })
-        .eq("id", selectedShift.id);
+        });
 
       setSubmitting(false);
-      if (error) {
-        toast("Error", "Failed to update shift: " + error.message, "error");
-        return;
-      }
       toast("Success", "Shift updated", "success");
       setShowEditModal(false);
       loadData();
+      } catch (error: any) { setSubmitting(false); toast("Error", "Failed to update shift: " + error.message, "error"); }
     },
     [selectedShift, shiftForm, setSubmitting, loadData]
   );

@@ -1,7 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import type { User } from "@supabase/supabase-js";
 import { supabase, markSessionAlive } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import {
+  getStoredSession,
+  saveSession,
+  clearSession,
+  hasSession,
+  subscribeSession,
+} from "@/lib/session";
 import { recordCurrentDeviceLogin } from "@/lib/deviceSessionCache";
 import { sendOTPService } from "./authOtpService";
 import { performLogin, performVerifyOTP, requestPasswordReset } from "./authLoginService";
@@ -15,6 +22,7 @@ import {
 import type {
   AuthContextType,
   AuthProviderProps,
+  AuthUser,
   BackendLoginResponse,
   LoginResult,
   UserProfileUpdates,
@@ -23,6 +31,7 @@ import type {
 export type {
   AuthContextType,
   AuthProviderProps,
+  AuthUser,
   BackendLoginResponse,
   LoginResult,
   UserProfileUpdates,
@@ -46,45 +55,68 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
+interface MeResponse {
+  id: string;
+  email?: string;
+  role?: string;
+  user_metadata?: Record<string, any>;
+  app_metadata?: Record<string, any>;
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (isSessionExpired30Days()) {
       clearAllAuthSessionData();
-      supabase.auth.signOut().catch(() => {});
+      clearSession();
+      supabase.realtime.setAuth(null);
       setUser(null);
       setLoading(false);
       return;
     }
 
-    const syncSessionUser = (sessionUser: User | null, token: string | null, email?: string | null) => {
-      setUser(sessionUser);
-      setLoading(false);
-      supabase.realtime.setAuth(token);
-      if (sessionUser) {
+    let cancelled = false;
+
+    const loadUser = async () => {
+      if (!hasSession()) {
+        if (!cancelled) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
+      }
+      try {
+        const me = await api.get<MeResponse>("/auth/me");
+        if (cancelled) return;
+        setUser({
+          id: me.id,
+          email: me.email,
+          role: me.role,
+          user_metadata: me.user_metadata,
+          app_metadata: me.app_metadata,
+        });
+        const token = getStoredSession()?.accessToken ?? null;
+        supabase.realtime.setAuth(token);
         markSessionAlive();
         recordUserActivity();
-        if (email) {
-          recordCurrentDeviceLogin(email);
+        if (me.email) {
+          recordCurrentDeviceLogin(me.email);
         }
+      } catch {
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session && isSessionExpired30Days()) {
-        clearAllAuthSessionData();
-        supabase.auth.signOut().catch(() => {});
-        setUser(null);
-        setLoading(false);
-        return;
-      }
-      syncSessionUser(session?.user ?? null, session?.access_token ?? null, session?.user?.email);
-    });
+    loadUser();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      syncSessionUser(session?.user ?? null, session?.access_token ?? null, session?.user?.email);
+    // Stay in sync when another tab logs in/out or tokens rotate
+    const unsubscribe = subscribeSession(() => {
+      if (cancelled) return;
+      loadUser();
     });
 
     let lastRecorded = 0;
@@ -99,7 +131,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     window.addEventListener("pointerdown", handleActivity, { passive: true });
     window.addEventListener("keydown", handleActivity, { passive: true });
     return () => {
-      subscription.unsubscribe();
+      cancelled = true;
+      unsubscribe();
       window.removeEventListener("pointerdown", handleActivity);
       window.removeEventListener("keydown", handleActivity);
     };
@@ -118,9 +151,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const logout = useCallback(async () => {
+    const session = getStoredSession();
     clearAllAuthSessionData();
-    await supabase.auth.signOut().catch(() => {});
+    clearSession();
+    supabase.realtime.setAuth(null);
     setUser(null);
+    if (session?.refreshToken) {
+      await api.post("/auth/logout", { refreshToken: session.refreshToken }).catch(() => {});
+    }
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {
@@ -128,14 +166,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const updateProfile = useCallback(async (updates: UserProfileUpdates) => {
-    const { data, error } = await supabase.auth.updateUser({ data: updates });
-    if (error) throw error;
-    if (data.user) setUser(data.user);
+    const result = await api.patch<{ user_metadata: Record<string, any> }>("/auth/me", { metadata: updates });
+    setUser((prev) => (prev ? { ...prev, user_metadata: result.user_metadata ?? prev.user_metadata } : prev));
   }, []);
 
   const updatePassword = useCallback(async (newPassword: string) => {
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
+    await api.post("/auth/update-password", { currentPassword: "", newPassword });
   }, []);
 
   return (

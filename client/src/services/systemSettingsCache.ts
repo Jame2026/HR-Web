@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { settingsFromRows, DEFAULT_WORK_SCHEDULE, type WorkScheduleSettings } from "@/lib/workSchedule";
 
 let cachedSettings: WorkScheduleSettings | null = null;
@@ -11,9 +11,9 @@ export async function getCachedSystemScheduleSettings(): Promise<WorkScheduleSet
 
   pendingSettingsPromise = (async () => {
     try {
-      const { data } = await supabase.from("system_settings").select("key, value");
-      cachedRawRows = data || [];
-      cachedSettings = data ? settingsFromRows(data) : DEFAULT_WORK_SCHEDULE;
+      const data = await api.get<Array<{ key: string; value: string }>>("/reference/work-schedule-settings");
+      cachedRawRows = data;
+      cachedSettings = settingsFromRows(data);
       return cachedSettings;
     } catch (err) {
       console.error("Failed to load system settings:", err);

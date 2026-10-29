@@ -1,0 +1,21 @@
+:8080 {
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+
+	handle /api-docs* {
+		reverse_proxy api:4000
+	}
+
+	handle /health* {
+		reverse_proxy api:4000
+	}
+
+	handle /iclock/* {
+		reverse_proxy api:4000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

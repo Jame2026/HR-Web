@@ -6,6 +6,7 @@ import { isBootstrapAdminEmail, bootstrapAdminRole } from "./permissions/bootstr
 import { fetchRoleFromFunction, toUserRole } from "./permissions/roleUtils";
 import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache } from "@/services/currentUserEmployee";
+import { api } from "@/shared/lib/apiClient";
 
 export type { UserRole, UsePermissionsReturn, RoleCategoryKey };
 export { isBootstrapAdminEmail };
@@ -24,7 +25,6 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
 let cachedRole: UserRole | null = null;
 let cachedUid: string | null = null;
 let pendingRolePromise: Promise<UserRole | null> | null = null;
-const linkedUsers = new Set<string>();
 
 type RoleListener = (role: UserRole | null) => void;
 const listeners = new Set<RoleListener>();
@@ -51,30 +51,12 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
         return fallbackRole;
       }
 
-      // Non-blocking role linking in background - once per user session
-      if (currentUser.id && !linkedUsers.has(currentUser.id)) {
-        linkedUsers.add(currentUser.id);
-        void Promise.resolve(supabase.rpc("link_my_role_assignment")).catch(() => {
-          linkedUsers.delete(currentUser.id);
-        });
-      }
-
-      const cleanEmail = currentUser.email?.trim().toLowerCase() || "";
-
       // 2. Parallelize Employee Status Check & Role Assignment queries
       const empPromise = getCurrentUserEmployee(currentUser.email);
 
-      const uraPromise = supabase
-        .from("user_role_assignments")
-        .select("*, app_roles(*)")
-        .or(`user_id.eq.${currentUser.id},email.ilike.${cleanEmail}`)
-        .is("deleted_at", null)
-        .order("user_id", { nullsFirst: false })
-        .limit(1);
-
-      const [empCheck, { data: uraData, error: uraError }] = await Promise.all([
+      const [empCheck, assignment] = await Promise.all([
         empPromise,
-        uraPromise,
+        api.get<any | null>("/reference/my-role"),
       ]);
 
       const isEmpInactive = Boolean(empCheck && (empCheck.status === "inactive" || empCheck.status === "terminated"));
@@ -92,9 +74,7 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
       }
 
       // Load user role assignment
-      const row = !uraError && uraData && uraData.length > 0 ? uraData[0] : null;
-      const assignment = row?.app_roles ? row : await fetchRoleFromFunction();
-      const userRole = toUserRole(assignment);
+      const userRole = toUserRole(assignment || await fetchRoleFromFunction());
 
       cachedRole = userRole || null;
       cachedUid = currentUser.id;
@@ -304,7 +284,6 @@ export function invalidatePermissionsCache() {
   cachedRole = null;
   cachedUid = null;
   pendingRolePromise = null;
-  linkedUsers.clear();
   invalidateCurrentUserEmployeeCache();
   if (activeChannel) {
     try {

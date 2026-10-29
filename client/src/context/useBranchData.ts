@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { BranchInfo } from "./branchTypes";
 import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
@@ -8,15 +8,11 @@ let branchesCache: { data: BranchInfo[]; timestamp: number } | null = null;
 let inflightBranches: Promise<BranchInfo[]> | null = null;
 
 async function loadBranchesFromDb(): Promise<BranchInfo[]> {
-  const [bRes, lRes, sRes] = await Promise.all([
-    supabase.from("branches").select("id, name, location, status, work_start_time, work_end_time, late_grace_minutes, early_leave_grace_minutes, morning_check_in_start, morning_check_in_end, morning_check_out_start, morning_check_out_end, afternoon_check_in_start, afternoon_check_in_end, afternoon_check_out_start, afternoon_check_out_end").is("deleted_at", null).order("name"),
-    supabase.from("work_locations").select("id, name, branch_id, description, is_default, work_start_time, work_end_time, break_start_time, break_end_time, late_grace_minutes, early_leave_grace_minutes, is_four_punch_enabled, morning_check_in_start, morning_check_in_end, morning_check_out_start, morning_check_out_end, afternoon_check_in_start, afternoon_check_in_end, afternoon_check_out_start, afternoon_check_out_end").is("deleted_at", null).order("is_default", { ascending: false }),
-    supabase.from("system_settings").select("key, value").like("key", "bu_four_punch_%"),
+  const [branchesData, locationsData, settingsData] = await Promise.all([
+    api.get<any[]>("/reference/branches"),
+    api.get<any[]>("/reference/work-locations"),
+    api.get<{ key: string; value: string }[]>("/reference/work-schedule-settings"),
   ]);
-
-  const branchesData = bRes.data || [];
-  const locationsData = lRes.data || [];
-  const settingsData = sRes.data || [];
   const buMap = new Map(settingsData.map((s) => [s.key, s.value === "true"]));
 
   const sitesList: BranchInfo[] = locationsData.map((loc) => ({
@@ -96,8 +92,7 @@ export function useBranchData(userEmail?: string | null) {
       setUserSiteName((data.work_locations as any)?.name || null);
       setUserSiteId(data.default_work_location_id || null);
     } else {
-      const { data: ura } = await supabase.from("user_role_assignments").select("app_roles(branch_id, branches:branch_id(id, name))").ilike("email", userEmail).is("deleted_at", null).maybeSingle();
-      const roleBranch = (ura?.app_roles as any)?.branches;
+      const roleBranch = await api.get<{ id: string; name: string } | null>("/reference/my-role-branch");
       setUserBranchId(roleBranch?.id || null);
       setUserBranchName(roleBranch?.name || null);
       setUserSiteId(null); setUserSiteName(null);

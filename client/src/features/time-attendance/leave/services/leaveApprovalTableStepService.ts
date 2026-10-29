@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import {
   type LeaveApprovalFlowStep,
   STEPS_STORAGE_PREFIX,
@@ -99,12 +99,9 @@ export async function fetchLeaveApprovalFlowFromDb(
   try {
     if (!unitId && !unitName) return null;
 
-    let query = supabase.from("leave_approval_flows").select("*");
-    if (unitId) query = query.eq("unit_id", unitId);
-    else if (unitName) query = query.eq("unit_name", unitName);
-
-    const { data, error } = await query.maybeSingle();
-    if (!error && data && Array.isArray(data.steps)) {
+    const rows = await api.get<any[]>("/reference/leave-approval-flows");
+    const data = rows.find((row) => (unitId ? row.unit_id === unitId : row.unit_name === unitName));
+    if (data && Array.isArray(data.steps)) {
       const steps = data.steps as LeaveApprovalFlowStep[];
       saveStoredTableSteps(steps, unitId, unitName);
       return steps;
@@ -134,10 +131,8 @@ export async function saveLeaveApprovalFlowToDb(
       updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase.from("leave_approval_flows").upsert(payload, {
-      onConflict: "unit_id",
-    });
-    return !error;
+    await api.put("/reference/leave-approval-flows", payload);
+    return true;
   } catch (err) {
     console.error("Exception saving leave_approval_flows to database:", err);
     return false;

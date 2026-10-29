@@ -1,4 +1,4 @@
-import { readFunctionJson, getFreshAccessToken } from "../tokenUtils";
+import { api } from "@/shared/lib/apiClient";
 
 export function getAppResetPasswordRedirectUrl(): string {
   const prodUrl = (import.meta.env.VITE_APP_URL || "https://hrsystem.opssolution.tech").replace(/\/$/, "");
@@ -22,22 +22,20 @@ export async function sendUserInvite(payload: {
   role_id: string | null;
   redirectTo?: string;
 }) {
-  const accessToken = await getFreshAccessToken();
-  const res = await fetch(`${import.meta.env.VITE_PUBLIC_SUPABASE_URL}/functions/v1/invite-user`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-      apikey: import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY,
-    },
-    body: JSON.stringify({
+  try {
+    const result = await api.post<any>("/auth/admin/invite", {
       email: payload.email,
-      display_name: payload.display_name,
-      role_id: payload.role_id || null,
-      redirect_to: payload.redirectTo || getAppResetPasswordRedirectUrl(),
-    }),
-  });
-  return { res, result: await readFunctionJson(res) };
+      displayName: payload.display_name,
+      roleId: payload.role_id || null,
+      redirectTo: payload.redirectTo || getAppResetPasswordRedirectUrl(),
+    });
+    return { res: { ok: true, status: 200 } as Response, result };
+  } catch (err: any) {
+    return {
+      res: { ok: false, status: err?.statusCode || 500 } as Response,
+      result: { error: err?.message || "Failed to send invite" },
+    };
+  }
 }
 
 export async function createPhoneUserAccount(payload: {
@@ -49,23 +47,21 @@ export async function createPhoneUserAccount(payload: {
   sendInvite?: boolean;
   redirectTo?: string;
 }) {
-  const accessToken = await getFreshAccessToken();
-  const res = await fetch(`${import.meta.env.VITE_PUBLIC_SUPABASE_URL}/functions/v1/create-phone-user`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-      apikey: import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY,
-    },
-    body: JSON.stringify({
-      employee_id: payload.employeeId || null,
+  try {
+    const result = await api.post<any>("/auth/admin/phone-user", {
+      employeeId: payload.employeeId || undefined,
       phone: payload.phone,
-      password: payload.password || null,
-      display_name: payload.displayName,
-      role_id: payload.roleId || null,
-      send_invite: payload.sendInvite ?? false,
-      redirect_to: payload.redirectTo || getAppResetPasswordRedirectUrl(),
-    }),
-  });
-  return { res, result: await readFunctionJson(res) };
+      password: payload.password || undefined,
+      displayName: payload.displayName,
+      roleId: payload.roleId || null,
+      sendInvite: payload.sendInvite ?? false,
+      redirectTo: payload.redirectTo || getAppResetPasswordRedirectUrl(),
+    });
+    return { res: { ok: true, status: 200 } as Response, result };
+  } catch (err: any) {
+    return {
+      res: { ok: false, status: err?.statusCode || 500 } as Response,
+      result: { error: err?.message || "Failed to create phone user" },
+    };
+  }
 }

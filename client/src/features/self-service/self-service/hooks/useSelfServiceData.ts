@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { todayYMD } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -103,10 +104,10 @@ export function useSelfServiceData() {
     inFlightSummaryPromise.current = (async () => {
       try {
         const [leaveRes, payRes] = await Promise.all([
-          supabase.from("leave_requests").select("id", { count: "exact", head: true }).or(`employee_id.eq.${selectedEmployee.id}`).eq("status", "pending"),
+          api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(selectedEmployee.id)}`),
           supabase.from("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
         ]);
-        setPendingLeaveCount((leaveRes as any).count || 0);
+        setPendingLeaveCount((leaveRes || []).filter((leave: any) => leave.status === "pending").length);
         setLatestPayslip((payRes as any).data || null);
         lastSummaryFetchRef.current = { key: fetchKey, time: Date.now() };
       } finally {

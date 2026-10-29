@@ -3,6 +3,62 @@ import { BaseController } from './base.controller.js';
 import { referenceDataService } from '../services/reference-data.service.js';
 
 export class ReferenceController extends BaseController {
+  getWorkScheduleSettings = async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      return this.ok(res, await referenceDataService.getWorkScheduleSettings());
+    } catch (err) { next(err); }
+  };
+  getLeaveHrReviewerSetting = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveHrReviewerSetting()); } catch (err) { next(err); } };
+
+  getMyRoleBranch = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.getUserRoleBranch(req.user?.email)); }
+    catch (err) { next(err); }
+  };
+
+  getMyRole = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.getUserRole(req.user?.email, req.user?.id)); }
+    catch (err) { next(err); }
+  };
+
+  getBiometricDeviceReferences = async (_req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.getBiometricDeviceReferences()); }
+    catch (err) { next(err); }
+  };
+
+  getManagedShifts = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.getManagedShifts(String(req.query.branchId || ''))); }
+    catch (err) { next(err); }
+  };
+  resolveUserIds = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.resolveUserIds(req.body || {})); } catch (err) { next(err); }
+  };
+  createManagedShift = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.created(res, await referenceDataService.createManagedShift(req.body)); } catch (err) { next(err); }
+  };
+  updateManagedShift = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.updateManagedShift(req.params.shiftId, req.body)); } catch (err) { next(err); }
+  };
+  deleteManagedShift = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.deleteManagedShift(req.params.shiftId)); } catch (err) { next(err); }
+  };
+  bulkDeleteManagedShifts = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.bulkDeleteManagedShifts(req.body.ids || [])); } catch (err) { next(err); }
+  };
+  copyManagedShiftWeek = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.copyManagedShiftWeek(req.body)); } catch (err) { next(err); }
+  };
+
+  assignManagedShiftEmployees = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.assignManagedShiftEmployees(req.params.shiftId, req.body.employeeIds || [])); }
+    catch (err) { next(err); }
+  };
+
+  removeManagedShiftAssignment = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.removeManagedShiftAssignment(req.params.assignmentId)); }
+    catch (err) { next(err); }
+  };
+
+
   getBranches = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const branches = await referenceDataService.getBranches();
@@ -50,6 +106,14 @@ export class ReferenceController extends BaseController {
       next(err);
     }
   };
+  deleteLeaveType = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.deleteLeaveType(req.params.id)); } catch (err) { next(err); }
+  };
+  getLeaveApprovalFlows = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveApprovalFlows()); } catch (err) { next(err); } };
+  upsertLeaveApprovalFlow = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.upsertLeaveApprovalFlow(req.body)); } catch (err) { next(err); } };
+  getLeaveApprovalGroups = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveApprovalGroups()); } catch (err) { next(err); } };
+  upsertLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.upsertLeaveApprovalGroup(req.body)); } catch (err) { next(err); } };
+  deleteLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.deleteLeaveApprovalGroup(req.params.id)); } catch (err) { next(err); } };
 
   getHolidays = async (req: Request, res: Response, next: NextFunction) => {
     try {

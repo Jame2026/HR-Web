@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
@@ -15,13 +15,13 @@ interface UnreadRow {
 
 // ---------------------------------------------------------------------------
 // Shared store. The sidebar, top bar and bottom nav are all mounted at once,
-// so a per-component subscription would mean three realtime channels racing to
-// show three different numbers. One store, one channel, one number.
+// so a per-component polling loop would mean three requests racing to
+// show three different numbers. One store, one polling loop, one number.
 // ---------------------------------------------------------------------------
 let sharedRows: UnreadRow[] = [];
 let sharedUserId: string | null = null;
 let sharedBranchId: string | null = null;
-let channel: ReturnType<typeof supabase.channel> | null = null;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
 let subscriberCount = 0;
 const listeners = new Set<(rows: UnreadRow[]) => void>();
 
@@ -56,20 +56,13 @@ async function loadUnread(userId: string) {
 
   inFlightUnreadPromise = (async () => {
     try {
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("id, source, recipient_user_id, branch_id")
-        .or(`recipient_user_id.is.null,recipient_user_id.eq.${userId}`)
-        .eq("is_read", false);
-
-      if (error) {
-        console.error("loadUnread error:", error);
-        return;
-      }
+      const data = await api.get<UnreadRow[]>("/notifications?unread=true&limit=100");
       if (sharedUserId !== userId) return; // signed-in user changed mid-flight
       lastUnreadFetchKey = userId;
       lastUnreadFetchTime = Date.now();
-      publish((data || []) as UnreadRow[]);
+      publish(data);
+    } catch (error) {
+      console.error("loadUnread error:", error);
     } finally {
       inFlightUnreadPromise = null;
     }
@@ -78,17 +71,15 @@ async function loadUnread(userId: string) {
   return inFlightUnreadPromise;
 }
 
-// Realtime can drop frames while the tab is backgrounded; re-sync on return so
+// A backgrounded tab can miss polling intervals; re-sync on return so
 // the badge never sits on a stale number.
 function handleVisibility() {
   if (document.visibilityState === "visible" && sharedUserId) loadUnread(sharedUserId);
 }
 
 function disconnect() {
-  if (channel) {
-    supabase.removeChannel(channel);
-    channel = null;
-  }
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
   document.removeEventListener("visibilitychange", handleVisibility);
   sharedUserId = null;
   sharedBranchId = null;
@@ -112,47 +103,11 @@ function connect(userId: string, branchId: string | null) {
   sharedUserId = userId;
   sharedBranchId = branchId;
 
-  const upsert = (row: UnreadRow) =>
-    publish([row, ...sharedRows.filter((n) => n.id !== row.id)]);
-  const remove = (id: string) => publish(sharedRows.filter((n) => n.id !== id));
-
-  channel = supabase
-    .channel("shared-unread-notifs")
-    .on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "notifications" },
-      (payload) => {
-        const row = payload.new as UnreadRow & { is_read: boolean };
-        if (row.recipient_user_id && row.recipient_user_id !== userId) return;
-        if (row.branch_id !== null && row.branch_id !== branchId) return;
-        if (!row.is_read) upsert(row);
-      }
-    )
-    .on(
-      "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "notifications" },
-      (payload) => {
-        const row = payload.new as UnreadRow & { is_read: boolean };
-        if (row.recipient_user_id && row.recipient_user_id !== userId) return;
-        if (row.branch_id !== null && row.branch_id !== branchId) return;
-        // Handles both directions: marking read drops it, marking unread
-        // brings it back.
-        if (row.is_read) remove(row.id);
-        else upsert(row);
-      }
-    )
-    .on(
-      "postgres_changes",
-      { event: "DELETE", schema: "public", table: "notifications" },
-      (payload) => {
-        const old = payload.old as { id?: string };
-        if (old.id) remove(old.id);
-      }
-    )
-    .subscribe();
-
   document.addEventListener("visibilitychange", handleVisibility);
   loadUnread(userId);
+  pollTimer = setInterval(() => {
+    if (document.visibilityState === "visible") loadUnread(userId);
+  }, 20000);
 }
 
 /**
@@ -202,8 +157,8 @@ export function useUnreadNotifications() {
 
   /**
    * Drop one notification from the badge right away, for callers that just
-   * marked it read. The realtime UPDATE reconciles this anyway — this only
-   * removes the round-trip delay.
+   * marked it read. The next poll reconciles this as well — this only removes
+   * the round-trip delay.
    */
   const dismissUnread = useCallback((id: string) => {
     publish(sharedRows.filter((n) => n.id !== id));

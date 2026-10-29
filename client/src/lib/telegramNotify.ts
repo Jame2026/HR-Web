@@ -1,10 +1,10 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
-// Thin wrapper around the send-telegram-notification Edge Function. Kept
+// Thin wrapper around the Express Telegram endpoint. Kept
 // generic (raw HTML message string, optional inline "open in app" button)
 // so any module — attendance, leave, meeting rooms, announcements,
 // onboarding, offboarding, etc. — can post to the shared HR Telegram group
-// without needing its own Edge Function. Callers are responsible for
+// without needing its own endpoint. Callers are responsible for
 // checking system_settings.telegram_notify_enabled (and any event-specific
 // scope) before calling this — or just use notifyTelegramEvent() below,
 // which does that check for you.
@@ -13,21 +13,16 @@ export async function sendTelegramMessage(
   button?: { text: string; url: string },
   chatId?: string
 ): Promise<void> {
-  const { data, error } = await supabase.functions.invoke("send-telegram-notification", {
-    body: { message, buttonText: button?.text, buttonUrl: button?.url, chat_id: chatId },
+  await api.post("/notifications/telegram/send", {
+    message,
+    ...(button ? { buttonText: button.text, buttonUrl: button.url } : {}),
+    ...(chatId ? { chat_id: chatId } : {}),
   });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
 }
 
 export async function isTelegramNotifyEnabled(): Promise<boolean> {
-  const { data } = await supabase
-    .from("system_settings")
-    .select("value")
-    .eq("key", "telegram_notify_enabled")
-    .maybeSingle();
-  // Enabled by default unless explicitly turned off with "false"
-  return data?.value !== "false";
+  const { enabled } = await api.get<{ enabled: boolean }>("/notifications/telegram/enabled");
+  return enabled;
 }
 
 // One-call helper for the common case: check the global toggle, send, and

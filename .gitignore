@@ -6,6 +6,8 @@ dist-ssr/
 .cache/
 .parcel-cache/
 *.local
+!deploy/Caddyfile.local
+!Dockerfile.object-store.local
 
 
 
@@ -18,6 +20,7 @@ dist-ssr/
 .env.vault
 !.env.example
 !.env.docker.example
+!.env.local.example
 # Local Telegram bot reference; use Actions secrets in CI.
 /Telegram
 *.pem

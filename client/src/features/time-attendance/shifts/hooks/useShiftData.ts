@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import { toast } from "@/components/Toast";
 import type { Shift, ShiftAssignment, Branch, Employee } from "../types";
@@ -24,36 +25,21 @@ export function useShiftData() {
     }
 
     try {
-      const shiftQuery = supabase
-        .from("shifts")
-        .select("*, branches(name, location)")
-        .is("deleted_at", null)
-        .eq("branch_id", targetBranch)
-        .order("shift_date")
-        .order("start_time");
+      const managedShiftsQuery = api.get<any>(`/reference/managed-shifts?branchId=${encodeURIComponent(targetBranch)}`);
 
-      const empQuery = supabase
-        .from("employees")
-        .select("id, first_name, last_name, display_name, full_name, department, role, avatar_url, branch_id")
-        .is("deleted_at", null)
-        .eq("branch_id", targetBranch)
-        .order("first_name");
+      const empQuery = api.get<any[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`);
+      const branchQuery = api.get<any[]>(`/reference/branches?branchId=${encodeURIComponent(targetBranch)}`);
 
-      const branchQuery = supabase.from("branches").select("id, name, location").eq("id", targetBranch).order("name");
-
-      const [{ data: s, error: sErr }, { data: a, error: aErr }, { data: b }, { data: e }] = await Promise.all([
-        shiftQuery,
-        supabase.from("shift_assignments").select("*, employee:employees(first_name, last_name, display_name, full_name, role, department, avatar_url, branch_id)").is("deleted_at", null),
+      const [{ shifts: s, assignments: a }, b, e] = await Promise.all([
+        managedShiftsQuery,
         branchQuery,
         empQuery,
       ]);
 
-      if (sErr) throw sErr;
-      if (aErr) throw aErr;
-
       const rawShifts = s || [];
       const shiftIds = new Set(rawShifts.map((sh) => sh.id));
-      const filteredAssignments = (a || []).filter((x: any) => shiftIds.has(x.shift_id) || x.employee?.branch_id === targetBranch);
+      const filteredAssignments = (a || []).filter((x: any) => shiftIds.has(x.shift_id) || x.employees?.branch_id === targetBranch)
+        .map((x: any) => ({ ...x, employee: x.employees }));
 
       const shiftList = rawShifts.map((sh) => ({
         ...sh,
@@ -62,7 +48,7 @@ export function useShiftData() {
 
       setShifts(shiftList);
       setAssignments(filteredAssignments);
-      setBranches(b || []);
+      setBranches((b || []).filter((branch: any) => branch.id === targetBranch));
       setEmployees(e || []);
     } catch (err) {
       console.error("Failed to load shift data:", err);

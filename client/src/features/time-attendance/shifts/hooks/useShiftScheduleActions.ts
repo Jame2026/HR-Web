@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Shift } from "../types";
 import { formatDate, calculateHours, getShiftEmployeeName } from "../utils";
@@ -34,39 +34,19 @@ export function useShiftScheduleActions({
     }
     setSubmitting(true);
     try {
-      const newShiftsPayload = weekShifts.map((sh) => {
-        const d = new Date(sh.shift_date);
-        d.setDate(d.getDate() + 7);
-        return {
+      const newShiftsPayload = weekShifts.map((sh) => ({
+          sourceId: sh.id,
           name: sh.name,
           branch_id: sh.branch_id || null,
           department: sh.department || null,
           start_time: sh.start_time,
           end_time: sh.end_time,
-          shift_date: formatDate(d),
+          shift_date: sh.shift_date,
           capacity: sh.capacity,
           color: sh.color,
           notes: sh.notes,
-        };
-      });
-
-      const { data: createdShifts, error: createError } = await supabase.from("shifts").insert(newShiftsPayload).select();
-      if (createError) throw createError;
-
-      if (copyIncludeStaff && createdShifts) {
-        const assignmentPayload: { shift_id: string; employee_id: string; status: string }[] = [];
-        weekShifts.forEach((origShift, idx) => {
-          const newShift = createdShifts[idx];
-          if (!newShift) return;
-          const origAssignments = assignments.filter((a) => a.shift_id === origShift.id);
-          origAssignments.forEach((a) => {
-            assignmentPayload.push({ shift_id: newShift.id, employee_id: a.employee_id, status: "scheduled" });
-          });
-        });
-        if (assignmentPayload.length > 0) {
-          await supabase.from("shift_assignments").insert(assignmentPayload);
-        }
-      }
+        }));
+      await api.post("/reference/managed-shifts/copy-week", { shifts: newShiftsPayload, assignments: copyIncludeStaff ? assignments.map((a) => ({ shift_id: a.shift_id, employee_id: a.employee_id })) : [] });
 
       toast("Success", `Copied ${weekShifts.length} shift(s) to next week!`, "success");
       setShowCopyWeekModal(false);

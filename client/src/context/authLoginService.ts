@@ -1,7 +1,7 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { saveSession } from "@/lib/session";
 import { isPhoneIdentifier, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { resolveAuthEmail, verifyOTPService } from "./authOtpService";
-import { api } from "@/shared/lib/apiClient";
 import { recordCurrentDeviceLogin } from "@/lib/deviceSessionCache";
 import {
   checkDeviceRemembered,
@@ -12,7 +12,8 @@ import {
 import type { BackendLoginResponse, LoginResult } from "./authTypes";
 
 /**
- * Backend-First Login Flow with rate limiting & Supabase resilience fallback
+ * Backend Login Flow with rate limiting (Supabase resilience fallback removed —
+ * the Express API is now the only auth authority).
  */
 export async function performLogin(
   identifier: string,
@@ -24,19 +25,20 @@ export async function performLogin(
 
   let accessToken = "";
   let refreshToken = "";
+  let expiresAt = 0;
   let authUserEmail = "";
   let employeeEmail = "";
   let employeePhone = "";
   let backendTelegramOtpEnabled: boolean | undefined = undefined;
 
   try {
-    // 1. Call Express Backend first (checks brute-force rate limiter & credentials)
     const res = await api.post<BackendLoginResponse>("/auth/login", {
       email: resolvedEmail,
       password,
     });
     accessToken = res.accessToken;
     refreshToken = res.refreshToken;
+    expiresAt = Number(res.expiresAt ?? 0);
     authUserEmail = res.user?.email || "";
     employeeEmail = res.employee?.email || "";
     employeePhone = res.employee?.phone || "";
@@ -59,21 +61,8 @@ export async function performLogin(
       customErr.stage = apiErr.stage || apiErr.details?.stage;
       throw customErr;
     }
-    if (apiErr?.status === 401 || apiErr?.message?.includes("Invalid") || apiErr?.message?.includes("password")) {
-      const errMsg = apiErr?.message || "Invalid login credentials";
-      throw new Error(isPhone ? "Invalid phone number or password" : errMsg);
-    }
-    // Direct Supabase fallback for resilience
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: resolvedEmail,
-      password,
-    });
-    if (error || !data.session) {
-      throw new Error(isPhone ? "Invalid phone number or password" : error?.message || "Invalid email or password");
-    }
-    accessToken = data.session.access_token;
-    refreshToken = data.session.refresh_token;
-    authUserEmail = data.user?.email || "";
+    const errMsg = apiErr?.message || "Invalid login credentials";
+    throw new Error(isPhone ? "Invalid phone number or password" : errMsg);
   }
 
   const isTrusted =
@@ -86,34 +75,12 @@ export async function performLogin(
   const isPhoneUser = isPhone || isPhoneSyntheticEmail(resolvedEmail);
   let skipOtpForPhone = false;
 
-  if (isPhoneUser) {
-    if (backendTelegramOtpEnabled !== undefined) {
-      skipOtpForPhone = !backendTelegramOtpEnabled;
-    } else {
-      // Direct Supabase fallback check from system_settings
-      const { data: otpSetting } = await supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", "telegram_otp_enabled")
-        .maybeSingle();
-
-      if (otpSetting?.value === "false") {
-        skipOtpForPhone = true;
-      }
-    }
+  if (isPhoneUser && backendTelegramOtpEnabled !== undefined) {
+    skipOtpForPhone = !backendTelegramOtpEnabled;
   }
 
   if (isTrusted || skipOtpForPhone) {
-    // Device is trusted OR Phone OTP is disabled: set Supabase session in browser immediately
-    const { error: sessionError } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    });
-
-    if (sessionError) {
-      throw new Error(sessionError.message);
-    }
-
+    saveSession({ accessToken, refreshToken, expiresAt });
     recordUserActivity();
     if (resolvedEmail) {
       recordCurrentDeviceLogin(resolvedEmail);
@@ -128,7 +95,7 @@ export async function performLogin(
 }
 
 /**
- * Backend-First OTP Verification Flow
+ * Backend OTP Verification Flow
  */
 export async function performVerifyOTP(
   identifier: string,
@@ -138,43 +105,20 @@ export async function performVerifyOTP(
 ): Promise<void> {
   const resolvedEmail = await verifyOTPService(identifier, otp);
 
-  let accessToken = "";
-  let refreshToken = "";
-  let authUserEmail = "";
-  let employeeEmail = "";
-  let employeePhone = "";
-
-  try {
-    // Call Backend to verify and get new session tokens
-    const res = await api.post<BackendLoginResponse>("/auth/login", {
-      email: resolvedEmail,
-      password,
-    });
-    accessToken = res.accessToken;
-    refreshToken = res.refreshToken;
-    authUserEmail = res.user?.email || "";
-    employeeEmail = res.employee?.email || "";
-    employeePhone = res.employee?.phone || "";
-  } catch {
-    // Fallback directly to Supabase signInWithPassword for resilience
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: resolvedEmail,
-      password,
-    });
-    if (error || !data.session) {
-      throw new Error(error?.message || "Failed to authenticate session");
-    }
-    accessToken = data.session.access_token;
-    refreshToken = data.session.refresh_token;
-    authUserEmail = data.user?.email || "";
-  }
-
-  const { error: sessionError } = await supabase.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken,
+  const res = await api.post<BackendLoginResponse>("/auth/login", {
+    email: resolvedEmail,
+    password,
   });
 
-  if (sessionError) throw new Error(sessionError.message);
+  saveSession({
+    accessToken: res.accessToken,
+    refreshToken: res.refreshToken,
+    expiresAt: Number(res.expiresAt ?? 0),
+  });
+
+  const authUserEmail = res.user?.email || "";
+  const employeeEmail = res.employee?.email || "";
+  const employeePhone = res.employee?.phone || "";
 
   recordUserActivity();
   if (resolvedEmail) {

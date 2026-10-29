@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState, useCallback, useEffect } from "react";
+import { api } from "@/shared/lib/apiClient";
 import type { LiveStats, HrKpiState, AttendanceBucket, HiringTrendItem, AnnouncementItem, DateRange } from "../types";
 import { computeHrKpis, computeAttendanceBreakdown, computeHiringTrend } from "../dashboardUtils";
 
@@ -15,12 +15,6 @@ const INITIAL_STATS: LiveStats = {
   leavePending: 0, payrollProcessed: 0, payrollTotal: 0, openJobs: 0,
   totalCandidates: 0, hiredThisMonth: 0, notificationsUnread: 0,
 };
-
-const TABLES_TO_SUBSCRIBE = [
-  "employees", "candidates", "job_postings", "leave_requests",
-  "onboarding_requests", "branches", "notifications",
-  "announcements", "attendance_records", "training_enrollments", "disciplinary_records",
-];
 
 export function useCompanyDashboardData({
   userId,
@@ -58,24 +52,10 @@ export function useCompanyDashboardData({
     const branchId = targetBranch;
     const { from: fromDate, to: toDate } = dateRange;
 
-    const [
-      { data: b }, { data: e }, { data: ob }, { data: lr },
-      { data: nt }, { data: j }, { data: c }, { data: announcementsData },
-      { data: attData }, { data: trainEnroll }, { data: discData }, { data: offData },
-    ] = await Promise.all([
-      supabase.from("branches").select("id, name").eq("id", branchId),
-      supabase.from("employees").select("id, first_name, last_name, department, status, join_date, branch_id, branches(name)").is("deleted_at", null).eq("branch_id", branchId),
-      supabase.from("onboarding_requests").select("id, stage, status, created_at, employees(first_name, last_name, role, branch_id)").is("deleted_at", null).neq("status", "completed").order("created_at", { ascending: false }),
-      supabase.from("leave_requests").select("id, employee_id, status, leave_type, start_date, end_date, created_at, employees(id, first_name, last_name, role, department, branch_id)").is("deleted_at", null).lte("start_date", toDate).gte("end_date", fromDate).order("created_at", { ascending: false }).limit(200),
-      userId ? supabase.from("notifications").select("id").or(`recipient_user_id.is.null,recipient_user_id.eq.${userId}`).or(`branch_id.is.null,branch_id.eq.${branchId}`).eq("is_read", false).limit(3) : Promise.resolve({ data: [] }),
-      supabase.from("job_postings").select("id, title, status, department, location, salary_min, branch_id").is("deleted_at", null).eq("branch_id", branchId),
-      supabase.from("candidates").select("id, stage, full_name, applied_at, job_posting_id, job_postings(branch_id)").is("deleted_at", null),
-      supabase.from("announcements").select("id, title, content, category, pinned, published_at, author_name, branch_id").is("deleted_at", null).or(`branch_id.eq.${branchId},branch_id.is.null`).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(4),
-      supabase.from("attendance_records").select("id, employee_id, status, date, hours_worked, employees(branch_id)").is("deleted_at", null).gte("date", fromDate).lte("date", toDate).limit(5000),
-      supabase.from("training_enrollments").select("status, employees(branch_id)").is("deleted_at", null),
-      supabase.from("disciplinary_records").select("status, branch_id").is("deleted_at", null).or(`branch_id.eq.${branchId},branch_id.is.null`),
-      supabase.from("offboarding_requests").select("last_day, created_at, employees(branch_id)"),
-    ]);
+    const dashboard = await api.get<any>(`/dashboard/company?branchId=${encodeURIComponent(branchId)}&from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}`);
+    const { branches: b, employees: e, onboarding: ob, leaveRequests: lr, notifications: nt, jobs: j,
+      candidates: c, announcements: announcementsData, attendance: attData, training: trainEnroll,
+      disciplinary: discData, offboarding: offData } = dashboard;
 
     const empList = e || [];
     const empIdSet = new Set(empList.map((emp: any) => emp.id));
@@ -147,31 +127,19 @@ export function useCompanyDashboardData({
     loadAllData();
   }, [loadAllData]);
 
-  // Effect 2: Stable realtime subscriptions — created once, never recreated.
-  // The ref always points to the latest loadAllData without needing it as a dep,
-  // so changing dateRange / targetBranch does NOT tear down and rebuild all 11 channels.
-  const loadAllDataRef = useRef(loadAllData);
-  loadAllDataRef.current = loadAllData;
-
+  // Dashboard data is refreshed by polling so it works without Supabase Realtime.
   useEffect(() => {
-    let debounceTimer: ReturnType<typeof setTimeout>;
-    const debouncedLoad = () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => loadAllDataRef.current(), 1500);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const refresh = () => { if (!document.hidden) void loadAllData(); };
+    const start = () => {
+      if (timer) clearInterval(timer);
+      timer = setInterval(refresh, 30000);
     };
-
-    const channels = TABLES_TO_SUBSCRIBE.map((table) =>
-      supabase
-        .channel(`public:${table}`)
-        .on("postgres_changes", { event: "*", schema: "public", table }, debouncedLoad)
-        .subscribe()
-    );
-
-    return () => {
-      clearTimeout(debounceTimer);
-      channels.forEach((ch) => supabase.removeChannel(ch));
-    };
-  }, []);
+    const onVisibility = () => { if (document.hidden) { if (timer) clearInterval(timer); timer = null; } else { refresh(); start(); } };
+    document.addEventListener("visibilitychange", onVisibility);
+    start();
+    return () => { if (timer) clearInterval(timer); document.removeEventListener("visibilitychange", onVisibility); };
+  }, [loadAllData]);
 
   return {
     stats,

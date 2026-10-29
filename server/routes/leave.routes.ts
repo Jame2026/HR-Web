@@ -9,6 +9,7 @@ const router = Router();
 router.use(authenticate);
 
 router.post('/apply', validateBody(CreateLeaveSchema), leaveController.apply);
+router.get('/', leaveController.list);
 router.patch('/:id/approve', leaveController.approve);
 
 export const leaveRoutes = router;

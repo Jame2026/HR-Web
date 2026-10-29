@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Holiday } from "./holidayTypes";
 import { CAMBODIA_HOLIDAYS_FALLBACK } from "./holidayFallbacks";
 import { getCachedHolidays, saveCachedHolidays } from "./holidayCache";
@@ -50,7 +50,7 @@ function mergePublishedAndCustomHolidays(published: Holiday[], stored: Holiday[]
 }
 
 /**
- * Load holidays for a specific year from Supabase, local cache, or Cambodia API
+ * Load holidays for a specific year from Express, local cache, or Cambodia API
  */
 export async function getHolidaysForYear(year: number, branchId?: string | null): Promise<Holiday[]> {
   const published = publishedCalendarForYear(year);
@@ -75,15 +75,10 @@ export async function getHolidaysForYear(year: number, branchId?: string | null)
       // 1. If official published calendar exists, it takes precedence over stale cache or incomplete APIs
       if (published) {
         try {
-          const { data, error } = await supabase
-            .from("holidays")
-            .select("*")
-            .eq("year", year)
-            .is("deleted_at", null)
-            .order("date", { ascending: true });
+          const data = await api.get<Holiday[]>(`/holidays?year=${year}`);
 
-          if (!error && data && data.length > 0) {
-            const normalized = normalizeHolidaysForYear(data as Holiday[], year)
+          if (data.length > 0) {
+            const normalized = normalizeHolidaysForYear(data, year)
               .sort((a, b) => a.date.localeCompare(b.date));
             const differsFromPublished = (
               normalized.length !== published.length ||
@@ -100,7 +95,7 @@ export async function getHolidaysForYear(year: number, branchId?: string | null)
             return reconciled;
           }
         } catch (err) {
-          console.warn(`[HolidaysService] Supabase read failed, checking fallback:`, err);
+          console.warn(`[HolidaysService] API read failed, checking fallback:`, err);
         }
 
         yearHolidaysCache.set(year, { data: published, timestamp: Date.now() });
@@ -108,24 +103,19 @@ export async function getHolidaysForYear(year: number, branchId?: string | null)
         return published;
       }
 
-      // 2. Try reading from Supabase for unlisted years
+      // 2. Try reading from Express for unlisted years
       try {
-        const { data, error } = await supabase
-          .from("holidays")
-          .select("*")
-          .eq("year", year)
-          .is("deleted_at", null)
-          .order("date", { ascending: true });
+        const data = await api.get<Holiday[]>(`/holidays?year=${year}`);
 
-        if (!error && data && data.length > 0) {
-          const normalized = normalizeHolidaysForYear(data as Holiday[], year)
+        if (data.length > 0) {
+          const normalized = normalizeHolidaysForYear(data, year)
             .sort((a, b) => a.date.localeCompare(b.date));
           yearHolidaysCache.set(year, { data: normalized, timestamp: Date.now() });
           saveCachedHolidays(year, normalized);
           return normalized;
         }
       } catch (err) {
-        console.warn(`[HolidaysService] Supabase read failed, checking fallback:`, err);
+        console.warn(`[HolidaysService] API read failed, checking fallback:`, err);
       }
 
       const cached = getCachedHolidays(year);

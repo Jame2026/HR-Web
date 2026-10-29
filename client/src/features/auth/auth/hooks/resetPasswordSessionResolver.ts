@@ -1,107 +1,35 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
-export interface SessionResolveResult {
+export interface ResetTokenResolveResult {
+  /** True when a usable one-time token is present in the URL */
   hasSession: boolean;
   email: string;
 }
 
-export async function resolveResetPasswordSession(): Promise<SessionResolveResult> {
+/**
+ * Resolves the one-time reset/invite token from the URL. The local auth stack
+ * issues links of the form `/reset-password?token=...`; after the password is
+ * set, the user signs in with their new password (no session is pre-created).
+ */
+export async function resolveResetPasswordSession(): Promise<ResetTokenResolveResult> {
   const searchParams = new URLSearchParams(window.location.search);
-  const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
-  const hashParams = new URLSearchParams(hash);
 
-  const hasUrlError = Boolean(
-    hashParams.get("error") ||
-    hashParams.get("error_code") ||
-    searchParams.get("error") ||
-    searchParams.get("error_code")
-  );
-
-  // 1. If explicit error in URL, link has expired or is invalid
-  if (hasUrlError) {
-    await supabase.auth.signOut().catch(() => {});
-    return { hasSession: false, email: "" };
-  }
-
-  const isInviteMode = searchParams.get("mode") === "invite";
-
-  // 2. Direct single-use token_hash verification
-  const tokenHash = searchParams.get("token_hash");
-  const otpType = (searchParams.get("type") as any) || "recovery";
-  if (tokenHash) {
+  const token = searchParams.get("token");
+  if (token) {
     try {
-      const { data, error: otpError } = await supabase.auth.verifyOtp({
-        token_hash: tokenHash,
-        type: otpType,
-      });
-
-      if (otpError || !data?.session) {
-        await supabase.auth.signOut().catch(() => {});
-        return { hasSession: false, email: "" };
+      const preview = await api.get<{ valid: boolean; email: string | null }>(
+        `/auth/reset-password/preview/${encodeURIComponent(token)}`
+      );
+      if (preview?.valid) {
+        return { hasSession: true, email: preview.email || "" };
       }
-
-      const user = data.session.user;
-      if (isInviteMode && user?.user_metadata?.account_activated === true) {
-        await supabase.auth.signOut().catch(() => {});
-        return { hasSession: false, email: "" };
-      }
-
-      return { hasSession: true, email: user.email || "" };
     } catch {
-      await supabase.auth.signOut().catch(() => {});
-      return { hasSession: false, email: "" };
+      // Fall through: still allow the form so the submit can surface the error
     }
+    return { hasSession: true, email: "" };
   }
 
-  // 3. PKCE code exchange
-  const code = searchParams.get("code");
-  if (code) {
-    try {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error || !data?.session) {
-        await supabase.auth.signOut().catch(() => {});
-        return { hasSession: false, email: "" };
-      }
-      return { hasSession: true, email: data.session.user.email || "" };
-    } catch {
-      await supabase.auth.signOut().catch(() => {});
-      return { hasSession: false, email: "" };
-    }
-  }
-
-  // 4. Hash tokens
-  const accessToken = hashParams.get("access_token");
-  const refreshToken = hashParams.get("refresh_token");
-  if (accessToken && refreshToken) {
-    try {
-      const { data, error } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-      if (error || !data?.session) {
-        await supabase.auth.signOut().catch(() => {});
-        return { hasSession: false, email: "" };
-      }
-      return { hasSession: true, email: data.session.user.email || "" };
-    } catch {
-      await supabase.auth.signOut().catch(() => {});
-      return { hasSession: false, email: "" };
-    }
-  }
-
-  // 5. Existing session check (prevent re-using invite links)
-  const { data: sessionData } = await supabase.auth.getSession();
-  if (sessionData?.session) {
-    const user = sessionData.session.user;
-    if (user?.user_metadata?.account_activated === true && !tokenHash && !code && !accessToken) {
-      return { hasSession: false, email: "" };
-    }
-    if (isInviteMode && user?.user_metadata?.account_activated === true) {
-      await supabase.auth.signOut().catch(() => {});
-      return { hasSession: false, email: "" };
-    }
-    return { hasSession: true, email: user.email || "" };
-  }
-
+  // Legacy link shapes (token_hash / code / hash tokens) are no longer valid
+  // once the Supabase auth stack is removed.
   return { hasSession: false, email: "" };
 }

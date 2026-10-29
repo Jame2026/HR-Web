@@ -1,7 +1,6 @@
-import { supabase } from "./supabase";
+import { api } from "@/shared/lib/apiClient";
 
 const S3_PUBLIC_URL = import.meta.env.VITE_S3_PUBLIC_URL || "";
-const FUNCTIONS_URL = `${import.meta.env.VITE_PUBLIC_SUPABASE_URL}/functions/v1`;
 
 export interface MediaItem {
   url: string;
@@ -18,72 +17,11 @@ export interface S3FileItem {
 }
 
 async function getUploadUrl(key: string, contentType: string): Promise<{ uploadUrl: string; publicUrl: string }> {
-  let { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    const refreshed = await supabase.auth.refreshSession();
-    session = refreshed.data.session;
-  }
-  if (!session) throw new Error("Not authenticated");
-
-  const anonKey = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY || "";
-
-  const doFetch = (token: string) =>
-    fetch(`${FUNCTIONS_URL}/s3-upload`, {
-      method: "POST",
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ key, contentType }),
-    });
-
-  let res = await doFetch(session.access_token);
-  if (res.status === 401) {
-    const refreshed = await supabase.auth.refreshSession();
-    if (refreshed.data.session) {
-      session = refreshed.data.session;
-      res = await doFetch(session.access_token);
-    }
-  }
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Failed to get upload URL");
-  return data;
+  return api.post<{ uploadUrl: string; publicUrl: string }>("/storage/upload-url", { key, contentType });
 }
 
 export async function deleteS3File(key: string): Promise<void> {
-  let { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    const refreshed = await supabase.auth.refreshSession();
-    session = refreshed.data.session;
-  }
-  if (!session) throw new Error("Not authenticated");
-
-  const anonKey = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY || "";
-
-  const doFetch = (token: string) =>
-    fetch(`${FUNCTIONS_URL}/s3-delete`, {
-      method: "POST",
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ key }),
-    });
-
-  let res = await doFetch(session.access_token);
-  if (res.status === 401) {
-    const refreshed = await supabase.auth.refreshSession();
-    if (refreshed.data.session) {
-      session = refreshed.data.session;
-      res = await doFetch(session.access_token);
-    }
-  }
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Failed to delete file");
+  await api.post("/storage/delete", { key });
 }
 
 export function getS3PublicUrl(key: string): string {

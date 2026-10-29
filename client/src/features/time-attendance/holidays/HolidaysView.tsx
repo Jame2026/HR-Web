@@ -1,10 +1,11 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useHolidays } from "@/hooks/useHolidays";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { Holiday } from "@/services/holidays/holidaysService";
+import { invalidateHolidaysCache } from "@/services/holidays/holidayQueryService";
 import { HolidaySettingsView } from "./HolidaySettingsView";
 
 interface HolidaysViewProps { onBackToLeave?: () => void; }
@@ -26,7 +27,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   const [policyMenuOpen, setPolicyMenuOpen] = useState(false);
   const [policyCoords, setPolicyCoords] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const policyButtonRef = useRef<HTMLButtonElement>(null);
-  const [employeeCount, setEmployeeCount] = useState<number | string>(2886);
+  const [employeeCount, setEmployeeCount] = useState<number | string>("—");
   const [activeHolidayMenu, setActiveHolidayMenu] = useState<string | null>(null);
   const [rowMenuCoords, setRowMenuCoords] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const [selectedHolidayItem, setSelectedHolidayItem] = useState<Holiday | null>(null);
@@ -36,9 +37,9 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   const canManage = isSuperAdmin || can("leave-calendar");
 
   useEffect(() => {
-    supabase.from("employees").select("id", { count: "exact", head: true }).is("deleted_at", null).then(({ count }) => {
-      if (typeof count === "number" && count > 0) setEmployeeCount(count);
-    });
+    api.get<{ count: number }>("/holidays/employee-count")
+      .then(({ count }) => { if (count > 0) setEmployeeCount(count); })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -394,7 +395,8 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
               setPolicyMenuOpen(false);
               if (!confirm(`Are you sure you want to delete/clear holidays for year ${year}?`)) return;
               try {
-                await supabase.from("holidays").delete().eq("year", year);
+                await api.delete(`/holidays/year/${year}`);
+                invalidateHolidaysCache();
                 await loadHolidays(year);
                 toast("Deleted", `Holidays for ${year} deleted`, "info");
               } catch (err: any) {
@@ -415,17 +417,9 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
               const parsedYear = parseInt(targetYear, 10);
               if (!parsedYear || isNaN(parsedYear)) return toast("Invalid Year", "Please enter a valid 4-digit year", "warning");
               try {
-                const records = holidays.map((h) => ({
-                  date: `${parsedYear}-${h.date.slice(5)}`,
-                  name: h.name,
-                  local_name: h.local_name,
-                  year: parsedYear,
-                  is_paid: h.is_paid,
-                  branch_id: h.branch_id || null,
-                }));
-                const { error } = await supabase.from("holidays").insert(records);
-                if (error) throw error;
-                toast("Copied", `Copied ${records.length} holidays to ${parsedYear}`, "success");
+                const { count } = await api.post<{ count: number }>("/holidays/copy-year", { fromYear: year, toYear: parsedYear });
+                invalidateHolidaysCache();
+                toast("Copied", `Copied ${count} holidays to ${parsedYear}`, "success");
                 changeYear(parsedYear);
               } catch (err: any) {
                 toast("Error", err?.message || "Failed to copy holidays", "error");

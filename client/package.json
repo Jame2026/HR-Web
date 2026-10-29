@@ -63,7 +63,7 @@
   "overrides": {
     "braces": "^3.0.3",
     "micromatch": "^4.0.8",
-    "@grpc/grpc-js": "^1.14.5",
+    "@grpc/grpc-js": "1.14.5",
     "protobufjs": "^7.4.0",
     "deepmerge-ts": "^8.0.0",
     "mysql2": "^3.24.0",

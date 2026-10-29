@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
@@ -135,14 +136,7 @@ export function useLeaveData() {
           teamQuery = teamQuery.or(`branch_id.eq.${curBranch},branch_id.is.null`);
         }
 
-        let reqQuery = supabase
-          .from("leave_requests")
-          .select(`id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(${LEAVE_REQUEST_EMPLOYEE_FIELDS})`)
-          .is("deleted_at", null)
-          .order("created_at", { ascending: false });
-
-        // Execute employees and leave requests in parallel batch
-        const [teamRes, lrRes] = await Promise.all([teamQuery, reqQuery]);
+        const [teamRes, lrRes] = await Promise.all([teamQuery, api.get<any[]>(`/leaves?branchId=${encodeURIComponent(curBranch || "")}`)]);
         const allTeam = teamRes.data || [];
 
         // In-memory resolution of 'me'
@@ -172,7 +166,7 @@ export function useLeaveData() {
         setEmployees(allTeam);
 
         // Normalize requests
-        let lrData = lrRes.data || [];
+        let lrData = lrRes || [];
         if (curBranch && !isSuper) {
           const idsSet = new Set(allTeam.map((e) => e.id));
           lrData = lrData.filter((r) => idsSet.has(r.employee_id));
@@ -212,11 +206,7 @@ export function useLeaveData() {
 
       const isMeHr = isEmployeeHrReviewer(me.id, me.employee_code, activeHrIds);
       if (isMeHr) {
-        const { data: allLr } = await supabase
-          .from("leave_requests")
-          .select(`id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(${LEAVE_REQUEST_EMPLOYEE_FIELDS})`)
-          .is("deleted_at", null)
-          .order("created_at", { ascending: false });
+        const allLr = await api.get<any[]>("/leaves");
 
         const allReqs = (allLr || []).map((x: any) =>
           normalizeLeaveRequest({
@@ -243,12 +233,7 @@ export function useLeaveData() {
       setEmployees(combinedTeam);
 
       const targetIds = combinedTeam.map((e) => e.id);
-      const { data: lr } = await supabase
-        .from("leave_requests")
-        .select(`id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(${LEAVE_REQUEST_EMPLOYEE_FIELDS})`)
-        .in("employee_id", targetIds)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
+      const lr = await api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(targetIds.join(","))}`);
 
       const empMap = new Map(combinedTeam.map((e) => [e.id, e]));
       const allReqs = (lr || []).map((x: any) => {

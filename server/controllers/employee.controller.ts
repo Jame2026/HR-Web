@@ -20,6 +20,18 @@ export class EmployeeController extends BaseController {
     }
   };
 
+  directory = async (req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await this.service.listDirectory(req.query.search as string | undefined, req.query.branchId as string | undefined, req.query.employeeCode as string | undefined)); }
+    catch (err) { next(err); }
+  };
+
+  directoryMetadata = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const raw = typeof req.query.emails === 'string' ? req.query.emails : '';
+      return this.ok(res, await this.service.getDirectoryMetadata(raw.split(',').map((x) => x.trim()).filter(Boolean)));
+    } catch (err) { next(err); }
+  };
+
   getById = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.getEmployeeById(req.params.id);

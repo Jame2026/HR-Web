@@ -3,6 +3,9 @@
 For container setup, configuration, verification, and rollback, see
 [Docker Compose deployment](deploy/DOCKER.md).
 
+For the `docker-compose` branch's local development stack, see
+[Local Docker Compose development](deploy/LOCAL.md).
+
 ## How It Works
 
 This custom function handles user invitations by:
