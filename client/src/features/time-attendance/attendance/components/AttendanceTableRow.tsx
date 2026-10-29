@@ -105,9 +105,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         : (r.early_leave_minutes || 0);
       badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
     }
-    if (!isLate && !isEarlyLeave) {
-      badges.push({ label: "On Time", bg: "bg-emerald-600", text: "text-white" });
-    }
+    // Normal punctual check-in/out: do not display "On Time" status badge as requested
   }
 
   const locationName =
@@ -187,11 +185,15 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <td className="py-2.5 px-3 whitespace-nowrap">
         <div className="flex items-center gap-1 flex-wrap">
-          {badges.map((b, idx) => (
-            <span key={idx} className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}>
-              {b.label}
-            </span>
-          ))}
+          {badges.length > 0 ? (
+            badges.map((b, idx) => (
+              <span key={idx} className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}>
+                {b.label}
+              </span>
+            ))
+          ) : (
+            <span className="text-gray-300 dark:text-slate-600 font-mono text-xs select-none">—</span>
+          )}
         </div>
       </td>
 

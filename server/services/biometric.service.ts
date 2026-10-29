@@ -6,6 +6,8 @@ import { RawPunchRecord, DeviceMetadata } from '../types/biometric.types.js';
 import { EmployeeWithRelations } from '../types/attendance.types.js';
 import { sendTelegramNotification } from './telegram.service.js';
 import { logger } from '../config/logger.js';
+import { prisma } from '../config/database.js';
+import { ValidationError } from '../utils/http-error.js';
 
 export class BiometricService {
   private deviceHeartbeatThrottle = new Map<string, number>();
@@ -68,36 +70,43 @@ export class BiometricService {
     const padded3Str = !isNaN(numVal) ? String(numVal).padStart(3, '0') : cleanId;
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
 
-    const matchFn = (emp: EmployeeWithRelations) => {
+    const biometricMatch = (emp: EmployeeWithRelations) => {
       if (isUuid) {
         return emp.id === cleanId || emp.biometric_user_id === cleanId;
       }
       const bio = String(emp.biometric_user_id || '').trim();
-      const code = String(emp.employee_code || '').trim();
       return (
         bio === rawNumStr ||
         bio === padded3Str ||
-        code === rawNumStr ||
-        code === padded3Str ||
         bio.endsWith(padded3Str) ||
         bio.endsWith(` ${rawNumStr}`)
       );
     };
+    const employeeCodeMatch = (emp: EmployeeWithRelations) => {
+      if (isUuid) return emp.id === cleanId;
+      const code = String(emp.employee_code || '').trim();
+      return code === rawNumStr || code === padded3Str;
+    };
+
+    // A terminal PIN must always prefer an explicit biometric ID over an
+    // employee-code fallback. Otherwise employee code "09" can steal scans
+    // from the employee whose terminal PIN is "9".
+    const matchFn = (emp: EmployeeWithRelations) => biometricMatch(emp) || employeeCodeMatch(emp);
 
     // 1. Strict branch / work-location match if device belongs to a branch or site
     if (deviceBranchId || deviceWorkLocationId) {
-      const locationMatch = allEmployees.find((e) => {
+      const locationMatches = allEmployees.filter((e) => {
         const matchesBranch = deviceBranchId && e.branch_id === deviceBranchId;
         const matchesLocation = deviceWorkLocationId && e.default_work_location_id === deviceWorkLocationId;
         return (matchesBranch || matchesLocation) && matchFn(e);
       });
       // When a biometric terminal is installed at a specific branch/site,
       // NEVER cross-match employees from other companies/branches to prevent ID collisions.
-      return locationMatch || null;
+      return locationMatches.find(biometricMatch) || locationMatches.find(employeeCodeMatch) || null;
     }
 
     // 2. Global directory match only for unassigned / floating devices
-    return allEmployees.find(matchFn) || null;
+    return allEmployees.find(biometricMatch) || allEmployees.find(employeeCodeMatch) || null;
   }
 
   /**
@@ -345,7 +354,12 @@ export class BiometricService {
   /**
    * Processes a single raw punch record into Prisma attendance and raw logs
    */
-  async processPunchRecord(punch: RawPunchRecord): Promise<void> {
+  async processPunchRecord(
+    punch: RawPunchRecord,
+    options: { saveRawLog?: boolean; recordDeviceActivity?: boolean } = {}
+  ): Promise<void> {
+    const saveRawLog = options.saveRawLog ?? true;
+    const recordDeviceActivity = options.recordDeviceActivity ?? true;
     const { userId, timestamp, punchType, verifyType, deviceSerial } = punch;
     if (!userId || !timestamp) return;
 
@@ -386,7 +400,7 @@ export class BiometricService {
 
     if (!employee) {
       logger.warn(`[ZKTeco ADMS] User ID [${userId}] is not mapped to any employee in the directory.`);
-      await this.biometricRepo.createRawLog({
+      if (saveRawLog) await this.biometricRepo.createRawLog({
         device_serial: deviceSerial || 'ZK-ADMS',
         biometric_user_id: String(userId),
         punch_time: punchDate,
@@ -413,7 +427,7 @@ export class BiometricService {
     logger.info(`[ZKTeco ADMS] ${description}`);
 
     if (ignored || Object.keys(updatePayload).length === 0) {
-      await this.biometricRepo.createRawLog({
+      if (saveRawLog) await this.biometricRepo.createRawLog({
         device_serial: deviceSerial || 'ZK-ADMS',
         biometric_user_id: String(userId),
         punch_time: punchDate,
@@ -433,7 +447,7 @@ export class BiometricService {
     } as any);
 
     // 5. Insert raw audit log linked to attendance record
-    await this.biometricRepo.createRawLog({
+    if (saveRawLog) await this.biometricRepo.createRawLog({
       device_serial: deviceSerial || 'ZK-ADMS',
       biometric_user_id: String(userId),
       punch_time: punchDate,
@@ -444,9 +458,103 @@ export class BiometricService {
     });
 
     // 6. Update device activity
-    if (deviceSerial) {
+    if (deviceSerial && recordDeviceActivity) {
       await this.recordDeviceActivity(deviceSerial);
     }
+  }
+
+  /**
+   * Rebuild a single employee's monthly attendance from punches already received
+   * by ADMS. This intentionally does not contact or erase data on the terminal.
+   */
+  async rebuildAttendanceFromRawLogs(employeeId: string, month: string): Promise<{ daysRebuilt: number; punchesReplayed: number }> {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      throw new ValidationError('Month must use YYYY-MM format');
+    }
+
+    const monthStart = new Date(`${month}-01T00:00:00.000Z`);
+    const monthEnd = new Date(monthStart);
+    monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
+
+    // The employee/site may just have been corrected, so never use a stale
+    // directory when matching historical raw punches.
+    this.employeeDirectoryCache = null;
+    const employees = await this.getOrFetchEmployees();
+    const target = employees.find((employee) => employee.id === employeeId);
+    if (!target) throw new ValidationError('Active employee was not found');
+
+    const rawLogs = await prisma.biometric_raw_logs.findMany({
+      where: { punch_time: { gte: monthStart, lt: monthEnd } },
+      orderBy: [{ punch_time: 'asc' }, { created_at: 'asc' }],
+    });
+
+    // Re-evaluate matches using today's employee/site assignment. This lets
+    // previously unprocessed Kampong Thom scans become valid attendance.
+    const targetLogs = [] as typeof rawLogs;
+    for (const log of rawLogs) {
+      const device = await this.getOrFetchDevice(log.device_serial);
+      const employee = this.findEmployeeInMemory(
+        log.biometric_user_id,
+        device?.branch_id,
+        device?.work_location_id,
+        employees
+      );
+      if (employee?.id === target.id) targetLogs.push(log);
+    }
+
+    if (targetLogs.length === 0) {
+      return { daysRebuilt: 0, punchesReplayed: 0 };
+    }
+
+    const cambodiaDate = (value: Date) => {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(value).reduce<Record<string, string>>((result, part) => {
+        result[part.type] = part.value;
+        return result;
+      }, {});
+      return `${parts.year}-${parts.month}-${parts.day}`;
+    };
+    const affectedDates = [...new Set(targetLogs.map((log) => cambodiaDate(log.punch_time)))];
+
+    // Clear only machine-derived punch fields for dates that will be replayed.
+    // No other employees or months are modified.
+    await prisma.attendance_records.updateMany({
+      where: { employee_id: employeeId, date: { in: affectedDates.map((date) => new Date(`${date}T00:00:00.000Z`)) } },
+      data: {
+        clock_in: null,
+        break_out: null,
+        break_in: null,
+        clock_out: null,
+        late_minutes: 0,
+        early_leave_minutes: 0,
+        hours_worked: null,
+        status: 'ontime',
+        notes: 'Rebuilding from biometric raw logs',
+        deleted_at: null,
+        deleted_by: null,
+      },
+    });
+
+    for (const log of targetLogs) {
+      // Use the Cambodia-local timestamp format expected by the punch engine.
+      const dateTime = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+      }).formatToParts(log.punch_time).reduce<Record<string, string>>((parts, part) => {
+        parts[part.type] = part.value;
+        return parts;
+      }, {});
+      await this.processPunchRecord({
+        userId: log.biometric_user_id,
+        timestamp: `${dateTime.year}-${dateTime.month}-${dateTime.day} ${dateTime.hour}:${dateTime.minute}:${dateTime.second}`,
+        punchType: log.punch_state ?? 0,
+        verifyType: log.verify_type ?? 1,
+        deviceSerial: log.device_serial,
+      }, { saveRawLog: false, recordDeviceActivity: false });
+    }
+
+    return { daysRebuilt: affectedDates.length, punchesReplayed: targetLogs.length };
   }
 }
 
