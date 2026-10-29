@@ -1,8 +1,32 @@
-import { lazy, Suspense, type ReactElement } from "react";
+import { lazy, Suspense, type ReactElement, type ComponentType } from "react";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/components/RequirePermission";
+
+function lazyWithRetry<T extends ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(() =>
+    factory().catch((err) => {
+      console.warn("Retrying dynamic module load...", err);
+      return new Promise<{ default: T }>((resolve, reject) => {
+        setTimeout(() => {
+          factory().then(resolve, () => {
+            const hasReloaded = sessionStorage.getItem("chunk_retry_reload");
+            if (!hasReloaded) {
+              sessionStorage.setItem("chunk_retry_reload", "true");
+              window.location.reload();
+            } else {
+              sessionStorage.removeItem("chunk_retry_reload");
+              reject(err);
+            }
+          });
+        }, 300);
+      });
+    })
+  );
+}
 
 const Home = lazy(() => import("@/features/home/home/page"));
 const NotFound = lazy(() => import("@/features/NotFound"));
@@ -44,7 +68,7 @@ const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
 const Tasks = lazy(() => import("@/features/operations/tasks/page"));
 const Attendance = lazy(() => import("@/features/time-attendance/attendance/page"));
-const TerminalPage = lazy(() => import("@/features/time-attendance/terminal/page"));
+const TerminalPage = lazyWithRetry(() => import("@/features/time-attendance/terminal/page"));
 const Training = lazy(() => import("@/features/employee-relations/training/page"));
 const Disciplinary = lazy(() => import("@/features/employee-relations/disciplinary/page"));
 const WarningSettingsPage = lazy(() => import("@/features/employee-relations/disciplinary/settings/WarningSettingsPage"));

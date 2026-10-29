@@ -108,7 +108,7 @@ export function useTerminalData() {
       if (!locErr && locData) {
         // Calculate connected devices count & assigned employees per location
         const devList = (devData || []) as TerminalDevice[];
-        const empList = (empData || []) as TerminalEmployee[];
+        const empList = (empData || []) as unknown as TerminalEmployee[];
         const enrichedLocations = (locData as ClockLocation[]).map((loc) => ({
           ...loc,
           device_count: devList.filter((d) => d.work_location_id === loc.id).length,
@@ -274,7 +274,7 @@ export function useTerminalData() {
 
   const handleSaveDevice = async (form: BiometricDeviceFormState) => {
     setSavingDevice(true);
-    const targetBranchId = form.branch_id || (selectedBranchId !== "all" ? selectedBranchId : branches[0]?.id) || null;
+    const targetBranchId = (form as any).branch_id || (selectedBranchId !== "all" ? selectedBranchId : branches[0]?.id) || null;
     const payload = {
       branch_id: targetBranchId,
       work_location_id: form.work_location_id || null,
@@ -588,7 +588,7 @@ export function useTerminalData() {
       geofence_radius_m: loc.geofence_radius_m ?? 100,
       status: (loc.status as any) || "active",
       is_default: loc.is_default,
-    }));
+    })) as unknown as WorkSite[];
   }, [locations]);
 
   return {

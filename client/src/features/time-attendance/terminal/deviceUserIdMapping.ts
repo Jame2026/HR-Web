@@ -22,7 +22,12 @@ export function getDeviceUserId(device: TerminalDevice | undefined, employee: Te
 
   const firstLast = normalizeName(`${employee.first_name || ""} ${employee.last_name || ""}`);
   const lastFirst = normalizeName(`${employee.last_name || ""} ${employee.first_name || ""}`);
-  return mb460KampongThomUserIds[firstLast] || mb460KampongThomUserIds[lastFirst] || null;
+  return (
+    mb460KampongThomUserIds[firstLast] ||
+    mb460KampongThomUserIds[lastFirst] ||
+    employee.biometric_user_id ||
+    null
+  );
 }
 
 export const usesAuthoritativeDeviceUserIds = (device: TerminalDevice | undefined) =>

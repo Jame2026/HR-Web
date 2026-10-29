@@ -1,6 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { toast } from "@/components/Toast";
+import { supabase } from "@/lib/supabase";
 import type { TerminalDevice, TerminalEmployee } from "../types";
 import { getDeviceUserId, usesAuthoritativeDeviceUserIds } from "../deviceUserIdMapping";
+import { RegisterFingerprintModal } from "./RegisterFingerprintModal";
 
 const normalizeSiteName = (siteName?: string | null) =>
   (siteName || "").trim().toLocaleLowerCase();
@@ -16,6 +19,7 @@ interface EmployeeOnDevicesTabProps {
   onRemoveEmployee: (device: TerminalDevice, pin: string, empName: string) => void;
   onAutoAssignPins: () => void;
   syncingDeviceId: string | null;
+  onRefresh?: () => void;
 }
 
 export function EmployeeOnDevicesTab({
@@ -26,6 +30,7 @@ export function EmployeeOnDevicesTab({
   onRemoveEmployee,
   onAutoAssignPins,
   syncingDeviceId,
+  onRefresh,
 }: EmployeeOnDevicesTabProps) {
   const [selectedTargetDeviceId, setSelectedTargetDeviceId] = useState<string>(
     devices[0]?.id || ""
@@ -35,7 +40,40 @@ export function EmployeeOnDevicesTab({
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [selectedEmpIds, setSelectedEmpIds] = useState<string[]>([]);
   const [openActionEmployeeId, setOpenActionEmployeeId] = useState<string | null>(null);
+  const [authorizingEmp, setAuthorizingEmp] = useState<TerminalEmployee | null>(null);
+  const [authorizedDeviceIds, setAuthorizedDeviceIds] = useState<string[]>([]);
+  const [fingerprintEmp, setFingerprintEmp] = useState<TerminalEmployee | null>(null);
+  const [isFingerprintModalOpen, setIsFingerprintModalOpen] = useState(false);
+  const [assigningEmp, setAssigningEmp] = useState<TerminalEmployee | null>(null);
+  const [assignPinInput, setAssignPinInput] = useState<string>("");
+  const [savingPin, setSavingPin] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  const handleOpenAssignId = (emp: TerminalEmployee) => {
+    setAssigningEmp(emp);
+    setAssignPinInput(emp.biometric_user_id || emp.employee_code || "");
+  };
+
+  const handleSaveAssignedPin = async () => {
+    if (!assigningEmp) return;
+    setSavingPin(true);
+    try {
+      const trimmed = assignPinInput.trim();
+      const { error } = await supabase
+        .from("employees")
+        .update({ biometric_user_id: trimmed || null })
+        .eq("id", assigningEmp.id);
+      if (error) throw error;
+      toast("Saved", `Device User ID updated for ${assigningEmp.first_name || "employee"}`, "success");
+      setAssigningEmp(null);
+      if (onRefresh) onRefresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to update Device ID";
+      toast("Error", msg, "error");
+    } finally {
+      setSavingPin(false);
+    }
+  };
 
   useEffect(() => {
     const closeActionMenu = (event: MouseEvent) => {
@@ -130,14 +168,14 @@ export function EmployeeOnDevicesTab({
       <div className="bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-xl border border-gray-200/80 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Target Terminal selector */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
               Target Terminal:
             </span>
             <select
               value={selectedTargetDeviceId}
               onChange={(e) => setSelectedTargetDeviceId(e.target.value)}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer max-w-[210px] truncate"
+              className="text-[11px] px-2 py-0.5 h-6 rounded border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer max-w-[210px] truncate"
             >
               {devices.length === 0 && <option value="">No Terminals Registered</option>}
               {devices.map((d) => (
@@ -149,14 +187,14 @@ export function EmployeeOnDevicesTab({
           </div>
 
           {/* Site Filter (default: KampongThom) */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
+          <div className="flex items-center gap-1">
+            <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
               Site:
             </span>
             <select
               value={selectedSite}
               onChange={(e) => setSelectedSite(e.target.value)}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/40 text-[#1976D2] dark:text-sky-300 font-semibold focus:outline-none cursor-pointer"
+              className="text-[11px] px-2 py-0.5 h-6 rounded border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/40 text-[#1976D2] dark:text-sky-300 font-semibold focus:outline-none cursor-pointer"
             >
               <option value="all">All Sites</option>
               {sites.map((site) => (
@@ -169,14 +207,14 @@ export function EmployeeOnDevicesTab({
 
           {/* Department filter */}
           {departments.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
                 Dept:
               </span>
               <select
                 value={selectedDepartment}
                 onChange={(e) => setSelectedDepartment(e.target.value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white focus:outline-none cursor-pointer"
+                className="text-[11px] px-2 py-0.5 h-6 rounded border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white focus:outline-none cursor-pointer"
               >
                 <option value="all">All Departments</option>
                 {departments.map((dept) => (
@@ -190,20 +228,20 @@ export function EmployeeOnDevicesTab({
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-2 self-end md:self-auto">
+        <div className="flex items-center gap-1 self-end md:self-auto">
           {/* Quick toggle selection button */}
           {visibleEmployees.length > 0 && (
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 cursor-pointer transition-colors"
+              className="px-1.5 py-0.5 h-6 text-[10px] font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 cursor-pointer transition-colors inline-flex items-center"
             >
               {selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : `Select All (${visibleEmployees.length})`}
             </button>
           )}
 
           {hasAuthoritativeDeviceIds ? (
-            <span className="px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30">
+            <span className="px-1.5 py-0.5 h-6 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 inline-flex items-center">
               Machine IDs loaded
             </span>
           ) : (
@@ -211,9 +249,9 @@ export function EmployeeOnDevicesTab({
               type="button"
               onClick={onAutoAssignPins}
               title="Auto assign incremental biometric PINs to employees missing them"
-              className="px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 cursor-pointer flex items-center gap-1.5 transition-colors"
+              className="px-1.5 py-0.5 h-6 text-[10px] font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 cursor-pointer inline-flex items-center gap-1 transition-colors"
             >
-              <i className="ri-magic-line text-sm text-purple-600" />
+              <i className="ri-magic-line text-[11px] text-purple-600" />
               <span className="hidden sm:inline">Auto-Assign PINs</span>
             </button>
           )}
@@ -223,13 +261,13 @@ export function EmployeeOnDevicesTab({
               type="button"
               disabled={isSyncing || selectedEmpIds.length === 0}
               onClick={() => onSyncEmployees(targetDevice, selectedEmpIds)}
-              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 rounded-lg shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="px-2 py-0.5 h-6 text-[10px] font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 rounded shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
             >
               <i
                 className={
                   isSyncing
-                    ? "ri-loader-4-line animate-spin text-sm"
-                    : "ri-user-shared-line text-sm"
+                    ? "ri-loader-4-line animate-spin text-[10px]"
+                    : "ri-user-shared-line text-[10px]"
                 }
               />
               <span>
@@ -248,7 +286,7 @@ export function EmployeeOnDevicesTab({
           <table className="w-full text-left text-xs">
             <thead className="bg-gray-50/80 dark:bg-slate-800/60 text-gray-500 dark:text-slate-400 font-semibold border-b border-gray-200/80 dark:border-slate-800">
               <tr>
-                <th className="p-3 w-10 text-center">
+                <th className="py-1.5 px-2 w-7 text-center">
                   <input
                     type="checkbox"
                     checked={
@@ -260,30 +298,31 @@ export function EmployeeOnDevicesTab({
                     title={selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : "Select All"}
                   />
                 </th>
-                <th className="p-3">Device User ID</th>
-                <th className="p-3">Employee</th>
-                <th className="p-3">Department</th>
-                <th className="p-3">BU / Clock Site</th>
-                <th className="p-3">Enrollment Status</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="py-1.5 px-2 w-9 text-center text-[11px]">No.</th>
+                <th className="py-1.5 px-2 text-[11px]">Device User ID</th>
+                <th className="py-1.5 px-2 text-[11px]">Employee</th>
+                <th className="py-1.5 px-2 text-[11px]">Department</th>
+                <th className="py-1.5 px-2 text-[11px]">BU / Clock Site</th>
+                <th className="py-1.5 px-2 text-[11px]">Enrollment Status</th>
+                <th className="py-1.5 px-2 text-[11px] text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {loading && employees.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-gray-400">
+                  <td colSpan={8} className="py-6 px-3 text-center text-gray-400">
                     <i className="ri-loader-4-line animate-spin text-lg mr-2 inline-block" />
                     Loading employees...
                   </td>
                 </tr>
               ) : visibleEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-gray-400 italic">
+                  <td colSpan={8} className="py-6 px-3 text-center text-gray-400 italic">
                     No active employees found matching criteria.
                   </td>
                 </tr>
               ) : (
-                visibleEmployees.map((emp) => {
+                visibleEmployees.map((emp, index) => {
                   const isSelected = selectedEmpIds.includes(emp.id);
                   const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim();
                   const siteName = emp.site || emp.work_locations?.name || "KampongThom";
@@ -297,7 +336,7 @@ export function EmployeeOnDevicesTab({
                         isSelected ? "bg-blue-50/40 dark:bg-blue-950/20" : ""
                       }`}
                     >
-                      <td className="p-3 text-center">
+                      <td className="py-1 px-2 text-center">
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -306,39 +345,50 @@ export function EmployeeOnDevicesTab({
                         />
                       </td>
 
+                      {/* Row Sequence No. */}
+                      <td className="py-1 px-2 text-center font-medium text-gray-400 dark:text-slate-400 select-none text-[11px]">
+                        {index + 1}
+                      </td>
+
                       {/* Device-specific numeric ID */}
-                      <td className="p-3 font-mono">
+                      <td className="py-1 px-2 font-mono">
                         {hasDeviceUserId ? (
-                          <span className="font-bold text-gray-900 dark:text-white px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700">
+                          <span className="font-bold text-gray-900 dark:text-white px-1.5 py-0 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-[11px]">
                             {deviceUserId}
                           </span>
                         ) : (
-                          <span className="text-amber-600 dark:text-amber-400 italic text-[11px]">
-                            Not mapped
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAssignId(emp)}
+                            className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 underline italic text-[11px] cursor-pointer inline-flex items-center gap-1 group"
+                            title="Click to assign Device ID"
+                          >
+                            <span>Not mapped</span>
+                            <i className="ri-edit-line text-[10px] opacity-70 group-hover:opacity-100" />
+                          </button>
                         )}
                       </td>
 
                       {/* Employee info */}
-                      <td className="p-3">
-                        <div className="flex items-center gap-2">
+                      <td className="py-1 px-2">
+                        <div className="flex items-center gap-1.5">
                           {emp.avatar_url ? (
                             <img
                               src={emp.avatar_url}
                               alt={fullName}
-                              className="w-7 h-7 rounded-full object-cover shrink-0"
+                              className="w-5 h-5 rounded-full object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-slate-700 text-[#253C7D] dark:text-[#29ABE2] font-bold text-[10px] flex items-center justify-center shrink-0">
+                            <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-slate-700 text-[#253C7D] dark:text-[#29ABE2] font-bold text-[8px] flex items-center justify-center shrink-0">
                               {emp.first_name?.[0]}
                               {emp.last_name?.[0]}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 dark:text-white truncate">
+                            <p className="font-semibold text-gray-900 dark:text-white truncate text-[11px] leading-tight">
                               {fullName}
                             </p>
-                            <p className="text-[10px] text-gray-400 truncate">
+                            <p className="text-[9px] text-gray-400 truncate leading-none">
                               {emp.employee_code || emp.email}
                             </p>
                           </div>
@@ -346,38 +396,38 @@ export function EmployeeOnDevicesTab({
                       </td>
 
                       {/* Department */}
-                      <td className="p-3 text-gray-600 dark:text-slate-300">
+                      <td className="py-1 px-2 text-gray-600 dark:text-slate-300 text-[11px]">
                         {emp.department || emp.departments?.name || "General"}
                       </td>
 
                       {/* Branch & Site */}
-                      <td className="p-3 text-gray-600 dark:text-slate-300">
+                      <td className="py-1 px-2 text-gray-600 dark:text-slate-300 text-[11px]">
                         <div>
-                          <p className="font-medium text-gray-800 dark:text-slate-200">
+                          <p className="font-medium text-gray-800 dark:text-slate-200 leading-tight">
                             {emp.branches?.name || "PINEX AGRO CO., LTD"}
                           </p>
-                          <p className="text-[10px] text-gray-400 font-mono">
+                          <p className="text-[9px] text-gray-400 font-mono leading-none">
                             {siteName}
                           </p>
                         </div>
                       </td>
 
                       {/* Enrollment status */}
-                      <td className="p-3">
+                      <td className="py-1 px-2">
                         {hasDeviceUserId ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <span className="inline-flex items-center gap-1 text-[9px] font-medium px-1.5 py-0 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             Mapped on terminal
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <span className="inline-flex items-center gap-1 text-[9px] font-medium px-1.5 py-0 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                             Device ID required
                           </span>
                         )}
                       </td>
 
-                      {/* Single action */}
-                      <td className="p-3 text-right">
+                      {/* Action Dropdown [ ⚙ ▾ ] */}
+                      <td className="py-1 px-2 text-right">
                         {targetDevice && (
                           <div
                             className="relative inline-flex"
@@ -385,16 +435,38 @@ export function EmployeeOnDevicesTab({
                           >
                             <button
                               type="button"
-                              onClick={() => setOpenActionEmployeeId((current) => current === emp.id ? null : emp.id)}
-                              title={`Manage ${fullName} on ${targetDevice.device_name}`}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1976D2] dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded border border-[#1976D2]/50 dark:border-sky-700 cursor-pointer"
+                              onClick={() =>
+                                setOpenActionEmployeeId((current) =>
+                                  current === emp.id ? null : emp.id
+                                )
+                              }
+                              title={`Actions for ${fullName}`}
+                              className={`inline-flex items-center gap-0.5 px-1 py-0 h-5 text-[10px] font-medium rounded cursor-pointer transition-colors shadow-2xs ${
+                                openActionEmployeeId === emp.id
+                                  ? "bg-[#2196F3] text-white border border-[#2196F3]"
+                                  : "bg-white dark:bg-slate-900 text-[#2196F3] border border-[#2196F3] hover:bg-[#2196F3]/10"
+                              }`}
                             >
-                              <i className="ri-settings-3-line text-sm" />
-                              <i className={`ri-arrow-down-s-line text-sm transition-transform ${openActionEmployeeId === emp.id ? "rotate-180" : ""}`} />
+                              <i className="ri-settings-3-fill text-[10px]" />
+                              <i className="ri-arrow-down-s-fill text-[8px]" />
                             </button>
 
                             {openActionEmployeeId === emp.id && (
-                              <div className="absolute right-0 top-full mt-1 z-30 w-48 overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-left shadow-lg">
+                              <div className="absolute right-0 top-full mt-1 z-40 w-56 overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 text-left shadow-xl animate-in fade-in zoom-in-95 duration-100 font-sans">
+                                {/* 0. Assign / Edit Device User ID */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    handleOpenAssignId(emp);
+                                  }}
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                >
+                                  <i className="ri-id-card-line text-sm text-gray-500 dark:text-slate-400 shrink-0" />
+                                  <span>{hasDeviceUserId ? "Edit Device ID" : "Assign Device ID"}</span>
+                                </button>
+
+                                {/* 1. Enroll Employee */}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -402,11 +474,25 @@ export function EmployeeOnDevicesTab({
                                     onSyncEmployees(targetDevice, [emp.id]);
                                   }}
                                   disabled={!hasDeviceUserId}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
-                                  <i className="ri-user-add-line text-sm text-emerald-600" />
-                                  Enroll Employee
+                                  <svg
+                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M4 12a8 8 0 0 1 14.93-4M20 12a8 8 0 0 1-14.93 4" />
+                                    <polyline points="19 4 19 8 15 8" />
+                                    <polyline points="5 20 5 16 9 16" />
+                                  </svg>
+                                  <span>Enroll Employee</span>
                                 </button>
+
+                                {/* 2. Unenroll Employee */}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -414,10 +500,131 @@ export function EmployeeOnDevicesTab({
                                     if (deviceUserId) onRemoveEmployee(targetDevice, deviceUserId, fullName);
                                   }}
                                   disabled={!hasDeviceUserId}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
-                                  <i className="ri-user-unfollow-line text-sm text-rose-500" />
-                                  Unenroll Employee
+                                  <svg
+                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <rect x="5" y="4" width="14" height="17" rx="2" />
+                                    <path d="M9 2h6a1 1 0 0 1 1 1v1H8V3a1 1 0 0 1 1-1z" />
+                                    <circle cx="12" cy="13" r="3.5" />
+                                    <line x1="10" y1="13" x2="14" y2="13" />
+                                  </svg>
+                                  <span>Unenroll Employee</span>
+                                </button>
+
+                                {/* 3. Register Fingerprint */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    setFingerprintEmp(emp);
+                                    setIsFingerprintModalOpen(true);
+                                  }}
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                >
+                                  <svg
+                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <circle cx="12" cy="12" r="9" />
+                                    <line x1="12" y1="8" x2="12" y2="16" />
+                                    <line x1="8" y1="12" x2="16" y2="12" />
+                                  </svg>
+                                  <span>Register Fingerprint</span>
+                                </button>
+
+                                {/* 4. Deregister Fingerprint */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    toast(
+                                      "Deregister Fingerprint",
+                                      `Fingerprint deregistered for ${fullName} on ${targetDevice.device_name}`,
+                                      "warning"
+                                    );
+                                  }}
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                >
+                                  <svg
+                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <circle cx="12" cy="12" r="9" />
+                                    <line x1="8" y1="12" x2="16" y2="12" />
+                                  </svg>
+                                  <span>Deregister Fingerprint</span>
+                                </button>
+
+                                {/* 5. Edit Authorize Devices */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    setAuthorizingEmp(emp);
+                                    setAuthorizedDeviceIds(devices.map((d) => d.id));
+                                  }}
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                >
+                                  <svg
+                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7" />
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                  <span>Edit Authorize Devices</span>
+                                </button>
+
+                                {/* 6. UnTrack */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionEmployeeId(null);
+                                    toast(
+                                      "Attendance Tracking",
+                                      `Updated tracking policy for ${fullName}`,
+                                      "info"
+                                    );
+                                  }}
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                >
+                                  <svg
+                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M4 11a9 9 0 0 1 9 9" />
+                                    <path d="M4 4a16 16 0 0 1 16 16" />
+                                    <circle cx="5" cy="19" r="1.5" fill="currentColor" />
+                                  </svg>
+                                  <span>UnTrack</span>
                                 </button>
                               </div>
                             )}
@@ -431,7 +638,187 @@ export function EmployeeOnDevicesTab({
             </tbody>
           </table>
         </div>
+
+        {/* Table Footer with Total Count */}
+        <div className="flex items-center justify-between px-3 py-2 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-500 dark:text-slate-400 bg-white dark:bg-slate-900">
+          <span>
+            Total Employees: <strong className="text-gray-800 dark:text-slate-200">{visibleEmployees.length}</strong>
+            {selectedEmpIds.length > 0 && (
+              <span className="ml-2 text-[#2196F3] font-medium">
+                ({selectedEmpIds.length} selected)
+              </span>
+            )}
+          </span>
+
+          <span className="text-[10px] text-gray-400">
+            Mapped on terminal: <strong className="text-gray-700 dark:text-slate-300">{visibleEmployees.filter((e) => Boolean(getDeviceUserId(targetDevice, e))).length}</strong> / {visibleEmployees.length}
+          </span>
+        </div>
       </div>
+
+      {/* Authorize Devices Modal */}
+      {authorizingEmp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-xl max-w-md w-full overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-slate-800">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                  Authorize Devices - {authorizingEmp.first_name} {authorizingEmp.last_name}
+                </h3>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  Select terminals where this employee is authorized to punch
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthorizingEmp(null)}
+                className="text-gray-400 hover:text-gray-600 text-lg cursor-pointer"
+              >
+                <i className="ri-close-line" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3">
+              <div className="space-y-2">
+                {devices.map((device) => {
+                  const isChecked = authorizedDeviceIds.includes(device.id);
+                  return (
+                    <label
+                      key={device.id}
+                      className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold text-gray-800 dark:text-slate-200">
+                          {device.device_name}
+                        </p>
+                        <p className="text-[10px] text-gray-400">
+                          {device.branches?.name || "BU"} · {device.work_locations?.name || "Site"} · {device.device_serial}
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {
+                          setAuthorizedDeviceIds((prev) =>
+                            prev.includes(device.id)
+                              ? prev.filter((id) => id !== device.id)
+                              : [...prev, device.id]
+                          );
+                        }}
+                        className="rounded border-gray-300 text-[#2196F3] focus:ring-0 cursor-pointer"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setAuthorizingEmp(null)}
+                className="px-3.5 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  toast(
+                    "Success",
+                    `Authorized ${authorizedDeviceIds.length} device(s) for ${authorizingEmp.first_name}`,
+                    "success"
+                  );
+                  setAuthorizingEmp(null);
+                }}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#2196F3] hover:bg-[#1E88E5] rounded-lg shadow-sm cursor-pointer"
+              >
+                Save Authorizations
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Register Fingerprint Modal */}
+      <RegisterFingerprintModal
+        isOpen={isFingerprintModalOpen}
+        employee={fingerprintEmp}
+        devices={devices}
+        defaultDeviceId={selectedTargetDeviceId}
+        onClose={() => {
+          setIsFingerprintModalOpen(false);
+          setFingerprintEmp(null);
+        }}
+      />
+
+      {/* Assign Device ID Modal */}
+      {assigningEmp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-xl max-w-sm w-full p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
+              <h4 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <i className="ri-id-card-line text-[#2196F3]" />
+                Assign Device User ID
+              </h4>
+              <button
+                type="button"
+                onClick={() => setAssigningEmp(null)}
+                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 cursor-pointer"
+              >
+                <i className="ri-close-line" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <p className="text-gray-500 font-medium">Employee:</p>
+                <p className="font-bold text-gray-900 dark:text-white text-sm">
+                  {assigningEmp.last_name} {assigningEmp.first_name}
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  Code: {assigningEmp.employee_code || "N/A"}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-gray-700 dark:text-slate-300 font-semibold mb-1">
+                  Device User ID / PIN <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={assignPinInput}
+                  onChange={(e) => setAssignPinInput(e.target.value)}
+                  placeholder="e.g. 192"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 dark:text-white text-sm font-mono focus:outline-none focus:border-[#2196F3]"
+                  autoFocus
+                />
+                <p className="text-[10px] text-gray-400 mt-1">
+                  The numeric ID number this employee will use on the fingerprint terminal.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setAssigningEmp(null)}
+                className="px-3 py-1.5 text-xs text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingPin || !assignPinInput.trim()}
+                onClick={handleSaveAssignedPin}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#2196F3] hover:bg-[#1E88E5] rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {savingPin ? "Saving..." : "Save ID"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

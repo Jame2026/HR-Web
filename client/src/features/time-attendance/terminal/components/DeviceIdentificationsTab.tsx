@@ -64,30 +64,31 @@ export function DeviceIdentificationsTab({
           <table className="w-full text-left text-xs">
             <thead className="bg-gray-50/80 dark:bg-slate-800/60 text-gray-500 dark:text-slate-400 font-semibold border-b border-gray-200/80 dark:border-slate-800">
               <tr>
-                <th className="p-3">Biometric ID</th>
-                <th className="p-3">Employee Name</th>
-                <th className="p-3">Verification Modes</th>
-                <th className="p-3">Terminal Privilege</th>
-                <th className="p-3">BU Location</th>
-                <th className="p-3 text-right">Edit ID</th>
+                <th className="py-1.5 px-2 w-9 text-center text-[11px]">No.</th>
+                <th className="py-1.5 px-2 text-[11px]">Biometric ID</th>
+                <th className="py-1.5 px-2 text-[11px]">Employee Name</th>
+                <th className="py-1.5 px-2 text-[11px]">Verification Modes</th>
+                <th className="py-1.5 px-2 text-[11px]">Terminal Privilege</th>
+                <th className="py-1.5 px-2 text-[11px]">BU Location</th>
+                <th className="py-1.5 px-2 text-[11px] text-right">Edit ID</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {loading && employees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-400">
+                  <td colSpan={7} className="py-6 px-3 text-center text-gray-400">
                     <i className="ri-loader-4-line animate-spin text-lg mr-2" />
                     Loading identification records...
                   </td>
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-400 italic">
+                  <td colSpan={7} className="py-6 px-3 text-center text-gray-400 italic">
                     No employee identification records found.
                   </td>
                 </tr>
               ) : (
-                employees.map((emp) => {
+                employees.map((emp, index) => {
                   const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim();
                   const hasPin = Boolean(emp.biometric_user_id);
 
@@ -96,10 +97,15 @@ export function DeviceIdentificationsTab({
                       key={emp.id}
                       className="hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors"
                     >
+                      {/* Sequence No. */}
+                      <td className="py-1 px-2 text-center font-medium text-gray-400 dark:text-slate-400 select-none text-[11px]">
+                        {index + 1}
+                      </td>
+
                       {/* Biometric ID */}
-                      <td className="p-3 font-mono">
+                      <td className="py-1 px-2 font-mono">
                         {hasPin ? (
-                          <span className="font-bold text-gray-900 dark:text-white px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700">
+                          <span className="font-bold text-gray-900 dark:text-white px-1.5 py-0 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-[11px]">
                             {emp.biometric_user_id}
                           </span>
                         ) : (
@@ -108,53 +114,53 @@ export function DeviceIdentificationsTab({
                       </td>
 
                       {/* Employee Name */}
-                      <td className="p-3">
-                        <div className="font-semibold text-gray-900 dark:text-white">
+                      <td className="py-1 px-2">
+                        <div className="font-semibold text-gray-900 dark:text-white text-[11px] leading-tight">
                           {fullName}
                         </div>
-                        <div className="text-[10px] text-gray-400">
+                        <div className="text-[9px] text-gray-400 leading-none">
                           {emp.employee_code || emp.email}
                         </div>
                       </td>
 
                       {/* Verification modes available */}
-                      <td className="p-3">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#253C7D] dark:bg-slate-800 dark:text-sky-300">
-                            <i className="ri-fingerprint-line text-xs" />
+                      <td className="py-1 px-2">
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0 rounded bg-blue-50 text-[#253C7D] dark:bg-slate-800 dark:text-sky-300">
+                            <i className="ri-fingerprint-line text-[10px]" />
                             Fingerprint
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                            <i className="ri-lock-password-line text-xs" />
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            <i className="ri-lock-password-line text-[10px]" />
                             PIN
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-slate-800 dark:text-purple-300">
-                            <i className="ri-rfid-line text-xs" />
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0 rounded bg-purple-50 text-purple-700 dark:bg-slate-800 dark:text-purple-300">
+                            <i className="ri-rfid-line text-[10px]" />
                             RFID Card
                           </span>
                         </div>
                       </td>
 
                       {/* Terminal Privilege */}
-                      <td className="p-3">
-                        <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <td className="py-1 px-2">
+                        <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                           Normal User (Pri=0)
                         </span>
                       </td>
 
                       {/* Branch */}
-                      <td className="p-3 text-gray-600 dark:text-slate-300">
+                      <td className="py-1 px-2 text-gray-600 dark:text-slate-300 text-[11px]">
                         {emp.branches?.name || "Main BU"}
                       </td>
 
                       {/* Edit */}
-                      <td className="p-3 text-right">
+                      <td className="py-1 px-2 text-right">
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(emp)}
-                          className="px-2 py-1 text-xs text-[#253C7D] dark:text-[#29ABE2] hover:bg-blue-50 dark:hover:bg-slate-800 rounded font-semibold transition-colors cursor-pointer"
+                          className="px-1.5 py-0.5 text-[11px] h-5 inline-flex items-center text-[#253C7D] dark:text-[#29ABE2] hover:bg-blue-50 dark:hover:bg-slate-800 rounded font-semibold transition-colors cursor-pointer border border-[#253C7D]/20 dark:border-[#29ABE2]/30"
                         >
-                          <i className="ri-edit-line mr-1" />
+                          <i className="ri-edit-line mr-0.5 text-[10px]" />
                           Change PIN
                         </button>
                       </td>
@@ -164,6 +170,17 @@ export function DeviceIdentificationsTab({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Table Footer with Total Count */}
+        <div className="flex items-center justify-between px-3 py-2 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-500 dark:text-slate-400 bg-white dark:bg-slate-900">
+          <span>
+            Total Employees: <strong className="text-gray-800 dark:text-slate-200">{employees.length}</strong>
+          </span>
+
+          <span className="text-[10px] text-gray-400">
+            Assigned Biometric ID: <strong className="text-gray-700 dark:text-slate-300">{employees.filter((e) => Boolean(e.biometric_user_id)).length}</strong> / {employees.length}
+          </span>
         </div>
       </div>
 

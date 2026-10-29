@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useTerminalData } from "./hooks/useTerminalData";
 import { TerminalHeader } from "./components/TerminalHeader";
-import { TerminalTabsNav } from "./components/TerminalTabsNav";
 import { DevicesTab } from "./components/DevicesTab";
 import { ClockLocationsTab } from "./components/ClockLocationsTab";
 import { EmployeeOnDevicesTab } from "./components/EmployeeOnDevicesTab";
@@ -20,9 +19,6 @@ const VALID_TABS: TerminalTab[] = [
   "device-identifications",
   "device-migration",
 ];
-
-const isAtKampongThom = (employee: TerminalEmployee) =>
-  (employee.work_locations?.name || employee.site || "").trim().toLocaleLowerCase() === "kampongthom";
 
 export default function TerminalPage() {
   const { tab: paramTab } = useParams<{ tab?: string }>();
@@ -78,40 +74,31 @@ export default function TerminalPage() {
     refreshData,
   } = useTerminalData();
 
-  // Employee On Devices opens at KampongThom, so its badge must show the
-  // number of employees assigned to that site rather than every employee.
-  const kampongThomEmployeeCount = useMemo(
-    () => employees.filter(isAtKampongThom).length,
-    [employees]
-  );
-
   // Convert editingDevice to BiometricDevice type for the modal
-  const editingDeviceForModal: BiometricDevice | null = useMemo(() => {
+  const editingDeviceForModal = useMemo(() => {
     if (!editingDevice) return null;
     return {
       id: editingDevice.id,
       branch_id: editingDevice.branch_id || "",
-      work_location_id: editingDevice.work_location_id || undefined,
+      work_location_id: editingDevice.work_location_id || null,
       device_name: editingDevice.device_name,
       device_serial: editingDevice.device_serial,
-      device_ip: editingDevice.device_ip || undefined,
+      device_ip: editingDevice.device_ip || null,
       device_port: editingDevice.device_port || 4370,
-      device_model: editingDevice.device_model || undefined,
-      status: editingDevice.status,
-    };
+      device_model: editingDevice.device_model || null,
+      status: (editingDevice.status as any) || "online",
+      firmware_version: null,
+      user_count: 0,
+      fingerprint_count: 0,
+      log_count: 0,
+      last_sync_at: null,
+      created_at: new Date().toISOString(),
+    } as BiometricDevice;
   }, [editingDevice]);
 
   return (
     <div className="space-y-4 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto animate-in fade-in duration-200">
-      {/* 1. Terminal Navigation Tabs Bar at the top */}
-      <TerminalTabsNav
-        activeTab={activeTab}
-        deviceCount={devices.length}
-        locationCount={locations.length}
-        employeeCount={kampongThomEmployeeCount}
-      />
-
-      {/* 2. Content */}
+      {/* Content */}
       {activeTab === "devices" ? (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-2xs">
           <DevicesTab
@@ -170,6 +157,7 @@ export default function TerminalPage() {
                 onRemoveEmployee={handleRemoveEmployeeFromDevice}
                 onAutoAssignPins={handleAutoAssignPins}
                 syncingDeviceId={syncingDeviceId}
+                onRefresh={refreshData}
               />
             )}
             {activeTab === "device-identifications" && (
