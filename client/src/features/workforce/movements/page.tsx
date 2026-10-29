@@ -116,7 +116,7 @@ export default function MovementsPage() {
       <MovementsHeader
         movements={filteredMovements}
         onOpenRecordModal={() => setShowRecordModal(true)}
-        onOpenSettings={() => navigate("/employees/settings")}
+        onOpenSettings={() => navigate("/change-statuses/settings")}
       />
 
       <MovementsFilterBar

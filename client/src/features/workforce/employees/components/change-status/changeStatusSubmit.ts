@@ -1,6 +1,7 @@
 import { recordEmployeeMovement } from "@/features/workforce/movements/services/movementService";
 import type { MovementFormData, MovementType } from "@/features/workforce/movements/types";
 import { STATUS_TYPES, type BranchOption } from "./types";
+import { getStoredChangeStatusTypes } from "@/features/workforce/movements/settings/useChangeStatusTypes";
 
 interface SubmitParams {
   selectedEmployee: any;
@@ -45,8 +46,16 @@ export async function submitChangeStatus({
   dbWorkLocations = [],
   user,
 }: SubmitParams) {
+  const storedTypes = getStoredChangeStatusTypes();
+  const matchedSetting = storedTypes.find((s) => s.name === statusType);
   const matched = STATUS_TYPES.find((s) => s.label === statusType);
-  const movementType: MovementType = matched?.type || "transfer";
+  const stLower = statusType.toLowerCase();
+  const movementType: MovementType = matchedSetting?.change_contract
+    ? "change_contract"
+    : (stLower.includes("probation") && (stLower.includes("pass") || stLower.includes("confirm"))
+        ? "pass_probation"
+        : matched?.type || "transfer");
+
   const buQuery = (bu || site || "").toLowerCase();
   const matchedBranch = allBuOptions.find((b) => b.name.toLowerCase() === buQuery || b.id === buQuery);
   const siteQuery = (site || "").trim().toLowerCase();
@@ -73,22 +82,18 @@ export async function submitChangeStatus({
     designation: resolvedPosition,
     position: resolvedPosition,
     new_role: resolvedPosition,
-    employee_type: employeeType,
+    employment_type: employeeType,
+    target_employment_type: employeeType,
     employee_level: employeeLevel || undefined,
-    supervisor: supervisor,
+    target_employee_level: employeeLevel || undefined,
+    supervisor: supervisor || undefined,
+    salary_type: salaryType,
     salary: salary ? parseFloat(salary) : undefined,
-    salary_freq: "Monthly",
     new_salary: salary ? parseFloat(salary) : undefined,
+    created_by: user?.id,
+    created_by_name: user?.user_metadata?.full_name || user?.email || "HR Admin",
   };
-  (formData as any).salary_type = salaryType;
 
-  return recordEmployeeMovement({
-    form: formData,
-    employee: selectedEmployee,
-    currentUser: {
-      id: user?.id,
-      email: user?.email,
-      displayName: (user?.user_metadata?.display_name as string) || user?.email?.split("@")[0] || "HR Admin",
-    },
-  });
+  const savedMovement = await recordEmployeeMovement(formData);
+  return savedMovement;
 }

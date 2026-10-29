@@ -1,4 +1,5 @@
 import type { MovementFormData } from "../types";
+import { calculateAnnualLeaveFromJoinDate } from "@/features/time-attendance/leave/utils/annualLeaveProrateUtils";
 
 export interface MovementEmployeeInput {
   id: string;
@@ -17,6 +18,9 @@ export interface MovementEmployeeInput {
   basic_salary?: number | string | null;
   contract_rate?: number | string | null;
   contract_rate_after?: number | string | null;
+  join_date?: string | null;
+  start_date?: string | null;
+  annual_leave_days?: number | null;
 }
 
 export interface MovementChanges {
@@ -51,6 +55,10 @@ export function buildMovementChanges(
       next.status = "active";
       next.rating = form.rating || "Good Performance";
       employeeUpdates.status = "active";
+      const probationJoinDate = employee.join_date || employee.start_date || form.effective_date;
+      if (probationJoinDate) {
+        employeeUpdates.annual_leave_days = calculateAnnualLeaveFromJoinDate(probationJoinDate);
+      }
       break;
 
     case "transfer":

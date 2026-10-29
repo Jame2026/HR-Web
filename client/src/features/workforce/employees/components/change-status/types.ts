@@ -17,6 +17,37 @@ export interface CreateChangeStatusModalProps {
   onSuccess?: () => void;
 }
 
+export interface ChangeStatusOrgFieldsProps {
+  statusType: string;
+  setStatusType: (v: string) => void;
+  effectiveDate: string;
+  setEffectiveDate: (v: string) => void;
+  bu?: string;
+  setBu?: (v: string) => void;
+  site: string;
+  setSite: (v: string) => void;
+  division?: string;
+  setDivision?: (v: string) => void;
+  department: string;
+  setDepartment: (v: string) => void;
+  position?: string;
+  setPosition?: (v: string) => void;
+  designation?: string;
+  setDesignation?: (v: string) => void;
+  employeeType: string;
+  setEmployeeType: (v: string) => void;
+  employeeLevel: string;
+  setEmployeeLevel: (v: string) => void;
+  buOptions: BranchOption[];
+  siteOptions?: string[];
+  divisions?: string[];
+  departments?: string[];
+  positions?: string[];
+  employeeLevels?: string[];
+  onReloadBranches?: () => void;
+  onReloadSites?: () => void;
+}
+
 export const STATUS_TYPES: { label: string; type: MovementType }[] = [
   { label: "Promotion", type: "promote" },
   { label: "Inter-Branch Transfer", type: "transfer" },

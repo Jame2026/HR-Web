@@ -36,6 +36,7 @@ const ResetPassword = lazy(() => import("@/features/auth/auth/reset-password"));
 const Employees = lazy(() => import("@/features/workforce/employees/page"));
 const EmployeeProfile = lazy(() => import("@/features/workforce/employees/EmployeeProfile"));
 const EmployeeSettingsPage = lazy(() => import("@/features/workforce/employees/settings/EmployeeSettingsPage"));
+const ChangeStatusSettingPage = lazy(() => import("@/features/workforce/movements/settings/ChangeStatusSettingPage"));
 const Onboarding = lazy(() => import("@/features/workforce/onboarding/page"));
 const Leave = lazy(() => import("@/features/time-attendance/leave/page"));
 const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
@@ -149,7 +150,10 @@ const routes: RouteObject[] = [
       { path: "documents", element: mod("documents", <Documents />) },
       { path: "movements", element: mod("employees", <Movements />) },
       { path: "change-status", element: mod("employees", <Movements />) },
+      { path: "movements/settings", element: mod("employees", <ChangeStatusSettingPage />) },
+      { path: "change-status/settings", element: mod("employees", <ChangeStatusSettingPage />) },
       { path: "change-statuses", element: mod("employees", <Movements />) },
+      { path: "change-statuses/settings", element: mod("employees", <ChangeStatusSettingPage />) },
       { path: "profile", element: <Suspense fallback={fallback}><Profile /></Suspense> },
       {
         path: "admin",
