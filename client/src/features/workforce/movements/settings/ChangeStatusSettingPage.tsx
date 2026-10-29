@@ -44,7 +44,7 @@ export default function ChangeStatusSettingPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 font-sans">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 w-full space-y-4 font-sans">
       <div className="flex items-center justify-between pb-1">
         <h1 className="text-xl font-normal text-slate-700 dark:text-slate-200 tracking-tight">
           Change Status Setting

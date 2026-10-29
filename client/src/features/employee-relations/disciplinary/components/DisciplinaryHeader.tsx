@@ -14,11 +14,6 @@ interface DisciplinaryHeaderProps {
 export const DisciplinaryHeader = memo(function DisciplinaryHeader({
   onOpenCreateModal,
   canManage = false,
-  canViewEmployees = true,
-  canViewChangeStatus = true,
-  canViewExits = true,
-  canViewWarnings = true,
-  canViewComplaints = true,
 }: DisciplinaryHeaderProps) {
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -37,14 +32,12 @@ export const DisciplinaryHeader = memo(function DisciplinaryHeader({
 
   return (
     <div className="flex items-center justify-between pt-1 pb-3">
-      {/* Title */}
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-normal text-slate-700 dark:text-slate-200 tracking-tight">
           Warnings
         </h1>
       </div>
 
-      {/* Top Right Actions */}
       <div className="flex items-center gap-2">
         <div className="relative" ref={dropdownRef}>
           <button
@@ -60,22 +53,32 @@ export const DisciplinaryHeader = memo(function DisciplinaryHeader({
             />
           </button>
 
-          {showDropdown && canManage && (
+          {showDropdown && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-8 w-56 rounded-md bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+              className="absolute right-0 top-8 w-60 rounded-md bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDropdown(false);
-                  onOpenCreateModal();
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDropdown(false);
+                    onOpenCreateModal();
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <i className="ri-add-circle-line text-sm text-[#1b62a5] shrink-0" />
+                  <span>Create New Employee Warning</span>
+                </button>
+              )}
+              <Link
+                to="/warnings/settings"
+                onClick={() => setShowDropdown(false)}
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 dark:border-slate-700"
               >
-                <i className="ri-add-circle-line text-sm text-[#1b62a5] shrink-0 w-5 text-center" />
-                <span>Issue Warning / Log Incident</span>
-              </button>
+                <i className="ri-settings-3-line text-sm text-slate-500 shrink-0" />
+                <span>Warning Setting</span>
+              </Link>
             </div>
           )}
         </div>

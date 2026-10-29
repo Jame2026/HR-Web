@@ -1,4 +1,5 @@
 import { memo, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import type { ExitTypeSetting, SettingFormData } from "./types";
 import { DEFAULT_SETTING_FORM } from "./types";
 
@@ -42,9 +43,16 @@ export const ExitTypeModal = memo(function ExitTypeModal({
     if (ok) onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-2xs">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+  return createPortal(
+    <div
+      onClick={() => !saving && onClose()}
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 font-sans"
+      style={{ background: "rgba(15, 23, 42, 0.55)", backdropFilter: "blur(6px)" }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
         <div className="px-6 py-3.5 border-b border-slate-100 dark:border-slate-800">
           <h2 className="text-xs font-bold text-[#0284c7] tracking-wider uppercase">
             EXIT TYPE
@@ -117,6 +125,7 @@ export const ExitTypeModal = memo(function ExitTypeModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

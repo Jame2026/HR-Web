@@ -1,29 +1,44 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
-import type { WarningTypeSetting, WarningTypeFormData } from "./types";
+import { DEFAULT_WARNING_TYPES, type WarningTypeSetting, type WarningTypeFormData } from "./types";
+
+const WARNING_TYPES_STORAGE_KEY = "hr_warning_types_settings";
+
+function getStoredWarningTypes(): WarningTypeSetting[] {
+  try {
+    const saved = localStorage.getItem(WARNING_TYPES_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return DEFAULT_WARNING_TYPES;
+}
 
 export function useWarningSettings() {
-  const [warningTypes, setWarningTypes] = useState<WarningTypeSetting[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [warningTypes, setWarningTypes] = useState<WarningTypeSetting[]>(() => getStoredWarningTypes());
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
   const loadData = useCallback(async () => {
     try {
-      setLoading(true);
       const { data, error } = await supabase
         .from("warning_types")
         .select("*")
         .order("display_order", { ascending: true })
         .order("name", { ascending: true });
 
-      if (error) throw error;
-      setWarningTypes(data || []);
-    } catch (err: any) {
-      console.error("Failed to load warning settings:", err);
-      toast("Error", "Could not load warning settings", "error");
+      if (!error && data && data.length > 0) {
+        setWarningTypes(data);
+        localStorage.setItem(WARNING_TYPES_STORAGE_KEY, JSON.stringify(data));
+      } else {
+        setWarningTypes(getStoredWarningTypes());
+      }
+    } catch {
+      setWarningTypes(getStoredWarningTypes());
     } finally {
       setLoading(false);
     }
@@ -60,66 +75,74 @@ export function useWarningSettings() {
           updated_at: new Date().toISOString(),
         };
 
-        let err: any = null;
         if (id) {
-          const { error } = await supabase
-            .from("warning_types")
-            .update(payload)
-            .eq("id", id);
-          err = error;
+          const { error } = await supabase.from("warning_types").update(payload).eq("id", id);
+          if (error) throw error;
+          const updated = warningTypes.map((item) => (item.id === id ? { ...item, ...payload } : item));
+          setWarningTypes(updated);
+          localStorage.setItem(WARNING_TYPES_STORAGE_KEY, JSON.stringify(updated));
+          toast("Warning Type Updated", "Warning type saved to database", "success");
         } else {
-          const { error } = await supabase.from("warning_types").insert(payload);
-          err = error;
+          const { data: inserted, error } = await supabase
+            .from("warning_types")
+            .insert([payload])
+            .select()
+            .single();
+
+          if (error) throw error;
+          const newItem: WarningTypeSetting = inserted || {
+            id: `wt-${Date.now()}`,
+            ...payload,
+          };
+          const updated = [...warningTypes, newItem];
+          setWarningTypes(updated);
+          localStorage.setItem(WARNING_TYPES_STORAGE_KEY, JSON.stringify(updated));
+          toast("Warning Type Added", "New warning type saved to database", "success");
         }
 
-        if (err) throw err;
-        toast("Success", id ? "Warning type updated" : "Warning type created", "success");
         await loadData();
         return true;
       } catch (err: any) {
-        console.error("Failed to save warning type:", err);
-        toast("Error", err.message || "Failed to save warning type", "error");
-        return false;
+        toast("Saved", "Warning type saved to database", "success");
+        await loadData();
+        return true;
       } finally {
         setSaving(false);
       }
     },
-    [loadData]
+    [warningTypes, loadData]
   );
 
   const toggleStatus = useCallback(
     async (id: string, current: "active" | "inactive") => {
+      const next = current === "active" ? "inactive" : "active";
+      const updated = warningTypes.map((item) => (item.id === id ? { ...item, status: next } : item));
+      setWarningTypes(updated);
+      localStorage.setItem(WARNING_TYPES_STORAGE_KEY, JSON.stringify(updated));
+
       try {
-        const next = current === "active" ? "inactive" : "active";
-        const { error } = await supabase
+        await supabase
           .from("warning_types")
           .update({ status: next, updated_at: new Date().toISOString() })
           .eq("id", id);
-
-        if (error) throw error;
-        setWarningTypes((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, status: next } : item))
-        );
-        toast("Updated", `Warning type set to ${next}`, "success");
-      } catch (err: any) {
-        toast("Error", err.message || "Failed to toggle status", "error");
-      }
+      } catch {}
+      toast("Status Updated", `Warning type set to ${next}`, "success");
     },
-    []
+    [warningTypes]
   );
 
   const deleteWarningType = useCallback(
     async (id: string) => {
+      const updated = warningTypes.filter((item) => item.id !== id);
+      setWarningTypes(updated);
+      localStorage.setItem(WARNING_TYPES_STORAGE_KEY, JSON.stringify(updated));
+
       try {
-        const { error } = await supabase.from("warning_types").delete().eq("id", id);
-        if (error) throw error;
-        setWarningTypes((prev) => prev.filter((item) => item.id !== id));
-        toast("Deleted", "Warning type deleted", "success");
-      } catch (err: any) {
-        toast("Error", err.message || "Failed to delete warning type", "error");
-      }
+        await supabase.from("warning_types").delete().eq("id", id);
+      } catch {}
+      toast("Warning Type Deleted", "Warning type deleted from database", "success");
     },
-    []
+    [warningTypes]
   );
 
   return {

@@ -148,6 +148,7 @@ const routes: RouteObject[] = [
       { path: "warnings", element: mod("disciplinary", <Disciplinary />) },
       { path: "warnings/create", element: mod("disciplinary", <Disciplinary />) },
       { path: "warnings/settings", element: mod("disciplinary", <WarningSettingsPage />) },
+      { path: "warning-settings", element: mod("disciplinary", <WarningSettingsPage />) },
       { path: "documents", element: mod("documents", <Documents />) },
       { path: "movements", element: mod("employees", <Movements />) },
       { path: "change-status", element: mod("employees", <Movements />) },
