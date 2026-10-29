@@ -284,9 +284,9 @@ export function EmployeeOnDevicesTab({
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50/80 dark:bg-slate-800/60 text-gray-500 dark:text-slate-400 font-semibold border-b border-gray-200/80 dark:border-slate-800">
+            <thead className="bg-gray-50/80 dark:bg-slate-800/60 text-gray-600 dark:text-slate-300 font-semibold border-b border-gray-200/80 dark:border-slate-800">
               <tr>
-                <th className="py-1.5 px-2 w-7 text-center">
+                <th className="py-2.5 px-3 w-8 text-center">
                   <input
                     type="checkbox"
                     checked={
@@ -294,30 +294,30 @@ export function EmployeeOnDevicesTab({
                       selectedEmpIds.length === visibleEmployees.length
                     }
                     onChange={toggleSelectAll}
-                    className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+                    className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer w-3.5 h-3.5"
                     title={selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : "Select All"}
                   />
                 </th>
-                <th className="py-1.5 px-2 w-9 text-center text-[11px]">No.</th>
-                <th className="py-1.5 px-2 text-[11px]">Device User ID</th>
-                <th className="py-1.5 px-2 text-[11px]">Employee</th>
-                <th className="py-1.5 px-2 text-[11px]">Department</th>
-                <th className="py-1.5 px-2 text-[11px]">BU / Clock Site</th>
-                <th className="py-1.5 px-2 text-[11px]">Enrollment Status</th>
-                <th className="py-1.5 px-2 text-[11px] text-right">Actions</th>
+                <th className="py-2.5 px-3 w-10 text-center text-xs">No.</th>
+                <th className="py-2.5 px-3 text-xs">Device User ID</th>
+                <th className="py-2.5 px-3 text-xs">Employee</th>
+                <th className="py-2.5 px-3 text-xs">Department</th>
+                <th className="py-2.5 px-3 text-xs">BU / Clock Site</th>
+                <th className="py-2.5 px-3 text-xs">Enrollment Status</th>
+                <th className="py-2.5 px-3 text-xs text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {loading && employees.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-6 px-3 text-center text-gray-400">
+                  <td colSpan={8} className="py-8 px-3 text-center text-gray-400">
                     <i className="ri-loader-4-line animate-spin text-lg mr-2 inline-block" />
                     Loading employees...
                   </td>
                 </tr>
               ) : visibleEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-6 px-3 text-center text-gray-400 italic">
+                  <td colSpan={8} className="py-8 px-3 text-center text-gray-400 italic">
                     No active employees found matching criteria.
                   </td>
                 </tr>
@@ -336,59 +336,59 @@ export function EmployeeOnDevicesTab({
                         isSelected ? "bg-blue-50/40 dark:bg-blue-950/20" : ""
                       }`}
                     >
-                      <td className="py-1 px-2 text-center">
+                      <td className="py-2 px-3 text-center">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectEmp(emp.id)}
-                          className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+                          className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer w-3.5 h-3.5"
                         />
                       </td>
 
                       {/* Row Sequence No. */}
-                      <td className="py-1 px-2 text-center font-medium text-gray-400 dark:text-slate-400 select-none text-[11px]">
+                      <td className="py-2 px-3 text-center font-medium text-gray-400 dark:text-slate-400 select-none text-xs">
                         {index + 1}
                       </td>
 
                       {/* Device-specific numeric ID */}
-                      <td className="py-1 px-2 font-mono">
+                      <td className="py-2 px-3 font-mono">
                         {hasDeviceUserId ? (
-                          <span className="font-bold text-gray-900 dark:text-white px-1.5 py-0 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-[11px]">
+                          <span className="font-bold text-gray-900 dark:text-white px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs">
                             {deviceUserId}
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleOpenAssignId(emp)}
-                            className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 underline italic text-[11px] cursor-pointer inline-flex items-center gap-1 group"
+                            className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 underline italic text-xs cursor-pointer inline-flex items-center gap-1 group"
                             title="Click to assign Device ID"
                           >
                             <span>Not mapped</span>
-                            <i className="ri-edit-line text-[10px] opacity-70 group-hover:opacity-100" />
+                            <i className="ri-edit-line text-[11px] opacity-70 group-hover:opacity-100" />
                           </button>
                         )}
                       </td>
 
                       {/* Employee info */}
-                      <td className="py-1 px-2">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-3">
+                        <div className="flex items-center gap-2">
                           {emp.avatar_url ? (
                             <img
                               src={emp.avatar_url}
                               alt={fullName}
-                              className="w-5 h-5 rounded-full object-cover shrink-0"
+                              className="w-7 h-7 rounded-full object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-slate-700 text-[#253C7D] dark:text-[#29ABE2] font-bold text-[8px] flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-slate-700 text-[#253C7D] dark:text-[#29ABE2] font-bold text-[10px] flex items-center justify-center shrink-0">
                               {emp.first_name?.[0]}
                               {emp.last_name?.[0]}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 dark:text-white truncate text-[11px] leading-tight">
+                            <p className="font-semibold text-gray-900 dark:text-white truncate text-xs leading-normal">
                               {fullName}
                             </p>
-                            <p className="text-[9px] text-gray-400 truncate leading-none">
+                            <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate leading-normal">
                               {emp.employee_code || emp.email}
                             </p>
                           </div>
@@ -396,38 +396,38 @@ export function EmployeeOnDevicesTab({
                       </td>
 
                       {/* Department */}
-                      <td className="py-1 px-2 text-gray-600 dark:text-slate-300 text-[11px]">
+                      <td className="py-2 px-3 text-gray-700 dark:text-slate-300 text-xs">
                         {emp.department || emp.departments?.name || "General"}
                       </td>
 
                       {/* Branch & Site */}
-                      <td className="py-1 px-2 text-gray-600 dark:text-slate-300 text-[11px]">
+                      <td className="py-2 px-3 text-xs">
                         <div>
-                          <p className="font-medium text-gray-800 dark:text-slate-200 leading-tight">
+                          <p className="font-semibold text-gray-900 dark:text-slate-100 leading-normal">
                             {emp.branches?.name || "PINEX AGRO CO., LTD"}
                           </p>
-                          <p className="text-[9px] text-gray-400 font-mono leading-none">
+                          <p className="text-[11px] text-gray-500 dark:text-slate-400 font-normal leading-normal">
                             {siteName}
                           </p>
                         </div>
                       </td>
 
                       {/* Enrollment status */}
-                      <td className="py-1 px-2">
+                      <td className="py-2 px-3">
                         {hasDeviceUserId ? (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-medium px-1.5 py-0 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             Mapped on terminal
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-medium px-1.5 py-0 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                             Device ID required
                           </span>
                         )}
                       </td>
 
                       {/* Action Dropdown [ ⚙ ▾ ] */}
-                      <td className="py-1 px-2 text-right">
+                      <td className="py-2 px-3 text-right">
                         {targetDevice && (
                           <div
                             className="relative inline-flex"
@@ -441,14 +441,14 @@ export function EmployeeOnDevicesTab({
                                 )
                               }
                               title={`Actions for ${fullName}`}
-                              className={`inline-flex items-center gap-0.5 px-1 py-0 h-5 text-[10px] font-medium rounded cursor-pointer transition-colors shadow-2xs ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors cursor-pointer ${
                                 openActionEmployeeId === emp.id
                                   ? "bg-[#2196F3] text-white border border-[#2196F3]"
                                   : "bg-white dark:bg-slate-900 text-[#2196F3] border border-[#2196F3] hover:bg-[#2196F3]/10"
                               }`}
                             >
-                              <i className="ri-settings-3-fill text-[10px]" />
-                              <i className="ri-arrow-down-s-fill text-[8px]" />
+                              <i className="ri-settings-3-fill text-xs" />
+                              <i className="ri-arrow-down-s-line text-xs" />
                             </button>
 
                             {openActionEmployeeId === emp.id && (

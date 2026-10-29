@@ -55,14 +55,14 @@ export function TerminalTabsNav({
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-xl px-2 sm:px-3 shadow-2xs">
-      <nav className="flex space-x-1 sm:space-x-2 overflow-x-auto no-scrollbar py-2" aria-label="Terminal Tabs">
+      <nav className="flex space-x-1 sm:space-x-2 overflow-x-auto no-scrollbar py-1.5" aria-label="Terminal Tabs">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <Link
               key={tab.id}
               to={`/terminal/${tab.id}`}
-              className={`flex items-center gap-2 px-3.5 py-2 text-xs sm:text-[13px] font-medium rounded-lg transition-all duration-150 whitespace-nowrap select-none ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-lg transition-all duration-150 whitespace-nowrap select-none ${
                 isActive
                   ? "bg-[#1976D2]/10 dark:bg-[#29ABE2]/15 text-[#1976D2] dark:text-[#29ABE2] font-semibold"
                   : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800"

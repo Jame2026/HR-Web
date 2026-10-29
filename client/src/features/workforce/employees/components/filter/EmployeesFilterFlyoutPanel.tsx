@@ -82,7 +82,7 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
             setDisplayLimit(30);
           }}
           placeholder={categoryLabel ? `Search ${categoryLabel.toLowerCase()}...` : "Search..."}
-          className="w-full pl-6.5 pr-6 py-1 text-xs border border-slate-200 rounded bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#253C7D] text-slate-800 placeholder-slate-400 transition-colors"
+          className="w-full pl-7 pr-6 py-1 text-xs border border-slate-200 rounded bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#253C7D] text-slate-800 placeholder-slate-400 transition-colors"
         />
         {searchTerm && (
           <button

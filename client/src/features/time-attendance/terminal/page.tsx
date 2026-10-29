@@ -12,13 +12,7 @@ import { BiometricDeviceModal } from "@/features/organization/branches/component
 import type { TerminalEmployee, TerminalTab } from "./types";
 import type { BiometricDevice } from "@/features/organization/branches/types";
 
-const VALID_TABS: TerminalTab[] = [
-  "devices",
-  "clock-locations",
-  "employee-on-devices",
-  "device-identifications",
-  "device-migration",
-];
+const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-identifications", "device-migration"];
 
 export default function TerminalPage() {
   const { tab: paramTab } = useParams<{ tab?: string }>();
@@ -33,45 +27,15 @@ export default function TerminalPage() {
   }, [paramTab, searchParams]);
 
   const {
-    loading,
-    devices,
-    locations,
-    filteredLocations,
-    employees,
-    filteredEmployees,
-    branches,
-    commands,
-    migrationLogs,
-    selectedBranchId,
-    setSelectedBranchId,
-    searchTerm,
-    setSearchTerm,
-    isDeviceModalOpen,
-    editingDevice,
-    savingDevice,
-    isLocationModalOpen,
-    editingLocation,
-    savingLocation,
-    testingPingId,
-    syncingDeviceId,
-    migrating,
-    workSitesForModal,
-    openAddDevice,
-    openEditDevice,
-    closeDeviceModal,
-    openAddLocation,
-    openEditLocation,
-    closeLocationModal,
-    handleSaveDevice,
-    handleDeleteDevice,
-    handleSaveLocation,
-    handleDeleteLocation,
-    handleTestPing,
-    handleSyncEmployeesToDevice,
-    handleRemoveEmployeeFromDevice,
-    handleAutoAssignPins,
-    handleMigrateDevice,
-    refreshData,
+    loading, devices, locations, employees, filteredEmployees, branches,
+    commands, migrationLogs, selectedBranchId, setSelectedBranchId, searchTerm,
+    setSearchTerm, isDeviceModalOpen, editingDevice, savingDevice,
+    isLocationModalOpen, editingLocation, savingLocation, testingPingId,
+    syncingDeviceId, migrating, workSitesForModal, openAddDevice, openEditDevice,
+    closeDeviceModal, openAddLocation, openEditLocation, closeLocationModal,
+    handleSaveDevice, handleDeleteDevice, handleSaveLocation, handleDeleteLocation,
+    handleTestPing, handleSyncEmployeesToDevice, handleRemoveEmployeeFromDevice,
+    handleAutoAssignPins, handleMigrateDevice, refreshData,
   } = useTerminalData();
 
   // Convert editingDevice to BiometricDevice type for the modal
@@ -97,10 +61,10 @@ export default function TerminalPage() {
   }, [editingDevice]);
 
   return (
-    <div className="space-y-4 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto animate-in fade-in duration-200">
+    <div className="space-y-3 p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto animate-in fade-in duration-200">
       {/* Content */}
       {activeTab === "devices" ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
           <DevicesTab
             devices={devices}
             commands={commands}
@@ -118,7 +82,7 @@ export default function TerminalPage() {
           />
         </div>
       ) : activeTab === "clock-locations" ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
           <ClockLocationsTab
             locations={locations}
             loading={loading}
@@ -129,6 +93,23 @@ export default function TerminalPage() {
             onOpenEditLocation={openEditLocation}
             onDeleteLocation={handleDeleteLocation}
             onRefresh={refreshData}
+          />
+        </div>
+      ) : activeTab === "device-identifications" ? (
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+          <DeviceIdentificationsTab
+            employees={employees}
+            loading={loading}
+            onRefresh={refreshData}
+          />
+        </div>
+      ) : activeTab === "device-migration" ? (
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+          <DeviceMigrationTab
+            devices={devices}
+            migrationLogs={migrationLogs}
+            migrating={migrating}
+            onMigrate={handleMigrateDevice}
           />
         </div>
       ) : (
@@ -147,7 +128,7 @@ export default function TerminalPage() {
             loading={loading}
           />
 
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/90 dark:border-slate-800 p-4 sm:p-6 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/90 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
             {activeTab === "employee-on-devices" && (
               <EmployeeOnDevicesTab
                 employees={filteredEmployees}
@@ -160,21 +141,7 @@ export default function TerminalPage() {
                 onRefresh={refreshData}
               />
             )}
-            {activeTab === "device-identifications" && (
-              <DeviceIdentificationsTab
-                employees={filteredEmployees}
-                loading={loading}
-                onRefresh={refreshData}
-              />
-            )}
-            {activeTab === "device-migration" && (
-              <DeviceMigrationTab
-                devices={devices}
-                migrationLogs={migrationLogs}
-                migrating={migrating}
-                onMigrate={handleMigrateDevice}
-              />
-            )}
+
           </div>
         </>
       )}

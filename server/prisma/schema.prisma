@@ -1501,6 +1501,7 @@ model employee_settings {
   auto_employee_code_prefix   String?  @default("")
   auto_employee_code_middle   String?  @default("")
   auto_employee_code_sequence Int      @default(1889)
+  field_info_config           Json     @default("{}")
   created_at                  DateTime @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime @default(now()) @db.Timestamptz(6)
 
