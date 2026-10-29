@@ -12,6 +12,7 @@ import { ExpenseModal } from "./components/ExpenseModal";
 import { BranchFinancePolicyModal } from "./components/modals/BranchFinancePolicyModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useFinance } from "./hooks/useFinance";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { INITIAL_EXPENSE_FORM } from "./constants";
 
 export default function FinancePage() {
@@ -46,12 +47,7 @@ export default function FinancePage() {
   }, [setPage]);
 
   if (loading && expenses.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading financial operations...</p>
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (isPartnerBranchBlocked) {

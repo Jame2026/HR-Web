@@ -8,6 +8,7 @@ import { EmployeeQuickDrawer } from "./components/modals/EmployeeQuickDrawer";
 import { EditManagerModal } from "./components/modals/EditManagerModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useOrgChart } from "./hooks/useOrgChart";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 
 export default function OrgChart() {
   const {
@@ -55,11 +56,7 @@ export default function OrgChart() {
   const activeBranchName = branches.length === 1 ? branches[0]?.name : (employees[0]?.branches?.name || undefined);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-white dark:bg-slate-950">
-        <div className="w-10 h-10 border-2 border-[#253C7D] dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (isPartnerBranchBlocked) {

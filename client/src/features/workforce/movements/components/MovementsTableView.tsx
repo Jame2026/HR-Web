@@ -15,6 +15,55 @@ interface MovementsTableViewProps {
   onDeleteMovement?: (movement: EmployeeMovement) => void;
 }
 
+const SkeletonCell = ({ className = "" }: { className?: string }) => (
+  <div className={`h-4 animate-pulse rounded bg-slate-200 dark:bg-slate-700 ${className}`} />
+);
+
+/** Keeps the movement table's structure visible while its records are fetched. */
+export const MovementsTableSkeleton: React.FC = () => (
+  <div
+    className="w-full overflow-x-auto bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800"
+    aria-busy="true"
+    aria-label="Loading change status records"
+    role="status"
+  >
+    <table className="w-full min-w-[1800px] text-left text-xs border-collapse">
+      <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/90 dark:border-slate-700/60">
+        <tr>
+          {Array.from({ length: 21 }, (_, index) => (
+            <th key={index} className="px-3 py-2.5">
+              <SkeletonCell className={index === 0 ? "mx-auto w-4" : index === 5 ? "w-28" : "w-16"} />
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        {Array.from({ length: 10 }, (_, rowIndex) => (
+          <tr key={rowIndex}>
+            {Array.from({ length: 21 }, (_, columnIndex) => (
+              <td key={columnIndex} className="px-3 py-3.5 whitespace-nowrap">
+                {columnIndex === 0 ? (
+                  <SkeletonCell className="mx-auto h-4 w-4 rounded" />
+                ) : columnIndex === 1 ? (
+                  <SkeletonCell className="mx-auto w-3" />
+                ) : columnIndex === 5 ? (
+                  <div className="flex items-center gap-2">
+                    <div className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-slate-200 dark:bg-slate-700" />
+                    <SkeletonCell className="w-28" />
+                  </div>
+                ) : (
+                  <SkeletonCell className={columnIndex === 3 ? "w-24" : "w-20"} />
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <span className="sr-only">Loading change status records</span>
+  </div>
+);
+
 export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
   movements,
   selectedIds = new Set(),

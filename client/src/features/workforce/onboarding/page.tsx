@@ -1,4 +1,5 @@
 import { OnboardingHeader } from "./components/OnboardingHeader";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { OnboardingStatsRow } from "./components/OnboardingStatsRow";
 import { OnboardingFilterBar } from "./components/OnboardingFilterBar";
 import { OnboardingCardsView } from "./components/cards/OnboardingCardsView";
@@ -16,12 +17,7 @@ export default function Onboarding() {
   const o = useOnboarding();
 
   if (o.loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB]">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading onboarding operations...</p>
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (o.isPartnerBranchBlocked) {

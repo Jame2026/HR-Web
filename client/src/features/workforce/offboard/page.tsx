@@ -1,4 +1,5 @@
 import { OffboardHeader } from "./components/OffboardHeader";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { OffboardStatsRow } from "./components/OffboardStatsRow";
 import { OffboardTabsBar } from "./components/OffboardTabsBar";
 import { OffboardFilterBar } from "./components/OffboardFilterBar";
@@ -14,12 +15,7 @@ export default function Offboard() {
   const o = useOffboard();
 
   if (o.loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB]">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading offboarding dashboard...</p>
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (o.isPartnerBranchBlocked) {

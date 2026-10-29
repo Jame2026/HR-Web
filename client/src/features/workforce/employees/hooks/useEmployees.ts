@@ -27,11 +27,20 @@ export function useEmployees() {
   } = useBranchScope();
   const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
   const canManage = permsCanEdit && !isReadOnly && (isAdmin || isBranchAdmin || !!role?.employees_manage) && !isPartnerBranchBlocked;
+  const workSitesFromBranchScope = scopeBranches
+    .filter((branch) => branch.is_site)
+    .map((site) => ({
+      id: site.id.replace(/^site:/, ""),
+      name: site.name,
+      branch_id: site.branch_id || "",
+      is_default: false,
+    }));
 
   const data = useEmployeesData({
     isPartnerBranchBlocked,
     targetBranch,
     selectedSiteId,
+    workSites: workSitesFromBranchScope,
   });
 
   const activeBranchSites = data.workSites.filter((ws) => !targetBranch || ws.branch_id === targetBranch);
@@ -84,6 +93,7 @@ export function useEmployees() {
     contractTypes: data.contractTypes,
     jobStatuses: data.jobStatuses,
     biometricDevices: data.biometricDevices,
+    loading: data.loading,
     scopeBranches,
     selectedBranchId,
     visibleBranches,

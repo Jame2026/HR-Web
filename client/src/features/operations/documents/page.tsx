@@ -1,4 +1,5 @@
 import { useDocuments } from "./hooks/useDocuments";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { DocumentsHeader } from "./components/DocumentsHeader";
 import { DocumentsMetricCards } from "./components/DocumentsMetricCards";
 import { FolderTreeSidebar } from "./components/FolderTreeSidebar";
@@ -12,12 +13,7 @@ export default function DocumentsPage() {
   const d = useDocuments();
 
   if (d.loading && d.documents.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading document repository...</p>
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (d.isPartnerBranchBlocked) {

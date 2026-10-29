@@ -8,6 +8,7 @@ import { CreatePayrollRunView } from "./components/tabs/CreatePayrollRunView";
 import { PayrollApprovalModalsContainer } from "./components/modals/PayrollApprovalModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { usePayrollApproval } from "./hooks/usePayrollApproval";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 
 export default function PayrollApproval() {
   const p = usePayrollApproval();
@@ -16,12 +17,7 @@ export default function PayrollApproval() {
   const activeBranchName = activeBranch?.name;
 
   if (p.loading && p.runs.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading payroll approval center...</p>
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (p.isPartnerBranchBlocked) {

@@ -9,6 +9,7 @@ interface UseEmployeesDataProps {
   isPartnerBranchBlocked: boolean;
   targetBranch: string | null;
   selectedSiteId: string | null;
+  workSites: { id: string; name: string; branch_id: string; is_default?: boolean }[];
 }
 
 const EMPLOYEE_SELECT_FIELDS =
@@ -16,10 +17,10 @@ const EMPLOYEE_SELECT_FIELDS =
 
 export function useEmployeesData({
   isPartnerBranchBlocked,
+  workSites,
 }: UseEmployeesDataProps) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [workSites, setWorkSites] = useState<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>([]);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);
@@ -69,16 +70,12 @@ export function useEmployeesData({
   useEffect(() => {
     loadEmployees();
     if (isPartnerBranchBlocked) {
-      setBranches([]); setWorkSites([]);
+      setBranches([]);
       return;
     }
 
     supabase.from("branches").select("id, name").is("deleted_at", null).order("name").then(({ data }) => {
       if (data) setBranches(data as Branch[]);
-    });
-
-    supabase.from("work_locations").select("id, name, branch_id, is_default").is("deleted_at", null).order("is_default", { ascending: false }).order("name").then(({ data }) => {
-      if (data) setWorkSites(data);
     });
 
     const loadRealTable = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
@@ -113,15 +110,6 @@ export function useEmployeesData({
       if (data) setRoles(data);
     });
 
-    supabase.from("user_role_assignments").select("email, app_roles(name)").is("deleted_at", null).then(({ data }) => {
-      if (!data) return;
-      const emails = new Set<string>();
-      data.forEach((row: any) => {
-        if (/manager/i.test(row.app_roles?.name || "") && row.email) emails.add(row.email.toLowerCase());
-      });
-      setManagerEmails(emails);
-    });
-
     supabase.from("biometric_devices").select("id, branch_id, work_location_id").then(({ data }) => {
       setBiometricDevices((data as BiometricDeviceRef[]) || []);
     });
@@ -138,20 +126,23 @@ export function useEmployeesData({
     }
     supabase
       .from("user_role_assignments")
-      .select("email, user_id, role_id")
+      .select("email, user_id, role_id, app_roles(name)")
       .in("email", identifiers)
       .is("deleted_at", null)
       .not("role_id", "is", null)
       .then(({ data }) => {
         const statusMap: Record<string, AccountStatus> = {};
+        const managers = new Set<string>();
         (data || []).forEach((row: any) => {
           if (row.email) {
             const key = row.email.toLowerCase();
             statusMap[key] = { invited: true, hasAccount: Boolean(row.user_id) };
             if (isPhoneSyntheticEmail(key)) statusMap[syntheticEmailToPhone(key)] = { invited: true, hasAccount: Boolean(row.user_id) };
+            if (/manager/i.test(row.app_roles?.name || "")) managers.add(key);
           }
         });
         setAccountStatus(statusMap);
+        setManagerEmails(managers);
       });
   }, [employees]);
 

@@ -1,4 +1,5 @@
 import { useUnityApps } from "./hooks/useUnityApps";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { UnityStatsCards } from "./components/UnityStatsCards";
 import { UnityAppDirectory } from "./components/UnityAppDirectory";
 import { UnityActivityFeed } from "./components/UnityActivityFeed";
@@ -35,11 +36,7 @@ export default function UnityApps() {
   } = useUnityApps();
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-10 h-10 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   return (

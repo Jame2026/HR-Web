@@ -30,6 +30,7 @@ interface UseMyEmployeeReturn {
 let cachedEmployee: MyEmployee | null = null;
 let cachedEmail: string | null = null;
 let pendingEmployeePromise: Promise<MyEmployee | null> | null = null;
+let hasResolvedEmployee = false;
 
 // Every mounted useMyEmployee() instance (TopBar, Sidebar, ...) registers a
 // refetch callback here. invalidateMyEmployeeCache() calls them all, so a
@@ -73,7 +74,7 @@ export function useMyEmployee(): UseMyEmployeeReturn {
 
   const [employee, setEmployee] = useState<MyEmployee | null>(() => {
     if (!currentEmail) return null;
-    if (cachedEmail === currentEmail && cachedEmployee) return cachedEmployee;
+    if (cachedEmail === currentEmail && hasResolvedEmployee) return cachedEmployee;
     const sync = getSynchronousCurrentUserEmployee(currentEmail);
     if (sync) {
       cachedEmployee = {
@@ -92,18 +93,25 @@ export function useMyEmployee(): UseMyEmployeeReturn {
         contract_effective_date: sync.contract_effective_date,
       };
       cachedEmail = currentEmail;
+      hasResolvedEmployee = true;
       return cachedEmployee;
     }
     return null;
   });
 
-  const [loading, setLoading] = useState(!employee);
+  const [loading, setLoading] = useState(() => !(currentEmail && cachedEmail === currentEmail && hasResolvedEmployee));
 
   const fetchEmployee = useCallback(async (email: string) => {
     setLoading(true);
-    const emp = await fetchEmployeeRecord(email);
+    if (!pendingEmployeePromise) {
+      pendingEmployeePromise = fetchEmployeeRecord(email).finally(() => {
+        pendingEmployeePromise = null;
+      });
+    }
+    const emp = await pendingEmployeePromise;
     cachedEmployee = emp;
     cachedEmail = email;
+    hasResolvedEmployee = true;
     setEmployee(emp);
     setLoading(false);
   }, []);
@@ -117,10 +125,11 @@ export function useMyEmployee(): UseMyEmployeeReturn {
       setLoading(false);
       cachedEmployee = null;
       cachedEmail = null;
+      hasResolvedEmployee = false;
       return;
     }
 
-    if (cachedEmail === email && cachedEmployee) {
+    if (cachedEmail === email && hasResolvedEmployee) {
       setEmployee(cachedEmployee);
       setLoading(false);
       return;
@@ -151,6 +160,7 @@ export function invalidateMyEmployeeCache() {
   invalidateCurrentUserEmployeeCache();
   cachedEmployee = null;
   cachedEmail = null;
+  hasResolvedEmployee = false;
   pendingEmployeePromise = null;
   listeners.forEach((l) => {
     try {

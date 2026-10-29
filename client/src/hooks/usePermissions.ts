@@ -23,6 +23,7 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
 
 let cachedRole: UserRole | null = null;
 let cachedUid: string | null = null;
+let hasResolvedRole = false;
 let pendingRolePromise: Promise<UserRole | null> | null = null;
 const linkedUsers = new Set<string>();
 
@@ -34,7 +35,7 @@ let activeChannelUid: string | null = null;
 let refreshTimer: any = null;
 
 async function fetchUserRole(currentUser: { id: string; email?: string | null }): Promise<UserRole | null> {
-  if (cachedUid === currentUser.id && cachedRole) {
+  if (cachedUid === currentUser.id && hasResolvedRole) {
     return cachedRole;
   }
   if (pendingRolePromise) {
@@ -48,6 +49,7 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
         const fallbackRole = bootstrapAdminRole();
         cachedRole = fallbackRole;
         cachedUid = currentUser.id;
+        hasResolvedRole = true;
         return fallbackRole;
       }
 
@@ -88,6 +90,7 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
       if (isEmpInactive || isBranchInvalid) {
         cachedRole = null;
         cachedUid = currentUser.id;
+        hasResolvedRole = true;
         return null;
       }
 
@@ -98,11 +101,13 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
 
       cachedRole = userRole || null;
       cachedUid = currentUser.id;
+      hasResolvedRole = true;
       return cachedRole;
     } catch (err) {
       console.error("Failed to resolve user permissions:", err);
       cachedRole = null;
       cachedUid = currentUser.id;
+      hasResolvedRole = true;
       return null;
     } finally {
       pendingRolePromise = null;
@@ -142,6 +147,7 @@ function ensureSharedRealtimeChannel(currentUser: { id: string; email?: string |
     refreshTimer = setTimeout(async () => {
       cachedRole = null;
       cachedUid = null;
+      hasResolvedRole = false;
       const refreshed = await fetchUserRole(currentUser);
       notifyListeners(refreshed);
     }, 250);
@@ -179,7 +185,7 @@ export function usePermissions(): UsePermissionsReturn {
     return user && cachedUid === user.id ? cachedRole : null;
   });
   const [loading, setLoading] = useState<boolean>(() => {
-    return !(user && cachedUid === user.id && cachedRole);
+    return !(user && cachedUid === user.id && hasResolvedRole);
   });
 
   useEffect(() => {
@@ -200,10 +206,11 @@ export function usePermissions(): UsePermissionsReturn {
       setLoading(false);
       cachedRole = null;
       cachedUid = null;
+      hasResolvedRole = false;
       return;
     }
 
-    if (cachedUid === user.id && cachedRole) {
+    if (cachedUid === user.id && hasResolvedRole) {
       setRole(cachedRole);
       setLoading(false);
       ensureSharedRealtimeChannel(user);
@@ -304,6 +311,7 @@ export function usePermissions(): UsePermissionsReturn {
 export function invalidatePermissionsCache() {
   cachedRole = null;
   cachedUid = null;
+  hasResolvedRole = false;
   pendingRolePromise = null;
   linkedUsers.clear();
   invalidateCurrentUserEmployeeCache();

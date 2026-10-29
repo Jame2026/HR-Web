@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { MovementsHeader } from "./components/MovementsHeader";
 import { MovementsFilterBar } from "./components/MovementsFilterBar";
-import { MovementsTableView } from "./components/MovementsTableView";
+import { MovementsTableSkeleton, MovementsTableView } from "./components/MovementsTableView";
 import { CreateChangeStatusModal } from "@/features/workforce/employees/components/CreateChangeStatusModal";
 import { ViewEmployeeChangeStatusDetail } from "./components/ViewEmployeeChangeStatusDetail";
 import { ImportChangeStatusModal } from "./components/ImportChangeStatusModal";
@@ -177,10 +177,7 @@ export default function MovementsPage() {
 
       <div className="bg-white border-t border-slate-100 overflow-hidden">
         {loading ? (
-          <div className="py-20 text-center text-xs text-slate-400">
-            <div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            Loading change status records...
-          </div>
+          <MovementsTableSkeleton />
         ) : (
           <MovementsTableView
             movements={filteredMovements}

@@ -5,6 +5,7 @@ import { STRUCTURE_TABS } from "./components/tabs/types";
 import { BranchTabContent } from "./components/BranchTabContent";
 import { BranchModal } from "./components/BranchModal";
 import { useBranches } from "./hooks/useBranches";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import type { Branch } from "./types";
 
 const TAB_STORAGE_KEY = "hr_branch_active_tab";
@@ -97,11 +98,7 @@ export default function Branches() {
   }, [urlBu, selectedBranch, activeBu, branches]);
 
   if (loading && branches.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#F8FAFC]">
-        <div className="w-8 h-8 border-2 border-[#0088cc] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   const isStructureTab = STRUCTURE_TABS.some((tab) => tab.id === activeTab);

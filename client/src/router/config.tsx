@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactElement, type ComponentType } from "react";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/components/RequirePermission";
 
@@ -79,7 +80,7 @@ const AdminPortal = lazy(() => import("@/features/system-admin/admin/page"));
 const RecycleBin = lazy(() => import("@/features/system-admin/recycle-bin/page"));
 const Profile = lazy(() => import("@/features/workforce/profile/page"));
 
-const fallback = <div className="p-10 text-center text-gray-400">Loading...</div>;
+const fallback = <PageLoadingSkeleton />;
 
 // Wraps a lazy page in its Suspense boundary plus a module-permission guard.
 // `module` must match key(s) in ALL_MODULES / app_roles.allowed_modules.

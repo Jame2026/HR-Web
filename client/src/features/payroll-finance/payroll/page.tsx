@@ -7,6 +7,7 @@ import { PayrollCardsView } from "./components/views/PayrollCardsView";
 import { PayrollModalsContainer } from "./components/modals/PayrollModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { usePayroll } from "./hooks/usePayroll";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { exportToCSV } from "./payrollUtils";
 
 export default function Payroll() {
@@ -16,14 +17,7 @@ export default function Payroll() {
   const activeBranchName = activeBranch?.name;
 
   if (p.loading && p.allRecords.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-950">
-        <div className="w-9 h-9 border-3 border-[#253C7D] dark:border-sky-400 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500 dark:text-slate-400">
-          Loading payroll management dashboard...
-        </p>
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (p.isPartnerBranchBlocked) {
