@@ -4,7 +4,7 @@ import type { EmployeeExit } from "../types";
 
 interface ExitHeaderProps {
   onRecord: () => void;
-  exits: EmployeeExit[];
+  exits?: EmployeeExit[];
   canViewEmployees?: boolean;
   canViewChangeStatus?: boolean;
   canViewWarnings?: boolean;
@@ -17,12 +17,7 @@ interface ExitHeaderProps {
 
 export const ExitHeader = memo(function ExitHeader({
   onRecord,
-  canViewEmployees = false,
-  canViewChangeStatus = false,
-  canViewWarnings = false,
-  canViewComplaints = false,
   canManage = false,
-  canManageSettings = false,
   canCreateExit = false,
   onOpenSettings,
 }: ExitHeaderProps) {
@@ -59,25 +54,43 @@ export const ExitHeader = memo(function ExitHeader({
             className="px-4 py-1.5 rounded-sm bg-[#1b62a5] hover:bg-[#154e85] text-white text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
           >
             <span>Exits</span>
-            <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
+            <i
+              className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
+                showDropdown ? "rotate-180" : ""
+              }`}
+            />
           </button>
 
-          {showDropdown && (canManage || canCreateExit) && (
+          {showDropdown && (
             <div
               onClick={(e) => e.stopPropagation()}
               className="absolute right-0 top-8 w-56 rounded-md bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
             >
-              <button
-                type="button"
+              {(canManage || canCreateExit) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDropdown(false);
+                    onRecord();
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <i className="ri-add-circle-line text-sm text-[#1b62a5] shrink-0 w-5 text-center" />
+                  <span>Create New Exit</span>
+                </button>
+              )}
+
+              <Link
+                to="/exit/settings"
                 onClick={() => {
                   setShowDropdown(false);
-                  onRecord();
+                  if (onOpenSettings) onOpenSettings();
                 }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 dark:border-slate-700"
               >
-                <i className="ri-add-circle-line text-sm text-[#1b62a5] shrink-0 w-5 text-center" />
-                <span>Create New Exit</span>
-              </button>
+                <i className="ri-settings-3-line text-sm text-slate-500 dark:text-slate-400 shrink-0 w-5 text-center" />
+                <span>Exit Setting</span>
+              </Link>
             </div>
           )}
         </div>
@@ -85,5 +98,3 @@ export const ExitHeader = memo(function ExitHeader({
     </div>
   );
 });
-
-
