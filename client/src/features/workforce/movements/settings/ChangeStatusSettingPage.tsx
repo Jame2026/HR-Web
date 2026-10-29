@@ -45,7 +45,6 @@ export default function ChangeStatusSettingPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 font-sans">
-      {/* Header */}
       <div className="flex items-center justify-between pb-1">
         <h1 className="text-xl font-normal text-slate-700 dark:text-slate-200 tracking-tight">
           Change Status Setting
@@ -59,36 +58,32 @@ export default function ChangeStatusSettingPage() {
         </Link>
       </div>
 
-      {/* Tabs */}
       <div className="border-b border-gray-200 dark:border-slate-800">
         <nav className="flex space-x-6 text-xs">
           <button
             type="button"
-            className="pb-2.5 font-medium border-b-2 border-[#1976D2] text-slate-900 dark:text-white font-semibold cursor-pointer"
+            className="pb-2.5 font-semibold border-b-2 border-sky-600 text-sky-600 dark:text-sky-400 cursor-pointer"
           >
             Change Status Type
           </button>
         </nav>
       </div>
 
-      {/* Content Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 p-6 sm:p-8 space-y-4">
-        {/* Section Header */}
-        <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
-          <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-6 space-y-4 shadow-2xs">
+        <div className="flex items-center justify-between pb-1">
+          <h3 className="text-xs font-bold text-[#0284c7] tracking-wider uppercase">
             CHANGE STATUS TYPE INFO
           </h3>
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs border border-[#54B4EB] text-[#1976D2] hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer bg-white dark:bg-slate-900"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer bg-white dark:bg-slate-900 font-semibold"
           >
-            <i className="ri-add-circle-line text-sm text-[#2196F3]" />
+            <i className="ri-add-circle-line text-xs" />
             <span>Add Change Status Type</span>
           </button>
         </div>
 
-        {/* Filter Bar */}
         <div className="flex items-center justify-between gap-3 pt-1">
           <div className="flex items-center">
             <input
@@ -96,11 +91,11 @@ export default function ChangeStatusSettingPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search..."
-              className="px-3 py-1.5 text-xs border border-gray-300 dark:border-slate-700 rounded-l bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:border-[#2196F3] w-48 sm:w-60"
+              className="px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-l bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:border-sky-500 w-48 sm:w-60"
             />
             <button
               type="button"
-              className="bg-[#2196F3] hover:bg-[#1976D2] text-white px-3 py-1.5 rounded-r text-xs flex items-center justify-center transition-colors cursor-pointer"
+              className="bg-[#0284c7] hover:bg-sky-700 text-white px-3 py-1.5 rounded-r text-xs flex items-center justify-center transition-colors cursor-pointer"
             >
               <i className="ri-search-line" />
             </button>
@@ -110,7 +105,7 @@ export default function ChangeStatusSettingPage() {
             <button
               type="button"
               onClick={() => setShowStatusMenu(!showStatusMenu)}
-              className="px-3.5 py-1 text-xs rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900"
+              className="px-3.5 py-1 text-xs rounded-full border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900 font-medium"
             >
               <span>
                 {statusFilter === "all" ? "Status" : statusFilter === "active" ? "Active" : "Inactive"}
@@ -119,7 +114,7 @@ export default function ChangeStatusSettingPage() {
             </button>
 
             {showStatusMenu && (
-              <div className="absolute right-0 top-full mt-1 z-30 w-28 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 text-xs">
+              <div className="absolute right-0 top-full mt-1 z-30 w-28 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg py-1 text-xs">
                 {(["all", "active", "inactive"] as const).map((st) => (
                   <button
                     key={st}
@@ -128,8 +123,8 @@ export default function ChangeStatusSettingPage() {
                       setStatusFilter(st);
                       setShowStatusMenu(false);
                     }}
-                    className={`flex w-full px-3 py-1.5 text-left capitalize hover:bg-gray-50 dark:hover:bg-slate-800 ${
-                      statusFilter === st ? "text-[#1976D2] font-semibold" : "text-gray-700 dark:text-slate-300"
+                    className={`flex w-full px-3 py-1.5 text-left capitalize hover:bg-slate-50 dark:hover:bg-slate-800 ${
+                      statusFilter === st ? "text-sky-600 font-semibold" : "text-slate-700 dark:text-slate-300"
                     }`}
                   >
                     {st === "all" ? "All" : st}
@@ -140,7 +135,6 @@ export default function ChangeStatusSettingPage() {
           </div>
         </div>
 
-        {/* Table */}
         <ChangeStatusTypeTable
           items={items}
           onEdit={handleOpenEdit}
@@ -148,7 +142,6 @@ export default function ChangeStatusSettingPage() {
           onDelete={deleteItem}
         />
 
-        {/* Modal */}
         <ChangeStatusTypeModal
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
@@ -160,4 +153,3 @@ export default function ChangeStatusSettingPage() {
     </div>
   );
 }
-

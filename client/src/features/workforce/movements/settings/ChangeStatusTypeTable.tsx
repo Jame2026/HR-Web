@@ -41,104 +41,121 @@ export function ChangeStatusTypeTable({
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
-          <tr className="border-b border-gray-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold bg-gray-50/50 dark:bg-slate-800/40">
-            <th className="py-2.5 px-3 w-12">No.</th>
-            <th className="py-2.5 px-3">
-              <div className="flex items-center gap-1.5 cursor-pointer select-none">
+          <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <th className="py-3 px-3 w-14 text-left">No.</th>
+            <th className="py-3 px-3">
+              <span className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                 <span>Name</span>
-                <i className="ri-arrow-up-down-line text-[10px] text-gray-400" />
-              </div>
+                <i className="ri-arrow-up-down-line text-xs text-slate-300 dark:text-slate-600" />
+              </span>
             </th>
-            <th className="py-2.5 px-3 w-44">
-              <div className="flex items-center gap-1.5 cursor-pointer select-none">
+            <th className="py-3 px-3 w-44">
+              <span className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                 <span>Change Contract</span>
-                <i className="ri-arrow-up-down-line text-[10px] text-gray-400" />
-              </div>
+                <i className="ri-arrow-up-down-line text-xs text-slate-300 dark:text-slate-600" />
+              </span>
             </th>
-            <th className="py-2.5 px-3 w-20 text-right">Actions</th>
+            <th className="py-3 px-3 w-28">Status</th>
+            <th className="py-3 px-3 w-20 text-right"></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-          {items.map((item, idx) => (
-            <tr
-              key={item.id}
-              className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-colors"
-            >
-              <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
-                {idx + 1}
-              </td>
-              <td className="py-2.5 px-3 font-normal text-slate-800 dark:text-slate-100">
-                {item.name}
-              </td>
-              <td className="py-2.5 px-3">
-                {item.change_contract ? (
-                  <span className="inline-block px-2.5 py-0.5 rounded text-white text-[11px] font-medium bg-[#54B4EB] shadow-2xs select-none">
-                    Yes
-                  </span>
-                ) : null}
-              </td>
-              <td className="py-2.5 px-3 text-right">
-                <div
-                  className="relative inline-flex"
-                  ref={openActionId === item.id ? actionMenuRef : undefined}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenActionId(openActionId === item.id ? null : item.id)}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors cursor-pointer ${
-                      openActionId === item.id
-                        ? "bg-[#2196F3] text-white border border-[#2196F3]"
-                        : "border border-[#2196F3] text-[#2196F3] hover:bg-blue-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-900"
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+          {items.map((item, idx) => {
+            const isMenuOpen = openActionId === item.id;
+            const isActive = item.status === "active";
+
+            return (
+              <tr
+                key={item.id}
+                className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group"
+              >
+                <td className="py-3.5 px-3 font-semibold text-slate-500 dark:text-slate-400">
+                  {idx + 1}
+                </td>
+                <td className="py-3.5 px-3 font-medium text-slate-800 dark:text-slate-200">
+                  <span>{item.name}</span>
+                  {item.code && (
+                    <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                      {item.code}
+                    </span>
+                  )}
+                </td>
+                <td className="py-3.5 px-3">
+                  {item.change_contract ? (
+                    <span className="inline-block px-2.5 py-0.5 rounded text-white text-[11px] font-medium bg-[#54B4EB] shadow-2xs select-none">
+                      Yes
+                    </span>
+                  ) : null}
+                </td>
+                <td className="py-3.5 px-3">
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-medium ${
+                      isActive
+                        ? "bg-[#10b981] text-white"
+                        : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
                     }`}
                   >
-                    <i className="ri-settings-3-fill text-xs" />
-                    <i className="ri-arrow-down-s-line text-xs" />
-                  </button>
+                    {isActive ? "Active" : "Inactive"}
+                  </span>
+                </td>
+                <td className="py-2.5 px-3 text-right relative">
+                  <div
+                    className="relative inline-block text-left"
+                    ref={isMenuOpen ? actionMenuRef : undefined}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenActionId(isMenuOpen ? null : item.id)}
+                      className="flex items-center justify-between w-14 h-7 px-2 border border-sky-400 text-sky-600 dark:text-sky-400 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 rounded transition-colors text-xs font-medium cursor-pointer shadow-2xs"
+                    >
+                      <i className="ri-settings-3-line text-xs" />
+                      <i className="ri-arrow-down-s-line text-[10px]" />
+                    </button>
 
-                  {openActionId === item.id && (
-                    <div className="absolute right-0 top-full mt-1 z-40 w-44 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 text-xs text-left animate-in fade-in zoom-in-95 font-sans">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenActionId(null);
-                          onEdit(item);
-                        }}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
-                      >
-                        <i className="ri-edit-line text-slate-500" />
-                        <span>Edit this type</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenActionId(null);
-                          onToggleContract(item.id);
-                        }}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
-                      >
-                        <i className="ri-file-text-line text-slate-500" />
-                        <span>Toggle Contract Flag</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenActionId(null);
-                          onDelete(item.id, item.name);
-                        }}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 cursor-pointer border-t border-gray-100 dark:border-slate-800"
-                      >
-                        <i className="ri-delete-bin-line" />
-                        <span>Delete this type</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </td>
-            </tr>
-          ))}
+                    {isMenuOpen && (
+                      <div className="absolute right-0 top-8 w-44 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1 z-50 text-xs text-left animate-in fade-in zoom-in-95">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenActionId(null);
+                            onEdit(item);
+                          }}
+                          className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                          <i className="ri-edit-line text-slate-400" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenActionId(null);
+                            onToggleContract(item.id);
+                          }}
+                          className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                          <i className="ri-file-text-line text-slate-400" />
+                          <span>Toggle Contract Flag</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenActionId(null);
+                            onDelete(item.id, item.name);
+                          }}
+                          className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 cursor-pointer border-t border-slate-100 dark:border-slate-700"
+                        >
+                          <i className="ri-delete-bin-line" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
-
