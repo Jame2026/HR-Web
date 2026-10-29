@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import type { TerminalDevice, TerminalEmployee } from "../types";
+import { getDeviceUserId, usesAuthoritativeDeviceUserIds } from "../deviceUserIdMapping";
 
 const normalizeSiteName = (siteName?: string | null) =>
   (siteName || "").trim().toLocaleLowerCase();
@@ -89,6 +90,7 @@ export function EmployeeOnDevicesTab({
 
   const targetDevice = devices.find((d) => d.id === selectedTargetDeviceId) || devices[0];
   const isSyncing = targetDevice && syncingDeviceId === targetDevice.id;
+  const hasAuthoritativeDeviceIds = usesAuthoritativeDeviceUserIds(targetDevice);
 
   const toggleSelectAll = () => {
     if (selectedEmpIds.length === visibleEmployees.length) {
@@ -182,15 +184,21 @@ export function EmployeeOnDevicesTab({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onAutoAssignPins}
-            title="Auto assign incremental biometric PINs to employees missing them"
-            className="px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 cursor-pointer flex items-center gap-1.5 transition-colors"
-          >
-            <i className="ri-magic-line text-sm text-purple-600" />
-            <span className="hidden sm:inline">Auto-Assign PINs</span>
-          </button>
+          {hasAuthoritativeDeviceIds ? (
+            <span className="px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30">
+              Machine IDs loaded
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onAutoAssignPins}
+              title="Auto assign incremental biometric PINs to employees missing them"
+              className="px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 cursor-pointer flex items-center gap-1.5 transition-colors"
+            >
+              <i className="ri-magic-line text-sm text-purple-600" />
+              <span className="hidden sm:inline">Auto-Assign PINs</span>
+            </button>
+          )}
 
           {targetDevice && (
             <button
@@ -234,7 +242,7 @@ export function EmployeeOnDevicesTab({
                     title={selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : "Select All"}
                   />
                 </th>
-                <th className="p-3">Biometric PIN</th>
+                <th className="p-3">Device User ID</th>
                 <th className="p-3">Employee</th>
                 <th className="p-3">Department</th>
                 <th className="p-3">BU / Clock Site</th>
@@ -259,9 +267,10 @@ export function EmployeeOnDevicesTab({
               ) : (
                 visibleEmployees.map((emp) => {
                   const isSelected = selectedEmpIds.includes(emp.id);
-                  const hasPin = Boolean(emp.biometric_user_id);
                   const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim();
                   const siteName = emp.site || emp.work_locations?.name || "KampongThom";
+                  const deviceUserId = getDeviceUserId(targetDevice, emp);
+                  const hasDeviceUserId = Boolean(deviceUserId);
 
                   return (
                     <tr
@@ -279,15 +288,15 @@ export function EmployeeOnDevicesTab({
                         />
                       </td>
 
-                      {/* Biometric PIN */}
+                      {/* Device-specific numeric ID */}
                       <td className="p-3 font-mono">
-                        {hasPin ? (
+                        {hasDeviceUserId ? (
                           <span className="font-bold text-gray-900 dark:text-white px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700">
-                            {emp.biometric_user_id}
+                            {deviceUserId}
                           </span>
                         ) : (
                           <span className="text-amber-600 dark:text-amber-400 italic text-[11px]">
-                            Not Assigned
+                            Not mapped
                           </span>
                         )}
                       </td>
@@ -337,14 +346,14 @@ export function EmployeeOnDevicesTab({
 
                       {/* Enrollment status */}
                       <td className="p-3">
-                        {hasPin ? (
+                        {hasDeviceUserId ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Ready for Terminal
+                            Mapped on terminal
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                            Needs PIN
+                            Device ID required
                           </span>
                         )}
                       </td>
@@ -363,13 +372,13 @@ export function EmployeeOnDevicesTab({
                               <span className="hidden sm:inline">Push</span>
                             </button>
 
-                            {hasPin && (
+                            {hasDeviceUserId && (
                               <button
                                 type="button"
                                 onClick={() =>
                                   onRemoveEmployee(
                                     targetDevice,
-                                    emp.biometric_user_id!,
+                                    deviceUserId!,
                                     fullName
                                   )
                                 }

@@ -10,6 +10,7 @@ import type {
 } from "../types";
 import type { BiometricDeviceFormState, WorkSite } from "@/features/organization/branches/types";
 import type { ClockLocationFormState } from "../components/ClockLocationModal";
+import { getDeviceUserId } from "../deviceUserIdMapping";
 
 const MIGRATION_STORAGE_KEY = "hr_terminal_migration_logs";
 
@@ -378,25 +379,20 @@ export function useTerminalData() {
         return;
       }
 
-      // Auto-assign pins for any missing
-      let maxPin = 0;
-      employees.forEach((e) => {
-        const pin = parseInt(e.biometric_user_id || "0", 10);
-        if (!isNaN(pin) && pin > maxPin) maxPin = pin;
-      });
-
       const commandsToInsert: { device_serial: string; command: string; status: string }[] = [];
 
       for (const emp of targetEmployees) {
-        let pin = emp.biometric_user_id;
-        if (!pin || isNaN(parseInt(pin, 10))) {
-          maxPin += 1;
-          pin = maxPin < 1000 ? String(maxPin).padStart(3, "0") : String(maxPin);
-          await supabase.from("employees").update({ biometric_user_id: pin }).eq("id", emp.id);
-          emp.biometric_user_id = pin;
+        const pin = getDeviceUserId(device, emp);
+        if (!pin) {
+          toast("Device ID Required", `No Device User ID is mapped for ${emp.first_name} ${emp.last_name}.`, "warning");
+          return;
+        }
+        if (!/^\d{1,14}$/.test(pin)) {
+          toast("Invalid Device ID", `The Device User ID for ${emp.first_name} ${emp.last_name} must contain 1–14 digits.`, "warning");
+          return;
         }
 
-        const numericPin = parseInt(pin, 10) || pin;
+        const numericPin = parseInt(pin, 10);
         const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim() || `User ${pin}`;
         const cleanName = fullName.replace(/[\t\r\n]/g, " ").slice(0, 24);
 
