@@ -1,12 +1,10 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
-import { logActivity } from "@/lib/audit";
+import { createLeaveRequest } from "../services/leaveRequestService";
 import { notifyNewLeaveRequest } from "../services/leaveNotificationService";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import type { LeaveRequest, Employee, LeaveFormData } from "../types";
 import { INITIAL_LEAVE_FORM } from "../constants";
 import { calculateDays, rangesOverlap } from "../dateUtils";
-import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
 import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
 
@@ -174,25 +172,18 @@ export function useLeaveMutations({
           fullReason = `${fullReason}\n\n${attachmentLines}`;
         }
 
-        const newStatus = isDirect || isSuperAdmin ? "approved" : "pending";
+        const newStatus: "approved" | "pending" = isDirect || isSuperAdmin ? "approved" : "pending";
 
-        const { data, error } = await supabase
-          .from("leave_requests")
-          .insert([
-            {
-              employee_id: targetEmpId,
-              leave_type: formData.leave_type,
-              start_date: formData.start_date,
-              end_date: formData.end_date,
-              days,
-              reason: fullReason,
-              status: newStatus,
-            },
-          ])
-          .select()
-          .single();
-
-        if (error) throw error;
+        // The server checks who may create (or directly approve) this request and writes the audit entry.
+        const data = await createLeaveRequest({
+          employee_id: targetEmpId,
+          leave_type: formData.leave_type,
+          start_date: formData.start_date,
+          end_date: formData.end_date,
+          days,
+          reason: fullReason,
+          status: newStatus,
+        });
 
         setToast({
           type: "success",
@@ -206,19 +197,6 @@ export function useLeaveMutations({
         setFormData(INITIAL_LEAVE_FORM);
 
         const requester = employees.find((x) => x.id === targetEmpId) || myEmployee;
-        const empName = requester ? getLeaveEmployeeName(requester) : "An employee";
-
-        logActivity({
-          module: "leave",
-          action: newStatus === "approved" ? "approved" : "created",
-          entityType: "leave_request",
-          entityId: data?.id,
-          actorName,
-          actorRole,
-          description: isDirect
-            ? `Directly created and approved ${formData.leave_type} leave for ${days} days (${formData.start_date} to ${formData.end_date}) for ${empName} (Super Admin - Direct Creation)`
-            : `${isSuperAdmin ? "Created & Auto-Approved" : "Submitted"} ${formData.leave_type} leave request for ${days} days (${formData.start_date} to ${formData.end_date}) for ${empName}`,
-        });
 
         const roleLower = requester?.role?.toLowerCase() || "";
         const isApplicantDirectHr = Boolean(
@@ -250,7 +228,7 @@ export function useLeaveMutations({
         setSubmitting(false);
       }
     },
-    [formData, myEmployee, employees, requests, actorName, actorRole, isSuperAdmin, getRemaining, loadData, setToast]
+    [formData, myEmployee, employees, requests, actorName, isSuperAdmin, getRemaining, loadData, setToast]
   );
 
   return {

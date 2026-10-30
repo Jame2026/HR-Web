@@ -34,6 +34,8 @@ const routes: Route[] = [
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' || method === 'patch' || method === 'put' })),
   ...[
     ['get', '/leaves', 'List visible leave requests'], ['get', '/leaves/team', 'Get leave team and manager'],
+    ['post', '/leaves', 'Create a leave request'], ['post', '/leaves/bulk-delete', 'Delete leave requests'], ['post', '/leaves/bulk-approve', 'Approve pending leave requests'],
+    ['post', '/leaves/{id}/cancel', 'Cancel a leave request'], ['delete', '/leaves/{id}', 'Delete a leave request'],
     ['post', '/leaves/apply', 'Submit a leave request'], ['patch', '/leaves/{id}/approve', 'Legacy approval endpoint (unavailable)'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Leave', body: method === 'post' })),
   ...[

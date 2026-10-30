@@ -4,10 +4,12 @@ import { validateBody } from '../middleware/validation.middleware.js';
 import { CreateLeaveSchema } from '../validators/leave.validator.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { z } from 'zod';
+import { leaveRequestRoutes } from './leave-requests.routes.js';
 
 const router = Router();
 
 router.use(authenticate);
+router.use(leaveRequestRoutes);
 
 router.post('/apply', validateBody(CreateLeaveSchema), leaveController.apply);
 router.get('/', leaveController.list);

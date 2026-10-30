@@ -1,7 +1,5 @@
 import { useCallback } from "react";
-import { supabase } from "@/lib/supabase";
-import { logActivity } from "@/lib/audit";
-import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
+import { bulkApproveLeaveRequests, bulkDeleteLeaveRequests, deleteLeaveRequest } from "../services/leaveRequestService";
 import type { LeaveRequest } from "../types";
 
 interface UseLeaveDeletionProps {
@@ -16,8 +14,6 @@ interface UseLeaveDeletionProps {
 }
 
 export function useLeaveDeletion({
-  actorName,
-  actorRole,
   myEmployeeId,
   isSuperAdmin,
   isBranchAdmin,
@@ -41,33 +37,15 @@ export function useLeaveDeletion({
       }
       if (!window.confirm(`Are you sure you want to delete this ${req.leave_type} leave request?`)) return;
       try {
-        const { error } = await supabase
-          .from("leave_requests")
-          .update({
-            deleted_at: new Date().toISOString(),
-            deleted_by: actorName,
-          })
-          .eq("id", req.id);
-
-        if (error) throw error;
+        await deleteLeaveRequest(req.id);
 
         setToast({ type: "success", message: "Leave request deleted successfully." });
-        const empName = getLeaveEmployeeName(req.employees);
-        logActivity({
-          module: "leave",
-          action: "deleted",
-          entityType: "leave_request",
-          entityId: req.id,
-          actorName,
-          actorRole,
-          description: `Deleted ${req.leave_type} leave request for ${empName} (${req.days} days, ${req.start_date} to ${req.end_date})`,
-        });
         await loadData();
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to delete request" });
       }
     },
-    [actorName, actorRole, myEmployeeId, isSuperAdmin, isBranchAdmin, loadData, setToast]
+    [myEmployeeId, isSuperAdmin, isBranchAdmin, loadData, setToast]
   );
 
   const handleBulkDelete = useCallback(
@@ -92,31 +70,15 @@ export function useLeaveDeletion({
       }
       if (!window.confirm(`Are you sure you want to delete ${ids.length} selected leave request(s)?`)) return;
       try {
-        const { error } = await supabase
-          .from("leave_requests")
-          .update({
-            deleted_at: new Date().toISOString(),
-            deleted_by: actorName,
-          })
-          .in("id", ids);
-
-        if (error) throw error;
+        await bulkDeleteLeaveRequests(ids);
 
         setToast({ type: "success", message: `Deleted ${ids.length} leave request(s) successfully.` });
-        logActivity({
-          module: "leave",
-          action: "deleted",
-          entityType: "leave_request",
-          actorName,
-          actorRole,
-          description: `Bulk deleted ${ids.length} leave requests`,
-        });
         await loadData();
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to bulk delete requests" });
       }
     },
-    [actorName, actorRole, isSuperAdmin, isBranchAdmin, requests, loadData, setToast]
+    [isSuperAdmin, isBranchAdmin, requests, loadData, setToast]
   );
 
   const handleBulkApprove = useCallback(
@@ -124,28 +86,15 @@ export function useLeaveDeletion({
       if (!ids.length) return;
       if (!window.confirm(`Are you sure you want to approve ${ids.length} selected leave request(s)?`)) return;
       try {
-        const { error } = await supabase
-          .from("leave_requests")
-          .update({ status: "approved" })
-          .in("id", ids);
-
-        if (error) throw error;
+        await bulkApproveLeaveRequests(ids);
 
         setToast({ type: "success", message: `Approved ${ids.length} leave request(s).` });
-        logActivity({
-          module: "leave",
-          action: "approved",
-          entityType: "leave_request",
-          actorName,
-          actorRole,
-          description: `Bulk approved ${ids.length} leave requests`,
-        });
         await loadData();
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to bulk approve requests" });
       }
     },
-    [actorName, actorRole, loadData, setToast]
+    [loadData, setToast]
   );
 
   return {
