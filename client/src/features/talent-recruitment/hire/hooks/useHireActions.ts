@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { api } from "@/shared/lib/apiClient";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -50,8 +51,9 @@ export function useHireActions({
     async (jobOrId: Job | string) => {
       const id = typeof jobOrId === "string" ? jobOrId : jobOrId?.id;
       if (!id) return;
-      const { error } = await supabase.from("job_postings").update({ status: "closed" }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/jobs/${id}/status`, { status: "closed" });
+      } catch {
         toast("Error", "Failed to close job posting.", "error");
         return;
       }
@@ -66,8 +68,7 @@ export function useHireActions({
       try {
         const id = typeof jobOrId === "string" ? jobOrId : jobOrId?.id;
         if (!id) return;
-        const { error } = await supabase.from("job_postings").update({ status: "active" }).eq("id", id);
-        if (error) throw error;
+        await api.patch(`/recruitment/jobs/${id}/status`, { status: "active" });
         toast("Job Reopened", "Job posting is now open.", "success");
         await loadData();
       } catch (err: any) {
@@ -84,11 +85,7 @@ export function useHireActions({
       if (!id) return;
       if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
       try {
-        const { error } = await supabase
-          .from("job_postings")
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("id", id);
-        if (error) throw error;
+        await api.delete(`/recruitment/jobs/${id}`);
         toast("Job Deleted", `"${title}" moved to trash.`, "success");
         await loadData();
       } catch (err: any) {
@@ -125,8 +122,7 @@ export function useHireActions({
 
   const rateCandidate = useCallback(async (candidateId: string, rating: number) => {
     try {
-      const { error } = await supabase.from("candidates").update({ rating }).eq("id", candidateId);
-      if (error) throw error;
+      await api.patch(`/recruitment/candidates/${candidateId}/rating`, { rating });
       toast("Rating Saved", `Candidate rated ${rating} stars.`, "success");
       await loadData();
     } catch (err: any) {
@@ -140,8 +136,7 @@ export function useHireActions({
     if (!id) return;
     if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
     try {
-      const { error } = await supabase.from("candidates").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-      if (error) throw error;
+      await api.delete(`/recruitment/candidates/${id}`);
       toast("Candidate Deleted", `"${name}" moved to trash.`, "success");
       await loadData();
     } catch (err: any) {

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 
 interface UseJobMutationsProps {
@@ -7,13 +7,14 @@ interface UseJobMutationsProps {
   loadData: () => Promise<void>;
 }
 
-export function useJobMutations({ actorName, loadData }: UseJobMutationsProps) {
+export function useJobMutations({ loadData }: UseJobMutationsProps) {
   const [postingJob, setPostingJob] = useState(false);
 
   const closeJob = useCallback(
     async (id: string) => {
-      const { error } = await supabase.from("job_postings").update({ status: "closed" }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/jobs/${id}/status`, { status: "closed" });
+      } catch {
         toast("Error", "Failed to close job posting", "error");
         return;
       }
@@ -25,8 +26,9 @@ export function useJobMutations({ actorName, loadData }: UseJobMutationsProps) {
 
   const reopenJob = useCallback(
     async (id: string) => {
-      const { error } = await supabase.from("job_postings").update({ status: "active" }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/jobs/${id}/status`, { status: "active" });
+      } catch {
         toast("Error", "Failed to reopen job posting", "error");
         return;
       }
@@ -39,18 +41,16 @@ export function useJobMutations({ actorName, loadData }: UseJobMutationsProps) {
   const deleteJob = useCallback(
     async (id: string, title: string) => {
       if (!confirm(`Move job "${title}" to Recycle Bin? It can be restored anytime.`)) return;
-      const { error } = await supabase
-        .from("job_postings")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
-        .eq("id", id);
-      if (error) {
+      try {
+        await api.delete(`/recruitment/jobs/${id}`);
+      } catch {
         toast("Error", "Failed to delete job posting", "error");
         return;
       }
       toast("Moved to Bin", `Job "${title}" sent to Recycle Bin.`, "success");
       loadData();
     },
-    [actorName, loadData]
+    [loadData]
   );
 
   return {

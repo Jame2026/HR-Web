@@ -36,6 +36,15 @@ function operation(summary: string, parameters: object[], body?: object, created
 }
 
 export const candidateOpenApiPaths = {
+  '/recruitment/jobs/{id}/status': {
+    patch: operation('Change an in-scope job posting status', [idParameter], {
+      type: 'object', additionalProperties: false, required: ['status'],
+      properties: { status: { type: 'string', enum: ['active', 'closed'] } },
+    }),
+  },
+  '/recruitment/jobs/{id}': {
+    delete: operation('Soft-delete an in-scope job posting', [idParameter]),
+  },
   '/recruitment/candidates': {
     post: operation('Register a candidate and initial application atomically', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid, description: 'Reuse the same UUID for retries of the same registration.' }], createProfile, true),
     get: operation('List candidates in recruitment scope', [{ name: 'branchId', in: 'query', schema: uuid, description: 'Optional job branch filter; server permissions still apply.' }]),

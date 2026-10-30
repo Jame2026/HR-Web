@@ -128,6 +128,12 @@ try {
   await call('POST', `/candidates/${newId}/documents`, tokens.hr, document);
   const profile = await call('PATCH', `/candidates/${newId}/profile`, tokens.hr, { full_name: 'Updated candidate', phone: null, expected_salary: 1500 });
   check('profile update preserves documents and pipeline stage', profile.status === 200 && profile.body.data.full_name === 'Updated candidate' && profile.body.data.documents.length === 1 && profile.body.data.stage === 'cv_received' && profile.body.data.expected_salary === 1500);
+  check('job status rejects unknown values', (await call('PATCH', `/jobs/${JOB_A}/status`, tokens.hr, { status: 'draft' })).status === 400);
+  check('job status rejects foreign branch', (await call('PATCH', `/jobs/${JOB_B}/status`, tokens.hr, { status: 'closed' })).status === 403);
+  const closedJob = await call('PATCH', `/jobs/${JOB_A}/status`, tokens.hr, { status: 'closed' });
+  const reopenedJob = await call('PATCH', `/jobs/${JOB_A}/status`, tokens.hr, { status: 'active' });
+  check('branch recruiter can close and reopen own-branch job', closedJob.body.data?.status === 'closed' && reopenedJob.body.data?.status === 'active');
+  check('job delete soft-deletes and audits server actor', (await call('DELETE', `/jobs/${JOB_A}`, tokens.hr)).status === 200 && Boolean((await prisma.job_postings.findUnique({ where: { id: JOB_A } }))?.deleted_at) && await prisma.audit_logs.count({ where: { entity_type: 'job_posting', entity_id: JOB_A } }) === 3);
   await prisma.$executeRawUnsafe("ALTER TABLE public.candidate_applications ADD CONSTRAINT smoke_reject_application CHECK (source IS DISTINCT FROM 'fail_application')");
   const auditCount = await prisma.audit_logs.count();
   const failed = await call('POST', '/candidates', tokens.hr, { ...registration, email: 'rollback@test.local', source: 'fail_application' }, 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2');
