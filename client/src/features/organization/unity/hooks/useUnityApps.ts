@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { toast } from "@/components/Toast";
 import type { UnityApp, AppAccess, AppUsageLog, Employee } from "../types";
 
 export function useUnityApps() {
@@ -15,17 +16,25 @@ export function useUnityApps() {
   const [activeTab, setActiveTab] = useState<"directory" | "activity" | "costs">("directory");
 
   const loadAll = useCallback(async () => {
-    const [{ data: a }, { data: ac }, { data: ul }, { data: emp }] = await Promise.all([
-      supabase.from("unity_apps").select("*").order("name"),
-      supabase.from("app_access").select("*, employees(first_name, last_name, role, department, avatar_url)").eq("is_active", true),
-      supabase.from("app_usage_logs").select("*, unity_apps(name, icon, color), employees(first_name, last_name, avatar_url)").order("logged_at", { ascending: false }).limit(100),
-      supabase.from("employees").select("id, first_name, last_name, role, department, avatar_url").eq("status", "active"),
-    ]);
-    setApps((a || []) as UnityApp[]);
-    setAccesses((ac || []) as AppAccess[]);
-    setUsageLogs((ul || []) as AppUsageLog[]);
-    setEmployees((emp || []) as Employee[]);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const [directory, employeeRows] = await Promise.all([
+        api.get<{ apps: UnityApp[]; accesses: AppAccess[]; usageLogs: AppUsageLog[] }>("/organization/unity-apps"),
+        api.get<Array<Employee & { status: string }>>("/employees/directory"),
+      ]);
+      setApps(directory.apps);
+      setAccesses(directory.accesses);
+      setUsageLogs(directory.usageLogs);
+      setEmployees(employeeRows.filter((employee) => employee.status === "active"));
+    } catch (error) {
+      setApps([]);
+      setAccesses([]);
+      setUsageLogs([]);
+      setEmployees([]);
+      toast("Could not load Unity apps", error instanceof Error ? error.message : "Please try again.", "error");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -44,7 +53,7 @@ export function useUnityApps() {
       const matchSearch =
         !searchTerm ||
         a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        a.description.toLowerCase().includes(searchTerm.toLowerCase());
+        (a.description || "").toLowerCase().includes(searchTerm.toLowerCase());
       return matchCat && matchStatus && matchSearch;
     });
   }, [apps, categoryFilter, statusFilter, searchTerm]);

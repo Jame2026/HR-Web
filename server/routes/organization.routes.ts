@@ -2,7 +2,8 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
-import { requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { employeeScopeWhere, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { projectEmployee } from '../services/employee-projection.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { cacheService } from '../services/cache.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
@@ -433,5 +434,39 @@ router.delete('/contract-types/:id', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+
+// Keep the numeric IDs expected by the existing Unity client without losing bigint precision.
+function unityId(id: bigint): number {
+  const value = Number(id);
+  if (!Number.isSafeInteger(value)) throw new Error('Unity ID exceeds the supported client range');
+  return value;
+}
+
+router.get('/unity-apps', async (req, res, next) => {
+  try {
+    const access = await requireModuleAccess(req, 'unity-apps');
+    const employeeWhere = { deleted_at: null, ...employeeScopeWhere(access) };
+    const companyWide = access.global || !access.branchId;
+    const [apps, accesses, usageLogs] = await Promise.all([
+      prisma.unity_apps.findMany({ where: { deleted_at: null }, orderBy: { name: 'asc' } }),
+      prisma.app_access.findMany({
+        where: { is_active: true, unity_apps: { deleted_at: null }, employees: employeeWhere },
+        include: { employees: { select: { first_name: true, last_name: true, role: true, department: true, avatar_url: true } } },
+      }),
+      prisma.app_usage_logs.findMany({
+        where: { unity_apps: { deleted_at: null }, ...(companyWide
+          ? { OR: [{ employee_id: null }, { employees: employeeWhere }] }
+          : { employees: employeeWhere }) },
+        include: { unity_apps: { select: { name: true, icon: true, color: true } }, employees: { select: { first_name: true, last_name: true, avatar_url: true } } },
+        orderBy: [{ logged_at: 'desc' }, { id: 'desc' }], take: 100,
+      }),
+    ]);
+    return res.json({ success: true, data: {
+      apps: apps.map((row) => ({ ...row, id: unityId(row.id), monthly_cost: row.monthly_cost == null ? null : Number(row.monthly_cost) })),
+      accesses: accesses.map((row) => ({ ...row, id: unityId(row.id), app_id: unityId(row.app_id), employees: projectEmployee(row.employees, false) })),
+      usageLogs: usageLogs.map((row) => ({ ...row, id: unityId(row.id), app_id: unityId(row.app_id), employees: row.employees ? projectEmployee(row.employees, false) : null })),
+    } });
+  } catch (error) { next(error); }
+});
 
 export const organizationRoutes = router;
