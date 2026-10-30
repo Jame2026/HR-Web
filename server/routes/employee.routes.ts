@@ -6,6 +6,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { cacheResponse } from '../middleware/cache.middleware.js';
 import { prisma } from '../config/database.js';
 import { employeeMutationRoutes } from './employee-mutations.routes.js';
+import { employeeFieldRoutes } from './employee-fields.routes.js';
 import { z } from 'zod';
 import { assertRecordAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ConflictError, NotFoundError, ValidationError } from '../utils/http-error.js';
@@ -13,6 +14,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../utils/http-err
 const router = Router();
 
 router.use(authenticate);
+router.use(employeeFieldRoutes);
 router.use(employeeMutationRoutes);
 
 // Not cached: responses depend on the caller (cache keys are per branch, not per user).

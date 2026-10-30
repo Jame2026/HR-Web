@@ -22,6 +22,7 @@ const routes: Route[] = [
     ['get', '/employees/approval-options', 'List approval candidates'], ['get', '/employees/{id}', 'Get an employee'], ['post', '/employees', 'Create an employee'],
     ['post', '/employees/duplicate-check', 'Find employees using an email or phone'], ['patch', '/employees/{id}', 'Update an employee'],
     ['patch', '/employees/{id}/status', 'Update employee status'],
+    ['get', '/employees/field-settings', 'List employee field settings'], ['patch', '/employees/field-settings/{id}', 'Update employee field settings'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Employees', body: method === 'post' || method === 'patch' })),
   ...[
     ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
@@ -110,6 +111,7 @@ const requestSchemas: Record<string, unknown> = {
   'post /auth/admin/password-reset-requests': objectBody({ requestId: string, action: { type: 'string', enum: ['approve', 'reject'] }, note: string, redirectTo: string }, ['requestId', 'action']),
   'post /employees': objectBody({ employeeCode: string, firstName: string, lastName: string, email: { type: 'string', format: 'email' }, phone: string, role: { type: 'string', enum: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'] }, branchId: uuid, departmentId: uuid }, ['employeeCode', 'firstName', 'lastName']),
   'patch /employees/{id}/status': objectBody({ status: { type: 'string', enum: ['active', 'inactive', 'suspended'] } }, ['status']),
+  'patch /employees/field-settings/{id}': objectBody({ is_required: { type: 'boolean' }, is_enabled: { type: 'boolean' } }),
   'post /attendance/check-in': objectBody({ latitude: { type: 'number' }, longitude: { type: 'number' }, notes: { type: 'string', maxLength: 255 } }),
   'post /attendance/check-out': objectBody({ latitude: { type: 'number' }, longitude: { type: 'number' }, notes: { type: 'string', maxLength: 255 } }),
   'post /attendance/time-log': objectBody({ employeeId: uuid, date, logType: { type: 'string', enum: ['in', 'out'] }, time24h: { type: 'string', example: '09:00' }, branchId: { ...uuid, nullable: true }, workLocationId: { ...uuid, nullable: true }, status: { type: 'string', enum: ['ontime', 'late'] }, lateMinutes: { type: 'integer', minimum: 0 }, notes: { type: 'string', nullable: true, maxLength: 2000 } }, ['employeeId', 'date', 'logType', 'time24h']),

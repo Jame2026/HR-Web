@@ -7,6 +7,7 @@ import { openApiDocument } from '../../docs/openapi.js';
 const routers: Record<string, string> = {
   'health.routes.ts': '/health', 'public.routes.ts': '/public', 'auth.routes.ts': '/auth',
   'reference.routes.ts': '/reference', 'employee.routes.ts': '/employees',
+  'employee-fields.routes.ts': '/employees',
   'attendance.routes.ts': '/attendance', 'leave.routes.ts': '/leaves',
   'holidays.routes.ts': '/holidays', 'storage.routes.ts': '/storage',
   'telegram.routes.ts': '/notifications/telegram', 'notifications.routes.ts': '/notifications',

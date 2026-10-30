@@ -20,7 +20,8 @@ const STAFF = '22222222-2222-4222-8222-222222222222';
 const OTHER = '33333333-3333-4333-8333-333333333333';
 const BRANCH = '66666666-6666-4666-8666-666666666666';
 const OTHER_BRANCH = '77777777-7777-4777-8777-777777777777';
-const SID = { hr: '55555555-5555-4555-8555-555555555551', staff: '55555555-5555-4555-8555-555555555552' };
+const SID = { hr: '55555555-5555-4555-8555-555555555551', staff: '55555555-5555-4555-8555-555555555552', global: '55555555-5555-4555-8555-555555555553' };
+const FIELD = '88888888-8888-4888-8888-888888888888';
 
 let failures = 0;
 function check(name: string, cond: unknown, extra?: unknown) {
@@ -38,9 +39,10 @@ await prisma.$executeRawUnsafe(`INSERT INTO public.employees (id, first_name, la
   ('${HR}', 'Hana', 'HR', 'hr@test.local', '${BRANCH}', 'E1', 2000, 'N-HR', '[{"number":"111"}]', '011'),
   ('${STAFF}', 'Sam', 'Staff', 'staff@test.local', '${BRANCH}', 'E2', 900, 'N-ST', '[{"number":"222"}]', '012'),
   ('${OTHER}', 'Oli', 'Other', 'other@test.local', '${OTHER_BRANCH}', 'E3', 950, 'N-OT', '[{"number":"333"}]', '013')`);
-await prisma.$executeRawUnsafe(`INSERT INTO public.app_roles (id, name, branch_id, allowed_modules) VALUES (901, 'Branch HR', '${BRANCH}', '{employees}'), (902, 'Staff', null, '{dashboard}')`);
-await prisma.$executeRawUnsafe(`INSERT INTO public.user_role_assignments (user_id, email, role_id) VALUES ('${HR}', 'hr@test.local', 901), ('${STAFF}', 'staff@test.local', 902)`);
-await prisma.$executeRawUnsafe(`INSERT INTO public.user_sessions (id, user_id, refresh_token_hash, expires_at) VALUES ('${SID.hr}', '${HR}', 'h', now() + interval '1 hour'), ('${SID.staff}', '${STAFF}', 's', now() + interval '1 hour')`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.app_roles (id, name, branch_id, allowed_modules, is_admin) VALUES (901, 'Branch HR', '${BRANCH}', '{employees}', false), (902, 'Staff', null, '{dashboard}', false), (903, 'Global HR', null, '{employees}', true)`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.user_role_assignments (user_id, email, role_id) VALUES ('${HR}', 'hr@test.local', 901), ('${STAFF}', 'staff@test.local', 902), ('${OTHER}', 'other@test.local', 903)`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.user_sessions (id, user_id, refresh_token_hash, expires_at) VALUES ('${SID.hr}', '${HR}', 'h', now() + interval '1 hour'), ('${SID.staff}', '${STAFF}', 's', now() + interval '1 hour'), ('${SID.global}', '${OTHER}', 'g', now() + interval '1 hour')`);
+await prisma.employee_field_settings.create({ data: { id: FIELD, field_key: 'smoke_field', field_label: 'Smoke field' } });
 
 const app = express();
 app.use(express.json());
@@ -55,6 +57,7 @@ const baseUrl = `http://127.0.0.1:${address.port}/employees`;
 const tokens = {
   hr: await tokenService.signAccessToken({ id: HR, email: 'hr@test.local' }, SID.hr),
   staff: await tokenService.signAccessToken({ id: STAFF, email: 'staff@test.local' }, SID.staff),
+  global: await tokenService.signAccessToken({ id: OTHER, email: 'other@test.local' }, SID.global),
 };
 async function call(method: string, path: string, token: string, body?: object) {
   const res = await fetch(`${baseUrl}${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -97,11 +100,19 @@ try {
   const updated = await prisma.employees.findUnique({ where: { id: STAFF }, select: { status: true } });
   const audit = await prisma.audit_logs.findFirst({ where: { entity_type: 'employee', entity_id: STAFF, module: 'employees' } });
   check('status and audit log are persisted', updated?.status === 'suspended' && Boolean(audit));
+  check('staff cannot read employee field settings', (await call('GET', '/field-settings', tokens.staff)).status === 403);
+  check('branch HR can read employee field settings', (await call('GET', '/field-settings', tokens.hr)).status === 200);
+  check('branch HR cannot change company field settings', (await call('PATCH', `/field-settings/${FIELD}`, tokens.hr, { is_required: true })).status === 403);
+  check('unknown field setting properties are rejected', (await call('PATCH', `/field-settings/${FIELD}`, tokens.global, { field_key: 'changed' })).status === 400);
+  check('global HR can change field settings', (await call('PATCH', `/field-settings/${FIELD}`, tokens.global, { is_required: true })).status === 200);
+  check('field setting and audit are persisted', (await prisma.employee_field_settings.findUnique({ where: { id: FIELD } }))?.is_required === true && Boolean(await prisma.audit_logs.findFirst({ where: { entity_type: 'employee_field_setting', entity_id: FIELD } })));
 } finally {
+  await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee_field_setting', entity_id: FIELD } });
+  await prisma.employee_field_settings.deleteMany({ where: { id: FIELD } });
   await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee', entity_id: { in: [HR, STAFF, OTHER] } } });
-  await prisma.$executeRawUnsafe(`DELETE FROM public.user_sessions WHERE id IN ('${SID.hr}', '${SID.staff}')`);
-  await prisma.$executeRawUnsafe(`DELETE FROM public.user_role_assignments WHERE role_id IN (901, 902)`);
-  await prisma.$executeRawUnsafe(`DELETE FROM public.app_roles WHERE id IN (901, 902)`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.user_sessions WHERE id IN ('${SID.hr}', '${SID.staff}', '${SID.global}')`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.user_role_assignments WHERE role_id IN (901, 902, 903)`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.app_roles WHERE id IN (901, 902, 903)`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.employees WHERE id IN ('${HR}', '${STAFF}', '${OTHER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.branches WHERE id IN ('${BRANCH}', '${OTHER_BRANCH}')`);
   await prisma.$disconnect();
