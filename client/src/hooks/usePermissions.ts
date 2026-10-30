@@ -290,7 +290,7 @@ export function usePermissions(): UsePermissionsReturn {
 
       return false;
     },
-    [loading, role, user?.email, isEmployee]
+    [loading, role, user?.email, isEmployee, isAdmin]
   );
 
   return {

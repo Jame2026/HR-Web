@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import type { EmployeeRateItemSetting } from "../types";
+import type { EmployeeRateItemSetting } from "../../types";
 
 interface RateItemsTableProps {
   items: EmployeeRateItemSetting[];

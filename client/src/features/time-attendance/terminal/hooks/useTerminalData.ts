@@ -474,7 +474,7 @@ export function useTerminalData() {
       setMigrationLogs(updatedLogs);
       try {
         localStorage.setItem(MIGRATION_STORAGE_KEY, JSON.stringify(updatedLogs));
-      } catch {}
+      } catch { /* best effort: ignore */ }
 
       toast(
         "Migration Initiated!",

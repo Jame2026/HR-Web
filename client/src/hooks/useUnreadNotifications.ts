@@ -91,9 +91,7 @@ function disconnect() {
 }
 
 function connect(userId: string, branchId: string | null) {
-  // This hook uses a shared polling timer, not a realtime channel.  Reusing
-  // the active timer avoids reconnecting duplicate mounted consumers.
-  if (sharedUserId === userId && sharedBranchId === branchId && pollTimer !== null) return;
+  if (sharedUserId === userId && sharedBranchId === branchId && channel) return;
   // Only invalidate the fetch throttle when the signed-in user changes.
   // A branch switch for the same user should re-use any recent fetch.
   const userChanged = sharedUserId !== userId;

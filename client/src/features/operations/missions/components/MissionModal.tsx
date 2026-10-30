@@ -24,6 +24,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     empName: currentEmployee?.display_name || currentEmployee?.full_name || "Employee",
     employeeCode: currentEmployee?.employee_code || currentEmployee?.biometric_user_id || "",
     dateString: today,
+    dayNumber: new Date().getDate(),
+    currentCode: "",
     cellIndex: 0,
   };
 

@@ -82,18 +82,17 @@ export async function submitChangeStatus({
     designation: resolvedPosition,
     position: resolvedPosition,
     new_role: resolvedPosition,
-    employment_type: employeeType,
-    target_employment_type: employeeType,
+    employee_type: employeeType,
     employee_level: employeeLevel || undefined,
-    target_employee_level: employeeLevel || undefined,
     supervisor: supervisor || undefined,
-    salary_type: salaryType,
     salary: salary ? parseFloat(salary) : undefined,
     new_salary: salary ? parseFloat(salary) : undefined,
-    created_by: user?.id,
-    created_by_name: user?.user_metadata?.full_name || user?.email || "HR Admin",
   };
 
-  const savedMovement = await recordEmployeeMovement(formData);
+  const savedMovement = await recordEmployeeMovement({
+    form: formData,
+    employee: selectedEmployee,
+    currentUser: { id: user?.id, email: user?.email, displayName: user?.user_metadata?.full_name },
+  });
   return savedMovement;
 }

@@ -83,7 +83,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
     }
     load();
     return () => { active = false; };
-  }, []);
+  }, [target?.empId]);
 
   const selectedEmployee = useMemo(() => employees.find((e) => e.id === selectedEmpId) || null, [employees, selectedEmpId]);
   const supervisorName = useMemo(() => {

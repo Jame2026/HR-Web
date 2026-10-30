@@ -136,7 +136,8 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
 
   const rawStats = dynamicStats || stats;
   const displayStats = {
-    entitlement: formatStatValue(rawStats.balance ?? rawStats.entitlement),
+    // dynamicStats uses `balance`, the local state uses `entitlement`.
+    entitlement: formatStatValue("balance" in rawStats ? rawStats.balance : rawStats.entitlement),
     used: formatStatValue(rawStats.used),
     available: formatStatValue(rawStats.available),
   };

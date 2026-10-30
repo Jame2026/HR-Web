@@ -113,7 +113,7 @@ export function useCompanyDashboardData({
     setDeptData(depts);
     setLastUpdated(new Date());
     setLoading(false);
-  }, [userId, isPartnerBranchBlocked, targetBranch, dateRange]);
+  }, [isPartnerBranchBlocked, targetBranch, dateRange]);
 
   const handleRefresh = useCallback(async () => {
     if (refreshing) return;

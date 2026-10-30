@@ -163,10 +163,23 @@ export function useAttendanceMutations({
     if (!confirm(`Rebuild attendance from biometric logs for ${month}?\n\nThis will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID.\n\nManually entered records will not be affected.`)) return;
 
     try {
-      const { daysRebuilt, punchesReplayed } = await api.post<{
-        daysRebuilt: number;
-        punchesReplayed: number;
-      }>("/attendance/rebuild-biometric", { employeeId, month });
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch("/api/attendance/rebuild-biometric", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ employeeId, month }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        toast("Rebuild Failed", json.message || "Server error during rebuild.", "error");
+        return;
+      }
+
+      const { daysRebuilt, punchesReplayed } = json.data || {};
       if (!punchesReplayed) {
         toast("No Punches Found", `No stored biometric punches were found for ${month}. If the device just started syncing, wait a moment and try again.`, "info");
       } else {
@@ -179,7 +192,7 @@ export function useAttendanceMutations({
         fetchData();
       }
     } catch (err: any) {
-      toast("Rebuild Failed", err?.message || "Unexpected error.", "error");
+      toast("Rebuild Failed", err?.message || "Server error during rebuild.", "error");
     }
   }, [targetBranch, fetchData]);
 

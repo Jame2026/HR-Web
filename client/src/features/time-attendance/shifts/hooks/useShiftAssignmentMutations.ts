@@ -44,7 +44,7 @@ export function useShiftAssignmentMutations({
       toast("Success", "Staff removed from shift (moved to Recycle Bin)", "success");
       loadData();
     },
-    [actorName, loadData]
+    [loadData]
   );
 
   return {

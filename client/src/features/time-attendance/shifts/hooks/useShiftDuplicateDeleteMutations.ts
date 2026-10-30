@@ -89,7 +89,7 @@ export function useShiftDuplicateDeleteMutations({
     setSelectedShiftIds([]);
     setSelectedShift(null);
     loadData();
-  }, [selectedShiftIds, actorName, setSubmitting, loadData]);
+  }, [selectedShiftIds, setSubmitting, loadData]);
 
   const handleDeleteShift = useCallback(async () => {
     if (!selectedShift) return;
@@ -101,7 +101,7 @@ export function useShiftDuplicateDeleteMutations({
     setSelectedShift(null);
     setShowDeleteConfirm(false);
     loadData();
-  }, [selectedShift, actorName, setSubmitting, loadData]);
+  }, [selectedShift, setSubmitting, loadData]);
 
   return {
     selectedShift,

@@ -1,6 +1,6 @@
 import { api } from "@/shared/lib/apiClient";
 
-type Result<T> = { data: T | null; error: { message: string; status?: number; code?: string } | null };
+type Result<T> = { data: T | null; error: { message: string; status?: number; code?: string; details?: string } | null };
 
 /**
  * PATCH /employees/:id. Returns the Supabase-style { data, error } shape so existing callers keep their

@@ -66,8 +66,7 @@ export function useEmployeesData({
     }
 
     api.get<Branch[]>("/reference/branches").then(setBranches).catch(() => setBranches([]));
-    api.get<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>("/reference/work-locations")
-      .then(setWorkSites).catch(() => setWorkSites([]));
+    // Work sites come from the branch scope via props (useEmployees).
 
     const loadRealTable = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
       try {

@@ -187,9 +187,20 @@ export default function MissionsPage() {
       {checkInOutData && (
         <CheckInOutModal
           task={checkInOutData.task}
+          taskId={checkInOutData.task.id}
+          employeeId={checkInOutData.task.assigned_to}
+          showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type === "error" ? "error" : "success")}
           mode={checkInOutData.mode}
           onClose={() => setCheckInOutTask(null)}
           onDone={handleCheckInOutComplete}
+        />
+      )}
+
+      {lightbox && (
+        <MediaLightboxModal
+          url={lightbox.url}
+          type={lightbox.type}
+          onClose={() => setLightbox(null)}
         />
       )}
     </div>

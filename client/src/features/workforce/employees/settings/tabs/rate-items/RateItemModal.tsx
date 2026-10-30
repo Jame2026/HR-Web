@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import type { EmployeeRateItemSetting } from "../types";
+import type { EmployeeRateItemSetting } from "../../types";
 
 interface RateItemModalProps {
   isOpen: boolean;

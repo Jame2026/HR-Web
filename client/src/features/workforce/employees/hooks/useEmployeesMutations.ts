@@ -677,9 +677,9 @@ export function useEmployeesMutations({
         } else if (errMsg.includes("employees_email_unique_idx") || errMsg.includes("(email)") || errMsg.includes("lower(trim(both from email))")) {
           toast("Email Already Registered", `An employee with the email "${form.email}" already exists in the system. Please use a different email address.`, "error");
         } else if (errMsg.includes("employees_biometric_user_id_unique") || errMsg.includes("(biometric_user_id)")) {
-          toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id || resolvedBiometricId}" already belongs to another employee. Please assign a different ID.`, "error");
+          toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id || ""}" already belongs to another employee. Please assign a different ID.`, "error");
         } else if (errMsg.includes("employee_code")) {
-          toast("Employee Code Already Exists", `Employee code "${candidateEmpCode}" is already taken. Please assign a unique employee code.`, "error");
+          toast("Employee Code Already Exists", `Employee code "${form.employee_code || ""}" is already taken. Please assign a unique employee code.`, "error");
         } else {
           toast("Error", err.message || (editingEmployeeId ? "Failed to update employee." : "Failed to add employee."), "error");
         }
