@@ -101,7 +101,7 @@ export function useCourseMutations({
         .is("deleted_at", null);
 
       if (dbEnrs && dbEnrs.length > 0) {
-        const dbIds = Array.from(new Set(dbEnrs.map((x) => x.employee_id)));
+        const dbIds = Array.from(new Set<string>(dbEnrs.map((x: { employee_id: string }) => x.employee_id)));
         setNewCourse((prev) => ({
           ...prev,
           invited_employee_ids: dbIds,

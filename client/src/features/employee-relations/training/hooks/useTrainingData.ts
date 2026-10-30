@@ -58,7 +58,7 @@ export function useTrainingData() {
         .is("deleted_at", null);
 
       if (targetBranch) {
-        mrQuery = mrQuery.where((row) => !row.branch_id || row.branch_id === targetBranch);
+        mrQuery = mrQuery.or(`branch_id.is.null,branch_id.eq.${targetBranch}`);
       }
 
       const { data: mrData } = await mrQuery.order("name");
