@@ -1,1 +1,0 @@
-import{j as o}from"./index-BXpYAmJv.js";import{H as r}from"./HolidaysView-BJqeZvXk.js";import"./vendor-react-ALjK6L1M.js";import"./vendor-supabase-Bgrz_8bZ.js";import"./useHolidays-DFOsCqEM.js";function p(){return o.jsx(r,{})}export{p as default};
