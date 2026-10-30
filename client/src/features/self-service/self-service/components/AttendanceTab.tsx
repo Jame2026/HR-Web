@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import { CreateTimeLogForm } from "@/features/time-attendance/attendance/components/CreateTimeLogForm";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { Employee } from "../types";
 import { useAttendanceTabRecords } from "../hooks/useAttendanceTabRecords";
 import { AttendanceRecordRow } from "./attendance/AttendanceRecordRow";
 import { AttendanceStatsSummary } from "./attendance/AttendanceStatsSummary";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface Props {
   employeeId: string;
@@ -31,12 +32,7 @@ export default function AttendanceTab({ employeeId, employee }: Props) {
   });
 
   useEffect(() => {
-    supabase
-      .from("work_locations")
-      .select("id, branch_id, name, description, is_default, work_start_time, work_end_time, break_start_time, break_end_time, is_four_punch_enabled")
-      .is("deleted_at", null)
-      .order("is_default", { ascending: false })
-      .order("name")
+    asResult(api.get<any[]>("/reference/work-locations"))
       .then(({ data }) => {
         if (data) setWorkLocations(data);
       });

@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import type { Employee, LeaveRequest } from "@/features/time-attendance/leave/types";
 import { normalizeLeaveRequest } from "@/features/time-attendance/leave/hooks/useLeaveData";
 import { useSelfServiceLeaveMetadata } from "./useSelfServiceLeaveMetadata";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { leavesFor } from "@/features/self-service/self-service/services/selfServiceApi";
 
 interface CachedLeaveData {
   employeeId: string;
@@ -58,29 +59,14 @@ export function useSelfServiceLeaveData({
       }
 
       if (filters.length > 0) {
-        const { data: siblings } = await supabase
-          .from("employees")
-          .select("id")
-          .or(filters.join(","))
-          .is("deleted_at", null);
+        // Duplicate employee rows are no longer merged: the server only returns leave the caller may see.
+        const siblings: Array<{ id: string }> = [];
         if (siblings && siblings.length > 0) {
           empIds = Array.from(new Set([...empIds, ...siblings.map((s) => s.id)]));
         }
       }
 
-      let query = supabase
-        .from("leave_requests")
-        .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-
-      if (empIds.length === 1) {
-        query = query.eq("employee_id", empIds[0]);
-      } else {
-        query = query.in("employee_id", empIds);
-      }
-
-      const { data } = await query;
+      const { data } = await asResult(leavesFor(empIds));
       const normalized = ((data as LeaveRequest[]) || []).map(normalizeLeaveRequest);
       cachedLeaveData = { employeeId, requests: normalized, timestamp: Date.now() };
       setRequests(normalized);
@@ -105,55 +91,32 @@ export function useSelfServiceLeaveData({
   // Real-time subscription: live updates without refresh
   useEffect(() => {
     if (!employeeId) return;
-    const channel = supabase
-      .channel(`leave-status-${employeeId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "leave_requests",
-          filter: `employee_id=eq.${employeeId}`,
-        },
-        (payload) => {
-          const updated = normalizeLeaveRequest(payload.new as LeaveRequest);
-          setRequests((prev) => {
-            const next = prev.map((r) => (r.id === updated.id ? { ...r, ...updated } : r));
-            cachedLeaveData = { employeeId, requests: next, timestamp: Date.now() };
-            return next;
-          });
-          if (updated.status === "approved" || updated.status === "rejected") {
+    // Poll instead of subscribing to Supabase Realtime; toast when a request becomes approved or rejected.
+    let previous: Map<string, string> | null = null;
+    const poll = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await asResult(leavesFor([employeeId]));
+      if (!data) return;
+      const next = data.map((row) => normalizeLeaveRequest(row as LeaveRequest));
+      if (previous) {
+        for (const request of next) {
+          const before = previous.get(request.id);
+          if (before && before !== request.status && (request.status === "approved" || request.status === "rejected")) {
             onStatusToast(
-              updated.status === "approved" ? "success" : "error",
-              updated.status === "approved"
-                ? "Your leave request was approved!"
-                : "Your leave request was rejected."
+              request.status === "approved" ? "success" : "error",
+              request.status === "approved" ? "Your leave request was approved!" : "Your leave request was rejected."
             );
           }
         }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "leave_requests",
-          filter: `employee_id=eq.${employeeId}`,
-        },
-        (payload) => {
-          const newReq = normalizeLeaveRequest(payload.new as LeaveRequest);
-          setRequests((prev) => {
-            const next = [newReq, ...prev];
-            cachedLeaveData = { employeeId, requests: next, timestamp: Date.now() };
-            return next;
-          });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+        setRequests(next);
+        cachedLeaveData = { employeeId, requests: next, timestamp: Date.now() };
+      }
+      previous = new Map(next.map((request) => [request.id, request.status]));
     };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 60_000);
+
+    return () => window.clearInterval(timer);
   }, [employeeId, onStatusToast]);
 
   return {

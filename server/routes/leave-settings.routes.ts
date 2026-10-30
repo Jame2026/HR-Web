@@ -63,6 +63,12 @@ router.put('/leave-types', validateBody(leaveTypeSchema), async (req, res, next)
   } catch (error) { next(error); }
 });
 
+router.get('/leave-type-policies', async (_req, res, next) => {
+  try {
+    res.json({ success: true, data: await prisma.leave_type_policies.findMany({ select: { type: true, default_days: true } }) });
+  } catch (error) { next(error); }
+});
+
 router.get('/leave-entitlement-rules', async (_req, res, next) => {
   try {
     res.json({ success: true, data: await prisma.leave_entitlement_rules.findMany({ orderBy: { created_at: 'asc' } }) });

@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import { toYMD } from "@/lib/date";
 import type { AttendanceRecord } from "../types";
 import {
@@ -7,6 +6,8 @@ import {
   getOrFetchShifts,
   enrichAttendanceRecordWithDynamicSchedule,
 } from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { ownAttendance } from "@/features/self-service/self-service/services/selfServiceApi";
 
 interface UseAttendanceTabRecordsProps {
   employeeId: string;
@@ -25,13 +26,7 @@ export function useAttendanceTabRecords({ employeeId, filterMonth }: UseAttendan
     const endDate = toYMD(new Date(parseInt(year), parseInt(month), 0));
 
     Promise.all([
-      supabase
-        .from("attendance_records")
-        .select("id, employee_id, date, clock_in, clock_out, status, late_minutes, early_leave_minutes, hours_worked, notes, created_at")
-        .eq("employee_id", employeeId)
-        .gte("date", startDate)
-        .lte("date", endDate)
-        .order("date", { ascending: false }),
+      asResult(ownAttendance(startDate, endDate)),
       getOrFetchScheduleTemplates(),
       getOrFetchShifts(),
     ]).then(([{ data }, templates, shifts]) => {

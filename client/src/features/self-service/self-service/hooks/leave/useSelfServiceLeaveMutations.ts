@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { INITIAL_LEAVE_FORM } from "@/features/time-attendance/leave/constants";
 import { calculateDays, rangesOverlap } from "@/features/time-attendance/leave/dateUtils";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -13,6 +12,9 @@ import type {
   LeaveRequest,
   LeaveTypeBalanceStats,
 } from "@/features/time-attendance/leave/types";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { createLeaveRequest } from "@/features/time-attendance/leave/services/leaveRequestService";
+import { cancelLeaveRequest } from "@/features/time-attendance/leave/services/leaveRequestService";
 
 interface UseSelfServiceLeaveMutationsProps {
   employeeId: string;
@@ -136,10 +138,7 @@ export function useSelfServiceLeaveMutations({
           fullReason = `${fullReason}\n\n${attachmentLines}`;
         }
 
-        const { data: newRow, error } = await supabase
-          .from("leave_requests")
-          .insert([
-            {
+        const { data: newRow, error } = await asResult(createLeaveRequest({
               employee_id: employeeId,
               leave_type: formData.leave_type,
               start_date: formData.start_date,
@@ -147,10 +146,7 @@ export function useSelfServiceLeaveMutations({
               days,
               reason: fullReason,
               status: "pending",
-            },
-          ])
-          .select()
-          .single();
+            },));
 
         if (error) throw error;
 
@@ -233,10 +229,7 @@ export function useSelfServiceLeaveMutations({
           ? `${request.reason || ""}\n\n[Cancelled by employee: ${reason.trim()}]`.trim()
           : `${request.reason || ""}\n\n[Cancelled by employee]`.trim();
 
-        const { error } = await supabase
-          .from("leave_requests")
-          .update({ status: "cancelled", reason: combinedReason })
-          .eq("id", request.id);
+        const { error } = await asResult(cancelLeaveRequest(request.id, reason?.trim() || ""));
 
         if (error) throw error;
 

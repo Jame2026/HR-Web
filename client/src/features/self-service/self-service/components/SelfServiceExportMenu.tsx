@@ -22,6 +22,9 @@ import {
   exportSelfBenefitsCSV,
 } from "../exportUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { ownAttendance } from "@/features/self-service/self-service/services/selfServiceApi";
+import { leavesFor } from "@/features/self-service/self-service/services/selfServiceApi";
 
 interface SelfServiceExportMenuProps {
   activeTab: string;
@@ -88,21 +91,13 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           else if (fmt === "xlsx") await exportSelfPayslipsXLSX(list, employee);
           else if (fmt === "csv") exportSelfPayslipsCSV(list, employee);
         } else if (activeTab === "leave") {
-          const { data } = await supabase
-            .from("leave_requests")
-            .select("id, leave_type, start_date, end_date, days, status, reason, created_at")
-            .eq("employee_id", employee.id)
-            .order("created_at", { ascending: false });
+          const { data } = await asResult(leavesFor([employee.id]));
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfLeavePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfLeaveXLSX(list, employee);
           else if (fmt === "csv") exportSelfLeaveCSV(list, employee);
         } else if (activeTab === "attendance" || activeTab === "checkin") {
-          const { data } = await supabase
-            .from("attendance_records")
-            .select("id, employee_id, date, clock_in, clock_out, status, late_minutes, early_leave_minutes, hours_worked, notes, created_at")
-            .eq("employee_id", employee.id)
-            .order("date", { ascending: false });
+          const { data } = await asResult(ownAttendance());
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfAttendancePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfAttendanceXLSX(list, employee);

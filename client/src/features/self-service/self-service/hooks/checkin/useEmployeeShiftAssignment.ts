@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
 import {
   getOrFetchScheduleTemplates,
   getOrFetchShifts,
 } from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
 import type { ScheduleTemplate } from "@/features/time-attendance/attendance/components/schedule-templates/types";
 import type { ManagedShift } from "@/features/time-attendance/attendance/components/shifts-manager/types";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function useEmployeeShiftAssignment(employeeId: string, today: string) {
   const [assignedShift, setAssignedShift] = useState<{ start_time: string; end_time: string; name: string } | null>(null);
@@ -20,11 +21,7 @@ export function useEmployeeShiftAssignment(employeeId: string, today: string) {
     }
     lastShiftFetchRef.current = { empId: employeeId, date: today };
 
-    supabase
-      .from("shift_assignments")
-      .select("id, shift:shifts(id, start_time, end_time, shift_date, name)")
-      .eq("employee_id", employeeId)
-      .is("deleted_at", null)
+    asResult(api.get<any[]>("/attendance/my-shifts"))
       .then(({ data }) => {
         const list = (data as any[]) || [];
         const match = list.find((a) => a.shift && a.shift.shift_date === today && !a.shift.deleted_at);

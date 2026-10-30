@@ -4,6 +4,9 @@ import { prisma } from '../config/database.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { employeeScopeWhere, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { serializeModelRow } from '../services/model-fields.js';
+
+const day0 = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 /**
  * Attendance settings and the legacy schedule_templates table, mounted at /attendance.
@@ -147,6 +150,35 @@ router.get('/schedule-matrix', async (req, res, next) => {
       shiftAssignments,
       templateAssignments,
     } });
+  } catch (error) { next(error); }
+});
+
+/** The caller's own attendance records (self-service). Optional from/to as YYYY-MM-DD. */
+router.get('/my-records', async (req, res, next) => {
+  try {
+    const query = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() }).strict().safeParse(req.query);
+    if (!query.success) throw new ValidationError('from and to must be YYYY-MM-DD');
+    if (!req.user?.employeeId) return res.json({ success: true, data: [] });
+    const rows = await prisma.attendance_records.findMany({
+      where: {
+        employee_id: req.user.employeeId, deleted_at: null,
+        ...(query.data.from || query.data.to ? { date: { ...(query.data.from ? { gte: day0(query.data.from) } : {}), ...(query.data.to ? { lte: day0(query.data.to) } : {}) } } : {}),
+      },
+      orderBy: { date: 'desc' }, take: 1000,
+    });
+    res.json({ success: true, data: rows.map((row) => serializeModelRow('attendance_records', row as unknown as Record<string, unknown>)) });
+  } catch (error) { next(error); }
+});
+
+/** The caller's own shift assignments with their shifts (self-service check-in). */
+router.get('/my-shifts', async (req, res, next) => {
+  try {
+    if (!req.user?.employeeId) return res.json({ success: true, data: [] });
+    const rows = await prisma.shift_assignments.findMany({
+      where: { employee_id: req.user.employeeId, deleted_at: null },
+      select: { id: true, shifts: { select: { id: true, start_time: true, end_time: true, shift_date: true, name: true } } },
+    });
+    res.json({ success: true, data: rows.map(({ shifts, ...row }) => ({ ...row, shift: shifts ? serializeModelRow('shifts', shifts as unknown as Record<string, unknown>) : null })) });
   } catch (error) { next(error); }
 });
 

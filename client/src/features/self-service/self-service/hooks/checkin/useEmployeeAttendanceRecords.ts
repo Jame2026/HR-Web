@@ -5,6 +5,8 @@ import type { AttendanceRecord, BranchGeofence } from "../../types";
 import { enrichAttendanceRecordWithDynamicSchedule } from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
 import type { ScheduleTemplate } from "@/features/time-attendance/attendance/components/schedule-templates/types";
 import type { ManagedShift } from "@/features/time-attendance/attendance/components/shifts-manager/types";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { ownAttendance } from "@/features/self-service/self-service/services/selfServiceApi";
 
 export function useEmployeeAttendanceRecords(
   employeeId: string,
@@ -45,13 +47,7 @@ export function useEmployeeAttendanceRecords(
       inFlightAttendancePromise.current = (async () => {
         try {
           const fromDate = addDaysYMD(today, -30);
-          const { data } = await supabase
-            .from("attendance_records")
-            .select("*")
-            .is("deleted_at", null)
-            .eq("employee_id", employeeId)
-            .gte("date", fromDate)
-            .order("date", { ascending: false });
+          const { data } = await asResult(ownAttendance(fromDate));
 
           const all = data || [];
           setRecords(all);

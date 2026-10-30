@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import { todayYMD } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
@@ -11,6 +10,8 @@ import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/ser
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import { SELF_SERVICE_TABS } from "../constants";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
 
 const managerCache = new Map<string, string>();
 
@@ -72,11 +73,7 @@ export function useSelfServiceData() {
           if (managerCache.has(emp.reports_to)) {
             setManagerName(managerCache.get(emp.reports_to)!);
           } else {
-            const { data: mgr } = await supabase
-              .from("employees")
-              .select("first_name, last_name, display_name, full_name")
-              .eq("id", emp.reports_to)
-              .maybeSingle();
+            const { data: mgr } = await asResult(fetchEmployeeById(emp.reports_to));
             if (mgr) {
               const formatted = formatKhmerFullName(mgr);
               managerCache.set(emp.reports_to, formatted);
