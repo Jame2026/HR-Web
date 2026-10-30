@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import type { AppRole, NewUserState, UserAssignment } from "../types";
 import { getInviteError, manageUserRole, sendUserInvite, createPhoneUserAccount } from "../api";
@@ -83,28 +82,12 @@ export async function createEmailAccountService({
   const roleIdInt = newUser.role_id ? parseInt(newUser.role_id) : null;
   const displayNameStr = newUser.display_name.trim() || null;
 
-  const { data: existing } = await supabase
-    .from("user_role_assignments")
-    .select("id")
-    .ilike("email", cleanEmail)
-    .maybeSingle();
-
-  const { error } = existing
-    ? await supabase
-        .from("user_role_assignments")
-        .update({
-          display_name: displayNameStr,
-          role_id: roleIdInt,
-          deleted_at: null,
-          deleted_by: null,
-        })
-        .eq("id", existing.id)
-    : await supabase
-        .from("user_role_assignments")
-        .insert({ email: cleanEmail, display_name: displayNameStr, role_id: roleIdInt });
-
-  if (error) {
-    return { error: "Failed to add user. Email may already exist." };
+  if (roleIdInt == null) return { error: "Please choose a role for this user." };
+  // The server checks the caller may grant this role to this person (and restores a removed assignment).
+  try {
+    await manageUserRole("update_role", null, roleIdInt, cleanEmail, displayNameStr);
+  } catch (err: any) {
+    return { error: err?.message || "Failed to add user." };
   }
   return {};
 }
@@ -141,7 +124,7 @@ export async function resendInviteService(user: UserAssignment): Promise<{
 
 export async function deleteUserAssignmentService(
   targetUser: UserAssignment,
-  currentUserEmail?: string
+  _currentUserEmail?: string
 ): Promise<void> {
   try {
     await manageUserRole(
@@ -151,18 +134,8 @@ export async function deleteUserAssignmentService(
       targetUser.email,
       targetUser.display_name
     );
-  } catch (edgeErr) {
-    console.warn("manageUserRole edge call failed, attempting direct DB update:", edgeErr);
-    const now = new Date().toISOString();
-    const query = supabase
-      .from("user_role_assignments")
-      .update({ deleted_at: now, deleted_by: currentUserEmail || "Admin" });
-    const { error: dbErr } =
-      targetUser.id > 0
-        ? await query.eq("id", targetUser.id)
-        : await query.ilike("email", targetUser.email || "");
-    if (dbErr) {
-      throw new Error(dbErr.message || (edgeErr as any)?.message || "Failed to remove user");
-    }
+  } catch (err) {
+    // No direct database fallback: if the server refuses (e.g. 403), the removal must not happen.
+    throw err instanceof Error ? err : new Error("Failed to remove user");
   }
 }

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
 import type { AdminTab } from "../types";
@@ -97,14 +96,13 @@ export function useAdmin() {
     return relevant.length > 0 ? relevant : data.branches;
   }, [data.branches, isSuperAdmin, userBranchId, selectedBranchId]);
 
-  // Realtime subscription for password reset requests
+  // Refresh password reset requests periodically
   useEffect(() => {
-    const channel = supabase
-      .channel("admin_password_resets")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "password_reset_requests" }, () => { data.loadData(); })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "password_reset_requests" }, () => { data.loadData(); })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") data.loadData();
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [data]);
 
   return {

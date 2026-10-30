@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import type { PasswordResetRequest } from "../types";
 import { handlePasswordResetEdgeAction } from "../api";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseAdminPasswordResetsProps {
   passwordResetRequests: PasswordResetRequest[];
@@ -33,12 +33,7 @@ export function useAdminPasswordResets({
     if (!confirm(`Move the password reset request for "${request.email}" to the Recycle Bin?`)) return;
     setActingResetId(request.id);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { error } = await supabase
-        .from("password_reset_requests")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: user?.email || null })
-        .eq("id", request.id);
-      if (error) throw new Error(error.message);
+      await api.delete(`/auth/admin/password-reset-requests/${request.id}`);
       showToast("Moved to Recycle Bin");
       loadData();
     } catch (error: any) {

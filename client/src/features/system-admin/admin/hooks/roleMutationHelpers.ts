@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { AppRole, RoleFormState } from "../types";
 import { BLANK_ROLE, SCOPE_OVERRIDES, CATEGORY_PRESETS, ROLE_CATEGORIES, getRoleCategoryKey } from "../constants";
 
@@ -239,20 +239,23 @@ export async function executeRoleSave(
   let error;
   let savedRoleId = editingRoleId;
 
-  if (editingRoleId) {
-    ({ error } = await supabase.from("app_roles").update(payload).eq("id", editingRoleId));
-    if (error && error.message?.includes("column")) {
-      const fallbackPayload = stripUnsupportedColumns(payload);
-      ({ error } = await supabase.from("app_roles").update(fallbackPayload).eq("id", editingRoleId));
+  // Role definitions are written through the server (global administrators only). A 400 means the payload had a
+  // column the schema does not know; retry once without the optional columns, as the Supabase version did.
+  const save = async (body: Record<string, any>) =>
+    editingRoleId
+      ? api.patch<{ id: number }>(`/auth/admin/app-roles/${editingRoleId}`, body)
+      : api.post<{ id: number }>("/auth/admin/app-roles", body);
+  try {
+    let saved: { id: number };
+    try {
+      saved = await save(payload);
+    } catch (err: any) {
+      if (err?.statusCode !== 400) throw err;
+      saved = await save(stripUnsupportedColumns(payload));
     }
-  } else {
-    let insertRes = await supabase.from("app_roles").insert(payload).select("id").maybeSingle();
-    if (insertRes.error && insertRes.error.message?.includes("column")) {
-      const fallbackPayload = stripUnsupportedColumns(payload);
-      insertRes = await supabase.from("app_roles").insert(fallbackPayload).select("id").maybeSingle();
-    }
-    error = insertRes.error;
-    savedRoleId = insertRes.data?.id;
+    savedRoleId = editingRoleId || saved?.id;
+  } catch (err: any) {
+    error = { message: err?.message || "Failed to save role" };
   }
 
   return { error, savedRoleId: savedRoleId || undefined };

@@ -120,8 +120,8 @@ try {
   await prisma.employee_field_settings.deleteMany({ where: { id: FIELD } });
   await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee', entity_id: { in: [HR, STAFF, OTHER] } } });
   await prisma.$executeRawUnsafe(`DELETE FROM public.user_sessions WHERE id IN ('${SID.hr}', '${SID.staff}', '${SID.global}', '55555555-5555-4555-8555-555555555559')`);
-  await prisma.$executeRawUnsafe(`DELETE FROM public.user_role_assignments WHERE role_id IN (901, 902, 903)`);
-  await prisma.$executeRawUnsafe(`DELETE FROM public.app_roles WHERE id IN (901, 902, 903)`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.user_role_assignments WHERE email IN ('hr@test.local', 'staff@test.local', 'other@test.local', 'global@test.local', 'new@test.local') OR role_id IN (901, 902, 903, 921, 922, 923, 924)`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.app_roles WHERE id IN (901, 902, 903, 921, 922, 923, 924)`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.employees WHERE id IN ('${HR}', '${STAFF}', '${OTHER}', '${GADMIN}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.branches WHERE id IN ('${BRANCH}', '${OTHER_BRANCH}')`);
   await prisma.$disconnect();

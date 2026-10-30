@@ -478,7 +478,8 @@ export class AdminAuthService {
         if (existing) {
           await prisma.user_role_assignments.update({
             where: { id: existing.id },
-            data: { role_id: roleId, display_name: input.displayName ?? existing.display_name },
+            // Granting a role to a removed assignment restores it (the old client write did the same).
+            data: { role_id: roleId, display_name: input.displayName ?? existing.display_name, deleted_at: null, deleted_by: null },
           });
         } else {
           await prisma.user_role_assignments.create({

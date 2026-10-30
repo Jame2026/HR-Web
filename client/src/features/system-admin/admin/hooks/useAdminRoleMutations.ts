@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { invalidatePermissionsCache } from "@/hooks/usePermissions";
 import type { AppRole, RoleFormState } from "../types";
 import { BLANK_ROLE } from "../constants";
@@ -14,6 +13,7 @@ import {
   syncRoleLocalStorageOnSave,
   syncRoleLocalStorageOnDelete,
 } from "./roleMutationHelpers";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseAdminRoleMutationsProps {
   roles: AppRole[];
@@ -124,7 +124,7 @@ export function useAdminRoleMutations({
         return;
       }
 
-      const { error } = await supabase.from("app_roles").delete().eq("id", id);
+      const { error } = await api.delete(`/auth/admin/app-roles/${id}`).then(() => ({ error: null as any })).catch((err) => ({ error: err }));
       if (error) {
         showToast(error.message || "Failed to delete role", "err");
         return;

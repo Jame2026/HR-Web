@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { invalidatePermissionsCache } from "@/hooks/usePermissions";
 import type { AppRole, NewUserState, UserAssignment } from "../types";
 import { manageUserRole } from "../api";
@@ -46,27 +45,9 @@ export function useAdminUserMutations({
   const [telegramInviteModal, setTelegramInviteModal] = useState<TelegramInviteModalState | null>(null);
 
   const addCurrentUser = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-    if (users.some((u) => u.user_id === user.id)) {
-      showToast("You are already in the list", "err");
-      return;
-    }
-    const { error } = await supabase.from("user_role_assignments").insert({
-      user_id: user.id,
-      email: user.email || "",
-      display_name: (user.user_metadata?.display_name as string) || "",
-      role_id: null,
-    });
-    if (error) {
-      showToast("Failed to add current user", "err");
-      return;
-    }
-    showToast("Added current user");
-    loadData();
-  }, [users, showToast, loadData]);
+    // Accounts are added through an invite; self-adding wrote role assignments directly and is no longer allowed.
+    showToast("Ask an administrator to invite your account", "err");
+  }, [showToast]);
 
   const saveNewUser = useCallback(async () => {
     const isPhoneAccount = newUser.accountType === "phone" || (!newUser.email && Boolean(newUser.phone));

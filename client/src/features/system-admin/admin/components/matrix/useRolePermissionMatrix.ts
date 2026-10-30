@@ -7,9 +7,9 @@ import {
   getRoleCategoryKey,
   isDefaultCanonicalRole,
 } from "../../constants";
-import { supabase } from "@/lib/supabase";
 import { invalidatePermissionsCache } from "@/hooks/usePermissions";
 import type { MatrixColumn, CategoryGroup } from "./types";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseRolePermissionMatrixOptions {
   roles: AppRole[];
@@ -205,13 +205,10 @@ export function useRolePermissionMatrix({
     try {
       const updates = Object.entries(dirtyPermissions).map(async ([roleIdStr, allowed_modules]) => {
         const roleId = Number(roleIdStr);
-        return supabase
-          .from("app_roles")
-          .update({
-            allowed_modules,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", roleId);
+        // Global administrators only; the server rejects the change otherwise.
+        return api.patch(`/auth/admin/app-roles/${roleId}`, { allowed_modules })
+          .then(() => ({ error: null }))
+          .catch((error) => ({ error }));
       });
 
       const results = await Promise.all(updates);
