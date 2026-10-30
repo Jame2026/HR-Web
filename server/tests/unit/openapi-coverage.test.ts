@@ -9,6 +9,7 @@ const routers: Record<string, string> = {
   'reference.routes.ts': '/reference', 'employee.routes.ts': '/employees',
   'employee-fields.routes.ts': '/employees',
   'employee-rate-items.routes.ts': '/employees',
+  'organization.routes.ts': '/organization',
   'attendance.routes.ts': '/attendance', 'leave.routes.ts': '/leaves',
   'holidays.routes.ts': '/holidays', 'storage.routes.ts': '/storage',
   'telegram.routes.ts': '/notifications/telegram', 'notifications.routes.ts': '/notifications',

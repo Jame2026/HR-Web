@@ -18,6 +18,7 @@ import { onboardingRoutes, offboardingRoutes } from './onboarding.routes.js';
 import { benefitsRoutes, financeRoutes, payrollRoutes, workLogRoutes } from './payroll-finance.routes.js';
 import { employeeRelationsRoutes } from './employee-relations.routes.js';
 import { recruitmentRoutes } from './recruitment.routes.js';
+import { organizationRoutes } from './organization.routes.js';
 
 const apiRouter = Router();
 
@@ -53,6 +54,7 @@ apiRouter.use('/benefits', benefitsRoutes);
 apiRouter.use('/work-logs', workLogRoutes);
 apiRouter.use('/hr', employeeRelationsRoutes);
 apiRouter.use('/recruitment', recruitmentRoutes);
+apiRouter.use('/organization', organizationRoutes);
 
 // Hardware device routes
 apiRouter.use('/iclock', biometricRoutes);

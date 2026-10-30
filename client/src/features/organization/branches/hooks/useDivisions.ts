@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Division, DivisionFormState } from "../types";
 
@@ -11,23 +11,8 @@ export interface HeadOfDivisionOption {
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DIVISIONS_CACHE_KEY = "hr_divisions_cache";
-
-const getCachedDivisions = (): Division[] => {
-  try {
-    const raw = localStorage.getItem(DIVISIONS_CACHE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
-};
-
-const saveCachedDivisions = (list: Division[]) => {
-  try {
-    localStorage.setItem(DIVISIONS_CACHE_KEY, JSON.stringify(list));
-  } catch (e) { console.error(e); }
-};
-
 export function useDivisions(branchId?: string) {
-  const [divisions, setDivisions] = useState<Division[]>(() => getCachedDivisions());
+  const [divisions, setDivisions] = useState<Division[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [employees, setEmployees] = useState<HeadOfDivisionOption[]>([]);
@@ -36,11 +21,7 @@ export function useDivisions(branchId?: string) {
 
   const fetchEmployees = useCallback(async () => {
     try {
-      const { data } = await supabase
-        .from("employees")
-        .select("id, first_name, last_name, role, avatar_url")
-        .is("deleted_at", null)
-        .order("first_name", { ascending: true });
+      const data = await api.get<Array<{ id: string; first_name: string; last_name: string; role?: string; avatar_url?: string }>>("/employees/directory");
       if (data) {
         setEmployees(data.map((e) => ({
           id: e.id,
@@ -57,22 +38,11 @@ export function useDivisions(branchId?: string) {
   const fetchDivisions = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("divisions")
-        .select("*")
-        .is("deleted_at", null)
-        .order("name", { ascending: true });
-      if (!error && data && data.length > 0) {
-        setDivisions(data as Division[]);
-        saveCachedDivisions(data as Division[]);
-      } else {
-        const cached = getCachedDivisions();
-        if (cached.length > 0) setDivisions(cached);
-      }
+      const data = await api.get<Division[]>("/reference/divisions");
+      setDivisions(data);
     } catch (err) {
       console.error("Error fetching divisions:", err);
-      const cached = getCachedDivisions();
-      if (cached.length > 0) setDivisions(cached);
+      toast("Could not load divisions", "Please try again.", "error");
     } finally {
       setLoading(false);
     }
@@ -98,19 +68,16 @@ export function useDivisions(branchId?: string) {
       const payload = {
         name: form.name.trim(),
         code: form.code?.trim() || null,
-        branch_id: null,
         head_of_division_id: validHeadId,
         head_of_division_name: form.head_of_division_name?.trim() || null,
         status: form.status,
       };
 
       if (selectedDivision && (currentView === "edit" || currentView === "create")) {
-        const { error } = await supabase.from("divisions").update(payload).eq("id", selectedDivision.id);
-        if (error) throw new Error(error.message);
+        await api.patch(`/organization/divisions/${selectedDivision.id}`, payload);
         toast(`Division "${form.name}" updated`, "success");
       } else {
-        const { error } = await supabase.from("divisions").insert([payload]);
-        if (error) throw new Error(error.message);
+        await api.post("/organization/divisions", payload);
         toast(`Division "${form.name}" created`, "success");
       }
       closeForm();
@@ -124,18 +91,24 @@ export function useDivisions(branchId?: string) {
 
   const handleToggleStatus = async (div: Division) => {
     const nextStatus = div.status === "disabled" ? "active" : "disabled";
-    setDivisions((prev) => prev.map((d) => (d.id === div.id ? { ...d, status: nextStatus } : d)));
-    await supabase.from("divisions").update({ status: nextStatus }).eq("id", div.id);
-    toast(`Division "${div.name}" is now ${nextStatus}`, "success");
-    await fetchDivisions();
+    try {
+      await api.patch(`/organization/divisions/${div.id}`, { status: nextStatus });
+      toast(`Division "${div.name}" is now ${nextStatus}`, "success");
+      await fetchDivisions();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to update division", "error");
+    }
   };
 
   const handleDeleteDivision = async (div: Division) => {
     if (!confirm(`Delete division "${div.name}"?`)) return;
-    setDivisions((prev) => prev.filter((d) => d.id !== div.id));
-    await supabase.from("divisions").update({ deleted_at: new Date().toISOString() }).eq("id", div.id);
-    toast(`Division "${div.name}" deleted`, "success");
-    await fetchDivisions();
+    try {
+      await api.delete(`/organization/divisions/${div.id}`);
+      toast(`Division "${div.name}" deleted`, "success");
+      await fetchDivisions();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to delete division", "error");
+    }
   };
 
   return {

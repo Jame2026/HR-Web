@@ -4,6 +4,9 @@ type Route = { method: Method; path: string; tag: string; summary: string; publi
 
 const routes: Route[] = [
   ...[
+    ['post', '/organization/divisions', 'Create a division'], ['patch', '/organization/divisions/{id}', 'Update a division'], ['delete', '/organization/divisions/{id}', 'Delete a division'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Organization', body: method === 'post' || method === 'patch' })),
+  ...[
     ['post', '/auth/logout', 'Sign out'], ['post', '/auth/forgot-password', 'Request password reset'],
     ['post', '/auth/reset-password', 'Reset password'], ['post', '/auth/password-reset/request', 'Request password reset approval'],
     ['get', '/auth/password-reset/status/{requestId}', 'Get password reset request status'], ['get', '/auth/reset-password/preview/{token}', 'Preview a reset token'],
@@ -110,6 +113,8 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /organization/divisions': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'code', 'head_of_division_id', 'head_of_division_name', 'status']),
+  'patch /organization/divisions/{id}': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }),
   'post /auth/logout': objectBody({ refreshToken: string }),
   'post /auth/forgot-password': objectBody({ email: { type: 'string', format: 'email' } }, ['email']),
   'post /auth/reset-password': objectBody({ token: string, newPassword: { type: 'string', minLength: 6 } }, ['token', 'newPassword']),
