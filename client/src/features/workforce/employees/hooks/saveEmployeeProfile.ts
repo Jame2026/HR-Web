@@ -161,10 +161,13 @@ export async function executeSaveEmployeeProfile({
     .eq("id", id);
 
   if (error) {
-    if (error?.message?.includes("employees_phone_unique_idx") || (error?.code === "23505" && (error?.message?.includes("phone") || form.phone))) {
+    const errMsg = String(error?.message || error?.details || "").toLowerCase();
+    if (errMsg.includes("employees_phone_unique_idx") || errMsg.includes("(phone)")) {
       toast("Phone Number Already Registered", `An employee with phone number "${form.phone}" already exists in the system. Duplicate phone numbers are not allowed.`, "error");
-    } else if (error?.message?.includes("employees_email_unique_idx") || (error?.code === "23505" && form.email)) {
+    } else if (errMsg.includes("employees_email_unique_idx") || errMsg.includes("(email)") || errMsg.includes("lower(trim(both from email))")) {
       toast("Email Already Registered", `An employee with the email "${form.email}" already exists in the system. Please use a different email address.`, "error");
+    } else if (errMsg.includes("employees_biometric_user_id_unique") || errMsg.includes("(biometric_user_id)")) {
+      toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id}" already belongs to another employee. Please assign a different ID.`, "error");
     } else {
       toast("Error", error.message, "error");
     }

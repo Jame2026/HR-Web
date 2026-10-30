@@ -7,6 +7,7 @@ import type { LeaveRequest, Employee, LeaveTypePolicy } from "../types";
 import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
+import { filterSubordinateEmployees } from "@/lib/subordinateUtils";
 import { isEmployeeHrReviewer, getStoredHrReviewerIds, fetchHrReviewerIds } from "../services/leaveHrReviewerService";
 import { getCurrentUserEmployee, getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { fetchLeaveSettings } from "../services/leaveSettingsService";
@@ -21,7 +22,7 @@ const LEAVE_REQUEST_EMPLOYEE_FIELDS =
 
 export function useLeaveData() {
   const { user } = useAuth();
-  const { role, isAdmin, isSuperAdmin: isSuperRole, loading: permsLoading } = usePermissions();
+  const { role, isAdmin, isSuperAdmin: isSuperRole, isLineManager: isLineManagerRole, loading: permsLoading } = usePermissions();
   const { isSuperAdmin: isBranchSuperAdmin, isBranchAdmin, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const isSuperAdmin = Boolean(
@@ -58,7 +59,7 @@ export function useLeaveData() {
   const isHrReviewer = isEmployeeHrReviewer(myEmployee?.id, myEmployee?.employee_code, hrReviewerIds);
   const canViewAll = (isAdmin || isSuperAdmin || isHrReviewer || (!isBranchAdmin && !!role?.leave_view_all_employees)) && !isPartnerBranchBlocked;
   const canViewOwnBranch = !canViewAll && (isBranchAdmin || !!role?.leave_view_own_branch) && !isPartnerBranchBlocked;
-  const canManage = canViewAll || canViewOwnBranch;
+  const canManage = canViewAll || canViewOwnBranch || isLineManager;
   const hasSubordinates = employees.some(
     (e) =>
       (e.reports_to === myEmployee?.id ||
@@ -66,7 +67,7 @@ export function useLeaveData() {
         (e as any).head_of_department_id === myEmployee?.id) &&
       e.id !== myEmployee?.id
   );
-  const isLineManager = hasSubordinates || (myEmployee?.role?.toLowerCase().includes("manager") ?? false);
+  const isLineManager = Boolean(isLineManagerRole || hasSubordinates || (myEmployee?.role?.toLowerCase().includes("manager")));
   const canApproveLeave = (isAdmin || isSuperAdmin || isBranchAdmin || isHrReviewer || !!role?.leave_approve || isLineManager) && !isPartnerBranchBlocked;
 
   // Keep latest flags in refs to prevent unnecessary recreation of loadData
@@ -112,7 +113,7 @@ export function useLeaveData() {
 
       // 2. Check permissions first to avoid redundant current-user employee query
       const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
-      let shouldLoadFull = Boolean(canAll || canBranch || isSuper);
+      let shouldLoadFull = Boolean(canAll || canBranch || isSuper || isLineManager);
 
       let currentMe = flagsRef.current.myEmployee || (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null);
       if (!shouldLoadFull && !currentMe && user?.email) {
@@ -146,11 +147,11 @@ export function useLeaveData() {
         const allTeam = teamRes.data || [];
 
         // In-memory resolution of 'me'
-        const me = allTeam.find((r: any) =>
+        const me = currentMe || allTeam.find((r: any) =>
           isPhoneSyntheticEmail(user.email!)
             ? !r.email || isPhoneSyntheticEmail(r.email)
             : r.email?.toLowerCase() === user.email!.toLowerCase()
-        ) || allTeam[0] || null;
+        ) || null;
         setMyEmployee(me);
 
         // In-memory resolution of manager
@@ -169,14 +170,17 @@ export function useLeaveData() {
         });
         setHrApprovers(hrStaff);
 
-        setEmployees(allTeam);
+        let scopedTeam = allTeam;
+        const isSupervisorOnly = Boolean((isLineManagerRole || isLineManager) && !isSuper && !isAdmin && !isUserHrReviewer);
+        if (isSupervisorOnly && me) {
+          scopedTeam = filterSubordinateEmployees(allTeam, me, true);
+        }
+        setEmployees(scopedTeam);
 
         // Normalize requests
         let lrData = lrRes.data || [];
-        if (curBranch && !isSuper) {
-          const idsSet = new Set(allTeam.map((e) => e.id));
-          lrData = lrData.filter((r) => idsSet.has(r.employee_id));
-        }
+        const idsSet = new Set(scopedTeam.map((e) => e.id));
+        lrData = lrData.filter((r) => idsSet.has(r.employee_id));
 
         const empMap = new Map(allTeam.map((e) => [e.id, e]));
         const allReqs = lrData.map((x: any) => {

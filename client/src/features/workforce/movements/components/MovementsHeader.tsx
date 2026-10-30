@@ -6,11 +6,13 @@ interface MovementsHeaderProps {
   movements: EmployeeMovement[];
   onOpenRecordModal: () => void;
   onOpenSettings?: () => void;
+  canManageSettings?: boolean;
 }
 
 export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
   onOpenRecordModal,
   onOpenSettings,
+  canManageSettings = true,
 }) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -64,17 +66,19 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
                 <i className="ri-add-circle-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
                 <span>Create New Change Status</span>
               </button>
-              <Link
-                to="/change-statuses/settings"
-                onClick={() => {
-                  setShowDropdown(false);
-                  if (onOpenSettings) onOpenSettings();
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 dark:border-slate-700"
-              >
-                <i className="ri-settings-3-line text-sm text-slate-500 dark:text-slate-400 shrink-0 w-5 text-center" />
-                <span>Change Status Setting</span>
-              </Link>
+              {canManageSettings && (
+                <Link
+                  to="/change-statuses/settings"
+                  onClick={() => {
+                    setShowDropdown(false);
+                    if (onOpenSettings) onOpenSettings();
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 dark:border-slate-700"
+                >
+                  <i className="ri-settings-3-line text-sm text-slate-500 dark:text-slate-400 shrink-0 w-5 text-center" />
+                  <span>Change Status Setting</span>
+                </Link>
+              )}
             </div>
           )}
         </div>

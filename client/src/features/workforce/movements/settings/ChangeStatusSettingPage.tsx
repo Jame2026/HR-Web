@@ -4,8 +4,10 @@ import { useChangeStatusTypes } from "./useChangeStatusTypes";
 import { ChangeStatusTypeTable } from "./ChangeStatusTypeTable";
 import { ChangeStatusTypeModal } from "./ChangeStatusTypeModal";
 import type { ChangeStatusTypeItem } from "./types";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function ChangeStatusSettingPage() {
+  const { isAdmin, isSuperAdmin, loading: permsLoading } = usePermissions();
   const {
     items,
     search,
@@ -42,6 +44,21 @@ export default function ChangeStatusSettingPage() {
     setEditingItem(item);
     setModalOpen(true);
   };
+
+  if (!permsLoading && !isAdmin && !isSuperAdmin) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-6 font-sans">
+        <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md mx-auto text-center space-y-3 shadow-sm">
+          <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Permission Denied</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Only Administrators have permission to view or modify change status settings.</p>
+          <Link to="/change-statuses" className="inline-block px-4 py-2 bg-[#253C7D] text-white text-xs font-semibold rounded cursor-pointer">
+            Back to Change Statuses
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 w-full space-y-4 font-sans">

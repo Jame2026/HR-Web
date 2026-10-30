@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { MovementsHeader } from "./components/MovementsHeader";
 import { MovementsFilterBar } from "./components/MovementsFilterBar";
@@ -12,6 +12,9 @@ import { useMovementsFilter } from "./hooks/useMovementsFilter";
 import { deleteMovement, deleteMovements } from "./services/movementService";
 import { toast } from "@/components/Toast";
 import type { EmployeeMovement } from "./types";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useMyEmployee } from "@/hooks/useMyEmployee";
+import { filterSubordinateEmployees, getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 
 export default function MovementsPage() {
   const navigate = useNavigate();
@@ -20,6 +23,47 @@ export default function MovementsPage() {
     divisions, positions, employeeTypes, employeeLevels,
     contractTypes, jobStatuses, loading, loadData,
   } = useMovementsData();
+
+  const { isLineManager, isAdmin, isSuperAdmin, canViewSalary } = usePermissions();
+  const { employee: myEmployee } = useMyEmployee();
+
+  const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
+
+  const scopedEmployees = useMemo(() => {
+    if (isSupervisorOnly && myEmployee) {
+      return filterSubordinateEmployees(employees, myEmployee, true);
+    }
+    return employees;
+  }, [employees, isSupervisorOnly, myEmployee]);
+
+  const scopedMovements = useMemo(() => {
+    if (isSupervisorOnly && myEmployee) {
+      const subIds = getSubordinateEmployeeIds(employees, myEmployee, true);
+      return movements.filter((m) => m.employee_id && subIds.has(m.employee_id));
+    }
+    return movements;
+  }, [movements, employees, isSupervisorOnly, myEmployee]);
+
+  const scopedDepts = useMemo(() => {
+    if (isSupervisorOnly) {
+      return Array.from(new Set(scopedEmployees.map((e) => e.department).filter(Boolean)));
+    }
+    return departments;
+  }, [isSupervisorOnly, scopedEmployees, departments]);
+
+  const scopedDivisions = useMemo(() => {
+    if (isSupervisorOnly) {
+      return Array.from(new Set(scopedEmployees.map((e) => e.division).filter(Boolean)));
+    }
+    return divisions;
+  }, [isSupervisorOnly, scopedEmployees, divisions]);
+
+  const scopedPositions = useMemo(() => {
+    if (isSupervisorOnly) {
+      return Array.from(new Set(scopedEmployees.map((e) => e.position).filter(Boolean)));
+    }
+    return positions;
+  }, [isSupervisorOnly, scopedEmployees, positions]);
 
   const [search, setSearch] = useState<string>("");
   const [filterDateOption, setFilterDateOption] = useState<string>("all");
@@ -43,7 +87,7 @@ export default function MovementsPage() {
   const [editingMovement, setEditingMovement] = useState<EmployeeMovement | null>(null);
 
   const filteredMovements = useMovementsFilter({
-    movements, search, selectedStatus, filterDateOption,
+    movements: scopedMovements, search, selectedStatus, filterDateOption,
     filterContractType, filterJobStatus, filterBranch, filterWorkLocation,
     filterDivision, filterDept, filterRole, filterEmployeeType, filterEmployeeLevel,
   });
@@ -109,7 +153,7 @@ export default function MovementsPage() {
     );
   }
 
-  const editEmp = editingMovement?.employees ? (editingMovement.employees as any) : employees[0] || {};
+  const editEmp = editingMovement?.employees ? (editingMovement.employees as any) : scopedEmployees[0] || {};
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
@@ -117,12 +161,14 @@ export default function MovementsPage() {
         movements={filteredMovements}
         onOpenRecordModal={() => setShowRecordModal(true)}
         onOpenSettings={() => navigate("/change-statuses/settings")}
+        canManageSettings={!isSupervisorOnly}
       />
 
       <MovementsFilterBar
         search={search} onSearchChange={setSearch}
         selectedStatus={selectedStatus} onStatusChange={setSelectedStatus}
-        showSalary={showSalary} onToggleSalary={() => setShowSalary(!showSalary)}
+        showSalary={canViewSalary && showSalary}
+        onToggleSalary={canViewSalary ? () => setShowSalary(!showSalary) : undefined}
         onOpenImport={() => setShowImportModal(true)}
         movements={filteredMovements}
         filterDateOption={filterDateOption} onDateOptionChange={setFilterDateOption}
@@ -137,7 +183,7 @@ export default function MovementsPage() {
         filterEmployeeType={filterEmployeeType} onEmployeeTypeChange={setFilterEmployeeType}
         filterEmployeeLevel={filterEmployeeLevel} onEmployeeLevelChange={setFilterEmployeeLevel}
         branches={branches as any} workSites={workLocations as any}
-        divisions={divisions} depts={departments} positions={positions}
+        divisions={scopedDivisions} depts={scopedDepts} positions={scopedPositions}
         employeeTypes={employeeTypes} employeeLevels={employeeLevels}
         selectedCount={selectedIds.size}
         onBulkDelete={handleBulkDelete}
@@ -184,7 +230,7 @@ export default function MovementsPage() {
             selectedIds={selectedIds}
             selectAll={allSelected}
             isIndeterminate={isIndeterminate}
-            showSalary={showSalary}
+            showSalary={canViewSalary && showSalary}
             onSelectAll={handleSelectAll}
             onSelectOne={handleSelectOne}
             onSelectMovement={(m) => setSelectedMovement(m)}
@@ -194,8 +240,25 @@ export default function MovementsPage() {
         )}
       </div>
 
-      <CreateChangeStatusModal isOpen={showRecordModal} onClose={() => setShowRecordModal(false)} employees={employees} branches={branches} onSuccess={loadData} />
-      <ImportChangeStatusModal isOpen={showImportModal} onClose={() => setShowImportModal(false)} employees={employees} branches={branches} workLocations={workLocations} movements={movements} onSuccess={loadData} />
+      <CreateChangeStatusModal
+        isOpen={showRecordModal}
+        onClose={() => setShowRecordModal(false)}
+        employees={scopedEmployees}
+        branches={branches}
+        divisions={scopedDivisions}
+        departments={scopedDepts}
+        positions={scopedPositions}
+        onSuccess={loadData}
+      />
+      <ImportChangeStatusModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        employees={scopedEmployees}
+        branches={branches}
+        workLocations={workLocations}
+        movements={scopedMovements}
+        onSuccess={loadData}
+      />
       {editingMovement && (
         <EditMovementInfoModal open={Boolean(editingMovement)} onClose={() => setEditingMovement(null)} employee={editEmp} movement={editingMovement} onSaved={() => { setEditingMovement(null); loadData(); }} />
       )}
