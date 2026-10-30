@@ -1,4 +1,5 @@
-import { addMissingOperations, addOperationDescriptions } from './openapi-routes.js';
+import { addMissingOperations } from './openapi-routes.js';
+import { candidateOpenApiPaths } from './candidates.openapi.js';
 
 const baseOpenApiDocument = {
   openapi: '3.0.3',
@@ -14,18 +15,14 @@ const baseOpenApiDocument = {
     { name: 'Employees', description: 'Employee data' },
     { name: 'Leave', description: 'Leave requests and staged decisions' },
     { name: 'Attendance', description: 'Attendance and time logs' },
-    { name: 'Time & Attendance â€” Shifts', description: 'Create schedules, assign employees, and manage weekly shifts from the Time & Attendance area.' },
     { name: 'Dashboard', description: 'Dashboard data' },
     { name: 'Settings', description: 'System settings' },
     { name: 'Public', description: 'Public endpoints' },
     { name: 'Biometric devices', description: 'Hardware device protocol' },
-    { name: 'Terminal administration', description: 'Authenticated terminal, clock-location, biometric command, and device identity management' },
     { name: 'Holidays', description: 'Holiday calendar and types' },
     { name: 'Reference', description: 'Reference and schedule data' },
     { name: 'Notifications', description: 'Server-side notifications' },
     { name: 'Storage', description: 'S3-compatible object storage' },
-    { name: 'Missions', description: 'Mission records — official trips, training, surveys and other off-site assignments' },
-    { name: 'Working Outside', description: 'Employee outside-work sessions with GPS check-in and check-out' },
   ],
   components: {
     securitySchemes: {
@@ -88,7 +85,5 @@ const baseOpenApiDocument = {
   },
 } as const;
 
-export const openApiDocument = {
-  ...baseOpenApiDocument,
-  paths: addOperationDescriptions(addMissingOperations(baseOpenApiDocument.paths)),
-};
+const paths: Record<string, Record<string, unknown>> = { ...addMissingOperations(baseOpenApiDocument.paths), ...candidateOpenApiPaths };
+export const openApiDocument = { ...baseOpenApiDocument, paths };
