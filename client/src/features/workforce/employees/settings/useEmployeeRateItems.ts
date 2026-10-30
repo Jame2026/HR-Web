@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { EmployeeRateItemSetting } from "./types";
 
@@ -11,14 +11,8 @@ export function useEmployeeRateItems() {
   const loadRateItems = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("employee_rate_items")
-        .select("*")
-        .order("display_order", { ascending: true })
-        .order("name", { ascending: true });
-
-      if (error) throw error;
-      setRateItems(data || []);
+      const data = await api.get<EmployeeRateItemSetting[]>("/employees/rate-items");
+      setRateItems(data);
     } catch (err: any) {
       console.error("Failed to load rate items:", err);
       toast("Error", "Could not load rate items", "error");
@@ -41,22 +35,13 @@ export function useEmployeeRateItems() {
           remark: item.remark?.trim() || "",
           status: item.status || "active",
           display_order: Number(item.display_order) || 0,
-          updated_at: new Date().toISOString(),
         };
 
-        let err: any = null;
         if (item.id) {
-          const { error } = await supabase
-            .from("employee_rate_items")
-            .update(payload)
-            .eq("id", item.id);
-          err = error;
+          await api.patch(`/employees/rate-items/${item.id}`, payload);
         } else {
-          const { error } = await supabase.from("employee_rate_items").insert(payload);
-          err = error;
+          await api.post("/employees/rate-items", payload);
         }
-
-        if (err) throw err;
         toast("Success", item.id ? "Rate item updated" : "Rate item created", "success");
         await loadRateItems();
         return true;
@@ -75,11 +60,7 @@ export function useEmployeeRateItems() {
     async (id: string, currentStatus: "active" | "inactive") => {
       try {
         const nextStatus = currentStatus === "active" ? "inactive" : "active";
-        const { error } = await supabase
-          .from("employee_rate_items")
-          .update({ status: nextStatus, updated_at: new Date().toISOString() })
-          .eq("id", id);
-        if (error) throw error;
+        await api.patch(`/employees/rate-items/${id}`, { status: nextStatus });
         setRateItems((prev) =>
           prev.map((r) => (r.id === id ? { ...r, status: nextStatus } : r))
         );
@@ -94,8 +75,7 @@ export function useEmployeeRateItems() {
   const deleteRateItem = useCallback(
     async (id: string) => {
       try {
-        const { error } = await supabase.from("employee_rate_items").delete().eq("id", id);
-        if (error) throw error;
+        await api.delete(`/employees/rate-items/${id}`);
         setRateItems((prev) => prev.filter((r) => r.id !== id));
         toast("Deleted", "Rate item removed", "success");
       } catch (err: any) {

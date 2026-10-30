@@ -23,6 +23,8 @@ const routes: Route[] = [
     ['post', '/employees/duplicate-check', 'Find employees using an email or phone'], ['patch', '/employees/{id}', 'Update an employee'],
     ['patch', '/employees/{id}/status', 'Update employee status'],
     ['get', '/employees/field-settings', 'List employee field settings'], ['patch', '/employees/field-settings/{id}', 'Update employee field settings'],
+    ['get', '/employees/rate-items', 'List employee rate items'], ['post', '/employees/rate-items', 'Create an employee rate item'],
+    ['patch', '/employees/rate-items/{id}', 'Update an employee rate item'], ['delete', '/employees/rate-items/{id}', 'Delete an employee rate item'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Employees', body: method === 'post' || method === 'patch' })),
   ...[
     ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
@@ -112,6 +114,8 @@ const requestSchemas: Record<string, unknown> = {
   'post /employees': objectBody({ employeeCode: string, firstName: string, lastName: string, email: { type: 'string', format: 'email' }, phone: string, role: { type: 'string', enum: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'] }, branchId: uuid, departmentId: uuid }, ['employeeCode', 'firstName', 'lastName']),
   'patch /employees/{id}/status': objectBody({ status: { type: 'string', enum: ['active', 'inactive', 'suspended'] } }, ['status']),
   'patch /employees/field-settings/{id}': objectBody({ is_required: { type: 'boolean' }, is_enabled: { type: 'boolean' } }),
+  'post /employees/rate-items': objectBody({ name: string, default_amount: { type: 'number', minimum: 0 }, remark: string, status: { type: 'string', enum: ['active', 'inactive'] }, display_order: { type: 'integer', minimum: 0 } }, ['name', 'default_amount', 'remark', 'status', 'display_order']),
+  'patch /employees/rate-items/{id}': objectBody({ name: string, default_amount: { type: 'number', minimum: 0 }, remark: string, status: { type: 'string', enum: ['active', 'inactive'] }, display_order: { type: 'integer', minimum: 0 } }),
   'post /attendance/check-in': objectBody({ latitude: { type: 'number' }, longitude: { type: 'number' }, notes: { type: 'string', maxLength: 255 } }),
   'post /attendance/check-out': objectBody({ latitude: { type: 'number' }, longitude: { type: 'number' }, notes: { type: 'string', maxLength: 255 } }),
   'post /attendance/time-log': objectBody({ employeeId: uuid, date, logType: { type: 'string', enum: ['in', 'out'] }, time24h: { type: 'string', example: '09:00' }, branchId: { ...uuid, nullable: true }, workLocationId: { ...uuid, nullable: true }, status: { type: 'string', enum: ['ontime', 'late'] }, lateMinutes: { type: 'integer', minimum: 0 }, notes: { type: 'string', nullable: true, maxLength: 2000 } }, ['employeeId', 'date', 'logType', 'time24h']),
