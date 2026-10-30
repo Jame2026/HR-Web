@@ -7,7 +7,6 @@ import { useTaskCheckInOutMutation } from "./hooks/useTaskCheckInOutMutation";
 
 interface Props {
   taskId: string;
-  employeeId: string;
   mode: "check_in" | "check_out";
   onDone: () => void;
   onClose: () => void;
@@ -17,7 +16,6 @@ interface Props {
 
 export default memo(function CheckInOutModal({
   taskId,
-  employeeId,
   mode,
   onDone,
   onClose,
@@ -36,9 +34,7 @@ export default memo(function CheckInOutModal({
 
   const { saving, uploadProgress, isCheckIn, submitCheckInOut } = useTaskCheckInOutMutation({
     taskId,
-    employeeId,
     mode,
-    task,
     onDone,
     onClose,
     showToast,

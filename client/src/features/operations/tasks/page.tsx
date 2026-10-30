@@ -224,7 +224,6 @@ export default function TasksPage() {
       {checkInOutTask && (
         <CheckInOutModal
           taskId={checkInOutTask.task.id}
-          employeeId={currentEmployeeId || checkInOutTask.task.assigned_to}
           task={checkInOutTask.task}
           mode={checkInOutTask.mode}
           onDone={handleCheckInOutDone}

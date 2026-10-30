@@ -4,7 +4,13 @@ import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { getModuleAccess, requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { projectEmployee } from '../services/employee-projection.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { env } from '../config/env.js';
+import { cacheService } from '../services/cache.service.js';
+import { dayTimes, hoursWorked, toMin } from '../services/web-attendance-rules.js';
+import { loadDay } from '../services/self-attendance.service.js';
+import { sendTelegramNotification } from '../services/telegram.service.js';
+import { syncOutsideWorkAttendance } from '../services/outside-work-attendance.service.js';
 
 const router = Router();
 router.use(authenticate);
@@ -20,6 +26,16 @@ const taskSchema = z.object({
 }).strict();
 const updateSchema = taskSchema.partial().refine((data) => Object.keys(data).length > 0, 'At least one field is required');
 const statusSchema = z.object({ status: z.enum(['todo', 'in_progress', 'blocked', 'done']) }).strict();
+const outsideWorkSchema = z.object({
+  mode: z.enum(['check_in', 'check_out']),
+  location: z.object({
+    lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180),
+    accuracy: z.number().min(0).max(100000).nullable().optional(), address: z.string().trim().max(2000).nullable().optional(),
+  }).strict().nullable().optional(),
+  mediaItems: z.array(z.object({ url: z.url().max(2048), type: z.enum(['image', 'video']), name: z.string().trim().min(1).max(255) }).strict()).max(10).default([]),
+}).strict().superRefine((value, context) => {
+  if (value.mode === 'check_out' && value.mediaItems.length === 0) context.addIssue({ code: 'custom', path: ['mediaItems'], message: 'At least one checkout evidence file is required' });
+});
 const taskSelect = {
   id: true, title: true, description: true, assigned_to: true, assigned_by: true, status: true, priority: true,
   due_date: true, completed_at: true, created_at: true, updated_at: true, is_outside_work: true, work_status: true,
@@ -39,9 +55,28 @@ function serializeTask(row: NonNullable<TaskRow>) {
   return {
     ...row,
     due_date: row.due_date?.toISOString().slice(0, 10) ?? null,
+    work_lat: row.work_lat == null ? null : Number(row.work_lat),
+    work_lng: row.work_lng == null ? null : Number(row.work_lng),
+    work_check_out_lat: row.work_check_out_lat == null ? null : Number(row.work_check_out_lat),
+    work_check_out_lng: row.work_check_out_lng == null ? null : Number(row.work_check_out_lng),
     employees: employee ? projectEmployee(employee, false) : null,
   };
 }
+
+function mediaKeyForTask(value: string, taskId: string, mode: 'check_in' | 'check_out') {
+  if (!env.S3_PUBLIC_URL) return false;
+  try {
+    const base = new URL(env.S3_PUBLIC_URL);
+    const url = new URL(value);
+    const basePath = base.pathname.replace(/\/+$/, '');
+    if (url.origin !== base.origin || !url.pathname.startsWith(`${basePath}/`)) return false;
+    const key = decodeURIComponent(url.pathname.slice(basePath.length + 1));
+    const prefix = `outside-work/${taskId}/${mode === 'check_in' ? 'in' : 'out'}/`;
+    return key.startsWith(prefix) && /^[^/]{1,180}$/.test(key.slice(prefix.length));
+  } catch { return false; }
+}
+
+function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!); }
 
 async function actorEmployeeId(req: Parameters<typeof getModuleAccess>[0], access: ModuleAccess) {
   if (access.employeeId) return access.employeeId;
@@ -162,6 +197,152 @@ router.get('/:taskId/activities', async (req, res, next) => {
       include: { employees: { select: { id: true, first_name: true, last_name: true, display_name: true, avatar_url: true } } },
     });
     return res.json({ success: true, data: rows.map((row) => ({ ...row, employees: row.employees ? projectEmployee(row.employees, false) : null })) });
+  } catch (error) { next(error); }
+});
+
+router.post('/outside-work/sync-attendance', async (req, res, next) => {
+  try {
+    const access = await getModuleAccess(req, 'tasks');
+    const employeeId = await actorEmployeeId(req, access);
+    if (!employeeId) throw new ForbiddenError('No employee record is linked to this account');
+    const changed = await syncOutsideWorkAttendance(employeeId);
+    if (changed) cacheService.invalidatePrefix('attendance:');
+    return res.json({ success: true, data: { changed } });
+  } catch (error) { next(error); }
+});
+
+router.post('/:taskId/outside-work', async (req, res, next) => {
+  try {
+    const id = uuid.safeParse(req.params.taskId);
+    const parsed = outsideWorkSchema.safeParse(req.body);
+    if (!id.success) throw new ValidationError('Invalid task ID');
+    if (!parsed.success) throw new ValidationError('Invalid outside-work check-in/out', parsed.error.flatten());
+    const access = await getModuleAccess(req, 'tasks');
+    const actorId = await actorEmployeeId(req, access);
+    const flags = await taskRoleFlags(req);
+    const task = await loadTask(id.data, access, actorId, flags);
+    if (!actorId || actorId !== task.assigned_to) throw new ForbiddenError('Only the assigned employee can check in or out of this task');
+    if (!task.is_outside_work) throw new ValidationError('This task is not configured for outside work');
+    if (parsed.data.mediaItems.some((item) => !mediaKeyForTask(item.url, id.data, parsed.data.mode))) {
+      throw new ValidationError('Evidence files must be uploaded to this task check-in/out folder');
+    }
+
+    const now = new Date();
+    const { ctx, clock, defaultWorkLocationId } = await loadDay(actorId, now);
+    let locationId = defaultWorkLocationId;
+    if (!locationId) {
+      const employee = await prisma.employees.findFirst({ where: { id: actorId, deleted_at: null }, select: { branch_id: true } });
+      if (employee?.branch_id) {
+        const defaultLocation = await prisma.work_locations.findFirst({ where: { branch_id: employee.branch_id, is_default: true, deleted_at: null }, select: { id: true } });
+        locationId = defaultLocation?.id ?? null;
+      }
+    }
+    const schedule = dayTimes(ctx);
+    const attendanceDate = new Date(`${clock.ymd}T00:00:00.000Z`);
+    const clockValue = new Date(`1970-01-01T${clock.time}Z`);
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM public.tasks WHERE id = ${id.data}::uuid FOR UPDATE`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`outside-work-attendance:${actorId}`}))`;
+      const current = await tx.tasks.findFirst({ where: { id: id.data, deleted_at: null }, select: taskSelect });
+      if (!current || current.assigned_to !== actorId || !current.is_outside_work) throw new NotFoundError('Outside-work task not found');
+      const mode = parsed.data.mode;
+      if (current.work_status === (mode === 'check_in' ? 'checked_in' : 'checked_out')) {
+        return { task: current, date: clock.ymd, time: clock.time, replayed: true };
+      }
+      if (mode === 'check_in' && current.work_status === 'checked_out') throw new ConflictError('This outside-work task has already been checked out');
+      if (mode === 'check_out' && current.work_status !== 'checked_in') throw new ConflictError('Check in to this outside-work task before checking out');
+
+      const location = parsed.data.location;
+      const mediaItems = parsed.data.mediaItems;
+      const updateData = mode === 'check_in' ? {
+        work_status: 'checked_in', work_checked_in_at: now,
+        ...(location ? { work_lat: location.lat, work_lng: location.lng, work_accuracy_m: location.accuracy == null ? null : Math.round(location.accuracy), work_address: location.address ?? current.work_address } : {}),
+        ...(mediaItems.length ? { work_image_url: current.work_image_url || mediaItems[0].url, work_media_urls: [...(Array.isArray(current.work_media_urls) ? current.work_media_urls : []), ...mediaItems] } : {}),
+        updated_at: now,
+      } : {
+        work_status: 'checked_out', work_checked_out_at: now,
+        ...(location ? { work_check_out_lat: location.lat, work_check_out_lng: location.lng, work_check_out_accuracy_m: location.accuracy == null ? null : Math.round(location.accuracy), work_check_out_address: location.address ?? null } : {}),
+        ...(mediaItems.length ? { work_check_out_image_url: current.work_check_out_image_url || mediaItems[0].url, work_check_out_media_urls: [...(Array.isArray(current.work_check_out_media_urls) ? current.work_check_out_media_urls : []), ...mediaItems] } : {}),
+        updated_at: now,
+      };
+      const updated = await tx.tasks.update({ where: { id: id.data }, data: updateData });
+      const actionText = mode === 'check_in' ? 'checked in' : 'checked out';
+      const activityLocation = location?.address ? ` (${location.address})` : '';
+      await tx.task_activities.create({ data: {
+        task_id: id.data, actor_id: actorId, action: 'status_changed', field: 'work_status',
+        old_value: current.work_status, new_value: `${updated.work_status}: ${actionText}${activityLocation}`,
+      } });
+      await tx.audit_logs.create({ data: {
+        module: 'tasks', action: mode, entity_type: 'task', entity_id: id.data,
+        branch_id: current.employees_tasks_assigned_toToemployees.branch_id, actor_name: req.user?.email || actorId,
+        actor_role: req.user?.role || 'Staff', description: `Employee ${actionText} outside-work task: ${current.title}`,
+      } });
+
+      const existingAttendance = await tx.attendance_records.findUnique({ where: { employee_id_date: { employee_id: actorId, date: attendanceDate } } });
+      let attendance = existingAttendance;
+      if (mode === 'check_in') {
+        const lateMinutes = Math.max(0, clock.minutesOfDay - toMin(schedule.startTime));
+        const missionNote = `Mission: "${current.title}" - Check-in at ${location?.address || current.work_address || 'field location'}`;
+        if (existingAttendance) {
+          attendance = await tx.attendance_records.update({
+            where: { id: existingAttendance.id },
+            data: {
+              clock_in: existingAttendance.clock_in || clockValue,
+              notes: existingAttendance.notes ? `${existingAttendance.notes}\n${missionNote}` : missionNote,
+              ...(locationId ? { work_location_id: locationId } : {}),
+            },
+          });
+        } else {
+          attendance = await tx.attendance_records.create({
+            data: {
+              employee_id: actorId, date: attendanceDate, clock_in: clockValue,
+              status: lateMinutes > 0 ? 'late' : 'ontime', late_minutes: lateMinutes, notes: missionNote,
+              work_location_id: locationId,
+            },
+          });
+        }
+      } else if (existingAttendance) {
+        const clockIn = existingAttendance.clock_in ? existingAttendance.clock_in.toISOString().slice(11, 19) : '08:00:00';
+        const [hour, minute, second] = clockIn.split(':').map(Number);
+        const worked = hoursWorked(hour * 3600 + minute * 60 + second, clock.minutesOfDay * 60 + clock.ss, schedule.breakStart, schedule.breakEnd);
+        attendance = await tx.attendance_records.update({ where: { id: existingAttendance.id }, data: { clock_out: clockValue, hours_worked: worked > 0 ? worked : null } });
+      }
+      if (mode === 'check_in' && current.employees_tasks_assigned_toToemployees.reports_to) {
+        const supervisor = await tx.employees.findFirst({ where: { id: current.employees_tasks_assigned_toToemployees.reports_to, deleted_at: null }, select: { email: true } });
+        if (supervisor?.email) {
+          const account = await tx.user_role_assignments.findFirst({ where: {
+            deleted_at: null, user_id: { not: null }, OR: [{ user_id: current.employees_tasks_assigned_toToemployees.reports_to }, { email: { equals: supervisor.email, mode: 'insensitive' } }],
+          }, select: { user_id: true }, orderBy: { updated_at: 'desc' } });
+          if (account?.user_id) await tx.notifications.create({ data: {
+            recipient_user_id: account.user_id, branch_id: current.employees_tasks_assigned_toToemployees.branch_id,
+            entity_id: id.data, source: 'attendance', type: 'info', title: 'Mission Check-in Recorded',
+            message: `${req.user?.email || 'An employee'} checked in to outside mission "${current.title}" at ${clock.time}.`,
+          } });
+        }
+      }
+      const fullTask = await tx.tasks.findFirstOrThrow({ where: { id: id.data }, select: taskSelect });
+      return { task: fullTask, attendance, date: clock.ymd, time: clock.time, replayed: false };
+    });
+
+    if (!result.replayed) {
+      cacheService.invalidatePrefix('attendance:');
+      cacheService.invalidatePrefix('http:');
+      if (parsed.data.mode === 'check_in') {
+        const employee = task.employees_tasks_assigned_toToemployees;
+        const name = `${employee.last_name || ''} ${employee.first_name || ''}`.trim();
+        const location = parsed.data.location;
+        const message = [
+          '📍 <b>Mission Check-in Alert</b>', '',
+          `👤 <b>Employee:</b> ${escapeHtml(name || 'Mission Member')} (${escapeHtml(employee.role || 'Team Member')} • ${escapeHtml(employee.department || 'Operations')})`,
+          `📋 <b>Mission:</b> ${escapeHtml(task.title)}`, `🕒 <b>Time:</b> ${result.time}`,
+          ...(location?.address ? [`📍 <b>Location:</b> ${escapeHtml(location.address)}`] : []),
+          ...(location ? [`🌐 <b>GPS:</b> ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`] : []),
+          ...(parsed.data.mediaItems.length ? ['📷 <i>Check-in photo attached</i>'] : []),
+        ].join('\n');
+        void sendTelegramNotification(message);
+      }
+    }
+    return res.json({ success: true, data: { ...serializeTask(result.task), attendance: result.attendance, date: result.date, time: result.time } });
   } catch (error) { next(error); }
 });
 

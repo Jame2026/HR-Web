@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { notify } from "@/lib/notify";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import { resolveUserIdForEmployee } from "@/features/talent-recruitment/hire/services/notifications/recruitmentRecipients";
@@ -12,7 +11,6 @@ export interface MissionEmployeeInfo {
   email?: string | null;
   phone?: string | null;
 }
-
 export interface MissionNotificationPayload {
   missionTitle: string;
   missionType?: string;
@@ -110,79 +108,4 @@ export async function notifyMissionInvitation(payload: MissionNotificationPayloa
       }
     })
   );
-}
-
-export async function notifyMissionCheckIn(params: {
-  employeeId: string;
-  taskId: string;
-  taskTitle: string;
-  timeStr: string;
-  location?: { lat?: number; lng?: number; address?: string | null } | null;
-  photoUrl?: string | null;
-}) {
-  const { employeeId, taskId, taskTitle, timeStr, location, photoUrl } = params;
-
-  try {
-    const { data: emp } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, role, department, reports_to, branch_id, email, phone")
-      .eq("id", employeeId)
-      .maybeSingle();
-
-    const empName = emp ? `${emp.last_name} ${emp.first_name}`.trim() : "Mission Member";
-    const empRole = emp?.role || "Team Member";
-    const empDept = emp?.department || "Operations";
-
-    // 1. Alert Telegram notification group
-    const lines = [
-      `📍 <b>Mission Check-in Alert</b>`,
-      "",
-      `👤 <b>Employee:</b> ${escapeTelegramHtml(empName)} (${escapeTelegramHtml(empRole)} • ${escapeTelegramHtml(empDept)})`,
-      `📋 <b>Mission:</b> ${escapeTelegramHtml(taskTitle)}`,
-      `🕒 <b>Time:</b> ${timeStr}`,
-    ];
-
-    if (location?.address) {
-      lines.push(`📍 <b>Location:</b> ${escapeTelegramHtml(location.address)}`);
-    }
-    if (location?.lat && location?.lng) {
-      lines.push(`🌐 <b>GPS:</b> ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`);
-    }
-    if (photoUrl) {
-      lines.push(`📷 <i>Check-in photo attached</i>`);
-    }
-
-    await notifyTelegramEvent(lines.join("\n"), {
-      text: "View Attendance Log",
-      url: hrNexusUrl("/attendance"),
-    });
-
-    // 2. In-app system notification to supervisor / admin
-    let supervisorUserId: string | null = null;
-    if (emp?.reports_to) {
-      supervisorUserId = await resolveUserIdForEmployee({ employeeId: emp.reports_to });
-    }
-
-    await notify({
-      source: "attendance",
-      type: "info",
-      title: "Mission Check-in Recorded",
-      message: `${empName} has checked in to outside mission "${taskTitle}" at ${timeStr}.`,
-      entityId: taskId,
-      branchId: emp?.branch_id || null,
-      recipientUserId: supervisorUserId,
-      skipTelegram: true,
-    });
-
-    // 3. Log task activity
-    await supabase.from("task_activities").insert({
-      task_id: taskId,
-      actor_id: employeeId,
-      action: "status_changed",
-      field: "work_status",
-      new_value: `Checked in to mission at ${timeStr}${location?.address ? ` (${location.address})` : ""}`,
-    });
-  } catch (err) {
-    console.warn("Failed to notify mission check-in:", err);
-  }
 }
