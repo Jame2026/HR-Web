@@ -9,6 +9,7 @@ onboarding.use('/requests', recordRouter({
   model: 'onboarding_requests', module: 'onboarding', ownerPath: ['employees'],
   ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
   softDelete: true, filters: ['employee_id', 'status', 'stage'], orderBy: [{ created_at: 'desc' }],
+  employeeExtraFields: ['candidate_code', 'candidate_id', 'location', 'resume_url', 'resume_name', 'phone', 'join_date', 'start_date', 'position'],
 }));
 onboarding.use('/documents', recordRouter({
   model: 'onboarding_documents', module: 'onboarding', ownerPath: ['employees'],
@@ -22,7 +23,7 @@ onboarding.use('/checklist-tasks', recordRouter({
   ownerColumn: 'onboarding_request_id', ownerModel: 'onboarding_requests', ownerModelPath: ['employees'],
   // Employees may complete their own checklist tasks.
   selfFields: ['completed', 'completed_at', 'completed_by'],
-  softDelete: true, filters: ['onboarding_request_id', 'category', 'assigned_to', 'assigned_to_role'], orderBy: [{ sort_order: 'asc' }],
+  softDelete: true, filters: ['onboarding_request_id', 'task_name', 'category', 'assigned_to', 'assigned_to_role'], orderBy: [{ sort_order: 'asc' }],
 }));
 
 /** Offboarding requests and tasks ('offboard' module). */
@@ -32,6 +33,7 @@ offboarding.use('/requests', recordRouter({
   model: 'offboarding_requests', module: 'offboard', ownerPath: ['employees'],
   ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
   filters: ['employee_id', 'status'], orderBy: [{ created_at: 'desc' }],
+  employeeExtraFields: ['candidate_code', 'candidate_id', 'location', 'resume_url', 'resume_name', 'phone', 'join_date', 'start_date', 'position'],
 }));
 offboarding.use('/tasks', recordRouter({
   model: 'offboarding_tasks', module: 'offboard', ownerPath: ['offboarding_requests', 'employees'],

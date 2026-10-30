@@ -96,6 +96,14 @@ try {
   check('employee lists only own onboarding', staffAll.status === 200 && staffAll.body.data?.length === 1 && staffAll.body.data[0].employee_id === STAFF, staffAll.body);
   const hrAll = await call('GET', '/onboarding/requests', tokens.hr);
   check('branch HR lists only own-branch onboarding', hrAll.body.data?.every((r: any) => r.employee_id !== OTHER) && hrAll.body.data?.length >= 1, hrAll.body);
+  const withEmp = await call('GET', '/onboarding/requests?include=employee', tokens.hr);
+  const emp = withEmp.body.data?.[0]?.employees || {};
+  check('include=employee returns names and branch for managers', withEmp.status === 200 && emp.first_name === 'Sam' && emp.branches?.name === 'Main' && 'resume_url' in emp, emp);
+  check('included employee never carries salary, ID or bank data', !('basic_salary' in emp) && !('national_id_number' in emp) && !('bank_accounts' in emp), emp);
+  const staffEmp = (await call('GET', '/onboarding/requests?include=employee', tokens.staff)).body.data?.[0]?.employees || {};
+  check('employee sees basic fields of their own record only', staffEmp.first_name === 'Sam' && !('resume_url' in staffEmp), staffEmp);
+  const badInclude = await call('GET', '/onboarding/checklist-tasks?include=employee', tokens.hr);
+  check('include is refused where not configured', badInclude.status === 400, badInclude.body);
   const peek = await call('GET', `/onboarding/requests/${otherReq.id}`, tokens.staff);
   check('employee cannot read another employee onboarding', peek.status === 403, peek.body);
   const badFilter = await call('GET', '/onboarding/requests?deleted_at=x', tokens.hr);

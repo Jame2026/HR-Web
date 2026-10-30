@@ -4,6 +4,7 @@ import { prisma } from '../config/database.js';
 import { employeeScopeWhere, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
 import { parseModelData, serializeModelRow } from '../services/model-fields.js';
+import { projectEmployee } from '../services/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 
 /**
@@ -29,6 +30,11 @@ export interface RecordConfig {
   filters: string[];
   orderBy?: Record<string, 'asc' | 'desc'>[];
   protectedFields?: string[];
+  /**
+   * Allows `?include=employee` when the owner relation is direct (ownerPath of length 1). Callers get basic
+   * directory fields; those who may manage the row also get these extra employee columns (never pay data).
+   */
+  employeeExtraFields?: string[];
 }
 
 type Owner = { employeeId: string; branchId: string | null };
@@ -90,10 +96,31 @@ export function recordRouter(config: RecordConfig): Router {
   const canManage = (access: ModuleAccess, owner: Owner | null) =>
     Boolean(owner && canAccessRecord(access, { employeeId: owner.employeeId, branchId: owner.branchId }, { allowOwn: false }));
 
+  const relation = config.ownerPath.length === 1 ? config.ownerPath[0] : null;
+  const employeeInclude = relation ? { [relation]: { include: { branches: { select: { id: true, name: true } } } } } : {};
+  const extra = new Set(config.employeeExtraFields || []);
+  function wantsEmployee(value: unknown) {
+    if (value === undefined) return false;
+    if (value !== 'employee' || !relation || !config.employeeExtraFields) throw new ValidationError('Unsupported include');
+    return true;
+  }
+  function attachEmployee(access: ModuleAccess, row: Record<string, any>) {
+    const employee = relation ? row[relation] : null;
+    const out = serialize(row);
+    if (employee && relation) {
+      const basic = projectEmployee(employee, false);
+      const manage = canManage(access, { employeeId: employee.id, branchId: employee.branch_id ?? null });
+      const extras = manage ? Object.fromEntries(Object.entries(employee).filter(([key]) => extra.has(key))) : {};
+      out[relation] = projectEmployee({ ...basic, ...extras }, true);
+    }
+    return out;
+  }
+
   router.get('/', async (req, res, next) => {
     try {
       const where: Record<string, unknown> = { ...notDeleted };
-      for (const [key, value] of Object.entries(req.query)) {
+      const { include, ...filters } = req.query;
+      for (const [key, value] of Object.entries(filters)) {
         if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
         // Type-check each value against its column (UUIDs, booleans, numbers) so bad input is a 400, not a database error.
         const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
@@ -104,11 +131,13 @@ export function recordRouter(config: RecordConfig): Router {
         where[key] = typed.length > 1 ? { in: typed } : typed[0];
       }
       const access = await getModuleAccess(req, config.module);
+      const withEmployee = wantsEmployee(include);
       const rows = await delegate(config.model).findMany({
         where: { ...where, ...nestedWhere(config.ownerPath, employeeScopeWhere(access)) },
         orderBy: config.orderBy, take: 2000,
+        ...(withEmployee ? { include: employeeInclude } : {}),
       });
-      res.json({ success: true, data: rows.map(serialize) });
+      res.json({ success: true, data: rows.map((row: Record<string, unknown>) => (withEmployee ? attachEmployee(access, row) : serialize(row))) });
     } catch (error) { next(error); }
   });
 
@@ -117,6 +146,10 @@ export function recordRouter(config: RecordConfig): Router {
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
       if (!(owner && canAccessRecord(access, owner))) throw new ForbiddenError();
+      if (wantsEmployee(req.query.include)) {
+        const full = await delegate(config.model).findFirst({ where: { id: row.id }, include: employeeInclude });
+        return res.json({ success: true, data: attachEmployee(access, full) });
+      }
       res.json({ success: true, data: serialize(row) });
     } catch (error) { next(error); }
   });
