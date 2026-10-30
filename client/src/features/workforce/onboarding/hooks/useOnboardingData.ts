@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { OnboardingRequest, OnboardingDoc, EmployeeOption, HireDocument } from "../types";
@@ -99,91 +98,16 @@ export function useOnboardingData(
       const requestIds = new Set(filteredRequests.map((r) => r.id));
       const filteredDocs = (docs || []).filter((d) => requestIds.has(d.onboarding_request_id));
 
-      // Batch-fetch candidate documents for all requests
-      const candidateIds = Array.from(
-        new Set(
-          filteredRequests
-            .map((r) => r.employees?.candidate_id)
-            .filter((id): id is string => Boolean(id))
-        )
-      );
-      const candidateCodes = Array.from(
-        new Set(
-          filteredRequests
-            .filter((r) => !r.employees?.candidate_id && r.employees?.candidate_code)
-            .map((r) => r.employees!.candidate_code)
-            .filter((c): c is string => Boolean(c))
-        )
-      );
-      const candidateEmails = Array.from(
-        new Set(
-          filteredRequests
-            .filter((r) => !r.employees?.candidate_id && !r.employees?.candidate_code && r.employees?.email)
-            .map((r) => r.employees!.email)
-            .filter((em): em is string => Boolean(em))
-        )
-      );
-
-      let candRows: any[] = [];
-      const candQueries: Promise<any[]>[] = [];
-
-      if (candidateIds.length > 0) {
-        candQueries.push(
-          (async () => {
-            const { data } = await supabase
-              .from("candidates")
-              .select("id, email, candidate_code, full_name, documents, resume_url, resume_name")
-              .in("id", candidateIds);
-            return data || [];
-          })()
-        );
-      }
-      if (candidateCodes.length > 0) {
-        candQueries.push(
-          (async () => {
-            const { data } = await supabase
-              .from("candidates")
-              .select("id, email, candidate_code, full_name, documents, resume_url, resume_name")
-              .in("candidate_code", candidateCodes);
-            return data || [];
-          })()
-        );
-      }
-      if (candidateEmails.length > 0) {
-        candQueries.push(
-          (async () => {
-            const { data } = await supabase
-              .from("candidates")
-              .select("id, email, candidate_code, full_name, documents, resume_url, resume_name")
-              .in("email", candidateEmails);
-            return data || [];
-          })()
-        );
-      }
-
-      if (candQueries.length > 0) {
-        const results = await Promise.all(candQueries);
-        candRows = results.flat();
-      }
-
-      const candById = new Map<string, any>();
-      const candByCode = new Map<string, any>();
-      const candByEmail = new Map<string, any>();
-
-      candRows.forEach((c) => {
-        if (c.id) candById.set(c.id, c);
-        if (c.candidate_code) candByCode.set(c.candidate_code, c);
-        if (c.email) candByEmail.set(c.email.toLowerCase(), c);
-      });
+      // Candidate files behind each request; the server matches employee to candidate and checks access.
+      const { data: candByRequest } = filteredRequests.length
+        ? await asResult(api.get<Record<string, any>>(`/onboarding/requests/candidate-files?requestIds=${filteredRequests.map((r) => r.id).join(",")}`))
+        : { data: {} as Record<string, any> };
 
       const hireDocsMap: Record<string, import("../types").HireDocument[]> = {};
 
       filteredRequests.forEach((req) => {
         const emp = req.employees;
-        const cand =
-          (emp?.candidate_id ? candById.get(emp.candidate_id) : null) ||
-          (emp?.candidate_code ? candByCode.get(emp.candidate_code) : null) ||
-          (emp?.email ? candByEmail.get(emp.email.toLowerCase()) : null);
+        const cand = candByRequest?.[req.id];
 
         const list: import("../types").HireDocument[] = [];
 
