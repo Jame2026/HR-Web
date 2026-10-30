@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { toast } from "@/components/Toast";
@@ -12,6 +11,7 @@ import {
   buildValidHireTasks,
 } from "./checklistDataHelpers";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 
 export function useChecklistData() {
   const { role, loading: permLoading } = usePermissions();
@@ -66,12 +66,7 @@ export function useChecklistData() {
     }
 
     try {
-      const staffQuery = supabase
-        .from("employees")
-        .select("id, first_name, last_name, email, phone, department, role, avatar_url, branch_id, branches(id, name)")
-        .eq("status", "active")
-        .is("deleted_at", null)
-        .order("first_name");
+      const staffQuery = asResult(activeEmployees());
 
       const [{ data: hr }, { data: tk }, { data: st }, { data: docs }, { data: branchList }] = await Promise.all([
         recordTable("onboarding_requests")
@@ -86,7 +81,7 @@ export function useChecklistData() {
         recordTable("onboarding_documents")
           .select("id, onboarding_request_id, document_name, status, notes, stage, due_date")
           .is("deleted_at", null),
-        supabase.from("branches").select("id, name").is("deleted_at", null),
+        asResult(listBranches()),
       ]);
 
       const hrStaff = filterHrStaff(st || [], branchList || []);
@@ -124,16 +119,11 @@ export function useChecklistData() {
 
   useEffect(() => {
     loadData(false);
-    const ch = supabase
-      .channel("onboarding-checklist-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "onboarding_checklist_tasks" }, () => loadData(true))
-      .on("postgres_changes", { event: "*", schema: "public", table: "onboarding_documents" }, () => loadData(true))
-      .on("postgres_changes", { event: "*", schema: "public", table: "onboarding_requests" }, () => loadData(true))
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(ch);
-    };
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadData(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [loadData]);
 
   useEffect(() => {

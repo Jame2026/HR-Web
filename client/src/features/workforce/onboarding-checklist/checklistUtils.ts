@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";
 import { DOC_TO_TASK, TASK_TO_DOC } from "@/lib/onboarding";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
@@ -121,43 +121,21 @@ export async function notifyAssigneeOfChecklistTask({
       const parts = targetName.split(/\s+/);
       const first = parts[0] || targetName;
       const last = parts.slice(1).join(" ") || "";
-      let empQuery = supabase
-        .from("employees")
-        .select("id, email, phone, first_name, last_name, branch_id")
-        .ilike("first_name", `%${first}%`);
-      if (last) {
-        empQuery = empQuery.ilike("last_name", `%${last}%`);
-      }
-      const { data } = await empQuery.maybeSingle();
-      if (data) emp = data;
+      // Name search through the projected directory; only an unambiguous match is used.
+      const matches = (await api.get<any[]>(`/employees/directory?search=${encodeURIComponent(first)}`).catch(() => [] as any[]))
+        .filter((e) => (e.first_name || "").toLowerCase().includes(first.toLowerCase()) && (!last || (e.last_name || "").toLowerCase().includes(last.toLowerCase())));
+      if (matches.length === 1) emp = matches[0];
     }
 
     // 2. Lookup recipient user ID from user_role_assignments by email, phone, or display name
     let recipientUserId: string | null = null;
-    const searchConditions: string[] = [];
-
-    if (emp?.email) {
-      searchConditions.push(`email.ilike.${emp.email.trim()}`);
-    }
-    if (emp?.phone) {
-      const cleanPhone = emp.phone.replace(/[^0-9]/g, "");
-      if (cleanPhone) {
-        searchConditions.push(`email.ilike.${cleanPhone}@phone.hrmsystem.local`);
-      }
-    }
-    searchConditions.push(`display_name.ilike.%${targetName}%`);
-
-    if (searchConditions.length > 0) {
-      const { data: uraList } = await supabase
-        .from("user_role_assignments")
-        .select("user_id, email, display_name")
-        .or(searchConditions.join(","))
-        .limit(1);
-
-      if (uraList && uraList.length > 0 && uraList[0].user_id) {
-        recipientUserId = uraList[0].user_id;
-      }
-    }
+    const userIds = await api.post<string[]>("/reference/resolve-user-ids", {
+      employeeId: emp?.id || undefined,
+      email: emp?.email?.trim() || undefined,
+      phone: emp?.phone || undefined,
+      name: targetName,
+    }).catch(() => [] as string[]);
+    recipientUserId = userIds[0] || null;
 
     // 3. Dispatch system notification to employee account
     await notify({

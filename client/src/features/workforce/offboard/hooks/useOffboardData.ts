@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Offboarding, EmployeeOption, Branch } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 
 export function useOffboardData(setTab: (t: "active" | "completed" | "tasks" | "analytics") => void) {
   const { isSuperAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
@@ -30,17 +30,8 @@ export function useOffboardData(setTab: (t: "active" | "completed" | "tasks" | "
       recordTable("offboarding_requests")
         .select("*, employees(first_name, last_name, role, department, branch_id, avatar_url, branches(id, name)), offboarding_tasks(*)")
         .order("last_day", { ascending: true }),
-      supabase
-        .from("employees")
-        .select("id, first_name, last_name, role, department, avatar_url, branch_id")
-        .eq("status", "active")
-        .eq("branch_id", targetBranch)
-        .order("first_name"),
-      supabase
-        .from("branches")
-        .select("id, name")
-        .eq("id", targetBranch)
-        .order("name"),
+      asResult(activeEmployees(targetBranch)),
+      asResult(listBranches().then((rows) => rows.filter((b) => b.id === targetBranch))),
     ]);
 
     const filteredOff = (off || []).filter(

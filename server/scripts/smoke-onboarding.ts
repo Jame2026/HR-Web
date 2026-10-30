@@ -123,6 +123,12 @@ try {
   const staffOff = await call('PATCH', `/offboarding/tasks/${offTask.body.data?.id}`, tokens.staff, { status: 'done' });
   check('employee cannot change offboarding tasks', staffOff.status === 403, staffOff.body);
 
+  const activity = await call('GET', `/onboarding/requests/${reqId}/activity`, tokens.hr);
+  check('branch HR reads onboarding activity', activity.status === 200 && activity.body.data?.length >= 1, activity.body);
+  const ownActivity = await call('GET', `/onboarding/requests/${reqId}/activity`, tokens.staff);
+  check('employee reads own onboarding activity', ownActivity.status === 200, ownActivity.body);
+  const otherActivity = await call('GET', `/onboarding/requests/${otherReq.id}/activity`, tokens.hr);
+  check('cannot read another branch onboarding activity', otherActivity.status === 403, otherActivity.body);
   const offDel = await call('DELETE', `/offboarding/requests/${off.body.data?.id}`, tokens.hr);
   check('offboarding requests cannot be hard-deleted', offDel.status === 405, offDel.body);
   const del = await call('DELETE', `/onboarding/checklist-tasks/${taskId}`, tokens.hr);
@@ -139,7 +145,7 @@ try {
   await prisma.$executeRawUnsafe(`DELETE FROM public.onboarding_checklist_tasks WHERE onboarding_request_id IN (SELECT id FROM public.onboarding_requests WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}'))`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.onboarding_documents WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.onboarding_requests WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}')`);
-  await prisma.$executeRawUnsafe(`DELETE FROM public.audit_logs WHERE module IN ('onboarding', 'onboarding-checklist', 'offboard')`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.audit_logs WHERE module IN ('onboarding', 'onboarding-checklist', 'offboard') OR entity_type LIKE 'onboarding%' OR entity_type LIKE 'offboarding%'`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.user_sessions WHERE id IN ('${SID.hr}', '${SID.staff}', '${SID.global}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.user_role_assignments WHERE role_id IN (901, 902, 903)`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.app_roles WHERE id IN (901, 902, 903)`);

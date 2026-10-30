@@ -77,6 +77,7 @@ const routes: Route[] = [
     ['post', '/settings/cache/update-config', 'Update cache configuration'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
   ...(['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks'] as const).flatMap((base) => [
     { method: 'get' as Method, path: base, tag: 'Onboarding', summary: `List ${base}` },
     { method: 'post' as Method, path: base, tag: 'Onboarding', summary: `Create in ${base}`, body: true },

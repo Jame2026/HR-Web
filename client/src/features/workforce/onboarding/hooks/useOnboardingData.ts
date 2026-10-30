@@ -7,6 +7,8 @@ import type { OnboardingRequest, OnboardingDoc, EmployeeOption, HireDocument } f
 import { matchHireDocToOnboardingDoc } from "../utils/hireDocumentUtils";
 import { DOC_TO_TASK } from "@/lib/onboarding";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function useOnboardingData(
   onHighlight: (id: string) => void
@@ -64,16 +66,10 @@ export function useOnboardingData(
     }
 
     try {
-      let empQuery = supabase
-        .from("employees")
-        .select("id, first_name, last_name, role, department, avatar_url, branch_id, branches(name)")
-        .is("deleted_at", null)
-        .order("first_name");
-
       const shouldScopeToBranch = !canViewCrossBranch && Boolean(targetBranch && !isHrDivisionBranch);
-      if (shouldScopeToBranch && targetBranch) {
-        empQuery = empQuery.eq("branch_id", targetBranch);
-      }
+      const empQuery = asResult(
+        api.get<any[]>(`/employees/directory${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`)
+      );
 
       const [{ data: emps }, { data: ob }, { data: docs }] = await Promise.all([
         empQuery,
@@ -304,15 +300,11 @@ export function useOnboardingData(
 
   useEffect(() => {
     loadData();
-    const ch = supabase
-      .channel("onboarding-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "onboarding_requests" }, () => loadData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "onboarding_documents" }, () => loadData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "employees" }, () => loadData())
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
-    };
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadData();
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [loadData]);
 
   // Scoped requests: when viewing a specific branch, strictly scope to targetBranch

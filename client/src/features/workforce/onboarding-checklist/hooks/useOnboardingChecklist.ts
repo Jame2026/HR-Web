@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useChecklistData } from "./useChecklistData";
 import { useChecklistCalculations } from "./useChecklistCalculations";
 import { useChecklistFilters } from "./useChecklistFilters";
 import { useChecklistMutations } from "./useChecklistMutations";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 
 export function useOnboardingChecklist() {
   const { user } = useAuth();
@@ -13,16 +12,7 @@ export function useOnboardingChecklist() {
 
   useEffect(() => {
     if (!user?.email) return;
-    const empQuery = applyUserEmployeeFilter(
-      supabase
-        .from("employees")
-        .select("first_name, last_name, role"),
-      user.email
-    );
-    empQuery
-      .limit(1)
-      .then(({ data: rows }) => {
-        const data = rows && rows.length > 0 ? rows[0] : null;
+    api.get<any>("/employees/me").catch(() => null).then((data) => {
         if (data && (data.first_name || data.last_name)) {
           setCurrentEmployeeName(`${data.last_name} ${data.first_name}`.trim());
         }

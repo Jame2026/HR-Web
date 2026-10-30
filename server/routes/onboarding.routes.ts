@@ -1,10 +1,30 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { z } from 'zod';
+import { prisma } from '../config/database.js';
+import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { canAccessRecord } from '../services/module-access-policy.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { recordRouter } from './record-router.js';
 
 /** Onboarding requests, documents and checklist tasks ('onboarding' / 'onboarding-checklist' modules). */
 const onboarding = Router();
 onboarding.use(authenticate);
+/** Audit trail of one onboarding request, for anyone who may see that request. */
+onboarding.get('/requests/:id/activity', async (req, res, next) => {
+  try {
+    if (!z.string().uuid().safeParse(req.params.id).success) throw new ValidationError('Invalid ID');
+    const request = await prisma.onboarding_requests.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { id: true, employees: { select: { id: true, branch_id: true } } } });
+    if (!request) throw new NotFoundError('Onboarding request not found');
+    const access = await getModuleAccess(req, 'onboarding');
+    if (!canAccessRecord(access, { employeeId: request.employees.id, branchId: request.employees.branch_id })) throw new ForbiddenError();
+    const rows = await prisma.audit_logs.findMany({
+      where: { module: { in: ['onboarding', 'onboarding-checklist', 'onboarding_requests'] }, entity_id: request.id },
+      orderBy: { created_at: 'desc' }, take: 200,
+    });
+    res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
 onboarding.use('/requests', recordRouter({
   model: 'onboarding_requests', module: 'onboarding', ownerPath: ['employees'],
   ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],

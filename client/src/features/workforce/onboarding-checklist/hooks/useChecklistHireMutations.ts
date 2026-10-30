@@ -1,11 +1,12 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import type { OnboardingHire } from "../types";
 import { getHireName } from "../checklistUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { activateEmployee, asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseChecklistHireMutationsProps {
   selectedHire: OnboardingHire | null;
@@ -72,7 +73,7 @@ export function useChecklistHireMutations({
 
         if (!error) {
           if (selectedHire.employee_id) {
-            await supabase.from("employees").update({ status: "active" }).eq("id", selectedHire.employee_id);
+            await asResult(activateEmployee(selectedHire.employee_id));
           }
           setSelectedHire((prev) => (prev ? { ...prev, status: "completed", stage: "complete" } : null));
           setHires((prev) => prev.map((h) => (h.id === selectedHire.id ? { ...h, status: "completed", stage: "complete" } : h)));
@@ -108,12 +109,7 @@ export function useChecklistHireMutations({
     if (!selectedHire) return;
     setShowAuditModal(true);
     setLoadingAuditLogs(true);
-    const { data } = await supabase
-      .from("audit_logs")
-      .select("*")
-      .eq("module", "onboarding")
-      .eq("entity_id", selectedHire.id)
-      .order("created_at", { ascending: false });
+    const { data } = await asResult(api.get<any[]>(`/onboarding/requests/${selectedHire.id}/activity`));
     setHireAuditLogs(data || []);
     setLoadingAuditLogs(false);
   }, [selectedHire]);

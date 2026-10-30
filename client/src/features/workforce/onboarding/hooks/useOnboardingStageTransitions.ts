@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -7,6 +6,7 @@ import type { OnboardingRequest } from "../types";
 import { STAGES } from "../constants";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { activateEmployee, asResult } from "@/features/workforce/onboarding/services/lookups";
 
 interface UseOnboardingStageTransitionsProps {
   actorName: string;
@@ -99,7 +99,7 @@ export function useOnboardingStageTransitions({
       if (error) {
         toast("Error", "Failed to complete onboarding", "error");
       } else {
-        await supabase.from("employees").update({ status: "active" }).eq("id", req.employee_id);
+        await asResult(activateEmployee(req.employee_id));
         setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, status: "completed", stage: "complete" } : r)));
         const empName = formatKhmerFullName(req.employees);
         toast("Onboarding Completed", `${empName} has graduated and status is active!`, "success");

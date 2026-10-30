@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useOnboardingData } from "./useOnboardingData";
 import { useOnboardingCalculations } from "./useOnboardingCalculations";
 import { useOnboardingFilters } from "./useOnboardingFilters";
 import { useOnboardingMutations } from "./useOnboardingMutations";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 
 export function useOnboarding() {
@@ -17,16 +16,7 @@ export function useOnboarding() {
 
   useEffect(() => {
     if (!user?.email) return;
-    const empQuery = applyUserEmployeeFilter(
-      supabase
-        .from("employees")
-        .select("first_name, last_name, role"),
-      user.email
-    );
-    empQuery
-      .limit(1)
-      .then(({ data: rows }) => {
-        const data = rows && rows.length > 0 ? rows[0] : null;
+    api.get<any>("/employees/me").catch(() => null).then((data) => {
         if (data && (data.first_name || data.last_name)) {
           setCurrentEmployeeName(formatKhmerFullName(data));
         }
