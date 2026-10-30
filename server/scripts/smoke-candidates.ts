@@ -128,6 +128,16 @@ try {
   await call('POST', `/candidates/${newId}/documents`, tokens.hr, document);
   const profile = await call('PATCH', `/candidates/${newId}/profile`, tokens.hr, { full_name: 'Updated candidate', phone: null, expected_salary: 1500 });
   check('profile update preserves documents and pipeline stage', profile.status === 200 && profile.body.data.full_name === 'Updated candidate' && profile.body.data.documents.length === 1 && profile.body.data.stage === 'cv_received' && profile.body.data.expected_salary === 1500);
+  const jobInput = { title: 'Recruitment smoke job', department: 'People', branch_id: BRANCH, salary_min: 1000, salary_max: 2000, closing_date: '2026-12-31' };
+  const jobKey = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1';
+  check('job creation rejects invalid salary range', (await call('POST', '/jobs', tokens.hr, { ...jobInput, salary_min: 2500 }, jobKey)).status === 400);
+  const jobCreates = await Promise.all([call('POST', '/jobs', tokens.hr, jobInput, jobKey), call('POST', '/jobs', tokens.hr, jobInput, jobKey)]);
+  const createdJobId = jobCreates[0].body.data?.id;
+  check('concurrent job creation retries return one posting', Boolean(createdJobId) && jobCreates.every((r) => [200, 201].includes(r.status) && r.body.data?.id === createdJobId) && await prisma.job_postings.count({ where: { title: jobInput.title } }) === 1);
+  check('job creation key rejects changed payload', (await call('POST', '/jobs', tokens.hr, { ...jobInput, title: 'Changed smoke job' }, jobKey)).status === 409);
+  check('branch recruiter cannot create for a foreign branch', (await call('POST', '/jobs', tokens.hr, { ...jobInput, branch_id: OTHER_BRANCH }, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2')).status === 403);
+  check('job update rejects foreign branch move', (await call('PATCH', `/jobs/${createdJobId}`, tokens.hr, { branch_id: OTHER_BRANCH })).status === 403);
+  check('job update validates and persists editable fields', (await call('PATCH', `/jobs/${createdJobId}`, tokens.hr, { title: 'Updated smoke job', salary_min: 1200 })).status === 200 && (await prisma.job_postings.findUnique({ where: { id: createdJobId } }))?.salary_min?.toString() === '1200');
   check('job status rejects unknown values', (await call('PATCH', `/jobs/${JOB_A}/status`, tokens.hr, { status: 'draft' })).status === 400);
   check('job status rejects foreign branch', (await call('PATCH', `/jobs/${JOB_B}/status`, tokens.hr, { status: 'closed' })).status === 403);
   const closedJob = await call('PATCH', `/jobs/${JOB_A}/status`, tokens.hr, { status: 'closed' });

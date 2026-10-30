@@ -36,14 +36,34 @@ function operation(summary: string, parameters: object[], body?: object, created
 }
 
 export const candidateOpenApiPaths = {
+  '/recruitment/jobs': {
+    post: operation('Create a job posting idempotently', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }], {
+      type: 'object', additionalProperties: false, required: ['title'], properties: {
+        title: { type: 'string', minLength: 1, maxLength: 500 }, department: { type: 'string', maxLength: 500, nullable: true },
+        branch_id: { ...uuid, nullable: true }, description: text, location: { type: 'string', maxLength: 500, nullable: true },
+        salary_min: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+        salary_max: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+        type: { type: 'string', maxLength: 100, nullable: true }, closing_date: { type: 'string', format: 'date', nullable: true },
+      },
+    }, true),
+  },
+  '/recruitment/jobs/{id}': {
+    patch: operation('Update an in-scope job posting', [idParameter], {
+      type: 'object', additionalProperties: false, minProperties: 1, properties: {
+        title: { type: 'string', minLength: 1, maxLength: 500 }, department: { type: 'string', maxLength: 500, nullable: true },
+        branch_id: { ...uuid, nullable: true }, description: text, location: { type: 'string', maxLength: 500, nullable: true },
+        salary_min: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+        salary_max: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+        type: { type: 'string', maxLength: 100, nullable: true }, closing_date: { type: 'string', format: 'date', nullable: true },
+      },
+    }),
+    delete: operation('Soft-delete an in-scope job posting', [idParameter]),
+  },
   '/recruitment/jobs/{id}/status': {
     patch: operation('Change an in-scope job posting status', [idParameter], {
       type: 'object', additionalProperties: false, required: ['status'],
       properties: { status: { type: 'string', enum: ['active', 'closed'] } },
     }),
-  },
-  '/recruitment/jobs/{id}': {
-    delete: operation('Soft-delete an in-scope job posting', [idParameter]),
   },
   '/recruitment/candidates': {
     post: operation('Register a candidate and initial application atomically', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid, description: 'Reuse the same UUID for retries of the same registration.' }], createProfile, true),
