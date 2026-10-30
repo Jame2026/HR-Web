@@ -8,17 +8,19 @@ Claim a package before starting: change its row to `claimed: <agent name>` in a 
 
 | # | Package | Calls | Status |
 |---|---|---|---|
-| 1 | Recruitment: candidates and pipeline | ~78 | open |
-| 2 | Recruitment: hiring requests, interviews, approvals, offers, contracts | ~79 | open |
-| 3 | Organization setup | 98 | open |
-| 4 | System admin: settings, users and roles, recycle bin, audit, notifications | 91 | open |
-| 5 | Employees and profiles | 94 | open |
-| 6 | Onboarding and offboarding | 95 | open |
-| 7 | Movements, exits, employee relations | 118 | open |
-| 8 | Payroll, finance, benefits, self-service | 83 | open |
-| 9 | Operations, plus the rest of time & attendance | 108 | open |
-| 10 | Shared code, announcements, reports, analytics, login calls | ~88 | open |
+| 1 | Recruitment: candidates and pipeline | ~78 | claimed: Codex |
+| 2 | Recruitment: hiring requests, interviews, approvals, offers, contracts | ~79 | claimed: Codex |
+| 3 | Organization setup | 98 | claimed: Codex |
+| 4 | System admin: settings, users and roles, recycle bin, audit, notifications | 91 | claimed: Claude |
+| 5 | Employees and profiles | 94 | claimed: Claude |
+| 6 | Onboarding and offboarding | 95 | claimed: Claude |
+| 7 | Movements, exits, employee relations | 118 | claimed: Claude |
+| 8 | Payroll, finance, benefits, self-service | 83 | claimed: Claude |
+| 9 | Operations, plus the rest of time & attendance | 108 | claimed: Codex |
+| 10 | Shared code, announcements, reports, analytics, login calls | ~88 | claimed: Codex |
 | — | File storage (Step 4) | — | in progress (Codex) |
+
+**Assignment (2026-10-30):** Codex owns packages 1, 2, 3, 9 and 10 (~451 calls) plus file storage. Claude owns packages 4–8 (~481 calls).
 
 ## Rules every package follows
 
