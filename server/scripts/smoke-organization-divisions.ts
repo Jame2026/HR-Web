@@ -15,6 +15,7 @@ await prisma.$executeRawUnsafe(`CREATE TABLE public.app_roles (id bigserial PRIM
 await prisma.$executeRawUnsafe(`CREATE TABLE public.user_role_assignments (id bigserial PRIMARY KEY, user_id uuid, email text NOT NULL, role_id bigint REFERENCES public.app_roles(id), deleted_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now())`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.user_sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, refresh_token_hash varchar(128) NOT NULL, expires_at timestamptz NOT NULL, revoked_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.divisions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, code text, head_of_division_id uuid, head_of_division_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.departments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, parent_department_id uuid, parent_department_name text, head_of_department_id uuid, head_of_department_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), module text NOT NULL, action text NOT NULL, entity_type text, entity_id uuid, actor_name text, actor_role text, description text, metadata jsonb DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now(), branch_id uuid)`);
 const global = '11111111-1111-4111-8111-111111111111';
 const branchUser = '22222222-2222-4222-8222-222222222222';
@@ -35,6 +36,7 @@ const listener = await new Promise<import('http').Server>((resolve) => { const s
 const address = listener.address();
 if (!address || typeof address === 'string') throw new Error('Could not determine test port');
 const base = `http://127.0.0.1:${address.port}/organization/divisions`;
+const departmentsBase = `http://127.0.0.1:${address.port}/organization/departments`;
 const tokens = {
   global: await tokenService.signAccessToken({ id: global, email: 'global@test.local' }, globalSession),
   branch: await tokenService.signAccessToken({ id: branchUser, email: 'branch@test.local' }, branchSession),
@@ -42,8 +44,8 @@ const tokens = {
 };
 let failures = 0;
 function check(label: string, ok: boolean) { if (ok) console.log(`ok - ${label}`); else { failures++; console.error(`FAIL - ${label}`); } }
-async function call(method: string, path: string, token: string, body?: object) {
-  const response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+async function call(method: string, path: string, token: string, body?: object, endpoint = base) {
+  const response = await fetch(`${endpoint}${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   return { status: response.status, body: await response.json() as { data?: { id?: string; status?: string } } };
 }
 try {
@@ -62,6 +64,20 @@ try {
     check('company-wide role can soft-delete a division', (await call('DELETE', `/${id}`, tokens.global)).status === 200 && Boolean((await prisma.divisions.findUnique({ where: { id } }))?.deleted_at));
     check('deleted divisions cannot be updated', (await call('PATCH', `/${id}`, tokens.global, { status: 'active' })).status === 404);
     check('writes are audited', await prisma.audit_logs.count({ where: { entity_type: 'division', entity_id: id } }) === 3);
+  }
+  const department = { name: 'Smoke Department', parent_department_id: null, parent_department_name: null, head_of_department_id: null, head_of_department_name: null, sort_order: 1, status: 'active' };
+  check('staff cannot create departments', (await call('POST', '', tokens.staff, department, departmentsBase)).status === 403);
+  check('unknown department fields are rejected', (await call('POST', '', tokens.global, { ...department, branch_id: branch }, departmentsBase)).status === 400);
+  cacheService.set('ref:departments:all', ['stale']);
+  const createdDepartment = await call('POST', '', tokens.global, department, departmentsBase);
+  const departmentId = createdDepartment.body.data?.id;
+  check('company-wide role can create departments', createdDepartment.status === 201 && Boolean(departmentId));
+  check('department cache is invalidated', cacheService.get('ref:departments:all') === null);
+  if (departmentId) {
+    check('department cannot be its own parent', (await call('PATCH', `/${departmentId}`, tokens.global, { parent_department_id: departmentId }, departmentsBase)).status === 400);
+    check('company-wide role can update departments', (await call('PATCH', `/${departmentId}`, tokens.global, { status: 'disabled' }, departmentsBase)).body.data?.status === 'disabled');
+    check('company-wide role can soft-delete departments', (await call('DELETE', `/${departmentId}`, tokens.global, undefined, departmentsBase)).status === 200 && Boolean((await prisma.departments.findUnique({ where: { id: departmentId } }))?.deleted_at));
+    check('department writes are audited', await prisma.audit_logs.count({ where: { entity_type: 'department', entity_id: departmentId } }) === 3);
   }
 } finally {
   await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));

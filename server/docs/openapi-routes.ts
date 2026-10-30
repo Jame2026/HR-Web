@@ -5,6 +5,7 @@ type Route = { method: Method; path: string; tag: string; summary: string; publi
 const routes: Route[] = [
   ...[
     ['post', '/organization/divisions', 'Create a division'], ['patch', '/organization/divisions/{id}', 'Update a division'], ['delete', '/organization/divisions/{id}', 'Delete a division'],
+    ['post', '/organization/departments', 'Create a department'], ['patch', '/organization/departments/{id}', 'Update a department'], ['delete', '/organization/departments/{id}', 'Delete a department'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Organization', body: method === 'post' || method === 'patch' })),
   ...[
     ['post', '/auth/logout', 'Sign out'], ['post', '/auth/forgot-password', 'Request password reset'],
@@ -115,6 +116,8 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
 const requestSchemas: Record<string, unknown> = {
   'post /organization/divisions': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'code', 'head_of_division_id', 'head_of_division_name', 'status']),
   'patch /organization/divisions/{id}': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }),
+  'post /organization/departments': objectBody({ name: string, parent_department_id: { ...uuid, nullable: true }, parent_department_name: { ...string, nullable: true }, head_of_department_id: { ...uuid, nullable: true }, head_of_department_name: { ...string, nullable: true }, sort_order: { type: 'integer', minimum: 0 }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'parent_department_id', 'parent_department_name', 'head_of_department_id', 'head_of_department_name', 'sort_order', 'status']),
+  'patch /organization/departments/{id}': objectBody({ name: string, parent_department_id: { ...uuid, nullable: true }, parent_department_name: { ...string, nullable: true }, head_of_department_id: { ...uuid, nullable: true }, head_of_department_name: { ...string, nullable: true }, sort_order: { type: 'integer', minimum: 0 }, status: { type: 'string', enum: ['active', 'disabled'] } }),
   'post /auth/logout': objectBody({ refreshToken: string }),
   'post /auth/forgot-password': objectBody({ email: { type: 'string', format: 'email' } }, ['email']),
   'post /auth/reset-password': objectBody({ token: string, newPassword: { type: 'string', minLength: 6 } }, ['token', 'newPassword']),

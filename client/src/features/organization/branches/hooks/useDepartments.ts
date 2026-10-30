@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Department, DepartmentFormState } from "../types";
 
@@ -9,20 +9,6 @@ export interface HeadOfDepartmentOption {
   role?: string;
   avatar_url?: string;
 }
-
-const DEFAULT_DEPARTMENTS: Partial<Department>[] = [
-  { name: "HUMAN RESOURCES", sort_order: 4, status: "active" },
-  { name: "ADMINISTRATION", parent_department_name: "HUMAN RESOURCES", sort_order: 1, status: "active" },
-  { name: "BUSINESS DEVELOPMENT", sort_order: 2, status: "active" },
-  { name: "FINANCE AND ACCOUNTING", sort_order: 3, status: "active" },
-  { name: "INFORMATION TECHNOLOGY (IT)", sort_order: 5, status: "active" },
-  { name: "INTERNAL AUDIT AND LOSS PREVENTION", sort_order: 6, status: "active" },
-  { name: "MANAGEMENT", sort_order: 7, status: "active" },
-  { name: "MARKETING", sort_order: 8, status: "active" },
-  { name: "MERCHANDISE", sort_order: 9, status: "active" },
-  { name: "OPERATIONS", sort_order: 10, status: "active" },
-  { name: "OPERATIONS KITCHEN", sort_order: 11, status: "active" },
-];
 
 export function useDepartments(branchId?: string) {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -36,22 +22,14 @@ export function useDepartments(branchId?: string) {
 
   const fetchEmployees = useCallback(async () => {
     try {
-      const query = supabase
-        .from("employees")
-        .select("id, first_name, last_name, role, avatar_url")
-        .is("deleted_at", null)
-        .order("first_name", { ascending: true });
-
-      const { data } = await query;
+      const data = await api.get<Array<{ id: string; first_name: string; last_name: string; role?: string; avatar_url?: string }>>("/employees/directory");
       if (data) {
-        setEmployees(
-          data.map((e) => ({
+        setEmployees(data.map((e) => ({
             id: e.id,
             name: `${e.last_name} ${e.first_name}`.trim(),
             role: e.role,
             avatar_url: e.avatar_url,
-          }))
-        );
+        })));
       }
     } catch (err) {
       console.error("Error fetching employees for department head:", err);
@@ -61,57 +39,16 @@ export function useDepartments(branchId?: string) {
   const fetchDepartments = useCallback(async () => {
     setLoading(true);
     try {
-      const query = supabase
-        .from("departments")
-        .select("*")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true })
-        .order("name", { ascending: true });
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.warn("Departments query error or table not yet populated:", error.message);
-        // Fallback to local default departments if table not yet migrated
-        setDepartments(
-          DEFAULT_DEPARTMENTS.map((d, index) => ({
-            id: `dept-fallback-${index + 1}`,
-            branch_id: null,
-            name: d.name || "",
-            parent_department_id: null,
-            parent_department_name: d.parent_department_name || null,
-            head_of_department_id: null,
-            head_of_department_name: null,
-            sort_order: d.sort_order ?? index + 1,
-            status: d.status || "active",
-            created_at: new Date().toISOString(),
-          }))
-        );
-      } else if (data && data.length > 0) {
-        setDepartments(data as Department[]);
-      } else {
-        // If table exists but empty, fallback to seed defaults
-        setDepartments(
-          DEFAULT_DEPARTMENTS.map((d, index) => ({
-            id: `dept-fallback-${index + 1}`,
-            branch_id: null,
-            name: d.name || "",
-            parent_department_id: null,
-            parent_department_name: d.parent_department_name || null,
-            head_of_department_id: null,
-            head_of_department_name: null,
-            sort_order: d.sort_order ?? index + 1,
-            status: d.status || "active",
-            created_at: new Date().toISOString(),
-          }))
-        );
-      }
+      const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : "";
+      const data = await api.get<Department[]>(`/reference/departments${query}`);
+      setDepartments(data);
     } catch (err) {
       console.error("Error fetching departments:", err);
+      toast("Could not load departments", "Please try again.", "error");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [branchId]);
 
   useEffect(() => {
     fetchDepartments();
@@ -143,7 +80,6 @@ export function useDepartments(branchId?: string) {
     try {
       const payload = {
         name: form.name.trim(),
-        branch_id: null,
         parent_department_id: form.parent_department_id || null,
         parent_department_name: form.parent_department_name || null,
         head_of_department_id: form.head_of_department_id || null,
@@ -153,43 +89,15 @@ export function useDepartments(branchId?: string) {
       };
 
       if (selectedDepartment && (currentView === "edit" || currentView === "create")) {
-        const { error } = await supabase
-          .from("departments")
-          .update(payload)
-          .eq("id", selectedDepartment.id);
-
-        if (error) {
-          // If table not present, update in-memory state
-          setDepartments((prev) =>
-            prev.map((d) => (d.id === selectedDepartment.id ? { ...d, ...payload } : d))
-          );
-          toast(`Department "${form.name}" updated`, "success");
-        } else {
-          toast(`Department "${form.name}" updated`, "success");
-        }
+        await api.patch(`/organization/departments/${selectedDepartment.id}`, payload);
+        toast(`Department "${form.name}" updated`, "success");
       } else {
-        const { data, error } = await supabase
-          .from("departments")
-          .insert([payload])
-          .select()
-          .single();
-
-        if (error) {
-          // If table not present, insert to in-memory state
-          const newDept: Department = {
-            id: `dept-local-${Date.now()}`,
-            ...payload,
-            created_at: new Date().toISOString(),
-          };
-          setDepartments((prev) => [...prev, newDept]);
-          toast(`Department "${form.name}" created`, "success");
-        } else if (data) {
-          toast(`Department "${form.name}" created`, "success");
-        }
+        await api.post("/organization/departments", payload);
+        toast(`Department "${form.name}" created`, "success");
       }
 
       closeForm();
-      fetchDepartments();
+      await fetchDepartments();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to save department", "error");
     } finally {
@@ -199,33 +107,25 @@ export function useDepartments(branchId?: string) {
 
   const handleToggleStatus = async (dept: Department) => {
     const nextStatus = dept.status === "disabled" ? "active" : "disabled";
-    const { error } = await supabase
-      .from("departments")
-      .update({ status: nextStatus })
-      .eq("id", dept.id);
-
-    if (error) {
-      setDepartments((prev) =>
-        prev.map((d) => (d.id === dept.id ? { ...d, status: nextStatus } : d))
-      );
+    try {
+      await api.patch(`/organization/departments/${dept.id}`, { status: nextStatus });
+      toast(`Department "${dept.name}" is now ${nextStatus}`, "success");
+      await fetchDepartments();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to update department", "error");
     }
-    toast(`Department "${dept.name}" is now ${nextStatus}`, "success");
-    fetchDepartments();
   };
 
   const handleDeleteDepartment = async (dept: Department) => {
     if (!confirm(`Delete department "${dept.name}"?`)) return;
 
-    const { error } = await supabase
-      .from("departments")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", dept.id);
-
-    if (error) {
-      setDepartments((prev) => prev.filter((d) => d.id !== dept.id));
+    try {
+      await api.delete(`/organization/departments/${dept.id}`);
+      toast(`Department "${dept.name}" deleted`, "success");
+      await fetchDepartments();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to delete department", "error");
     }
-    toast(`Department "${dept.name}" deleted`, "success");
-    fetchDepartments();
   };
 
   return {

@@ -42,7 +42,7 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
 - **Folders:** `client/src/features/organization/` (branches, unity, orgchart)
 - **Modules:** `branches`, `unity-apps`, `org-chart`. Writes need a company-wide role or global admin; branch roles may edit only their own branch's sites.
 - **Server:** new `server/routes/organization.routes.ts`. Reads already exist in `reference.routes.ts`. Invalidate the `ref:*` caches on every write.
-- Division listing and mutations use Express. Company-wide `branches` access is required for writes; mutations invalidate division and HTTP caches and write audit records. Other organization workflows remain to migrate.
+- Division and department mutations use Express. Company-wide `branches` access is required for writes; mutations invalidate the relevant reference and HTTP caches and write audit records. Their management hooks use Express instead of direct Supabase calls. Other organization workflows remain to migrate.
 
 ## Step 3: Package 9, Operations + rest of time & attendance (108)
 - **Folders:**

@@ -18,6 +18,17 @@ const fields = {
 };
 const createSchema = z.object(fields).strict();
 const updateSchema = z.object(fields).partial().strict().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
+const departmentFields = {
+  name: z.string().trim().min(1).max(200),
+  parent_department_id: z.string().uuid().nullable(),
+  parent_department_name: z.string().trim().max(200).nullable(),
+  head_of_department_id: z.string().uuid().nullable(),
+  head_of_department_name: z.string().trim().max(200).nullable(),
+  sort_order: z.number().int().min(0).max(100000),
+  status: z.enum(['active', 'disabled']),
+};
+const createDepartmentSchema = z.object(departmentFields).strict();
+const updateDepartmentSchema = z.object(departmentFields).partial().strict().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
 
 async function requireCompanyOrganizationAccess(req: Request) {
   await requireModuleAccess(req, 'branches');
@@ -38,6 +49,60 @@ function invalidate() {
   cacheService.invalidatePrefix('ref:divisions');
   cacheService.invalidatePrefix('http:');
 }
+function validateDepartmentParent(parentId: string | null | undefined, id?: string) {
+  if (parentId && parentId === id) throw new ValidationError('A department cannot be its own parent');
+}
+function invalidateDepartments() {
+  cacheService.invalidatePrefix('ref:departments');
+  cacheService.invalidatePrefix('http:');
+}
+
+router.post('/departments', validateBody(createDepartmentSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    validateDepartmentParent(req.body.parent_department_id);
+    const row = await prisma.$transaction(async (tx) => {
+      const item = await tx.departments.create({ data: { ...req.body, branch_id: null } });
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'department', entity_id: item.id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created department' } });
+      return item;
+    });
+    invalidateDepartments();
+    return res.status(201).json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+router.patch('/departments/:id', validateBody(updateDepartmentSchema), async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    validateDepartmentParent(req.body.parent_department_id, id);
+    const row = await prisma.$transaction(async (tx) => {
+      const result = await tx.departments.updateMany({ where: { id, deleted_at: null }, data: { ...req.body, updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Department not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'department', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated department' } });
+      return tx.departments.findUniqueOrThrow({ where: { id } });
+    });
+    invalidateDepartments();
+    return res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+router.delete('/departments/:id', async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.departments.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Department not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: 'department', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Deleted department' } });
+    });
+    invalidateDepartments();
+    return res.json({ success: true, data: { id } });
+  } catch (error) { next(error); }
+});
 
 router.post('/divisions', validateBody(createSchema), async (req, res, next) => {
   try {
