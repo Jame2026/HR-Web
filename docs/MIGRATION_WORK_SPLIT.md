@@ -1,5 +1,7 @@
 # Supabase → Express migration: work split
 
+> **Superseded for assignment by `docs/MIGRATION_WORK_PACKAGES.md` (10 packages).** The rules, access decision and progress notes below still apply.
+
 Updated 2026-10-30. Counts are client `supabase.*` call sites, **including chains split across lines** (`supabase\n  .from(...)`), which a line-based grep misses:
 
 ```sh
