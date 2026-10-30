@@ -37,6 +37,8 @@ export interface RecordConfig {
    * directory fields; those who may manage the row also get these extra employee columns (never pay data).
    */
   employeeExtraFields?: string[];
+  /** Reference relations that may be embedded with ?include=<relation> (e.g. benefit_plans). */
+  relations?: string[];
 }
 
 type Owner = { employeeId: string; branchId: string | null };
@@ -99,12 +101,22 @@ export function recordRouter(config: RecordConfig): Router {
     Boolean(owner && canAccessRecord(access, { employeeId: owner.employeeId, branchId: owner.branchId }, { allowOwn: false }));
 
   const relation = config.ownerPath.length === 1 ? config.ownerPath[0] : null;
-  const employeeInclude = relation ? { [relation]: { include: { branches: { select: { id: true, name: true } } } } } : {};
   const extra = new Set(config.employeeExtraFields || []);
-  function wantsEmployee(value: unknown) {
-    if (value === undefined) return false;
-    if (value !== 'employee' || !relation || !config.employeeExtraFields) throw new ValidationError('Unsupported include');
-    return true;
+  /** Parses ?include=employee|employees,<relation>; returns a Prisma include or null when nothing was asked. */
+  function includeFor(value: unknown): Record<string, unknown> | null {
+    if (value === undefined) return null;
+    if (typeof value !== 'string') throw new ValidationError('Unsupported include');
+    const out: Record<string, unknown> = {};
+    for (const token of value.split(',').map((item) => item.trim()).filter(Boolean)) {
+      if ((token === 'employee' || token === 'employees') && relation && config.employeeExtraFields) {
+        out[relation] = { include: { branches: { select: { id: true, name: true } } } };
+      } else if (config.relations?.includes(token)) {
+        out[token] = true;
+      } else {
+        throw new ValidationError(`Unsupported include: ${token}`);
+      }
+    }
+    return out;
   }
   function attachEmployee(access: ModuleAccess, row: Record<string, any>) {
     const employee = relation ? row[relation] : null;
@@ -133,13 +145,13 @@ export function recordRouter(config: RecordConfig): Router {
         where[key] = typed.length > 1 ? { in: typed } : typed[0];
       }
       const access = await getModuleAccess(req, config.module);
-      const withEmployee = wantsEmployee(include);
+      const relations = includeFor(include);
       const rows = await delegate(config.model).findMany({
         where: { ...where, ...nestedWhere(config.ownerPath, employeeScopeWhere(access)) },
         orderBy: config.orderBy, take: 2000,
-        ...(withEmployee ? { include: employeeInclude } : {}),
+        ...(relations ? { include: relations } : {}),
       });
-      res.json({ success: true, data: rows.map((row: Record<string, unknown>) => (withEmployee ? attachEmployee(access, row) : serialize(row))) });
+      res.json({ success: true, data: rows.map((row: Record<string, unknown>) => (relations ? attachEmployee(access, row) : serialize(row))) });
     } catch (error) { next(error); }
   });
 
@@ -148,8 +160,9 @@ export function recordRouter(config: RecordConfig): Router {
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
       if (!(owner && canAccessRecord(access, owner))) throw new ForbiddenError();
-      if (wantsEmployee(req.query.include)) {
-        const full = await delegate(config.model).findFirst({ where: { id: row.id }, include: employeeInclude });
+      const relations = includeFor(req.query.include);
+      if (relations) {
+        const full = await delegate(config.model).findFirst({ where: { id: row.id }, include: relations });
         return res.json({ success: true, data: attachEmployee(access, full) });
       }
       res.json({ success: true, data: serialize(row) });
@@ -217,6 +230,8 @@ export interface BranchRecordConfig {
   fieldModules?: Record<string, string>;
   /** Initial values allowed on create without the field's module (e.g. status: ['draft', 'pending']). */
   createAllowed?: Record<string, unknown[]>;
+  /** Reference relations that may be embedded with ?include=<relation> (e.g. branches). */
+  relations?: string[];
   softDelete?: boolean;
   allowDelete?: boolean;
   filters: string[];
@@ -262,7 +277,8 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
   router.get('/', async (req, res, next) => {
     try {
       const where: Record<string, unknown> = { ...notDeleted };
-      for (const [key, value] of Object.entries(req.query)) {
+      const { include: includeParam, ...filters } = req.query;
+      for (const [key, value] of Object.entries(filters)) {
         if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
         const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
         const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
@@ -271,13 +287,22 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
         const typed = parsed.map((result) => result.data[key]);
         where[key] = typed.length > 1 ? { in: typed } : typed[0];
       }
+      let relations: Record<string, true> | undefined;
+      if (includeParam !== undefined) {
+        if (typeof includeParam !== 'string') throw new ValidationError('Unsupported include');
+        relations = {};
+        for (const token of includeParam.split(',').map((item) => item.trim()).filter(Boolean)) {
+          if (!config.relations?.includes(token)) throw new ValidationError(`Unsupported include: ${token}`);
+          relations[token] = true;
+        }
+      }
       const access = await getModuleAccess(req, config.module);
       let scope: Record<string, unknown> = {};
       if (!config.publicRead && !access.global) {
         if (!access.hasModule) return res.json({ success: true, data: [] });
         if (access.branchId) scope = config.parent ? { [config.parent.model]: { branch_id: access.branchId } } : { branch_id: access.branchId };
       }
-      const rows = await delegate(config.model).findMany({ where: { ...where, ...scope }, orderBy: config.orderBy, take: 2000 });
+      const rows = await delegate(config.model).findMany({ where: { ...where, ...scope }, orderBy: config.orderBy, take: 2000, ...(relations ? { include: relations } : {}) });
       res.json({ success: true, data: rows.map(serialize) });
     } catch (error) { next(error); }
   });

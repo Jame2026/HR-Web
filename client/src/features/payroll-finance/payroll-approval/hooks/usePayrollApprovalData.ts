@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { PayrollRun, PayrollApproval, EmployeeItemRecord } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export interface BranchInfo {
   id: string;
@@ -69,22 +70,20 @@ export function usePayrollApprovalData(
       }
 
       // 4. Fetch payroll runs for this home branch
-      const runsQuery = supabase
-        .from("payroll_runs")
+      const runsQuery = recordTable("payroll_runs")
         .select("*")
-        .or(`branch_id.eq.${targetBranch},branch_id.is.null`)
+        .where((row) => !row.branch_id || row.branch_id === targetBranch)
         .order("created_at", { ascending: false });
 
       // 5. Fetch approvals and itemized records
-      const recordsQuery = supabase
-        .from("payroll_records")
+      const recordsQuery = recordTable("payroll_records")
         .select("id, employee_id, month, base_salary, bonus, deductions, net_pay, status, employees(first_name, last_name, role, department, avatar_url, branch_id)")
         .in("employee_id", empIds)
         .order("month", { ascending: false });
 
       const [{ data: r }, { data: a }, { data: recs }] = await Promise.all([
         runsQuery,
-        supabase.from("payroll_approvals").select("*").order("created_at", { ascending: true }),
+        recordTable("payroll_approvals").select("*").order("created_at", { ascending: true }),
         recordsQuery,
       ]);
 

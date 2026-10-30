@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { CreatePayrollRunForm } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseCreatePayrollRunMutationProps {
   canManage: boolean;
@@ -41,8 +41,7 @@ export function useCreatePayrollRunMutation({
       const deductions = Number(createForm.total_deductions || 0);
       const net = base + bonus - deductions;
 
-      const { data, error } = await supabase
-        .from("payroll_runs")
+      const { data, error } = await recordTable("payroll_runs")
         .insert({
           period: createForm.period,
           department: createForm.department,
@@ -66,7 +65,7 @@ export function useCreatePayrollRunMutation({
         return;
       }
 
-      await supabase.from("payroll_approvals").insert([
+      await recordTable("payroll_approvals").insert([
         { run_id: data.id, approver_name: "HR Director", approver_role: "Chief People Officer", status: "pending" },
         { run_id: data.id, approver_name: "Finance Director", approver_role: "Chief Financial Officer", status: "pending" },
       ]);

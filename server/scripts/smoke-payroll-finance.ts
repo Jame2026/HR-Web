@@ -117,6 +117,15 @@ try {
   const policy = await call('POST', '/finance/branch-policies', tokens.hr, { branch_id: OTHER_BRANCH, monthly_budget_limit: 1, auto_approve_threshold: 1, receipt_required_above: 1, require_two_approvers_above: 1 });
   check('cannot set another branch finance policy', policy.status === 403, policy.body);
 
+  const payInc = await call('GET', '/payroll/records?include=employees', tokens.hr);
+  const payEmp = payInc.body.data?.[0]?.employees || {};
+  check('payroll list embeds basic employee fields only', payInc.status === 200 && payEmp.first_name && !('basic_salary' in payEmp) && !('national_id_number' in payEmp), payEmp);
+  const enrInc = await call('GET', '/benefits/enrollments?include=employees,benefit_plans', tokens.staff);
+  check('enrollments embed plan and employee', enrInc.status === 200 && enrInc.body.data?.[0]?.benefit_plans?.name === 'Health' && enrInc.body.data?.[0]?.employees?.first_name === 'Sam', enrInc.body);
+  const expInc = await call('GET', '/finance/expenses?include=branches', tokens.hr);
+  check('expenses embed branch name', expInc.status === 200 && expInc.body.data?.[0]?.branches?.name === 'Main', expInc.body);
+  const badInc = await call('GET', '/payroll/records?include=branches', tokens.hr);
+  check('non-whitelisted include rejected', badInc.status === 400, badInc.body);
   const log = await call('POST', '/work-logs', tokens.staff, { employee_id: STAFF, log_date: '2026-10-30', activity: 'Close books' });
   check('employee writes own work log', log.status === 201 && log.body.data?.log_date === '2026-10-30', log.body);
   const logOther = await call('POST', '/work-logs', tokens.staff, { employee_id: HR, log_date: '2026-10-30', activity: 'X' });

@@ -7,6 +7,7 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Employee, PayrollRecord, BranchPayrollPolicy, Branch } from "../types";
 import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { DEFAULT_BRANCH_PAYROLL_POLICY } from "../constants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function usePayrollData(
   currentMonthStr: string,
@@ -55,8 +56,7 @@ export function usePayrollData(
       }
 
       // 3. Fetch Branch-Specific Payroll Policy for user's own home branch
-      const { data: policyData } = await supabase
-        .from("branch_payroll_policies")
+      const { data: policyData } = await recordTable("branch_payroll_policies")
         .select("*")
         .eq("branch_id", targetBranch)
         .maybeSingle();
@@ -90,8 +90,7 @@ export function usePayrollData(
           return;
         }
 
-        const { data: recordsData } = await supabase
-          .from("payroll_records")
+        const { data: recordsData } = await recordTable("payroll_records")
           .select("id, employee_id, branch_id, month, base_salary, bonus, deductions, net_pay, status, created_at, employees(id, first_name, last_name, role, department, avatar_url, branch_id, branches(id, name))")
           .is("deleted_at", null)
           .in("employee_id", empIds)
@@ -127,8 +126,7 @@ export function usePayrollData(
 
         if (empRecord) {
           setEmployees([empRecord as unknown as Employee]);
-          const { data: myRecords } = await supabase
-            .from("payroll_records")
+          const { data: myRecords } = await recordTable("payroll_records")
             .select("id, employee_id, branch_id, month, base_salary, bonus, deductions, net_pay, status, created_at, employees(id, first_name, last_name, role, department, avatar_url, branch_id, branches(id, name))")
             .eq("employee_id", empRecord.id)
             .is("deleted_at", null)

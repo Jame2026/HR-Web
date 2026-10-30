@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { BenefitPlan, Enrollment } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseBenefitsEnrollmentMutationsProps {
   canManage: boolean;
@@ -28,7 +28,7 @@ export function useBenefitsEnrollmentMutations({
   const toggleEnrollmentStatus = useCallback(async (enr: Enrollment) => {
     if (!canManage) return;
     const nextStatus = enr.status === "enrolled" ? "opted_out" : "enrolled";
-    const { error } = await supabase.from("benefit_enrollments").update({ status: nextStatus }).eq("id", enr.id);
+    const { error } = await recordTable("benefit_enrollments").update({ status: nextStatus }).eq("id", enr.id);
 
     if (error) {
       toast("Error", error.message || "Failed to update enrollment status", "error");
@@ -62,7 +62,7 @@ export function useBenefitsEnrollmentMutations({
       status: "enrolled",
     }));
 
-    const { error } = await supabase.from("benefit_enrollments").insert(rows).select();
+    const { error } = await recordTable("benefit_enrollments").insert(rows).select();
     setSaving(false);
 
     if (error) {

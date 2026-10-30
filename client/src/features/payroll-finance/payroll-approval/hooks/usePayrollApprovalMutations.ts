@@ -1,10 +1,10 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { toast } from "@/components/Toast";
 import type { PayrollRun, PayrollApproval } from "../types";
 import { useCreatePayrollRunMutation } from "./useCreatePayrollRunMutation";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UsePayrollApprovalMutationsProps {
   canManage: boolean;
@@ -48,8 +48,7 @@ export function usePayrollApprovalMutations({
     const targetApproval = pendingForRun[0];
 
     if (targetApproval) {
-      const { error: approvalError } = await supabase
-        .from("payroll_approvals")
+      const { error: approvalError } = await recordTable("payroll_approvals")
         .update({
           status: action === "approve" ? "approved" : "rejected",
           notes: actionNote || null,
@@ -68,7 +67,7 @@ export function usePayrollApprovalMutations({
     const finalStatus = action === "reject" ? "rejected" : remainingPending > 0 ? null : "approved";
 
     if (finalStatus) {
-      const { error: runError } = await supabase.from("payroll_runs").update({ status: finalStatus }).eq("id", run.id);
+      const { error: runError } = await recordTable("payroll_runs").update({ status: finalStatus }).eq("id", run.id);
       if (runError) {
         setActing(false);
         toast("Error", "Failed to update payroll run status", "error");
@@ -112,7 +111,7 @@ export function usePayrollApprovalMutations({
     async (run: PayrollRun) => {
       if (!canManage || processingId) return;
       setProcessingId(run.id);
-      const { error } = await supabase.from("payroll_runs").update({ status: "processed" }).eq("id", run.id);
+      const { error } = await recordTable("payroll_runs").update({ status: "processed" }).eq("id", run.id);
       setProcessingId(null);
 
       if (error) {

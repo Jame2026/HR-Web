@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import type { WorkLog } from "./DailyReportEntryRow";
 import { MONTHS, toYMD, hoursBetween, emptyForm } from "./dailyReportUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useDailyReport(employeeId: string) {
   const [logs, setLogs] = useState<WorkLog[]>([]);
@@ -24,8 +24,7 @@ export function useDailyReport(employeeId: string) {
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("work_logs")
+    const { data } = await recordTable("work_logs")
       .select("*")
       .eq("employee_id", employeeId)
       .is("deleted_at", null)
@@ -85,11 +84,11 @@ export function useDailyReport(employeeId: string) {
       };
 
       if (editingLog) {
-        const { error } = await supabase.from("work_logs").update(payload).eq("id", editingLog.id);
+        const { error } = await recordTable("work_logs").update(payload).eq("id", editingLog.id);
         if (error) throw error;
         showToast("success", "Entry updated");
       } else {
-        const { error } = await supabase.from("work_logs").insert(payload);
+        const { error } = await recordTable("work_logs").insert(payload);
         if (error) throw error;
         showToast("success", "Entry added");
       }
@@ -107,8 +106,7 @@ export function useDailyReport(employeeId: string) {
     if (!confirm("Delete this entry?")) return;
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from("work_logs")
+      const { error } = await recordTable("work_logs")
         .update({ deleted_at: new Date().toISOString() })
         .eq("id", editingLog.id);
       if (error) throw error;

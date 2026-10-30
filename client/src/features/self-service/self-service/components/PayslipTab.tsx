@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface Payslip {
   id: string;
@@ -30,8 +30,7 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
   useEffect(() => {
     if (!employeeId) return;
     setLoading(true);
-    supabase
-      .from("payroll_records")
+    recordTable("payroll_records")
       .select("id, month, base_salary, bonus, deductions, net_pay, status")
       .eq("employee_id", employeeId)
       .order("month", { ascending: false })

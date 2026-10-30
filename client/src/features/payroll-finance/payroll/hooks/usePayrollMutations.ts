@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { PayrollRecord, PayrollForm, Employee, BranchPayrollPolicy } from "../types";
 import { STATUS_CONFIG } from "../constants";
 import { useBranchPolicyMutations } from "./useBranchPolicyMutations";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UsePayrollMutationsProps {
   employees: Employee[];
@@ -44,7 +44,7 @@ export function usePayrollMutations({
 
   const handleUpdateStatus = useCallback(
     async (recordId: string, newStatus: "paid" | "processed" | "pending") => {
-      const { error } = await supabase.from("payroll_records").update({ status: newStatus }).eq("id", recordId);
+      const { error } = await recordTable("payroll_records").update({ status: newStatus }).eq("id", recordId);
       if (error) {
         toast("Error", "Failed to update status: " + error.message, "error");
         return;
@@ -109,7 +109,7 @@ export function usePayrollMutations({
         };
         if (branchId) updatePayload.branch_id = branchId;
 
-        const { error } = await supabase.from("payroll_records").update(updatePayload).eq("id", recordModal.record.id);
+        const { error } = await recordTable("payroll_records").update(updatePayload).eq("id", recordModal.record.id);
         setSavingRecord(false);
         if (error) {
           toast("Error", "Failed to update record: " + error.message, "error");
@@ -129,7 +129,7 @@ export function usePayrollMutations({
         };
         if (branchId) insertPayload.branch_id = branchId;
 
-        const { error } = await supabase.from("payroll_records").insert([insertPayload]);
+        const { error } = await recordTable("payroll_records").insert([insertPayload]);
         setSavingRecord(false);
         if (error) {
           toast("Error", "Failed to create payroll record: " + error.message, "error");
@@ -147,7 +147,7 @@ export function usePayrollMutations({
   const handleDeleteRecord = useCallback(
     async (id: string, empName: string) => {
       if (!confirm(`Delete payroll entry for "${empName}"?`)) return;
-      const { error } = await supabase.from("payroll_records").delete().eq("id", id);
+      const { error } = await recordTable("payroll_records").delete().eq("id", id);
       if (error) {
         toast("Error", "Failed to delete record: " + error.message, "error");
         return;

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { BenefitPlan, PlanFormState } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 const VALID_PLAN_TYPES = ["health", "dental", "retirement", "wellness", "commuter", "parental"] as const;
 
@@ -48,7 +48,7 @@ export function useBenefitsPlanMutations({
     };
 
     console.log("[BenefitPlan] Inserting payload:", JSON.stringify(payload));
-    const { error } = await supabase.from("benefit_plans").insert(payload);
+    const { error } = await recordTable("benefit_plans").insert(payload);
     setSaving(false);
 
     if (error) {
@@ -86,7 +86,7 @@ export function useBenefitsPlanMutations({
       description: form.description.trim(),
     };
 
-    const { error } = await supabase.from("benefit_plans").update(payload).eq("id", editingPlan.id);
+    const { error } = await recordTable("benefit_plans").update(payload).eq("id", editingPlan.id);
     setSaving(false);
 
     if (error) {
@@ -115,7 +115,7 @@ export function useBenefitsPlanMutations({
     if (!canManage) return;
     if (!confirm(`Delete benefit plan "${p.name}"? Active enrollments will be affected.`)) return;
 
-    const { error } = await supabase.from("benefit_plans").delete().eq("id", p.id);
+    const { error } = await recordTable("benefit_plans").delete().eq("id", p.id);
     if (error) {
       toast("Error", error.message || "Failed to delete plan", "error");
       return;

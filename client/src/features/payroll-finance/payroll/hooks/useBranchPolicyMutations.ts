@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { BranchPayrollPolicy } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseBranchPolicyMutationsProps {
   targetBranch: string | null;
@@ -34,8 +34,7 @@ export function useBranchPolicyMutations({
         updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase
-        .from("branch_payroll_policies")
+      const { error } = await recordTable("branch_payroll_policies")
         .upsert(payload, { onConflict: "branch_id" });
 
       setSavingPolicy(false);

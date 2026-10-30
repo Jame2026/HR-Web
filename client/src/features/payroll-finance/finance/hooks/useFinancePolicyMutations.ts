@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { BranchFinancePolicy } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseFinancePolicyMutationsProps {
   actorName: string;
@@ -43,8 +43,7 @@ export function useFinancePolicyMutations({
         updated_at: new Date().toISOString(),
       };
 
-      const { data, error } = await supabase
-        .from("branch_finance_policies")
+      const { data, error } = await recordTable("branch_finance_policies")
         .upsert(payload, { onConflict: "branch_id" })
         .select()
         .single();

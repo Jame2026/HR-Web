@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface Enrollment {
   id: string;
@@ -53,8 +53,8 @@ export default function BenefitsTab({ employeeId }: Props) {
     if (!employeeId) return;
     setLoading(true);
     const [{ data: enr }, { data: plans }] = await Promise.all([
-      supabase.from("benefit_enrollments").select("*, benefit_plans(name, type, provider, description, coverage_amount, employee_contribution)").eq("employee_id", employeeId),
-      supabase.from("benefit_plans").select("*").eq("status", "active"),
+      recordTable("benefit_enrollments").select("*, benefit_plans(name, type, provider, description, coverage_amount, employee_contribution)").eq("employee_id", employeeId),
+      recordTable("benefit_plans").select("*").eq("status", "active"),
     ]);
     setEnrollments(enr || []);
     setAllPlans(plans || []);
@@ -73,7 +73,7 @@ export default function BenefitsTab({ employeeId }: Props) {
   const handleEnroll = async () => {
     if (!selectedPlan) return;
     setEnrolling(true);
-    const { error } = await supabase.from("benefit_enrollments").insert({ employee_id: employeeId, plan_id: selectedPlan, status: "enrolled" });
+    const { error } = await recordTable("benefit_enrollments").insert({ employee_id: employeeId, plan_id: selectedPlan, status: "enrolled" });
     setEnrolling(false);
     if (error) { setToast("Enrollment failed. Please try again."); setTimeout(() => setToast(null), 3000); return; }
     setToast("Successfully enrolled in plan!");
@@ -86,7 +86,7 @@ export default function BenefitsTab({ employeeId }: Props) {
   const handleCancel = async () => {
     if (!confirmCancel) return;
     setCancelingId(confirmCancel.id);
-    const { error } = await supabase.from("benefit_enrollments").update({ status: "opted_out" }).eq("id", confirmCancel.id);
+    const { error } = await recordTable("benefit_enrollments").update({ status: "opted_out" }).eq("id", confirmCancel.id);
     setCancelingId(null);
     setConfirmCancel(null);
     if (error) { setToast("Couldn't cancel enrollment. Please try again."); setTimeout(() => setToast(null), 3000); return; }

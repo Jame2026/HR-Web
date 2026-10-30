@@ -21,6 +21,7 @@ import {
   exportSelfBenefitsXLSX,
   exportSelfBenefitsCSV,
 } from "../exportUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface SelfServiceExportMenuProps {
   activeTab: string;
@@ -78,8 +79,7 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
       setOpen(false);
       try {
         if (activeTab === "payslips") {
-          const { data } = await supabase
-            .from("payroll_records")
+          const { data } = await recordTable("payroll_records")
             .select("id, month, base_salary, bonus, deductions, net_pay, status")
             .eq("employee_id", employee.id)
             .order("month", { ascending: false });
@@ -120,8 +120,7 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           else if (fmt === "xlsx") await exportSelfWorkOutsideXLSX(list, employee);
           else if (fmt === "csv") exportSelfWorkOutsideCSV(list, employee);
         } else if (activeTab === "daily-report") {
-          const { data } = await supabase
-            .from("work_logs")
+          const { data } = await recordTable("work_logs")
             .select("id, log_date, start_time, end_time, activity, notes")
             .eq("employee_id", employee.id)
             .order("log_date", { ascending: false });
@@ -130,8 +129,7 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           else if (fmt === "xlsx") await exportSelfDailyReportsXLSX(list, employee);
           else if (fmt === "csv") exportSelfDailyReportsCSV(list, employee);
         } else if (activeTab === "benefits") {
-          const { data } = await supabase
-            .from("benefit_enrollments")
+          const { data } = await recordTable("benefit_enrollments")
             .select("id, status, created_at, plan_id, benefit_plans(name, type, provider, description, coverage_amount, employee_contribution)")
             .eq("employee_id", employee.id)
             .order("created_at", { ascending: false });

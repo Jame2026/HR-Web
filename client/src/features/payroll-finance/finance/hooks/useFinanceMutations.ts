@@ -1,11 +1,11 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import type { Expense, ExpenseStatus, ExpenseFormState, BranchFinancePolicy } from "../types";
 import { STATUS_CONFIG, INITIAL_EXPENSE_FORM } from "../constants";
 import { useFinancePolicyMutations } from "./useFinancePolicyMutations";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseFinanceMutationsProps {
   expenses: Expense[];
@@ -48,7 +48,7 @@ export function useFinanceMutations({
   const updateStatus = useCallback(
     async (id: string, status: ExpenseStatus) => {
       if (!canManage) return;
-      const { error } = await supabase.from("expense_records").update({ status }).eq("id", id);
+      const { error } = await recordTable("expense_records").update({ status }).eq("id", id);
       if (error) {
         toast("Error", "Failed to update status", "error");
         return;
@@ -77,7 +77,7 @@ export function useFinanceMutations({
       e.preventDefault();
       if (!expenseForm.category || !expenseForm.amount || !expenseForm.date || !canManage || saving) return;
       setSaving(true);
-      const { error } = await supabase.from("expense_records").insert([
+      const { error } = await recordTable("expense_records").insert([
         {
           category: expenseForm.category,
           branch_id: targetBranch || expenseForm.branch_id || null,
@@ -122,8 +122,7 @@ export function useFinanceMutations({
       e.preventDefault();
       if (!editingExpense || !canManage || saving) return;
       setSaving(true);
-      const { error } = await supabase
-        .from("expense_records")
+      const { error } = await recordTable("expense_records")
         .update({
           category: expenseForm.category,
           branch_id: targetBranch || expenseForm.branch_id || null,
@@ -149,7 +148,7 @@ export function useFinanceMutations({
     async (expenseOrId: Expense | string) => {
       const id = typeof expenseOrId === "string" ? expenseOrId : expenseOrId.id;
       if (!canManage || !confirm("Are you sure you want to delete this expense record?")) return;
-      const { error } = await supabase.from("expense_records").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+      const { error } = await recordTable("expense_records").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       if (error) {
         toast("Error", "Failed to delete expense", "error");
         return;

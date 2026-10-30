@@ -11,6 +11,15 @@ const TABLES = {
   onboarding_checklist_tasks: "/onboarding/checklist-tasks",
   offboarding_requests: "/offboarding/requests",
   offboarding_tasks: "/offboarding/tasks",
+  payroll_records: "/payroll/records",
+  branch_payroll_policies: "/payroll/branch-policies",
+  payroll_runs: "/payroll/runs",
+  payroll_approvals: "/payroll/approvals",
+  expense_records: "/finance/expenses",
+  branch_finance_policies: "/finance/branch-policies",
+  benefit_plans: "/benefits/plans",
+  benefit_enrollments: "/benefits/enrollments",
+  work_logs: "/work-logs",
 } as const;
 
 export type RecordTableName = keyof typeof TABLES;
@@ -20,10 +29,10 @@ type Filters = Record<string, unknown[]>;
 
 const fail = <T,>(err: unknown): Result<T> => ({ data: null as T, error: { message: (err as Error)?.message || "Request failed" } });
 
-function listUrl(base: string, filters: Filters, includeEmployee: boolean) {
+function listUrl(base: string, filters: Filters, include: string[]) {
   const params = new URLSearchParams();
   for (const [key, values] of Object.entries(filters)) params.set(key, values.map(String).join(","));
-  if (includeEmployee) params.set("include", "employee");
+  if (include.length) params.set("include", include.join(","));
   const query = params.toString();
   return query ? `${base}?${query}` : base;
 }
@@ -33,6 +42,7 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
   protected unsupported: string | null = null;
   protected sorts: Array<{ column: string; ascending: boolean }> = [];
   protected max: number | null = null;
+  protected predicates: Array<(row: Row) => boolean> = [];
   protected mode: "many" | "single" | "maybeSingle" = "many";
   protected table: RecordTableName;
   constructor(table: RecordTableName) { this.table = table; }
@@ -43,13 +53,18 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
     if (column !== "deleted_at" || value !== null) this.unsupported = `is(${column}) is not supported`;
     return this;
   }
+  /** Client-side range filters; the server has already applied access scope. */
+  gte(column: string, value: string | number) { this.predicates.push((row) => row[column] != null && row[column] >= value); return this; }
+  lte(column: string, value: string | number) { this.predicates.push((row) => row[column] != null && row[column] <= value); return this; }
+  /** Client-side filter for conditions the record APIs do not express (e.g. Supabase .or()). */
+  where(predicate: (row: Row) => boolean) { this.predicates.push(predicate); return this; }
   order(column: string, options?: { ascending?: boolean }) { this.sorts.push({ column, ascending: options?.ascending !== false }); return this; }
   limit(count: number) { this.max = count; return this; }
   single() { this.mode = "single"; return this; }
   maybeSingle() { this.mode = "maybeSingle"; return this; }
 
   protected shape(rows: Row[]): Result<any> {
-    let out = rows;
+    let out = rows.filter((row) => this.predicates.every((test) => test(row)));
     for (const { column, ascending } of [...this.sorts].reverse()) {
       out = [...out].sort((a, b) => (a[column] === b[column] ? 0 : (a[column] ?? "") > (b[column] ?? "") === ascending ? 1 : -1));
     }
@@ -65,7 +80,7 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
     const ids = this.filters.id;
     if (ids && Object.keys(this.filters).length === 1) return ids.map(String);
     if (!Object.keys(this.filters).length) throw new Error("Refusing to change every row: add a filter");
-    const rows = await api.get<Row[]>(listUrl(TABLES[this.table], this.filters, false));
+    const rows = await api.get<Row[]>(listUrl(TABLES[this.table], this.filters, []));
     return rows.map((row) => row.id);
   }
 
@@ -78,10 +93,10 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
 }
 
 class SelectBuilder extends Builder<any> {
-  private includeEmployee: boolean;
-  constructor(table: RecordTableName, includeEmployee: boolean) { super(table); this.includeEmployee = includeEmployee; }
+  private include: string[];
+  constructor(table: RecordTableName, include: string[]) { super(table); this.include = include; }
   protected async run() {
-    return this.shape(await api.get<Row[]>(listUrl(TABLES[this.table], this.filters, this.includeEmployee)));
+    return this.shape(await api.get<Row[]>(listUrl(TABLES[this.table], this.filters, this.include)));
   }
 }
 
@@ -128,11 +143,58 @@ class InsertBuilder extends Builder<any> {
   }
 }
 
+class UpsertBuilder extends Builder<any> {
+  private returning = false;
+  private rows: Row[];
+  private conflict: string;
+  constructor(table: RecordTableName, rows: Row[], conflict: string) { super(table); this.rows = rows; this.conflict = conflict; }
+  /** Columns are ignored: the server returns whole rows. */
+  select(_columns?: string) { this.returning = true; return this; }
+  protected async run() {
+    const saved: Row[] = [];
+    for (const row of this.rows) {
+      const key = row[this.conflict];
+      const existing = key == null ? [] : await api.get<Row[]>(listUrl(TABLES[this.table], { [this.conflict]: [key] }, []));
+      const { id: _id, created_at: _created, updated_at: _updated, ...patch } = row;
+      saved.push(existing[0]
+        ? await api.patch<Row>(`${TABLES[this.table]}/${existing[0].id}`, patch)
+        : await api.post<Row>(TABLES[this.table], patch));
+    }
+    return this.returning ? this.shape(saved) : { data: null, error: null };
+  }
+}
+
+/** Relation names at the top level of a Supabase select ("*, employees(id, branches(name))" → ["employees"]). */
+function topLevelRelations(columns: string): string[] {
+  const found = new Set<string>();
+  let depth = 0;
+  let word = "";
+  for (const char of columns) {
+    if (char === "(") {
+      if (depth === 0 && word.trim()) found.add(word.trim().split(":").pop()!.trim());
+      depth += 1;
+      word = "";
+    } else if (char === ")") {
+      depth -= 1;
+      word = "";
+    } else if (char === ",") {
+      word = "";
+    } else if (depth === 0) {
+      word += char;
+    }
+  }
+  return [...found];
+}
+
 export function recordTable(table: RecordTableName) {
   return {
-    select: (columns = "*") => new SelectBuilder(table, /\bemployees\s*\(/.test(columns)),
+    // Embedded relations (e.g. "*, employees(...), benefit_plans(...)") are requested by name; the server whitelists them.
+    select: (columns = "*") => new SelectBuilder(table, topLevelRelations(columns)),
     insert: (rows: Row | Row[]) => new InsertBuilder(table, Array.isArray(rows) ? rows : [rows]),
     update: (patch: Row) => new UpdateBuilder(table, patch),
     delete: () => new DeleteBuilder(table),
+    /** Matches on `onConflict` (one column, default id) and updates the first match or creates the row. */
+    upsert: (rows: Row | Row[], options?: { onConflict?: string }) =>
+      new UpsertBuilder(table, Array.isArray(rows) ? rows : [rows], options?.onConflict || "id"),
   };
 }

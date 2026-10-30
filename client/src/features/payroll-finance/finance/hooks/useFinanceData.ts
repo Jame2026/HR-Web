@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Expense, Branch, BranchFinancePolicy } from "../types";
 import { DEFAULT_BRANCH_FINANCE_POLICY } from "../constants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useFinanceData() {
   const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
@@ -32,8 +33,7 @@ export function useFinanceData() {
       }
 
       // 3. Fetch branch-specific finance policy
-      const { data: policyData } = await supabase
-        .from("branch_finance_policies")
+      const { data: policyData } = await recordTable("branch_finance_policies")
         .select("*")
         .eq("branch_id", targetBranch)
         .maybeSingle();
@@ -48,11 +48,10 @@ export function useFinanceData() {
       }
 
       // 4. Fetch branch-scoped expense records
-      const { data: expData } = await supabase
-        .from("expense_records")
+      const { data: expData } = await recordTable("expense_records")
         .select("*, branches(id, name)")
         .is("deleted_at", null)
-        .or(`branch_id.eq.${targetBranch},branch_id.is.null`)
+        .where((row) => !row.branch_id || row.branch_id === targetBranch)
         .order("date", { ascending: false });
 
       setExpenses((expData as unknown as Expense[]) || []);

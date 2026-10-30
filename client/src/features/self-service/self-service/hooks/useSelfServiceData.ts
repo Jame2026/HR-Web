@@ -10,6 +10,7 @@ import type { Employee } from "../types";
 import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import { SELF_SERVICE_TABS } from "../constants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 const managerCache = new Map<string, string>();
 
@@ -105,7 +106,7 @@ export function useSelfServiceData() {
       try {
         const [leaveRes, payRes] = await Promise.all([
           api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(selectedEmployee.id)}`),
-          supabase.from("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
+          recordTable("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
         ]);
         setPendingLeaveCount((leaveRes || []).filter((leave: any) => leave.status === "pending").length);
         setLatestPayslip((payRes as any).data || null);

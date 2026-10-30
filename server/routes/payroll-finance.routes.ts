@@ -9,6 +9,7 @@ payroll.use('/records', recordRouter({
   model: 'payroll_records', module: 'payroll', ownerPath: ['employees'],
   ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
   softDelete: true, filters: ['employee_id', 'month', 'status', 'branch_id'], orderBy: [{ month: 'desc' }],
+  employeeExtraFields: [],
 }));
 payroll.use('/branch-policies', branchRecordRouter({
   model: 'branch_payroll_policies', module: 'payroll', filters: ['branch_id'], allowDelete: false,
@@ -30,7 +31,7 @@ payroll.use('/approvals', branchRecordRouter({
 const finance = Router();
 finance.use(authenticate);
 finance.use('/expenses', branchRecordRouter({
-  model: 'expense_records', module: 'finance', softDelete: true,
+  model: 'expense_records', module: 'finance', softDelete: true, relations: ['branches'],
   filters: ['branch_id', 'status', 'category'], orderBy: [{ date: 'desc' }],
 }));
 finance.use('/branch-policies', branchRecordRouter({
@@ -47,6 +48,7 @@ benefits.use('/enrollments', recordRouter({
   model: 'benefit_enrollments', module: 'benefits', ownerPath: ['employees'],
   ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
   selfCreate: true, selfFields: ['status'], filters: ['employee_id', 'plan_id', 'status'], orderBy: [{ created_at: 'desc' }],
+  employeeExtraFields: [], relations: ['benefit_plans'],
 }));
 
 /** Daily work logs: employees manage their own; 'self-service' module holders see their branch. */
