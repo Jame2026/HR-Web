@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import type { LeaveRequest, Employee } from "../types";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 
@@ -82,26 +81,7 @@ export function useLeaveFilters(
       return () => clearTimeout(t);
     }
 
-    // Direct fallback fetch if request is cross-branch or not yet in array
-    supabase
-      .from("leave_requests")
-      .select("id, employee_id, leave_type, start_date, end_date, days, status, reason, created_at, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id)")
-      .or(`id.eq.${targetId},employee_id.eq.${targetId}`)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data: fetched }) => {
-        if (fetched) {
-          handledTargetRef.current = targetId;
-          const normalized = {
-            ...fetched,
-            employees: Array.isArray(fetched.employees) ? fetched.employees[0] : fetched.employees || null,
-          } as LeaveRequest;
-          setStatusFilter("all");
-          setActiveTab("requests");
-          onInspectRequest?.(normalized);
-        }
-      });
+    // Only inspect requests already returned within the user's authorized scope.
   }, [highlightId, searchParams, requests, pageSize, onInspectRequest, setPage]);
 
   const departments = useMemo(() => {

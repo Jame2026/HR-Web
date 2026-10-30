@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "@/features/time-attendance/leave/types";
 import type {
   LeaveApprovalFlowGroup,
@@ -66,13 +66,9 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
   const loadOrgBUs = useCallback(async () => {
     setLoadingBUs(true);
     try {
-      const { data, error } = await supabase
-        .from("branches")
-        .select("id, name, company_name")
-        .is("deleted_at", null)
-        .order("name");
+      const data = await api.get<Array<{ id: string; name: string; company_name: string | null }>>("/reference/branches");
 
-      if (!error && data && data.length > 0) {
+      if (data && data.length > 0) {
         const seen = new Set<string>();
         const buOptions: DropdownOption[] = [{ label: "All Business Units", value: "All" }];
 
@@ -108,14 +104,9 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
   const loadOrgSites = useCallback(async () => {
     setLoadingSites(true);
     try {
-      const { data, error } = await supabase
-        .from("work_locations")
-        .select("id, name, branch_id, is_default")
-        .is("deleted_at", null)
-        .order("is_default", { ascending: false })
-        .order("name");
+      const data = await api.get<Array<{ id: string; name: string }>>("/reference/work-locations");
 
-      if (!error && data && data.length > 0) {
+      if (data && data.length > 0) {
         const seen = new Set<string>();
         const siteOptions: DropdownOption[] = [{ label: "All Sites", value: "All" }];
 
@@ -150,24 +141,20 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
   const loadOrgCategories = useCallback(async () => {
     try {
       const [deptRes, posRes, empRes] = await Promise.all([
-        supabase.from("departments").select("name").is("deleted_at", null).order("name"),
-        supabase.from("positions").select("name").is("deleted_at", null).order("name"),
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, role, department, avatar_url, email, branch_id, position, site, bu_full_name")
-          .is("deleted_at", null)
-          .order("first_name"),
+        api.get<Array<{ name: string }>>("/reference/departments"),
+        api.get<Array<{ name: string }>>("/reference/positions"),
+        api.get<Employee[]>("/employees/approval-options"),
       ]);
 
-      if (deptRes.data && deptRes.data.length > 0) {
-        const depts = Array.from(new Set(deptRes.data.map((d) => d.name).filter(Boolean)));
+      if (deptRes.length > 0) {
+        const depts = Array.from(new Set(deptRes.map((d) => d.name).filter(Boolean)));
         setOrgDepartments(depts);
       } else {
         setOrgDepartments(["All", "Admin", "HR", "Finance", "Operations", "IT"]);
       }
 
-      if (posRes.data && posRes.data.length > 0) {
-        const pos = Array.from(new Set(posRes.data.map((p) => p.name).filter(Boolean)));
+      if (posRes.length > 0) {
+        const pos = Array.from(new Set(posRes.map((p) => p.name).filter(Boolean)));
         setOrgPositions(pos);
       } else {
         setOrgPositions([
@@ -180,8 +167,8 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
         ]);
       }
 
-      if (empRes.data && empRes.data.length > 0) {
-        setDbEmployees(empRes.data as Employee[]);
+      if (empRes.length > 0) {
+        setDbEmployees(empRes);
       }
     } catch {
       // ignore

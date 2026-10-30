@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../types";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
@@ -24,23 +23,7 @@ export async function resolveAuthUserIds(identifier: {
   phone?: string | null;
   name?: string | null;
 }): Promise<string[]> {
-  try { return await api.post<string[]>("/reference/resolve-user-ids", identifier); } catch { /* fallback below */ }
-  try {
-    const { data: rpcUids, error: rpcErr } = await supabase.rpc("resolve_auth_user_ids", {
-      p_employee_id: identifier.employeeId || null,
-      p_email: identifier.email?.trim() || null,
-      p_phone: identifier.phone?.trim() || null,
-      p_name: identifier.name?.trim() || null,
-    });
-    if (!rpcErr && Array.isArray(rpcUids) && rpcUids.length > 0) {
-      return rpcUids.filter(Boolean);
-    }
-  } catch {
-    // ignore
-  }
-
-  const single = await resolveAuthUserId(identifier);
-  return single ? [single] : [];
+  try { return await api.post<string[]>("/reference/resolve-user-ids", identifier); } catch { return []; }
 }
 
 export async function resolveAuthUserId(identifier: {
@@ -52,42 +35,8 @@ export async function resolveAuthUserId(identifier: {
   try {
     const ids = await api.post<string[]>("/reference/resolve-user-ids", identifier);
     if (ids?.[0]) return ids[0];
-  } catch { /* fallback below */ }
-  try {
-    // 1. Primary resolution via secure server RPC (bypasses RLS safely)
-    const { data: rpcUid, error: rpcErr } = await supabase.rpc("resolve_auth_user_id", {
-      p_employee_id: identifier.employeeId || null,
-      p_email: identifier.email?.trim() || null,
-      p_phone: identifier.phone?.trim() || null,
-      p_name: identifier.name?.trim() || null,
-    });
-    if (!rpcErr && rpcUid) return rpcUid;
-
-    // 2. Client-side fallback if RPC is unavailable
-    const orConds: string[] = [];
-    if (identifier.email?.trim()) orConds.push(`email.ilike.${identifier.email.trim()}`);
-    if (identifier.phone?.trim()) {
-      const cleanPhone = identifier.phone.replace(/[^0-9]/g, "");
-      if (cleanPhone) orConds.push(`email.ilike.${cleanPhone}@phone.hrmsystem.local`);
-    }
-    if (identifier.name?.trim()) orConds.push(`display_name.ilike.%${identifier.name.trim()}%`);
-
-    if (orConds.length > 0) {
-      const { data } = await supabase.from("user_role_assignments").select("user_id").or(orConds.join(",")).limit(1);
-      if (data && data.length > 0 && data[0].user_id) return data[0].user_id;
-    }
-
-    if (identifier.employeeId) {
-      const emp = await api.get<any>(`/employees/${identifier.employeeId}`);
-      if (emp) {
-        return resolveAuthUserId({ email: emp.email, phone: emp.phone, name: emp.display_name || `${emp.last_name || ""} ${emp.first_name || ""}`.trim() });
-      }
-    }
-    return null;
-  } catch (err) {
-    console.warn("Error resolving auth user ID:", err);
-    return null;
-  }
+  } catch (err) { console.warn("Error resolving auth user ID:", err); }
+  return null;
 }
 
 export async function resolveLeaveApproverRecipients(requester?: Employee | null): Promise<LeaveApproverRecipients> {

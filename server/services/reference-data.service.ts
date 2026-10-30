@@ -24,6 +24,22 @@ export class ReferenceDataService {
     return row?.value || null;
   }
 
+  async setLeaveHrReviewerSetting(ids: string[], names: string[]) {
+    const values = [
+      { key: 'leave_hr_reviewer_ids', value: JSON.stringify(ids), type: 'json' },
+      { key: 'leave_hr_reviewer_id', value: ids[0] || '', type: 'text' },
+      { key: 'leave_hr_reviewer_names', value: JSON.stringify(names), type: 'json' },
+      { key: 'leave_hr_reviewer_name', value: names.join(', '), type: 'text' },
+    ];
+    await prisma.$transaction(values.map((value) => prisma.system_settings.upsert({
+      where: { key: value.key },
+      create: value,
+      update: { value: value.value, type: value.type },
+    })));
+    cacheService.invalidatePrefix('ref:system_settings');
+    return { ids, names };
+  }
+
   async getUserRoleBranch(email?: string) {
     if (!email) return null;
     const assignment = await prisma.user_role_assignments.findFirst({
@@ -193,7 +209,7 @@ export class ReferenceDataService {
   async getLeaveApprovalFlows() { return prisma.$queryRawUnsafe('SELECT * FROM public.leave_approval_flows ORDER BY unit_name'); }
   async upsertLeaveApprovalFlow(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_flows (id,unit_id,unit_name,is_site,flow_name,steps,apply_to,updated_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,now()) ON CONFLICT (unit_id) DO UPDATE SET unit_name=EXCLUDED.unit_name,is_site=EXCLUDED.is_site,flow_name=EXCLUDED.flow_name,steps=EXCLUDED.steps,apply_to=EXCLUDED.apply_to,updated_at=now() RETURNING *', data.id, data.unit_id, data.unit_name, data.is_site ?? false, data.flow_name ?? '', JSON.stringify(data.steps || []), JSON.stringify(data.apply_to || {})); }
   async getLeaveApprovalGroups() { return prisma.$queryRawUnsafe('SELECT * FROM public.leave_approval_groups ORDER BY sort_order'); }
-  async upsertLeaveApprovalGroup(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_groups (id,flow_name,sort_order,sites,departments,positions,employee_types,steps,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,now()) ON CONFLICT (id) DO UPDATE SET flow_name=EXCLUDED.flow_name,sort_order=EXCLUDED.sort_order,sites=EXCLUDED.sites,departments=EXCLUDED.departments,positions=EXCLUDED.positions,employee_types=EXCLUDED.employee_types,steps=EXCLUDED.steps,updated_at=now() RETURNING *', data.id, data.flow_name, data.sort_order || 15, data.sites || [], data.departments || [], data.positions || [], data.employee_types || [], JSON.stringify(data.steps || [])); }
+  async upsertLeaveApprovalGroup(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_groups (id,flow_name,sort_order,business_units,sites,departments,positions,employee_types,steps,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,now()) ON CONFLICT (id) DO UPDATE SET flow_name=EXCLUDED.flow_name,sort_order=EXCLUDED.sort_order,business_units=EXCLUDED.business_units,sites=EXCLUDED.sites,departments=EXCLUDED.departments,positions=EXCLUDED.positions,employee_types=EXCLUDED.employee_types,steps=EXCLUDED.steps,updated_at=now() RETURNING *', data.id, data.flow_name, data.sort_order ?? 15, data.business_units || [], data.sites || [], data.departments || [], data.positions || [], data.employee_types || [], JSON.stringify(data.steps || [])); }
   async deleteLeaveApprovalGroup(id: string) { return prisma.$executeRawUnsafe('DELETE FROM public.leave_approval_groups WHERE id = $1', id); }
 
   async getHolidays(year: number, branchId?: string) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
 import { LeaveHrReviewerCombobox } from "./LeaveHrReviewerCombobox";
 
@@ -27,26 +27,15 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
       // ignore
     }
 
-    supabase
-      .from("system_settings")
-      .select("key, value")
-      .in("key", ["leave_hr_reviewer_ids", "leave_hr_reviewer_id"])
-      .then(({ data }) => {
-        const idsRow = data?.find((s) => s.key === "leave_hr_reviewer_ids");
-        const singleRow = data?.find((s) => s.key === "leave_hr_reviewer_id");
-        let ids: string[] = [];
-        if (idsRow?.value) {
-          try {
-            ids = JSON.parse(idsRow.value);
-          } catch {
-            ids = idsRow.value.split(",").map((s: string) => s.trim()).filter(Boolean);
-          }
-        } else if (singleRow?.value) ids = [singleRow.value];
-        if (ids.length > 0) {
-          setSelectedHrIds(ids);
-          localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(ids));
-        }
-      });
+    api.get<string | null>("/reference/leave-hr-reviewers").then((value) => {
+      if (!value) return;
+      let ids: string[] = [];
+      try { ids = JSON.parse(value); } catch { ids = value.split(",").map((s) => s.trim()).filter(Boolean); }
+      if (Array.isArray(ids)) {
+        setSelectedHrIds(ids);
+        localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(ids));
+      }
+    }).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -91,22 +80,15 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
       .filter(Boolean);
 
     try {
+      await api.put("/reference/leave-hr-reviewers", { ids: nextIds, names });
       localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(nextIds));
       localStorage.setItem("hrsystem_leave_hr_reviewer_id", nextIds[0] || "");
       localStorage.setItem("hrsystem_leave_hr_reviewer_name", names.join(", "));
-      await supabase.from("system_settings").upsert(
-        [
-          { key: "leave_hr_reviewer_ids", value: JSON.stringify(nextIds), type: "json" },
-          { key: "leave_hr_reviewer_id", value: nextIds[0] || "", type: "text" },
-          { key: "leave_hr_reviewer_names", value: JSON.stringify(names), type: "json" },
-          { key: "leave_hr_reviewer_name", value: names.join(", "), type: "text" },
-        ],
-        { onConflict: "key" }
-      );
       window.dispatchEvent(new Event("leave_hr_reviewer_updated"));
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 2000);
     } catch (err) {
+      setSelectedHrIds(selectedHrIds);
       console.error("Error saving HR reviewer:", err);
     }
   };

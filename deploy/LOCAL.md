@@ -34,6 +34,16 @@ local `hrmsystem-dev` bucket on first startup.
    ```
 
 3. Restore your compatible development database into the local `db` service.
+   Apply pending Prisma migrations using the project's migration procedure. For an
+   existing local database whose migration history is not managed by Prisma, the
+   additive leave-approval configuration migration can be applied independently:
+
+   ```sh
+   docker compose --env-file .env.local -f compose.local.yaml exec -T db psql -v ON_ERROR_STOP=1 -U hrmsystem -d hrmsystem -f - < server/prisma/migrations/20261030010000_leave_approval_configuration/migration.sql
+   ```
+
+   This creates missing approval configuration tables and adds the
+   `business_units` column if needed; it does not record Prisma migration history.
    Then verify:
 
    ```sh

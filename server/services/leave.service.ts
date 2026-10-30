@@ -36,31 +36,17 @@ export class LeaveService {
     });
   }
 
-  async approveLeave(leaveId: string, approverId: string) {
-    const leave = await this.leaveRepo.findById(leaveId);
-    if (!leave || leave.deleted_at) {
-      throw new NotFoundError('Leave request not found');
-    }
-
-    if (leave.status !== 'PENDING') {
-      throw new AppError(`Cannot approve leave request with status: ${leave.status}`, 400);
-    }
-
-    return this.uow.execute(async (tx) => {
-      return this.leaveRepo.update(leaveId, {
-        status: 'APPROVED',
-        approved_by_id: approverId,
-        approved_at: new Date(),
-      } as any, tx);
-    });
-  }
-
   async listLeaves(branchId?: string, employeeId?: string) {
     const employeeIds = employeeId?.split(',').map((id) => id.trim()).filter(Boolean) || [];
     return prisma.leave_requests.findMany({
       where: { deleted_at: null, ...(employeeIds.length === 1 ? { employee_id: employeeIds[0] } : employeeIds.length > 1 ? { employee_id: { in: employeeIds } } : {}), ...(branchId ? { employees: { branch_id: branchId } } : {}) },
       orderBy: { created_at: 'desc' },
-      include: { employees: true },
+      include: { employees: { select: {
+        id: true, first_name: true, last_name: true, display_name: true, full_name: true,
+        role: true, department: true, position: true, avatar_url: true, email: true,
+        branch_id: true, reports_to: true, line_manager: true, employee_code: true,
+        biometric_user_id: true,
+      } } },
     });
   }
 }

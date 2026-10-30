@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import type { LeaveRequest, Employee, LeaveTypePolicy } from "../types";
-import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
 import { isEmployeeHrReviewer, getStoredHrReviewerIds, fetchHrReviewerIds } from "../services/leaveHrReviewerService";
@@ -13,12 +11,6 @@ import { getCurrentUserEmployee, getSynchronousCurrentUserEmployee } from "@/ser
 import { fetchLeaveSettings } from "../services/leaveSettingsService";
 
 export { normalizeLeaveRequest };
-
-const EMPLOYEE_FIELDS =
-  "id, first_name, last_name, display_name, full_name, gender, role, position, department, division, site, bu_full_name, code_bu, join_date, start_date, employment_type, contract_type, nationality, annual_leave_days, avatar_url, branch_id, email, reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id, branches(id, name)";
-
-const LEAVE_REQUEST_EMPLOYEE_FIELDS =
-  "id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id, reports_to, line_manager, head_of_department, head_of_department_id, leave_approval_condition, employee_code, biometric_user_id, branches(id, name)";
 
 export function useLeaveData() {
   const { user } = useAuth();
@@ -126,30 +118,20 @@ export function useLeaveData() {
 
       // 3. Optimized Branch / Full Team View
       if (shouldLoadFull) {
-        let teamQuery = supabase
-          .from("employees")
-          .select(EMPLOYEE_FIELDS)
-          .is("deleted_at", null)
-          .order("first_name");
-
-        if (curBranch && !isSuper && !isUserHrReviewer) {
-          teamQuery = teamQuery.or(`branch_id.eq.${curBranch},branch_id.is.null`);
-        }
-
-        const [teamRes, lrRes] = await Promise.all([teamQuery, api.get<any[]>(`/leaves?branchId=${encodeURIComponent(curBranch || "")}`)]);
-        const allTeam = teamRes.data || [];
+        const [teamRes, lrRes, currentEmployee] = await Promise.all([
+          api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team?branchId=${encodeURIComponent(curBranch || "")}`),
+          api.get<any[]>(`/leaves?branchId=${encodeURIComponent(curBranch || "")}`),
+          getCurrentUserEmployee(user.email),
+        ]);
+        const allTeam = teamRes.employees;
 
         // In-memory resolution of 'me'
-        const me = allTeam.find((r: any) =>
-          isPhoneSyntheticEmail(user.email!)
-            ? !r.email || isPhoneSyntheticEmail(r.email)
-            : r.email?.toLowerCase() === user.email!.toLowerCase()
-        ) || allTeam[0] || null;
+        const me = currentEmployee as unknown as Employee | null;
         setMyEmployee(me);
 
         // In-memory resolution of manager
         if (me?.reports_to) {
-          const mgr = allTeam.find((e) => e.id === me.reports_to);
+          const mgr = allTeam.find((e) => e.id === me.reports_to) || teamRes.manager;
           setMyApproverName(mgr ? getLeaveEmployeeName(mgr) : "");
         } else {
           setMyApproverName("");
@@ -187,14 +169,7 @@ export function useLeaveData() {
       }
 
       // 3. Fallback for individual employee scope
-      let me: any = await getCurrentUserEmployee(user.email);
-      if (!me) {
-        const meQuery = applyUserEmployeeFilter(supabase.from("employees").select(EMPLOYEE_FIELDS), user.email);
-        const { data: rows } = await meQuery.limit(5);
-        me = rows && rows.length > 0
-          ? ((isPhoneSyntheticEmail(user.email) ? rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) : rows.find((r: any) => r.email?.toLowerCase() === user.email.toLowerCase())) || rows[0])
-          : null;
-      }
+      const me: any = await getCurrentUserEmployee(user.email);
       setMyEmployee(me);
 
       if (!me) {
@@ -219,17 +194,11 @@ export function useLeaveData() {
         return;
       }
 
-      const myEmpIds = [me.id];
-      const [mgrRes, directReportsRes] = await Promise.all([
-        me.reports_to
-          ? supabase.from("employees").select("id, first_name, last_name, display_name, full_name, role, position, avatar_url").eq("id", me.reports_to).maybeSingle()
-          : Promise.resolve({ data: null }),
-        supabase.from("employees").select(EMPLOYEE_FIELDS).or(`reports_to.in.(${myEmpIds.join(",")}),line_manager.in.(${myEmpIds.join(",")}),head_of_department_id.in.(${myEmpIds.join(",")})`).is("deleted_at", null),
-      ]);
+      const team = await api.get<{ employees: Employee[]; manager: Employee | null }>("/leaves/team");
 
-      setMyApproverName(mgrRes.data ? getLeaveEmployeeName(mgrRes.data) : "");
+      setMyApproverName(team.manager ? getLeaveEmployeeName(team.manager) : "");
 
-      const combinedTeam = [me, ...(directReportsRes.data || []).filter((e) => e.id !== me.id)];
+      const combinedTeam = [me, ...team.employees.filter((e) => e.id !== me.id)];
       setEmployees(combinedTeam);
 
       const targetIds = combinedTeam.map((e) => e.id);
@@ -270,30 +239,15 @@ export function useLeaveData() {
     });
   }, []);
 
-  // Subscribe to realtime changes once, debounced
+  // Refresh periodically while the screen is visible.
   useEffect(() => {
     if (permsLoading || !user?.email) return;
     loadData();
 
-    let debounceTimer: any = null;
-    const debouncedReload = () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        // If a local user action (approve, reject, cancel) just fetched within 2.5s, skip duplicate reload
-        if (Date.now() - lastActionTimeRef.current < 2500) return;
-        loadData(true);
-      }, 1000);
-    };
-
-    const ch = supabase
-      .channel("leave-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "leave_requests" }, debouncedReload)
-      .subscribe();
-
-    return () => {
-      clearTimeout(debounceTimer);
-      supabase.removeChannel(ch);
-    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && Date.now() - lastActionTimeRef.current >= 2500) loadData(true);
+    }, 30000);
+    return () => window.clearInterval(timer);
   // NOTE: targetBranch is intentionally omitted — it is already read via
   // flagsRef.current inside loadData, so listing it here would cause a
   // second fetch every time BranchContext resolves (double-fire on mount).

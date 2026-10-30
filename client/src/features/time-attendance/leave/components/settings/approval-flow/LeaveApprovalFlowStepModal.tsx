@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { LeaveApprovalFlowStep } from "../../../services/leaveApprovalGroupService";
 import { LeaveApprovalFlowStepFormFields } from "./LeaveApprovalFlowStepFormFields";
 
@@ -35,14 +35,9 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
     if (employees && employees.length > 0) {
       setDynamicEmployees(employees);
     } else {
-      supabase
-        .from("employees")
-        .select("id, first_name, last_name, role, department, position")
-        .is("deleted_at", null)
-        .order("first_name")
-        .then(({ data }) => {
-          if (data && data.length > 0) setDynamicEmployees(data as any);
-        });
+      api.get<typeof employees>("/employees/approval-options")
+        .then((data) => setDynamicEmployees(data))
+        .catch(() => setDynamicEmployees([]));
     }
   }, [employees]);
 

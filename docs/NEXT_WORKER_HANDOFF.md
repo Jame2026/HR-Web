@@ -55,14 +55,29 @@
 - Shift reads and primary mutations use Express.
 - Main leave-request reads use Express.
 - Leave approval flow services use Express.
+- Leave approver resolution and HR reviewer settings use Express without browser Supabase/RPC fallbacks.
 
 ## Current Audit Status
 
-- Approximately 142 client files still contain direct Supabase usage.
-- Approximately 420 direct Supabase call occurrences remain.
+- Leave decisions remain on Supabase. The Express approval endpoint returns 503 until it can enforce the complete approval policy.
+- Approval policies are also stored in browser localStorage; move policy evaluation server-side before migrating decisions. Group and unit-flow edits now update local storage only after the database save succeeds.
+- The additive migration `20261030010000_leave_approval_configuration` creates missing approval tables and preserves business-unit settings. It was applied directly to the local Compose database, without modifying Prisma migration history; see `deploy/LOCAL.md`.
+- The existing flow/group mutation endpoints require a global administrator. Verify role and branch permissions when implementing the server-side policy.
+
+- Approximately 138 client files still contain direct Supabase usage.
+- Approximately 403 direct Supabase call occurrences remain.
 - Remaining areas include payroll, recruitment/onboarding, employee/admin mutations, organization settings, attendance mutations/reports, and compatibility fallbacks.
 
 ## Known Compose Troubleshooting
+
+### Latest verified state (2026-10-30)
+
+- `Dockerfile.dev` copies the Prisma schema and runs `prisma generate` during image build, so the runtime query engine is present.
+- Compose mounts complete `client` and `server` source directories while masking host `node_modules`, avoiding Windows file-mount and dependency-overlay failures.
+- `.env.local` includes the development object-store access key required by Compose interpolation.
+- PostgreSQL, API, web/Vite, Caddy, and the S3-compatible object store are healthy.
+- Through Caddy, the frontend returns `200`, `/api/v1/health` is healthy, and `/api/v1/health/ready` reports the database connected.
+- `/api-docs` redirects to the Swagger UI at `/api-docs/`.
 
 If a service fails, inspect logs:
 
@@ -77,12 +92,11 @@ Rebuild after Compose changes:
 docker compose --env-file .env.local -f compose.local.yaml up --build --force-recreate -d
 ```
 
-The web container previously failed because host `node_modules` hid image dependencies. Compose now mounts source files/directories without host dependency directories. The API previously failed because runtime Prisma generation wrote into a mounted dependency directory; runtime generation was removed.
+The web container previously failed because host `node_modules` hid image dependencies. Compose now masks host dependency directories. The API previously failed because the Prisma query engine was not generated in the image; generation now runs during the image build.
 
 ## Next Worker Priorities
 
-1. Confirm API and web remain healthy after the latest Compose mount changes.
-2. Migrate leave approver compatibility fallbacks and remaining approval settings.
+1. Migrate leave approver compatibility fallbacks and remaining approval settings.
 3. Migrate attendance mutations and reporting queries.
 4. Migrate employee/admin mutations.
 5. Migrate recruitment and onboarding.

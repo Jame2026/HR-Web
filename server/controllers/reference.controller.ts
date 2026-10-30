@@ -9,6 +9,13 @@ export class ReferenceController extends BaseController {
     } catch (err) { next(err); }
   };
   getLeaveHrReviewerSetting = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveHrReviewerSetting()); } catch (err) { next(err); } };
+  setLeaveHrReviewerSetting = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((value: unknown): value is string => typeof value === 'string') : [];
+      const names = Array.isArray(req.body?.names) ? req.body.names.filter((value: unknown): value is string => typeof value === 'string') : [];
+      return this.ok(res, await referenceDataService.setLeaveHrReviewerSetting(ids, names));
+    } catch (err) { next(err); }
+  };
 
   getMyRoleBranch = async (req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await referenceDataService.getUserRoleBranch(req.user?.email)); }

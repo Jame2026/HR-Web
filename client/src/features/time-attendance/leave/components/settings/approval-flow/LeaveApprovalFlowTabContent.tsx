@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Employee } from "@/features/time-attendance/leave/types";
 import {
@@ -9,8 +10,6 @@ import {
   saveLeaveApprovalGroup,
   deleteLeaveApprovalGroup,
   fetchLeaveApprovalGroupsFromDb,
-  saveLeaveApprovalGroupToDb,
-  deleteLeaveApprovalGroupFromDb,
 } from "../../../services/leaveApprovalGroupService";
 import { LeaveApprovalFlowStepModal } from "./LeaveApprovalFlowStepModal";
 import { LeaveApprovalFlowGroupEditor } from "./LeaveApprovalFlowGroupEditor";
@@ -50,9 +49,7 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
   const loadGroups = useCallback(() => {
     setGroups(getLeaveApprovalGroups());
     fetchLeaveApprovalGroupsFromDb().then((dbGroups) => {
-      if (dbGroups && dbGroups.length > 0) {
-        setGroups(dbGroups);
-      }
+      setGroups(dbGroups);
     });
   }, []);
 
@@ -271,8 +268,10 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
       steps: next,
     };
 
-    saveLeaveApprovalGroup(updatedGroup);
-    await saveLeaveApprovalGroupToDb(updatedGroup);
+    if (!(await saveLeaveApprovalGroup(updatedGroup))) {
+      toast("Save failed", "Could not save the approval flow. Please try again.", "error");
+      return;
+    }
     loadGroups();
     setSavedToast(`Updated steps for "${group.flowName}".`);
     setTimeout(() => setSavedToast(null), 3000);
@@ -302,8 +301,10 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
       steps: next,
     };
 
-    saveLeaveApprovalGroup(updatedGroup);
-    await saveLeaveApprovalGroupToDb(updatedGroup);
+    if (!(await saveLeaveApprovalGroup(updatedGroup))) {
+      toast("Save failed", "Could not save the approval flow. Please try again.", "error");
+      return;
+    }
     loadGroups();
     setIsStepModalOpen(false);
     setActiveStepCardGroup(null);
@@ -313,8 +314,10 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
   };
 
   const handleSaveGroupFromEditor = async (saved: LeaveApprovalFlowGroup) => {
-    saveLeaveApprovalGroup(saved);
-    await saveLeaveApprovalGroupToDb(saved);
+    if (!(await saveLeaveApprovalGroup(saved))) {
+      toast("Save failed", "Could not save the approval flow. Please try again.", "error");
+      return;
+    }
     setActiveEditorGroup(null);
     loadGroups();
     setSavedToast(`Saved approval flow group "${saved.flowName}".`);
@@ -323,8 +326,10 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
 
   const handleDeleteGroup = async (id: string, name: string) => {
     if (window.confirm(`Delete approval flow group "${name}"?`)) {
-      deleteLeaveApprovalGroup(id);
-      await deleteLeaveApprovalGroupFromDb(id);
+      if (!(await deleteLeaveApprovalGroup(id))) {
+        toast("Delete failed", "Could not delete the approval flow. Please try again.", "error");
+        return;
+      }
       loadGroups();
       setSavedToast(`Deleted approval flow "${name}".`);
       setTimeout(() => setSavedToast(null), 3000);

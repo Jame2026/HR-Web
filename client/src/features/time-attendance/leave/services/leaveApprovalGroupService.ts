@@ -47,7 +47,8 @@ export function saveLeaveApprovalGroups(groups: LeaveApprovalFlowGroup[]): boole
   }
 }
 
-export function saveLeaveApprovalGroup(group: LeaveApprovalFlowGroup): boolean {
+export async function saveLeaveApprovalGroup(group: LeaveApprovalFlowGroup): Promise<boolean> {
+  if (!(await saveLeaveApprovalGroupToDb(group))) return false;
   const all = getLeaveApprovalGroups();
   const index = all.findIndex((g) => g.id === group.id);
   const now = new Date().toISOString();
@@ -58,15 +59,14 @@ export function saveLeaveApprovalGroup(group: LeaveApprovalFlowGroup): boolean {
     updated = [...all, { ...group, createdAt: now, updatedAt: now }];
   }
   saveLeaveApprovalGroups(updated);
-  saveLeaveApprovalGroupToDb(group).catch(() => {});
   return true;
 }
 
-export function deleteLeaveApprovalGroup(groupId: string): boolean {
+export async function deleteLeaveApprovalGroup(groupId: string): Promise<boolean> {
+  if (!(await deleteLeaveApprovalGroupFromDb(groupId))) return false;
   const all = getLeaveApprovalGroups();
   const updated = all.filter((g) => g.id !== groupId);
   saveLeaveApprovalGroups(updated);
-  deleteLeaveApprovalGroupFromDb(groupId).catch(() => {});
   return true;
 }
 

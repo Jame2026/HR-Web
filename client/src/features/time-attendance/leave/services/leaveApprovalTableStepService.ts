@@ -118,7 +118,6 @@ export async function saveLeaveApprovalFlowToDb(
   unitName: string,
   isSite: boolean = false
 ): Promise<boolean> {
-  saveStoredTableSteps(steps, unitId, unitName);
   try {
     const flowId = `flow-${unitId.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
     const payload = {
@@ -132,6 +131,7 @@ export async function saveLeaveApprovalFlowToDb(
     };
 
     await api.put("/reference/leave-approval-flows", payload);
+    saveStoredTableSteps(steps, unitId, unitName);
     return true;
   } catch (err) {
     console.error("Exception saving leave_approval_flows to database:", err);

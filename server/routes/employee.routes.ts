@@ -14,6 +14,24 @@ router.use(authenticate);
 router.get('/', cacheResponse(120), employeeController.list);
 router.get('/directory', cacheResponse(120), employeeController.directory);
 router.get('/directory-metadata', cacheResponse(120), employeeController.directoryMetadata);
+router.get('/approval-options', async (req, res, next) => {
+  try {
+    const assignment = await prisma.user_role_assignments.findFirst({
+      where: { deleted_at: null, OR: [{ user_id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
+      include: { app_roles: true }, orderBy: { updated_at: 'desc' },
+    });
+    const role = assignment?.app_roles;
+    const global = Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
+    const branchId = role?.branch_id || req.user?.branchId;
+    if (!global && !branchId) return res.json({ success: true, data: [] });
+    const employees = await prisma.employees.findMany({
+      where: { deleted_at: null, ...(global ? {} : { branch_id: branchId }) },
+      select: { id: true, first_name: true, last_name: true, full_name: true, role: true, department: true, position: true, avatar_url: true, branch_id: true, site: true, bu_full_name: true },
+      orderBy: { first_name: 'asc' },
+    });
+    return res.json({ success: true, data: employees });
+  } catch (error) { next(error); }
+});
 router.get('/me', async (req, res, next) => {
   try {
     if (!req.user?.id) return res.json({ success: true, data: null });
