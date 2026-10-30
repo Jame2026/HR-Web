@@ -29,6 +29,16 @@ const departmentFields = {
 };
 const createDepartmentSchema = z.object(departmentFields).strict();
 const updateDepartmentSchema = z.object(departmentFields).partial().strict().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
+const positionFields = {
+  name: z.string().trim().min(1).max(200),
+  tax_position: z.string().trim().max(200).nullable(),
+  status: z.enum(['active', 'disabled']),
+  sort_order: z.number().int().min(0).max(100000),
+};
+const createPositionSchema = z.object(positionFields).strict();
+const updatePositionSchema = z.object(positionFields).partial().strict().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
+const importPositionsSchema = z.object({ positions: z.array(createPositionSchema).min(1).max(100) }).strict();
+const bulkDeletePositionsSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }).strict();
 
 async function requireCompanyOrganizationAccess(req: Request) {
   await requireModuleAccess(req, 'branches');
@@ -42,7 +52,7 @@ async function requireCompanyOrganizationAccess(req: Request) {
   }
 }
 function validId(id: string) {
-  if (!z.string().uuid().safeParse(id).success) throw new ValidationError('Invalid division ID');
+  if (!z.string().uuid().safeParse(id).success) throw new ValidationError('Invalid record ID');
   return id;
 }
 function invalidate() {
@@ -56,6 +66,91 @@ function invalidateDepartments() {
   cacheService.invalidatePrefix('ref:departments');
   cacheService.invalidatePrefix('http:');
 }
+function invalidatePositions() {
+  cacheService.invalidatePrefix('ref:positions');
+  cacheService.invalidatePrefix('http:');
+}
+
+router.post('/positions', validateBody(createPositionSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const item = await tx.positions.create({ data: { ...req.body, branch_id: null } });
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'position', entity_id: item.id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created position' } });
+      return item;
+    });
+    invalidatePositions();
+    return res.status(201).json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+router.post('/positions/bulk', validateBody(importPositionsSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    const rows = await prisma.$transaction(async (tx) => {
+      const created = [];
+      for (const position of req.body.positions) {
+        const item = await tx.positions.create({ data: { ...position, branch_id: null } });
+        created.push(item);
+        await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'position', entity_id: item.id,
+          actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Imported position' } });
+      }
+      return created;
+    });
+    invalidatePositions();
+    return res.status(201).json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
+
+router.patch('/positions/:id', validateBody(updatePositionSchema), async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const result = await tx.positions.updateMany({ where: { id, deleted_at: null }, data: { ...req.body, updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Position not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'position', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated position' } });
+      return tx.positions.findUniqueOrThrow({ where: { id } });
+    });
+    invalidatePositions();
+    return res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+router.post('/positions/bulk-delete', validateBody(bulkDeletePositionsSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    const ids = [...new Set<string>(req.body.ids)];
+    const deletedAt = new Date();
+    const rows = await prisma.$transaction(async (tx) => {
+      const existing = await tx.positions.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { id: true } });
+      if (existing.length !== ids.length) throw new NotFoundError('One or more positions were not found');
+      await tx.positions.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: deletedAt, updated_at: deletedAt } });
+      for (const item of existing) await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: 'position', entity_id: item.id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Deleted position' } });
+      return existing.map(({ id }) => id);
+    });
+    invalidatePositions();
+    return res.json({ success: true, data: { ids: rows } });
+  } catch (error) { next(error); }
+});
+
+router.delete('/positions/:id', async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.positions.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Position not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: 'position', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Deleted position' } });
+    });
+    invalidatePositions();
+    return res.json({ success: true, data: { id } });
+  } catch (error) { next(error); }
+});
 
 router.post('/departments', validateBody(createDepartmentSchema), async (req, res, next) => {
   try {

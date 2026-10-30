@@ -70,7 +70,7 @@ router.get('/work-locations', cacheResponse({ ttlSeconds: 86400, isPrivate: fals
 router.get('/departments', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDepartments);
 router.get('/positions', async (_req, res, next) => {
   try {
-    const rows = await prisma.positions.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, branch_id: true, sort_order: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+    const rows = await prisma.positions.findMany({ where: { deleted_at: null }, select: { id: true, name: true, tax_position: true, status: true, branch_id: true, sort_order: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
     res.json({ success: true, data: rows });
   } catch (error) { next(error); }
 });

@@ -16,6 +16,7 @@ await prisma.$executeRawUnsafe(`CREATE TABLE public.user_role_assignments (id bi
 await prisma.$executeRawUnsafe(`CREATE TABLE public.user_sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, refresh_token_hash varchar(128) NOT NULL, expires_at timestamptz NOT NULL, revoked_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.divisions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, code text, head_of_division_id uuid, head_of_division_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.departments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, parent_department_id uuid, parent_department_name text, head_of_department_id uuid, head_of_department_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.positions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, tax_position text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), module text NOT NULL, action text NOT NULL, entity_type text, entity_id uuid, actor_name text, actor_role text, description text, metadata jsonb DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now(), branch_id uuid)`);
 const global = '11111111-1111-4111-8111-111111111111';
 const branchUser = '22222222-2222-4222-8222-222222222222';
@@ -37,6 +38,7 @@ const address = listener.address();
 if (!address || typeof address === 'string') throw new Error('Could not determine test port');
 const base = `http://127.0.0.1:${address.port}/organization/divisions`;
 const departmentsBase = `http://127.0.0.1:${address.port}/organization/departments`;
+const positionsBase = `http://127.0.0.1:${address.port}/organization/positions`;
 const tokens = {
   global: await tokenService.signAccessToken({ id: global, email: 'global@test.local' }, globalSession),
   branch: await tokenService.signAccessToken({ id: branchUser, email: 'branch@test.local' }, branchSession),
@@ -78,6 +80,22 @@ try {
     check('company-wide role can update departments', (await call('PATCH', `/${departmentId}`, tokens.global, { status: 'disabled' }, departmentsBase)).body.data?.status === 'disabled');
     check('company-wide role can soft-delete departments', (await call('DELETE', `/${departmentId}`, tokens.global, undefined, departmentsBase)).status === 200 && Boolean((await prisma.departments.findUnique({ where: { id: departmentId } }))?.deleted_at));
     check('department writes are audited', await prisma.audit_logs.count({ where: { entity_type: 'department', entity_id: departmentId } }) === 3);
+  }
+  const position = { name: 'Smoke Position', tax_position: null, status: 'active', sort_order: 1 };
+  check('staff cannot create positions', (await call('POST', '', tokens.staff, position, positionsBase)).status === 403);
+  const createdPosition = await call('POST', '', tokens.global, position, positionsBase);
+  const positionId = createdPosition.body.data?.id;
+  check('company-wide role can create positions', createdPosition.status === 201 && Boolean(positionId));
+  if (positionId) {
+    check('position endpoint rejects unexpected fields', (await call('PATCH', `/${positionId}`, tokens.global, { branch_id: branch }, positionsBase)).status === 400);
+    check('company-wide role can update positions', (await call('PATCH', `/${positionId}`, tokens.global, { status: 'disabled' }, positionsBase)).body.data?.status === 'disabled');
+  }
+  const imported = await call('POST', '/bulk', tokens.global, { positions: [{ ...position, name: 'Imported Position' }] }, positionsBase);
+  const importedId = Array.isArray(imported.body.data) ? (imported.body.data[0] as { id?: string })?.id : undefined;
+  check('company-wide role can import positions', imported.status === 201 && Boolean(importedId));
+  if (positionId && importedId) {
+    check('bulk position deletion soft-deletes every requested row', (await call('POST', '/bulk-delete', tokens.global, { ids: [positionId, importedId] }, positionsBase)).status === 200 && Boolean((await prisma.positions.findUnique({ where: { id: positionId } }))?.deleted_at) && Boolean((await prisma.positions.findUnique({ where: { id: importedId } }))?.deleted_at));
+    check('position mutations write audit records', await prisma.audit_logs.count({ where: { entity_type: 'position', entity_id: { in: [positionId, importedId] } } }) === 5);
   }
 } finally {
   await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
