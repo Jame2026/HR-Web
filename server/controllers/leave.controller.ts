@@ -2,8 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { LeaveService, leaveService } from '../services/leave.service.js';
 import { cacheService } from '../services/cache.service.js';
-import { AppError, UnauthorizedError } from '../utils/http-error.js';
+import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../utils/http-error.js';
 import { prisma } from '../config/database.js';
+import { z } from 'zod';
+import { recordLeaveDecision } from '../services/leave-decision-transaction.js';
+import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notifier.js';
+import { resolveLeavePolicy } from '../services/leave-policy-resolver.js';
+import { evaluateApprovalStages, type ApprovalPolicyStep } from '../services/leave-approval-policy.js';
 
 async function leaveScope(req: Request) {
   if (!req.user?.id) throw new UnauthorizedError();
@@ -48,6 +53,89 @@ export class LeaveController extends BaseController {
     } catch (err) {
       next(err);
     }
+  };
+
+  decision = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
+      const key = req.get('Idempotency-Key');
+      if (!key || !z.string().uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
+      const result = await recordLeaveDecision(prisma, {
+        leaveId: req.params.id, actorEmployeeId: req.user.employeeId, idempotencyKey: key,
+        stepId: req.body.stepId, action: req.body.action, note: req.body.note ?? '',
+      }, resolveLeavePolicy);
+      if (!result.replayed) {
+        await recordLeaveDecisionSideEffects({
+          leaveId: req.params.id, action: result.action as 'endorse' | 'approve' | 'reject',
+          actorEmployeeId: req.user.employeeId, note: req.body.note ?? '',
+        });
+      }
+      cacheService.invalidatePrefix('leaves:');
+      cacheService.invalidatePrefix('http:');
+      return this.ok(res, result);
+    } catch (err) { next(err); }
+  };
+
+  decisionState = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
+      const actorId = req.user.employeeId;
+      const leave = await prisma.leave_requests.findFirst({
+        where: { id: req.params.id, deleted_at: null },
+        select: {
+          id: true, employee_id: true, status: true, days: true, reason: true,
+          employees: { select: { branch_id: true, reports_to: true, line_manager: true } },
+        },
+      });
+      if (!leave) throw new NotFoundError('Leave request not found');
+
+      const { global, branchId, branchAccess } = await leaveScope(req);
+      let visible = Boolean(global
+        || (branchAccess && branchId && leave.employees.branch_id === branchId)
+        || leave.employee_id === actorId
+        || leave.employees.reports_to === actorId
+        || leave.employees.line_manager === actorId);
+      // Explicit and role-based approvers may not have branch-wide leave visibility.
+      // Only grant access if the current server-resolved stage authorizes them.
+      if (!visible && leave.status.toLowerCase() === 'pending') {
+        try {
+          const snapshots = await prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
+            SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
+          const candidate = (snapshots.length ? snapshots[0].policy_snapshot : await resolveLeavePolicy(prisma, leave.id)) as { steps: Array<ApprovalPolicyStep & { participants?: string[] }> };
+          const events = await prisma.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
+            SELECT step_id, actor_employee_id FROM public.leave_decision_events
+            WHERE leave_request_id = ${leave.id}::uuid AND action IN ('endorse', 'approve')`;
+          const current = evaluateApprovalStages(candidate.steps, events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id })), actorId,
+            (step) => candidate.steps.find((entry) => entry.id === step.id)?.participants || null, leave.days);
+          visible = current.state === 'pending' && current.eligibleStepIds.length > 0;
+        } catch {
+          // Do not expose policy details to users outside the normal leave scope.
+        }
+      }
+      if (!visible) throw new ForbiddenError();
+
+      if (leave.status.toLowerCase() !== 'pending') {
+        return this.ok(res, { status: leave.status, evaluation: { state: 'complete' } });
+      }
+
+      const stored = await prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
+        SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
+      if (!stored.length && /\[Stage:\s*(?:BU Admin|Manager|Step 1|Supervisor) Endorsed/i.test(leave.reason || '')) {
+        return this.ok(res, { status: leave.status, evaluation: { state: 'legacy' } });
+      }
+      const snapshot = (stored.length ? stored[0].policy_snapshot : await resolveLeavePolicy(prisma, leave.id)) as { steps: Array<ApprovalPolicyStep & { participants?: string[] }> };
+      const events = await prisma.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
+        SELECT step_id, actor_employee_id FROM public.leave_decision_events
+        WHERE leave_request_id = ${leave.id}::uuid AND action IN ('endorse', 'approve')`;
+      const evaluation = evaluateApprovalStages(
+        snapshot.steps,
+        events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id })),
+        actorId,
+        (step) => snapshot.steps.find((entry) => entry.id === step.id)?.participants || null,
+        leave.days,
+      );
+      return this.ok(res, { status: leave.status, evaluation });
+    } catch (err) { next(err); }
   };
 
   list = async (req: Request, res: Response, next: NextFunction) => {

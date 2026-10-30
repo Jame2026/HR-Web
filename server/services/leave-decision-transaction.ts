@@ -39,6 +39,10 @@ export async function recordLeaveDecision(client: PrismaClient, input: LeaveDeci
     const leave = rows[0];
     if (!leave) throw new NotFoundError('Leave request not found');
     if (leave.employee_id === input.actorEmployeeId) throw new ForbiddenError('Self-approval is not allowed');
+    const actor = await tx.employees.findFirst({
+      where: { id: input.actorEmployeeId, deleted_at: null, status: 'active' }, select: { id: true },
+    });
+    if (!actor) throw new ForbiddenError('An active employee account is required');
 
     const prior = await tx.$queryRaw<Array<{ leave_request_id: string; step_id: string; action: string; note: string }>>`
       SELECT leave_request_id, step_id, action, note FROM public.leave_decision_events

@@ -1,15 +1,25 @@
-import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
-import { logActivity } from "@/lib/audit";
-import {
-  notifyLeaveManagerEndorsed,
-  notifyLeaveFinalDecision,
-} from "../services/leaveNotificationService";
+import { useState, useCallback, useRef } from "react";
+import { api } from "@/shared/lib/apiClient";
 import { canUserActOnRequest } from "../utils/leaveApprovalChain";
-import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 import { useLeaveDeletion } from "./useLeaveDeletion";
 import { useLeaveCancellation } from "./useLeaveCancellation";
 import type { LeaveRequest } from "../types";
+
+interface LeaveDecisionEvaluation {
+  state: "pending" | "complete" | "invalid" | "legacy";
+  step?: number;
+  eligibleStepIds?: string[];
+  reason?: string;
+}
+interface LeaveDecisionState {
+  status: string;
+  evaluation: LeaveDecisionEvaluation;
+}
+interface LeaveDecisionResult {
+  replayed: boolean;
+  action: "endorse" | "approve" | "reject";
+  status: string;
+}
 
 interface UseLeaveApprovalDecisionProps {
   actorName: string;
@@ -42,12 +52,15 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [approvalAction, setApprovalAction] = useState<"approved" | "rejected">("approved");
   const [processingApproval, setProcessingApproval] = useState(false);
+  const processingRef = useRef(false);
+  const pendingDecisionRef = useRef<{ requestId: string; actorId?: string; action: "approve" | "reject"; note: string; stepId: string; key: string } | null>(null);
 
   const handleProcessApproval = useCallback(async () => {
-    if (!selectedRequest) return;
+    if (!selectedRequest || processingRef.current) return;
+    processingRef.current = true;
     setProcessingApproval(true);
     try {
-      const { canAct, actionLabel } = canUserActOnRequest({
+      const { canAct } = canUserActOnRequest({
         request: selectedRequest,
         myEmployeeId,
         myDepartment,
@@ -71,74 +84,57 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
       }
 
       const isApprove = approvalAction === "approved";
-      let finalStatus: "pending" | "approved" | "rejected" = approvalAction;
-      let stageTag = "";
-      let toastMessage = "";
-      const empName = getLeaveEmployeeName(selectedRequest.employees);
 
-      if (!isApprove) {
-        finalStatus = "rejected";
-        stageTag = `\n\n[Stage: Rejected by ${actorName} (${actorRole})]${approvalNote ? `\n[Reject Reason: ${approvalNote}]` : ""}`;
-        toastMessage = `Leave request rejected by ${actorName}`;
-      } else if (actionLabel === "Endorse" || actionLabel === "BU Admin Endorse") {
-        finalStatus = "pending";
-        stageTag = `\n\n[Stage: Step 1 Endorsed by ${actorName} (${actorRole})]${approvalNote ? `\n[Note: ${approvalNote}]` : ""}`;
-        toastMessage = "Step 1: Endorsed. Forwarded to next step for final authorization.";
-      } else {
-        finalStatus = "approved";
-        stageTag = `\n\n[Stage: Approved by ${actorName} (${actorRole})]${approvalNote ? `\n[Approval Note: ${approvalNote}]` : ""}`;
-        toastMessage = `Leave request approved by ${actorName}.`;
+      const action = isApprove ? "approve" : "reject";
+      const note = approvalNote || "";
+      let pending = pendingDecisionRef.current;
+      if (!pending || pending.requestId !== selectedRequest.id || pending.actorId !== myEmployeeId || pending.action !== action || pending.note !== note) {
+        pendingDecisionRef.current = null;
+        const state = await api.get<LeaveDecisionState>(`/leaves/${selectedRequest.id}/decision-state`);
+        const evaluation = state.evaluation;
+        if (evaluation.state === "legacy") {
+          setToast({ type: "error", message: "This request has a legacy endorsement and must be reconciled before it can be actioned." });
+          return;
+        }
+        const stepId = evaluation.state === "pending" ? evaluation.eligibleStepIds?.[0] : undefined;
+        if (!stepId) {
+          setToast({ type: "error", message: evaluation.reason || "You do not have permission to act on this stage." });
+          return;
+        }
+        pending = { requestId: selectedRequest.id, actorId: myEmployeeId, action, note, stepId, key: crypto.randomUUID() };
+        pendingDecisionRef.current = pending;
       }
 
-      const { error } = await supabase
-        .from("leave_requests")
-        .update({
-          status: finalStatus,
-          reason: `${selectedRequest.reason || ""}${stageTag}`.trim(),
-        })
-        .eq("id", selectedRequest.id);
+      const result = await api.post<LeaveDecisionResult>(
+        `/leaves/${selectedRequest.id}/decision`,
+        {
+          action: pending.action,
+          stepId: pending.stepId,
+          note: pending.note,
+        },
+        { headers: { "Idempotency-Key": pending.key } }
+      );
+      pendingDecisionRef.current = null;
 
-      if (error) throw error;
+      const toastMessage =
+        result.action === "endorse"
+          ? "Step 1: Endorsed. Forwarded to next step for final authorization."
+          : result.action === "approve"
+            ? `Leave request approved by ${actorName}.`
+            : `Leave request rejected by ${actorName}`;
 
       setToast({
-        type: finalStatus === "rejected" ? "error" : "success",
+        type: result.action === "reject" ? "error" : "success",
         message: toastMessage,
       });
       setShowApprovalModal(false);
       setApprovalNote("");
 
-      logActivity({
-        module: "leave",
-        action: finalStatus,
-        entityType: "leave_request",
-        entityId: selectedRequest.id,
-        actorName,
-        actorRole,
-        description: `${toastMessage} for ${empName} (${selectedRequest.days} days)`,
-      });
-
-      if (isApprove && finalStatus === "pending") {
-        await notifyLeaveManagerEndorsed({
-          request: selectedRequest,
-          managerName: actorName,
-          managerRole: actorRole,
-          note: approvalNote,
-          isBuAdminEndorsement: actionLabel === "BU Admin Endorse",
-        });
-      } else {
-        await notifyLeaveFinalDecision({
-          request: selectedRequest,
-          approverName: actorName,
-          approverRole: actorRole,
-          isApproved: isApprove,
-          note: approvalNote,
-        });
-      }
-
       await (loadData as any)(true);
     } catch (err: any) {
       setToast({ type: "error", message: err.message || "Failed to process request" });
     } finally {
+      processingRef.current = false;
       setProcessingApproval(false);
     }
   }, [

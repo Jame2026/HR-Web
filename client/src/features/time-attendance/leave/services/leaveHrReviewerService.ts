@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 let cachedHrIds: string[] | null = null;
 let cachedHrTimestamp = 0;
@@ -31,21 +31,17 @@ export async function fetchHrReviewerIds(force = false): Promise<string[]> {
 
   inflightHrPromise = (async () => {
     try {
-      const { data } = await supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", "leave_hr_reviewer_ids")
-        .maybeSingle();
+      const value = await api.get<string | null>("/reference/leave-hr-reviewers");
 
       let ids: string[] = [];
-      if (data?.value) {
+      if (value) {
         try {
-          ids = JSON.parse(data.value);
+          ids = JSON.parse(value);
         } catch {
-          ids = data.value.split(",").map((s: string) => s.trim()).filter(Boolean);
+          ids = value.split(",").map((s: string) => s.trim()).filter(Boolean);
         }
       }
-      if (Array.isArray(ids) && ids.length > 0) {
+      if (Array.isArray(ids) && ids.every((id) => typeof id === "string")) {
         cachedHrIds = ids;
         cachedHrTimestamp = Date.now();
         localStorage.setItem("hrsystem_leave_hr_reviewer_ids", JSON.stringify(ids));
@@ -71,7 +67,7 @@ export function isEmployeeHrReviewer(
   reviewerIds?: string[]
 ): boolean {
   if (!employeeId && !employeeCode) return false;
-  const list = reviewerIds && reviewerIds.length > 0 ? reviewerIds : getStoredHrReviewerIds();
+  const list = reviewerIds ?? getStoredHrReviewerIds();
   if (employeeId && list.includes(employeeId)) return true;
   if (employeeCode && list.includes(employeeCode)) return true;
   return false;

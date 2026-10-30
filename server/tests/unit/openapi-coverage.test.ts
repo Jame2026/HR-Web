@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { openApiDocument } from '../../docs/openapi.js';
+
+const routers: Record<string, string> = {
+  'health.routes.ts': '/health', 'public.routes.ts': '/public', 'auth.routes.ts': '/auth',
+  'reference.routes.ts': '/reference', 'employee.routes.ts': '/employees',
+  'attendance.routes.ts': '/attendance', 'leave.routes.ts': '/leaves',
+  'holidays.routes.ts': '/holidays', 'storage.routes.ts': '/storage',
+  'telegram.routes.ts': '/notifications/telegram', 'notifications.routes.ts': '/notifications',
+  'dashboard.routes.ts': '/dashboard', 'biometric.routes.ts': '/iclock', 'settings.routes.ts': '/settings',
+};
+
+test('OpenAPI includes each explicitly registered API route and method', () => {
+  const missing: string[] = [];
+  for (const [file, prefix] of Object.entries(routers)) {
+    const source = readFileSync(fileURLToPath(new URL(`../../routes/${file}`, import.meta.url)), 'utf8');
+    const routePattern = /\b(?:router|settingsRouter|publicRoutes)\.(get|post|put|patch|delete)\(\s*['"]([^'"]+)['"]/g;
+    for (const match of source.matchAll(routePattern)) {
+      const method = match[1];
+      const path = (prefix + (match[2] === '/' ? '' : match[2])).replace(/:([A-Za-z0-9_]+)/g, '{$1}');
+      if (!openApiDocument.paths[path]?.[method]) missing.push(`${method.toUpperCase()} ${path}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});

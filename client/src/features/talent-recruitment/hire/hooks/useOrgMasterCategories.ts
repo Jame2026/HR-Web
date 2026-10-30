@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export interface OrgDivisionOption {
   id: string;
@@ -149,18 +149,8 @@ export function useOrgMasterCategories(selectedBranchId?: string | null): OrgMas
       try {
         setLoading(true);
 
-        let divQuery = supabase.from("divisions").select("id, name, code, status, branch_id").is("deleted_at", null).order("name");
-        let deptQuery = supabase.from("departments").select("id, name, parent_department_name, status, branch_id, sort_order").is("deleted_at", null).order("sort_order", { ascending: true }).order("name", { ascending: true });
-        let posQuery = supabase.from("positions").select("*").is("deleted_at", null).order("sort_order", { ascending: true }).order("name", { ascending: true });
-        let locQuery = supabase.from("work_locations").select("id, name, address, branch_id, is_default, status").is("deleted_at", null).order("name");
-        let empTypeQuery = Promise.resolve({ data: [{ name: "FULL-TIME" }, { name: "HOD" }, { name: "INTERNSHIP" }, { name: "PART-TIME" }], error: null });
-        let empLvlQuery = supabase.from("employee_levels").select("id, name, remark, status, sort_order").is("deleted_at", null).order("sort_order", { ascending: true }).order("name", { ascending: true });
-        let contractQuery = supabase.from("contract_types").select("id, name, term, status, sort_order").is("deleted_at", null).order("sort_order", { ascending: true }).order("name", { ascending: true });
-        let branchQuery = supabase.from("branches").select("id, name, company_name, status").is("deleted_at", null).order("name");
-
-        if (selectedBranchId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedBranchId)) {
-          locQuery = locQuery.or(`branch_id.eq.${selectedBranchId},branch_id.is.null`);
-        }
+        const query = (path: string) => api.get<any[]>(path).then((data) => ({ data }));
+        const validBranch = selectedBranchId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedBranchId);
 
         const [
           divRes,
@@ -172,14 +162,14 @@ export function useOrgMasterCategories(selectedBranchId?: string | null): OrgMas
           contractRes,
           branchRes,
         ] = await Promise.allSettled([
-          divQuery,
-          deptQuery,
-          posQuery,
-          locQuery,
-          empTypeQuery,
-          empLvlQuery,
-          contractQuery,
-          branchQuery,
+          query("/reference/divisions"),
+          query("/reference/departments"),
+          query("/reference/positions"),
+          query("/reference/work-locations").then(({ data }) => ({ data: validBranch ? data.filter((location) => !location.branch_id || location.branch_id === selectedBranchId) : data })),
+          Promise.resolve({ data: [{ name: "FULL-TIME" }, { name: "HOD" }, { name: "INTERNSHIP" }, { name: "PART-TIME" }] }),
+          query("/reference/employee-levels"),
+          query("/reference/contract-types"),
+          query("/reference/branches"),
         ]);
 
         if (!isMounted) return;

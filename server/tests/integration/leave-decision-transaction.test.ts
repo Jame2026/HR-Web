@@ -28,6 +28,7 @@ test('decisions are scoped, idempotent, and advance the frozen policy transactio
   assert.ok(concurrent.every((result) => result.action === 'endorse' && result.status === 'pending'));
   await assert.rejects(recordLeaveDecision(prisma, { ...base, note: 'changed' }, provider), /Idempotency key/);
   assert.deepEqual(await recordLeaveDecision(prisma, { ...base, actorEmployeeId: second, stepId: 'second', idempotencyKey: randomUUID() }, provider), { replayed: false, action: 'approve', status: 'approved' });
+  assert.deepEqual(await recordLeaveDecision(prisma, base, provider), { replayed: true, action: 'endorse', status: 'approved' });
   await assert.rejects(recordLeaveDecision(prisma, { ...base, idempotencyKey: randomUUID() }, provider), /no longer pending/);
   const events = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM public.leave_decision_events WHERE leave_request_id = ${leave}::uuid`;
   assert.equal(Number(events[0].count), 2);
@@ -46,6 +47,15 @@ test('rejection is final and legacy endorsements are not silently discarded', as
   await assert.rejects(recordLeaveDecision(prisma, { ...input, leaveId: legacy }, provider), /Legacy endorsements/);
   assert.deepEqual(await recordLeaveDecision(prisma, input, provider), { replayed: false, action: 'reject', status: 'rejected' });
   await assert.rejects(recordLeaveDecision(prisma, { ...input, idempotencyKey: randomUUID() }, provider), /no longer pending/);
+});
+
+test('disabled approvers cannot act on an existing policy snapshot', async () => {
+  const owner = randomUUID(), reviewer = randomUUID(), leave = randomUUID();
+  await prisma.$executeRaw`INSERT INTO public.employees (id) VALUES (${owner}::uuid), (${reviewer}::uuid)`;
+  await prisma.$executeRaw`INSERT INTO public.leave_requests (id, employee_id, status, days) VALUES (${leave}::uuid, ${owner}::uuid, 'pending', 1)`;
+  await prisma.$executeRaw`UPDATE public.employees SET status = 'inactive' WHERE id = ${reviewer}::uuid`;
+  const provider = async (): Promise<ResolvedLeavePolicy> => ({ steps: [{ id: 'first', step: 1, flowType: 'Employee', employeeId: reviewer, participants: [reviewer] }] });
+  await assert.rejects(recordLeaveDecision(prisma, { leaveId: leave, actorEmployeeId: reviewer, idempotencyKey: randomUUID(), stepId: 'first', action: 'approve', note: '' }, provider), /active employee/);
 });
 
 test.after(async () => { await prisma.$disconnect(); });

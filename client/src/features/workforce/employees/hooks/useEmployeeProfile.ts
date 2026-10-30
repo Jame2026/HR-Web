@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -34,12 +35,8 @@ export function useEmployeeProfile(id: string | undefined) {
   const [hasBiometricDevice, setHasBiometricDevice] = useState(false);
 
   useEffect(() => {
-    supabase.from("branches").select("id, name").is("deleted_at", null).order("name").then(({ data }) => {
-      setBranches(data || []);
-    });
-    supabase.from("work_locations").select("id, name, branch_id").is("deleted_at", null).order("name").then(({ data }) => {
-      setWorkSites(data || []);
-    });
+    api.get<{ id: string; name: string }[]>("/reference/branches").then(setBranches).catch(() => setBranches([]));
+    api.get<{ id: string; name: string; branch_id: string }[]>("/reference/work-locations").then(setWorkSites).catch(() => setWorkSites([]));
   }, []);
 
   const loadEmployee = useCallback(async (empId: string) => {

@@ -59,17 +59,21 @@
 
 ## Current Audit Status
 
-- Leave decisions remain on Supabase. The Express approval endpoint returns 503 until it can enforce the complete approval policy.
+- The browser approval screen (`useLeaveApprovalDecision`) already calls `GET /leaves/:id/decision-state` and `POST /leaves/:id/decision`. The legacy `PATCH /leaves/:id/approve` endpoint returns 503. Leave approvals fail in any environment where `20261030020000_leave_decision_history` has not been applied, so apply that migration before deploying this client. It has not been applied to the local Compose database, which still lacks `employees` and `leave_requests`.
+- `server/scripts/smoke-leave-decisions.ts` (15 checks) and `server/scripts/smoke-attendance-records.ts` (20 checks) pass against empty scratch databases with stub tables (2026-10-30). The leave smoke covers only `Employee` step types; supervisor, department-head and role steps are untested end to end.
 - The new server-side policy selector is not connected to decisions: unlike the existing browser logic, it matches all configured employee dimensions and requires a unique highest-priority group. Treat this as proposed behavior until validated against actual approval configuration and permissions.
 - The leave decision history migration depends on existing `employees` and `leave_requests` tables; it has not been applied to the empty local database.
 - The migration and its idempotency, action, and foreign-key constraints were checked using isolated PostgreSQL with minimal prerequisite tables. The checks in `server/tests/integration/leave-decision-history.sql` roll back their data; they do not test the decision API or the full HR schema.
-- `recordLeaveDecision` now implements row locking, immutable policy snapshots, self-approval prevention, stage checks, idempotency and decision history. Its isolated PostgreSQL integration tests cover concurrency, rejection and legacy endorsements. It is deliberately not exposed over HTTP: a trusted policy/participant resolver and full-schema authorization tests are still required.
+- `recordLeaveDecision` implements row locking, immutable policy snapshots, self-approval prevention, stage checks, idempotency and decision history. Its isolated PostgreSQL integration tests cover concurrency, rejection and legacy endorsements. The decision endpoint resolves explicit employees, reporting supervisors, uniquely matched department heads, and role-based approvers (one unambiguous role, same-branch active employees, at most 100). HR-reviewer decision semantics and any other step type remain unsupported and fail closed; full-schema authorization and compatibility tests are required.
 - Approval policies are also stored in browser localStorage; move policy evaluation server-side before migrating decisions. Group and unit-flow edits now update local storage only after the database save succeeds.
 - The additive migration `20261030010000_leave_approval_configuration` creates missing approval tables and preserves business-unit settings. It was applied directly to the local Compose database, without modifying Prisma migration history; see `deploy/LOCAL.md`.
 - The existing flow/group mutation endpoints require a global administrator. Verify role and branch permissions when implementing the server-side policy.
 
-- Approximately 138 client files still contain direct Supabase usage.
-- Approximately 403 direct Supabase call occurrences remain.
+- Approximately 132 client files still contain direct Supabase usage.
+- Approximately 381 direct Supabase call occurrences remain.
+- Employee directory, change-status and recruitment organization selectors now use Express reference endpoints for their migrated reads.
+- Manual attendance records and time logs have server-side employee and branch checks; isolated tests cover staff denial and cross-branch denial. Reconcile these restrictions with real role configurations before deployment.
+- Overtime listing now uses `GET /attendance/overtime` with server-side scope, and the overtime screen polls instead of subscribing to Supabase Realtime. Overtime create, status updates, and deletion still use Supabase.
 - Remaining areas include payroll, recruitment/onboarding, employee/admin mutations, organization settings, attendance mutations/reports, and compatibility fallbacks.
 
 ## Known Compose Troubleshooting

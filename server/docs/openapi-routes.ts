@@ -1,0 +1,138 @@
+/** Additional operations correspond to the Express routers mounted in routes/index.ts. */
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
+
+const routes: Route[] = [
+  ...[
+    ['post', '/auth/logout', 'Sign out'], ['post', '/auth/forgot-password', 'Request password reset'],
+    ['post', '/auth/reset-password', 'Reset password'], ['post', '/auth/password-reset/request', 'Request password reset approval'],
+    ['get', '/auth/password-reset/status/{requestId}', 'Get password reset request status'], ['get', '/auth/reset-password/preview/{token}', 'Preview a reset token'],
+    ['post', '/auth/otp/send', 'Send a one-time password'], ['post', '/auth/otp/verify', 'Verify a one-time password'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Authentication', public: true, body: method === 'post' })),
+  ...[
+    ['get', '/auth/me', 'Get the authenticated account'], ['patch', '/auth/me', 'Update account metadata'],
+    ['post', '/auth/change-password', 'Change password'], ['post', '/auth/update-password', 'Update password'],
+    ['post', '/auth/webauthn/register', 'Register a security key'], ['post', '/auth/webauthn/authenticate', 'Authenticate a security key'],
+    ['get', '/auth/admin/users', 'List accounts'], ['post', '/auth/admin/invite', 'Invite a user'],
+    ['post', '/auth/admin/phone-user', 'Create a phone user'], ['post', '/auth/admin/roles', 'Manage role assignments'],
+    ['get', '/auth/admin/my-role', 'Get current account role'], ['post', '/auth/admin/password-reset-requests', 'Review a password reset request'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Authentication', body: method !== 'get' })),
+  ...[
+    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/directory-metadata', 'Get directory metadata'],
+    ['get', '/employees/approval-options', 'List approval candidates'], ['get', '/employees/{id}', 'Get an employee'], ['post', '/employees', 'Create an employee'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Employees', body: method === 'post' })),
+  ...[
+    ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
+    ['post', '/attendance/records', 'Create an attendance record'], ['patch', '/attendance/records/{id}', 'Update an attendance record'],
+    ['delete', '/attendance/records/{id}', 'Delete an attendance record'], ['get', '/attendance/time-log', 'Get a time log'], ['post', '/attendance/time-log', 'Save a time log'],
+    ['get', '/attendance/overtime', 'List visible overtime records'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' || method === 'patch' })),
+  ...[
+    ['get', '/leaves', 'List visible leave requests'], ['get', '/leaves/team', 'Get leave team and manager'],
+    ['post', '/leaves/apply', 'Submit a leave request'], ['patch', '/leaves/{id}/approve', 'Legacy approval endpoint (unavailable)'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Leave', body: method === 'post' })),
+  ...[
+    ['get', '/holidays/employee-count', 'Count employees in scope'], ['post', '/holidays/types/defaults', 'Create default holiday types'],
+    ['put', '/holidays/types/{id}', 'Update a holiday type'], ['delete', '/holidays/types/{id}', 'Delete a holiday type'],
+    ['put', '/holidays/sync', 'Synchronize holidays'], ['post', '/holidays/copy-year', 'Copy holidays to a year'],
+    ['delete', '/holidays/year/{year}', 'Delete holidays for a year'], ['put', '/holidays/{id}', 'Update a holiday'], ['delete', '/holidays/{id}', 'Delete a holiday'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Holidays', body: method === 'put' || method === 'post' })),
+  ...[
+    ['get', '/reference/leave-hr-reviewers', 'Get leave HR reviewers'], ['put', '/reference/leave-hr-reviewers', 'Set leave HR reviewers'],
+    ['get', '/reference/my-role-branch', 'Get the current role branch'], ['get', '/reference/my-role', 'Get the current role'],
+    ['get', '/reference/biometric-devices', 'List biometric devices'], ['get', '/reference/managed-shifts', 'List managed shifts'],
+    ['post', '/reference/resolve-user-ids', 'Resolve user IDs'], ['post', '/reference/managed-shifts', 'Create a managed shift'],
+    ['patch', '/reference/managed-shifts/{shiftId}', 'Update a managed shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete a managed shift'],
+    ['post', '/reference/managed-shifts/bulk-delete', 'Delete managed shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy shift week'],
+    ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],
+    ['get', '/reference/branches', 'List branches'], ['get', '/reference/work-locations', 'List work locations'],
+    ['get', '/reference/departments', 'List departments'], ['get', '/reference/positions', 'List positions'], ['get', '/reference/divisions', 'List divisions'],
+    ['get', '/reference/employee-levels', 'List employee levels'], ['get', '/reference/contract-types', 'List contract types'], ['get', '/reference/job-statuses', 'List job statuses'],
+    ['get', '/reference/leave-types', 'List leave types'], ['delete', '/reference/leave-types/{id}', 'Disable a leave type'],
+    ['get', '/reference/leave-approval-flows', 'List leave approval flows'], ['put', '/reference/leave-approval-flows', 'Save a leave approval flow'],
+    ['get', '/reference/leave-approval-groups', 'List leave approval groups'], ['put', '/reference/leave-approval-groups', 'Save a leave approval group'],
+    ['delete', '/reference/leave-approval-groups/{id}', 'Delete a leave approval group'], ['get', '/reference/holidays', 'List reference holidays'],
+    ['get', '/reference/shifts', 'List shifts'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Reference', body: method === 'post' || method === 'put' || method === 'patch' })),
+  ...[
+    ['post', '/settings/smtp/test', 'Send a test email'], ['post', '/settings/smtp/send-invite', 'Send an invitation email'],
+    ['get', '/settings/cache/status', 'Get cache status'], ['post', '/settings/cache/toggle', 'Toggle cache'],
+    ['post', '/settings/cache/clear', 'Clear cache'], ['post', '/settings/cache/benchmark', 'Benchmark cache'],
+    ['get', '/settings/cache/config', 'Get cache configuration'], ['post', '/settings/cache/test-connection', 'Test cache connection'],
+    ['post', '/settings/cache/update-config', 'Update cache configuration'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
+  { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  { method: 'get', path: '/public/info', tag: 'Public', summary: 'Get public information', public: true },
+  { method: 'post', path: '/public/contact', tag: 'Public', summary: 'Submit a contact request', public: true, body: true },
+  ...[
+    ['get', '/iclock/cdata', 'Device data request'], ['post', '/iclock/cdata', 'Device data upload'],
+    ['get', '/iclock/getrequest', 'Get pending device command'], ['post', '/iclock/devicecmd', 'Receive device command result'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Biometric devices', public: true })),
+];
+
+const string = { type: 'string' };
+const uuid = { type: 'string', format: 'uuid' };
+const date = { type: 'string', format: 'date' };
+const objectBody = (properties: Record<string, unknown>, required: string[] = []) => ({
+  type: 'object', properties, ...(required.length ? { required } : {}),
+});
+const requestSchemas: Record<string, unknown> = {
+  'post /auth/logout': objectBody({ refreshToken: string }),
+  'post /auth/forgot-password': objectBody({ email: { type: 'string', format: 'email' } }, ['email']),
+  'post /auth/reset-password': objectBody({ token: string, newPassword: { type: 'string', minLength: 6 } }, ['token', 'newPassword']),
+  'post /auth/password-reset/request': objectBody({ identifier: string, companyHp: string, honeypot: string, website: string }, ['identifier']),
+  'post /auth/otp/send': objectBody({ identifier: string }, ['identifier']),
+  'post /auth/otp/verify': objectBody({ identifier: string, otp: string }, ['identifier', 'otp']),
+  'patch /auth/me': objectBody({ metadata: { type: 'object', additionalProperties: true } }, ['metadata']),
+  'post /auth/change-password': objectBody({ currentPassword: string, newPassword: { type: 'string', minLength: 6 } }, ['currentPassword', 'newPassword']),
+  'post /auth/update-password': objectBody({ currentPassword: string, newPassword: { type: 'string', minLength: 6 } }, ['currentPassword', 'newPassword']),
+  'post /auth/webauthn/register': objectBody({ step: { type: 'string', enum: ['options', 'verify'] }, rpID: string, origin: string, response: {}, deviceLabel: string }, ['step', 'rpID']),
+  'post /auth/webauthn/authenticate': objectBody({ step: { type: 'string', enum: ['options', 'verify'] }, rpID: string, origin: string, response: {}, deviceLabel: string }, ['step', 'rpID']),
+  'post /auth/admin/invite': objectBody({ email: { type: 'string', format: 'email' }, displayName: { type: 'string', nullable: true }, roleId: { oneOf: [{ type: 'string' }, { type: 'number' }], nullable: true }, redirectTo: string }, ['email']),
+  'post /auth/admin/phone-user': objectBody({ employeeId: string, phone: string, password: string, displayName: string, roleId: { oneOf: [{ type: 'string' }, { type: 'number' }], nullable: true }, sendInvite: { type: 'boolean' }, redirectTo: string }, ['phone']),
+  'post /auth/admin/roles': objectBody({ action: { type: 'string', enum: ['list_deleted_users', 'update_role', 'delete_assignment', 'restore_assignment', 'delete_user_forever'] }, assignmentId: {}, roleId: {}, email: { type: 'string', nullable: true }, displayName: { type: 'string', nullable: true } }, ['action']),
+  'post /auth/admin/password-reset-requests': objectBody({ requestId: string, action: { type: 'string', enum: ['approve', 'reject'] }, note: string, redirectTo: string }, ['requestId', 'action']),
+  'post /employees': objectBody({ employeeCode: string, firstName: string, lastName: string, email: { type: 'string', format: 'email' }, phone: string, role: { type: 'string', enum: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'] }, branchId: uuid, departmentId: uuid }, ['employeeCode', 'firstName', 'lastName']),
+  'post /attendance/check-in': objectBody({ latitude: { type: 'number' }, longitude: { type: 'number' }, notes: { type: 'string', maxLength: 255 } }),
+  'post /attendance/check-out': objectBody({ latitude: { type: 'number' }, longitude: { type: 'number' }, notes: { type: 'string', maxLength: 255 } }),
+  'post /attendance/time-log': objectBody({ employeeId: uuid, date, logType: { type: 'string', enum: ['in', 'out'] }, time24h: { type: 'string', example: '09:00' }, branchId: { ...uuid, nullable: true }, workLocationId: { ...uuid, nullable: true }, status: { type: 'string', enum: ['ontime', 'late'] }, lateMinutes: { type: 'integer', minimum: 0 }, notes: { type: 'string', nullable: true, maxLength: 2000 } }, ['employeeId', 'date', 'logType', 'time24h']),
+  'post /leaves/apply': objectBody({ leaveTypeId: uuid, startDate: date, endDate: date, days: { type: 'number', exclusiveMinimum: 0 }, reason: { type: 'string', maxLength: 500 } }, ['leaveTypeId', 'startDate', 'endDate', 'days']),
+  'put /reference/leave-hr-reviewers': objectBody({ ids: { type: 'array', items: string, maxItems: 100 }, names: { type: 'array', items: string, maxItems: 100 } }, ['ids', 'names']),
+};
+
+const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'get /attendance/time-log': [
+    { name: 'employeeId', in: 'query', required: true, schema: uuid },
+    { name: 'date', in: 'query', required: true, schema: date },
+  ],
+  'get /leaves': [
+    { name: 'branchId', in: 'query', schema: uuid },
+    { name: 'employeeId', in: 'query', description: 'Employee ID or comma-separated employee IDs, subject to server permissions.', schema: string },
+  ],
+  'get /leaves/team': [{ name: 'branchId', in: 'query', schema: uuid }],
+};
+
+export function addMissingOperations(existing: Record<string, unknown>) {
+  const paths: Record<string, Record<string, unknown>> = { ...existing } as Record<string, Record<string, unknown>>;
+  for (const route of routes) {
+    const current = paths[route.path] || {};
+    if (current[route.method]) continue;
+    const parameters: Array<Record<string, unknown>> = [...route.path.matchAll(/\{([^}]+)\}/g)].map((match) => ({
+      name: match[1], in: 'path', required: true, schema: { type: 'string' },
+    }));
+    const key = `${route.method} ${route.path}`;
+    parameters.push(...(queryParameters[key] || []));
+    const schema = requestSchemas[key];
+    paths[route.path] = {
+      ...current,
+      [route.method]: {
+        tags: [route.tag], summary: route.summary,
+        ...(route.public ? {} : { security: [{ bearerAuth: [] }] }),
+        ...(parameters.length ? { parameters } : {}),
+        ...(route.body ? { requestBody: { required: Boolean(schema && Array.isArray((schema as { required?: unknown }).required) && (schema as { required: unknown[] }).required.length), ...(schema ? {} : { description: 'See the route implementation for supported fields; this schema is not yet specified.' }), content: { 'application/json': { schema: schema || { type: 'object', additionalProperties: true } } } } } : {}),
+        responses: { '200': { description: 'Request processed; response shape depends on the operation' }, ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
+      },
+    };
+  }
+  return paths;
+}

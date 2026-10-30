@@ -74,9 +74,21 @@ router.get('/work-locations', cacheResponse({ ttlSeconds: 86400, isPrivate: fals
 router.get('/departments', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDepartments);
 router.get('/positions', async (_req, res, next) => {
   try {
-    const rows = await prisma.positions.findMany({ where: { deleted_at: null }, select: { name: true }, orderBy: { name: 'asc' } });
+    const rows = await prisma.positions.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, branch_id: true, sort_order: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
     res.json({ success: true, data: rows });
   } catch (error) { next(error); }
+});
+router.get('/employee-levels', async (_req, res, next) => {
+  try { return res.json({ success: true, data: await prisma.employee_levels.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
+  catch (error) { next(error); }
+});
+router.get('/contract-types', async (_req, res, next) => {
+  try { return res.json({ success: true, data: await prisma.contract_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, term: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
+  catch (error) { next(error); }
+});
+router.get('/job-statuses', async (_req, res, next) => {
+  try { return res.json({ success: true, data: await prisma.job_statuses.findMany({ where: { deleted_at: null }, select: { name: true }, orderBy: { name: 'asc' } }) }); }
+  catch (error) { next(error); }
 });
 router.get('/divisions', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDivisions);
 

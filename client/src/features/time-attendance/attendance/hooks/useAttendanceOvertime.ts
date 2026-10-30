@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { OvertimeRecord } from "../types/overtimeTypes";
 import { fetchOvertimeRecords, updateOvertimeStatus, deleteOvertimeRecord } from "../services/overtimeService";
@@ -54,16 +53,10 @@ export function useAttendanceOvertime({
 
     fetchOvertime();
 
-    const channel = supabase
-      .channel("overtime-realtime-sync")
-      .on("postgres_changes", { event: "*", schema: "public", table: "overtime_records" }, () => {
-        fetchOvertime();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void fetchOvertime();
+    }, 30000);
+    return () => window.clearInterval(timer);
   }, [fetchOvertime, canAccessOvertime]);
 
   const handleApprove = useCallback(async (id: string) => {

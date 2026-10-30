@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { BranchOption } from "./types";
 import { BU_DEFAULT_EMPLOYEE_LEVELS } from "@/features/workforce/employees/constants";
 import {
@@ -50,49 +50,46 @@ export function useChangeStatusMasterData({
   const [dbWorkLocations, setDbWorkLocations] = useState<Array<{ id: string; name: string; branch_id: string | null }>>([]);
 
   const reloadBranches = useCallback(() => {
-    supabase.from("branches").select("id, name").is("deleted_at", null).order("name")
-      .then(({ data }) => { if (data && data.length > 0) setBuList(data as BranchOption[]); });
+    api.get<BranchOption[]>("/reference/branches")
+      .then((data) => { if (data.length > 0) setBuList(data); }).catch(() => {});
   }, []);
 
   const reloadDivisions = useCallback(() => {
-    supabase.from("divisions").select("name, status").is("deleted_at", null).order("name")
-      .then(({ data }) => {
+    api.get<any[]>("/reference/divisions")
+      .then((data) => {
         if (data && data.length > 0) {
           setDbDivisions(Array.from(new Set(
             data.filter((d: any) => !d.status || d.status !== "disabled").map((d: any) => d.name?.trim()).filter(Boolean)
           )));
         }
-      });
+      }).catch(() => {});
   }, []);
 
   const reloadDepartments = useCallback(() => {
-    supabase.from("departments").select("name, status").is("deleted_at", null).order("name")
-      .then(({ data }) => {
+    api.get<any[]>("/reference/departments")
+      .then((data) => {
         if (data && data.length > 0) {
           setDbDepartments(Array.from(new Set(
             data.filter((d: any) => !d.status || d.status !== "disabled").map((d: any) => d.name?.trim()).filter(Boolean)
           )));
         }
-      });
+      }).catch(() => {});
   }, []);
 
   const reloadPositions = useCallback(() => {
-    supabase.from("positions").select("name, status").is("deleted_at", null).order("name")
-      .then(({ data }) => {
+    api.get<any[]>("/reference/positions")
+      .then((data) => {
         if (data && data.length > 0) {
           setDbPositions(Array.from(new Set(
             data.filter((d: any) => !d.status || d.status !== "disabled").map((d: any) => d.name?.trim()).filter(Boolean)
           )));
         }
-      });
+      }).catch(() => {});
   }, []);
 
   const reloadEmployeeLevels = useCallback(() => {
-    void Promise.resolve(
-      supabase.from("employee_levels").select("name, status, sort_order").is("deleted_at", null)
-        .order("sort_order", { ascending: true }).order("name")
-    ).then(({ data, error }) => {
-        if (!error && data && data.length > 0) {
+    void api.get<any[]>("/reference/employee-levels").then((data) => {
+        if (data && data.length > 0) {
           const list = Array.from(new Set(
             data.filter((l: any) => !l.status || l.status.toLowerCase() !== "disabled").map((l: any) => l.name?.trim()).filter(Boolean)
           ));
@@ -105,13 +102,12 @@ export function useChangeStatusMasterData({
   }, []);
 
   const reloadWorkLocations = useCallback(() => {
-    supabase.from("work_locations").select("id, name, description, branch_id, status, is_default").is("deleted_at", null)
-      .order("is_default", { ascending: false }).order("name")
-      .then(({ data }) => {
+    api.get<any[]>("/reference/work-locations")
+      .then((data) => {
         if (data && data.length > 0) {
-          setDbWorkLocations((data as any[]).filter((w) => !w.status || w.status !== "disabled"));
+          setDbWorkLocations((data as any[]).filter((w) => !w.status || w.status !== "disabled").sort((a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default)) || a.name.localeCompare(b.name)));
         }
-      });
+      }).catch(() => {});
   }, []);
 
   useEffect(() => {

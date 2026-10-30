@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { phoneToSyntheticEmail, isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
@@ -70,10 +69,8 @@ export function useEmployeesData({
 
     const loadRealTable = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
       try {
-        const endpoint = tbl === "departments" ? "/reference/departments" : tbl === "divisions" ? "/reference/divisions" : null;
-        const data = endpoint
-          ? await api.get<any[]>(endpoint)
-          : (await supabase.from(tbl).select("name").is("deleted_at", null).order("name")).data;
+        const endpoint = `/reference/${tbl.replaceAll("_", "-")}`;
+        const data = await api.get<any[]>(endpoint);
         if (data) {
           const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean)));
           setter(vals.length > 0 ? vals : fallback);

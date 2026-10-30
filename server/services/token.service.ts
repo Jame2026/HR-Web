@@ -144,13 +144,13 @@ export class TokenService {
     });
   }
 
-  async isSessionActive(sessionId: string): Promise<boolean> {
+  async isSessionActive(sessionId: string, userId: string): Promise<boolean> {
     const session = await prisma.user_sessions.findUnique({
       where: { id: sessionId },
-      select: { revoked_at: true, expires_at: true },
+      select: { user_id: true, revoked_at: true, expires_at: true },
     });
     if (!session) return false;
-    return !session.revoked_at && session.expires_at > new Date();
+    return session.user_id === userId && !session.revoked_at && session.expires_at > new Date();
   }
 }
 

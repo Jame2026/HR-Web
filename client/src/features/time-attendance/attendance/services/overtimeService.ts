@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { uploadFile } from "@/lib/storage";
 import { logActivity } from "@/lib/audit";
 import type { OvertimeRecord, NewOvertimeForm, OvertimeStatus } from "../types/overtimeTypes";
@@ -32,28 +33,15 @@ export async function fetchOvertimeRecords(
   targetBranch?: string | null,
   employeeId?: string | null
 ): Promise<OvertimeRecord[]> {
-  let query = supabase
-    .from("overtime_records")
-    .select(`
-      *,
-      employees:employees!overtime_records_employee_id_fkey(id, first_name, last_name, display_name, full_name, department, role, avatar_url, branch_id, branches(id, name))
-    `)
-    .is("deleted_at", null)
-    .order("from_date", { ascending: false })
-    .order("created_at", { ascending: false });
-
-  if (employeeId) {
-    query = query.eq("employee_id", employeeId);
-  } else if (targetBranch) {
-    query = query.eq("branch_id", targetBranch);
-  }
-
-  const { data, error } = await query.limit(500);
-  if (error) {
+  const query = new URLSearchParams();
+  if (employeeId) query.set("employeeId", employeeId);
+  else if (targetBranch) query.set("branchId", targetBranch);
+  try {
+    return await api.get<OvertimeRecord[]>(`/attendance/overtime${query.size ? `?${query}` : ""}`);
+  } catch (error) {
     console.error("Error fetching overtime records:", error);
     return [];
   }
-  return (data as unknown as OvertimeRecord[]) || [];
 }
 
 export async function createOvertimeRecord(params: {

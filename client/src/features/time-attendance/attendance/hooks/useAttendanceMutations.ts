@@ -1,10 +1,7 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
 import type { AttendanceRecord, Employee, NewRecordForm } from "../types";
 import { attendanceCache } from "../services/attendanceCacheService";
 
@@ -27,151 +24,96 @@ export function useAttendanceMutations({
   setEditingRecord,
   selectedRecord,
 }: UseAttendanceMutationsProps) {
-  const { user } = useAuth();
-  const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
-  const { role } = usePermissions();
   const { targetBranch } = useBranchScope();
 
   const [saving, setSaving] = useState(false);
+
+  const recordPayload = (form: {
+    employee_id: string;
+    date: string;
+    clock_in: string | null;
+    clock_out: string | null;
+    break_out?: string | null;
+    break_in?: string | null;
+    status: string;
+    late_minutes?: number | null;
+    notes: string | null;
+    work_location_id?: string | null;
+  }, employee?: Employee) => ({
+    employee_id: form.employee_id,
+    date: form.date,
+    clock_in: form.clock_in || null,
+    clock_out: form.clock_out || null,
+    break_out: form.break_out || null,
+    break_in: form.break_in || null,
+    status: form.status,
+    late_minutes: form.status === "late" ? form.late_minutes ?? 0 : 0,
+    notes: form.notes ? form.notes.trim() : null,
+    work_location_id: form.work_location_id || employee?.default_work_location_id || null,
+  });
 
   const handleSaveNewRecord = useCallback(async (newRecord: NewRecordForm) => {
     if (!newRecord.employee_id || !newRecord.date || saving) return false;
     setSaving(true);
 
-    const selectedEmp = employees.find((e) => e.id === newRecord.employee_id);
-    const workLocationId = newRecord.work_location_id || selectedEmp?.default_work_location_id || null;
-
-    const { error } = await supabase.from("attendance_records").insert({
-      employee_id: newRecord.employee_id,
-      date: newRecord.date,
-      clock_in: newRecord.clock_in || null,
-      clock_out: newRecord.clock_out || null,
-      break_out: newRecord.break_out || null,
-      break_in: newRecord.break_in || null,
-      status: newRecord.status,
-      late_minutes: newRecord.status === "late" ? newRecord.late_minutes : 0,
-      notes: newRecord.notes ? newRecord.notes.trim() : null,
-      work_location_id: workLocationId,
-    });
-
-    setSaving(false);
-    if (error) {
-      const msg = error.code === "23505"
-        ? `This employee already has an attendance record for ${newRecord.date}. Edit the existing record instead.`
-        : "Failed to record attendance";
-      toast("Error", msg, "error");
+    try {
+      await api.post("/attendance/records", recordPayload(newRecord, employees.find((e) => e.id === newRecord.employee_id)));
+    } catch (err: any) {
+      setSaving(false);
+      toast("Error", err.message || "Failed to record attendance", "error");
       return false;
     }
 
+    setSaving(false);
     toast("Attendance Logged", `Record added for ${newRecord.date}.`, "success");
-    logActivity({
-      module: "attendance",
-      action: "created",
-      entityType: "attendance_record",
-      actorName,
-      actorRole: role?.name || "Staff",
-      description: `Logged attendance for employee on ${newRecord.date} (${newRecord.status})`,
-      branchId: targetBranch,
-    });
     attendanceCache.invalidateAttendance(targetBranch);
     fetchData();
     return true;
-  }, [employees, saving, actorName, role?.name, targetBranch, fetchData]);
+  }, [employees, saving, targetBranch, fetchData]);
 
   const handleUpdateRecord = useCallback(async (editingRecord: AttendanceRecord) => {
     if (!editingRecord || saving) return false;
     setSaving(true);
 
-    const selectedEmp = employees.find((e) => e.id === editingRecord.employee_id);
-    const workLocationId = editingRecord.work_location_id || selectedEmp?.default_work_location_id || null;
+    const employee = employees.find((e) => e.id === editingRecord.employee_id);
+    const isPlaceholder = !editingRecord.id || (editingRecord.id as unknown as number) < 0;
 
-    if (!editingRecord.id || editingRecord.id < 0) {
-      // It is a virtual placeholder record with no entry in the database yet: create a new attendance record
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .insert({
-          employee_id: editingRecord.employee_id,
-          date: editingRecord.date,
+    try {
+      if (isPlaceholder) {
+        // Virtual placeholder record with no entry in the database yet: create it
+        await api.post("/attendance/records", recordPayload(editingRecord as any, employee));
+        toast("Attendance Recorded", `Record created for ${editingRecord.date}.`, "success");
+        setEditingRecord(null);
+        if (selectedRecord && selectedRecord.id === editingRecord.id) setSelectedRecord(null);
+      } else {
+        await api.patch(`/attendance/records/${editingRecord.id}`, {
           clock_in: editingRecord.clock_in || null,
           clock_out: editingRecord.clock_out || null,
           break_out: editingRecord.break_out || null,
           break_in: editingRecord.break_in || null,
           status: editingRecord.status,
-          late_minutes: editingRecord.status === "late" ? (editingRecord.late_minutes || 0) : 0,
+          late_minutes: editingRecord.status === "late" ? editingRecord.late_minutes : 0,
           notes: editingRecord.notes ? editingRecord.notes.trim() : null,
-          work_location_id: workLocationId,
-        })
-        .select("*, employees(id, first_name, last_name, display_name, full_name, department, division, role, avatar_url, branch_id, branches(id, name), default_work_location_id, biometric_user_id, employee_code, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site), work_location:work_locations(id, name)")
-        .single();
-
+          work_location_id: editingRecord.work_location_id || employee?.default_work_location_id || null,
+        });
+        toast("Attendance Updated", "Changes saved successfully.", "success");
+        setEditingRecord(null);
+        if (selectedRecord && selectedRecord.id === editingRecord.id) setSelectedRecord(editingRecord);
+      }
+    } catch (err: any) {
       setSaving(false);
-      if (error) {
-        toast("Error", `Failed to save attendance: ${error.message}`, "error");
-        return false;
-      }
-
-      toast("Attendance Recorded", `Record created for ${editingRecord.date}.`, "success");
-      logActivity({
-        module: "attendance",
-        action: "created",
-        entityType: "attendance_record",
-        entityId: String(data?.id || "new"),
-        actorName,
-        actorRole: role?.name || "Staff",
-        description: `Logged attendance record for employee on ${editingRecord.date}`,
-        branchId: targetBranch,
-      });
-      setEditingRecord(null);
-      if (selectedRecord && selectedRecord.id === editingRecord.id) {
-        setSelectedRecord(data as unknown as AttendanceRecord);
-      }
-      attendanceCache.invalidateAttendance(targetBranch);
-      fetchData();
-      return true;
-    }
-
-    const { error } = await supabase
-      .from("attendance_records")
-      .update({
-        clock_in: editingRecord.clock_in || null,
-        clock_out: editingRecord.clock_out || null,
-        break_out: editingRecord.break_out || null,
-        break_in: editingRecord.break_in || null,
-        status: editingRecord.status,
-        late_minutes: editingRecord.status === "late" ? editingRecord.late_minutes : 0,
-        notes: editingRecord.notes ? editingRecord.notes.trim() : null,
-        work_location_id: workLocationId,
-      })
-      .eq("id", editingRecord.id);
-
-    setSaving(false);
-    if (error) {
-      toast("Error", `Failed to update record: ${error.message}`, "error");
+      toast("Error", err.message || "Failed to save attendance", "error");
       return false;
     }
 
-    toast("Attendance Updated", "Changes saved successfully.", "success");
-    logActivity({
-      module: "attendance",
-      action: "updated",
-      entityType: "attendance_record",
-      entityId: String(editingRecord.id),
-      actorName,
-      actorRole: role?.name || "Staff",
-      description: `Updated attendance record for employee on ${editingRecord.date}`,
-      branchId: targetBranch,
-    });
-    setEditingRecord(null);
-    if (selectedRecord && selectedRecord.id === editingRecord.id) {
-      setSelectedRecord(editingRecord);
-    }
+    setSaving(false);
     attendanceCache.invalidateAttendance(targetBranch);
     fetchData();
     return true;
-  }, [saving, employees, selectedRecord, actorName, role?.name, targetBranch, setEditingRecord, setSelectedRecord, fetchData]);
+  }, [saving, employees, selectedRecord, targetBranch, setEditingRecord, setSelectedRecord, fetchData]);
 
-  const handleDeleteRecord = useCallback(async (id: number) => {
-    if (!id || id < 0) {
+  const handleDeleteRecord = useCallback(async (id: number | string) => {
+    if (!id || (typeof id === "number" && id < 0)) {
       toast("Info", "This is an unsaved placeholder entry with no recorded attendance in the database to delete.", "info");
       return;
     }
@@ -179,11 +121,8 @@ export function useAttendanceMutations({
     const rec = records?.find((r) => r.id === id) || (selectedRecord?.id === id ? selectedRecord : null);
     if (rec?.date) {
       const recDate = new Date(`${rec.date}T00:00:00`);
-      const now = new Date();
-      const diffMs = now.getTime() - recDate.getTime();
-      const diffHours = diffMs / (1000 * 60 * 60);
+      const diffHours = (Date.now() - recDate.getTime()) / (1000 * 60 * 60);
 
-      // Check if older than 24 hours
       if (todayYMD && rec.date < todayYMD && diffHours > 24) {
         toast("Record Locked", "Attendance records older than 24 hours cannot be deleted or reset for re-checking in.", "error");
         return;
@@ -192,39 +131,18 @@ export function useAttendanceMutations({
 
     if (!confirm("Delete this attendance record? The employee will be able to check in and out again for this working day.")) return;
 
-    const { error } = await supabase
-      .from("attendance_records")
-      .update({
-        deleted_at: new Date().toISOString(),
-        deleted_by: actorName,
-        clock_in: null,
-        clock_out: null,
-        break_in: null,
-        break_out: null,
-        status: "absent",
-      })
-      .eq("id", id);
-
-    if (error) {
-      toast("Error", `Failed to delete record: ${error.message}`, "error");
+    try {
+      await api.delete(`/attendance/records/${id}`);
+    } catch (err: any) {
+      toast("Error", err.message || "Failed to delete record", "error");
       return;
     }
     toast("Record Deleted", "Attendance entry moved to Recycle Bin. The employee can now check in/out again today.", "success");
-    logActivity({
-      module: "attendance",
-      action: "deleted",
-      entityType: "attendance_record",
-      entityId: String(id),
-      actorName,
-      actorRole: role?.name || "Staff",
-      description: `Deleted attendance record #${id} on ${rec?.date || "today"} to allow employee re-check in/out`,
-      branchId: targetBranch,
-    });
     setSelectedRecord(null);
     setEditingRecord(null);
     attendanceCache.invalidateAttendance(targetBranch);
     fetchData();
-  }, [actorName, role?.name, targetBranch, setSelectedRecord, setEditingRecord, fetchData, records, selectedRecord, todayYMD]);
+  }, [targetBranch, setSelectedRecord, setEditingRecord, fetchData, records, selectedRecord, todayYMD]);
 
   return {
     saving,

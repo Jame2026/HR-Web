@@ -37,7 +37,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     // Primary: tokens issued by the local Express auth stack.
     const localClaims = await tokenService.verifyAccessToken(token);
     if (localClaims) {
-      const sessionActive = await tokenService.isSessionActive(localClaims.sid);
+      const sessionActive = await tokenService.isSessionActive(localClaims.sid, localClaims.sub);
       if (!sessionActive) {
         return next(new UnauthorizedError('Session has expired or been revoked'));
       }
