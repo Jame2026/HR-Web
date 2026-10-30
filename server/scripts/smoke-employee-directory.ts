@@ -86,7 +86,19 @@ try {
   check('staff cannot create employees', staffCreate.status === 403, staffCreate.body);
   const crossCreate = await call('POST', '/', tokens.hr, { employeeCode: 'E8', firstName: 'X', lastName: 'Y', branchId: OTHER_BRANCH });
   check('branch HR cannot create employees in another branch', crossCreate.status === 403, crossCreate.body);
+  const staffStatus = await call('PATCH', `/${STAFF}/status`, tokens.staff, { status: 'suspended' });
+  check('staff cannot change their own status without the employees module', staffStatus.status === 403, staffStatus.body);
+  const crossStatus = await call('PATCH', `/${OTHER}/status`, tokens.hr, { status: 'suspended' });
+  check('branch HR cannot change another branch status', crossStatus.status === 403, crossStatus.body);
+  const invalidStatus = await call('PATCH', `/${STAFF}/status`, tokens.hr, { status: 'invalid' });
+  check('invalid status is rejected', invalidStatus.status === 400, invalidStatus.body);
+  const hrStatus = await call('PATCH', `/${STAFF}/status`, tokens.hr, { status: 'suspended' });
+  check('branch HR can change status in their branch', hrStatus.status === 200, hrStatus.body);
+  const updated = await prisma.employees.findUnique({ where: { id: STAFF }, select: { status: true } });
+  const audit = await prisma.audit_logs.findFirst({ where: { entity_type: 'employee', entity_id: STAFF, module: 'employees' } });
+  check('status and audit log are persisted', updated?.status === 'suspended' && Boolean(audit));
 } finally {
+  await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee', entity_id: { in: [HR, STAFF, OTHER] } } });
   await prisma.$executeRawUnsafe(`DELETE FROM public.user_sessions WHERE id IN ('${SID.hr}', '${SID.staff}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.user_role_assignments WHERE role_id IN (901, 902)`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.app_roles WHERE id IN (901, 902)`);

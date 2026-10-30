@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -741,33 +742,19 @@ export function useEmployeesMutations({
       if (!confirm(`Are you sure you want to ${actionLabel} ${emp.last_name || ""} ${emp.first_name || ""}?`)) return;
 
       try {
-        const { error } = await supabase
-          .from("employees")
-          .update({ status: newStatus })
-          .eq("id", emp.id);
-
-        if (error) throw error;
+        await api.patch(`/employees/${emp.id}/status`, { status: newStatus });
 
         toast(
           "Status Updated",
           `${emp.last_name || ""} ${emp.first_name || ""} is now ${newStatus}.`,
           "success"
         );
-        await logActivity({
-          module: "employees",
-          action: "updated",
-          entityType: "employee",
-          entityId: emp.id,
-          actorName,
-          actorRole: roleName,
-          description: `${isCurrentlyDisabled ? "Enabled" : "Disabled"} employee ${emp.last_name || ""} ${emp.first_name || ""}`,
-        });
         loadEmployees();
       } catch (err: any) {
         toast("Error", err.message || `Failed to ${actionLabel} employee.`, "error");
       }
     },
-    [actorName, roleName, loadEmployees]
+    [loadEmployees]
   );
 
   const deactivateEmployee = useCallback(
@@ -779,33 +766,19 @@ export function useEmployeesMutations({
       if (!confirm(`Are you sure you want to ${actionLabel} ${emp.last_name || ""} ${emp.first_name || ""}?`)) return;
 
       try {
-        const { error } = await supabase
-          .from("employees")
-          .update({ status: newStatus })
-          .eq("id", emp.id);
-
-        if (error) throw error;
+        await api.patch(`/employees/${emp.id}/status`, { status: newStatus });
 
         toast(
           "Status Updated",
           `${emp.last_name || ""} ${emp.first_name || ""} has been ${newStatus === "active" ? "activated" : "deactivated"}.`,
           "success"
         );
-        await logActivity({
-          module: "employees",
-          action: "updated",
-          entityType: "employee",
-          entityId: emp.id,
-          actorName,
-          actorRole: roleName,
-          description: `${isCurrentlyDeactivated ? "Activated" : "Deactivated"} employee ${emp.last_name || ""} ${emp.first_name || ""}`,
-        });
         loadEmployees();
       } catch (err: any) {
         toast("Error", err.message || `Failed to ${actionLabel} employee.`, "error");
       }
     },
-    [actorName, roleName, loadEmployees]
+    [loadEmployees]
   );
 
   return {

@@ -5,10 +5,15 @@ import { CreateEmployeeSchema } from '../validators/employee.validator.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { cacheResponse } from '../middleware/cache.middleware.js';
 import { prisma } from '../config/database.js';
+import { employeeMutationRoutes } from './employee-mutations.routes.js';
+import { z } from 'zod';
+import { assertRecordAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { ConflictError, NotFoundError, ValidationError } from '../utils/http-error.js';
 
 const router = Router();
 
 router.use(authenticate);
+router.use(employeeMutationRoutes);
 
 // Not cached: responses depend on the caller (cache keys are per branch, not per user).
 router.get('/', employeeController.list);
@@ -102,6 +107,28 @@ router.get('/me', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 router.get('/:id', employeeController.getById);
+router.patch('/:id/status', validateBody(z.object({ status: z.enum(['active', 'inactive', 'suspended']) }).strict()), async (req, res, next) => {
+  try {
+    if (!z.string().uuid().safeParse(req.params.id).success) throw new ValidationError('Invalid employee ID');
+    const access = await requireModuleAccess(req, 'employees');
+    await prisma.$transaction(async (tx) => {
+      const employee = await tx.employees.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { id: true, branch_id: true, status: true } });
+      if (!employee) throw new NotFoundError('Employee not found');
+      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+      const updated = await tx.employees.updateMany({
+        where: { id: employee.id, branch_id: employee.branch_id, status: employee.status, deleted_at: null },
+        data: { status: req.body.status },
+      });
+      if (updated.count !== 1) throw new ConflictError('Employee changed; refresh and try again');
+      await tx.audit_logs.create({ data: {
+        module: 'employees', action: 'updated', entity_type: 'employee', entity_id: employee.id,
+        branch_id: employee.branch_id, actor_name: req.user?.email || req.user!.id,
+        actor_role: req.user?.role || 'Staff', description: `Changed employee status from ${employee.status} to ${req.body.status}`,
+      } });
+    });
+    return res.json({ success: true, data: { id: req.params.id, status: req.body.status } });
+  } catch (error) { next(error); }
+});
 router.post('/', validateBody(CreateEmployeeSchema), employeeController.create);
 
 export const employeeRoutes = router;
