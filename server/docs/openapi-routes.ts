@@ -3,6 +3,11 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
 
 const routes: Route[] = [
+  { method: 'get', path: '/reference/employee-types', tag: 'Reference', summary: 'List employee types' },
+  { method: 'post', path: '/organization/employee-types', tag: 'Organization', summary: 'Create an employee type', body: true },
+  { method: 'patch', path: '/organization/employee-types/{id}', tag: 'Organization', summary: 'Update an employee type', body: true },
+  { method: 'delete', path: '/organization/employee-types/{id}', tag: 'Organization', summary: 'Delete an employee type' },
+  { method: 'post', path: '/attendance/rebuild-biometric', tag: 'Attendance', summary: 'Rebuild attendance from biometric logs', body: true },
   ...[
     ['post', '/organization/divisions', 'Create a division'], ['patch', '/organization/divisions/{id}', 'Update a division'], ['delete', '/organization/divisions/{id}', 'Delete a division'],
     ['post', '/organization/departments', 'Create a department'], ['patch', '/organization/departments/{id}', 'Update a department'], ['delete', '/organization/departments/{id}', 'Delete a department'],
@@ -145,6 +150,9 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /organization/employee-types': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'status', 'sort_order']),
+  'patch /organization/employee-types/{id}': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
+  'post /attendance/rebuild-biometric': objectBody({ employeeId: uuid, month: string }, ['employeeId', 'month']),
   'post /organization/divisions': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'code', 'head_of_division_id', 'head_of_division_name', 'status']),
   'patch /organization/divisions/{id}': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }),
   'post /organization/departments': objectBody({ name: string, parent_department_id: { ...uuid, nullable: true }, parent_department_name: { ...string, nullable: true }, head_of_department_id: { ...uuid, nullable: true }, head_of_department_name: { ...string, nullable: true }, sort_order: { type: 'integer', minimum: 0 }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'parent_department_id', 'parent_department_name', 'head_of_department_id', 'head_of_department_name', 'sort_order', 'status']),

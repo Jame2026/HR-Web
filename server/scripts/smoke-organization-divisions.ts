@@ -17,6 +17,7 @@ await prisma.$executeRawUnsafe(`CREATE TABLE public.user_sessions (id uuid PRIMA
 await prisma.$executeRawUnsafe(`CREATE TABLE public.divisions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, code text, head_of_division_id uuid, head_of_division_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.departments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, parent_department_id uuid, parent_department_name text, head_of_department_id uuid, head_of_department_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.positions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, tax_position text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.employee_types (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, remark text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), module text NOT NULL, action text NOT NULL, entity_type text, entity_id uuid, actor_name text, actor_role text, description text, metadata jsonb DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now(), branch_id uuid)`);
 const global = '11111111-1111-4111-8111-111111111111';
 const branchUser = '22222222-2222-4222-8222-222222222222';
@@ -96,6 +97,22 @@ try {
   if (positionId && importedId) {
     check('bulk position deletion soft-deletes every requested row', (await call('POST', '/bulk-delete', tokens.global, { ids: [positionId, importedId] }, positionsBase)).status === 200 && Boolean((await prisma.positions.findUnique({ where: { id: positionId } }))?.deleted_at) && Boolean((await prisma.positions.findUnique({ where: { id: importedId } }))?.deleted_at));
     check('position mutations write audit records', await prisma.audit_logs.count({ where: { entity_type: 'position', entity_id: { in: [positionId, importedId] } } }) === 5);
+  }
+  const typesBase = positionsBase.replace('/positions', '/employee-types');
+  const employeeType = { name: 'Smoke employee type', status: 'active', sort_order: 1 };
+  check('branch role cannot create employee types', (await call('POST', '', tokens.branch, employeeType, typesBase)).status === 403);
+  check('unknown employee type fields are rejected', (await call('POST', '', tokens.global, { ...employeeType, branch_id: branch }, typesBase)).status === 400);
+  const createdType = await call('POST', '', tokens.global, employeeType, typesBase);
+  const typeId = createdType.body.data?.id;
+  check('company role can create employee types', createdType.status === 201 && Boolean(typeId));
+  if (typeId) {
+    cacheService.set('ref:employee-types:all', ['stale']);
+    check('company role can update employee types', (await call('PATCH', `/${typeId}`, tokens.global, { status: 'disabled' }, typesBase)).body.data?.status === 'disabled');
+    check('employee type cache invalidated', cacheService.get('ref:employee-types:all') === null);
+    check('staff cannot delete employee types', (await call('DELETE', `/${typeId}`, tokens.staff, undefined, typesBase)).status === 403);
+    check('company role can soft-delete employee types', (await call('DELETE', `/${typeId}`, tokens.global, undefined, typesBase)).status === 200 && Boolean((await prisma.employee_types.findUnique({ where: { id: typeId } }))?.deleted_at));
+    check('deleted employee types cannot be updated', (await call('PATCH', `/${typeId}`, tokens.global, { status: 'active' }, typesBase)).status === 404);
+    check('employee type writes audited', await prisma.audit_logs.count({ where: { entity_type: 'employee_type', entity_id: typeId } }) === 3);
   }
 } finally {
   await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));

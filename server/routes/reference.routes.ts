@@ -74,6 +74,12 @@ router.get('/positions', async (_req, res, next) => {
     res.json({ success: true, data: rows });
   } catch (error) { next(error); }
 });
+router.get('/employee-types', async (_req, res, next) => {
+  try {
+    const rows = await prisma.employee_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
 router.get('/employee-levels', async (_req, res, next) => {
   try { return res.json({ success: true, data: await prisma.employee_levels.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
   catch (error) { next(error); }

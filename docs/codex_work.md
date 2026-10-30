@@ -42,7 +42,8 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
 - **Folders:** `client/src/features/organization/` (branches, unity, orgchart)
 - **Modules:** `branches`, `unity-apps`, `org-chart`. Writes need a company-wide role or global admin; branch roles may edit only their own branch's sites.
 - **Server:** new `server/routes/organization.routes.ts`. Reads already exist in `reference.routes.ts`. Invalidate the `ref:*` caches on every write.
-- Division, department and position management use Express. Company-wide `branches` access is required for writes; mutations invalidate the relevant reference and HTTP caches and write audit records. Their management hooks use Express instead of direct Supabase calls. Branches, work sites, biometric devices, Unity apps and org charts remain to migrate.
+- Employee-type migration checks: server typecheck, 33 unit tests, client hook lint and isolated organization smoke checks pass. The current client typecheck reports 29 errors outside the employee-type hook after incoming updates; the seven-error baseline below needs reconciliation.
+- Division, department, position and employee-type management use Express. Company-wide `branches` access is required for writes; mutations invalidate the relevant reference and HTTP caches and write audit records. Their management hooks use Express instead of direct Supabase calls. Branches, work sites, biometric devices, Unity apps and org charts remain to migrate.
 
 ## Step 3: Package 9, Operations + rest of time & attendance (108)
 - **Folders:**

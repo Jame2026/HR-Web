@@ -250,4 +250,64 @@ router.delete('/divisions/:id', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+const employeeTypeSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  status: z.enum(['active', 'disabled']),
+  sort_order: z.number().int().min(0).max(100000),
+}).strict();
+const createEmployeeTypeSchema = employeeTypeSchema;
+const updateEmployeeTypeSchema = employeeTypeSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
+function invalidateEmployeeTypes() {
+  cacheService.invalidatePrefix('ref:employee-types');
+  cacheService.invalidatePrefix('http:');
+}
+
+router.post('/employee-types', validateBody(createEmployeeTypeSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const item = await tx.employee_types.create({ data: { name: req.body.name, status: req.body.status, sort_order: req.body.sort_order, branch_id: null } });
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'employee_type', entity_id: item.id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created employee type' } });
+      return item;
+    });
+    invalidateEmployeeTypes();
+    return res.status(201).json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+
+router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const result = await tx.employee_types.updateMany({ where: { id, deleted_at: null }, data: { name: req.body.name, status: req.body.status, sort_order: req.body.sort_order, updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Employee type not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'employee_type', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated employee type' } });
+      return tx.employee_types.findUniqueOrThrow({ where: { id } });
+    });
+    invalidateEmployeeTypes();
+    return res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+
+router.delete('/employee-types/:id', async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.employee_types.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Employee type not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: 'employee_type', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Deleted employee type' } });
+    });
+    invalidateEmployeeTypes();
+    return res.json({ success: true, data: { id } });
+  } catch (error) { next(error); }
+});
+
+
 export const organizationRoutes = router;
