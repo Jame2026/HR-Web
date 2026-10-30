@@ -18,3 +18,12 @@ export const leavesFor = (employeeIds: string[]) =>
       end_date: typeof row.end_date === "string" ? row.end_date.slice(0, 10) : row.end_date,
     })),
   );
+
+/**
+ * The employee's own outside-work tasks, newest first. GET /tasks returns every task the caller may see
+ * (managers also see their team's), so this keeps only tasks assigned to `employeeId`.
+ */
+export const ownOutsideWorkTasks = (employeeId: string) =>
+  api.get<any[]>("/tasks").then((rows) =>
+    (rows || []).filter((t) => t.assigned_to === employeeId && t.is_outside_work && !t.deleted_at),
+  );

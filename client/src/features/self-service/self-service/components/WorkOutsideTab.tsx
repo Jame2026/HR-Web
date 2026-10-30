@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { ownOutsideWorkTasks } from "@/features/self-service/self-service/services/selfServiceApi";
 import { OutsideWorkCard, type OutsideWorkRecord } from "./outside-work/OutsideWorkCard";
 import { OutsideWorkActiveBanner } from "./outside-work/OutsideWorkActiveBanner";
 import { OutsideWorkStats } from "./outside-work/OutsideWorkStats";
@@ -25,27 +25,15 @@ export default function WorkOutsideTab({ employeeId }: Props) {
     if (!employeeId) return;
     setLoading(true);
 
-    // Fetch any currently active (checked-in) outside work record
-    supabase
-      .from("tasks")
-      .select("id, title, work_status, work_checked_in_at, work_checked_out_at, work_address, work_lat, work_lng, work_image_url, work_media_urls, work_check_out_address, work_check_out_lat, work_check_out_lng, work_check_out_image_url, work_check_out_media_urls")
-      .eq("assigned_to", employeeId)
-      .eq("is_outside_work", true)
-      .eq("work_status", "checked_in")
-      .is("deleted_at", null)
-      .maybeSingle()
-      .then(({ data }) => setActiveRecord(data as OutsideWorkRecord | null));
-
-    supabase
-      .from("tasks")
-      .select("id, title, work_status, work_checked_in_at, work_checked_out_at, work_address, work_lat, work_lng, work_image_url, work_media_urls, work_check_out_address, work_check_out_lat, work_check_out_lng, work_check_out_image_url, work_check_out_media_urls")
-      .eq("assigned_to", employeeId)
-      .eq("is_outside_work", true)
-      .is("deleted_at", null)
-      .not("work_checked_in_at", "is", null)
-      .order("work_checked_in_at", { ascending: false })
-      .then(({ data }) => {
-        const filtered = (data || []).filter((r: OutsideWorkRecord) => {
+    ownOutsideWorkTasks(employeeId)
+      .catch(() => [] as OutsideWorkRecord[])
+      .then((tasks: OutsideWorkRecord[]) => {
+        // The currently active (checked-in) record, if any
+        setActiveRecord(tasks.find((r) => r.work_status === "checked_in") ?? null);
+        const checkedIn = tasks
+          .filter((r) => r.work_checked_in_at)
+          .sort((a, b) => (b.work_checked_in_at || "").localeCompare(a.work_checked_in_at || ""));
+        const filtered = checkedIn.filter((r: OutsideWorkRecord) => {
           if (!r.work_checked_in_at) return false;
           const d = new Date(r.work_checked_in_at);
           const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;

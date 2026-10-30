@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { ownOutsideWorkTasks } from "@/features/self-service/self-service/services/selfServiceApi";
 import type { OutsideWorkTask } from "../../types";
 import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/tasks/hooks/taskAttendanceSync";
 
@@ -24,14 +24,9 @@ export function useEmployeeOutsideWork(
     }
     lastTaskFetchRef.current = { empId: employeeId, date: today };
 
-    supabase
-      .from("tasks")
-      .select("id, title, due_date, work_status, work_checked_in_at, work_checked_out_at, work_address, created_at")
-      .eq("assigned_to", employeeId)
-      .eq("is_outside_work", true)
-      .is("deleted_at", null)
-      .then(async ({ data }) => {
-        const list = (data as any[]) || [];
+    ownOutsideWorkTasks(employeeId)
+      .catch(() => [] as any[])
+      .then(async (list) => {
         const task =
           list.find((t) => t.work_status === "checked_in") ||
           list.find((t) => t.due_date === today || (t.work_checked_in_at && t.work_checked_in_at.startsWith(today))) ||
