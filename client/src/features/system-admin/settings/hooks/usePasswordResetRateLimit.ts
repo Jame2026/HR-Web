@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
+import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export interface PasswordResetConfig {
   password_reset_lifetime_minutes: string;   // default: 60
@@ -33,10 +33,7 @@ export function usePasswordResetRateLimit(actorName: string) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("system_settings")
-      .select("key, value, updated_at")
-      .in("key", RESET_KEYS);
+    const { data } = await getSystemSettings(RESET_KEYS);
 
     const map: Partial<PasswordResetConfig> = {};
     let latestUpdatedAt: string | null = null;
@@ -73,9 +70,7 @@ export function usePasswordResetRateLimit(actorName: string) {
         updated_at: new Date().toISOString(),
       }));
 
-      const { error } = await supabase
-        .from("system_settings")
-        .upsert(upserts, { onConflict: "key" });
+      const { error } = await saveSystemSettings(upserts);
 
       if (error) throw error;
 

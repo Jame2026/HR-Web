@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { Link } from "react-router-dom";
 import { PERMISSION_COLUMNS } from "../constants";
 import type { AppRole } from "../types";
@@ -9,14 +9,11 @@ export function PermissionsSection() {
   const [loadingRoles, setLoadingRoles] = useState(true);
 
   useEffect(() => {
-    supabase
-      .from("app_roles")
-      .select("id, name, is_admin, allowed_modules")
-      .order("id")
-      .then(({ data }) => {
-        setRoles(data || []);
-        setLoadingRoles(false);
-      });
+    // Administrators only; anyone else sees the empty state.
+    api.get<AppRole[]>("/auth/admin/app-roles")
+      .then((data) => setRoles(data || []))
+      .catch(() => setRoles([]))
+      .finally(() => setLoadingRoles(false));
   }, []);
 
   if (loadingRoles) {

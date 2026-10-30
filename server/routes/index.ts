@@ -18,6 +18,7 @@ import { onboardingRoutes, offboardingRoutes } from './onboarding.routes.js';
 import { benefitsRoutes, financeRoutes, payrollRoutes, workLogRoutes } from './payroll-finance.routes.js';
 import { employeeRelationsRoutes } from './employee-relations.routes.js';
 import { auditRoutes } from './audit.routes.js';
+import { systemSettingsRoutes } from './system-settings.routes.js';
 import { recruitmentRoutes } from './recruitment.routes.js';
 import { organizationRoutes } from './organization.routes.js';
 import { terminalRoutes } from './terminal.routes.js';
@@ -72,6 +73,7 @@ apiRouter.use('/working-outside', workingOutsideRoutes);
 apiRouter.use('/iclock', biometricRoutes);
 
 // System settings (SMTP test, etc.)
+apiRouter.use('/settings/system', systemSettingsRoutes);
 apiRouter.use('/settings', settingsRoutes);
 
 export const routes = apiRouter;

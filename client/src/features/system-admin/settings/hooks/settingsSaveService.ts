@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { formatTimeSeconds, TIME_FIELD_KEYS } from "./settingsScheduleUtils";
+import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export async function saveSiteSingleSetting(siteId: string, key: string, val: string) {
   const updatePayload: Record<string, any> = {};
@@ -24,10 +25,7 @@ export async function saveBranchSingleSetting(branchId: string, key: string, val
 }
 
 export async function saveSystemSingleSetting(key: string, val: string) {
-  return supabase.from("system_settings").upsert(
-    { key, value: val, updated_at: new Date().toISOString() },
-    { onConflict: "key" }
-  );
+  return saveSystemSettings([{ key, value: val, updated_at: new Date().toISOString() }]);
 }
 
 export async function saveSiteBatch(
@@ -56,10 +54,7 @@ export async function saveSiteBatch(
   }
 
   for (const key of systemKeys) {
-    const { error } = await supabase
-      .from("system_settings")
-      .update({ value: edited[key], updated_at: new Date().toISOString() })
-      .eq("key", key);
+    const { error } = await saveSystemSettings([{ key: key, ...{ value: edited[key], updated_at: new Date().toISOString() } }]);
     if (error) throw error;
   }
 }
@@ -88,10 +83,7 @@ export async function saveBranchBatch(
   }
 
   for (const key of systemKeys) {
-    const { error } = await supabase
-      .from("system_settings")
-      .update({ value: edited[key], updated_at: new Date().toISOString() })
-      .eq("key", key);
+    const { error } = await saveSystemSettings([{ key: key, ...{ value: edited[key], updated_at: new Date().toISOString() } }]);
     if (error) throw error;
   }
 }
@@ -101,10 +93,7 @@ export async function saveSystemBatch(
   edited: Record<string, string>
 ) {
   for (const key of changedKeys) {
-    const { error } = await supabase.from("system_settings").upsert(
-      { key, value: edited[key], updated_at: new Date().toISOString() },
-      { onConflict: "key" }
-    );
+    const { error } = await saveSystemSettings([{ key, value: edited[key], updated_at: new Date().toISOString() }]);
     if (error) throw error;
   }
 }

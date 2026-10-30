@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { BiometricPolicyToggleCard } from "./BiometricPolicyToggleCard";
 import { ScanWindowsGrid } from "./ScanWindowsGrid";
+import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export const BiometricScanWindowsSection = memo(function BiometricScanWindowsSection() {
   const { visibleBranches, selectedBranchId, setSelectedBranchId, refreshBranches } = useBranchScope();
@@ -48,10 +49,7 @@ export const BiometricScanWindowsSection = memo(function BiometricScanWindowsSec
         const siteId = activeTarget.id.replace("site:", "");
         await supabase.from("work_locations").update({ is_four_punch_enabled: checked }).eq("id", siteId);
       } else {
-        await supabase.from("system_settings").upsert(
-          { key: `bu_four_punch_${activeTarget.id}`, value: String(checked), updated_at: new Date().toISOString() },
-          { onConflict: "key" }
-        );
+        await saveSystemSettings([{ key: `bu_four_punch_${activeTarget.id}`, value: String(checked), updated_at: new Date().toISOString() }]);
         await supabase.from("branches").update({ is_four_punch_enabled: checked }).eq("id", activeTarget.id);
         const { data: locs } = await supabase.from("work_locations").select("id").eq("branch_id", activeTarget.id).is("deleted_at", null);
         if (locs && locs.length > 0) {

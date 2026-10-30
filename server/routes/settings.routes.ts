@@ -1,14 +1,43 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { sendTestEmail, sendUserInviteEmail } from '../services/smtp.service.js';
+import { requireCompanySettings } from './system-settings.routes.js';
 
 const settingsRouter = Router();
+// SMTP sending and cache/Redis control are infrastructure: company-wide settings admins only.
+settingsRouter.use(authenticate, requireCompanySettings);
+
+const MASK = '********';
+/** Hide the password in redis://user:pass@host so the URL can be shown in the form. */
+function maskRedisUrl(raw: string) {
+  try {
+    const url = new URL(raw);
+    if (url.password) url.password = MASK;
+    return url.toString();
+  } catch { return raw ? MASK : ''; }
+}
+/** A URL sent back with the masked password keeps the saved password. */
+function unmaskRedisUrl(sent: string, saved: string) {
+  try {
+    const url = new URL(sent);
+    if (decodeURIComponent(url.password) !== MASK) return sent;
+    url.password = new URL(saved).password;
+    return url.toString();
+  } catch { return sent; }
+}
+async function resolveRedisUrl(sent: unknown) {
+  if (typeof sent !== 'string' || !sent) return '';
+  const { prisma } = await import('../config/database.js');
+  const { redisService } = await import('../services/redis.service.js');
+  const saved = (await prisma.system_settings.findFirst({ where: { key: 'redis_url' } }))?.value || redisService.getActiveUrl() || '';
+  return unmaskRedisUrl(sent, saved);
+}
 
 /**
  * POST /api/settings/smtp/test
  * Sends a test email using the SMTP config stored in system_settings.
  */
-settingsRouter.post('/smtp/test', authenticate, async (req: Request, res: Response, _next: NextFunction) => {
+settingsRouter.post('/smtp/test', async (req: Request, res: Response, _next: NextFunction) => {
   try {
     const recipient = req.body?.to || req.body?.email || req.user?.email;
     if (!recipient) {
@@ -27,7 +56,7 @@ settingsRouter.post('/smtp/test', authenticate, async (req: Request, res: Respon
  * POST /api/settings/smtp/send-invite
  * Sends a user invitation email with setup link using the configured SMTP.
  */
-settingsRouter.post('/smtp/send-invite', authenticate, async (req: Request, res: Response, _next: NextFunction) => {
+settingsRouter.post('/smtp/send-invite', async (req: Request, res: Response, _next: NextFunction) => {
   try {
     const { email, name, invite_link } = req.body;
     if (!email || !invite_link) {
@@ -46,7 +75,7 @@ settingsRouter.post('/smtp/send-invite', authenticate, async (req: Request, res:
  * GET /api/settings/cache/status
  * Fetches dynamic Redis & caching health, cluster status, and latency.
  */
-settingsRouter.get('/cache/status', authenticate, async (_req: Request, res: Response) => {
+settingsRouter.get('/cache/status', async (_req: Request, res: Response) => {
   try {
     const { redisService } = await import('../services/redis.service.js');
     const { cacheService } = await import('../services/cache.service.js');
@@ -92,7 +121,7 @@ settingsRouter.get('/cache/status', authenticate, async (_req: Request, res: Res
  * POST /api/settings/cache/toggle
  * Dynamically toggles Redis caching ON or OFF globally across all servers.
  */
-settingsRouter.post('/cache/toggle', authenticate, async (req: Request, res: Response) => {
+settingsRouter.post('/cache/toggle', async (req: Request, res: Response) => {
   try {
     const { cacheService } = await import('../services/cache.service.js');
     const { prisma } = await import('../config/database.js');
@@ -131,7 +160,7 @@ settingsRouter.post('/cache/toggle', authenticate, async (req: Request, res: Res
  * POST /api/settings/cache/clear
  * Purges L1 RAM and Global Redis cache across all cluster nodes.
  */
-settingsRouter.post('/cache/clear', authenticate, async (_req: Request, res: Response) => {
+settingsRouter.post('/cache/clear', async (_req: Request, res: Response) => {
   try {
     const { cacheService } = await import('../services/cache.service.js');
     cacheService.clear();
@@ -150,7 +179,7 @@ settingsRouter.post('/cache/clear', authenticate, async (_req: Request, res: Res
  * POST /api/settings/cache/benchmark
  * Measures live write/read roundtrip latency to the global Redis cluster.
  */
-settingsRouter.post('/cache/benchmark', authenticate, async (_req: Request, res: Response) => {
+settingsRouter.post('/cache/benchmark', async (_req: Request, res: Response) => {
   try {
     const { redisService } = await import('../services/redis.service.js');
     if (!redisService.isAvailable) {
@@ -178,7 +207,7 @@ settingsRouter.post('/cache/benchmark', authenticate, async (_req: Request, res:
  * GET /api/settings/cache/config
  * Retrieves the current Redis connection configuration (URL, TLS, source).
  */
-settingsRouter.get('/cache/config', authenticate, async (_req: Request, res: Response) => {
+settingsRouter.get('/cache/config', async (_req: Request, res: Response) => {
   try {
     const { redisService } = await import('../services/redis.service.js');
     const { prisma } = await import('../config/database.js');
@@ -192,7 +221,7 @@ settingsRouter.get('/cache/config', authenticate, async (_req: Request, res: Res
     return res.json({
       ok: true,
       data: {
-        redisUrl: rawUrl,
+        redisUrl: maskRedisUrl(rawUrl),
         isTls,
         isCustom: Boolean(dbUrl?.value),
       },
@@ -206,10 +235,11 @@ settingsRouter.get('/cache/config', authenticate, async (_req: Request, res: Res
  * POST /api/settings/cache/test-connection
  * Tests an arbitrary Redis connection URL before saving.
  */
-settingsRouter.post('/cache/test-connection', authenticate, async (req: Request, res: Response) => {
+settingsRouter.post('/cache/test-connection', async (req: Request, res: Response) => {
   try {
     const { redisService } = await import('../services/redis.service.js');
-    const { redisUrl, isTls = true } = req.body;
+    const { isTls = true } = req.body;
+    const redisUrl = await resolveRedisUrl(req.body?.redisUrl);
 
     if (!redisUrl) {
       return res.status(400).json({ ok: false, message: 'Redis URL is required.' });
@@ -237,12 +267,13 @@ settingsRouter.post('/cache/test-connection', authenticate, async (req: Request,
  * POST /api/settings/cache/update-config
  * Tests, saves, and hot-swaps the Redis connection cluster at runtime.
  */
-settingsRouter.post('/cache/update-config', authenticate, async (req: Request, res: Response) => {
+settingsRouter.post('/cache/update-config', async (req: Request, res: Response) => {
   try {
     const { redisService } = await import('../services/redis.service.js');
     const { cacheService } = await import('../services/cache.service.js');
     const { prisma } = await import('../config/database.js');
-    const { redisUrl, isTls = true } = req.body;
+    const { isTls = true } = req.body;
+    const redisUrl = await resolveRedisUrl(req.body?.redisUrl);
 
     if (!redisUrl) {
       return res.status(400).json({ ok: false, message: 'Redis URL is required.' });

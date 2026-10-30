@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/audit";
 import { sendTelegramMessage } from "@/lib/telegramNotify";
+import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 interface TelegramRoutingSettingsCardProps {
   getVal: (key: string) => string;
@@ -31,17 +31,12 @@ export const TelegramRoutingSettingsCard: React.FC<TelegramRoutingSettingsCardPr
     updateValue("telegram_otp_enabled", val);
     setTogglingTelegramOtp(true);
     try {
-      const { error } = await supabase
-        .from("system_settings")
-        .upsert(
-          {
+      const { error } = await saveSystemSettings([{
             key: "telegram_otp_enabled",
             value: val,
             type: "boolean",
             updated_at: new Date().toISOString(),
-          },
-          { onConflict: "key" }
-        );
+          }]);
 
       if (error) throw error;
 

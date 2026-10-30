@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { settingsAuthHeader } from "@/features/system-admin/settings/services/authHeader";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import {
@@ -51,10 +51,7 @@ export function useCacheSettings(actorName: string) {
   const [testingConnection, setTestingConnection] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
 
-  const getAuthHeader = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
-  }, []);
+  const getAuthHeader = useCallback(() => settingsAuthHeader(), []);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);

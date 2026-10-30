@@ -111,6 +111,8 @@ const routes: Route[] = [
   { method: 'post', path: '/notifications/read', tag: 'Notifications', summary: 'Mark notifications as read', body: true },
   { method: 'post', path: '/notifications/delete', tag: 'Notifications', summary: 'Delete notifications', body: true },
   { method: 'get', path: '/audit-logs', tag: 'Audit', summary: 'List audit log entries (read-only)' },
+  { method: 'get', path: '/settings/system', tag: 'Settings', summary: 'Read system settings (secrets are write-only)' },
+  { method: 'put', path: '/settings/system', tag: 'Settings', summary: 'Write system settings (company-wide settings access)', body: true },
   { method: 'post', path: '/auth/admin/app-roles', tag: 'Authentication', summary: 'Create a role (global admin)', body: true },
   { method: 'patch', path: '/auth/admin/app-roles/{id}', tag: 'Authentication', summary: 'Update a role (global admin)', body: true },
   { method: 'delete', path: '/auth/admin/app-roles/{id}', tag: 'Authentication', summary: 'Delete a role (global admin)' },

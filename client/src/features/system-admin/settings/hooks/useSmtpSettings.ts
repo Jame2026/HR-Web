@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { settingsAuthHeader } from "@/features/system-admin/settings/services/authHeader";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
+import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export interface SmtpConfig {
   smtp_host: string;
@@ -65,17 +66,14 @@ export function useSmtpSettings(actorName: string) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("system_settings")
-      .select("key, value")
-      .in("key", SMTP_KEYS);
+    const { data } = await getSystemSettings(SMTP_KEYS);
 
     const map: Partial<SmtpConfig> = {};
     let pwdSaved = false;
-    (data || []).forEach(({ key, value }: { key: string; value: string }) => {
+    (data || []).forEach(({ key, value, is_set }: { key: string; value: string | null; is_set?: boolean }) => {
       if (key === "smtp_pass") {
-        // never expose password; just flag it's been saved
-        pwdSaved = Boolean(value);
+        // The server never returns the password, only whether one is saved.
+        pwdSaved = Boolean(is_set || value);
       } else {
         (map as any)[key] = value ?? "";
       }
@@ -108,9 +106,7 @@ export function useSmtpSettings(actorName: string) {
         })
         .map((k) => ({ key: k, value: config[k] }));
 
-      const { error } = await supabase
-        .from("system_settings")
-        .upsert(upserts, { onConflict: "key" });
+      const { error } = await saveSystemSettings(upserts);
 
       if (error) throw error;
 
@@ -136,27 +132,22 @@ export function useSmtpSettings(actorName: string) {
   const sendTest = useCallback(async (customRecipient?: string) => {
     setTesting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const targetEmail = (customRecipient || session?.user?.email || config.smtp_from_email || "").trim();
+      // No recipient means the server sends to the signed-in user's email.
+      const targetEmail = (customRecipient || "").trim();
       const res = await fetch("/api/settings/smtp/test", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        },
-        body: JSON.stringify({
-          to: targetEmail,
-        }),
+        headers: { "Content-Type": "application/json", ...(await settingsAuthHeader()) },
+        body: JSON.stringify(targetEmail ? { to: targetEmail } : {}),
       });
       const json = await res.json().catch(() => ({ message: "No response body from server" }));
-      if (!res.ok) throw new Error(json?.message || "Test failed");
-      toast("Test sent", json?.message || `Sent test email to ${targetEmail}. Please check inbox & spam folder.`, "success");
+      if (!res.ok) throw new Error(json?.message || json?.error?.message || "Test failed");
+      toast("Test sent", json?.message || "Test email sent. Please check inbox & spam folder.", "success");
     } catch (err: any) {
       toast("Test failed", err?.message || "Could not send test email.", "error");
     } finally {
       setTesting(false);
     }
-  }, [config.smtp_from_email]);
+  }, []);
 
   return {
     config, update, applyPreset,

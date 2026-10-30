@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Setting } from "../types";
 import { useSettingsSaveActions } from "./useSettingsSaveActions";
+import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export function useSettings() {
   const { user } = useAuth();
@@ -23,7 +23,7 @@ export function useSettings() {
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase.from("system_settings").select("*");
+    const { data } = await getSystemSettings();
     const map: Record<string, Setting> = {};
     (data || []).forEach((s: Setting) => {
       map[s.key] = s;
