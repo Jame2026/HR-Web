@@ -28,6 +28,39 @@ interface EmployeesTableViewProps {
   onDeactivate?: (e: Employee) => void;
 }
 
+const SkeletonBlock = ({ className }: { className: string }) => (
+  <div className={`animate-pulse rounded bg-slate-200 dark:bg-slate-700 ${className}`} />
+);
+
+/** Preserves the employee directory grid while records are loading. */
+export const EmployeesTableSkeleton = () => (
+  <div className="w-full overflow-x-auto bg-white dark:bg-slate-900" aria-busy="true" aria-label="Loading employees" role="status">
+    <table className="w-full min-w-[1280px] text-left text-xs border-collapse">
+      <thead className="bg-white dark:bg-slate-800/60 border-b border-slate-200/90 dark:border-slate-700/60">
+        <tr>
+          {Array.from({ length: 11 }, (_, index) => (
+            <th key={index} className="px-3 py-2.5"><SkeletonBlock className={index < 2 ? "mx-auto h-4 w-5" : "h-4 w-20"} /></th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+        {Array.from({ length: 10 }, (_, row) => (
+          <tr key={row}>
+            {Array.from({ length: 11 }, (_, column) => (
+              <td key={column} className="px-3 py-3.5">
+                {column === 0 ? <SkeletonBlock className="mx-auto h-4 w-4" /> : column === 2 ? (
+                  <div className="flex items-center gap-3"><SkeletonBlock className="h-10 w-10 shrink-0 rounded-full" /><div className="space-y-2"><SkeletonBlock className="h-4 w-28" /><SkeletonBlock className="h-3 w-12" /></div></div>
+                ) : column === 3 ? <div className="space-y-2"><SkeletonBlock className="h-4 w-28" /><SkeletonBlock className="h-4 w-16" /></div> : <SkeletonBlock className="h-4 w-20" />}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <span className="sr-only">Loading employees</span>
+  </div>
+);
+
 export const EmployeesTableView = memo(function EmployeesTableView({
   employees,
   selectedIds,

@@ -3,7 +3,10 @@ import { fetchEmployeeById } from "@/features/workforce/employees/services/emplo
 import { api } from "@/shared/lib/apiClient";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { getLeaveTypeSlug } from "../../services/leaveSettingsService";
-import { calculateJoinMonthProrateAL, isContractAllowedAL } from "../../utils/annualLeaveProrateUtils";
+import {
+  calculateAnnualLeaveFromJoinDate,
+  isContractAllowedAL,
+} from "../../utils/annualLeaveProrateUtils";
 
 interface LeaveDetailStatCardsProps {
   request: LeaveRequest;
@@ -53,7 +56,7 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
         const currentYear = new Date().getFullYear();
         const targetSlug = getLeaveTypeSlug(request.leave_type);
 
-        let totalEntitlement: number | string = 18;
+        let totalEntitlement: number = 18;
         if (targetSlug === "annual") {
           if (emp?.contract_type && !isContractAllowedAL(emp.contract_type)) {
             totalEntitlement = 0;
@@ -62,21 +65,15 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
             if (dateStr) {
               const joinDate = new Date(dateStr);
               if (!isNaN(joinDate.getTime())) {
-                if (joinDate.getFullYear() === currentYear) {
-                  const startMonthProrate = calculateJoinMonthProrateAL(joinDate);
-                  const remainingMonths = 12 - (joinDate.getMonth() + 1);
-                  totalEntitlement = Math.min(18, Math.round((startMonthProrate + remainingMonths * 1.5) * 10) / 10);
-                } else {
-                  const today = new Date();
-                  let completedYears = today.getFullYear() - joinDate.getFullYear();
-                  const m = today.getMonth() - joinDate.getMonth();
-                  if (m < 0 || (m === 0 && today.getDate() < joinDate.getDate())) {
-                    completedYears = Math.max(0, completedYears - 1);
-                  }
-                  const seniorityDays = Math.floor(Math.max(0, completedYears) / 3);
-                  const baseDays = emp?.annual_leave_days && emp.annual_leave_days > 0 ? emp.annual_leave_days : 18;
-                  totalEntitlement = baseDays + seniorityDays;
-                }
+                const baseDays =
+                  emp?.annual_leave_days && emp.annual_leave_days > 0
+                    ? emp.annual_leave_days
+                    : 18;
+                totalEntitlement = calculateAnnualLeaveFromJoinDate(
+                  joinDate,
+                  currentYear,
+                  baseDays
+                );
               }
             } else {
               totalEntitlement = emp?.annual_leave_days ?? 18;
@@ -91,24 +88,20 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
         } else if (targetSlug === "paternity") {
           totalEntitlement = emp?.gender?.toLowerCase() === "female" ? 0 : 3;
         } else if (targetSlug === "unpaid") {
-          totalEntitlement = "No limit";
+          totalEntitlement = 0;
         }
 
         const totalUsed = (allReqs || [])
           .filter(
             (r) =>
               r.status === "approved" &&
-              (getLeaveTypeSlug(r.leave_type) === targetSlug || r.leave_type === request.leave_type) &&
+              (getLeaveTypeSlug(r.leave_type) === targetSlug ||
+                r.leave_type === request.leave_type) &&
               new Date(r.start_date).getFullYear() === currentYear
           )
           .reduce((sum, r) => sum + (Number(r.days) || 0), 0);
 
-        const available =
-          typeof totalEntitlement === "number"
-            ? Math.max(0, totalEntitlement - totalUsed)
-            : totalEntitlement === "No limit"
-            ? "Unlimited"
-            : 0;
+        const available = Math.max(0, totalEntitlement - totalUsed);
 
         setStats({
           entitlement: totalEntitlement,
@@ -116,7 +109,7 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
           available: available,
         });
       } catch {
-        // fallback to standard display
+        // fallback
       }
     }
 
@@ -126,60 +119,69 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
     return () => {
       isMounted = false;
     };
-  }, [request.employee_id, request.leave_type, request.status, request.days, getLeaveTypeStats]);
+  }, [
+    request.employee_id,
+    request.leave_type,
+    request.status,
+    request.days,
+    getLeaveTypeStats,
+  ]);
 
-  const displayStats = dynamicStats
-    ? {
-        entitlement: dynamicStats.balance,
-        used: dynamicStats.used,
-        available: dynamicStats.available,
-      }
-    : stats;
+  const formatStatValue = (val: number | string | undefined | null) => {
+    if (val === "No limit" || val === "Unlimited" || val === undefined || val === null) {
+      return 0;
+    }
+    return val;
+  };
+
+  const rawStats = dynamicStats || stats;
+  const displayStats = {
+    entitlement: formatStatValue(rawStats.balance ?? rawStats.entitlement),
+    used: formatStatValue(rawStats.used),
+    available: formatStatValue(rawStats.available),
+  };
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs p-3.5 sm:p-4 my-2">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6">
-        {/* Total Leave Entitlement */}
+    <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs p-2.5 sm:p-3 my-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
         <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
+          <div className="flex items-center justify-between gap-1.5 mb-0.5">
+            <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
               {displayStats.entitlement}
             </span>
-            <div className="w-8 h-8 rounded-full bg-blue-50 text-[#0284c7] dark:bg-blue-950/60 dark:text-blue-300 flex items-center justify-center text-sm shrink-0">
+            <div className="w-6 h-6 rounded-full bg-blue-50 text-[#0284c7] dark:bg-blue-950/60 dark:text-blue-300 flex items-center justify-center text-xs shrink-0">
               <i className="ri-calendar-line" />
             </div>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <div className="text-[10px] sm:text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
             Total Leave Entitlement
           </div>
         </div>
 
-        {/* Total Leave Used */}
         <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-xl sm:text-2xl font-bold text-amber-500 tracking-tight leading-none">
+          <div className="flex items-center justify-between gap-1.5 mb-0.5">
+            <span className="text-sm sm:text-base font-bold text-amber-500 tracking-tight leading-tight">
               {displayStats.used}
             </span>
-            <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center text-sm shrink-0">
+            <div className="w-6 h-6 rounded-full bg-amber-50 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center text-xs shrink-0">
               <i className="ri-time-line" />
             </div>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <div className="text-[10px] sm:text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
             Total Leave Used
           </div>
         </div>
 
-        {/* Total Leave Available */}
         <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-xl sm:text-2xl font-bold text-emerald-600 tracking-tight leading-none">
+          <div className="flex items-center justify-between gap-1.5 mb-0.5">
+            <span className="text-sm sm:text-base font-bold text-emerald-600 tracking-tight leading-tight">
               {displayStats.available}
             </span>
-            <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0">
+            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center text-xs shrink-0">
               <i className="ri-checkbox-circle-line" />
             </div>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <div className="text-[10px] sm:text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
             Total Leave Available
           </div>
         </div>
@@ -187,4 +189,3 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
     </div>
   );
 });
-

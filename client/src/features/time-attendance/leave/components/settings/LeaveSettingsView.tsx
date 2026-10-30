@@ -866,17 +866,20 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                 </div>
                 <div className="space-y-2 text-slate-700 dark:text-slate-300 leading-relaxed">
                   <p>
-                    <strong>Prorate calculate AL</strong>: provide to staff new join will provide <strong>4.5 days</strong> in that of pass probation, but prorate date after pass probation to end of month.
+                    <strong>Compensable days from probation to end of month</strong>: 1 month = 1.5 days, counted directly from joining date with auto-confirmation.
                   </p>
                   <div className="p-2 rounded-lg bg-blue-50/60 dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700 font-mono text-[11px] space-y-1">
                     <p className="font-semibold text-slate-800 dark:text-slate-200">
-                      <strong>Example</strong>: join 15th-Oct-2026:
+                      <strong>Compensable days formula</strong>:
                     </p>
                     <p className="text-slate-600 dark:text-slate-300">
-                      • 15th-Oct-2026 to 14th-Jan-2027: gets <strong>4.5 days</strong>
+                      • &lt; 15 days = <strong>0 days</strong>
                     </p>
                     <p className="text-slate-600 dark:text-slate-300">
-                      • 15th-Jan-2027 to 31st-Jan-2027 prorate: AL gets <strong>1 day</strong>
+                      • 15 to 20 days = <strong>1 day</strong>
+                    </p>
+                    <p className="text-slate-600 dark:text-slate-300">
+                      • &ge; 21 days = <strong>1.5 days</strong>
                     </p>
                   </div>
                   <p className="text-[11.5px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-1.5 rounded border border-amber-200/80">
@@ -894,20 +897,20 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                 <div className="space-y-2 pt-1 font-mono text-xs">
                   <div className="p-2 bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1.5">
                     <div className="flex justify-between items-center text-slate-800 dark:text-slate-200">
-                      <span>• from 1st – 14th:</span>
+                      <span>• &ge; 21 days:</span>
                       <span className="font-bold text-emerald-600">1.5 days</span>
                     </div>
                     <div className="flex justify-between items-center text-slate-800 dark:text-slate-200">
-                      <span>• from 15th – 20th:</span>
+                      <span>• 15 to 20 days:</span>
                       <span className="font-bold text-blue-600">1.0 day</span>
                     </div>
                     <div className="flex justify-between items-center text-slate-800 dark:text-slate-200">
-                      <span>• from 21st – 31st:</span>
+                      <span>• &lt; 15 days:</span>
                       <span className="font-bold text-slate-400">0 days</span>
                     </div>
                   </div>
                   <p className="text-[10.5px] font-sans text-slate-500 dark:text-slate-400">
-                    Accumulation standard: 18 days/year (1.5 days per qualifying active month).
+                    Accumulation: 1.5 days/month counted from joining date (auto-confirmed).
                   </p>
                 </div>
               </div>

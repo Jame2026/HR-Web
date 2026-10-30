@@ -9,14 +9,15 @@ interface UseEmployeesDataProps {
   isPartnerBranchBlocked: boolean;
   targetBranch: string | null;
   selectedSiteId: string | null;
+  workSites: { id: string; name: string; branch_id: string; is_default?: boolean }[];
 }
 
 export function useEmployeesData({
   isPartnerBranchBlocked,
+  workSites,
 }: UseEmployeesDataProps) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [workSites, setWorkSites] = useState<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>([]);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);
@@ -59,7 +60,7 @@ export function useEmployeesData({
   useEffect(() => {
     loadEmployees();
     if (isPartnerBranchBlocked) {
-      setBranches([]); setWorkSites([]);
+      setBranches([]);
       return;
     }
 

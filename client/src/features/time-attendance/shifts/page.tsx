@@ -1,4 +1,5 @@
 import { useShifts } from "./hooks/useShifts";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { ShiftHeader } from "./components/ShiftHeader";
 import { ShiftStatsBar } from "./components/ShiftStatsBar";
@@ -17,11 +18,7 @@ export default function Shifts() {
   const shiftsState = useShifts();
 
   if (shiftsState.loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (shiftsState.isPartnerBranchBlocked) {

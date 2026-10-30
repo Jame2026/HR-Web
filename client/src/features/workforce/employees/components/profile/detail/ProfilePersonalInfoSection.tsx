@@ -14,7 +14,9 @@ export const ProfilePersonalInfoSection = memo(function ProfilePersonalInfoSecti
 
   const displayAs = formatKhmerFullName(employee);
 
-  const enrolledId = employee.biometric_user_id || employee.employee_code || "-";
+  // An employee code is an HR identifier, not a biometric enrollment. Falling
+  // back to it here made non-enrolled employees look enrolled.
+  const enrolledId = employee.biometric_user_id || "-";
   const paymentMethod = employee.bank_accounts?.[0]?.payment_method || "-";
 
   return (

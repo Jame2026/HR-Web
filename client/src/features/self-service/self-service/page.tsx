@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useSearchParams } from "react-router-dom";
 import { useSelfServiceData } from "./hooks/useSelfServiceData";
 import { useCheckInData } from "./hooks/useCheckInData";
@@ -55,11 +56,7 @@ export default function SelfServicePage() {
   });
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-slate-900 dark:border-slate-100 border-t-transparent dark:border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (noOwnRecord) {

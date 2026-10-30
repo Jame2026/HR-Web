@@ -32,6 +32,7 @@ interface Props {
   onEditRecord: (r: AttendanceRecord | null) => void;
   onDeleteRecord: (id: number) => void;
   onOpenTimeLog: (empId?: string) => void;
+  onRebuildBiometric?: (employeeId: string, month: string) => void;
 }
 
 export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
@@ -59,6 +60,7 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
   onEditRecord,
   onDeleteRecord,
   onOpenTimeLog,
+  onRebuildBiometric,
 }: Props) {
   return (
     <>
@@ -125,6 +127,7 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         onEditRecord={onEditRecord}
         onDeleteRecord={onDeleteRecord}
         onLogTimeForEmployee={onOpenTimeLog}
+        onRebuildBiometric={onRebuildBiometric}
         totalRecordsCount={totalRecordsCount}
         onResetFilters={filters.handleResetFilters}
         isFiltered={filters.isFiltered}

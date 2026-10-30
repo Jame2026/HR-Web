@@ -1,0 +1,1 @@
+function t(e){var l,n,s;return e.status==="cancelled"||e.status==="rejected"&&(((l=e.reason)==null?void 0:l.startsWith("[Cancelled"))||((n=e.reason)==null?void 0:n.includes("[Cancelled by employee]"))||((s=e.reason)==null?void 0:s.includes("(Cancelled:")))?{...e,status:"cancelled"}:e}export{t as n};

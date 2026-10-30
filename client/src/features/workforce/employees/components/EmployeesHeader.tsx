@@ -13,7 +13,6 @@ interface EmployeesHeaderProps {
 export const EmployeesHeader = memo(function EmployeesHeader({
   canManage,
   onOpenAddModal,
-  onOpenChangeStatus,
   canManageSettings,
   onOpenSettings,
 }: EmployeesHeaderProps) {
@@ -39,9 +38,8 @@ export const EmployeesHeader = memo(function EmployeesHeader({
         Employees
       </h1>
 
-      {/* Top Right Action Buttons: Employees Menu & Settings Icon */}
+      {/* Top Right Action Buttons: Employees Menu & Settings */}
       <div className="flex items-center gap-2">
-        {/* Employees Dropdown matching ERP Image 2 */}
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
@@ -55,7 +53,7 @@ export const EmployeesHeader = memo(function EmployeesHeader({
           {showDropdown && canManage && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-10 w-56 rounded-md bg-white border border-slate-200/90 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs overflow-hidden"
+              className="absolute right-0 top-10 w-56 rounded-md bg-white border border-slate-200/90 shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs overflow-hidden font-sans"
             >
               <button
                 type="button"
@@ -63,19 +61,32 @@ export const EmployeesHeader = memo(function EmployeesHeader({
                   setShowDropdown(false);
                   onOpenAddModal();
                 }}
-                className="w-full text-left px-4 py-2.5 text-sm font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-3 cursor-pointer"
+                className="w-full text-left px-4 py-2 text-xs font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
               >
-                <i className="ri-user-add-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
-                <span>Add Employee</span>
+                <i className="ri-user-add-line text-sm text-[#253C7D] shrink-0 w-4 text-center" />
+                <span>Create New Employee</span>
               </button>
               <Link
                 to="/hire"
                 onClick={() => setShowDropdown(false)}
-                className="w-full text-left px-4 py-2.5 text-sm font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-3 cursor-pointer"
+                className="w-full text-left px-4 py-2 text-xs font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
               >
-                <i className="ri-user-search-line text-sm text-slate-500 shrink-0 w-5 text-center" />
+                <i className="ri-user-search-line text-sm text-slate-500 shrink-0 w-4 text-center" />
                 <span>Hire New</span>
               </Link>
+              {(canManageSettings ?? true) && (
+                <Link
+                  to="/employees/settings"
+                  onClick={() => {
+                    setShowDropdown(false);
+                    if (onOpenSettings) onOpenSettings();
+                  }}
+                  className="w-full text-left px-4 py-2 text-xs font-normal text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100"
+                >
+                  <i className="ri-settings-3-line text-sm text-slate-600 shrink-0 w-4 text-center" />
+                  <span>Employee Settings</span>
+                </Link>
+              )}
             </div>
           )}
         </div>

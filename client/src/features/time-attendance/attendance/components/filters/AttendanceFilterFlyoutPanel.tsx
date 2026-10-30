@@ -82,7 +82,7 @@ export const AttendanceFilterFlyoutPanel = memo(function AttendanceFilterFlyoutP
             setDisplayLimit(30);
           }}
           placeholder={categoryLabel ? `Search ${categoryLabel.toLowerCase()}...` : "Search..."}
-          className="w-full pl-6.5 pr-6 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50/70 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#253C7D] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
+          className="w-full pl-7 pr-6 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50/70 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#253C7D] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
         />
         {searchTerm && (
           <button

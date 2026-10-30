@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEmployeePermission } from "../hooks/useEmployeePermission";
 import { useEmployeeSettings } from "./useEmployeeSettings";
 import { useEmployeeRateItems } from "./useEmployeeRateItems";
-import { useEmployeeFields } from "./useEmployeeFields";
 import { GeneralSettingTab } from "./tabs/GeneralSettingTab";
 import { EmployeeFieldsTab } from "./tabs/EmployeeFieldsTab";
 import { RateItemsTab } from "./tabs/RateItemsTab";
@@ -31,16 +30,9 @@ export default function EmployeeSettingsPage() {
     deleteRateItem,
   } = useEmployeeRateItems();
 
-  const {
-    fields,
-    loading: loadingFields,
-    toggleRequired,
-    toggleEnabled,
-  } = useEmployeeFields();
-
   if (!canManageEmployeeSettings) {
     return (
-      <div className="p-8 max-w-4xl mx-auto text-center py-24 space-y-4">
+      <div className="p-8 max-w-4xl mx-auto text-center py-24 space-y-4 font-sans">
         <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-3xl">
           <i className="ri-shield-cross-line" />
         </div>
@@ -50,7 +42,7 @@ export default function EmployeeSettingsPage() {
         </p>
         <button
           onClick={() => navigate("/employees")}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl cursor-pointer"
         >
           <i className="ri-arrow-left-line" />
           Back to Employment
@@ -60,40 +52,31 @@ export default function EmployeeSettingsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-            <Link to="/employees" className="hover:text-slate-600 transition-colors">
-              Employee Employment
-            </Link>
-            <i className="ri-arrow-right-s-line text-xs" />
-            <span className="text-[#253C7D] font-bold">Settings</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Employee Setting
-          </h1>
-        </div>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 font-sans">
+      {/* Header matching ERP design */}
+      <div className="flex items-center justify-between pb-1">
+        <h1 className="text-xl font-normal text-slate-700 tracking-tight">
+          Employee Setting
+        </h1>
         <Link
           to="/employees"
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 transition-colors shadow-2xs"
+          className="flex items-center gap-1.5 px-3 py-1 bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-xs font-medium rounded transition-colors shadow-2xs"
         >
-          <i className="ri-arrow-left-line" />
-          Back to Employment
+          <i className="ri-arrow-left-line text-xs" />
+          <span>Back</span>
         </Link>
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-slate-200">
-        <nav className="flex space-x-6">
+      <div className="border-b border-gray-200 dark:border-slate-800">
+        <nav className="flex space-x-6 text-xs">
           <button
             type="button"
             onClick={() => setActiveTab("employee-setting")}
-            className={`pb-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            className={`pb-2.5 font-medium transition-all cursor-pointer ${
               activeTab === "employee-setting"
-                ? "border-sky-600 text-sky-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
+                ? "border-b-2 border-[#1976D2] text-slate-900 font-semibold"
+                : "text-slate-500 hover:text-slate-700"
             }`}
           >
             Employee Setting
@@ -101,10 +84,10 @@ export default function EmployeeSettingsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("employee-field")}
-            className={`pb-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            className={`pb-2.5 font-medium transition-all cursor-pointer ${
               activeTab === "employee-field"
-                ? "border-sky-600 text-sky-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
+                ? "border-b-2 border-[#1976D2] text-slate-900 font-semibold"
+                : "text-slate-500 hover:text-slate-700"
             }`}
           >
             Employee Field
@@ -112,10 +95,10 @@ export default function EmployeeSettingsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("rate-item")}
-            className={`pb-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            className={`pb-2.5 font-medium transition-all cursor-pointer ${
               activeTab === "rate-item"
-                ? "border-sky-600 text-sky-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
+                ? "border-b-2 border-[#1976D2] text-slate-900 font-semibold"
+                : "text-slate-500 hover:text-slate-700"
             }`}
           >
             Rate Item
@@ -124,11 +107,11 @@ export default function EmployeeSettingsPage() {
       </div>
 
       {/* Content */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
+      <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 p-6 sm:p-8">
         {activeTab === "employee-setting" && (
           loadingSettings ? (
             <div className="py-20 text-center text-xs text-slate-400">
-              <div className="w-6 h-6 border-2 border-sky-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <div className="w-6 h-6 border-2 border-[#1976D2] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
               Loading settings...
             </div>
           ) : (
@@ -142,12 +125,7 @@ export default function EmployeeSettingsPage() {
         )}
 
         {activeTab === "employee-field" && (
-          <EmployeeFieldsTab
-            fields={fields}
-            loading={loadingFields}
-            onToggleRequired={toggleRequired}
-            onToggleEnabled={toggleEnabled}
-          />
+          <EmployeeFieldsTab />
         )}
 
         {activeTab === "rate-item" && (

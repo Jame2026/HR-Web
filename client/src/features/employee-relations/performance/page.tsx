@@ -6,6 +6,7 @@ import { SubmitReviewTab } from "./components/tabs/SubmitReviewTab";
 import { AddGoalModal } from "./components/modals/AddGoalModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { usePerformance } from "./hooks/usePerformance";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 
 export default function PerformanceReviews() {
   const {
@@ -21,11 +22,7 @@ export default function PerformanceReviews() {
   } = usePerformance();
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#FAFAFA]">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (isPartnerBranchBlocked) {

@@ -340,7 +340,7 @@ export function useEmployeesMutations({
             const { data: existingPhoneRows } = await phoneQuery.limit(10);
 
             const dupPhoneEmp = (existingPhoneRows || []).find((e) => {
-              if (!e.phone) return false;
+              if (!e.phone || (editingEmployeeId && e.id === editingEmployeeId)) return false;
               return normalizePhone(e.phone) === normPhone;
             });
 
@@ -385,17 +385,18 @@ export function useEmployeesMutations({
         let resolvedBiometricId: string | null = null;
         if (form.biometric_user_id?.trim()) {
           resolvedBiometricId = formatPaddedPin(form.biometric_user_id.trim());
-        } else if (resolvedBranch) {
-          const { data: existingPins } = await supabase
+        } else if (!editingEmployeeId && resolvedBranch) {
+          const { data: allPins } = await supabase
             .from("employees")
             .select("biometric_user_id")
-            .eq("branch_id", resolvedBranch)
+            .not("biometric_user_id", "is", null)
             .is("deleted_at", null);
-          const pins = (existingPins || [])
-            .map((e) => parseInt(String(e.biometric_user_id || "").replace(/\D/g, ""), 10))
-            .filter((n) => !isNaN(n));
-          const maxPin = pins.length > 0 ? Math.max(...pins) : 0;
-          resolvedBiometricId = String(maxPin + 1).padStart(3, "0");
+          const existingSet = new Set((allPins || []).map((e) => formatPaddedPin(e.biometric_user_id)));
+          let candidate = 1;
+          while (existingSet.has(String(candidate).padStart(3, "0")) && candidate < 9999) {
+            candidate++;
+          }
+          resolvedBiometricId = String(candidate).padStart(3, "0");
         }
 
         // Check for duplicate employee code
@@ -666,16 +667,21 @@ export function useEmployeesMutations({
         setForm(INITIAL_EMPLOYEE_FORM);
         loadEmployees();
       } catch (err: any) {
-        if (err?.message?.includes("employees_phone_unique_idx") || (err?.code === "23505" && (err?.message?.includes("phone") || form.phone))) {
+        const errMsg = String(err?.message || err?.details || "").toLowerCase();
+        if (errMsg.includes("employees_phone_unique_idx") || errMsg.includes("(phone)")) {
           toast(
             "Phone Number Already Registered",
             `An employee with phone number "${form.phone}" already exists in the system. Duplicate phone numbers are not allowed.`,
             "error"
           );
-        } else if (err?.message?.includes("employees_email_unique_idx") || (err?.code === "23505" && form.email)) {
+        } else if (errMsg.includes("employees_email_unique_idx") || errMsg.includes("(email)") || errMsg.includes("lower(trim(both from email))")) {
           toast("Email Already Registered", `An employee with the email "${form.email}" already exists in the system. Please use a different email address.`, "error");
+        } else if (errMsg.includes("employees_biometric_user_id_unique") || errMsg.includes("(biometric_user_id)")) {
+          toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id || resolvedBiometricId}" already belongs to another employee. Please assign a different ID.`, "error");
+        } else if (errMsg.includes("employee_code")) {
+          toast("Employee Code Already Exists", `Employee code "${candidateEmpCode}" is already taken. Please assign a unique employee code.`, "error");
         } else {
-          toast("Error", err.message || "Failed to add employee.", "error");
+          toast("Error", err.message || (editingEmployeeId ? "Failed to update employee." : "Failed to add employee."), "error");
         }
       } finally {
         setSubmitting(false);

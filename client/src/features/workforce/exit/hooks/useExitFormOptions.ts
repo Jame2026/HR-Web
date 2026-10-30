@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { EXIT_TYPE_CONFIG, EXIT_TYPE_ORDER, REASON_TYPE_CONFIG, REASON_TYPE_ORDER } from "../constants";
+import { getStoredExitTypes, getStoredReasonTypes } from "../settings/useExitSettings";
 
 export interface ExitOptionItem {
   id: string;
@@ -8,21 +8,21 @@ export interface ExitOptionItem {
   code?: string | null;
 }
 
-// Fallback options in case table is not populated yet
-const DEFAULT_EXIT_TYPES: ExitOptionItem[] = EXIT_TYPE_ORDER.map((key) => ({
-  id: key,
-  name: EXIT_TYPE_CONFIG[key]?.label || key,
-  code: key,
-}));
+function getFallbackExitTypes(): ExitOptionItem[] {
+  return getStoredExitTypes()
+    .filter((t) => t.status === "active")
+    .map((t) => ({ id: t.name.toLowerCase().replace(/\s+/g, "_"), name: t.name, code: t.name }));
+}
 
-const DEFAULT_REASON_TYPES: ExitOptionItem[] = REASON_TYPE_ORDER.map((key) => ({
-  id: key,
-  name: REASON_TYPE_CONFIG[key]?.label || key,
-}));
+function getFallbackReasonTypes(): ExitOptionItem[] {
+  return getStoredReasonTypes()
+    .filter((t) => t.status === "active")
+    .map((t) => ({ id: t.name.toLowerCase().replace(/\s+/g, "_"), name: t.name }));
+}
 
 export function useExitFormOptions() {
-  const [exitTypes, setExitTypes] = useState<ExitOptionItem[]>(DEFAULT_EXIT_TYPES);
-  const [reasonTypes, setReasonTypes] = useState<ExitOptionItem[]>(DEFAULT_REASON_TYPES);
+  const [exitTypes, setExitTypes] = useState<ExitOptionItem[]>(getFallbackExitTypes);
+  const [reasonTypes, setReasonTypes] = useState<ExitOptionItem[]>(getFallbackReasonTypes);
   const [loading, setLoading] = useState(true);
 
   const fetchOptions = useCallback(async () => {
@@ -46,10 +46,7 @@ export function useExitFormOptions() {
           .order("name", { ascending: true }),
       ]);
 
-      if (typesErr) {
-        console.warn("Could not fetch exit_types from database, using defaults:", typesErr);
-      } else if (typesData && typesData.length > 0) {
-        // Deduplicate by name (in case duplicate rows exist in database)
+      if (!typesErr && typesData && typesData.length > 0) {
         const seen = new Set<string>();
         const uniqueTypes: ExitOptionItem[] = [];
         for (const item of typesData) {
@@ -59,15 +56,12 @@ export function useExitFormOptions() {
             uniqueTypes.push({ id: item.id, name: item.name, code: item.code });
           }
         }
-        if (uniqueTypes.length > 0) {
-          setExitTypes(uniqueTypes);
-        }
+        if (uniqueTypes.length > 0) setExitTypes(uniqueTypes);
+      } else {
+        setExitTypes(getFallbackExitTypes());
       }
 
-      if (reasonsErr) {
-        console.warn("Could not fetch exit_reason_types from database, using defaults:", reasonsErr);
-      } else if (reasonsData && reasonsData.length > 0) {
-        // Deduplicate by name
+      if (!reasonsErr && reasonsData && reasonsData.length > 0) {
         const seen = new Set<string>();
         const uniqueReasons: ExitOptionItem[] = [];
         for (const item of reasonsData) {
@@ -77,12 +71,13 @@ export function useExitFormOptions() {
             uniqueReasons.push({ id: item.id, name: item.name });
           }
         }
-        if (uniqueReasons.length > 0) {
-          setReasonTypes(uniqueReasons);
-        }
+        if (uniqueReasons.length > 0) setReasonTypes(uniqueReasons);
+      } else {
+        setReasonTypes(getFallbackReasonTypes());
       }
-    } catch (err) {
-      console.error("Error loading exit form options:", err);
+    } catch {
+      setExitTypes(getFallbackExitTypes());
+      setReasonTypes(getFallbackReasonTypes());
     } finally {
       setLoading(false);
     }

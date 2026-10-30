@@ -18,6 +18,7 @@ interface AttendanceTableViewProps {
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
+  onRebuildBiometric?: (employeeId: string, month: string) => void;
   sortField?: string;
   sortOrder?: "asc" | "desc";
   onSort?: (field: string) => void;
@@ -35,6 +36,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
+  onRebuildBiometric,
   sortField,
   sortOrder,
   onSort,
@@ -98,6 +100,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
                 onEditRecord={onEditRecord}
                 onDeleteRecord={onDeleteRecord}
                 onLogTimeForEmployee={onLogTimeForEmployee}
+                onRebuildBiometric={onRebuildBiometric}
               />
             ))}
           </tbody>

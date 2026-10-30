@@ -27,11 +27,20 @@ export function useEmployees() {
   } = useBranchScope();
   const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
   const canManage = permsCanEdit && !isReadOnly && (isAdmin || isBranchAdmin || !!role?.employees_manage) && !isPartnerBranchBlocked;
+  const workSitesFromBranchScope = scopeBranches
+    .filter((branch) => branch.is_site)
+    .map((site) => ({
+      id: site.id.replace(/^site:/, ""),
+      name: site.name,
+      branch_id: site.branch_id || "",
+      is_default: false,
+    }));
 
   const data = useEmployeesData({
     isPartnerBranchBlocked,
     targetBranch,
     selectedSiteId,
+    workSites: workSitesFromBranchScope,
   });
 
   const activeBranchSites = data.workSites.filter((ws) => !targetBranch || ws.branch_id === targetBranch);
@@ -84,6 +93,7 @@ export function useEmployees() {
     contractTypes: data.contractTypes,
     jobStatuses: data.jobStatuses,
     biometricDevices: data.biometricDevices,
+    loading: data.loading,
     scopeBranches,
     selectedBranchId,
     visibleBranches,
@@ -142,17 +152,18 @@ export function useEmployees() {
     setVisibleColumns: filters.setVisibleColumns,
     viewMode: filters.viewMode,
     setViewMode: filters.setViewMode,
-    departments: data.departments,
-    divisions: Array.from(new Set([...(data.divisions || []), ...(filters.divisions || [])].filter(Boolean))).sort(),
+    departments: isLineManager ? filters.depts : data.departments,
+    divisions: isLineManager ? filters.divisions : Array.from(new Set([...(data.divisions || []), ...(filters.divisions || [])].filter(Boolean))).sort(),
     positions: data.positions,
     employeeTypes: data.employeeTypes,
     employeeLevels: data.employeeLevels,
-    depts: data.departments.length > 0 ? data.departments : filters.depts,
+    depts: isLineManager ? filters.depts : (data.departments.length > 0 ? data.departments : filters.depts),
     branchCount: filters.branchCount,
     managers: filters.managers,
     stats: filters.stats,
     filtered: filters.filtered,
-    allEmployees: data.employees,
+    allEmployees: filters.scopedEmployees,
+    scopedEmployees: filters.scopedEmployees,
     empTotalPages: filters.empTotalPages,
     empPageStart: filters.empPageStart,
     empPageEnd: filters.empPageEnd,

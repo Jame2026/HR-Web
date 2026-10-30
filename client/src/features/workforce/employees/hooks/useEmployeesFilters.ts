@@ -4,6 +4,7 @@ import type { Employee, AccountStatus, VisibleColumns, SortField, SortDirection,
 import { INITIAL_VISIBLE_COLUMNS, COLUMN_WIDTHS, getJobStatusBadge } from "../constants";
 import { exportEmployeesCSV } from "../exportUtils";
 import { matchEmployeeSearch, compareEmployees } from "../searchUtils";
+import { filterSubordinateEmployees } from "@/lib/subordinateUtils";
 
 interface UseEmployeesFiltersProps {
   employees: Employee[];
@@ -288,21 +289,7 @@ export function useEmployeesFilters({
 
   const scopedEmployees = useMemo(() => {
     if (isLineManager && currentEmployee) {
-      const myId = currentEmployee.id;
-      const myName = `${currentEmployee.last_name || ""} ${currentEmployee.first_name || ""}`.trim().toLowerCase();
-      const myEmail = (currentEmployee.email || "").trim().toLowerCase();
-      const myDept = (currentEmployee.department || "").trim().toLowerCase();
-      const myDiv = (currentEmployee.division || "").trim().toLowerCase();
-
-      return employees.filter((e) => {
-        if (e.id === myId) return true;
-        if (e.reports_to === myId) return true;
-        const eLm = (e.line_manager || "").trim().toLowerCase();
-        if (eLm && (eLm === myName || eLm === myEmail)) return true;
-        if (myDept && e.department && e.department.trim().toLowerCase() === myDept) return true;
-        if (myDiv && e.division && e.division.trim().toLowerCase() === myDiv) return true;
-        return false;
-      });
+      return filterSubordinateEmployees(employees, currentEmployee, true);
     }
 
     if (isEmployee && currentEmployee) {
@@ -552,6 +539,7 @@ export function useEmployeesFilters({
   }, [search, filterDivision, filterDept, filterStatus, filterJobStatus, filterRole, filterEmployeeType, filterEmployeeLevel, filterDateOption, filterContractType, filterBranch, filterWorkLocation, filterAccount, setPage]);
 
   return {
+    scopedEmployees,
     search, setSearch,
     filterDivision, setFilterDivision,
     filterDept, setFilterDept,

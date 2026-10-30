@@ -1,4 +1,5 @@
 import React, { memo, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import type { WarningTypeSetting, WarningTypeFormData } from "./types";
 import { DEFAULT_WARNING_TYPE_FORM } from "./types";
 
@@ -48,117 +49,116 @@ export const WarningTypeModal = memo(function WarningTypeModal({
     if (ok) onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in zoom-in-95">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-          <h3 className="text-base font-bold text-slate-900">
-            {editingItem ? "Edit Warning Type" : "Add New Warning Type"}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-7 h-7 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 flex items-center justify-center"
-          >
-            <i className="ri-close-line text-lg" />
-          </button>
+  return createPortal(
+    <div
+      onClick={() => !saving && onClose()}
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 font-sans"
+      style={{ background: "rgba(15, 23, 42, 0.55)", backdropFilter: "blur(6px)" }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
+        <div className="px-6 py-3.5 border-b border-slate-100 dark:border-slate-800">
+          <h2 className="text-xs font-bold text-[#0284c7] tracking-wider uppercase">
+            WARNING TYPE
+          </h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">
-              Warning Type Name <span className="text-rose-500">*</span>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div className="grid grid-cols-[160px_1fr] items-center gap-4">
+            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300">
+              Warning Type Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
+              placeholder="Warning Type Name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Instruction, Verbal, First Written"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#253C7D]"
+              className="w-full h-8 px-3 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Alert Day After Warning(day)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={form.alert_days_after}
-                onChange={(e) => setForm({ ...form, alert_days_after: parseInt(e.target.value, 10) || 0 })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#253C7D]"
-              />
-            </div>
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Stop Alert After Alert Day(day)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={form.stop_alert_days}
-                onChange={(e) => setForm({ ...form, stop_alert_days: parseInt(e.target.value, 10) || 0 })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#253C7D]"
-              />
-            </div>
+          <div className="grid grid-cols-[160px_1fr] items-center gap-4">
+            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300">
+              Alert Day After Warning(day)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.alert_days_after}
+              onChange={(e) => setForm({ ...form, alert_days_after: parseInt(e.target.value, 10) || 0 })}
+              className="w-full h-8 px-3 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100"
+            />
           </div>
 
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">Remark</label>
+          <div className="grid grid-cols-[160px_1fr] items-center gap-4">
+            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300">
+              Stop Alert After Alert Day(day)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.stop_alert_days}
+              onChange={(e) => setForm({ ...form, stop_alert_days: parseInt(e.target.value, 10) || 0 })}
+              className="w-full h-8 px-3 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100"
+            />
+          </div>
+
+          <div className="grid grid-cols-[160px_1fr] items-center gap-4">
+            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300">
+              Status
+            </label>
+            <select
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value as "active" | "inactive" })}
+              className="w-full h-8 px-3 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-[160px_1fr] items-start gap-4">
+            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300 pt-1.5">
+              Remark
+            </label>
             <textarea
               rows={3}
+              placeholder="Remark"
               value={form.remark}
               onChange={(e) => setForm({ ...form, remark: e.target.value })}
-              placeholder="Description or conditions for this warning level..."
-              className="w-full p-3 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#253C7D]"
+              className="w-full p-2.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 resize-y"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Status</label>
-              <select
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as "active" | "inactive" })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#253C7D]"
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Display Order</label>
-              <input
-                type="number"
-                min={1}
-                value={form.display_order}
-                onChange={(e) => setForm({ ...form, display_order: parseInt(e.target.value, 10) || 1 })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#253C7D]"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="submit"
+              disabled={saving || !form.name.trim()}
+              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-sky-700 rounded transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? (
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <i className="ri-checkbox-circle-fill text-xs" />
+              )}
+              <span>Done</span>
+            </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
               disabled={saving}
-              className="px-5 py-2 font-bold text-white bg-[#253C7D] hover:bg-[#1E3064] rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 rounded transition-colors cursor-pointer"
             >
-              {saving ? "Saving..." : editingItem ? "Save Changes" : "Create Warning Type"}
+              <i className="ri-close-line text-xs font-bold" />
+              <span>Cancel</span>
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

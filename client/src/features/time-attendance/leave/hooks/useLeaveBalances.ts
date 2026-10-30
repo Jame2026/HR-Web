@@ -1,8 +1,14 @@
 import { useMemo, useCallback } from "react";
-import type { LeaveRequest, Employee, LeaveTypePolicy, LeaveStats, LeaveTypeBalanceStats } from "../types";
+import type {
+  LeaveRequest,
+  Employee,
+  LeaveTypePolicy,
+  LeaveStats,
+  LeaveTypeBalanceStats,
+} from "../types";
 import { toYMD } from "../dateUtils";
-import { isContractAllowedAL, calculateJoinMonthProrateAL } from "../utils/annualLeaveProrateUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
+import { resolveEmployeeEntitlement } from "./leaveEntitlementResolver";
 
 interface UseLeaveBalancesProps {
   requests: LeaveRequest[];
@@ -23,105 +29,14 @@ export function useLeaveBalances({
 
   const getEntitlement = useCallback(
     (employeeId: string, type: string): number | null => {
-      const slug = getLeaveTypeSlug(type);
-
-      if (slug === "annual") {
-        const emp =
-          employees.find((e) => e.id === employeeId) ||
-          (myEmployee?.id === employeeId ? myEmployee : null);
-
-        // If employee is on Probation/Internship, AL is locked per policy
-        if (emp?.contract_type && !isContractAllowedAL(emp.contract_type)) {
-          return 0;
-        }
-
-        // If employee joined in current year, calculate prorated annual leave
-        const dateStr = emp?.start_date || emp?.join_date;
-        if (dateStr) {
-          const joinDate = new Date(dateStr);
-          if (!isNaN(joinDate.getTime())) {
-            if (joinDate.getFullYear() === currentYear) {
-              const startMonthProrate = calculateJoinMonthProrateAL(joinDate);
-              const remainingMonths = 12 - (joinDate.getMonth() + 1);
-              return Math.min(18, Math.round((startMonthProrate + remainingMonths * 1.5) * 10) / 10);
-            }
-            // Cambodia Labour Law Art. 166: +1 day of Annual Leave for every 3 years of continuous service
-            const today = new Date();
-            let completedYears = today.getFullYear() - joinDate.getFullYear();
-            const m = today.getMonth() - joinDate.getMonth();
-            if (m < 0 || (m === 0 && today.getDate() < joinDate.getDate())) {
-              completedYears = Math.max(0, completedYears - 1);
-            }
-            const seniorityDays = Math.floor(Math.max(0, completedYears) / 3);
-            const baseDays = emp?.annual_leave_days && emp.annual_leave_days > 0 ? emp.annual_leave_days : 18;
-            return baseDays + seniorityDays;
-          }
-        }
-
-        return emp?.annual_leave_days ?? 18;
-      }
-
-      if (slug === "maternity") {
-        const emp =
-          employees.find((e) => e.id === employeeId) ||
-          (myEmployee?.id === employeeId ? myEmployee : null);
-        // Cambodia Labour Law Art. 182: 90 days statutory for female workers
-        if (emp?.gender?.toLowerCase() === "male") {
-          return 0;
-        }
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "maternity");
-        return (policy && policy.default_days != null && policy.default_days > 0) ? policy.default_days : 90;
-      }
-
-      if (slug === "paternity") {
-        const emp =
-          employees.find((e) => e.id === employeeId) ||
-          (myEmployee?.id === employeeId ? myEmployee : null);
-        if (emp?.gender?.toLowerCase() === "female") {
-          return 0;
-        }
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "paternity");
-        return (policy && policy.default_days != null && policy.default_days > 0) ? policy.default_days : 3;
-      }
-
-      if (slug === "sick") {
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "sick");
-        // Cambodia Labour Law (Prakas 017/00): 30 days statutory sick leave per year
-        return (policy && policy.default_days != null && policy.default_days > 0) ? policy.default_days : 30;
-      }
-
-      if (slug === "special") {
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "special");
-        // Cambodia Labour Law Art. 169 & 171: 7 days special leave per year for family events
-        return (policy && policy.default_days != null && policy.default_days > 0) ? policy.default_days : 7;
-      }
-
-      if (slug === "bereavement") {
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "bereavement");
-        return (policy && policy.default_days != null && policy.default_days > 0) ? policy.default_days : 3;
-      }
-
-      if (slug === "study") {
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "study");
-        return (policy && policy.default_days != null && policy.default_days > 0) ? policy.default_days : 5;
-      }
-
-      if (slug === "compensatory") {
-        const policy = leaveTypePolicies.find((p) => getLeaveTypeSlug(p.type) === "compensatory");
-        return (policy && policy.default_days != null) ? policy.default_days : 0;
-      }
-
-      if (slug === "unpaid") {
-        return null; // Unpaid leave has no fixed statutory cap
-      }
-
-      const policy = leaveTypePolicies.find(
-        (p) => getLeaveTypeSlug(p.type) === slug || p.type.toLowerCase() === type.toLowerCase()
-      );
-      if (policy?.is_unpaid) {
-        return null;
-      }
-      return (policy && policy.default_days != null) ? policy.default_days : 0;
+      return resolveEmployeeEntitlement({
+        employeeId,
+        type,
+        employees,
+        myEmployee,
+        leaveTypePolicies,
+        currentYear,
+      });
     },
     [employees, myEmployee, leaveTypePolicies, currentYear]
   );
@@ -180,9 +95,9 @@ export function useLeaveBalances({
 
       if (isUnpaid) {
         return {
-          balance: "No limit",
+          balance: 0,
           used,
-          available: "Unlimited",
+          available: 0,
           pending,
           isUnpaid: true,
         };
@@ -206,7 +121,9 @@ export function useLeaveBalances({
     const targetEmpId = myEmployee?.id || "";
     const myAnnualUsed = targetEmpId ? getUsedDays(targetEmpId, "annual") : 0;
     const myAnnualPending = targetEmpId ? getPendingDays(targetEmpId, "annual") : 0;
-    const myAnnualEntitlement = myEmployee?.annual_leave_days ?? 18;
+    const myAnnualEntitlement = targetEmpId
+      ? (getEntitlement(targetEmpId, "annual") ?? (myEmployee?.annual_leave_days ?? 18))
+      : (myEmployee?.annual_leave_days ?? 18);
     const myAnnualRemaining = targetEmpId
       ? getRemaining(targetEmpId, "annual") ?? myAnnualEntitlement
       : myAnnualEntitlement;
@@ -229,7 +146,7 @@ export function useLeaveBalances({
       myAnnualUsed,
       myAnnualPending,
     };
-  }, [myEmployee, requests, calendarRequests, getUsedDays, getPendingDays, getRemaining]);
+  }, [myEmployee, requests, calendarRequests, getUsedDays, getPendingDays, getRemaining, getEntitlement]);
 
   return {
     getEntitlement,

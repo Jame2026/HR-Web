@@ -60,7 +60,10 @@ const MobileDrawer = memo(function MobileDrawer({
           if (i.children) {
             return {
               ...i,
-              children: i.children.filter((c) => can(c.module || i.module)),
+              children: (() => {
+                const allowed = i.children.filter((c) => can(c.module || i.module));
+                return allowed;
+              })(),
             };
           }
           return i;
@@ -146,9 +149,11 @@ const MobileDrawer = memo(function MobileDrawer({
             <div key={group.label}>
               <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-sky-300/80 px-2 mb-1 block">{group.label}</span>
               <div className="space-y-1">
-                {group.items.map((item) => {
-                  const hasChildren = item.children && item.children.length > 0;
+                {group.items.map((raw) => {
+                  const item = raw.children && raw.children.length === 1 ? { ...raw.children[0], module: raw.children[0].module || raw.module } : raw;
+                  const hasChildren = item.children && item.children.length > 1;
                   const isActive = location.pathname === item.path;
+                  const isWorkingOutsideFlow = location.pathname === "/working-outside/create" || location.pathname === "/working-outside/request";
 
                   if (hasChildren) {
                     return (
@@ -160,8 +165,10 @@ const MobileDrawer = memo(function MobileDrawer({
                         <div className="pl-3 space-y-0.5">
                           {item.children!.map((child) => {
                             const [cPath, cQuery] = child.path.split("?");
-                            const isChildActive = location.pathname === cPath &&
-                              (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === ""));
+                            const isChildActive =
+                              (cPath === "/missions" && cQuery === "tab=working-outside" && isWorkingOutsideFlow) ||
+                              (location.pathname === cPath &&
+                                (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === "")));
                             return (
                               <Link
                                 key={child.path}

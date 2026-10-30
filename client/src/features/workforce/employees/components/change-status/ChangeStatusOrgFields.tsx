@@ -1,52 +1,12 @@
 import React from "react";
-import { STATUS_TYPES, EMPLOYEE_TYPES, type BranchOption } from "./types";
+import { EMPLOYEE_TYPES, type ChangeStatusOrgFieldsProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { BU_DEFAULT_EMPLOYEE_LEVELS } from "../../constants";
+import { FieldRow } from "./FieldRow";
+import { useActiveChangeStatusTypeNames } from "@/features/workforce/movements/settings/useChangeStatusTypes";
 
-interface Props {
-  statusType: string;
-  setStatusType: (v: string) => void;
-  effectiveDate: string;
-  setEffectiveDate: (v: string) => void;
-  bu?: string;
-  setBu?: (v: string) => void;
-  site: string;
-  setSite: (v: string) => void;
-  division?: string;
-  setDivision?: (v: string) => void;
-  department: string;
-  setDepartment: (v: string) => void;
-  position?: string;
-  setPosition?: (v: string) => void;
-  designation?: string;
-  setDesignation?: (v: string) => void;
-  employeeType: string;
-  setEmployeeType: (v: string) => void;
-  employeeLevel: string;
-  setEmployeeLevel: (v: string) => void;
-  buOptions: BranchOption[];
-  siteOptions?: string[];
-  divisions?: string[];
-  departments?: string[];
-  positions?: string[];
-  employeeLevels?: string[];
-  onReloadBranches?: () => void;
-  onReloadSites?: () => void;
-}
-
-const FieldRow: React.FC<{ label: string; required?: boolean; children: React.ReactNode }> = ({
-  label, required, children,
-}) => (
-  <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-    <label className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
-      {label} {required && <span className="text-rose-500">*</span>}
-    </label>
-    <div className="md:col-span-9">{children}</div>
-  </div>
-);
-
-export const ChangeStatusOrgFields: React.FC<Props> = ({
+export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
   statusType, setStatusType, effectiveDate, setEffectiveDate,
   bu = "", setBu, site, setSite, division = "", setDivision,
   department, setDepartment, position, setPosition,
@@ -54,20 +14,29 @@ export const ChangeStatusOrgFields: React.FC<Props> = ({
   buOptions = [], siteOptions = [], divisions = [],
   departments = [], positions = [], employeeLevels = [], onReloadBranches, onReloadSites,
 }) => {
+  const { typeNames, refreshTypes } = useActiveChangeStatusTypeNames();
   const currentPosition = position !== undefined ? position : designation || "";
+
   const handlePositionChange = (val: string) => {
     setPosition?.(val);
     setDesignation?.(val);
   };
 
+  const handleRefreshStatusTypes = () => {
+    refreshTypes();
+    if (typeNames.length > 0 && !typeNames.includes(statusType)) {
+      setStatusType(typeNames[0]);
+    }
+  };
+
   return (
     <>
-      {/* Status Type */}
+      {/* Status Type - dynamically fetched from status setting */}
       <FieldRow label="Status Type" required>
         <div className="flex items-center gap-1.5">
           <div className="flex-1">
             <SearchableSelect
-              options={STATUS_TYPES.map((st) => st.label)}
+              options={typeNames}
               value={statusType}
               onChange={setStatusType}
               placeholder="Select Status Type"
@@ -76,8 +45,8 @@ export const ChangeStatusOrgFields: React.FC<Props> = ({
           </div>
           <button
             type="button"
-            onClick={() => setStatusType("Promotion")}
-            title="Reset Status Type"
+            onClick={handleRefreshStatusTypes}
+            title="Refresh Status Types from Settings"
             className="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
           >
             <i className="ri-refresh-line text-xs" />
@@ -191,6 +160,7 @@ export const ChangeStatusOrgFields: React.FC<Props> = ({
           searchPlaceholder="Search type..."
         />
       </FieldRow>
+
       {/* Employee Level */}
       <FieldRow label="Employee Level">
         <SearchableSelect

@@ -9,18 +9,22 @@ dist-ssr/
 !deploy/Caddyfile.local
 !Dockerfile.object-store.local
 
-
-
 # Environment variables & secrets
-.env.docker
+.env
 .env.*
-.env.local
-.env.*.local
+.env*
+**/.env
+**/.env.*
+**/.env*
+!.env.example
+!**/.env.example
+!.env.docker.example
+!**/.env.docker.example
+!.env.local.example
+!**/.env.local.example
 .env.keys
 .env.vault
-!.env.example
-!.env.docker.example
-!.env.local.example
+
 # Local Telegram bot reference; use Actions secrets in CI.
 /Telegram
 *.pem

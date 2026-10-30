@@ -34,9 +34,20 @@ export function toUserRole(data: any): UserRole | null {
     localScopes = {};
   }
 
+  let category = r.category || null;
+  if (!category) {
+    try {
+      const categoryMap = JSON.parse(localStorage.getItem("hrm_role_category_map") || "{}");
+      category = categoryMap[r.id] || null;
+    } catch {
+      // The server category remains the source of truth when available.
+    }
+  }
+
   return {
     id: r.id,
     name: r.name,
+    category,
     description: r.description,
     color: r.color,
     is_admin: r.is_admin,

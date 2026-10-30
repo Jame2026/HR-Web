@@ -1,0 +1,1 @@
+import{n as o}from"./index-CzX4FtOS.js";function a(e,n="—"){if(!e)return n;const t=o(e);return t&&t!=="—"?t:n}function s(e,n="?"){if(!e)return n;const t=a(e,"");if(!t)return n;const r=t.split(" ").filter(Boolean);return r.length>=2?`${r[0][0]}${r[r.length-1][0]}`.toUpperCase():t.slice(0,2).toUpperCase()}export{a,s as g};

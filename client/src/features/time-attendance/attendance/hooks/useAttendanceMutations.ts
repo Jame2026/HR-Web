@@ -5,6 +5,14 @@ import { toast } from "@/components/Toast";
 import type { AttendanceRecord, Employee, NewRecordForm } from "../types";
 import { attendanceCache } from "../services/attendanceCacheService";
 
+/** Returns YYYY-MM from any date/datestring value */
+function toYearMonth(date: string | Date | null | undefined): string {
+  const d = date ? new Date(typeof date === "string" ? `${date}T00:00:00` : date) : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
 interface UseAttendanceMutationsProps {
   employees: Employee[];
   records?: AttendanceRecord[];
@@ -144,10 +152,64 @@ export function useAttendanceMutations({
     fetchData();
   }, [targetBranch, setSelectedRecord, setEditingRecord, fetchData, records, selectedRecord, todayYMD]);
 
+  /**
+   * Rebuilds a single employee's attendance for a given month by re-replaying
+   * all biometric raw logs stored on the server. Call this after correcting an
+   * employee's biometric_user_id (enroll ID) so that past punches are matched
+   * and processed with the updated identity.
+   */
+  const handleRebuildBiometric = useCallback(async (employeeId: string, month: string) => {
+    if (!employeeId || !month) return;
+    if (!confirm(`Rebuild attendance from biometric logs for ${month}?\n\nThis will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID.\n\nManually entered records will not be affected.`)) return;
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch("/api/attendance/rebuild-biometric", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ employeeId, month }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        toast("Rebuild Failed", json.message || "Server error during rebuild.", "error");
+        return;
+      }
+
+      const { daysRebuilt, punchesReplayed } = json.data || {};
+      if (!punchesReplayed) {
+        toast("No Punches Found", `No stored biometric punches were found for ${month}. If the device just started syncing, wait a moment and try again.`, "info");
+      } else {
+        toast(
+          "Attendance Rebuilt",
+          `${punchesReplayed} punch${punchesReplayed !== 1 ? "es" : ""} replayed across ${daysRebuilt} day${daysRebuilt !== 1 ? "s" : ""} for ${month}.`,
+          "success"
+        );
+        logActivity({
+          module: "attendance",
+          action: "updated",
+          entityType: "attendance_record",
+          actorName,
+          actorRole: role?.name || "Staff",
+          description: `Rebuilt biometric attendance for employee ${employeeId} — ${month}: ${punchesReplayed} punches, ${daysRebuilt} days`,
+          branchId: targetBranch,
+        });
+        attendanceCache.invalidateAttendance(targetBranch);
+        fetchData();
+      }
+    } catch (err: any) {
+      toast("Rebuild Failed", err?.message || "Unexpected error.", "error");
+    }
+  }, [actorName, role?.name, targetBranch, fetchData]);
+
   return {
     saving,
     handleSaveNewRecord,
     handleUpdateRecord,
     handleDeleteRecord,
+    handleRebuildBiometric,
   };
 }

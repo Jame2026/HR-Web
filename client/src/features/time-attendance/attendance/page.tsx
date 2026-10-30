@@ -184,6 +184,7 @@ export default function AttendancePage() {
           onEditRecord: setEditingRecord,
           onDeleteRecord: mutations.handleDeleteRecord,
           onOpenTimeLog: handleOpenTimeLog,
+          onRebuildBiometric: mutations.handleRebuildBiometric,
         }}
       />
 

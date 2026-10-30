@@ -15,6 +15,7 @@ import { AssetCategoriesTabContent } from "./components/categories/AssetCategori
 import { ITModalsContainer } from "./components/modals/ITModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useITManagement } from "./hooks/useITManagement";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { exportAssetsToCSV, exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
 import type { ITTabType } from "./types";
@@ -111,11 +112,7 @@ export default function ITManagement() {
   };
 
   if (it.loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (it.isPartnerBranchBlocked) {

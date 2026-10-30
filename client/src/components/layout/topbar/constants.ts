@@ -81,6 +81,20 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
     ],
   },
   {
+    path: "/terminal",
+    label: "Terminal",
+    sublabel: "Biometric devices & sync",
+    icon: "ri-calculator-line",
+    module: "terminal",
+    children: [
+      { path: "/terminal/devices", label: "Devices", icon: "ri-device-line", module: "terminal" },
+      { path: "/terminal/clock-locations", label: "Clock Locations", icon: "ri-map-pin-2-line", module: "terminal" },
+      { path: "/terminal/employee-on-devices", label: "Employee On Devices", icon: "ri-user-shared-line", module: "terminal" },
+      { path: "/terminal/device-identifications", label: "Device Identifications", icon: "ri-smartphone-line", module: "terminal" },
+      { path: "/terminal/device-migration", label: "Device Migration", icon: "ri-arrow-left-right-line", module: "terminal" },
+    ],
+  },
+  {
     path: "/training",
     label: "Talent & Development",
     sublabel: "Training, rooms & performance",
@@ -111,6 +125,20 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
       { path: "/tools", label: "Tools", icon: "ri-tools-line", module: "tools" },
       { path: "/announcements", label: "Announcements", icon: "ri-megaphone-line", module: "announcements" },
       { path: "/documents", label: "Documents", icon: "ri-folder-line", module: "documents" },
+    ],
+  },
+];
+
+const MISSION_ITEMS: DrawerItem[] = [
+  {
+    path: "/missions",
+    label: "Missions",
+    sublabel: "Working outside and missions",
+    icon: "ri-flight-takeoff-line",
+    module: "missions",
+    children: [
+      { path: "/missions", label: "Missions", icon: "ri-plane-line", module: "missions" },
+      { path: "/missions?tab=working-outside", label: "Working Outside", icon: "ri-map-pin-user-line", module: "working-outside" },
     ],
   },
 ];
@@ -149,6 +177,7 @@ export const DRAWER_GROUPS: DrawerGroup[] = [
   { label: "Core", items: CORE_ITEMS },
   { label: "Workforce", items: WORKFORCE_ITEMS },
   { label: "Operations", items: OPERATIONS_ITEMS },
+  { label: "Mission Management & CRM", items: MISSION_ITEMS },
   { label: "Insights", items: INSIGHTS_ITEMS },
   { label: "System", items: SYSTEM_ITEMS },
 ];
@@ -157,6 +186,7 @@ export const MODULE_SEARCH_RESULTS: SearchResult[] = [
   ...CORE_ITEMS,
   ...WORKFORCE_ITEMS,
   ...OPERATIONS_ITEMS,
+  ...MISSION_ITEMS,
   ...INSIGHTS_ITEMS,
   ...SYSTEM_ITEMS,
 ].flatMap((item) => {
@@ -187,6 +217,10 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/payroll-module": "payroll",
   "/admin": "admin",
   "/holidays": "leave-calendar",
+  "/terminal": "terminal",
+  "/missions": "missions",
+  "/missions/settings": "missions",
+  "/working-outside": "working-outside",
 };
 
 export function pathToModule(path: string): string {

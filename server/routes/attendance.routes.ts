@@ -10,6 +10,7 @@ import { attendanceRecordAccess, authorizeAttendanceEmployee, getAttendanceScope
 import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { calcOvertimeHours } from '../services/overtime-hours.js';
 import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
+import { requireRoles } from '../middleware/guards/rbac.middleware.js';
 
 const router = Router();
 
@@ -21,6 +22,10 @@ router.post('/check-out', validateBody(CheckInSchema), attendanceController.chec
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
 router.patch('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);
 router.delete('/records/:id', attendanceRecordAccess('record'), attendanceController.deleteRecord);
+
+// Restricted because this deliberately replaces the selected employee's
+// machine-derived punches for the chosen month.
+router.post('/rebuild-biometric', requireRoles('SUPER_ADMIN', 'ADMIN', 'HR ADMIN'), attendanceController.rebuildFromBiometricLogs);
 
 router.get('/overtime', async (req, res, next) => {
   try {
@@ -69,63 +74,61 @@ const overtimeStatusSchema = z.object({
   status: z.enum(['approved', 'rejected']),
   rejection_reason: z.string().trim().max(2000).nullable().optional(),
 }).strict();
-const asTime = (value: string) => new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}Z`);
 
-async function auditOvertime(req: Request, action: 'created' | 'updated' | 'deleted', id: string, branchId: string | null, description: string) {
+async function auditOvertime(req: Request, action: string, recordId: string, branchId: string | null, details: string) {
   try {
-    const actor = req.user?.employeeId
-      ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } })
-      : null;
-    await prisma.audit_logs.create({ data: {
-      module: 'attendance', action, entity_type: 'overtime', entity_id: id, branch_id: branchId, description,
-      actor_name: actor?.display_name || actor?.full_name || `${actor?.first_name || ''} ${actor?.last_name || ''}`.trim() || req.user?.email || 'Unknown',
-      actor_role: req.user?.role || 'Staff',
-    } });
-  } catch {
-    // Audit must never fail the mutation itself.
+    const user = (req as any).user;
+    await prisma.audit_logs.create({
+      data: {
+        module: 'attendance', action: `overtime_${action}`, entity_type: 'overtime_records', entity_id: recordId, branch_id: branchId,
+        actor_name: user?.email, description: details, metadata: { summary: details }, created_at: new Date(),
+      },
+    });
+  } catch (e) {
+    // Non-blocking
   }
+}
+
+async function loadOvertime(id: string) {
+  const record = await prisma.overtime_records.findFirst({
+    where: { id, deleted_at: null },
+    include: { employees_overtime_records_employee_idToemployees: { select: { branch_id: true } } },
+  });
+  if (!record) throw new NotFoundError('Overtime request not found');
+  return { ...record, branchId: record.employees_overtime_records_employee_idToemployees?.branch_id ?? null };
 }
 
 router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, next) => {
   try {
     const input = req.body as z.infer<typeof overtimeCreateSchema>;
-    const target = await prisma.employees.findFirst({ where: { id: input.employee_id, deleted_at: null }, select: { id: true, branch_id: true } });
-    if (!target) throw new NotFoundError('Employee not found');
     const access = await getModuleAccess(req, 'attendance');
-    // Employees may log their own overtime as pending; anything else needs attendance access for that branch.
-    const ownPending = access.employeeId === target.id && input.status === 'pending';
-    if (!ownPending) assertRecordAccess(access, { employeeId: target.id, branchId: target.branch_id }, { allowOwn: false });
-    const approvedBy = input.status === 'approved' ? input.approver_employee_id || access.employeeId : null;
-    if (approvedBy === target.id) throw new ForbiddenError('Self-approval is not allowed');
-    if (approvedBy && !(await prisma.employees.findFirst({ where: { id: approvedBy, deleted_at: null }, select: { id: true } }))) {
-      throw new ValidationError('Approver must be an existing employee');
-    }
+    const isOwn = input.employee_id === access.employeeId;
+    const target = await prisma.employees.findFirst({ where: { id: input.employee_id, deleted_at: null }, select: { branch_id: true } });
+    if (!target) throw new NotFoundError('Employee not found');
+    assertRecordAccess(access, { employeeId: input.employee_id, branchId: target.branch_id }, { allowOwn: true });
+    if (isOwn && input.status !== 'pending') throw new ForbiddenError('Employees may only submit pending overtime requests');
+    const from = new Date(`${input.from_date}T00:00:00.000Z`);
+    const to = new Date(`${input.to_date}T00:00:00.000Z`);
+    const timeIn = new Date(`1970-01-01T${input.time_in.length === 5 ? `${input.time_in}:00` : input.time_in}Z`);
+    const timeOut = new Date(`1970-01-01T${input.time_out.length === 5 ? `${input.time_out}:00` : input.time_out}Z`);
     const hours = calcOvertimeHours(input.from_date, input.to_date, input.time_in, input.time_out, input.break_minutes);
-    if (hours <= 0) throw new ValidationError('Overtime period must be greater than 0 hours');
-    const row = await prisma.overtime_records.create({ data: {
-      employee_id: target.id, branch_id: target.branch_id, overtime_type: input.overtime_type,
-      from_date: new Date(`${input.from_date}T00:00:00.000Z`), to_date: new Date(`${input.to_date}T00:00:00.000Z`),
-      time_in: asTime(input.time_in), time_out: asTime(input.time_out), break_minutes: input.break_minutes,
-      overtime_hours: hours, reason: input.reason, remark: input.remark || null,
-      attachment_url: input.attachment_url || null, attachment_name: input.attachment_name || null,
-      status: input.status, approved_by: approvedBy,
-      approved_at: input.status === 'approved' ? (input.approval_date ? new Date(`${input.approval_date}T00:00:00.000Z`) : new Date()) : null,
-      rejection_reason: input.status === 'rejected' ? input.rejection_reason || null : null,
-    }, select: { id: true } });
-    await auditOvertime(req, 'created', row.id, target.branch_id, `Created overtime request for ${hours} hours (${input.overtime_type})`);
-    return res.status(201).json({ success: true, data: { id: row.id, overtime_hours: hours } });
+    const created = await prisma.overtime_records.create({
+      data: {
+        employee_id: input.employee_id, overtime_type: input.overtime_type,
+        from_date: from, to_date: to, time_in: timeIn, time_out: timeOut,
+        break_minutes: input.break_minutes, overtime_hours: hours,
+        reason: input.reason, remark: input.remark ?? null,
+        attachment_url: input.attachment_url ?? null, attachment_name: input.attachment_name ?? null,
+        status: input.status, approved_by: input.approver_employee_id ?? null,
+        approved_at: input.approval_date ? new Date(`${input.approval_date}T00:00:00.000Z`) : null,
+        rejection_reason: input.rejection_reason ?? null, branch_id: target.branch_id,
+        created_at: new Date(), updated_at: new Date(),
+      },
+    });
+    await auditOvertime(req, 'created', created.id, target.branch_id, `Created overtime request for employee ${input.employee_id} (${hours}h)`);
+    return res.status(201).json({ success: true, data: { ...created, overtime_hours: hours } });
   } catch (error) { next(error); }
 });
-
-async function loadOvertime(id: string) {
-  if (!z.string().uuid().safeParse(id).success) throw new ValidationError('Invalid overtime ID');
-  const row = await prisma.overtime_records.findFirst({
-    where: { id, deleted_at: null },
-    select: { id: true, status: true, employee_id: true, employees_overtime_records_employee_idToemployees: { select: { branch_id: true } } },
-  });
-  if (!row) throw new NotFoundError('Overtime record not found');
-  return { ...row, branchId: row.employees_overtime_records_employee_idToemployees.branch_id };
-}
 
 router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (req, res, next) => {
   try {

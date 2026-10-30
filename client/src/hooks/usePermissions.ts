@@ -15,6 +15,16 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
   if (isBootstrapAdminEmail(userEmail) || role?.is_admin || role?.name === "Super Admin") {
     return "super_admin";
   }
+  const configuredCategory = role?.category?.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (
+    configuredCategory === "super_admin" ||
+    configuredCategory === "admin" ||
+    configuredCategory === "chairperson" ||
+    configuredCategory === "line_manager" ||
+    configuredCategory === "employee"
+  ) {
+    return configuredCategory;
+  }
   const name = (role?.name || "").trim().toLowerCase();
   if (/chair/i.test(name)) return "chairperson";
   if (/line\s*manager|supervisor/i.test(name)) return "line_manager";
@@ -24,6 +34,7 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
 
 let cachedRole: UserRole | null = null;
 let cachedUid: string | null = null;
+let hasResolvedRole = false;
 let pendingRolePromise: Promise<UserRole | null> | null = null;
 
 type RoleListener = (role: UserRole | null) => void;
@@ -34,7 +45,7 @@ let activeChannelUid: string | null = null;
 let refreshTimer: any = null;
 
 async function fetchUserRole(currentUser: { id: string; email?: string | null }): Promise<UserRole | null> {
-  if (cachedUid === currentUser.id && cachedRole) {
+  if (cachedUid === currentUser.id && hasResolvedRole) {
     return cachedRole;
   }
   if (pendingRolePromise) {
@@ -48,6 +59,7 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
         const fallbackRole = bootstrapAdminRole();
         cachedRole = fallbackRole;
         cachedUid = currentUser.id;
+        hasResolvedRole = true;
         return fallbackRole;
       }
 
@@ -70,6 +82,7 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
       if (isEmpInactive || isBranchInvalid) {
         cachedRole = null;
         cachedUid = currentUser.id;
+        hasResolvedRole = true;
         return null;
       }
 
@@ -78,11 +91,13 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
 
       cachedRole = userRole || null;
       cachedUid = currentUser.id;
+      hasResolvedRole = true;
       return cachedRole;
     } catch (err) {
       console.error("Failed to resolve user permissions:", err);
       cachedRole = null;
       cachedUid = currentUser.id;
+      hasResolvedRole = true;
       return null;
     } finally {
       pendingRolePromise = null;
@@ -122,6 +137,7 @@ function ensureSharedRealtimeChannel(currentUser: { id: string; email?: string |
     refreshTimer = setTimeout(async () => {
       cachedRole = null;
       cachedUid = null;
+      hasResolvedRole = false;
       const refreshed = await fetchUserRole(currentUser);
       notifyListeners(refreshed);
     }, 250);
@@ -159,7 +175,7 @@ export function usePermissions(): UsePermissionsReturn {
     return user && cachedUid === user.id ? cachedRole : null;
   });
   const [loading, setLoading] = useState<boolean>(() => {
-    return !(user && cachedUid === user.id && cachedRole);
+    return !(user && cachedUid === user.id && hasResolvedRole);
   });
 
   useEffect(() => {
@@ -180,10 +196,11 @@ export function usePermissions(): UsePermissionsReturn {
       setLoading(false);
       cachedRole = null;
       cachedUid = null;
+      hasResolvedRole = false;
       return;
     }
 
-    if (cachedUid === user.id && cachedRole) {
+    if (cachedUid === user.id && hasResolvedRole) {
       setRole(cachedRole);
       setLoading(false);
       ensureSharedRealtimeChannel(user);
@@ -228,12 +245,20 @@ export function usePermissions(): UsePermissionsReturn {
       // Super Admin: all function of system unrestricted
       if (cat === "super_admin") return true;
 
+      // Device/terminal administration is not available to Line Managers,
+      // even if a legacy role record still contains the old module key.
+      if (module === "terminal" && cat === "line_manager") return false;
+
       // If the role has an explicit allowed_modules array from database, respect it 100%
       if (Array.isArray(role.allowed_modules)) {
         const allowed = role.allowed_modules;
         if (module === "home") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "dashboard") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "assets") return allowed.includes("it-management") || allowed.includes("assets");
+        if (module === "terminal") return allowed.includes("terminal") || allowed.includes("attendance") || allowed.includes("branches") || isAdmin;
+        if (module === "missions") return allowed.includes("missions");
+        if (module === "working-outside") return allowed.includes("working-outside");
+        if (module === "tasks") return allowed.includes("tasks");
         // Security guardrail: Normal employees can never access system audit logs
         if (module === "audit-log" && (cat === "employee" || isEmployee)) return false;
         return allowed.includes(module);
@@ -255,7 +280,7 @@ export function usePermissions(): UsePermissionsReturn {
       }
 
       if (cat === "employee") {
-        return module === "self-service" || module === "notifications";
+        return module === "self-service" || module === "notifications" || module === "missions" || module === "tasks";
       }
 
       return false;
@@ -283,6 +308,7 @@ export function usePermissions(): UsePermissionsReturn {
 export function invalidatePermissionsCache() {
   cachedRole = null;
   cachedUid = null;
+  hasResolvedRole = false;
   pendingRolePromise = null;
   invalidateCurrentUserEmployeeCache();
   if (activeChannel) {

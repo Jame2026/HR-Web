@@ -10,16 +10,13 @@ import { UpcomingLeavesWidget } from "./components/widgets/UpcomingLeavesWidget"
 import { LeaveCalendarModalsContainer } from "./components/modals/LeaveCalendarModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useLeaveCalendar } from "./hooks/useLeaveCalendar";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 
 export default function LeaveCalendar() {
   const c = useLeaveCalendar();
 
   if (c.loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (c.isPartnerBranchBlocked) {

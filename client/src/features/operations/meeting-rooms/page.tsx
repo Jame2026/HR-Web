@@ -8,6 +8,7 @@ import { RoomsCardsViewContent } from "./components/cards/RoomsCardsViewContent"
 import { MeetingRoomsModalsContainer } from "./components/modals/MeetingRoomsModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useMeetingRooms } from "./hooks/useMeetingRooms";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import type { MeetingRoom, BookingFormData } from "./types";
 
 const VIEW_ORDER: Record<string, number> = {
@@ -44,11 +45,7 @@ export default function MeetingRoomsPage() {
   }, [m]);
 
   if (m.loading && m.rooms.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   if (m.isPartnerBranchBlocked) {

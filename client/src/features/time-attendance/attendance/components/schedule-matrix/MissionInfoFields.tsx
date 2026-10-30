@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 
 interface MissionInfoFieldsProps {
   missionType: string;
@@ -36,14 +37,16 @@ export const MissionInfoFields = memo(function MissionInfoFields({
         <div className="sm:col-span-9">
           <select value={missionType} onChange={(e) => setMissionType(e.target.value)} required className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer">
             <option value="">Search...</option>
-            <option value="Official Mission">Official Mission</option>
-            <option value="Client Visit">Client Visit</option>
-            <option value="Branch Audit">Branch Audit</option>
-            <option value="Site Inspection">Site Inspection</option>
-            <option value="Training Mission">Training Mission</option>
-            <option value="Conference">Conference / Seminar</option>
-            <option value="Project Deployment">Project Deployment</option>
-            <option value="Other">Other</option>
+            <option value="Mission in Province">PRO - Mission in Province</option>
+            <option value="បិទហាង/Closing Store">CLO - បិទហាង/Closing Store</option>
+            <option value="Replace Day Off">RDO - Replace Day Off</option>
+            <option value="Suspension">SP - Suspension</option>
+            <option value="ចុះបេសកកម្ម/Official Business Trip">OBT - ចុះបេសកកម្ម/Official Business Trip</option>
+            <option value="ចូលរួមវគ្គបណ្តុះបណ្តាល/Training">TRN - ចូលរួមវគ្គបណ្តុះបណ្តាល/Training</option>
+            <option value="ចូលរួមកិច្ចប្រជុំ/Meeting">MTG - ចូលរួមកិច្ចប្រជុំ/Meeting</option>
+            <option value="ចុះប្រមូលទិន្នន័យ/Survey">SVY - ចុះប្រមូលទិន្នន័យ/Survey</option>
+            <option value="ចូលរួមព្រឹត្តិការណ៍របស់ក្រុមហ៊ុន/Company Event">ENT - ចូលរួមព្រឹត្តិការណ៍របស់ក្រុមហ៊ុន/Company Event</option>
+            <option value="ហាងទើបបើកថ្មី/New Store Opening">NSO - ហាងទើបបើកថ្មី/New Store Opening</option>
           </select>
         </div>
       </div>
@@ -77,7 +80,13 @@ export const MissionInfoFields = memo(function MissionInfoFields({
           From Date <span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-9">
-          <input type="date" required value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer" />
+          <DatePickerDMY
+            required
+            value={fromDate}
+            onChange={setFromDate}
+            placeholder="DD/MM/YYYY"
+            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 font-normal tracking-normal pr-9"
+          />
         </div>
       </div>
 
@@ -87,7 +96,13 @@ export const MissionInfoFields = memo(function MissionInfoFields({
           To Date <span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-9">
-          <input type="date" required value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer" />
+          <DatePickerDMY
+            required
+            value={toDate}
+            onChange={setToDate}
+            placeholder="DD/MM/YYYY"
+            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 font-normal tracking-normal pr-9"
+          />
         </div>
       </div>
 

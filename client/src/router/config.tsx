@@ -1,8 +1,33 @@
-import { lazy, Suspense, type ReactElement } from "react";
+import { lazy, Suspense, type ReactElement, type ComponentType } from "react";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/components/RequirePermission";
+
+function lazyWithRetry<T extends ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(() =>
+    factory().catch((err) => {
+      console.warn("Retrying dynamic module load...", err);
+      return new Promise<{ default: T }>((resolve, reject) => {
+        setTimeout(() => {
+          factory().then(resolve, () => {
+            const hasReloaded = sessionStorage.getItem("chunk_retry_reload");
+            if (!hasReloaded) {
+              sessionStorage.setItem("chunk_retry_reload", "true");
+              window.location.reload();
+            } else {
+              sessionStorage.removeItem("chunk_retry_reload");
+              reject(err);
+            }
+          });
+        }, 300);
+      });
+    })
+  );
+}
 
 const Home = lazy(() => import("@/features/home/home/page"));
 const NotFound = lazy(() => import("@/features/NotFound"));
@@ -12,6 +37,7 @@ const ResetPassword = lazy(() => import("@/features/auth/auth/reset-password"));
 const Employees = lazy(() => import("@/features/workforce/employees/page"));
 const EmployeeProfile = lazy(() => import("@/features/workforce/employees/EmployeeProfile"));
 const EmployeeSettingsPage = lazy(() => import("@/features/workforce/employees/settings/EmployeeSettingsPage"));
+const ChangeStatusSettingPage = lazy(() => import("@/features/workforce/movements/settings/ChangeStatusSettingPage"));
 const Onboarding = lazy(() => import("@/features/workforce/onboarding/page"));
 const Leave = lazy(() => import("@/features/time-attendance/leave/page"));
 const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
@@ -44,6 +70,7 @@ const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
 const Tasks = lazy(() => import("@/features/operations/tasks/page"));
 const Attendance = lazy(() => import("@/features/time-attendance/attendance/page"));
+const TerminalPage = lazyWithRetry(() => import("@/features/time-attendance/terminal/page"));
 const Training = lazy(() => import("@/features/employee-relations/training/page"));
 const Disciplinary = lazy(() => import("@/features/employee-relations/disciplinary/page"));
 const WarningSettingsPage = lazy(() => import("@/features/employee-relations/disciplinary/settings/WarningSettingsPage"));
@@ -52,8 +79,12 @@ const Movements = lazy(() => import("@/features/workforce/movements/page"));
 const AdminPortal = lazy(() => import("@/features/system-admin/admin/page"));
 const RecycleBin = lazy(() => import("@/features/system-admin/recycle-bin/page"));
 const Profile = lazy(() => import("@/features/workforce/profile/page"));
+const Missions = lazy(() => import("@/features/operations/missions/page"));
+const MissionSettingsPage = lazy(() => import("@/features/operations/missions/settings/MissionSettingsPage"));
+const CreateMissionPage = lazy(() => import("@/features/operations/missions/CreateMissionPage"));
+const CreateWorkingOutsidePage = lazy(() => import("@/features/operations/missions/CreateWorkingOutsidePage"));
 
-const fallback = <div className="p-10 text-center text-gray-400">Loading...</div>;
+const fallback = <PageLoadingSkeleton />;
 
 // Wraps a lazy page in its Suspense boundary plus a module-permission guard.
 // `module` must match key(s) in ALL_MODULES / app_roles.allowed_modules.
@@ -111,7 +142,15 @@ const routes: RouteObject[] = [
       { path: "holidays", element: mod("leave-calendar", <HolidaysPage />) },
       { path: "meeting-rooms", element: mod("meeting-rooms", <MeetingRooms />) },
       { path: "tasks", element: mod("tasks", <Tasks />) },
+      { path: "missions", element: mod("missions", <Missions />) },
+      { path: "missions/create", element: mod("missions", <CreateMissionPage />) },
+      { path: "working-outside/create", element: mod("working-outside", <CreateWorkingOutsidePage />) },
+      { path: "working-outside/request", element: mod("working-outside", <CreateWorkingOutsidePage />) },
+      { path: "missions/settings", element: mod(["tasks", "missions", "settings"], <MissionSettingsPage />) },
+      { path: "working-outside", element: mod("working-outside", <Navigate to="/missions?tab=working-outside" replace />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
+      { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
+      { path: "terminal/:tab", element: mod(["attendance", "branches", "terminal"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },
       { path: "disciplinary", element: mod("disciplinary", <Disciplinary />) },
       { path: "disciplinary/create", element: mod("disciplinary", <Disciplinary />) },
@@ -119,10 +158,14 @@ const routes: RouteObject[] = [
       { path: "warnings", element: mod("disciplinary", <Disciplinary />) },
       { path: "warnings/create", element: mod("disciplinary", <Disciplinary />) },
       { path: "warnings/settings", element: mod("disciplinary", <WarningSettingsPage />) },
+      { path: "warning-settings", element: mod("disciplinary", <WarningSettingsPage />) },
       { path: "documents", element: mod("documents", <Documents />) },
       { path: "movements", element: mod("employees", <Movements />) },
       { path: "change-status", element: mod("employees", <Movements />) },
+      { path: "movements/settings", element: mod("employees", <ChangeStatusSettingPage />) },
+      { path: "change-status/settings", element: mod("employees", <ChangeStatusSettingPage />) },
       { path: "change-statuses", element: mod("employees", <Movements />) },
+      { path: "change-statuses/settings", element: mod("employees", <ChangeStatusSettingPage />) },
       { path: "profile", element: <Suspense fallback={fallback}><Profile /></Suspense> },
       {
         path: "admin",

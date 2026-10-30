@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LeaveHeader } from "./components/LeaveHeader";
 import { LeaveHubView } from "./components/LeaveHubView";
+import { LeaveLoadingSkeleton } from "./components/LeaveLoadingSkeleton";
 import { CreateLeaveForm } from "./components/form/CreateLeaveForm";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { LeaveSettingsView } from "./components/settings/LeaveSettingsView";
@@ -44,11 +45,7 @@ export default function Leave() {
   }, [l]);
 
   if (l.loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <LeaveLoadingSkeleton />;
   }
 
   if (l.isPartnerBranchBlocked) {

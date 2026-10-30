@@ -33,7 +33,6 @@ export default function ExitSettingsPage() {
     deleteReasonType,
   } = useExitSettings();
 
-  // Modals state
   const [showTypeModal, setShowTypeModal] = useState(false);
   const [editingType, setEditingType] = useState<ExitTypeSetting | null>(null);
 
@@ -60,19 +59,18 @@ export default function ExitSettingsPage() {
     setShowReasonModal(true);
   }, []);
 
-  // Permission Guard
   if (!canManageExitSettings) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-6 flex items-center justify-center">
-        <div className="max-w-md w-full bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl p-6 text-center shadow-lg">
+      <div className="min-h-screen bg-white dark:bg-slate-900 p-6 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center shadow-lg">
           <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-3">
             <i className="ri-shield-keyhole-line text-2xl" />
           </div>
-          <h2 className="text-base font-bold text-gray-800 dark:text-slate-100 mb-1">
+          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">
             Access Restricted
           </h2>
-          <p className="text-xs text-gray-500 dark:text-slate-400 mb-4">
-            Only BU CEO admin and SuperAdmin can view Exit Settings. To grant access to other roles, configure permissions in the Admin Portal.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            Only BU CEO admin and SuperAdmin can view Exit Settings.
           </p>
           <Link
             to="/exit"
@@ -87,37 +85,30 @@ export default function ExitSettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
-      {/* Top Header */}
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-4 sm:p-6 font-sans">
       <ExitSettingsHeader />
 
-      {/* Navigation Tabs */}
       <ExitSettingsTabs
         activeTab={activeTab}
         onChangeTab={setActiveTab}
-        exitTypesCount={filteredExitTypes.length}
-        reasonTypesCount={filteredReasonTypes.length}
       />
 
-      {/* Main Card Container */}
-      <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl shadow-xs p-5 sm:p-6">
-        {/* Header Row inside card */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-2xs p-4 sm:p-6">
         <div className="flex items-center justify-between gap-4 mb-4">
-          <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#253C7D] dark:text-sky-400">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">
             {activeTab === "exit-type" ? "EXIT TYPE INFO" : "REASON TYPE INFO"}
           </h2>
 
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="flex items-center gap-1.5 px-3 py-1.5 border border-[#253C7D] dark:border-sky-500 text-[#253C7D] dark:text-sky-400 hover:bg-[#253C7D]/5 dark:hover:bg-sky-500/10 text-xs font-bold rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 text-xs font-semibold rounded transition-colors cursor-pointer"
           >
-            <i className="ri-add-line text-xs font-bold" />
-            {activeTab === "exit-type" ? "Add Exit Type" : "Add Reason Type"}
+            <i className="ri-add-circle-line text-xs" />
+            <span>{activeTab === "exit-type" ? "Add Exit Type" : "Add Reason Type"}</span>
           </button>
         </div>
 
-        {/* Filter Toolbar */}
         <ExitSettingFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -125,7 +116,6 @@ export default function ExitSettingsPage() {
           onStatusChange={setStatusFilter}
         />
 
-        {/* Table Content */}
         {activeTab === "exit-type" ? (
           <ExitTypeTable
             items={filteredExitTypes}
@@ -145,7 +135,6 @@ export default function ExitSettingsPage() {
         )}
       </div>
 
-      {/* Modals */}
       <ExitTypeModal
         isOpen={showTypeModal}
         onClose={() => {

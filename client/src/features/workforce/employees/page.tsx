@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { EmployeesHeader } from "./components/EmployeesHeader";
 import { EmployeesFilterBar } from "./components/EmployeesFilterBar";
 import { SelectedActionsBar } from "./components/SelectedActionsBar";
-import { EmployeesTableView } from "./components/EmployeesTableView";
+import { EmployeesTableSkeleton, EmployeesTableView } from "./components/EmployeesTableView";
 import { EmployeesGridView } from "./components/EmployeesGridView";
 import { Pagination } from "./components/Pagination";
 import { EmployeesModals } from "./components/EmployeesModals";
@@ -85,7 +85,7 @@ export default function EmployeesPage() {
       />
 
       <div className="bg-white border-t border-slate-100 overflow-hidden">
-        {emp.viewMode === "table" ? (
+        {emp.loading ? <EmployeesTableSkeleton /> : emp.viewMode === "table" ? (
           <EmployeesTableView
             employees={emp.pagedEmployees}
             accountStatus={emp.accountStatus}
@@ -128,7 +128,7 @@ export default function EmployeesPage() {
           />
         )}
 
-        {emp.filtered.length === 0 && (
+        {!emp.loading && emp.filtered.length === 0 && (
           <div className="text-center py-16 text-slate-400">
             <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
               <i className="ri-team-line text-2xl text-slate-400" />
