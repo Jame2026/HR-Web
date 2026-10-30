@@ -12,7 +12,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | 2 | Package 6: Onboarding and offboarding | 95 | 77 done (`1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`); 18 left, waiting on package 1 (candidates) |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | ~73 done (`d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`); ~10 left (clock-in, geofence, tasks) |
 | 4 | Package 7: Movements, exits, employee relations | 118 | ~106 done (latest `ce0eec5f`); 12 left, all outside this lane: room_bookings/meeting_rooms/tasks (package 9), employee_settings (package 5) |
-| 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | next |
+| 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | in progress: users and roles done (`7f6aed6a`, `b659ee4a`, `63d92aa0`); settings, recycle bin, audit, notifications next |
 
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
 
@@ -117,6 +117,23 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
 - **Complaints:** confidential. The submitter sees their own; never reveal the submitter of an anonymous complaint.
 - **Movements:** check access to both the old and the new branch.
 - **Role flags:** respect the `disciplinary_view_*` and `performance_view_*` flags.
+
+## Step 5: Package 4 progress (2026-10-30)
+
+- **Done: role escalation fixed.** `role-grant-policy.ts` controls `/auth/admin/roles`, invite and phone-user.
+  - Branch admins grant only non-admin roles of their own branch, to their own people.
+  - Nobody changes their own assignment.
+  - Permanent user deletion is global-admin only.
+- **Done:** `/auth/admin/app-roles` (writes are global-admin only), `/auth/admin/assignments` and `/auth/admin/password-reset-requests`.
+  - The admin page no longer writes roles or assignments through Supabase, and no longer falls back to direct database writes.
+  - `/auth/admin/my-role` BigInt crash fixed.
+  - Smoke: `smoke-role-admin.ts`, 21 checks.
+- **Smoke database:** run against your own `hrm_smoke_claude`, built from the full schema SQL. An earlier commit message (`b659ee4a`) blamed concurrent agents for leftover rows; the real cause was this script's own cleanup, fixed in `63d92aa0`.
+- **Next:**
+  - **settings:** `system_settings` (key allowlist; never return SMTP or other secrets), branches and work locations
+  - **recycle-bin:** per record type; restore and delete-forever need access to that record
+  - **audit:** `audit_logs` delete must go; the audit log is read-only
+  - **notifications:** own rows only
 
 ## Step 5: Package 4, System admin, settings, users and roles, recycle bin, audit, notifications (91)
 - **Folders:** `client/src/features/system-admin/` `settings/`, `admin/`, `recycle-bin/`, `audit/`, `notifications/`
