@@ -1,0 +1,104 @@
+/** Run only against a new, isolated scratch database. */
+if (!process.env.SMOKE_DATABASE_URL || process.env.SMOKE_ALLOW_SCHEMA_CHANGES !== '1') {
+  throw new Error('Set SMOKE_DATABASE_URL to an isolated scratch database and SMOKE_ALLOW_SCHEMA_CHANGES=1');
+}
+process.env.DATABASE_URL = process.env.SMOKE_DATABASE_URL;
+process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATABASE_URL;
+
+const { prisma } = await import('../config/database.js');
+const express = (await import('express')).default;
+const { storageEmployeeAccess } = await import('../middleware/guards/storage-employee-access.middleware.js');
+const { storageRoutes } = await import('../routes/storage.routes.js');
+const { authenticate } = await import('../middleware/auth.middleware.js');
+const { validate } = await import('../middleware/validation.middleware.js');
+const { StorageKeySchema } = await import('../validators/storage.validator.js');
+const { errorHandler } = await import('../middleware/error.middleware.js');
+const { tokenService } = await import('../services/token.service.js');
+
+const counts = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;
+if (Number(counts[0].count) !== 0) throw new Error('Smoke test requires an empty scratch database');
+await prisma.$executeRawUnsafe(`CREATE TABLE public.employees (id uuid PRIMARY KEY, email text, role text, branch_id uuid, candidate_id uuid, deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.job_postings (id uuid PRIMARY KEY, branch_id uuid)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.candidates (id uuid PRIMARY KEY, job_posting_id uuid, deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.app_roles (id bigserial PRIMARY KEY, branch_id uuid, is_admin boolean NOT NULL DEFAULT false, allowed_modules text[] NOT NULL DEFAULT '{}')`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.user_role_assignments (id bigserial PRIMARY KEY, user_id uuid, email text NOT NULL, role_id bigint REFERENCES public.app_roles(id), deleted_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now())`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.user_sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, refresh_token_hash varchar(128) NOT NULL, expires_at timestamptz NOT NULL, revoked_at timestamptz)`);
+
+const staff = '11111111-1111-4111-8111-111111111111';
+const hr = '22222222-2222-4222-8222-222222222222';
+const other = '33333333-3333-4333-8333-333333333333';
+const branch = '44444444-4444-4444-8444-444444444444';
+const otherBranch = '55555555-5555-4555-8555-555555555555';
+const staffSession = '66666666-6666-4666-8666-666666666666';
+const hrSession = '77777777-7777-4777-8777-777777777777';
+const candidate = '99999999-9999-4999-8999-999999999999';
+const otherCandidate = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const job = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const otherJob = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+await prisma.$executeRawUnsafe(`INSERT INTO public.employees (id,email,role,branch_id) VALUES ('${staff}','staff@test.local','STAFF','${branch}'), ('${hr}','hr@test.local','STAFF','${branch}'), ('${other}','other@test.local','STAFF','${otherBranch}')`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.app_roles (id,branch_id,allowed_modules) VALUES (1,'${branch}','{employees,hire}')`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.job_postings (id,branch_id) VALUES ('${job}','${branch}'), ('${otherJob}','${otherBranch}')`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.candidates (id,job_posting_id) VALUES ('${candidate}','${job}'), ('${otherCandidate}','${otherJob}')`);
+await prisma.$executeRawUnsafe(`UPDATE public.employees SET candidate_id = '${candidate}' WHERE id = '${staff}'`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.user_role_assignments (user_id,email,role_id) VALUES ('${hr}','hr@test.local',1)`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.user_sessions (id,user_id,refresh_token_hash,expires_at) VALUES ('${staffSession}','${staff}','s',now() + interval '1 hour'), ('${hrSession}','${hr}','h',now() + interval '1 hour')`);
+
+const app = express();
+app.use(express.json());
+app.post('/check', authenticate, validate(StorageKeySchema), storageEmployeeAccess, (_req, res) => res.json({ success: true }));
+app.use('/storage', storageRoutes);
+app.use(errorHandler);
+const listener = await new Promise<import('http').Server>((resolve) => {
+  const server = app.listen(0, '127.0.0.1', () => resolve(server));
+});
+const address = listener.address();
+if (!address || typeof address === 'string') throw new Error('Could not determine test port');
+const port = address.port;
+const staffToken = await tokenService.signAccessToken({ id: staff, email: 'staff@test.local' }, staffSession);
+const hrToken = await tokenService.signAccessToken({ id: hr, email: 'hr@test.local' }, hrSession);
+let failures = 0;
+async function check(label: string, token: string, key: string, expected: number) {
+  const response = await fetch(`http://127.0.0.1:${port}/check`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+  if (response.status !== expected) { failures++; console.error(`FAIL - ${label}: ${response.status}, expected ${expected}`); }
+  else console.log(`ok - ${label}`);
+}
+try {
+  await check('employee can access own object', staffToken, `employees/${staff}/documents/identity.pdf`, 200);
+  await check('employee cannot access a colleague object', staffToken, `employees/${hr}/documents/identity.pdf`, 403);
+  await check('HR can access same-branch object', hrToken, `employees/${staff}/documents/identity.pdf`, 200);
+  await check('HR cannot access another branch object', hrToken, `employees/${other}/documents/identity.pdf`, 403);
+  await check('unknown employee is rejected', hrToken, 'employees/88888888-8888-4888-8888-888888888888/documents/a', 404);
+  await check('path traversal is rejected', hrToken, `employees/${staff}/../other`, 400);
+  for (const route of ['upload-url', 'download-url', 'delete']) {
+    const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${staffToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: `employees/${hr}/documents/identity.pdf` }),
+    });
+    if (response.status !== 403) { failures++; console.error(`FAIL - ${route} must reject colleague object: ${response.status}`); }
+    else console.log(`ok - ${route} rejects colleague object`);
+  }
+  for (const route of ['upload-url', 'download-url', 'delete']) {
+    const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${hrToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: `candidates/${otherCandidate}/portal/id/file.pdf` }),
+    });
+    if (response.status !== 403) { failures++; console.error(`FAIL - ${route} must reject another branch candidate: ${response.status}`); }
+    else console.log(`ok - ${route} rejects another branch candidate`);
+  }
+  for (const [label, token, key, expected] of [
+    ['employee can access own candidate portal', staffToken, `candidates/${candidate}/portal/id/file.pdf`, 200],
+    ['employee cannot access another candidate CV', staffToken, `resumes/${otherCandidate}/file.pdf`, 403],
+    ['HR can access same-branch candidate CV', hrToken, `resumes/${candidate}/file.pdf`, 200],
+    ['missing candidate is rejected', hrToken, 'resumes/88888888-8888-4888-8888-888888888888/a.pdf', 404],
+  ] as const) {
+    const response = await fetch(`http://127.0.0.1:${port}/storage/download-url`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }),
+    });
+    if (response.status !== expected) { failures++; console.error(`FAIL - ${label}: ${response.status}, expected ${expected}`); }
+    else console.log(`ok - ${label}`);
+  }
+} finally {
+  await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
+  await prisma.$disconnect();
+}
+if (failures) process.exitCode = 1;

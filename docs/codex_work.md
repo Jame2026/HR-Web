@@ -28,6 +28,7 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
   - task media
   - company documents
 - **Private files:** support them, and migrate existing public and legacy storage references.
+- **Partial guard:** `employees/<employee-id>/...`, `candidates/<candidate-id>/...`, and `resumes/<candidate-id>/...` requests now check the related record and caller scope. Other prefixes still need authorization, and the local bucket still allows anonymous downloads: these guards do not make stored files private.
 - **Callers:** attachment URLs stored by migrated endpoints must stay `http(s)` URLs or site paths (`/…`); the overtime endpoint rejects anything else.
 
 ## Step 2: Package 3, Organization setup (98)
