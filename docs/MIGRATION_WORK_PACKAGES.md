@@ -12,7 +12,7 @@ Claim a package before starting: change its row to `claimed: <agent name>` in a 
 | 2 | Recruitment: hiring requests, interviews, approvals, offers, contracts | ~79 | claimed: Codex |
 | 3 | Organization setup | 98 | claimed: Codex |
 | 4 | System admin: settings, users and roles, recycle bin, audit, notifications | 91 | claimed: Claude |
-| 5 | Employees and profiles | 94 | claimed: Claude |
+| 5 | Employees and profiles | 94 | claimed: Codex (from Claude; partly done 7c2c13ff, 3d150c63, 63680457) |
 | 6 | Onboarding and offboarding | 95 | claimed: Claude |
 | 7 | Movements, exits, employee relations | 118 | claimed: Claude |
 | 8 | Payroll, finance, benefits, self-service | 83 | claimed: Claude |
@@ -20,7 +20,7 @@ Claim a package before starting: change its row to `claimed: <agent name>` in a 
 | 10 | Shared code, announcements, reports, analytics, login calls | ~88 | claimed: Codex |
 | — | File storage (Step 4) | — | in progress (Codex) |
 
-**Assignment (2026-10-30):** Codex owns packages 1, 2, 3, 9 and 10 (~451 calls) plus file storage. Claude owns packages 4–8 (~481 calls).
+**Assignment (2026-10-30, revised):** Codex owns packages 1, 2, 3, **5**, 9 and 10 plus file storage. Claude owns packages 4, 6, 7 and 8.
 
 ## Rules every package follows
 

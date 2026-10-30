@@ -2,7 +2,7 @@
 
 Owner: **Codex**. About **451 Supabase calls** plus file storage. Details for every package: `docs/MIGRATION_WORK_PACKAGES.md`. Rules, the access decision and progress notes: `docs/MIGRATION_WORK_SPLIT.md`.
 
-Do not edit files that belong to Claude's packages (4–8, listed in `docs/claude_work.md`).
+Do not edit files that belong to Claude's packages (4, 6, 7, 8, listed in `docs/claude_work.md`).
 
 ## Order
 
@@ -14,6 +14,7 @@ Do not edit files that belong to Claude's packages (4–8, listed in `docs/claud
 | 4 | Package 1: Recruitment, candidates and pipeline | ~78 | todo |
 | 5 | Package 2: Recruitment, hiring requests, interviews, approvals, offers, contracts | ~79 | todo |
 | 6 | Package 10: Shared code, announcements, reports, analytics, login calls | ~88 | todo |
+| 7 | Package 5: Employees and profiles (handed over from Claude; can run in parallel since it is already in progress) | ~60 left | in progress |
 
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
 
@@ -70,6 +71,27 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
   - This affects Claude's packages too; tell Claude before changing its signature.
 - **Reports and analytics:** scope every query by the caller's access to each module.
 - **Login calls:** replace the remaining `supabase.auth` calls with the local auth API, which finishes Step 2. `pushNotify.ts` `functions.invoke` moves to the server.
+
+## Package 5: Employees and profiles (~60 calls left)
+- **Folders:** `client/src/features/workforce/employees/`, `client/src/features/workforce/profile/`
+- **Already done by Claude:**
+  - `7c2c13ff`: `PATCH /employees/:id`. Field-level access lives in `server/services/employee-update-policy.ts`: own contact fields; `employees` for the rest; `payroll` for pay fields; 409 on duplicate email/phone.
+  - `3d150c63`: 18 client updates go through `updateEmployee()` in `employees/services/employeeService.ts`.
+  - `63680457`: the add-employee modal and org pickers use `/reference/*`.
+  - Your own `ec3ee106`: `PATCH /employees/:id/status`.
+- **Still to do:**
+  - employee create and import (`useEmployeesMutations.ts`, `components/import/importActions.ts`)
+  - bulk updates (`useEmployeesSelection.ts`)
+  - exports (`exports/*`)
+  - the profile loader (`employeeProfileLoader.ts`, `useEmployeeProfile.ts`, `profile/hooks/useProfileData.ts`)
+  - rate items, field and employee settings (`settings/*`; you have started `useEmployeeFields.ts`)
+  - overview cards reading other modules (assets, training, warnings, complaints): use those modules' access
+  - shift and asset updates in `useEmployeesMutations.ts`
+  - `candidates` reads and updates in `EmployeeDocumentsCard.tsx` and `profileUtils.ts`
+- **Notes:**
+  - Use `updateEmployee()` for further employee updates.
+  - Every new read of employee rows must go through `projectEmployee`.
+  - Bulk import validates every row before writing any.
 
 ## Rules (short version)
 1. **Commits:** work on `docker-compose` only. Commit with explicit paths: `git commit -m "..." -- <files>`.

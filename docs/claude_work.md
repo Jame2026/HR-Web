@@ -1,15 +1,15 @@
 # Claude work order
 
-Owner: **Claude**. About **481 Supabase calls**. Details for every package: `docs/MIGRATION_WORK_PACKAGES.md`. Rules, the access decision and progress notes: `docs/MIGRATION_WORK_SPLIT.md`.
+Owner: **Claude**. About **387 Supabase calls** (package 5 handed to Codex on 2026-10-30). Details for every package: `docs/MIGRATION_WORK_PACKAGES.md`. Rules, the access decision and progress notes: `docs/MIGRATION_WORK_SPLIT.md`.
 
-Do not edit files that belong to Codex's packages (1–3, 9, 10 and file storage, listed in `docs/codex_work.md`).
+Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file storage, listed in `docs/codex_work.md`).
 
 ## Order
 
 | Step | Package | Calls | Status |
 |---|---|---|---|
-| 1 | Package 5: Employees and profiles | 94 | todo |
-| 2 | Package 6: Onboarding and offboarding | 95 | todo |
+| 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
+| 2 | Package 6: Onboarding and offboarding | 95 | in progress |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | todo |
 | 4 | Package 7: Movements, exits, employee relations | 118 | todo |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
