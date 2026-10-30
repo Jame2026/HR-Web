@@ -25,7 +25,7 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
 
       setUploading(true);
       try {
-        const uploaded = await uploadMultipleFilesToS3(files, "candidates/hiring-info");
+        const uploaded = await uploadMultipleFilesToS3(files, `candidates/${candidate.id}/hiring-info`);
         const newDocs: CandidateDocument[] = uploaded.map((item) => ({
           name: item.name,
           url: item.url,

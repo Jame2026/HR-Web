@@ -30,6 +30,7 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
 - **Private files:** support them, and migrate existing public and legacy storage references.
 - **Partial guard:** `employees/<employee-id>/...`, `candidates/<candidate-id>/...`, and `resumes/<candidate-id>/...` requests now check the related record and caller scope. Other prefixes still need authorization, and the local bucket still allows anonymous downloads: these guards do not make stored files private.
 - New profile resumes and employee NSSF attachments use employee-ID-scoped keys. Older shared-prefix objects still need migration.
+- Candidate detail, evidence, hiring attachments, edits and merges use candidate-ID-scoped keys. New-candidate uploads happen before a candidate exists and still use a shared prefix until the create flow is migrated.
 - Profile avatar upload and deletion under `avatars/<account-id>/...` require the authenticated account to own that prefix. Avatar downloads remain available to authenticated users for employee directories.
 - `outside-work/<task-id>/<in|out>/...` requests check the task's assignee, creator, branch and applicable task-view flags. Other task media prefixes remain legacy.
 - New onboarding uploads use `onboarding-documents/<request-id>/...` and check the request's employee and branch. Older shared-prefix onboarding files still need migration and authorization.

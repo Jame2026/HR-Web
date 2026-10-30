@@ -18,7 +18,7 @@ export async function executeSaveCandidate(params: {
   }
 
   const filesList: File[] = Array.isArray(filesToUpload) ? filesToUpload : filesToUpload ? [filesToUpload] : [];
-  const newDocs = await uploadCandidateFiles(filesList);
+  const newDocs = await uploadCandidateFiles(filesList, editingCandidate?.id);
   const existingDocs: CandidateDocument[] = editingCandidate?.documents || (
     editingCandidate?.resume_url ? [{ name: editingCandidate.resume_name || "Resume", url: editingCandidate.resume_url }] : []
   );

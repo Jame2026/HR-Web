@@ -9,7 +9,7 @@ export async function executeMergeCandidate(
   candidateFiles: File[] = []
 ): Promise<boolean> {
   try {
-    const newDocs = await uploadCandidateFiles(candidateFiles);
+    const newDocs = await uploadCandidateFiles(candidateFiles, existingCandidateId);
     const { error } = await supabase
       .from("candidates")
       .update({ ...candidateForm, documents: newDocs })
