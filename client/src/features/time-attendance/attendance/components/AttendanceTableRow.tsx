@@ -25,6 +25,7 @@ interface AttendanceTableRowProps {
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
+  onRebuildBiometric?: (employeeId: string, month: string) => void;
 }
 
 export const AttendanceTableRow = memo(function AttendanceTableRow({
@@ -42,6 +43,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
+  onRebuildBiometric,
 }: AttendanceTableRowProps) {
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
@@ -197,7 +199,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         </div>
       </td>
 
-      <AttendanceRowActions record={r} canManage={canManage} onSelectRecord={onSelectRecord} onEditRecord={onEditRecord} onDeleteRecord={onDeleteRecord} onLogTimeForEmployee={onLogTimeForEmployee} />
+      <AttendanceRowActions record={r} canManage={canManage} onSelectRecord={onSelectRecord} onEditRecord={onEditRecord} onDeleteRecord={onDeleteRecord} onLogTimeForEmployee={onLogTimeForEmployee} onRebuildBiometric={onRebuildBiometric} />
     </tr>
   );
 });

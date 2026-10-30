@@ -89,6 +89,30 @@ export function getAttendanceLiveStatus(
     };
   }
 
+  // Keep historical one-punch records visible and unmistakable. They are
+  // valid machine evidence, but require an HR correction for the missing side.
+  if (r.clock_in && !r.clock_out) {
+    return {
+      statusLabel: "Incomplete: Missing clock-out",
+      statusBg: "bg-rose-50 dark:bg-rose-950/60",
+      statusText: "text-rose-700 dark:text-rose-300",
+      statusBorder: "border-rose-200 dark:border-rose-800/60",
+      statusIcon: "ri-error-warning-line",
+      isPulse: false,
+    };
+  }
+
+  if (!r.clock_in && r.clock_out) {
+    return {
+      statusLabel: "Incomplete: Missing clock-in",
+      statusBg: "bg-rose-50 dark:bg-rose-950/60",
+      statusText: "text-rose-700 dark:text-rose-300",
+      statusBorder: "border-rose-200 dark:border-rose-800/60",
+      statusIcon: "ri-error-warning-line",
+      isPulse: false,
+    };
+  }
+
   if (r.clock_in && r.clock_out && (r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0))) {
     const cfg = STATUS_CONFIG.early;
     const earlyMins = r.early_leave_minutes || 0;

@@ -8,6 +8,7 @@ interface AttendanceRowActionsProps {
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
+  onRebuildBiometric?: (employeeId: string, month: string) => void;
 }
 
 function isWithin24Hours(dateStr?: string): boolean {
@@ -18,6 +19,15 @@ function isWithin24Hours(dateStr?: string): boolean {
   return diffMs >= -86400000 && diffMs <= 86400000;
 }
 
+/** Returns YYYY-MM from an attendance record date */
+function recordMonth(dateStr?: string): string {
+  if (!dateStr) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  }
+  return dateStr.slice(0, 7);
+}
+
 export const AttendanceRowActions = memo(function AttendanceRowActions({
   record: r,
   canManage,
@@ -25,6 +35,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
+  onRebuildBiometric,
 }: AttendanceRowActionsProps) {
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
@@ -60,7 +71,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
         </button>
 
         {actionMenuOpen && (
-          <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 rounded-xl shadow-lg py-1 z-30 text-xs">
+          <div className="absolute right-0 top-full mt-1 w-52 bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 rounded-xl shadow-lg py-1 z-30 text-xs">
             {canManage && (
               <button
                 type="button"
@@ -86,6 +97,24 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
               <i className="ri-file-list-3-line text-[#253C7D] dark:text-sky-400" />
               <span>View Details</span>
             </button>
+
+            {canManage && onRebuildBiometric && emp?.id && (
+              <>
+                <div className="border-t border-gray-100 dark:border-slate-700 my-1" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionMenuOpen(false);
+                    onRebuildBiometric(emp.id, recordMonth(r.date));
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 cursor-pointer"
+                  title="Re-replay biometric raw logs for this month after correcting the employee's enroll ID"
+                >
+                  <i className="ri-refresh-line" />
+                  <span>Rebuild from Biometric ({recordMonth(r.date)})</span>
+                </button>
+              </>
+            )}
 
             {isDeletableToday && (
               <>
