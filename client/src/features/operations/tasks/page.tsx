@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 
 import { useTasks } from "./hooks/useTasks";
@@ -86,11 +86,7 @@ export default function TasksPage() {
   const handleCheckInOutDone = async () => {
     await fetchTasks();
     if (selectedTask) {
-      const { data: fresh } = await supabase
-        .from("tasks")
-        .select("id, title, description, assigned_to, assigned_by, status, priority, due_date, completed_at, created_at, is_outside_work, work_status, work_checked_in_at, work_checked_out_at, work_lat, work_lng, work_accuracy_m, work_address, work_image_url, work_check_out_lat, work_check_out_lng, work_check_out_accuracy_m, work_check_out_address, work_check_out_image_url, work_media_urls, work_check_out_media_urls, employees!tasks_assigned_to_fkey(first_name, last_name, department, avatar_url, branch_id)")
-        .eq("id", selectedTask.id)
-        .maybeSingle();
+      const fresh = await api.get<any>(`/tasks/${encodeURIComponent(selectedTask.id)}`).catch(() => null);
       if (fresh) setSelectedTask(fresh as any);
     }
   };

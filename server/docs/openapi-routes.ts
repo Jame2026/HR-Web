@@ -126,6 +126,13 @@ const routes: Route[] = [
   { method: 'post', path: '/hr/complaints', tag: 'HR', summary: 'Submit a complaint or suggestion', body: true },
   { method: 'patch', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Update a complaint or suggestion', body: true },
   { method: 'delete', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Delete a complaint or suggestion' },
+  { method: 'get', path: '/tasks', tag: 'Tasks', summary: 'List caller-visible tasks' },
+  { method: 'post', path: '/tasks', tag: 'Tasks', summary: 'Create a task', body: true },
+  { method: 'get', path: '/tasks/{taskId}', tag: 'Tasks', summary: 'Get a caller-visible task' },
+  { method: 'get', path: '/tasks/{taskId}/activities', tag: 'Tasks', summary: 'List task activity' },
+  { method: 'patch', path: '/tasks/{taskId}/status', tag: 'Tasks', summary: 'Update task status', body: true },
+  { method: 'patch', path: '/tasks/{taskId}', tag: 'Tasks', summary: 'Update task details', body: true },
+  { method: 'delete', path: '/tasks/{taskId}', tag: 'Tasks', summary: 'Soft-delete a task' },
   { method: 'get', path: '/hr/performance/employees/{employeeId}/task-stats', tag: 'HR', summary: 'Get task score summary for an in-scope performance review employee' },
   { method: 'get', path: '/hr/movements/change-status-types', tag: 'HR', summary: 'List movement change status types' },
   { method: 'put', path: '/hr/movements/change-status-types', tag: 'HR', summary: 'Save company-wide movement change status types', body: true },
@@ -179,6 +186,9 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /tasks': objectBody({ title: { type: 'string', minLength: 1, maxLength: 300 }, description: { type: 'string', nullable: true }, assigned_to: uuid, status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' }, work_address: { type: 'string', nullable: true }, work_lat: { type: 'number', minimum: -90, maximum: 90, nullable: true }, work_lng: { type: 'number', minimum: -180, maximum: 180, nullable: true }, work_accuracy_m: { type: 'integer', minimum: 0, maximum: 100000, nullable: true } }, ['title', 'assigned_to']),
+  'patch /tasks/{taskId}/status': objectBody({ status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] } }, ['status']),
+  'patch /tasks/{taskId}': objectBody({ title: { type: 'string', minLength: 1, maxLength: 300 }, description: { type: 'string', nullable: true }, assigned_to: uuid, status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' }, work_address: { type: 'string', nullable: true }, work_lat: { type: 'number', minimum: -90, maximum: 90, nullable: true }, work_lng: { type: 'number', minimum: -180, maximum: 180, nullable: true }, work_accuracy_m: { type: 'integer', minimum: 0, maximum: 100000, nullable: true } }),
   'post /organization/contract-types': objectBody({ name: string, term: { type: 'string', enum: ['None', 'Probation', 'FDC', 'UDC'] }, period_months: { type: 'integer', minimum: 0, maximum: 2147483647, nullable: true }, alert_days_before: { type: 'integer', minimum: 0, maximum: 2147483647 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'term', 'period_months', 'alert_days_before', 'status', 'sort_order']),
   'patch /organization/contract-types/{id}': objectBody({ name: string, term: { type: 'string', enum: ['None', 'Probation', 'FDC', 'UDC'] }, period_months: { type: 'integer', minimum: 0, maximum: 2147483647, nullable: true }, alert_days_before: { type: 'integer', minimum: 0, maximum: 2147483647 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
   'post /organization/employee-levels': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'remark', 'status', 'sort_order']),
@@ -235,6 +245,7 @@ const requestSchemas: Record<string, unknown> = {
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'get /tasks': [{ name: 'branchId', in: 'query', description: 'Optional branch filter; ownership and task visibility permissions still apply.', schema: uuid }],
   'get /attendance/time-log': [
     { name: 'employeeId', in: 'query', required: true, schema: string },
     { name: 'date', in: 'query', required: true, schema: date },

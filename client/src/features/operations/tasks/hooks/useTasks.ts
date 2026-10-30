@@ -11,7 +11,6 @@ export function useTasks() {
     currentEmployeeId: data.currentEmployeeId,
     employees: data.employees,
     fetchTasks: data.fetchTasks,
-    logActivity: activities.logActivity,
   });
 
   return {

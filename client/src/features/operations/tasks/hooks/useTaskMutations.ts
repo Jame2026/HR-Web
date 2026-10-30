@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Task, FormState, Employee } from "../types";
 import { notifyTaskAssignees } from "../taskUtils";
@@ -8,21 +8,12 @@ interface UseTaskMutationsProps {
   currentEmployeeId: string | null;
   employees: Employee[];
   fetchTasks: () => Promise<void>;
-  logActivity: (
-    taskId: string,
-    actorId: string | null,
-    action: "created" | "status_changed" | "assigned" | "updated",
-    field: string,
-    oldVal?: string | null,
-    newVal?: string | null
-  ) => Promise<void>;
 }
 
 export function useTaskMutations({
   currentEmployeeId,
   employees,
   fetchTasks,
-  logActivity,
 }: UseTaskMutationsProps) {
   const [saving, setSaving] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -37,24 +28,8 @@ export function useTaskMutations({
   const handleStatusChange = useCallback(
     async (task: Task, newStatus: Task["status"]) => {
       if (task.status === newStatus) return;
-      const oldStatus = task.status;
-      const completedAt = newStatus === "done" ? new Date().toISOString() : null;
-
       try {
-        const { error } = await supabase
-          .from("tasks")
-          .update({ status: newStatus, completed_at: completedAt })
-          .eq("id", task.id);
-        if (error) throw error;
-
-        await logActivity(
-          task.id,
-          currentEmployeeId,
-          "status_changed",
-          "status",
-          oldStatus,
-          newStatus
-        );
+        await api.patch(`/tasks/${encodeURIComponent(task.id)}/status`, { status: newStatus });
 
         if (newStatus === "done") {
           toast("Task completed", `"${task.title}" has been marked as completed.`, "success");
@@ -64,7 +39,7 @@ export function useTaskMutations({
         toast("Error", "Failed to update task status", "error");
       }
     },
-    [currentEmployeeId, fetchTasks, logActivity]
+    [fetchTasks]
   );
 
   const handleSaveTask = useCallback(
@@ -87,7 +62,6 @@ export function useTaskMutations({
           priority: form.priority,
           due_date: form.due_date || null,
           is_outside_work: form.is_outside_work,
-          completed_at: form.status === "done" ? new Date().toISOString() : null,
           work_address: form.is_outside_work ? form.work_address || null : null,
           work_lat: form.is_outside_work ? form.work_lat || null : null,
           work_lng: form.is_outside_work ? form.work_lng || null : null,
@@ -95,24 +69,12 @@ export function useTaskMutations({
         };
 
         if (editId) {
-          const { error } = await supabase.from("tasks").update(payload).eq("id", editId);
-          if (error) throw error;
-
-          await logActivity(editId, currentEmployeeId, "updated", "task_details");
+          await api.patch(`/tasks/${encodeURIComponent(editId)}`, payload);
           toast("Task updated", `"${form.title}" has been saved.`, "success");
         } else {
-          const { data, error } = await supabase
-            .from("tasks")
-            .insert({
-              ...payload,
-              assigned_by: currentEmployeeId || form.assigned_to,
-            })
-            .select("id")
-            .single();
-          if (error) throw error;
+          const data = await api.post<Task>("/tasks", payload);
 
           if (data?.id) {
-            await logActivity(data.id, currentEmployeeId, "created", "task");
             if (form.assigned_to) {
               await notifyTaskAssignees({
                 employeeIds: [form.assigned_to],
@@ -136,17 +98,13 @@ export function useTaskMutations({
         setSaving(false);
       }
     },
-    [currentEmployeeId, employees, fetchTasks, logActivity]
+    [currentEmployeeId, employees, fetchTasks]
   );
 
   const handleDeleteTask = useCallback(
     async (taskId: string) => {
       try {
-        const { error } = await supabase
-          .from("tasks")
-          .update({ deleted_at: new Date().toISOString(), deleted_by: currentEmployeeId })
-          .eq("id", taskId);
-        if (error) throw error;
+        await api.delete(`/tasks/${encodeURIComponent(taskId)}`);
 
         toast("Deleted", "Task moved to recycle bin", "success");
         setDeletingTask(null);
@@ -156,7 +114,7 @@ export function useTaskMutations({
         toast("Error", "Failed to delete task", "error");
       }
     },
-    [currentEmployeeId, fetchTasks]
+    [fetchTasks]
   );
 
   return {

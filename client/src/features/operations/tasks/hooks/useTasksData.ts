@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions, isBootstrapAdminEmail } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import { WORKABLE_STATUSES } from "../constants";
 import type { Task, Employee } from "../types";
-import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
+import { isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 
 export function useTasksData() {
   const { user } = useAuth();
@@ -26,13 +26,7 @@ export function useTasksData() {
       setCurrentEmployee(null);
       return;
     }
-    const empQuery = applyUserEmployeeFilter(
-      supabase
-        .from("employees")
-        .select("id, first_name, last_name, department, avatar_url, email, role, reports_to, branch_id"),
-      user.email
-    );
-    const { data: rows } = await empQuery.is("deleted_at", null).limit(5);
+    const rows = await api.get<Employee[]>(`/employees/directory?search=${encodeURIComponent(user.email)}`).catch(() => []);
     const data = rows && rows.length > 0
       ? ((isPhoneSyntheticEmail(user.email)
           ? rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email))
@@ -52,20 +46,12 @@ export function useTasksData() {
       setEmployees([]);
       return;
     }
-    let query = supabase
-      .from("employees")
-      .select("id, first_name, last_name, department, avatar_url, email, role, reports_to, branch_id")
-      .in("status", WORKABLE_STATUSES)
-      .is("deleted_at", null)
-      .order("first_name");
-
-    if (targetBranch) {
-      query = query.eq("branch_id", targetBranch);
-    }
-
-    const { data } = await query;
+    const params = new URLSearchParams();
+    if (targetBranch) params.set("branchId", targetBranch);
+    const data = await api.get<Employee[]>(`/employees/directory${params.size ? `?${params}` : ""}`).catch(() => []);
     if (data) {
-      let list = [...data];
+      let list = data.filter((employee) => WORKABLE_STATUSES.includes(employee.status || "active"));
+      list.sort((a, b) => a.first_name.localeCompare(b.first_name));
       if (currentEmployee && !list.some((e) => e.id === currentEmployee.id)) {
         list.push(currentEmployee as any);
       }
@@ -81,30 +67,15 @@ export function useTasksData() {
     }
 
     setLoading(true);
-    const { data, error } = await supabase
-      .from("tasks")
-      .select(
-        "id, title, description, assigned_to, assigned_by, status, priority, due_date, completed_at, created_at, is_outside_work, work_status, work_checked_in_at, work_checked_out_at, work_lat, work_lng, work_accuracy_m, work_address, work_image_url, work_check_out_lat, work_check_out_lng, work_check_out_accuracy_m, work_check_out_address, work_check_out_image_url, work_media_urls, work_check_out_media_urls, employees!tasks_assigned_to_fkey(first_name, last_name, department, avatar_url, branch_id)"
-      )
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false });
-
-    if (!error && data) {
-      const allFetched = data as unknown as Task[];
-      // If a specific targetBranch is active, filter by that branch,
-      // but always retain tasks where the current user is assignee or assigner.
-      // If targetBranch is null (e.g. All Branches / Super Admin), keep all tasks.
-      const filtered = targetBranch
-        ? allFetched.filter(
-            (t: any) =>
-              (t.employees && t.employees.branch_id === targetBranch) ||
-              (currentEmployeeId && (t.assigned_to === currentEmployeeId || t.assigned_by === currentEmployeeId))
-          )
-        : allFetched;
-      setTasks(filtered);
-    }
-    setLoading(false);
-  }, [isPartnerBranchBlocked, targetBranch, currentEmployeeId]);
+    try {
+      const params = new URLSearchParams();
+      if (targetBranch) params.set("branchId", targetBranch);
+      const data = await api.get<Task[]>(`/tasks${params.size ? `?${params}` : ""}`);
+      setTasks(data);
+    } catch {
+      setTasks([]);
+    } finally { setLoading(false); }
+  }, [isPartnerBranchBlocked, targetBranch]);
 
   useEffect(() => {
     fetchCurrentEmployee();

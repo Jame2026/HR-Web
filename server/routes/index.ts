@@ -22,10 +22,6 @@ import { recycleBinRoutes } from './recycle-bin.routes.js';
 import { systemSettingsRoutes } from './system-settings.routes.js';
 import { recruitmentRoutes } from './recruitment.routes.js';
 import { organizationRoutes } from './organization.routes.js';
-import { terminalRoutes } from './terminal.routes.js';
-import { missionsRoutes } from './missions.routes.js';
-import { workingOutsideRoutes } from './working-outside.routes.js';
-import { timeRequestRoutes } from './time-requests.routes.js';
 
 const apiRouter = Router();
 
@@ -46,7 +42,6 @@ apiRouter.use('/reference', referenceRoutes);
 
 // Domain REST API v1 routes
 apiRouter.use('/employees', employeeRoutes);
-apiRouter.use('/attendance/time-requests', timeRequestRoutes);
 apiRouter.use('/attendance', attendanceRoutes);
 apiRouter.use('/leaves', leaveRoutes);
 apiRouter.use('/holidays', holidaysRoutes);
@@ -65,11 +60,6 @@ apiRouter.use('/audit-logs', auditRoutes);
 apiRouter.use('/recycle-bin', recycleBinRoutes);
 apiRouter.use('/recruitment', recruitmentRoutes);
 apiRouter.use('/organization', organizationRoutes);
-apiRouter.use('/terminal', terminalRoutes);
-
-// Missions and Working Outside
-apiRouter.use('/missions', missionsRoutes);
-apiRouter.use('/working-outside', workingOutsideRoutes);
 
 // Hardware device routes
 apiRouter.use('/iclock', biometricRoutes);

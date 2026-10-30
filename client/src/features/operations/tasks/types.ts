@@ -10,6 +10,7 @@ export interface Employee {
   role?: string;
   reports_to?: string | null;
   branch_id?: string | null;
+  status?: string;
 }
 
 export interface Task {
