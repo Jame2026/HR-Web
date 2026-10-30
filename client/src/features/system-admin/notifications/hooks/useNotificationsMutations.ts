@@ -1,10 +1,11 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { getNotificationTarget } from "@/lib/notificationRoutes";
 import { clearAllUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import type { Notification } from "../types";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseNotificationsMutationsProps {
   setNotifs: React.Dispatch<React.SetStateAction<Notification[]>>;
@@ -22,10 +23,7 @@ export function useNotificationsMutations({
   const navigate = useNavigate();
 
   const markRead = useCallback(async (id: string) => {
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("id", id);
+    const { error } = await asResult(api.patch(`/notifications/${id}/read`));
     if (error) {
       toast("Error", error.message, "error");
       return;
@@ -38,17 +36,10 @@ export function useNotificationsMutations({
   const markAllRead = useCallback(async () => {
     const unreadIds = visibleNotifs.filter((n) => !n.is_read).map((n) => n.id);
     if (unreadIds.length > 0) {
-      await supabase
-        .from("notifications")
-        .update({ is_read: true })
-        .in("id", unreadIds);
+      await asResult(api.post("/notifications/read", { ids: unreadIds }));
     }
     if (userId) {
-      await supabase
-        .from("notifications")
-        .update({ is_read: true })
-        .or(`recipient_user_id.is.null,recipient_user_id.eq.${userId}`)
-        .eq("is_read", false);
+      await asResult(api.post("/notifications/read", { all: true }));
     }
 
     setNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
@@ -58,10 +49,7 @@ export function useNotificationsMutations({
 
   const markSelectedRead = useCallback(async (ids: string[]) => {
     if (ids.length === 0) return;
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .in("id", ids);
+    const { error } = await asResult(api.post("/notifications/read", { ids: ids }));
     if (error) {
       toast("Error", error.message, "error");
       return;
@@ -72,7 +60,7 @@ export function useNotificationsMutations({
   }, [setNotifs]);
 
   const deleteNotification = useCallback(async (id: string) => {
-    const { error } = await supabase.from("notifications").delete().eq("id", id);
+    const { error } = await asResult(api.post("/notifications/delete", { ids: [id] }));
     if (error) {
       toast("Error", error.message, "error");
       return;
@@ -82,10 +70,7 @@ export function useNotificationsMutations({
 
   const deleteSelected = useCallback(async (ids: string[]) => {
     if (ids.length === 0) return;
-    const { error } = await supabase
-      .from("notifications")
-      .delete()
-      .in("id", ids);
+    const { error } = await asResult(api.post("/notifications/delete", { ids: ids }));
     if (error) {
       toast("Error", error.message, "error");
       return;

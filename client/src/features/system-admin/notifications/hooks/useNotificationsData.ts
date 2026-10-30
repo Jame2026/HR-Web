@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Notification } from "../types";
@@ -19,13 +20,9 @@ export function useNotificationsData() {
       return;
     }
     setLoading(true);
-    const { data } = await supabase
-      .from("notifications")
-      .select("*")
-      .or(`recipient_user_id.is.null,recipient_user_id.eq.${user.id}`)
-      .or(`branch_id.is.null,branch_id.eq.${targetBranch}`)
-      .order("created_at", { ascending: false });
-    setNotifs((data || []) as Notification[]);
+    // The server returns the caller's personal notifications plus company-wide and own-branch broadcasts.
+    const { data } = await asResult(api.get<Notification[]>("/notifications?limit=100"));
+    setNotifs(((data || []) as Notification[]).filter((n) => !n.branch_id || n.branch_id === targetBranch));
     setLoading(false);
   }, [user?.id, isPartnerBranchBlocked, targetBranch]);
 
@@ -37,46 +34,11 @@ export function useNotificationsData() {
     }
     loadNotifications();
 
-    const channel = supabase
-      .channel("notifications_changes")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const newNotif = payload.new as Notification;
-          if (newNotif.recipient_user_id && newNotif.recipient_user_id !== user.id) return;
-          if (newNotif.branch_id !== null && newNotif.branch_id !== targetBranch) return;
-          setNotifs((prev) => [newNotif, ...prev]);
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "notifications" },
-        (payload) => {
-          const updated = payload.new as Notification;
-          if (updated.recipient_user_id && updated.recipient_user_id !== user.id) return;
-          if (updated.branch_id !== null && updated.branch_id !== targetBranch) return;
-          setNotifs((prev) =>
-            prev.map((n) => (n.id === updated.id ? updated : n))
-          );
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "notifications" },
-        (payload) => {
-          const deleted = payload.old as Notification;
-          if (deleted.recipient_user_id && deleted.recipient_user_id !== user.id) return;
-          setNotifs((prev) => prev.filter((n) => n.id !== deleted.id));
-        }
-      )
-      .subscribe((status) => {
-        setRealtimeEnabled(status === "SUBSCRIBED");
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadNotifications();
+    }, 30_000);
+    return () => window.clearInterval(timer);
   }, [user?.id, isPartnerBranchBlocked, targetBranch, loadNotifications]);
 
   return {
