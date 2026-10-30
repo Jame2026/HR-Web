@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import {
+  deleteLegacyScheduleTemplate,
+  getAttendanceSetting,
+  listLegacyScheduleTemplates,
+  replaceScheduleTemplateAssignments,
+  saveAttendanceSetting,
+} from "../../services/attendanceSettingsService";
 import { toast } from "@/components/Toast";
 import type { ScheduleTemplate } from "./types";
 import { setMemoryCachedScheduleTemplates } from "../../utils/scheduleDisplayUtils";
@@ -24,14 +30,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
     }
 
     try {
-      await supabase.from("system_settings").upsert(
-        {
-          key: "schedule_templates",
-          value: JSON.stringify(newTemplates),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "key" }
-      );
+      await saveAttendanceSetting("schedule_templates", newTemplates);
     } catch (err) {
       console.warn("Failed to persist schedule templates to DB:", err);
     }
@@ -40,21 +39,13 @@ export function useScheduleTemplates(enabled: boolean = true) {
   const fetchTemplatesFromDb = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", "schedule_templates")
-        .maybeSingle();
-
       let loaded: ScheduleTemplate[] = [];
 
-      if (!error && data?.value) {
-        try {
-          const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-          if (Array.isArray(parsed) && parsed.length > 0) loaded = parsed;
-        } catch (e) {
-          console.warn("Failed to parse schedule templates from DB:", e);
-        }
+      try {
+        const stored = await getAttendanceSetting<ScheduleTemplate>("schedule_templates");
+        if (stored && stored.length > 0) loaded = stored;
+      } catch (e) {
+        console.warn("Failed to load schedule templates from DB:", e);
       }
 
       if (loaded.length === 0) {
@@ -74,10 +65,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
 
       if (loaded.length === 0) {
         try {
-          const { data: dbRows } = await supabase
-            .from("schedule_templates")
-            .select("*, schedule_template_assignments(employee_id)")
-            .is("deleted_at", null);
+          const dbRows = await listLegacyScheduleTemplates();
 
           if (dbRows && dbRows.length > 0) {
             dbRows.forEach((row: any) => {
@@ -130,12 +118,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
     toast.success("Schedule template saved to database");
     await persistTemplatesToDb(updated);
     try {
-      await supabase.from("schedule_template_assignments").delete().eq("template_id", template.id);
-      if (template.assigned_employee_ids?.length) {
-        await supabase.from("schedule_template_assignments").insert(
-          template.assigned_employee_ids.map((empId) => ({ template_id: template.id, employee_id: empId }))
-        );
-      }
+      await replaceScheduleTemplateAssignments(template.id, template.assigned_employee_ids || []);
     } catch {
       // ignore assignment errors
     }
@@ -150,8 +133,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
     toast.success("Schedule template deleted");
     await persistTemplatesToDb(updated);
     try {
-      await supabase.from("schedule_templates").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-      await supabase.from("schedule_template_assignments").delete().eq("template_id", id);
+      await deleteLegacyScheduleTemplate(id);
     } catch {
       // ignore delete errors
     }

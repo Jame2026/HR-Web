@@ -9,10 +9,12 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { attendanceRecordAccess, authorizeAttendanceEmployee, getAttendanceScope } from '../middleware/guards/attendance-access.middleware.js';
 import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { calcOvertimeHours } from '../services/overtime-hours.js';
+import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
 
 const router = Router();
 
 router.use(authenticate);
+router.use(scheduleTemplateRoutes);
 
 router.post('/check-in', validateBody(CheckInSchema), attendanceController.checkIn);
 router.post('/check-out', validateBody(CheckInSchema), attendanceController.checkOut);

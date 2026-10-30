@@ -1,5 +1,5 @@
 import { memo, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { getAttendanceSetting, saveAttendanceSetting } from "../../services/attendanceSettingsService";
 import { toast } from "@/components/Toast";
 import { OvertimeTypeForm, type OvertimeTypeEntry } from "./OvertimeTypeForm";
 import { OvertimeTypeRow } from "./OvertimeTypeRow";
@@ -36,17 +36,8 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
     if (!isOpen) return;
     const load = async () => {
       try {
-        const { data } = await supabase
-          .from("system_settings")
-          .select("value")
-          .eq("key", "overtime_types")
-          .maybeSingle();
-        if (data?.value) {
-          const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setTypes(parsed);
-          }
-        }
+        const stored = await getAttendanceSetting<OvertimeTypeEntry>("overtime_types");
+        if (stored && stored.length > 0) setTypes(stored);
       } catch {
         // use defaults
       }
@@ -91,10 +82,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
     if (!canManage) return;
     setSaving(true);
     try {
-      await supabase.from("system_settings").upsert(
-        { key: "overtime_types", value: JSON.stringify(types), type: "json" },
-        { onConflict: "key" }
-      );
+      await saveAttendanceSetting("overtime_types", types);
       toast("Success", "Overtime types saved successfully", "success");
       onClose();
     } catch (err: any) {

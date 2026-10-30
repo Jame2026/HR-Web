@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import type { AttendanceRecord, Employee } from "../types";
 import type { ManagedShift } from "../components/shifts-manager/types";
@@ -83,11 +82,7 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
   pendingTemplatesPromise = (async () => {
     try {
       // 1. Try system_settings key "schedule_templates"
-      const { data: sysData } = await supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", "schedule_templates")
-        .maybeSingle();
+      const sysData = await api.get<{ value: string | null }>("/attendance/settings/schedule_templates").catch(() => null);
 
       if (sysData?.value) {
         try {
@@ -108,10 +103,7 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
       }
 
       // 2. Fallback to schedule_templates table
-      const { data: dbRows } = await supabase
-        .from("schedule_templates")
-        .select("*, schedule_template_assignments(employee_id)")
-        .is("deleted_at", null);
+      const dbRows = await api.get<any[]>("/attendance/schedule-templates").catch(() => [] as any[]);
 
       if (dbRows && dbRows.length > 0) {
         const loaded: ScheduleTemplate[] = dbRows.map((row: any) => {

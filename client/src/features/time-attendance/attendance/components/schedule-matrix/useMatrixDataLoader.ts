@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { getScheduleMatrix, listLegacyScheduleTemplates } from "../../services/attendanceSettingsService";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import { getJobStatusBadge } from "@/features/workforce/employees/constants";
 
@@ -16,44 +17,20 @@ export function useMatrixDataLoader(targetBranch: string | null, currentDate: Da
   const loadMatrixData = useCallback(async () => {
     setLoading(true);
     try {
-      const empQuery = supabase
-        .from("employees")
-        .select("id, first_name, last_name, employee_code, biometric_user_id, role, department, avatar_url, branch_id, status, employment_type, contract_type, default_work_location_id, branches(name)")
-        .is("deleted_at", null)
-        .order("first_name");
-
-      const year = currentDate.getFullYear();
-      const month = currentDate.getMonth();
-      const startDateStr = `${year}-${String(month + 1).padStart(2, "0")}-01`;
-      const endDateStr = `${year}-${String(month + 1).padStart(2, "0")}-${new Date(year, month + 1, 0).getDate()}`;
-
-      const attQuery = supabase
-        .from("attendance_records")
-        .select("id, employee_id, date, clock_in, clock_out, status, hours_worked")
-        .gte("date", startDateStr)
-        .lte("date", endDateStr);
-
-      const shiftQuery = supabase
-        .from("shifts")
-        .select("id, name, code, start_time, end_time, color, department, branch_id, notes, is_overnight, shift_date")
-        .is("deleted_at", null)
-        .order("name");
-
-      const sysSettingsQuery = supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", "schedule_templates")
-        .maybeSingle();
-
-      const [empRes, attRes, sysRes, tmplRes, assignRes, shiftRes, shiftAssignRes] = await Promise.all([
-        empQuery,
-        attQuery,
-        sysSettingsQuery,
-        supabase.from("schedule_templates").select("*").is("deleted_at", null),
-        supabase.from("schedule_template_assignments").select("*"),
-        shiftQuery,
-        supabase.from("shift_assignments").select("id, shift_id, employee_id, status"),
+      const month = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}`;
+      // Employees, attendance and assignments are scoped on the server by the attendance module + branch rule.
+      const [matrix, sysValue, legacyTemplates] = await Promise.all([
+        getScheduleMatrix(month),
+        api.get<{ value: string | null }>("/attendance/settings/schedule_templates").catch(() => null),
+        listLegacyScheduleTemplates().catch(() => [] as any[]),
       ]);
+      const empRes = { data: matrix.employees };
+      const attRes = { data: matrix.attendance };
+      const sysRes = { data: sysValue };
+      const tmplRes = { data: legacyTemplates };
+      const assignRes = { data: matrix.templateAssignments };
+      const shiftRes = { data: matrix.shifts };
+      const shiftAssignRes = { data: matrix.shiftAssignments };
 
       const isExitStaff = (emp: any) => {
         const { jobStatus } = getJobStatusBadge(emp.status);
