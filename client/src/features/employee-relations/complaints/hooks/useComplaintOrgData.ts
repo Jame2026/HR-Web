@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { DEPARTMENTS } from "@/features/workforce/employees/constants";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function useComplaintOrgData(branchId?: string | null) {
   const [buDepartments, setBuDepartments] = useState<string[]>(DEPARTMENTS);
@@ -16,11 +17,7 @@ export function useComplaintOrgData(branchId?: string | null) {
     let cancelled = false;
 
     // Load divisions from Org page table
-    supabase
-      .from("divisions")
-      .select("name")
-      .is("deleted_at", null)
-      .order("name")
+    asResult(api.get<any[]>("/reference/divisions"))
       .then(({ data }) => {
         if (!cancelled && data && data.length > 0) {
           const divs = Array.from(new Set(data.map((d) => d.name).filter(Boolean)));
@@ -29,11 +26,7 @@ export function useComplaintOrgData(branchId?: string | null) {
       });
 
     // Load departments from Org page table
-    supabase
-      .from("departments")
-      .select("name")
-      .is("deleted_at", null)
-      .order("name")
+    asResult(api.get<any[]>("/reference/departments"))
       .then(({ data }) => {
         if (!cancelled && data && data.length > 0) {
           const depts = Array.from(new Set([...data.map((d) => d.name).filter(Boolean), ...DEPARTMENTS]));

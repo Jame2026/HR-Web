@@ -1,8 +1,9 @@
 import { memo, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY } from "../utils/formatters";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
 
 interface WarningDetailEmployeeCardProps {
   record: DisciplinaryRecord;
@@ -17,11 +18,7 @@ export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard
   useEffect(() => {
     if (!record.employee_id) return;
     let active = true;
-    supabase
-      .from("employees")
-      .select("*, branches(name), work_locations:default_work_location_id(name), manager:reports_to(first_name, last_name, role)")
-      .eq("id", record.employee_id)
-      .maybeSingle()
+    asResult(fetchEmployeeById(record.employee_id))
       .then(({ data }) => {
         if (active && data) setProfile(data);
       });

@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { ExitEmployee } from "../types";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function useExitEmployeeSearch() {
   const [results, setResults] = useState<ExitEmployee[]>([]);
@@ -11,14 +12,7 @@ export function useExitEmployeeSearch() {
     async (q: string = "") => {
       setSearching(true);
 
-      const { data, error } = await supabase
-        .from("employees")
-        .select(
-          "id, first_name, last_name, kh_name, role, department, avatar_url, branch_id, biometric_user_id, employee_code, contract_type, start_date, join_date, contract_effective_date, status, branches(id, name)"
-        )
-        .is("deleted_at", null)
-        .order("first_name", { ascending: true })
-        .limit(2000);
+      const { data, error } = await asResult(api.get<any[]>("/employees/directory"));
 
       if (!error && data) {
         let emps = (data as any[]).map((x) => ({

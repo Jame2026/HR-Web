@@ -1,9 +1,10 @@
 import { memo, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import type { DisciplinaryRecord } from "../types";
 import { WarningDetailBody } from "./WarningDetailBody";
 import { formatDateDMY } from "../utils/formatters";
 import { exportWarningLetterPdf } from "../exports";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
 
 interface WarningDetailModalProps {
   record: DisciplinaryRecord | null;
@@ -21,11 +22,7 @@ export const WarningDetailModal = memo(function WarningDetailModal({
   useEffect(() => {
     if (!record?.employee_id) return;
     let active = true;
-    supabase
-      .from("employees")
-      .select("*, branches(name), work_locations:default_work_location_id(name), manager:reports_to(first_name, last_name, role)")
-      .eq("id", record.employee_id)
-      .maybeSingle()
+    asResult(fetchEmployeeById(record.employee_id))
       .then(({ data }) => {
         if (active && data) setProfile(data);
       });

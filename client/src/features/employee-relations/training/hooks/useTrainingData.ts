@@ -7,6 +7,8 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Course, Enrollment, Employee, Branch, MeetingRoomOption } from "../types";
 import { decodeCourseDescription } from "../components/modals/courseModalUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function useTrainingData() {
   const { user } = useAuth();
@@ -42,11 +44,7 @@ export function useTrainingData() {
     setLoading(true);
     try {
       // 1. Query all active branches for selector/filters
-      const { data: bData } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: bData } = await asResult(listBranches());
 
       const branchList = (bData as Branch[]) || [];
       setBranches(branchList);
@@ -65,11 +63,7 @@ export function useTrainingData() {
       setMeetingRooms((mrData as MeetingRoomOption[]) || []);
 
       // 2. Query all employees (needed for complete name resolution and course scoping)
-      const { data: allEmpData, error: empErr } = await supabase
-        .from("employees")
-        .select("id, first_name, last_name, email, department, avatar_url, branch_id, status")
-        .is("deleted_at", null)
-        .order("first_name");
+      const { data: allEmpData, error: empErr } = await asResult(api.get<any[]>("/employees/directory"));
 
       if (empErr) console.error("Training employees query error:", empErr);
       const allEmployees = (allEmpData || []) as (Employee & { status?: string })[];

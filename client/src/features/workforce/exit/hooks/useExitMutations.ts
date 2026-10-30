@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { ExitFormState } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseExitMutationsProps {
   loadData: () => Promise<void>;
@@ -72,7 +73,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
       return false;
     }
 
-    await supabase.from("employees").update({ status: "inactive" }).eq("id", form.employee_id);
+    await asResult(api.patch(`/employees/${encodeURIComponent(form.employee_id)}/status`, { status: "inactive" }));
 
     toast("Exit Recorded", "Employee exit requirement form saved successfully.", "success");
     logActivity({
@@ -150,7 +151,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
         .neq("status", "cancelled");
 
       if (!otherExits || otherExits.length === 0) {
-        await supabase.from("employees").update({ status: "active" }).eq("id", exitRow.employee_id);
+        await asResult(api.patch(`/employees/${encodeURIComponent(exitRow.employee_id)}/status`, { status: "active" }));
       }
     }
 

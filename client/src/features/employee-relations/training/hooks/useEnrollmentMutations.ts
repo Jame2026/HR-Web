@@ -1,9 +1,10 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { notify } from "@/lib/notify";
 import type { Course, Enrollment } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseEnrollmentMutationsProps {
   canManage: boolean;
@@ -79,18 +80,12 @@ export function useEnrollmentMutations({
     }
 
     // Fetch employee info to resolve their user_id & branch
-    const { data: enrolledEmps } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, email, branch_id")
-      .in("id", newEmpIds);
+    const { data: enrolledEmps } = await asResult(api.get<any[]>("/employees/directory").then((rows) => rows.filter((e) => (newEmpIds).includes(e.id))));
 
     const emails = (enrolledEmps || []).map((e) => e.email).filter(Boolean);
     let userRolesMap = new Map<string, string>();
     if (emails.length > 0) {
-      const { data: userRoles } = await supabase
-        .from("user_roles")
-        .select("email, user_id")
-        .in("email", emails);
+      const { data: userRoles } = await asResult(Promise.all((emails).map((email: string) => api.post<string[]>("/reference/resolve-user-ids", { email }).then((ids) => ({ email, user_id: ids[0] || null })).catch(() => ({ email, user_id: null })))));
       if (userRoles) {
         userRolesMap = new Map(userRoles.map((ur) => [ur.email.toLowerCase(), ur.user_id]));
       }

@@ -8,6 +8,8 @@ import type { Course, CourseFormState, Enrollment } from "../types";
 import { emptyCourseForm } from "../constants";
 import { encodeCourseDescription } from "../components/modals/courseModalUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseCourseMutationsProps {
   actorName: string;
@@ -212,18 +214,12 @@ export function useCourseMutations({
         await recordTable("training_enrollments").insert(enrollRecords);
 
         // Fetch employee info to resolve their user_id & branch
-        const { data: invitedEmps } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, email, branch_id")
-          .in("id", finalToEnroll);
+        const { data: invitedEmps } = await asResult(api.get<any[]>("/employees/directory").then((rows) => rows.filter((e) => (finalToEnroll).includes(e.id))));
 
         const emails = (invitedEmps || []).map((e) => e.email).filter(Boolean);
         let userRolesMap = new Map<string, string>();
         if (emails.length > 0) {
-          const { data: userRoles } = await supabase
-            .from("user_roles")
-            .select("email, user_id")
-            .in("email", emails);
+          const { data: userRoles } = await asResult(Promise.all((emails).map((email: string) => api.post<string[]>("/reference/resolve-user-ids", { email }).then((ids) => ({ email, user_id: ids[0] || null })).catch(() => ({ email, user_id: null })))));
           if (userRoles) {
             userRolesMap = new Map(userRoles.map((ur) => [ur.email.toLowerCase(), ur.user_id]));
           }
@@ -284,22 +280,13 @@ export function useCourseMutations({
       // Resolve employee ID for creator
       let bookedByEmpId: string | null = null;
       if (actorName) {
-        const { data: empByName } = await supabase
-          .from("employees")
-          .select("id")
-          .or(`email.ilike.%${actorName}%,first_name.ilike.%${actorName.split(" ")[0]}%`)
-          .limit(1)
-          .maybeSingle();
+        const { data: empByName } = await asResult(api.get<any>("/employees/me"));
         if (empByName?.id) {
           bookedByEmpId = empByName.id;
         }
       }
       if (!bookedByEmpId) {
-        const { data: firstEmp } = await supabase
-          .from("employees")
-          .select("id")
-          .limit(1)
-          .maybeSingle();
+        const { data: firstEmp } = await asResult(api.get<any>("/employees/me"));
         bookedByEmpId = firstEmp?.id || null;
       }
 

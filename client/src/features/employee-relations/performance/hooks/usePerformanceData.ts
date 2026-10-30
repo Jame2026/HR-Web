@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Review, Goal, Employee } from "../types";
-import { applyUserEmployeeFilter, phoneToSyntheticEmail } from "@/lib/phoneUtils";
+import { phoneToSyntheticEmail } from "@/lib/phoneUtils";
 import { unpackReviewData } from "../performanceUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function usePerformanceData() {
   const { user } = useAuth();
@@ -43,8 +44,8 @@ export function usePerformanceData() {
     try {
       const empSelect = "id, first_name, last_name, role, department, avatar_url, branch_id, email, phone, reports_to, line_manager";
       const [empRes, uraRes] = await Promise.all([
-        supabase.from("employees").select(empSelect).is("deleted_at", null).eq("branch_id", targetBranch).order("first_name"),
-        supabase.from("user_role_assignments").select("email, app_roles(name)").is("deleted_at", null),
+        asResult(api.get<any[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`)),
+        asResult(api.get<{ assignmentRoles?: Record<string, { name: string }> }>("/employees/directory-metadata").then((meta) => Object.entries(meta.assignmentRoles || {}).map(([email, role]) => ({ email, app_roles: { name: role.name } })))),
       ]);
 
       const roleMap = new Map<string, string>();
@@ -60,7 +61,7 @@ export function usePerformanceData() {
       const missingMgrIds = Array.from(directManagerIds).filter((id) => !empRes.data?.some((e: any) => e.id === id));
       let extraMgrs: any[] = [];
       if (missingMgrIds.length > 0) {
-        const { data: ext } = await supabase.from("employees").select(empSelect).in("id", missingMgrIds);
+        const { data: ext } = await asResult(api.get<any[]>("/employees/directory").then((rows) => rows.filter((e) => (missingMgrIds).includes(e.id))));
         extraMgrs = ext || [];
       }
 
@@ -115,8 +116,9 @@ export function usePerformanceData() {
         // Individual staff view
         let empRecord = activeUserEmployee || myEmployee;
         if (!empRecord && user?.email) {
-          const meQuery = applyUserEmployeeFilter(supabase.from("employees").select(empSelect), user.email);
-          const { data: me } = await meQuery.eq("branch_id", targetBranch).maybeSingle();
+          // Own record, only when it belongs to the selected branch (as the old branch-filtered lookup did).
+          const self = await api.get<any>("/employees/me").catch(() => null);
+          const me = self && self.branch_id === targetBranch ? self : null;
           if (me) {
             const synth = (me as any).phone ? phoneToSyntheticEmail((me as any).phone).toLowerCase() : null;
             const appRole = ((me as any).email && roleMap.get((me as any).email.toLowerCase())) || (synth && roleMap.get(synth)) || null;

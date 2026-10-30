@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Branch, Employee, DisciplinaryRecord } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 interface UseDisciplinaryDataProps {
   targetBranch: string | null;
@@ -28,24 +29,13 @@ export function useDisciplinaryData({
     setLoading(true);
     try {
       // 1. Fetch Branches
-      const { data: bData } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: bData } = await asResult(listBranches());
 
       const branchList = (bData as Branch[]) || [];
       setBranches(branchList);
 
       // 2. Fetch all employees across the full directory
-      const { data: empData, error: empErr } = await supabase
-        .from("employees")
-        .select(
-          "id, first_name, last_name, display_name, full_name, kh_name, department, role, position, avatar_url, branch_id, biometric_user_id, employee_code, status, branches(id, name)"
-        )
-        .is("deleted_at", null)
-        .order("first_name", { ascending: true })
-        .limit(2000);
+      const { data: empData, error: empErr } = await asResult(api.get<any[]>("/employees/directory"));
 
       if (empErr) console.warn("Disciplinary employees query error:", empErr);
 

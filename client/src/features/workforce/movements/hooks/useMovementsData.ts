@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchAllMovements } from "../services/movementService";
 import type { EmployeeMovement } from "../types";
+import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 const EMPLOYEE_SELECT_FIELDS =
   "*, branches(name), work_locations:default_work_location_id(id, name)";
@@ -25,11 +27,7 @@ export function useMovementsData() {
     try {
       const [movementsData, { data: empData, error: empErr }] = await Promise.all([
         fetchAllMovements(),
-        supabase
-          .from("employees")
-          .select(EMPLOYEE_SELECT_FIELDS)
-          .is("deleted_at", null)
-          .order("first_name"),
+        asResult(api.get<any[]>("/employees/directory")),
       ]);
 
       if (empErr) console.warn("Failed to fetch employees:", empErr);
@@ -52,18 +50,10 @@ export function useMovementsData() {
 
       setMovements(enrichedMovements);
 
-      const { data: branchData } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: branchData } = await asResult(listBranches());
       if (branchData) setBranches(branchData);
 
-      const { data: locData } = await supabase
-        .from("work_locations")
-        .select("id, name, branch_id")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: locData } = await asResult(api.get<any[]>("/reference/work-locations"));
       if (locData) setWorkLocations(locData as any);
 
       const loadLookup = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
