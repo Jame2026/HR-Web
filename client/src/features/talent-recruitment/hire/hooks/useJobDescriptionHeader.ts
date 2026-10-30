@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { createJdTemplate, listJdTemplates } from "../services/jdTemplateService";
 import { toast } from "@/components/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { extractJdFromFile, type ExtractedJdData } from "../utils/jdExtractor";
@@ -23,8 +23,9 @@ export function useJobDescriptionHeader(
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await supabase.from("job_description_templates").select("*").order("title");
-      setTemplates(data || []);
+      setTemplates(await listJdTemplates());
+    } catch {
+      setTemplates([]);
     } finally {
       setLoading(false);
     }
@@ -129,7 +130,7 @@ export function useJobDescriptionHeader(
     }
     setSaving(true);
     try {
-      const { data, error } = await supabase.from("job_description_templates").insert([{
+      const data = await createJdTemplate({
         title: form.title.trim(),
         department: form.department || "General",
         business_unit: form.business_unit || null,
@@ -138,9 +139,7 @@ export function useJobDescriptionHeader(
         requirements: form.jd_requirements || "",
         qualifications: form.jd_qualifications || "",
         reporting_line: form.jd_reporting_line || null,
-        created_by_name: form.hiring_manager_name || "Manager",
-      }]).select().single();
-      if (error) throw error;
+      });
       toast("Saved to Library", `"${form.title}" is now available in your JD Library!`, "success");
       await loadTemplates();
       if (data?.id) setSelectedTplId(data.id);

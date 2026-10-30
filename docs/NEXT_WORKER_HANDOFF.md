@@ -72,6 +72,8 @@
 - Approximately 132 client files still contain direct Supabase usage.
 - Approximately 381 direct Supabase call occurrences remain.
 - Employee directory, change-status and recruitment organization selectors now use Express reference endpoints for their migrated reads.
+- Job description templates use `/recruitment/jd-templates`. Any signed-in user may list templates and save one from the hiring request form; editing and deleting require `is_admin`, `*` or the `hire` module. Templates referenced by hiring requests return 409 on delete. `server/scripts/smoke-recruitment-templates.ts` passes 15 checks.
+- The remaining recruitment tables (candidates, interviews, job postings, hiring requests, approvals, offers, contracts) have Supabase RLS policies that allow every authenticated user to read and write. Do not copy that into Express; decide which roles may view candidate personal data first.
 - Manual attendance records and time logs have server-side employee and branch checks; isolated tests cover staff denial and cross-branch denial. Reconcile these restrictions with real role configurations before deployment.
 - Overtime listing now uses `GET /attendance/overtime` with server-side scope, and the overtime screen polls instead of subscribing to Supabase Realtime. Overtime create, status updates, and deletion still use Supabase.
 - Remaining areas include payroll, recruitment/onboarding, employee/admin mutations, organization settings, attendance mutations/reports, and compatibility fallbacks.

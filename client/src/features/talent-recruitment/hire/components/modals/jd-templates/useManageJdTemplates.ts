@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { createJdTemplate, deleteJdTemplate, updateJdTemplate } from "../../../services/jdTemplateService";
 import { toast } from "@/components/Toast";
 import type { JobDescriptionTemplate } from "../../../types";
 
@@ -100,14 +100,12 @@ export function useManageJdTemplates(
         reporting_line: editForm.reporting_line || null,
       };
       if (isCreatingNew) {
-        const { data, error } = await supabase.from("job_description_templates").insert([{ ...payload, created_by_name: "Super Admin", version: 1 }]).select().single();
-        if (error) throw error;
+        const data = await createJdTemplate(payload);
         toast("Template Created", `Added "${editForm.title}" to JD Library.`, "success");
         await onRefresh();
         if (data?.id) setSelectedTemplateId(data.id);
       } else if (editForm.id) {
-        const { error } = await supabase.from("job_description_templates").update(payload).eq("id", editForm.id);
-        if (error) throw error;
+        await updateJdTemplate(editForm.id, payload);
         toast("Template Updated", `Changes to "${editForm.title}" saved.`, "success");
         await onRefresh();
       }
@@ -123,8 +121,7 @@ export function useManageJdTemplates(
   const handleDeleteTemplate = async (id: string) => {
     setDeleting(true);
     try {
-      const { error } = await supabase.from("job_description_templates").delete().eq("id", id);
-      if (error) throw error;
+      await deleteJdTemplate(id);
       toast("Deleted", "Job Description template removed from library.", "success");
       setDeleteConfirmId(null);
       await onRefresh();

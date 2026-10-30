@@ -4,7 +4,7 @@ import { HireTabsBar } from "./components/HireTabsBar";
 import { HireActiveTabContent } from "./components/HireActiveTabContent";
 import { HirePageModals } from "./components/modals/HirePageModals";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
-import { supabase } from "@/lib/supabase";
+import { listJdTemplates } from "./services/jdTemplateService";
 import { useHire } from "./hooks/useHire";
 import { useOfferLetters } from "./hooks/useOfferLetters";
 import type { JobDescriptionTemplate, HireTab } from "./types";
@@ -39,8 +39,11 @@ export default function HirePage() {
   );
 
   const loadJdTemplates = useCallback(async () => {
-    const { data } = await supabase.from("job_description_templates").select("*").order("title");
-    setJdTemplates(data || []);
+    try {
+      setJdTemplates(await listJdTemplates());
+    } catch {
+      setJdTemplates([]);
+    }
   }, []);
 
   useEffect(() => {

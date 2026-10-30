@@ -62,6 +62,10 @@ const routes: Route[] = [
     ['post', '/settings/cache/update-config', 'Update cache configuration'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  ...[
+    ['get', '/recruitment/jd-templates', 'List job description templates'], ['post', '/recruitment/jd-templates', 'Create a job description template'],
+    ['patch', '/recruitment/jd-templates/{id}', 'Update a job description template'], ['delete', '/recruitment/jd-templates/{id}', 'Delete a job description template'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Recruitment', body: method === 'post' || method === 'patch' })),
   { method: 'get', path: '/public/info', tag: 'Public', summary: 'Get public information', public: true },
   { method: 'post', path: '/public/contact', tag: 'Public', summary: 'Submit a contact request', public: true, body: true },
   ...[

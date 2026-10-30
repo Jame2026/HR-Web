@@ -14,6 +14,7 @@ import { telegramRoutes } from './telegram.routes.js';
 import { notificationsRoutes } from './notifications.routes.js';
 import { generalApiLimiter } from '../middleware/rate-limit.middleware.js';
 import { dashboardRoutes } from './dashboard.routes.js';
+import { recruitmentRoutes } from './recruitment.routes.js';
 
 const apiRouter = Router();
 
@@ -41,6 +42,7 @@ apiRouter.use('/storage', storageRoutes);
 apiRouter.use('/notifications/telegram', telegramRoutes);
 apiRouter.use('/notifications', notificationsRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);
+apiRouter.use('/recruitment', recruitmentRoutes);
 
 // Hardware device routes
 apiRouter.use('/iclock', biometricRoutes);
