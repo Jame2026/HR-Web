@@ -11,7 +11,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
 | 2 | Package 6: Onboarding and offboarding | 95 | 77 done (`1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`); 18 left, waiting on package 1 (candidates) |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | ~73 done (`d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`); ~10 left (clock-in, geofence, tasks) |
-| 4 | Package 7: Movements, exits, employee relations | 118 | todo |
+| 4 | Package 7: Movements, exits, employee relations | 118 | server routes added, not smoke-tested yet (see Step 4 notes); client not started |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
 
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
@@ -92,6 +92,14 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
 - **Server:** new `payroll.routes.ts`, `finance.routes.ts`, `self-service.routes.ts`.
 
 ## Step 4: Package 7, Movements, exits, employee relations (118)
+
+**Progress (2026-10-30):** `server/routes/employee-relations.routes.ts` is mounted at `/hr`.
+- **Next:**
+  1. Write `scripts/smoke-employee-relations.ts` (copy `smoke-payroll-finance.ts`) and test the complaint anonymity and scoping first.
+  2. Add the `/hr/*` tables to `recordTable`'s TABLES map, then rewrite the client calls.
+- **Movements:** the client deletes `audit_logs` rows (`movementService.ts`), which is audit tampering. Drop those calls; only soft-delete `/hr/movements/:id`. Legacy entries are readable at `/hr/movements/legacy`.
+- **Training rooms:** `room_bookings` and `meeting_rooms` reads belong to Codex's package 9.
+- **Not yet enforced:** the `disciplinary_view_*` and `performance_view_*` role flags. Only the module + branch rule applies.
 - **Folders:**
   - `client/src/features/workforce/` `movements/`, `exit/`
   - `client/src/features/employee-relations/` (training, disciplinary, performance, complaints)
