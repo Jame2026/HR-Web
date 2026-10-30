@@ -1,7 +1,5 @@
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import { uploadFile } from "@/lib/storage";
-import { logActivity } from "@/lib/audit";
 import type { OvertimeRecord, NewOvertimeForm, OvertimeStatus } from "../types/overtimeTypes";
 
 export function calcOvertimeHours(
@@ -49,7 +47,8 @@ export async function createOvertimeRecord(params: {
   branchId?: string | null;
   file?: File | null;
 }): Promise<{ ok: boolean; error?: string }> {
-  const { form, branchId, file } = params;
+  // branchId is ignored: the server takes the branch from the employee record.
+  const { form, file } = params;
   try {
     let attachmentUrl = form.attachment_url || null;
     let attachmentName = form.attachment_name || null;
@@ -63,53 +62,22 @@ export async function createOvertimeRecord(params: {
       }
     }
 
-    const overtimeHours = calcOvertimeHours(
-      form.from_date,
-      form.to_date,
-      form.time_in,
-      form.time_out,
-      form.break_minutes
-    );
-
-    const status = form.approval_status || "pending";
-    const insertData: Record<string, any> = {
+    await api.post("/attendance/overtime", {
       employee_id: form.employee_id,
-      branch_id: branchId || null,
       overtime_type: form.overtime_type,
       from_date: form.from_date,
       to_date: form.to_date,
       time_in: form.time_in,
       time_out: form.time_out,
       break_minutes: form.break_minutes || 0,
-      overtime_hours: overtimeHours,
       reason: form.reason.trim(),
       remark: form.remark.trim() || null,
       attachment_url: attachmentUrl,
       attachment_name: attachmentName,
-      status,
-    };
-
-    if (status === "approved") {
-      insertData.approved_by = form.approver_employee_id || null;
-      insertData.approved_at = form.approval_date
-        ? new Date(form.approval_date).toISOString()
-        : new Date().toISOString();
-      insertData.rejection_reason = null;
-    } else if (status === "rejected") {
-      insertData.rejection_reason = form.rejection_reason || null;
-    }
-
-    const { error } = await supabase.from("overtime_records").insert(insertData);
-
-    if (error) throw error;
-
-    logActivity({
-      module: "attendance",
-      action: "created",
-      entityType: "overtime",
-      actorName: "System",
-      actorRole: "Manager",
-      description: `Created overtime request for ${overtimeHours} hours (${form.overtime_type})`,
+      status: form.approval_status || "pending",
+      approver_employee_id: form.approver_employee_id || null,
+      approval_date: form.approval_date || null,
+      rejection_reason: form.rejection_reason || null,
     });
 
     return { ok: true };
@@ -122,48 +90,25 @@ export async function createOvertimeRecord(params: {
 export async function updateOvertimeStatus(
   id: string,
   status: OvertimeStatus,
-  approverEmployeeId?: string | null,
+  _approverEmployeeId?: string | null,
   rejectionReason?: string | null
 ): Promise<boolean> {
-  const updates: Record<string, any> = {
-    status,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (status === "approved") {
-    updates.approved_by = approverEmployeeId || null;
-    updates.approved_at = new Date().toISOString();
-    updates.rejection_reason = null;
-  } else if (status === "rejected") {
-    updates.rejection_reason = rejectionReason || null;
-  }
-
-  const { error } = await supabase.from("overtime_records").update(updates).eq("id", id);
-  if (error) {
+  // The server records the signed-in employee as approver.
+  try {
+    await api.patch(`/attendance/overtime/${id}/status`, { status, rejection_reason: rejectionReason || null });
+    return true;
+  } catch (error) {
     console.error("Error updating overtime status:", error);
     return false;
   }
-
-  logActivity({
-    module: "attendance",
-    action: "updated",
-    entityType: "overtime",
-    entityId: id,
-    actorName: "System",
-    actorRole: "Manager",
-    description: `Updated overtime request #${id} to ${status}`,
-  });
-  return true;
 }
 
 export async function deleteOvertimeRecord(id: string): Promise<boolean> {
-  const { error } = await supabase
-    .from("overtime_records")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id);
-  if (error) {
+  try {
+    await api.delete(`/attendance/overtime/${id}`);
+    return true;
+  } catch (error) {
     console.error("Error deleting overtime record:", error);
     return false;
   }
-  return true;
 }

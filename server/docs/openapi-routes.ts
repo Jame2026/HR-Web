@@ -25,7 +25,8 @@ const routes: Route[] = [
     ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
     ['post', '/attendance/records', 'Create an attendance record'], ['patch', '/attendance/records/{id}', 'Update an attendance record'],
     ['delete', '/attendance/records/{id}', 'Delete an attendance record'], ['get', '/attendance/time-log', 'Get a time log'], ['post', '/attendance/time-log', 'Save a time log'],
-    ['get', '/attendance/overtime', 'List visible overtime records'],
+    ['get', '/attendance/overtime', 'List visible overtime records'], ['post', '/attendance/overtime', 'Create an overtime request'],
+    ['patch', '/attendance/overtime/{id}/status', 'Approve or reject an overtime request'], ['delete', '/attendance/overtime/{id}', 'Delete an overtime request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' || method === 'patch' })),
   ...[
     ['get', '/leaves', 'List visible leave requests'], ['get', '/leaves/team', 'Get leave team and manager'],
