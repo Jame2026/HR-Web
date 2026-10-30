@@ -10,7 +10,7 @@ Do not edit files that belong to Claude's packages (4, 6, 7, 8, listed in `docs/
 |---|---|---|---|
 | 1 | File storage (Step 4) | — | in progress |
 | 2 | Package 3: Organization setup | 98 | in progress |
-| 3 | Package 9: Operations + rest of time & attendance | 108 | todo |
+| 3 | Package 9: Operations + rest of time & attendance | 108 | in progress |
 | 4 | Package 1: Recruitment, candidates and pipeline | ~78 | in progress |
 | 5 | Package 2: Recruitment, hiring requests, interviews, approvals, offers, contracts | ~79 | todo |
 | 6 | Package 10: Shared code, announcements, reports, analytics, login calls | ~88 | todo |
@@ -57,6 +57,8 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
   - `client/src/features/time-attendance/` (the remaining calls only)
 - **Modules:** `tasks`, `meeting-rooms`, `documents`, `it-management`, `tools`, `attendance`
 - **Role flags:** respect `task_view_*` and `meeting_rooms_approve` on `app_roles`.
+- Package 7 server prerequisites are now available for Claude to adopt: `GET /hr/training/rooms`, `GET /hr/training/rooms/:roomId/schedule`, `PUT/DELETE /hr/training/courses/:courseId/room-booking`, and `GET /hr/performance/employees/:employeeId/task-stats`. Training booking requests use module + branch checks, server-side overlap detection, pending status, audits, and soft deletion. Task summaries expose only totals and enforce `task_view_all_employees` / `task_view_own_branch` for colleagues.
+- Movement settings support `GET/PUT /hr/movements/change-status-types` with company-wide write authorization. Prisma's `employee_settings` model does not include the `change_status_types` field used by the legacy client, so this API stores the validated JSON in `system_settings` under `movement_change_status_types`; `/reference/work-schedule-settings` already provides the schedule read. These are server prerequisites only; Claude's package 7 client files remain untouched.
 - **Time & attendance leftovers:**
   - `missionTaskSubmit.ts`, `CreateMissionModal.tsx`
   - `attendanceDataFetcher.ts`, `useCreateTimeLog.ts`, `attendanceCacheService.ts`

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -7,12 +8,82 @@ import { parseModelData, serializeModelRow } from '../services/model-fields.js';
 import { projectEmployee } from '../services/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { branchRecordRouter, recordRouter } from './record-router.js';
+import { trainingRoomRoutes } from './training-room.routes.js';
 
 /** Movements, exits, training, disciplinary, performance and complaints, mounted at /hr. */
 const router = Router();
 router.use(authenticate);
+router.use(trainingRoomRoutes);
 
 const employeeOwned = { ownerPath: ['employees'], ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [] as string[], employeeExtraFields: [] as string[] };
+
+/** Performance review's task summary exposes only status/date aggregates for an in-scope employee. */
+router.get('/performance/employees/:employeeId/task-stats', async (req, res, next) => {
+  try {
+    const employeeId = req.params.employeeId;
+    if (!uuid.safeParse(employeeId).success) throw new ValidationError('Invalid employee ID');
+    const access = await getModuleAccess(req, 'performance');
+    const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true } });
+    if (!employee) throw new NotFoundError('Employee not found');
+    const assignment = await prisma.user_role_assignments.findFirst({
+      where: { deleted_at: null, OR: [{ user_id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
+      select: { app_roles: { select: { task_view_all_employees: true, task_view_own_branch: true } } }, orderBy: { updated_at: 'desc' },
+    });
+    const ownTaskStats = access.employeeId === employee.id;
+    const allTasks = Boolean(assignment?.app_roles?.task_view_all_employees);
+    const ownBranchTasks = Boolean(assignment?.app_roles?.task_view_own_branch && access.branchId && access.branchId === employee.branch_id);
+    if (!ownTaskStats && (!access.hasModule || (!access.global && !allTasks && !ownBranchTasks))) throw new ForbiddenError('Performance and task visibility permission is required for this employee');
+    const rows = await prisma.tasks.findMany({ where: { assigned_to: employeeId, deleted_at: null }, select: { status: true, due_date: true } });
+    const today = new Date().toISOString().slice(0, 10);
+    const done = rows.filter((row) => row.status === 'done').length;
+    const overdue = rows.filter((row) => row.due_date && row.due_date.toISOString().slice(0, 10) < today && row.status !== 'done').length;
+    return res.json({ success: true, data: { total: rows.length, done, overdue } });
+  } catch (error) { next(error); }
+});
+
+const changeStatusItemSchema = z.object({
+  id: z.string().trim().min(1).max(100), name: z.string().trim().min(1).max(200),
+  code: z.string().trim().max(100).nullable().optional(), remark: z.string().trim().max(1000).nullable().optional(),
+  change_contract: z.boolean(), status: z.enum(['active', 'inactive']), display_order: z.number().int().min(0).max(10000),
+}).strict();
+const changeStatusItemsSchema = z.array(changeStatusItemSchema).max(200);
+const CHANGE_STATUS_KEY = 'movement_change_status_types';
+
+router.get('/movements/change-status-types', async (req, res, next) => {
+  try {
+    await getModuleAccess(req, 'employees').then((access) => {
+      if (!access.hasModule) throw new ForbiddenError('Employee movement access is required');
+    });
+    const row = await prisma.system_settings.findUnique({ where: { key: CHANGE_STATUS_KEY }, select: { value: true } });
+    if (!row?.value) return res.json({ success: true, data: [] });
+    let parsed: unknown;
+    try { parsed = JSON.parse(row.value); } catch { throw new ValidationError('Saved movement status settings are invalid'); }
+    const result = changeStatusItemsSchema.safeParse(parsed);
+    if (!result.success) throw new ValidationError('Saved movement status settings are invalid');
+    return res.json({ success: true, data: result.data });
+  } catch (error) { next(error); }
+});
+
+router.put('/movements/change-status-types', async (req, res, next) => {
+  try {
+    const access = await getModuleAccess(req, 'employees');
+    if (!access.global && !(access.hasModule && !access.branchId)) throw new ForbiddenError('Company-wide employee access is required');
+    const parsed = z.object({ items: changeStatusItemsSchema }).strict().safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Invalid movement status types', parsed.error.flatten());
+    const value = JSON.stringify(parsed.data.items);
+    await prisma.system_settings.upsert({
+      where: { key: CHANGE_STATUS_KEY },
+      create: { key: CHANGE_STATUS_KEY, value, type: 'json' },
+      update: { value, type: 'json', updated_at: new Date() },
+    });
+    await prisma.audit_logs.create({ data: {
+      module: 'employees', action: 'updated', entity_type: 'system_setting', entity_id: randomUUID(),
+      actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff',
+      description: 'Updated movement change status types', metadata: { setting_key: CHANGE_STATUS_KEY },
+    } });
+    return res.json({ success: true, data: parsed.data.items });
+  } catch (error) { next(error); }
+});
 
 /** Legacy movement entries stored in audit_logs (read-only; audit logs are never deleted through the API). */
 router.get('/movements/legacy', async (req, res, next) => {

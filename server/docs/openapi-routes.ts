@@ -126,6 +126,13 @@ const routes: Route[] = [
   { method: 'post', path: '/hr/complaints', tag: 'HR', summary: 'Submit a complaint or suggestion', body: true },
   { method: 'patch', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Update a complaint or suggestion', body: true },
   { method: 'delete', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Delete a complaint or suggestion' },
+  { method: 'get', path: '/hr/performance/employees/{employeeId}/task-stats', tag: 'HR', summary: 'Get task score summary for an in-scope performance review employee' },
+  { method: 'get', path: '/hr/movements/change-status-types', tag: 'HR', summary: 'List movement change status types' },
+  { method: 'put', path: '/hr/movements/change-status-types', tag: 'HR', summary: 'Save company-wide movement change status types', body: true },
+  { method: 'get', path: '/hr/training/rooms', tag: 'HR', summary: 'List training rooms in scope' },
+  { method: 'get', path: '/hr/training/rooms/{roomId}/schedule', tag: 'HR', summary: 'Get a training room schedule for a date' },
+  { method: 'put', path: '/hr/training/courses/{courseId}/room-booking', tag: 'HR', summary: 'Synchronize a training course room booking', body: true },
+  { method: 'delete', path: '/hr/training/courses/{courseId}/room-booking', tag: 'HR', summary: 'Remove room bookings for a training course' },
   ...(['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks', '/payroll/records', '/payroll/branch-policies', '/payroll/runs', '/payroll/approvals', '/finance/expenses', '/finance/branch-policies', '/benefits/plans', '/benefits/enrollments', '/work-logs', '/hr/movements', '/hr/exits', '/hr/exit-types', '/hr/exit-reason-types', '/hr/training/courses', '/hr/training/enrollments', '/hr/disciplinary/records', '/hr/disciplinary/warning-types', '/hr/performance/goals', '/hr/performance/reviews'] as const).flatMap((base) => [
     { method: 'get' as Method, path: base, tag: 'Onboarding', summary: `List ${base}` },
     { method: 'post' as Method, path: base, tag: 'Onboarding', summary: `Create in ${base}`, body: true },
