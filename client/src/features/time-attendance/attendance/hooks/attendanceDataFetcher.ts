@@ -30,7 +30,8 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     empRecord,
   } = params;
 
-  if ((isPartnerBranchBlocked && !canViewAllBranches) || !targetBranch) {
+  // All Branches has no branch ID; users with access to all branches can still load employees.
+  if (!canViewAllBranches && (isPartnerBranchBlocked || !targetBranch)) {
     return { records: [], employees: [] };
   }
 
@@ -50,7 +51,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       supabase.from("employee_exits").select("id, employee_id, status"),
     ]);
 
-    if (empErr) console.warn("Error fetching attendance employees:", empErr);
+    if (empErr) throw empErr;
 
     const exitedEmpIds = new Set(
       (exitRows || [])

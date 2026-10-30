@@ -354,3 +354,30 @@
   will-change: transform, opacity;
 }
 
+@keyframes timeRequestPageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.time-request-page-enter {
+  opacity: 0;
+  transform: translate3d(100%, 0, 0);
+  will-change: transform, opacity;
+  animation: timeRequestPageEnter 500ms cubic-bezier(0.22, 1, 0.36, 1) 32ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-request-page-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}
+

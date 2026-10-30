@@ -94,10 +94,30 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
             </div>
           </div>
 
-          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border} shrink-0`}>
-            <i className={cfg.icon} />
-            {badgeLabel}
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
+              <i className={cfg.icon} />
+              {badgeLabel}
+            </span>
+            {r.notes?.includes("[Time Request]") && (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("view", "time-requests");
+                  url.searchParams.delete("tab");
+                  window.history.pushState({}, "", url.toString());
+                  window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
+                  window.dispatchEvent(new PopStateEvent("popstate"));
+                }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer active:scale-95 transition-all"
+                title="Click to view Time Requests list"
+              >
+                <i className="ri-history-line text-[9px]" />
+                Time Request
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2 bg-slate-50/70 dark:bg-slate-800/60 p-3 rounded-2xl border border-gray-100 dark:border-slate-800 mb-3 text-center">
@@ -139,6 +159,26 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
                 </span>
                 <span className="truncate text-gray-600 dark:text-slate-400">
                   {r.notes.replace(/^\[Time Log\]\s*/, "")}
+                </span>
+              </span>
+            ) : r.notes.includes("[Time Request]") ? (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("view", "time-requests");
+                  window.history.pushState({}, "", url.toString());
+                  window.dispatchEvent(new PopStateEvent("popstate"));
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer group/tr hover:opacity-90"
+                title="Click to view Time Requests list"
+              >
+                <span className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-[9px] border border-indigo-200/60 dark:border-indigo-800/60 uppercase shrink-0 flex items-center gap-1 group-hover/tr:bg-indigo-100">
+                  <i className="ri-history-line text-[10px]" />
+                  Time Request
+                </span>
+                <span className="truncate text-gray-600 dark:text-slate-400">
+                  {r.notes.replace(/^\[Time Request\]\s*/, "")}
                 </span>
               </span>
             ) : (

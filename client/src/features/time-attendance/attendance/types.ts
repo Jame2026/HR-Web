@@ -22,6 +22,10 @@ export interface Employee {
   contract_type?: string | null;
   employment_type?: string | null;
   site?: string | null;
+  status?: string | null;
+  join_date?: string | null;
+  reports_to?: string | null;
+  line_manager?: string | null;
 }
 
 export interface BiometricDevice {
@@ -62,6 +66,7 @@ export interface AttendanceRecord {
   work_location_id?: string | null;
   work_location?: { id: string; name: string; is_four_punch_enabled?: boolean } | null;
   employees?: Employee;
+  shift_name?: string | null;
 }
 
 export interface NewRecordForm {
@@ -115,4 +120,49 @@ export interface MatrixDay {
   isHoliday?: boolean;
   holidayName?: string;
   holidayLocalName?: string | null;
+}
+
+export interface TimeRequest {
+  id: string;
+  employee_id: string;
+  branch_id?: string | null;
+  approver_id?: string | null;
+  date: string;
+  request_type: "in" | "out" | "both";
+  requested_time_in?: string | null;
+  requested_time_out?: string | null;
+  work_location_id?: string | null;
+  reason: string;
+  remark?: string | null;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  approved_by?: string | null;
+  approved_at?: string | null;
+  rejection_reason?: string | null;
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+  employees?: Employee | null;
+  approvers?: Employee | null;
+  branches?: { id: string; name: string } | null;
+  work_locations?: { id: string; name: string } | null;
+  requester_name?: string | null;
+}
+
+export interface CreateTimeRequestPayload {
+  employee_id: string;
+  branch_id?: string | null;
+  approver_id?: string | null;
+  date: string;
+  request_type: "in" | "out" | "both";
+  requested_time_in?: string | null;
+  requested_time_out?: string | null;
+  work_location_id?: string | null;
+  reason: string;
+  remark?: string | null;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
+  created_by?: string | null;
 }

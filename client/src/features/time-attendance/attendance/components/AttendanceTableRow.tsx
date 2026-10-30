@@ -108,6 +108,14 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     // Normal punctual check-in/out: do not display "On Time" status badge as requested
   }
 
+  if (r.notes?.includes("[Time Request]")) {
+    badges.push({
+      label: "Time Request",
+      bg: "bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800",
+      text: "text-indigo-700 dark:text-indigo-300 font-extrabold",
+    });
+  }
+
   const locationName =
     r.work_location?.name ||
     (emp as any)?.work_locations?.name ||
@@ -187,7 +195,26 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         <div className="flex items-center gap-1 flex-wrap">
           {badges.length > 0 ? (
             badges.map((b, idx) => (
-              <span key={idx} className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}>
+              <span
+                key={idx}
+                onClick={
+                  b.label === "Time Request"
+                    ? (e) => {
+                        e.stopPropagation();
+                        const url = new URL(window.location.href);
+                        url.searchParams.set("view", "time-requests");
+                        url.searchParams.delete("tab");
+                        window.history.pushState({}, "", url.toString());
+                        window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
+                        window.dispatchEvent(new PopStateEvent("popstate"));
+                      }
+                    : undefined
+                }
+                className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text} ${
+                  b.label === "Time Request" ? "cursor-pointer hover:opacity-80 active:scale-95 transition-all" : ""
+                }`}
+                title={b.label === "Time Request" ? "Click to view Time Requests list" : undefined}
+              >
                 {b.label}
               </span>
             ))

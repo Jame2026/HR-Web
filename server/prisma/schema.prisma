@@ -525,6 +525,7 @@ model users {
   overtime_records                                                overtime_records[]
   password_reset_requests_password_reset_requests_acted_byTousers password_reset_requests[]   @relation("password_reset_requests_acted_byTousers")
   password_reset_requests_password_reset_requests_user_idTousers  password_reset_requests[]   @relation("password_reset_requests_user_idTousers")
+  time_requests                                                   time_requests[]
   user_role_assignments                                           user_role_assignments[]
 
   @@index([created_at(sort: Desc)], map: "idx_users_created_at_desc")
@@ -735,10 +736,7 @@ model attendance_records {
   @@unique([employee_id, date], map: "attendance_records_employee_date_unique")
   @@index([deleted_at])
   @@index([employee_id, date])
-  @@index([date(sort: Desc)])
-  @@index([clock_in_branch_id, date(sort: Desc)])
   @@index([work_location_id])
-  @@index([status, date(sort: Desc)])
   @@schema("public")
 }
 
@@ -917,10 +915,7 @@ model branches {
   longitude                                                           Decimal?                    @db.Decimal(9, 6)
   geofence_radius_m                                                   Int                         @default(100)
   work_start_time                                                     DateTime?                   @db.Time(6)
-  break_start_time                                                    DateTime?                   @default(dbgenerated("'12:00:00'::time without time zone")) @db.Time(6)
-  break_end_time                                                      DateTime?                   @default(dbgenerated("'13:00:00'::time without time zone")) @db.Time(6)
   work_end_time                                                       DateTime?                   @db.Time(6)
-  is_four_punch_enabled                                               Boolean?                    @default(true)
   deleted_at                                                          DateTime?                   @db.Timestamptz(6)
   deleted_by                                                          String?
   late_grace_minutes                                                  Int?                        @default(15)
@@ -962,6 +957,9 @@ model branches {
   legal_address                                                       String?
   legal_phone_number                                                  String?
   legal_email                                                         String?
+  break_start_time                                                    DateTime?                   @default(dbgenerated("'12:00:00'::time without time zone")) @db.Time(6)
+  break_end_time                                                      DateTime?                   @default(dbgenerated("'13:00:00'::time without time zone")) @db.Time(6)
+  is_four_punch_enabled                                               Boolean?                    @default(true)
   announcements                                                       announcements[]
   app_roles                                                           app_roles[]
   attendance_records_attendance_records_clock_in_branch_idTobranches  attendance_records[]        @relation("attendance_records_clock_in_branch_idTobranches")
@@ -980,7 +978,6 @@ model branches {
   document_folders                                                    document_folders[]
   documents                                                           documents[]
   employee_levels                                                     employee_levels[]
-  employee_types                                                      employee_types[]
   employee_movements                                                  employee_movements[]
   employees                                                           employees[]
   expense_records                                                     expense_records[]
@@ -999,6 +996,7 @@ model branches {
   payroll_runs                                                        payroll_runs[]
   positions                                                           positions[]
   shifts                                                              shifts[]
+  time_requests                                                       time_requests[]
   tools                                                               tools[]
   training_courses                                                    training_courses[]
   work_locations                                                      work_locations[]
@@ -1418,25 +1416,6 @@ model employee_levels {
   @@schema("public")
 }
 
-model employee_types {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  branch_id  String?   @db.Uuid
-  name       String
-  remark     String?
-  status     String    @default("active")
-  sort_order Int       @default(0)
-  created_at DateTime  @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
-  updated_at DateTime  @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
-  deleted_at DateTime? @db.Timestamptz(6)
-  branches   branches? @relation(fields: [branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@index([branch_id], map: "idx_employee_types_branch_id")
-  @@index([sort_order], map: "idx_employee_types_sort_order")
-  @@index([status], map: "idx_employee_types_status")
-  @@index([deleted_at], map: "idx_employee_types_deleted_at")
-  @@schema("public")
-}
-
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model employee_movements {
@@ -1501,9 +1480,9 @@ model employee_settings {
   auto_employee_code_prefix   String?  @default("")
   auto_employee_code_middle   String?  @default("")
   auto_employee_code_sequence Int      @default(1889)
-  field_info_config           Json     @default("{}")
   created_at                  DateTime @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime @default(now()) @db.Timestamptz(6)
+  field_info_config           Json     @default("{}")
 
   @@schema("public")
 }
@@ -1586,7 +1565,6 @@ model employees {
   working_hour                                                     String?
   total_working_days                                               String?
   employment_type                                                  String?                         @default("Full Time")
-  employee_level                                                   String?
   start_date                                                       DateTime?                       @db.Date
   line_manager                                                     String?
   contract_type                                                    String?                         @default("FDC")
@@ -1632,6 +1610,10 @@ model employees {
   nssf_status                                                      String?                         @default("Active")
   hiring_info                                                      Json?                           @default("{}")
   shift_id                                                         String?                         @db.Uuid
+  employee_level                                                   String?
+  head_of_department                                               String?
+  head_of_department_id                                            String?                         @db.Uuid
+  leave_approval_condition                                         String?                         @default("OR")
   app_access                                                       app_access[]
   app_usage_logs                                                   app_usage_logs[]
   attendance_records                                               attendance_records[]
@@ -1674,6 +1656,9 @@ model employees {
   task_activities                                                  task_activities[]
   tasks_tasks_assigned_byToemployees                               tasks[]                         @relation("tasks_assigned_byToemployees")
   tasks_tasks_assigned_toToemployees                               tasks[]                         @relation("tasks_assigned_toToemployees")
+  time_requests_time_requests_approved_byToemployees               time_requests[]                 @relation("time_requests_approved_byToemployees")
+  time_requests_time_requests_approver_idToemployees               time_requests[]                 @relation("time_requests_approver_idToemployees")
+  time_requests_time_requests_employee_idToemployees               time_requests[]                 @relation("time_requests_employee_idToemployees")
   tool_assignments                                                 tool_assignments[]
   tool_usages                                                      tool_usages[]
   training_enrollments                                             training_enrollments[]
@@ -1682,11 +1667,6 @@ model employees {
   work_logs                                                        work_logs[]
 
   @@index([branch_id])
-  @@index([branch_id, first_name, last_name])
-  @@index([first_name, last_name])
-  @@index([department])
-  @@index([division])
-  @@index([default_work_location_id])
   @@index([deleted_at])
   @@index([reports_to])
   @@index([status])
@@ -1761,6 +1741,8 @@ model exit_reason_types {
   display_order Int?     @default(0)
   created_at    DateTime @default(now()) @db.Timestamptz(6)
   updated_at    DateTime @default(now()) @db.Timestamptz(6)
+  code          String?
+  remark        String?
 
   @@schema("public")
 }
@@ -1775,6 +1757,7 @@ model exit_types {
   display_order Int?     @default(0)
   created_at    DateTime @default(now()) @db.Timestamptz(6)
   updated_at    DateTime @default(now()) @db.Timestamptz(6)
+  remark        String?
 
   @@schema("public")
 }
@@ -1867,6 +1850,10 @@ model hiring_requests {
   jd_reporting_line                                          String?
   jd_template_id                                             String?                    @db.Uuid
   jd_version                                                 Int?                       @default(1)
+  site                                                       String?
+  employee_level                                             String?
+  contract_type                                              String?
+  employee_type                                              String?
   employees_hiring_requests_assigned_recruiter_idToemployees employees?                 @relation("hiring_requests_assigned_recruiter_idToemployees", fields: [assigned_recruiter_id], references: [id], onUpdate: NoAction)
   branches                                                   branches?                  @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
   employees_hiring_requests_hiring_manager_idToemployees     employees?                 @relation("hiring_requests_hiring_manager_idToemployees", fields: [hiring_manager_id], references: [id], onUpdate: NoAction)
@@ -1883,6 +1870,9 @@ model hiring_requests {
   @@index([requisition_id], map: "idx_hiring_requests_requisition_id")
   @@index([stage_entered_at], map: "idx_hiring_requests_stage_entered_at")
   @@index([status], map: "idx_hiring_requests_status")
+  @@index([contract_type], map: "idx_hiring_requests_contract_type")
+  @@index([employee_level], map: "idx_hiring_requests_employee_level")
+  @@index([site], map: "idx_hiring_requests_site")
   @@schema("public")
 }
 
@@ -2063,23 +2053,6 @@ model leave_requests {
   employees   employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([employee_id])
-  @@index([employee_id, start_date, end_date])
-  @@index([status, start_date(sort: Desc)])
-  @@index([deleted_at])
-  @@schema("public")
-}
-
-model app_cache {
-  key         String   @id @db.VarChar(255)
-  tag         String   @db.VarChar(100)
-  value       Json
-  ttl_seconds Int      @default(300)
-  expires_at  DateTime @db.Timestamptz(6)
-  created_at  DateTime @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime @default(now()) @db.Timestamptz(6)
-
-  @@index([expires_at])
-  @@index([tag, expires_at])
   @@schema("public")
 }
 
@@ -2125,6 +2098,7 @@ model meeting_rooms {
   branch_id     String?         @db.Uuid
   deleted_at    DateTime?       @db.Timestamptz(6)
   amenities     String[]        @default([])
+  image_url     String?
   branches      branches?       @relation(fields: [branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   room_bookings room_bookings[]
 
@@ -2605,9 +2579,7 @@ model shift_assignments {
   shifts      shifts    @relation(fields: [shift_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([employee_id])
-  @@index([employee_id, status])
   @@index([shift_id])
-  @@index([deleted_at])
   @@schema("public")
 }
 
@@ -2946,6 +2918,7 @@ model work_locations {
   biometric_devices         biometric_devices[]
   employees                 employees[]
   schedule_templates        schedule_templates[]
+  time_requests             time_requests[]
   branches                  branches             @relation(fields: [branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([branch_id])
@@ -2967,6 +2940,104 @@ model work_logs {
   employees   employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([employee_id, log_date], map: "work_logs_employee_date_idx")
+  @@schema("public")
+}
+
+model leave_entitlement_rules {
+  id               String   @id
+  code             String   @unique
+  name             String
+  leave_type_codes String[] @default([])
+  total_employee   Int?     @default(0)
+  remark           String?  @default("")
+  status           String   @default("Active")
+  target_criteria  Json?    @default("{}")
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model holiday_types {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code       String    @unique
+  name       String
+  remark     String?   @default("")
+  is_default Boolean   @default(false)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model leave_approval_flows {
+  id         String   @id
+  unit_id    String   @unique(map: "leave_approval_flows_unit_id_unique")
+  unit_name  String
+  is_site    Boolean? @default(false)
+  flow_name  String?  @default("")
+  steps      Json     @default("[]")
+  apply_to   Json?    @default("{\"positions\": [\"All\"], \"departments\": [\"All\"], \"employee_types\": [\"All\"]}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model leave_approval_groups {
+  id             String   @id
+  flow_name      String
+  sort_order     Int?     @default(15)
+  sites          String[] @default([])
+  departments    String[] @default([])
+  positions      String[] @default([])
+  employee_types String[] @default([])
+  steps          Json     @default("[]")
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+  business_units String[] @default([])
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model time_requests {
+  id                                             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                                    String          @db.Uuid
+  branch_id                                      String?         @db.Uuid
+  approver_id                                    String?         @db.Uuid
+  date                                           DateTime        @db.Date
+  request_type                                   String          @default("in")
+  requested_time_in                              DateTime?       @db.Time(6)
+  requested_time_out                             DateTime?       @db.Time(6)
+  work_location_id                               String?         @db.Uuid
+  reason                                         String
+  remark                                         String?
+  attachment_url                                 String?
+  attachment_name                                String?
+  status                                         String          @default("pending")
+  approved_by                                    String?         @db.Uuid
+  approved_at                                    DateTime?       @db.Timestamptz(6)
+  rejection_reason                               String?
+  created_by                                     String?         @db.Uuid
+  created_at                                     DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at                                     DateTime        @default(now()) @db.Timestamptz(6)
+  deleted_at                                     DateTime?       @db.Timestamptz(6)
+  employees_time_requests_approved_byToemployees employees?      @relation("time_requests_approved_byToemployees", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  employees_time_requests_approver_idToemployees employees?      @relation("time_requests_approver_idToemployees", fields: [approver_id], references: [id], onUpdate: NoAction)
+  branches                                       branches?       @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
+  users                                          users?          @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  employees_time_requests_employee_idToemployees employees       @relation("time_requests_employee_idToemployees", fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  work_locations                                 work_locations? @relation(fields: [work_location_id], references: [id], onUpdate: NoAction)
+
+  @@index([approver_id], map: "idx_time_requests_approver_id")
+  @@index([branch_id], map: "idx_time_requests_branch_id")
+  @@index([date], map: "idx_time_requests_date")
+  @@index([employee_id], map: "idx_time_requests_employee_id")
+  @@index([status], map: "idx_time_requests_status")
   @@schema("public")
 }
 
@@ -3040,33 +3111,3 @@ enum one_time_token_type {
 
   @@schema("auth")
 }
-
-model leave_entitlement_rules {
-  id               String   @id
-  code             String   @unique
-  name             String
-  leave_type_codes String[] @default([])
-  total_employee   Int?     @default(0)
-  remark           String?  @default("")
-  status           String   @default("Active")
-  target_criteria  Json?    @default("{}")
-  created_at       DateTime @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime @default(now()) @db.Timestamptz(6)
-
-  @@schema("public")
-}
-
-model holiday_types {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  code       String    @unique
-  name       String
-  remark     String?   @default("")
-  is_default Boolean   @default(false)
-  created_at DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at DateTime  @default(now()) @db.Timestamptz(6)
-  deleted_at DateTime? @db.Timestamptz(6)
-
-  @@schema("public")
-}
-
-
