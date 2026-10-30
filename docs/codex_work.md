@@ -31,6 +31,7 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
 - **Partial guard:** `employees/<employee-id>/...`, `candidates/<candidate-id>/...`, and `resumes/<candidate-id>/...` requests now check the related record and caller scope. Other prefixes still need authorization, and the local bucket still allows anonymous downloads: these guards do not make stored files private.
 - Profile avatar upload and deletion under `avatars/<account-id>/...` require the authenticated account to own that prefix. Avatar downloads remain available to authenticated users for employee directories.
 - `outside-work/<task-id>/<in|out>/...` requests check the task's assignee, creator, branch and applicable task-view flags. Other task media prefixes remain legacy.
+- New onboarding uploads use `onboarding-documents/<request-id>/...` and check the request's employee and branch. Older shared-prefix onboarding files still need migration and authorization.
 - **Callers:** attachment URLs stored by migrated endpoints must stay `http(s)` URLs or site paths (`/…`); the overtime endpoint rejects anything else.
 
 ## Step 2: Package 3, Organization setup (98)

@@ -7,14 +7,15 @@ import { storageEmployeeAccess } from '../middleware/guards/storage-employee-acc
 import { storageCandidateAccess } from '../middleware/guards/storage-candidate-access.middleware.js';
 import { storageAvatarWriteAccess } from '../middleware/guards/storage-avatar-access.middleware.js';
 import { storageTaskAccess } from '../middleware/guards/storage-task-access.middleware.js';
+import { storageOnboardingAccess } from '../middleware/guards/storage-onboarding-access.middleware.js';
 
 const router = Router();
 
 // Object storage endpoints (port of the s3-upload / s3-delete / r2-upload /
 // r2-delete edge functions). Any authenticated user may request presigned URLs
 // or delete objects in other prefixes until those workflows are migrated.
-router.post('/upload-url', authenticate, validate(StorageUploadUrlSchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageTaskAccess, storageController.uploadUrl);
-router.post('/download-url', authenticate, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageTaskAccess, storageController.downloadUrl);
-router.post('/delete', authenticate, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageTaskAccess, storageController.deleteObject);
+router.post('/upload-url', authenticate, validate(StorageUploadUrlSchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageTaskAccess, storageOnboardingAccess, storageController.uploadUrl);
+router.post('/download-url', authenticate, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageTaskAccess, storageOnboardingAccess, storageController.downloadUrl);
+router.post('/delete', authenticate, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageTaskAccess, storageOnboardingAccess, storageController.deleteObject);
 
 export const storageRoutes = router;
