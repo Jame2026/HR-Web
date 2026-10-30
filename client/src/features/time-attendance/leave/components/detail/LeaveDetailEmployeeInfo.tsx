@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
 import type { LeaveRequest } from "../../types";
 import { formatDMY, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
 import { formatDepartmentName } from "@/features/workforce/employees/orgUnitUtils";
@@ -28,20 +28,12 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
     let active = true;
     async function fetchFullEmp() {
       try {
-        const { data } = await supabase
-          .from("employees")
-          .select("join_date, branches(name, location, company_name), reports_to, employee_code, biometric_user_id, employment_type, contract_type")
-          .eq("id", request.employee_id)
-          .maybeSingle();
+        const data = await fetchEmployeeById(request.employee_id);
 
         if (data && active) {
           let supervisorName = "Unknown";
           if (data.reports_to) {
-            const { data: sup } = await supabase
-              .from("employees")
-              .select("id, first_name, last_name, display_name, full_name")
-              .eq("id", data.reports_to)
-              .maybeSingle();
+            const sup = await fetchEmployeeById(data.reports_to);
             if (sup) supervisorName = getLeaveEmployeeName(sup);
           }
 

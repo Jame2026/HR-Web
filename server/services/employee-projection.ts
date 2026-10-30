@@ -16,7 +16,12 @@ export const BASIC_EMPLOYEE_FIELDS = [
 
 const BASIC = new Set<string>(BASIC_EMPLOYEE_FIELDS);
 
+/** Date-only columns are returned as YYYY-MM-DD, the format the client received from Supabase. */
+const DATE_ONLY = new Set(['join_date', 'start_date', 'date_of_birth', 'fdc_end_date', 'contract_effective_date', 'contract_end_date', 'nssf_joining_date']);
+
 export function projectEmployee<T extends Record<string, unknown>>(row: T, full: boolean): Partial<T> {
-  if (full) return row;
-  return Object.fromEntries(Object.entries(row).filter(([key]) => BASIC.has(key))) as Partial<T>;
+  const entries = Object.entries(row)
+    .filter(([key]) => full || BASIC.has(key))
+    .map(([key, value]) => [key, DATE_ONLY.has(key) && value instanceof Date ? value.toISOString().slice(0, 10) : value]);
+  return Object.fromEntries(entries) as Partial<T>;
 }

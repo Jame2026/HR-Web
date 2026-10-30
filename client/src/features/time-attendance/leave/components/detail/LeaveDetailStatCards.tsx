@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
+import { api } from "@/shared/lib/apiClient";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { getLeaveTypeSlug } from "../../services/leaveSettingsService";
 import { calculateJoinMonthProrateAL, isContractAllowedAL } from "../../utils/annualLeaveProrateUtils";
@@ -39,17 +40,13 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
     let isMounted = true;
     async function loadEmployeeLeaveStats() {
       try {
-        const { data: emp } = await supabase
-          .from("employees")
-          .select("annual_leave_days, join_date, start_date, contract_type, gender")
-          .eq("id", request.employee_id)
-          .maybeSingle();
+        const emp = await fetchEmployeeById(request.employee_id);
 
-        const { data: allReqs } = await supabase
-          .from("leave_requests")
-          .select("days, status, leave_type, start_date")
-          .eq("employee_id", request.employee_id)
-          .is("deleted_at", null);
+        // Scoped on the server: own requests, reports, or branch/global leave access.
+        const allReqs = (await api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(request.employee_id)}`).catch(() => [])).map((x) => ({
+          ...x,
+          start_date: typeof x.start_date === "string" ? x.start_date.slice(0, 10) : x.start_date,
+        }));
 
         if (!isMounted) return;
 

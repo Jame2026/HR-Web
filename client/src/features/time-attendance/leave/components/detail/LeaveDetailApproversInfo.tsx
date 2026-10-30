@@ -1,6 +1,7 @@
 import { memo, useEffect, useState, useCallback } from "react";
 import type { LeaveRequest, Employee } from "../../types";
-import { supabase } from "@/lib/supabase";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
+import { api } from "@/shared/lib/apiClient";
 import { formatDateTime } from "../../utils/leaveDisplayUtils";
 import {
   type ApproverStepConfig,
@@ -27,11 +28,7 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
       let reportsTo = (r.employees as any)?.reports_to;
 
       // Query employee record with branches to accurately match the BU
-      const { data: emp } = await supabase
-        .from("employees")
-        .select("id, branch_id, reports_to, department, role, branches(id, name, company_name)")
-        .eq("id", r.employee_id)
-        .maybeSingle();
+      const emp = await fetchEmployeeById(r.employee_id);
 
       if (emp) {
         branchId = emp.branch_id || (emp as any)?.branches?.id || branchId;
@@ -66,11 +63,7 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
       const dynamicApprovers: Employee[] = [];
 
       if (reportsTo) {
-        const { data: mgr } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, avatar_url, branch_id")
-          .eq("id", reportsTo)
-          .maybeSingle();
+        const mgr = await fetchEmployeeById(reportsTo);
 
         if (mgr && !isSuperAdminPerson(mgr)) {
           dynamicApprovers.push(mgr as Employee);
@@ -78,13 +71,8 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
       }
 
       if (dynamicApprovers.length === 0 && branchId) {
-        const { data: buStaff } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, avatar_url, branch_id")
-          .eq("branch_id", branchId)
-          .is("deleted_at", null)
-          .or("role.ilike.%manager%,role.ilike.%head%,role.ilike.%director%,role.ilike.%lead%")
-          .limit(2);
+        const branchStaff = await api.get<Employee[]>(`/employees/directory?branchId=${encodeURIComponent(branchId)}`).catch(() => [] as Employee[]);
+        const buStaff = branchStaff.filter((e) => /manager|head|director|lead/i.test(e.role || "")).slice(0, 2);
 
         const cleanBuStaff = (buStaff || []).filter((h) => !isSuperAdminPerson(h));
         dynamicApprovers.push(...(cleanBuStaff as Employee[]));

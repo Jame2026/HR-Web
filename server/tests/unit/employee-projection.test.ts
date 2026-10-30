@@ -16,6 +16,10 @@ test('unknown columns are hidden by default', () => {
   assert.equal('brand_new_column' in projectEmployee(row, false), false);
 });
 
-test('full projection returns the row unchanged', () => {
-  assert.equal(projectEmployee(row, true), row);
+test('full projection keeps every field', () => {
+  assert.deepEqual(projectEmployee(row, true), row);
+});
+
+test('date-only columns use YYYY-MM-DD', () => {
+  assert.equal(projectEmployee({ id: 'e1', join_date: new Date('2025-09-15T00:00:00.000Z') }, false).join_date, '2025-09-15');
 });

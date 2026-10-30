@@ -1,7 +1,7 @@
 import { useState, useEffect, memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime } from "../constants";
-import { supabase } from "@/lib/supabase";
+import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
 import { TimeLogEmployeeInfoSection } from "./TimeLogEmployeeInfoSection";
 import { TimeLogRecordInfoSection } from "./TimeLogRecordInfoSection";
 
@@ -36,12 +36,7 @@ export const ViewTimeLogDetailView = memo(function ViewTimeLogDetailView({
   useEffect(() => {
     let isMounted = true;
     if (r.employee_id) {
-      supabase
-        .from("employees")
-        .select("*")
-        .eq("id", r.employee_id)
-        .maybeSingle()
-        .then(({ data }) => {
+      fetchEmployeeById(r.employee_id).then((data) => {
           if (isMounted && data) {
             setEmpDetail(data);
           }
