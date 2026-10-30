@@ -310,4 +310,65 @@ router.delete('/employee-types/:id', async (req, res, next) => {
 });
 
 
+const employeeLevelSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  remark: z.string().trim().max(2000).nullable(),
+  status: z.enum(['active', 'disabled']),
+  sort_order: z.number().int().min(0).max(100000),
+}).strict();
+const createEmployeeLevelSchema = employeeLevelSchema;
+const updateEmployeeLevelSchema = employeeLevelSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
+function invalidateEmployeeLevels() {
+  cacheService.invalidatePrefix('ref:employee-levels');
+  cacheService.invalidatePrefix('http:');
+}
+
+router.post('/employee-levels', validateBody(createEmployeeLevelSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const item = await tx.employee_levels.create({ data: { name: req.body.name, remark: req.body.remark, status: req.body.status, sort_order: req.body.sort_order, branch_id: null } });
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'employee_level', entity_id: item.id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created employee level' } });
+      return item;
+    });
+    invalidateEmployeeLevels();
+    return res.status(201).json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+
+router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const result = await tx.employee_levels.updateMany({ where: { id, deleted_at: null }, data: { name: req.body.name, remark: req.body.remark, status: req.body.status, sort_order: req.body.sort_order, updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Employee level not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'employee_level', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated employee level' } });
+      return tx.employee_levels.findUniqueOrThrow({ where: { id } });
+    });
+    invalidateEmployeeLevels();
+    return res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+
+router.delete('/employee-levels/:id', async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.employee_levels.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Employee level not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: 'employee_level', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Deleted employee level' } });
+    });
+    invalidateEmployeeLevels();
+    return res.json({ success: true, data: { id } });
+  } catch (error) { next(error); }
+});
+
+
 export const organizationRoutes = router;

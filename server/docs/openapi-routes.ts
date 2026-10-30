@@ -3,6 +3,9 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
 
 const routes: Route[] = [
+  { method: 'post', path: '/organization/employee-levels', tag: 'Organization', summary: 'Create an employee level', body: true },
+  { method: 'patch', path: '/organization/employee-levels/{id}', tag: 'Organization', summary: 'Update an employee level', body: true },
+  { method: 'delete', path: '/organization/employee-levels/{id}', tag: 'Organization', summary: 'Delete an employee level' },
   { method: 'get', path: '/reference/employee-types', tag: 'Reference', summary: 'List employee types' },
   { method: 'post', path: '/organization/employee-types', tag: 'Organization', summary: 'Create an employee type', body: true },
   { method: 'patch', path: '/organization/employee-types/{id}', tag: 'Organization', summary: 'Update an employee type', body: true },
@@ -150,6 +153,8 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /organization/employee-levels': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'remark', 'status', 'sort_order']),
+  'patch /organization/employee-levels/{id}': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
   'post /organization/employee-types': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'status', 'sort_order']),
   'patch /organization/employee-types/{id}': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
   'post /attendance/rebuild-biometric': objectBody({ employeeId: uuid, month: string }, ['employeeId', 'month']),

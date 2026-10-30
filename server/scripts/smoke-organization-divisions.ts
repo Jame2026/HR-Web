@@ -4,6 +4,7 @@ process.env.DATABASE_URL = process.env.SMOKE_DATABASE_URL;
 process.env.DIRECT_URL = process.env.SMOKE_DATABASE_URL;
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
+const { referenceRoutes } = await import('../routes/reference.routes.js');
 const { organizationRoutes } = await import('../routes/organization.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../services/token.service.js');
@@ -18,6 +19,7 @@ await prisma.$executeRawUnsafe(`CREATE TABLE public.divisions (id uuid PRIMARY K
 await prisma.$executeRawUnsafe(`CREATE TABLE public.departments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, parent_department_id uuid, parent_department_name text, head_of_department_id uuid, head_of_department_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.positions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, tax_position text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.employee_types (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, remark text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.employee_levels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, remark text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), module text NOT NULL, action text NOT NULL, entity_type text, entity_id uuid, actor_name text, actor_role text, description text, metadata jsonb DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now(), branch_id uuid)`);
 const global = '11111111-1111-4111-8111-111111111111';
 const branchUser = '22222222-2222-4222-8222-222222222222';
@@ -33,6 +35,7 @@ await prisma.$executeRawUnsafe(`INSERT INTO public.user_sessions (id,user_id,ref
 const app = express();
 app.use(express.json());
 app.use('/organization', organizationRoutes);
+app.use('/reference', referenceRoutes);
 app.use(errorHandler);
 const listener = await new Promise<import('http').Server>((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
 const address = listener.address();
@@ -113,6 +116,26 @@ try {
     check('company role can soft-delete employee types', (await call('DELETE', `/${typeId}`, tokens.global, undefined, typesBase)).status === 200 && Boolean((await prisma.employee_types.findUnique({ where: { id: typeId } }))?.deleted_at));
     check('deleted employee types cannot be updated', (await call('PATCH', `/${typeId}`, tokens.global, { status: 'active' }, typesBase)).status === 404);
     check('employee type writes audited', await prisma.audit_logs.count({ where: { entity_type: 'employee_type', entity_id: typeId } }) === 3);
+  }
+  const levelsBase = positionsBase.replace('/positions', '/employee-levels');
+  const employeeLevel = { name: 'Smoke employee level', remark: 'Initial remark', status: 'active', sort_order: 1 };
+  check('branch role cannot create employee levels', (await call('POST', '', tokens.branch, employeeLevel, levelsBase)).status === 403);
+  check('unknown employee level fields are rejected', (await call('POST', '', tokens.global, { ...employeeLevel, branch_id: branch }, levelsBase)).status === 400);
+  const createdLevel = await call('POST', '', tokens.global, employeeLevel, levelsBase);
+  const levelId = createdLevel.body.data?.id;
+  check('company role can create employee levels', createdLevel.status === 201 && Boolean(levelId));
+  if (levelId) {
+    check('employee level remark persisted', (await prisma.employee_levels.findUnique({ where: { id: levelId } }))?.remark === 'Initial remark');
+    check('empty employee level update rejected', (await call('PATCH', `/${levelId}`, tokens.global, {}, levelsBase)).status === 400);
+    const list = await call('GET', '', tokens.global, undefined, levelsBase.replace('/organization/', '/reference/'));
+    check('reference list includes the remark', list.status === 200 && Array.isArray(list.body.data) && list.body.data.some((row: { id: string; remark: string }) => row.id === levelId && row.remark === 'Initial remark'));
+    cacheService.set('ref:employee-levels:all', ['stale']);
+    check('company role can update employee levels', (await call('PATCH', `/${levelId}`, tokens.global, { status: 'disabled' }, levelsBase)).body.data?.status === 'disabled');
+    check('employee level cache invalidated', cacheService.get('ref:employee-levels:all') === null);
+    check('staff cannot delete employee levels', (await call('DELETE', `/${levelId}`, tokens.staff, undefined, levelsBase)).status === 403);
+    check('company role can soft-delete employee levels', (await call('DELETE', `/${levelId}`, tokens.global, undefined, levelsBase)).status === 200 && Boolean((await prisma.employee_levels.findUnique({ where: { id: levelId } }))?.deleted_at));
+    check('deleted employee levels cannot be updated', (await call('PATCH', `/${levelId}`, tokens.global, { status: 'active' }, levelsBase)).status === 404);
+    check('employee level writes audited', await prisma.audit_logs.count({ where: { entity_type: 'employee_level', entity_id: levelId } }) === 3);
   }
 } finally {
   await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
