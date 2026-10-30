@@ -54,7 +54,8 @@ Supabase RLS on these tables lets **every authenticated user read and write**. D
 
 ## Rules for both agents
 
-- **Commits:** one area slice per commit, on `feat/*` branches. Stage files by path; never commit the other lane's uncommitted files.
+- **Commits:** work only on the `docker-compose` branch; do not create other branches. One area slice per commit.
+  - Commit with explicit paths (`git commit -m "..." -- <your files>`). A plain `git commit` also includes whatever the other agent has staged.
 - **Server:** add a new `server/routes/<area>.routes.ts` per area, rather than growing another lane's router.
 - **Shared files:** `server/routes/index.ts`, `server/docs/openapi-routes.ts`, `server/tests/unit/openapi-coverage.test.ts` and `docs/NEXT_WORKER_HANDOFF.md`. Append-only, small edits; re-read before editing.
 - **Pattern:** follow `server/routes/recruitment.routes.ts` and `holidays.routes.ts`:
