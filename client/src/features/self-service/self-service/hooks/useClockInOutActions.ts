@@ -1,7 +1,6 @@
 import { useState, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
-import { zonedDayOfWeek, zonedParts, zonedTimeToInstant } from "@/lib/date";
-import { computeHoursWorked } from "@/lib/workSchedule";
+import { zonedDayOfWeek, zonedParts } from "@/lib/date";
+import { api } from "@/shared/lib/apiClient";
 import { notifyAttendanceEvent } from "@/lib/attendanceNotify";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask } from "../types";
 
@@ -34,7 +33,7 @@ interface UseClockInOutActionsProps {
 
 export function useClockInOutActions({
   employeeId, employeeName, today, todayRecord, branch, scheduleSettings,
-  daySchedule, workStartTime, workEndTime, defaultWorkLocationId, todayOutsideWork,
+  daySchedule, workEndTime, todayOutsideWork,
   notes, setNotes, earlyCheckoutReason, setEarlyCheckoutReason,
   resetCheckInFlow, showToast, loadRecords,
 }: UseClockInOutActionsProps) {
@@ -53,36 +52,24 @@ export function useClockInOutActions({
       showToast("error", "Today is not configured as a working day.");
       return;
     }
-    const now = new Date();
-    const nowZ = zonedParts(now, scheduleSettings.timezone);
-    const timeStr = `${String(nowZ.hh).padStart(2, "0")}:${String(nowZ.mm).padStart(2, "0")}:${String(nowZ.ss).padStart(2, "0")}`;
-    const [startH, startM] = workStartTime.split(":").map(Number);
-    const rawLateMinutes = Math.max(0, nowZ.minutesOfDay - (startH * 60 + startM));
-    const effectiveLateGrace = branch?.late_grace_minutes ?? scheduleSettings.lateGraceMinutes ?? 15;
-    const isLate = rawLateMinutes > effectiveLateGrace;
-    const lateMinutes = isLate ? rawLateMinutes : 0;
-    const status = isLate ? "late" : "ontime";
-
-    const { error } = await supabase.from("attendance_records").upsert(
-      {
-        employee_id: employeeId,
-        date: today,
-        clock_in: timeStr,
-        status,
-        late_minutes: lateMinutes,
-        notes: notes || null,
-        work_location_id: defaultWorkLocationId || null,
-        deleted_at: null,
-        deleted_by: null,
-      },
-      { onConflict: "employee_id,date" }
-    );
-
+    // The server takes the time from its own clock and decides status and late minutes.
+    let result: { time: string; rawLateMinutes: number; record: { status: string; late_minutes: number | null } } | null = null;
+    let error: any = null;
+    try {
+      result = await api.post("/attendance/check-in", { notes: notes || undefined });
+    } catch (err) {
+      error = err;
+    }
     setProcessing(false);
     resetCheckInFlow();
     if (error) {
-      showToast("error", "Failed to check in. Please try again.");
-    } else {
+      showToast("error", error?.message || "Failed to check in. Please try again.");
+    } else if (result) {
+      const timeStr = result.time;
+      const rawLateMinutes = result.rawLateMinutes;
+      const isLate = result.record.status === "late";
+      const lateMinutes = result.record.late_minutes || 0;
+      const now = new Date();
       const lateMessage = isLate
         ? ` — Late by ${lateMinutes}m (${rawLateMinutes}m after start)`
         : rawLateMinutes > 0
@@ -101,7 +88,7 @@ export function useClockInOutActions({
     } finally {
       clockInInFlight.current = false;
     }
-  }, [todayOutsideWork, daySchedule, scheduleSettings, workStartTime, employeeId, today, notes, defaultWorkLocationId, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, branch]);
+  }, [todayOutsideWork, daySchedule, notes, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, employeeId, today, branch]);
 
   const handleClockOut = useCallback(async (opts?: { distance?: number | null }) => {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
@@ -109,15 +96,9 @@ export function useClockInOutActions({
       return;
     }
     if (!todayRecord) return;
+    // On-screen pre-check only; the server decides early leave from its own clock.
     const now = new Date();
     const nowZ = zonedParts(now, scheduleSettings.timezone);
-    const timeStr = `${String(nowZ.hh).padStart(2, "0")}:${String(nowZ.mm).padStart(2, "0")}:${String(nowZ.ss).padStart(2, "0")}`;
-
-    const [ciH, ciM, ciS] = (todayRecord.clock_in || "00:00:00").split(":").map(Number);
-    const clockInTime = todayRecord.clock_in ? zonedTimeToInstant(today, ciH, ciM, ciS, scheduleSettings.timezone) : null;
-    const effectiveBreakStart = branch?.break_start_time?.slice(0, 5) || scheduleSettings.breakStartTime;
-    const effectiveBreakEnd = branch?.break_end_time?.slice(0, 5) || scheduleSettings.breakEndTime;
-    const hoursWorked = clockInTime ? computeHoursWorked(clockInTime, now, effectiveBreakStart, effectiveBreakEnd) : null;
 
     const isSaturday = zonedDayOfWeek(now, scheduleSettings.timezone) === 6;
     const defaultEndMin = isSaturday ? 12 * 60 : 17 * 60;
@@ -135,31 +116,33 @@ export function useClockInOutActions({
     }
 
     setProcessing(true);
-    const checkoutNotes = isEarlyLeave
-      ? [todayRecord.notes, `Early checkout reason: ${earlyCheckoutReason.trim()}`].filter(Boolean).join("\n")
-      : todayRecord.notes;
-
-    const { error } = await supabase
-      .from("attendance_records")
-      .update({ clock_out: timeStr, hours_worked: hoursWorked, early_leave_minutes: rawEarlyMinutes, notes: checkoutNotes })
-      .eq("id", todayRecord.id);
+    // The server records the time, early-leave minutes and hours worked, and checks the reason again.
+    let result: { time: string; earlyMinutes: number; earlyLeave: boolean; hoursWorked: number | string | null } | null = null;
+    let error: any = null;
+    try {
+      result = await api.post("/attendance/check-out", { earlyReason: isEarlyLeave ? earlyCheckoutReason.trim() : undefined });
+    } catch (err) {
+      error = err;
+    }
 
     setProcessing(false);
     resetCheckInFlow();
     if (error) {
-      showToast("error", "Failed to check out. Please try again.");
-    } else {
+      showToast("error", error?.message || "Failed to check out. Please try again.");
+    } else if (result) {
+      const timeStr = result.time;
+      const hoursWorked = result.hoursWorked != null ? Number(result.hoursWorked) : null;
       const hrs = hoursWorked ? `${Math.floor(hoursWorked)}h ${Math.round((hoursWorked % 1) * 60)}m worked` : "";
-      const earlyNote = isEarlyLeave ? ` — ${rawEarlyMinutes} min early` : "";
+      const earlyNote = result.earlyLeave ? ` — ${result.earlyMinutes} min early` : "";
       const distInfo = opts?.distance != null ? ` (📍 ${opts.distance}m from ${branch?.name || "building"})` : "";
       showToast("success", `Checked out at ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${distInfo}${hrs ? ` — ${hrs}` : ""}${earlyNote}`);
       loadRecords();
       notifyAttendanceEvent({
-        employeeName, employeeId, type: "out", isException: isEarlyLeave,
-        exceptionMinutes: isEarlyLeave ? rawEarlyMinutes : 0, date: today, time: timeStr, branchName: branch?.name,
+        employeeName, employeeId, type: "out", isException: result.earlyLeave,
+        exceptionMinutes: result.earlyLeave ? result.earlyMinutes : 0, date: today, time: timeStr, branchName: branch?.name,
       });
     }
-  }, [todayOutsideWork, todayRecord, scheduleSettings, today, workEndTime, earlyCheckoutReason, showToast, loadRecords, employeeName, employeeId, branch, resetCheckInFlow]);
+  }, [todayOutsideWork, todayRecord, scheduleSettings, workEndTime, earlyCheckoutReason, showToast, loadRecords, employeeName, employeeId, today, branch, resetCheckInFlow]);
 
   return { processing, setProcessing, handleClockIn, handleClockOut };
 }

@@ -11,14 +11,45 @@ import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module
 import { calcOvertimeHours } from '../services/overtime-hours.js';
 import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
 import { requireRoles } from '../middleware/guards/rbac.middleware.js';
+import * as selfAttendance from '../services/self-attendance.service.js';
+import { cacheService } from '../services/cache.service.js';
 
 const router = Router();
 
 router.use(authenticate);
 router.use(scheduleTemplateRoutes);
 
-router.post('/check-in', validateBody(CheckInSchema), attendanceController.checkIn);
-router.post('/check-out', validateBody(CheckInSchema), attendanceController.checkOut);
+// Web/mobile clock-in for the signed-in employee: the server's clock and the web schedule rule decide
+// time, status, late and early-leave minutes (services/self-attendance.service.ts).
+function selfEmployeeId(req: Request) {
+  if (!req.user?.employeeId) throw new ForbiddenError('No employee record is linked to this account');
+  return req.user.employeeId;
+}
+function clockedIn() {
+  cacheService.invalidatePrefix('attendance:');
+  cacheService.invalidatePrefix('http:');
+}
+router.post('/check-in', validateBody(CheckInSchema), async (req, res, next) => {
+  try {
+    const result = await selfAttendance.checkIn(selfEmployeeId(req), req.body);
+    clockedIn();
+    res.status(201).json({ success: true, data: result });
+  } catch (error) { next(error); }
+});
+router.post('/check-out', validateBody(CheckInSchema), async (req, res, next) => {
+  try {
+    const result = await selfAttendance.checkOut(selfEmployeeId(req), req.body);
+    clockedIn();
+    res.json({ success: true, data: result });
+  } catch (error) { next(error); }
+});
+/** The caller's site or branch (geofence, hours, grace) and default work location, for the check-in screen. */
+router.get('/my-site', async (req, res, next) => {
+  try {
+    const { ctx, defaultWorkLocationId } = await selfAttendance.loadDay(selfEmployeeId(req));
+    res.json({ success: true, data: { site: ctx.site, defaultWorkLocationId } });
+  } catch (error) { next(error); }
+});
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
 router.patch('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);
 router.delete('/records/:id', attendanceRecordAccess('record'), attendanceController.deleteRecord);

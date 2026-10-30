@@ -4,7 +4,7 @@ import { AttendanceService, attendanceService } from '../services/attendance.ser
 import { BiometricService, biometricService as defaultBiometricService } from '../services/biometric.service.js';
 import { ValidationError } from '../utils/http-error.js';
 import { cacheService } from '../services/cache.service.js';
-import { AppError, ConflictError, NotFoundError, UnauthorizedError } from '../utils/http-error.js';
+import { AppError, ConflictError, NotFoundError } from '../utils/http-error.js';
 import { prisma } from '../config/database.js';
 
 export class AttendanceController extends BaseController {
@@ -130,34 +130,6 @@ export class AttendanceController extends BaseController {
       cacheService.invalidatePrefix('attendance:');
       cacheService.invalidatePrefix('http:');
       return this.ok(res, record, 'Attendance record deleted');
-    } catch (err) {
-      next(err);
-    }
-  };
-
-  checkIn = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const employeeId = req.user?.employeeId || req.user?.id;
-      if (!employeeId) throw new UnauthorizedError();
-
-      const result = await this.service.checkIn(employeeId, req.body);
-      cacheService.invalidatePrefix('attendance:');
-      cacheService.invalidatePrefix('http:');
-      return this.ok(res, result, 'Checked in successfully');
-    } catch (err) {
-      next(err);
-    }
-  };
-
-  checkOut = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const employeeId = req.user?.employeeId || req.user?.id;
-      if (!employeeId) throw new UnauthorizedError();
-
-      const result = await this.service.checkOut(employeeId, req.body);
-      cacheService.invalidatePrefix('attendance:');
-      cacheService.invalidatePrefix('http:');
-      return this.ok(res, result, 'Checked out successfully');
     } catch (err) {
       next(err);
     }

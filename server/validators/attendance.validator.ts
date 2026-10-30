@@ -3,7 +3,9 @@ import { z } from 'zod';
 export const CheckInSchema = z.object({
   latitude: z.number().optional(),
   longitude: z.number().optional(),
-  notes: z.string().max(255).optional(),
+  notes: z.string().max(2000).optional(),
+  /** Required (30+ characters) when checking out early beyond the grace period. */
+  earlyReason: z.string().max(1000).optional(),
 });
 
 const timeOfDay = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional();

@@ -35,13 +35,7 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
 
   const { branch, branchLoading, defaultWorkLocationId } = useEmployeeBranchGeofence(employeeId);
   const { assignedShift, scheduleTemplates, shifts } = useEmployeeShiftAssignment(employeeId, today);
-  const { records, todayRecord, loading, loadRecords } = useEmployeeAttendanceRecords(
-    employeeId,
-    today,
-    scheduleTemplates,
-    shifts,
-    branch
-  );
+  const { records, todayRecord, loading, loadRecords } = useEmployeeAttendanceRecords(employeeId, today);
   const { activeOutsideWork, todayOutsideWork } = useEmployeeOutsideWork(
     employeeId,
     today,

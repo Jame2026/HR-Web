@@ -9,8 +9,8 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | Step | Package | Calls | Status |
 |---|---|---|---|
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
-| 2 | Package 6: Onboarding and offboarding | 95 | done: `1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`, candidate handoff (`POST /onboarding/start`, this commit) |
-| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | ~73 done (`d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`); ~10 left (clock-in, geofence, tasks) |
+| 2 | Package 6: Onboarding and offboarding | 95 | done: `1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`, candidate handoff (`POST /onboarding/start`, `92d7e47e`) |
+| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | done except the outside-work task read (tasks, package 9): `d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`, clock-in/out and geofence (this commit) |
 | 4 | Package 7: Movements, exits, employee relations | 118 | ~106 done (latest `ce0eec5f`); 12 left, all outside this lane: room_bookings/meeting_rooms/tasks (package 9), employee_settings (package 5) |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | done except settings branch/work-location writes (wait on organization endpoints): users and roles (`7f6aed6a`, `b659ee4a`, `63d92aa0`), audit and notifications (`84d13dc7`), settings (`9a937eea`), recycle bin (`388178ac`) |
 
@@ -76,7 +76,8 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
   - Smoke: `smoke-payroll-finance.ts` (27 checks).
 - **Client:** `features/payroll-finance` is free of Supabase. In self-service, payslips, benefits, the daily report and the export are partly done.
 - **Done since (`b2dc3446`):** self-service leave, own attendance and shift reads, manager/HR lookups, export menu.
-- **About 10 left (2026-10-30):**
+- **Clock in/out done (2026-10-30):** `POST /attendance/check-in`, `/check-out` use the server clock and the web rule, ported unchanged at the owner's choice into `server/services/web-attendance-rules.ts` (parity-checked against the browser code on 76,032 cases, 0 mismatches). `GET /attendance/my-site` replaces the geofence query. The browser's auto-correct write is gone. Biometric scans still use `calculatePunch` (default 07:30, grace subtracted); aligning the two rules is an open owner decision.
+- **Previously left (now done):**
   - **Clock in/out** (`useClockInOutActions.ts`, `useEmployeeAttendanceRecords.ts` update and realtime). The browser currently computes lateness and writes it directly. Move it to the server's `/attendance/check-in` and `/attendance/check-out`, and compare their lateness logic first.
   - **Geofence lookup** (`useEmployeeBranchGeofence.ts`): needs grace minutes and the four-punch flag on the branch and work location. `/employees/me` does not return those yet, and that is Codex's file (package 5).
   - **Work-outside tasks** (`WorkOutsideTab.tsx`, `useEmployeeOutsideWork.ts`, export menu): wait for Codex's package 9 tasks endpoints.

@@ -1,20 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
 import { addDaysYMD } from "@/lib/date";
-import type { AttendanceRecord, BranchGeofence } from "../../types";
-import { enrichAttendanceRecordWithDynamicSchedule } from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
-import type { ScheduleTemplate } from "@/features/time-attendance/attendance/components/schedule-templates/types";
-import type { ManagedShift } from "@/features/time-attendance/attendance/components/shifts-manager/types";
+import type { AttendanceRecord } from "../../types";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { ownAttendance } from "@/features/self-service/self-service/services/selfServiceApi";
 
-export function useEmployeeAttendanceRecords(
-  employeeId: string,
-  today: string,
-  scheduleTemplates: ScheduleTemplate[],
-  shifts: ManagedShift[],
-  branch: BranchGeofence | null
-) {
+const POLL_MS = 30_000;
+
+export function useEmployeeAttendanceRecords(employeeId: string, today: string) {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [todayRecord, setTodayRecord] = useState<AttendanceRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,54 +61,15 @@ export function useEmployeeAttendanceRecords(
     if (!employeeId) return;
     loadRecords(true);
 
-    const channel = supabase
-      .channel(`attendance_emp_${employeeId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "attendance_records",
-          filter: `employee_id=eq.${employeeId}`,
-        },
-        () => {
-          loadRecords(false);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    // Polling replaces the realtime channel (punches from a terminal show up within 30s while the tab is open).
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadRecords(false);
+    }, POLL_MS);
+    return () => clearInterval(timer);
   }, [employeeId, loadRecords]);
 
-  // Auto-correct today's attendance record in the database if it was erroneously marked as late
-  useEffect(() => {
-    if (!todayRecord || !todayRecord.clock_in || todayRecord.date !== today) return;
-    const enriched = enrichAttendanceRecordWithDynamicSchedule(
-      todayRecord,
-      employeeId,
-      scheduleTemplates,
-      shifts,
-      branch
-    );
-    if (enriched.status !== todayRecord.status || enriched.late_minutes !== todayRecord.late_minutes) {
-      supabase
-        .from("attendance_records")
-        .update({
-          status: enriched.status,
-          late_minutes: enriched.late_minutes,
-        })
-        .eq("id", todayRecord.id)
-        .then(({ error }) => {
-          if (!error) {
-            setTodayRecord((prev) =>
-              prev ? { ...prev, status: enriched.status, late_minutes: enriched.late_minutes } : null
-            );
-          }
-        });
-    }
-  }, [todayRecord, today, employeeId, scheduleTemplates, shifts, branch]);
+  // The server now stores the corrected status and late minutes at check-in, so the old browser-side
+  // "auto-correct" write is gone; screens still display records through enrichAttendanceRecordWithDynamicSchedule.
 
   return { records, todayRecord, setTodayRecord, loading, loadRecords };
 }
