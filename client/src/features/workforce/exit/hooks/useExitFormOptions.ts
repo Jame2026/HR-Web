@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
-import { getStoredExitTypes, getStoredReasonTypes } from "../settings/useExitSettings";
+import { EXIT_TYPE_CONFIG, EXIT_TYPE_ORDER, REASON_TYPE_CONFIG, REASON_TYPE_ORDER } from "../constants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export interface ExitOptionItem {
   id: string;
@@ -8,21 +8,21 @@ export interface ExitOptionItem {
   code?: string | null;
 }
 
-function getFallbackExitTypes(): ExitOptionItem[] {
-  return getStoredExitTypes()
-    .filter((t) => t.status === "active")
-    .map((t) => ({ id: t.name.toLowerCase().replace(/\s+/g, "_"), name: t.name, code: t.name }));
-}
+// Fallback options in case table is not populated yet
+const DEFAULT_EXIT_TYPES: ExitOptionItem[] = EXIT_TYPE_ORDER.map((key) => ({
+  id: key,
+  name: EXIT_TYPE_CONFIG[key]?.label || key,
+  code: key,
+}));
 
-function getFallbackReasonTypes(): ExitOptionItem[] {
-  return getStoredReasonTypes()
-    .filter((t) => t.status === "active")
-    .map((t) => ({ id: t.name.toLowerCase().replace(/\s+/g, "_"), name: t.name }));
-}
+const DEFAULT_REASON_TYPES: ExitOptionItem[] = REASON_TYPE_ORDER.map((key) => ({
+  id: key,
+  name: REASON_TYPE_CONFIG[key]?.label || key,
+}));
 
 export function useExitFormOptions() {
-  const [exitTypes, setExitTypes] = useState<ExitOptionItem[]>(getFallbackExitTypes);
-  const [reasonTypes, setReasonTypes] = useState<ExitOptionItem[]>(getFallbackReasonTypes);
+  const [exitTypes, setExitTypes] = useState<ExitOptionItem[]>(DEFAULT_EXIT_TYPES);
+  const [reasonTypes, setReasonTypes] = useState<ExitOptionItem[]>(DEFAULT_REASON_TYPES);
   const [loading, setLoading] = useState(true);
 
   const fetchOptions = useCallback(async () => {
@@ -32,21 +32,22 @@ export function useExitFormOptions() {
         { data: typesData, error: typesErr },
         { data: reasonsData, error: reasonsErr },
       ] = await Promise.all([
-        supabase
-          .from("exit_types")
+        recordTable("exit_types")
           .select("id, name, code, status, display_order")
           .eq("status", "active")
           .order("display_order", { ascending: true })
           .order("name", { ascending: true }),
-        supabase
-          .from("exit_reason_types")
+        recordTable("exit_reason_types")
           .select("id, name, status, display_order")
           .eq("status", "active")
           .order("display_order", { ascending: true })
           .order("name", { ascending: true }),
       ]);
 
-      if (!typesErr && typesData && typesData.length > 0) {
+      if (typesErr) {
+        console.warn("Could not fetch exit_types from database, using defaults:", typesErr);
+      } else if (typesData && typesData.length > 0) {
+        // Deduplicate by name (in case duplicate rows exist in database)
         const seen = new Set<string>();
         const uniqueTypes: ExitOptionItem[] = [];
         for (const item of typesData) {
@@ -56,12 +57,15 @@ export function useExitFormOptions() {
             uniqueTypes.push({ id: item.id, name: item.name, code: item.code });
           }
         }
-        if (uniqueTypes.length > 0) setExitTypes(uniqueTypes);
-      } else {
-        setExitTypes(getFallbackExitTypes());
+        if (uniqueTypes.length > 0) {
+          setExitTypes(uniqueTypes);
+        }
       }
 
-      if (!reasonsErr && reasonsData && reasonsData.length > 0) {
+      if (reasonsErr) {
+        console.warn("Could not fetch exit_reason_types from database, using defaults:", reasonsErr);
+      } else if (reasonsData && reasonsData.length > 0) {
+        // Deduplicate by name
         const seen = new Set<string>();
         const uniqueReasons: ExitOptionItem[] = [];
         for (const item of reasonsData) {
@@ -71,13 +75,12 @@ export function useExitFormOptions() {
             uniqueReasons.push({ id: item.id, name: item.name });
           }
         }
-        if (uniqueReasons.length > 0) setReasonTypes(uniqueReasons);
-      } else {
-        setReasonTypes(getFallbackReasonTypes());
+        if (uniqueReasons.length > 0) {
+          setReasonTypes(uniqueReasons);
+        }
       }
-    } catch {
-      setExitTypes(getFallbackExitTypes());
-      setReasonTypes(getFallbackReasonTypes());
+    } catch (err) {
+      console.error("Error loading exit form options:", err);
     } finally {
       setLoading(false);
     }

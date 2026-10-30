@@ -6,6 +6,7 @@ import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Course, Enrollment, Employee, Branch, MeetingRoomOption } from "../types";
 import { decodeCourseDescription } from "../components/modals/courseModalUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useTrainingData() {
   const { user } = useAuth();
@@ -57,7 +58,7 @@ export function useTrainingData() {
         .is("deleted_at", null);
 
       if (targetBranch) {
-        mrQuery = mrQuery.or(`branch_id.is.null,branch_id.eq.${targetBranch}`);
+        mrQuery = mrQuery.where((row) => !row.branch_id || row.branch_id === targetBranch);
       }
 
       const { data: mrData } = await mrQuery.order("name");
@@ -82,25 +83,23 @@ export function useTrainingData() {
 
       // 3. Query courses: Global (branch_id is null) + active branch courses with branch name joined
       let courseList: Course[] = [];
-      let cQuery = supabase
-        .from("training_courses")
+      let cQuery = recordTable("training_courses")
         .select("*, branches:branch_id(id, name)")
         .is("deleted_at", null);
 
       if (targetBranch) {
-        cQuery = cQuery.or(`branch_id.is.null,branch_id.eq.${targetBranch}`);
+        cQuery = cQuery.where((row) => !row.branch_id || row.branch_id === targetBranch);
       }
 
       const { data: cData, error: cErr } = await cQuery.order("created_at", { ascending: false });
 
       if (cErr) {
         console.warn("Training courses scoped query error, using fallback:", cErr);
-        let fallbackQuery = supabase
-          .from("training_courses")
+        let fallbackQuery = recordTable("training_courses")
           .select("*")
           .is("deleted_at", null);
         if (targetBranch) {
-          fallbackQuery = fallbackQuery.or(`branch_id.is.null,branch_id.eq.${targetBranch}`);
+          fallbackQuery = fallbackQuery.where((row) => !row.branch_id || row.branch_id === targetBranch);
         }
         const { data: fallbackData } = await fallbackQuery.order("created_at", { ascending: false });
         courseList = (fallbackData || []) as Course[];
@@ -134,8 +133,7 @@ export function useTrainingData() {
 
       // 4. Query enrollments with resilient join and fallback
       let rawEnrollData: any[] = [];
-      const { data: eData, error: eErr } = await supabase
-        .from("training_enrollments")
+      const { data: eData, error: eErr } = await recordTable("training_enrollments")
         .select(
           "id, course_id, employee_id, status, progress, score, enrolled_at, due_date, completed_at, certificate_issued, notes, employees(id, first_name, last_name, department, avatar_url, branch_id), training_courses(id, title, category, duration_hours, branch_id)"
         )
@@ -144,8 +142,7 @@ export function useTrainingData() {
 
       if (eErr) {
         console.warn("Training enrollments join query error, using fallback select:", eErr);
-        const { data: fbData, error: fbErr } = await supabase
-          .from("training_enrollments")
+        const { data: fbData, error: fbErr } = await recordTable("training_enrollments")
           .select(
             "id, course_id, employee_id, status, progress, score, enrolled_at, due_date, completed_at, certificate_issued, notes"
           )

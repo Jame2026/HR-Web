@@ -7,6 +7,7 @@ import { MIN_COMMENT_LENGTH } from "../constants";
 import { packReviewComment } from "../performanceUtils";
 import { notifySelfAssessmentSubmitted, notifyEvaluationCompleted } from "../services/performanceNotificationService";
 import type { PerformanceTab } from "./usePerformanceFilters";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface Props {
   loadData: () => Promise<void>;
@@ -88,8 +89,8 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
     };
 
     const req = reviewForm.id
-      ? supabase.from("performance_reviews").update(payload).eq("id", reviewForm.id)
-      : supabase.from("performance_reviews").insert(payload);
+      ? recordTable("performance_reviews").update(payload).eq("id", reviewForm.id)
+      : recordTable("performance_reviews").insert(payload);
 
     const { data: revData, error } = await req.select().single();
     setSubmittingReview(false);
@@ -151,8 +152,8 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
     };
 
     const req = reviewForm.id
-      ? supabase.from("performance_reviews").update(payload).eq("id", reviewForm.id)
-      : supabase.from("performance_reviews").insert(payload);
+      ? recordTable("performance_reviews").update(payload).eq("id", reviewForm.id)
+      : recordTable("performance_reviews").insert(payload);
 
     const { data: revData, error } = await req.select().single();
     setSubmittingReview(false);

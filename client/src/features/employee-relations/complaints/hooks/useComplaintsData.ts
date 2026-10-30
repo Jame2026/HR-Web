@@ -1,9 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { ComplaintSuggestion, ComplaintStats } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useComplaintsData() {
   const { targetBranch, userBranchId, isPartnerBranchBlocked } = useBranchScope();
@@ -24,8 +24,7 @@ export function useComplaintsData() {
   const loadData = useCallback(async () => {
     setLoading(true);
 
-    let query = supabase
-      .from("complaints_suggestions")
+    let query = recordTable("complaints_suggestions")
       .select(
         `*,
          employees(first_name, last_name, role, department, avatar_url, branch_id),

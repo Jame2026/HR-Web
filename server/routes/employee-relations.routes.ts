@@ -38,7 +38,7 @@ router.use('/exits', recordRouter({
 router.use('/exit-types', branchRecordRouter({ model: 'exit_types', module: 'exit', publicRead: true, filters: ['status'], orderBy: [{ display_order: 'asc' }] }));
 router.use('/exit-reason-types', branchRecordRouter({ model: 'exit_reason_types', module: 'exit', publicRead: true, filters: ['status'], orderBy: [{ display_order: 'asc' }] }));
 router.use('/training/courses', branchRecordRouter({
-  model: 'training_courses', module: 'training', publicRead: true, softDelete: true,
+  model: 'training_courses', module: 'training', publicRead: true, softDelete: true, relations: ['branches'],
   filters: ['branch_id', 'status', 'category'], orderBy: [{ created_at: 'desc' }],
 }));
 router.use('/training/enrollments', recordRouter({
@@ -59,6 +59,7 @@ router.use('/performance/goals', recordRouter({
 router.use('/performance/reviews', recordRouter({
   model: 'performance_reviews', module: 'performance',
   ownerPath: ['employees_performance_reviews_employee_idToemployees'], ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
+  employeeAliases: { employee: 'employees_performance_reviews_employee_idToemployees', reviewer: 'employees_performance_reviews_reviewer_idToemployees' },
   filters: ['employee_id', 'reviewer_id', 'status', 'year', 'quarter'], orderBy: [{ created_at: 'desc' }],
 }));
 

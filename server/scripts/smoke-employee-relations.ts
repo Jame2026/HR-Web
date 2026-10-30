@@ -105,11 +105,16 @@ try {
   const retitle = await call('PATCH', `/hr/performance/goals/${goal.body.data?.id}`, tokens.staff, { title: 'Easy goal' });
   check('employee cannot rewrite own goal', retitle.status === 403, retitle.body);
 
+  const review = await call('POST', '/hr/performance/reviews', tokens.hr, { employee_id: STAFF, reviewer_id: HR, year: 2026, quarter: 'Q4', status: 'draft' });
+  check('HR creates a review', review.status === 201, review.body);
+  const reviews = await call('GET', '/hr/performance/reviews?include=employee,reviewer', tokens.staff);
+  const r0 = reviews.body.data?.[0] || {};
+  check('reviews embed employee and reviewer by alias (basic fields)', reviews.status === 200 && r0.employee?.first_name === 'Sam' && r0.reviewer?.first_name === 'Hana' && !('basic_salary' in (r0.reviewer || {})), r0);
   // Training: courses public, self-enrolment.
   const course = await call('POST', '/hr/training/courses', tokens.hr, { title: 'Safety', status: 'active', branch_id: BRANCH });
   check('HR creates a course', course.status === 201, course.body);
-  const courses = await call('GET', '/hr/training/courses', tokens.staff);
-  check('employees browse courses', courses.status === 200 && courses.body.data?.length >= 1, courses.body);
+  const courses = await call('GET', '/hr/training/courses?include=branches', tokens.staff);
+  check('employees browse courses with branch names', courses.status === 200 && courses.body.data?.[0]?.branches?.name === 'Main', courses.body);
   const enrol = await call('POST', '/hr/training/enrollments', tokens.staff, { course_id: course.body.data?.id, employee_id: STAFF, status: 'enrolled', progress: 0 });
   check('employee enrols themselves', enrol.status === 201, enrol.body);
   const enrolInc = await call('GET', '/hr/training/enrollments?include=training_courses,employees', tokens.staff);
@@ -138,6 +143,7 @@ try {
   await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee', entity_id: { in: [HR, STAFF, OTHER] } } });
   await prisma.$executeRawUnsafe(`DELETE FROM public.complaints_suggestions WHERE branch_id IN ('${BRANCH}', '${OTHER_BRANCH}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.disciplinary_records WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}')`);
+  await prisma.$executeRawUnsafe(`DELETE FROM public.performance_reviews WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.performance_goals WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.training_enrollments WHERE employee_id IN ('${HR}', '${STAFF}', '${OTHER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM public.training_courses WHERE branch_id IN ('${BRANCH}', '${OTHER_BRANCH}')`);

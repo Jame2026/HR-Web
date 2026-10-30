@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { ComplaintFormState, ComplaintStatus } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseComplaintMutationsProps {
   loadData: () => Promise<void>;
@@ -49,8 +49,7 @@ export function useComplaintMutations({
         recorded_by: actorName,
       };
 
-      const { data, error } = await supabase
-        .from("complaints_suggestions")
+      const { data, error } = await recordTable("complaints_suggestions")
         .insert(payload)
         .select("id")
         .single();
@@ -104,8 +103,7 @@ export function useComplaintMutations({
         updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase
-        .from("complaints_suggestions")
+      const { error } = await recordTable("complaints_suggestions")
         .update(payload)
         .eq("id", id);
 
@@ -142,8 +140,7 @@ export function useComplaintMutations({
       };
       if (remark !== undefined) payload.remark = remark.trim() || null;
 
-      const { error } = await supabase
-        .from("complaints_suggestions")
+      const { error } = await recordTable("complaints_suggestions")
         .update(payload)
         .eq("id", id);
 
@@ -162,7 +159,7 @@ export function useComplaintMutations({
   // 4. Delete
   const deleteComplaint = useCallback(
     async (id: string): Promise<boolean> => {
-      const { error } = await supabase.from("complaints_suggestions").delete().eq("id", id);
+      const { error } = await recordTable("complaints_suggestions").delete().eq("id", id);
       if (error) {
         toast("Error", error.message || "Failed to delete record.", "error");
         return false;

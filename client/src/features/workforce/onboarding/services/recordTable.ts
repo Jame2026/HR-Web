@@ -20,6 +20,17 @@ const TABLES = {
   benefit_plans: "/benefits/plans",
   benefit_enrollments: "/benefits/enrollments",
   work_logs: "/work-logs",
+  employee_movements: "/hr/movements",
+  employee_exits: "/hr/exits",
+  exit_types: "/hr/exit-types",
+  exit_reason_types: "/hr/exit-reason-types",
+  training_courses: "/hr/training/courses",
+  training_enrollments: "/hr/training/enrollments",
+  disciplinary_records: "/hr/disciplinary/records",
+  warning_types: "/hr/disciplinary/warning-types",
+  performance_goals: "/hr/performance/goals",
+  performance_reviews: "/hr/performance/reviews",
+  complaints_suggestions: "/hr/complaints",
 } as const;
 
 export type RecordTableName = keyof typeof TABLES;
@@ -53,6 +64,8 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
     if (column !== "deleted_at" || value !== null) this.unsupported = `is(${column}) is not supported`;
     return this;
   }
+  /** Client-side inequality filter; the server has already applied access scope. */
+  neq(column: string, value: unknown) { this.predicates.push((row) => row[column] !== value); return this; }
   /** Client-side range filters; the server has already applied access scope. */
   gte(column: string, value: string | number) { this.predicates.push((row) => row[column] != null && row[column] >= value); return this; }
   lte(column: string, value: string | number) { this.predicates.push((row) => row[column] != null && row[column] <= value); return this; }
@@ -171,7 +184,8 @@ function topLevelRelations(columns: string): string[] {
   let word = "";
   for (const char of columns) {
     if (char === "(") {
-      if (depth === 0 && word.trim()) found.add(word.trim().split(":").pop()!.trim());
+      // "alias:table!fk(...)" is requested by alias; "table(...)" by table name.
+      if (depth === 0 && word.trim()) found.add(word.includes(":") ? word.split(":")[0].trim() : word.trim().split("!")[0].trim());
       depth += 1;
       word = "";
     } else if (char === ")") {

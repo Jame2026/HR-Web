@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import type { MeetingRoomOption } from "../../types";
 import { decodeCourseDescription } from "./courseModalUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export interface RoomBookingItem {
   id: string;
@@ -37,8 +38,7 @@ export function useRoomSchedule(
         .neq("status", "rejected")
         .neq("status", "cancelled");
 
-      const { data: tc } = await supabase
-        .from("training_courses")
+      const { data: tc } = await recordTable("training_courses")
         .select("id, title, description")
         .is("deleted_at", null);
 

@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { Goal, GoalForm } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UsePerformanceGoalMutationsProps {
   loadData: () => Promise<void>;
@@ -32,8 +32,7 @@ export function usePerformanceGoalMutations({
         return;
       }
       setSubmittingGoal(true);
-      const { data: goalData, error } = await supabase
-        .from("performance_goals")
+      const { data: goalData, error } = await recordTable("performance_goals")
         .insert(goalForm)
         .select()
         .single();
@@ -69,8 +68,7 @@ export function usePerformanceGoalMutations({
 
   const updateGoalProgress = useCallback(
     async (goalId: string, progress: number) => {
-      const { error } = await supabase
-        .from("performance_goals")
+      const { error } = await recordTable("performance_goals")
         .update({ progress, status: progress >= 100 ? "completed" : "active" })
         .eq("id", goalId);
 

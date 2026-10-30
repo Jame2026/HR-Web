@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 const DEFAULT_WARNING_TYPES = [
   "Instruction",
@@ -18,8 +18,7 @@ export function useWarningTypeOptions() {
   const fetchOptions = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("warning_types")
+      const { data, error } = await recordTable("warning_types")
         .select("id, name, status, display_order")
         .eq("status", "active")
         .order("display_order", { ascending: true })

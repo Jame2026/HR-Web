@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Branch, Employee, DisciplinaryRecord } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseDisciplinaryDataProps {
   targetBranch: string | null;
@@ -82,8 +83,7 @@ export function useDisciplinaryData({
 
       // 3. Fetch Disciplinary & Warning Records
       let recordList: DisciplinaryRecord[] = [];
-      const query = supabase
-        .from("disciplinary_records")
+      const query = recordTable("disciplinary_records")
         .select("*, employees(id, first_name, last_name, department, role, avatar_url, branch_id, biometric_user_id, branches(id, name))")
         .is("deleted_at", null);
 
@@ -91,7 +91,7 @@ export function useDisciplinaryData({
       if (isSuperAdmin) {
         // SuperAdmin sees all disciplinary and warning records
       } else if (isLeader && targetBranch && targetBranch !== "all") {
-        scopedQuery = scopedQuery.or(`branch_id.is.null,branch_id.eq.${targetBranch}`);
+        scopedQuery = scopedQuery.where((row) => !row.branch_id || row.branch_id === targetBranch);
       } else {
         const staffId = myEmployeeId || empIds[0];
         if (staffId) {
@@ -102,8 +102,7 @@ export function useDisciplinaryData({
       const { data: rData, error: rErr } = await scopedQuery.order("created_at", { ascending: false });
       if (rErr) {
         console.warn("Scoped disciplinary query fallback:", rErr);
-        const { data: fallbackData } = await supabase
-          .from("disciplinary_records")
+        const { data: fallbackData } = await recordTable("disciplinary_records")
           .select("*, employees(id, first_name, last_name, department, role, avatar_url, branch_id, biometric_user_id, branches(id, name))")
           .is("deleted_at", null)
           .order("created_at", { ascending: false });

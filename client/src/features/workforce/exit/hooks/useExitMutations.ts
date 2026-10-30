@@ -4,6 +4,7 @@ import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { ExitFormState } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseExitMutationsProps {
   loadData: () => Promise<void>;
@@ -59,9 +60,9 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
     setSaving(true);
     const { full, fallback } = formatExitPayload(form, actorName);
 
-    let { error } = await supabase.from("employee_exits").insert(full);
+    let { error } = await recordTable("employee_exits").insert(full);
     if (error && error.message?.includes("column")) {
-      const fallbackRes = await supabase.from("employee_exits").insert(fallback);
+      const fallbackRes = await recordTable("employee_exits").insert(fallback);
       error = fallbackRes.error;
     }
 
@@ -93,9 +94,9 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
     setSaving(true);
     const { full, fallback } = formatExitPayload(form);
 
-    let { error } = await supabase.from("employee_exits").update(full).eq("id", id);
+    let { error } = await recordTable("employee_exits").update(full).eq("id", id);
     if (error && error.message?.includes("column")) {
-      const fallbackRes = await supabase.from("employee_exits").update(fallback).eq("id", id);
+      const fallbackRes = await recordTable("employee_exits").update(fallback).eq("id", id);
       error = fallbackRes.error;
     }
 
@@ -123,16 +124,15 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
   // ── Delete ──────────────────────────────────────────────────────────────
   const deleteExit = useCallback(async (id: string): Promise<void> => {
     // 1. Fetch employee_id before deleting so we can reactivate them if appropriate
-    const { data: exitRow } = await supabase
-      .from("employee_exits")
+    const { data: exitRow } = await recordTable("employee_exits")
       .select("employee_id")
       .eq("id", id)
       .maybeSingle();
 
     // 2. Delete record (or fallback to status: cancelled)
-    let { error } = await supabase.from("employee_exits").delete().eq("id", id);
+    let { error } = await recordTable("employee_exits").delete().eq("id", id);
     if (error) {
-      const fallback = await supabase.from("employee_exits").update({ status: "cancelled" }).eq("id", id);
+      const fallback = await recordTable("employee_exits").update({ status: "cancelled" }).eq("id", id);
       error = fallback.error;
     }
 
@@ -143,8 +143,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
 
     // 3. Reactivate employee if they don't have other active exits
     if (exitRow?.employee_id) {
-      const { data: otherExits } = await supabase
-        .from("employee_exits")
+      const { data: otherExits } = await recordTable("employee_exits")
         .select("id")
         .eq("employee_id", exitRow.employee_id)
         .neq("id", id)

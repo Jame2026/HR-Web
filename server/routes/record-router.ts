@@ -39,6 +39,8 @@ export interface RecordConfig {
   employeeExtraFields?: string[];
   /** Reference relations that may be embedded with ?include=<relation> (e.g. benefit_plans). */
   relations?: string[];
+  /** Aliased employee relations, e.g. { reviewer: 'employees_performance_reviews_reviewer_idToemployees' }; always basic fields. */
+  employeeAliases?: Record<string, string>;
 }
 
 type Owner = { employeeId: string; branchId: string | null };
@@ -112,6 +114,8 @@ export function recordRouter(config: RecordConfig): Router {
         out[relation] = { include: { branches: { select: { id: true, name: true } } } };
       } else if (config.relations?.includes(token)) {
         out[token] = true;
+      } else if (config.employeeAliases?.[token]) {
+        out[config.employeeAliases[token]] = true;
       } else {
         throw new ValidationError(`Unsupported include: ${token}`);
       }
@@ -121,6 +125,12 @@ export function recordRouter(config: RecordConfig): Router {
   function attachEmployee(access: ModuleAccess, row: Record<string, any>) {
     const employee = relation ? row[relation] : null;
     const out = serialize(row);
+    for (const [alias, name] of Object.entries(config.employeeAliases || {})) {
+      if (name in out) {
+        out[alias] = out[name] ? projectEmployee(out[name] as Record<string, unknown>, false) : null;
+        delete out[name];
+      }
+    }
     if (employee && relation) {
       const basic = projectEmployee(employee, false);
       const manage = canManage(access, { employeeId: employee.id, branchId: employee.branch_id ?? null });

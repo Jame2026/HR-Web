@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { notify } from "@/lib/notify";
 import type { Course, Enrollment } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseEnrollmentMutationsProps {
   canManage: boolean;
@@ -48,8 +49,7 @@ export function useEnrollmentMutations({
     const uniqueEmpIds = Array.from(new Set(enrollEmployeeIds));
 
     // Query existing enrollments for this course to prevent duplicates
-    const { data: existingEnrs } = await supabase
-      .from("training_enrollments")
+    const { data: existingEnrs } = await recordTable("training_enrollments")
       .select("employee_id")
       .eq("course_id", enrollCourseId);
 
@@ -71,7 +71,7 @@ export function useEnrollmentMutations({
       due_date: enrollDueDate || null,
     }));
 
-    const { error } = await supabase.from("training_enrollments").insert(records);
+    const { error } = await recordTable("training_enrollments").insert(records);
     setSaving(false);
     if (error) {
       toast("Error", "Failed to enroll employees", "error");
@@ -130,7 +130,7 @@ export function useEnrollmentMutations({
   const updateEnrollment = useCallback(
     async (id: string, updates: Partial<Enrollment>) => {
       if (!canManage) return;
-      const { error } = await supabase.from("training_enrollments").update(updates).eq("id", id);
+      const { error } = await recordTable("training_enrollments").update(updates).eq("id", id);
       if (error) {
         toast("Error", "Failed to update enrollment", "error");
         return;
@@ -145,8 +145,7 @@ export function useEnrollmentMutations({
     async (enrollment: Enrollment) => {
       if (!canManage) return;
       if (!confirm("Remove this enrollment? It will be moved to the Recycle Bin.")) return;
-      const { error } = await supabase
-        .from("training_enrollments")
+      const { error } = await recordTable("training_enrollments")
         .update({ deleted_at: new Date().toISOString() })
         .eq("id", enrollment.id);
       if (error) {

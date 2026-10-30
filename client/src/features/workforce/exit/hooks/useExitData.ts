@@ -1,9 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { EmployeeExit } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 function parseExitRow(row: any): EmployeeExit {
   let is_blacklisted = Boolean(row.is_blacklisted);
@@ -55,12 +55,11 @@ export function useExitData() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    let query = supabase
-      .from("employee_exits")
+    let query = recordTable("employee_exits")
       .select(
         "*, employees(first_name, last_name, role, department, avatar_url, branch_id, biometric_user_id, employee_code, contract_type, start_date, join_date, contract_effective_date, branches(id, name))"
       )
-      .or("status.neq.cancelled,status.is.null")
+      .where((row) => !row.status || row.status !== "cancelled")
       .order("last_working_day", { ascending: false });
 
     // If regular employee, scope to their own record

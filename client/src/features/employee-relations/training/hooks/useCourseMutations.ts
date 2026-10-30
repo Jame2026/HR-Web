@@ -7,6 +7,7 @@ import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/teleg
 import type { Course, CourseFormState, Enrollment } from "../types";
 import { emptyCourseForm } from "../constants";
 import { encodeCourseDescription } from "../components/modals/courseModalUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseCourseMutationsProps {
   actorName: string;
@@ -93,8 +94,7 @@ export function useCourseMutations({
 
     // Also fetch fresh from database to ensure complete sync
     try {
-      const { data: dbEnrs } = await supabase
-        .from("training_enrollments")
+      const { data: dbEnrs } = await recordTable("training_enrollments")
         .select("employee_id")
         .eq("course_id", course.id)
         .neq("status", "dropped")
@@ -151,8 +151,8 @@ export function useCourseMutations({
 
     let resData: any = null;
     const { data, error } = editingCourseId
-      ? await supabase.from("training_courses").update(payload).eq("id", editingCourseId).select().single()
-      : await supabase.from("training_courses").insert(payload).select().single();
+      ? await recordTable("training_courses").update(payload).eq("id", editingCourseId).select().single()
+      : await recordTable("training_courses").insert(payload).select().single();
 
     if (error) {
       // Retry without new schedule columns if database column migration is pending
@@ -163,8 +163,8 @@ export function useCourseMutations({
       delete payload.location;
 
       const { data: retryData, error: retryErr } = editingCourseId
-        ? await supabase.from("training_courses").update(payload).eq("id", editingCourseId).select().single()
-        : await supabase.from("training_courses").insert(payload).select().single();
+        ? await recordTable("training_courses").update(payload).eq("id", editingCourseId).select().single()
+        : await recordTable("training_courses").insert(payload).select().single();
 
       if (retryErr) {
         setSaving(false);
@@ -183,8 +183,7 @@ export function useCourseMutations({
       const uniqueInvitedEmpIds = Array.from(new Set(newCourse.invited_employee_ids || []));
 
       // Query existing enrollments for this course
-      const { data: existingEnrs } = await supabase
-        .from("training_enrollments")
+      const { data: existingEnrs } = await recordTable("training_enrollments")
         .select("id, employee_id")
         .eq("course_id", savedCourseId)
         .is("deleted_at", null);
@@ -197,7 +196,7 @@ export function useCourseMutations({
 
       // Remove deselected employees if editing
       if (toRemoveIds.length > 0) {
-        await supabase.from("training_enrollments").delete().in("id", toRemoveIds);
+        await recordTable("training_enrollments").delete().in("id", toRemoveIds);
       }
 
       // Add newly selected employees
@@ -210,7 +209,7 @@ export function useCourseMutations({
           due_date: newCourse.scheduled_date || null,
         }));
 
-        await supabase.from("training_enrollments").insert(enrollRecords);
+        await recordTable("training_enrollments").insert(enrollRecords);
 
         // Fetch employee info to resolve their user_id & branch
         const { data: invitedEmps } = await supabase
@@ -410,8 +409,7 @@ export function useCourseMutations({
       if (!canManage) return;
       if (!confirm(`Delete "${course.title}"? It will be moved to the Recycle Bin and can be restored later.`)) return;
 
-      const { error } = await supabase
-        .from("training_courses")
+      const { error } = await recordTable("training_courses")
         .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
         .eq("id", course.id);
 

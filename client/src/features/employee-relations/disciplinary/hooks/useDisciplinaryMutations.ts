@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { DisciplinaryRecord, NewRecord, Employee } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseDisciplinaryMutationsProps {
   actorName: string;
@@ -95,8 +95,8 @@ export function useDisciplinaryMutations({
         }
 
         const query = isEdit
-          ? supabase.from("disciplinary_records").update(payload).eq("id", record.id)
-          : supabase.from("disciplinary_records").insert(payload);
+          ? recordTable("disciplinary_records").update(payload).eq("id", record.id)
+          : recordTable("disciplinary_records").insert(payload);
 
         const { error } = await query;
         if (error) throw error;
@@ -128,9 +128,9 @@ export function useDisciplinaryMutations({
     async (record: DisciplinaryRecord) => {
       if (!confirm(`Are you sure you want to void this employee warning?`)) return;
       try {
-        const { error } = await supabase.from("disciplinary_records").update({ status: "voided" }).eq("id", record.id);
+        const { error } = await recordTable("disciplinary_records").update({ status: "voided" }).eq("id", record.id);
         if (error) {
-          await supabase.from("disciplinary_records").update({ status: "closed", remark: `${record.remark || ""} [VOIDED]`.trim() }).eq("id", record.id);
+          await recordTable("disciplinary_records").update({ status: "closed", remark: `${record.remark || ""} [VOIDED]`.trim() }).eq("id", record.id);
         }
         toast("Warning Voided", "Employee warning has been voided.", "success");
         await logActivity({
@@ -154,8 +154,7 @@ export function useDisciplinaryMutations({
     async (record: DisciplinaryRecord) => {
       if (!confirm(`Are you sure you want to delete this employee warning?`)) return;
       try {
-        const { error } = await supabase
-          .from("disciplinary_records")
+        const { error } = await recordTable("disciplinary_records")
           .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
           .eq("id", record.id);
         if (error) throw error;

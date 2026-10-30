@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { EmployeeMovement, MovementFormData } from "../types";
 import {
@@ -10,13 +9,15 @@ import {
 } from "./movementStorage";
 import { buildMovementChanges, type MovementEmployeeInput } from "./movementPayloadBuilder";
 import { updateEmployeeOnMovement, persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export { getStoredLocalMovements, saveLocalMovement, deleteLocalMovement, deleteLocalMovements, recordInitialJoiningMovement };
 
 export async function fetchAllMovements(): Promise<EmployeeMovement[]> {
   try {
-    const { data: movData, error: movErr } = await supabase
-      .from("employee_movements")
+    const { data: movData, error: movErr } = await recordTable("employee_movements")
       .select("*, employees(*, branches(name), work_locations:default_work_location_id(id, name))")
       .is("deleted_at", null)
       .order("effective_date", { ascending: false });
@@ -26,22 +27,16 @@ export async function fetchAllMovements(): Promise<EmployeeMovement[]> {
     }
 
     // Fallback if employee_movements table is empty or legacy records exist in audit_logs
-    const { data: auditData, error: auditErr } = await supabase
-      .from("audit_logs")
-      .select("*")
-      .eq("module", "employees")
-      .eq("entity_type", "movement")
-      .order("created_at", { ascending: false });
+    // Read-only: legacy entries in audit_logs are visible to 'employees' holders and can no longer be deleted.
+    const { data: auditData, error: auditErr } = await asResult(api.get<any[]>("/hr/movements/legacy"));
 
     if (!auditErr && auditData && auditData.length > 0) {
       const employeeIds = Array.from(new Set(auditData.map((a) => a.entity_id).filter(Boolean)));
       const empMap = new Map<string, any>();
 
       if (employeeIds.length > 0) {
-        const { data: emps } = await supabase
-          .from("employees")
-          .select("*, branches(name), work_locations:default_work_location_id(id, name)")
-          .in("id", employeeIds);
+        // Projected directory: basic fields unless the caller may manage the employee.
+        const emps = (await api.get<any[]>("/employees/directory").catch(() => [] as any[])).filter((e) => employeeIds.includes(e.id));
         emps?.forEach((e) => {
           empMap.set(e.id, {
             ...e,
@@ -93,14 +88,11 @@ export async function deleteMovement(id: string): Promise<boolean> {
 
     if (isUuid) {
       await Promise.allSettled([
-        supabase.from("employee_movements").update({ deleted_at: new Date().toISOString() }).eq("id", id),
-        supabase.from("employee_movements").delete().eq("id", id),
-        supabase.from("audit_logs").delete().eq("id", id),
+        recordTable("employee_movements").update({ deleted_at: new Date().toISOString() }).eq("id", id),
+        recordTable("employee_movements").delete().eq("id", id),
       ]);
     } else {
       await Promise.allSettled([
-        supabase.from("audit_logs").delete().eq("metadata->>id", id),
-        supabase.from("audit_logs").delete().eq("id", id),
       ]);
     }
     window.dispatchEvent(new CustomEvent("employee-movement-created"));
@@ -123,16 +115,13 @@ export async function deleteMovements(ids: string[]): Promise<boolean> {
     const promises: Promise<any>[] = [];
     if (uuids.length > 0) {
       promises.push(
-        Promise.resolve(supabase.from("employee_movements").update({ deleted_at: new Date().toISOString() }).in("id", uuids)),
-        Promise.resolve(supabase.from("employee_movements").delete().in("id", uuids)),
-        Promise.resolve(supabase.from("audit_logs").delete().in("id", uuids)),
+        Promise.resolve(recordTable("employee_movements").update({ deleted_at: new Date().toISOString() }).in("id", uuids)),
+        Promise.resolve(recordTable("employee_movements").delete().in("id", uuids)),
       );
     }
     if (nonUuids.length > 0) {
       nonUuids.forEach((id) => {
         promises.push(
-          Promise.resolve(supabase.from("audit_logs").delete().eq("metadata->>id", id)),
-          Promise.resolve(supabase.from("audit_logs").delete().eq("id", id)),
         );
       });
     }

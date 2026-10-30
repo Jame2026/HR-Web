@@ -7,6 +7,7 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Review, Goal, Employee } from "../types";
 import { applyUserEmployeeFilter, phoneToSyntheticEmail } from "@/lib/phoneUtils";
 import { unpackReviewData } from "../performanceUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function usePerformanceData() {
   const { user } = useAuth();
@@ -101,10 +102,10 @@ export function usePerformanceData() {
 
         if (empIds.length > 0) {
           const [{ data: rData }, { data: gData }] = await Promise.all([
-            supabase.from("performance_reviews").select(
+            recordTable("performance_reviews").select(
               `*, employee:employees!performance_reviews_employee_id_fkey(first_name, last_name, role, department), reviewer:employees!performance_reviews_reviewer_id_fkey(first_name, last_name)`
             ).in("employee_id", empIds).order("created_at", { ascending: false }),
-            supabase.from("performance_goals").select("id, employee_id, title, description, target_date, progress, status")
+            recordTable("performance_goals").select("id, employee_id, title, description, target_date, progress, status")
               .in("employee_id", empIds).order("target_date"),
           ]);
           setReviews((rData || []).map(unpackReviewData) as Review[]);
@@ -128,10 +129,10 @@ export function usePerformanceData() {
           setEmployees([emp]);
           setCurrentEmployee(emp);
           const [{ data: rData }, { data: gData }] = await Promise.all([
-            supabase.from("performance_reviews").select(
+            recordTable("performance_reviews").select(
               `*, employee:employees!performance_reviews_employee_id_fkey(first_name, last_name, role, department), reviewer:employees!performance_reviews_reviewer_id_fkey(first_name, last_name)`
             ).eq("employee_id", emp.id).order("created_at", { ascending: false }),
-            supabase.from("performance_goals").select("id, employee_id, title, description, target_date, progress, status")
+            recordTable("performance_goals").select("id, employee_id, title, description, target_date, progress, status")
               .eq("employee_id", emp.id).order("target_date"),
           ]);
           setReviews((rData || []).map(unpackReviewData) as Review[]);
