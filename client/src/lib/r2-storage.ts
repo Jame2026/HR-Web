@@ -1,9 +1,10 @@
 import { api } from "@/shared/lib/apiClient";
+import { createStorageId } from "./s3-storage";
 
 const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL || "";
 
-export async function getDocumentUploadUrl(key: string): Promise<{ uploadUrl: string; publicUrl: string }> {
-  return api.post("/storage/upload-url", { key });
+export async function getDocumentUploadUrl(key: string, contentType = "application/octet-stream"): Promise<{ uploadUrl: string; publicUrl: string }> {
+  return api.post("/storage/upload-url", { key, contentType });
 }
 
 export async function deleteDocument(key: string): Promise<void> {
@@ -16,8 +17,9 @@ export function getDocumentPublicUrl(key: string): string {
 
 // Uploads any File to the configured S3-compatible object store.
 export async function uploadFileToR2(file: File, folder: string): Promise<string> {
-  const key = `${folder}/${Date.now()}_${file.name}`;
-  const { uploadUrl, publicUrl } = await getDocumentUploadUrl(key);
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, "_");
+  const key = `${folder}/${createStorageId()}_${cleanName}`;
+  const { uploadUrl, publicUrl } = await getDocumentUploadUrl(key, file.type || "application/octet-stream");
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: file,
@@ -40,9 +42,9 @@ export function isCloudflareR2Url(url: string | null): boolean {
 export function extractR2Key(url: string): string | null {
   if (!R2_PUBLIC_URL) return null;
   try {
-    const r2Prefix = R2_PUBLIC_URL.replace(/\/$/, "");
+    const r2Prefix = `${R2_PUBLIC_URL.replace(/\/+$/, "")}/`;
     if (!url.startsWith(r2Prefix)) return null;
-    return url.slice(r2Prefix.length + 1);
+    return url.slice(r2Prefix.length) || null;
   } catch {
     return null;
   }

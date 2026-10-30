@@ -16,6 +16,10 @@ export interface S3FileItem {
   key: string;
 }
 
+export function createStorageId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function getUploadUrl(key: string, contentType: string): Promise<{ uploadUrl: string; publicUrl: string }> {
   return api.post<{ uploadUrl: string; publicUrl: string }>("/storage/upload-url", { key, contentType });
 }
@@ -31,9 +35,9 @@ export function getS3PublicUrl(key: string): string {
 export function getS3KeyFromUrl(url: string): string | null {
   if (!S3_PUBLIC_URL) return null;
   try {
-    const prefix = S3_PUBLIC_URL.replace(/\/$/, "");
+    const prefix = `${S3_PUBLIC_URL.replace(/\/+$/, "")}/`;
     if (!url.startsWith(prefix)) return null;
-    return url.slice(prefix.length + 1);
+    return url.slice(prefix.length) || null;
   } catch {
     return null;
   }
@@ -53,14 +57,15 @@ export async function uploadFileToS3(
   if (isImage) {
     try {
       const compressedBlob = await compressImage(file);
-      uploadFile = new File([compressedBlob], file.name, { type: file.type || "image/jpeg" });
+      uploadFile = new File([compressedBlob], file.name, { type: compressedBlob.type });
     } catch {
       uploadFile = file;
     }
   }
 
-  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const key = `${folder}/${Date.now()}_${cleanName}`;
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, "_");
+  const storedName = uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
+  const key = `${folder}/${createStorageId()}_${storedName}`;
 
   onProgress?.(15);
   const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
@@ -78,7 +83,7 @@ export async function uploadFileToS3(
     url: publicUrl,
     name: file.name,
     size: file.size,
-    type: file.type || "application/octet-stream",
+    type: uploadFile.type || "application/octet-stream",
     key,
   };
 }
@@ -115,14 +120,14 @@ export async function uploadMediaToS3(
   let uploadFile: File;
   if (isImage) {
     const compressedBlob = await compressImage(file);
-    uploadFile = new File([compressedBlob], file.name, { type: file.type });
+    uploadFile = new File([compressedBlob], file.name, { type: compressedBlob.type });
   } else {
     uploadFile = file;
   }
 
   const originalExt = file.name.split(".").pop() || "";
   const ext = isVideo ? (originalExt || "mp4") : isImage ? (originalExt || "jpg") : (originalExt || "bin");
-  const key = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const key = `${folder}/${createStorageId()}.${isImage ? "jpg" : ext}`;
 
   onProgress?.(10);
   const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
