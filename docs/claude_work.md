@@ -10,7 +10,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 |---|---|---|---|
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
 | 2 | Package 6: Onboarding and offboarding | 95 | 77 done (`1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`); 18 left, waiting on package 1 (candidates) |
-| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | in progress: payroll-finance done (`d2397f0a`, `c5bce88d`, and the commit after it); self-service ~29 left |
+| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | ~73 done (`d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`); ~10 left (clock-in, geofence, tasks) |
 | 4 | Package 7: Movements, exits, employee relations | 118 | todo |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
 
@@ -74,7 +74,12 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
   - Branch-owned tables use `branchRecordRouter`, which provides `fieldModules`, `createAllowed`, `publicRead` and `relations`.
   - Smoke: `smoke-payroll-finance.ts` (27 checks).
 - **Client:** `features/payroll-finance` is free of Supabase. In self-service, payslips, benefits, the daily report and the export are partly done.
-- **About 29 left, all in `features/self-service`:**
+- **Done since (`b2dc3446`):** self-service leave, own attendance and shift reads, manager/HR lookups, export menu.
+- **About 10 left (2026-10-30):**
+  - **Clock in/out** (`useClockInOutActions.ts`, `useEmployeeAttendanceRecords.ts` update and realtime). The browser currently computes lateness and writes it directly. Move it to the server's `/attendance/check-in` and `/attendance/check-out`, and compare their lateness logic first.
+  - **Geofence lookup** (`useEmployeeBranchGeofence.ts`): needs grace minutes and the four-punch flag on the branch and work location. `/employees/me` does not return those yet, and that is Codex's file (package 5).
+  - **Work-outside tasks** (`WorkOutsideTab.tsx`, `useEmployeeOutsideWork.ts`, export menu): wait for Codex's package 9 tasks endpoints.
+- **Original plan:**
   - **Attendance:** clock in/out upsert and updates, record lists, the realtime channel. Use the existing `/attendance/check-in`, `/attendance/check-out` and `/attendance/time-log`, or add an own-records list.
   - **Leave:** `useSelfServiceLeave*`. Use `POST /leaves` and `POST /leaves/:id/cancel`, `GET /leaves?employeeId=`, and `/reference/leave-types/settings`. The `leave_type_policies` read needs an endpoint.
   - **Tasks:** `WorkOutsideTab`, `useEmployeeOutsideWork`, the export menu. Tasks belong to Codex's package 9, so use its endpoint once it exists.
