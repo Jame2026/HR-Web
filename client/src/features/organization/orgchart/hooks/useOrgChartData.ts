@@ -1,12 +1,13 @@
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { api } from "@/shared/lib/apiClient";
+import { toast } from "@/components/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Employee, Branch } from "../types";
 
 export function useOrgChartData() {
   const { role, isAdmin } = usePermissions();
-  const { isSuperAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const canEditManager = (isAdmin || Boolean(role?.employees_manage)) && !isPartnerBranchBlocked;
 
@@ -14,7 +15,10 @@ export function useOrgChartData() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const requestVersion = useRef(0);
+
   const loadEmployees = useCallback(async () => {
+    const version = ++requestVersion.current;
     if (isPartnerBranchBlocked || !targetBranch) {
       setEmployees([]);
       setBranches([]);
@@ -24,29 +28,27 @@ export function useOrgChartData() {
 
     setLoading(true);
 
-    const query = supabase
-      .from("employees")
-      .select("id, first_name, last_name, role, department, avatar_url, reports_to, status, branch_id, email, phone, branches(id, name)")
-      .is("deleted_at", null)
-      .eq("branch_id", targetBranch)
-      .order("department")
-      .order("first_name");
-
-    const branchQuery = supabase.from("branches").select("id, name").eq("id", targetBranch).order("name");
-
-    const [{ data: empData }, { data: branchData }] = await Promise.all([
-      query,
-      branchQuery,
-    ]);
-
-    const list = (empData || []) as unknown as Employee[];
-    setEmployees(list);
-    setBranches((branchData || []) as unknown as Branch[]);
-    setLoading(false);
+    setEmployees([]);
+    setBranches([]);
+    try {
+      const [empData, branchData] = await Promise.all([
+        api.get<Employee[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`),
+        api.get<Branch[]>("/reference/branches"),
+      ]);
+      if (version !== requestVersion.current) return;
+      setEmployees([...empData].sort((a, b) => (a.department || "").localeCompare(b.department || "") || (a.first_name || "").localeCompare(b.first_name || "")));
+      setBranches(branchData.filter((branch) => branch.id === targetBranch));
+    } catch (error) {
+      if (version !== requestVersion.current) return;
+      toast("Could not load organization chart", error instanceof Error ? error.message : "Please try again.", "error");
+    } finally {
+      if (version === requestVersion.current) setLoading(false);
+    }
   }, [isPartnerBranchBlocked, targetBranch]);
 
   useEffect(() => {
-    loadEmployees();
+    void loadEmployees();
+    return () => { requestVersion.current += 1; };
   }, [loadEmployees]);
 
   return {

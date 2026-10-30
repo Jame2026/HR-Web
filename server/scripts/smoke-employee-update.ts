@@ -89,6 +89,11 @@ try {
   check('employee cannot report to themselves', selfManager.status === 400, selfManager.body);
   const manager = await call('PATCH', `/${STAFF}`, tokens.hr, { reports_to: HR });
   check('branch HR sets a manager', manager.status === 200 && manager.body.data?.reports_to === HR, manager.body);
+  const chart = await call('GET', `/directory?branchId=${BRANCH}`, tokens.staff);
+  const chartRows = chart.body.data || [];
+  check('org chart directory filters to requested branch', chart.status === 200 && chartRows.length === 3 && chartRows.every((row: any) => row.branch_id === BRANCH), chartRows.length);
+  check('org chart directory returns the updated reporting relationship', byId(chartRows, STAFF).reports_to === HR);
+  check('org chart hides colleague phone and pay data from staff', !('phone' in byId(chartRows, HR)) && !('basic_salary' in byId(chartRows, HR)));
   const protectedField = await call('PATCH', `/${STAFF}`, tokens.hr, { deleted_at: null, id: OTHER });
   check('protected fields rejected', protectedField.status === 400, protectedField.body);
   const badType = await call('PATCH', `/${STAFF}`, tokens.hr, { annual_leave_days: 'lots' });

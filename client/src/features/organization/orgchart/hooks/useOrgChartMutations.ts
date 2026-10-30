@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 import { toast } from "@/components/Toast";
 import type { Employee } from "../types";
 
@@ -21,20 +21,19 @@ export function useOrgChartMutations({
     if (!selectedEmployee || !canEditManager) return;
     setSaving(true);
     const managerId = newManagerId === "none" ? null : newManagerId || null;
-    const { error } = await supabase
-      .from("employees")
-      .update({ reports_to: managerId })
-      .eq("id", selectedEmployee.id);
-    setSaving(false);
-    if (error) {
-      toast("Error", "Failed to update reporting manager", "error");
-      return;
+    try {
+      const { error } = await updateEmployee(selectedEmployee.id, { reports_to: managerId });
+      if (error) throw new Error(error.message);
+      toast("Success", "Reporting relationship updated", "success");
+      setEditManagerModal(false);
+      setSelectedEmployee(null);
+      setNewManagerId("");
+      await loadEmployees();
+    } catch (error) {
+      toast("Error", error instanceof Error ? error.message : "Failed to update reporting manager", "error");
+    } finally {
+      setSaving(false);
     }
-    toast("Success", "Reporting relationship updated", "success");
-    setEditManagerModal(false);
-    setSelectedEmployee(null);
-    setNewManagerId("");
-    loadEmployees();
   }, [selectedEmployee, canEditManager, newManagerId, loadEmployees]);
 
   const openEditManager = useCallback((emp: Employee) => {
