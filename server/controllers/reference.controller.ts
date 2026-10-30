@@ -32,39 +32,9 @@ export class ReferenceController extends BaseController {
     catch (err) { next(err); }
   };
 
-  getManagedShifts = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.getManagedShifts(String(req.query.branchId || ''))); }
-    catch (err) { next(err); }
-  };
   resolveUserIds = async (req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await referenceDataService.resolveUserIds(req.body || {})); } catch (err) { next(err); }
   };
-  createManagedShift = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.created(res, await referenceDataService.createManagedShift(req.body)); } catch (err) { next(err); }
-  };
-  updateManagedShift = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.updateManagedShift(req.params.shiftId, req.body)); } catch (err) { next(err); }
-  };
-  deleteManagedShift = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.deleteManagedShift(req.params.shiftId)); } catch (err) { next(err); }
-  };
-  bulkDeleteManagedShifts = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.bulkDeleteManagedShifts(req.body.ids || [])); } catch (err) { next(err); }
-  };
-  copyManagedShiftWeek = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.copyManagedShiftWeek(req.body)); } catch (err) { next(err); }
-  };
-
-  assignManagedShiftEmployees = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.assignManagedShiftEmployees(req.params.shiftId, req.body.employeeIds || [])); }
-    catch (err) { next(err); }
-  };
-
-  removeManagedShiftAssignment = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.removeManagedShiftAssignment(req.params.assignmentId)); }
-    catch (err) { next(err); }
-  };
-
 
   getBranches = async (req: Request, res: Response, next: NextFunction) => {
     try {

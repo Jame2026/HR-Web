@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { ManagedShift } from "./types";
 import { INITIAL_MANAGED_SHIFTS } from "./types";
@@ -42,13 +42,10 @@ export function useShiftsManager(enabled: boolean = true) {
   const fetchShifts = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("shifts")
-        .select("*")
-        .is("deleted_at", null)
-        .order("name", { ascending: true });
-
-      if (error) {
+      let data: any[];
+      try {
+        ({ shifts: data } = await api.get<{ shifts: any[] }>("/reference/managed-shifts?scope=master"));
+      } catch (error: any) {
         console.warn("Could not query shifts from DB, using fallback:", error.message);
         return;
       }
@@ -195,23 +192,10 @@ export function useShiftsManager(enabled: boolean = true) {
         };
 
         if (isNew) {
-          const { error } = await supabase.from("shifts").insert([dbRecord]);
-          if (error) {
-            // Try fallback without required_hours if column does not exist
-            const fallbackRecord = { ...dbRecord };
-            delete fallbackRecord.required_hours;
-            const retry = await supabase.from("shifts").insert([fallbackRecord]);
-            if (retry.error) throw retry.error;
-          }
+          await api.post("/reference/managed-shifts", dbRecord);
           toast.success("Shift created in database successfully");
         } else {
-          const { error } = await supabase.from("shifts").update(dbRecord).eq("id", shift.id);
-          if (error) {
-            const fallbackRecord = { ...dbRecord };
-            delete fallbackRecord.required_hours;
-            const retry = await supabase.from("shifts").update(fallbackRecord).eq("id", shift.id);
-            if (retry.error) throw retry.error;
-          }
+          await api.patch(`/reference/managed-shifts/${shift.id}`, dbRecord);
           toast.success("Shift updated in database successfully");
         }
 
@@ -240,11 +224,7 @@ export function useShiftsManager(enabled: boolean = true) {
     async (id: string) => {
       if (!confirm("Are you sure you want to delete this shift?")) return;
       try {
-        const { error } = await supabase
-          .from("shifts")
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("id", id);
-        if (error) throw error;
+        await api.delete(`/reference/managed-shifts/${id}`);
         toast.success("Shift deleted from database");
         await fetchShifts();
       } catch (err: any) {
@@ -289,19 +269,15 @@ export function useShiftsManager(enabled: boolean = true) {
           remark: shift.remark,
         });
 
-        const { error } = await supabase.from("shifts").insert([
-          {
-            name: dupName,
-            start_time: startTime,
-            end_time: endTime,
-            color: shift.color || "#2563EB",
-            required_hours: shift.total_work_hours || 8,
-            notes: notesPayload,
-            shift_date: new Date().toISOString().split("T")[0],
-          },
-        ]);
-
-        if (error) throw error;
+        await api.post("/reference/managed-shifts", {
+          name: dupName,
+          start_time: startTime,
+          end_time: endTime,
+          color: shift.color || "#2563EB",
+          required_hours: shift.total_work_hours || 8,
+          notes: notesPayload,
+          shift_date: new Date().toISOString().split("T")[0],
+        });
         toast.success("Shift duplicated successfully");
         await fetchShifts();
       } catch (err: any) {

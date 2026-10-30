@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { referenceController } from '../controllers/reference.controller.js';
+import { shiftRoutes } from './shifts.routes.js';
 import { cacheResponse } from '../middleware/cache.middleware.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
@@ -56,15 +57,8 @@ router.put('/leave-hr-reviewers', validateBody(z.object({
 router.get('/my-role-branch', referenceController.getMyRoleBranch);
 router.get('/my-role', referenceController.getMyRole);
 router.get('/biometric-devices', referenceController.getBiometricDeviceReferences);
-router.get('/managed-shifts', referenceController.getManagedShifts);
+router.use('/managed-shifts', shiftRoutes);
 router.post('/resolve-user-ids', referenceController.resolveUserIds);
-router.post('/managed-shifts', referenceController.createManagedShift);
-router.patch('/managed-shifts/:shiftId', referenceController.updateManagedShift);
-router.delete('/managed-shifts/:shiftId', referenceController.deleteManagedShift);
-router.post('/managed-shifts/bulk-delete', referenceController.bulkDeleteManagedShifts);
-router.post('/managed-shifts/copy-week', referenceController.copyManagedShiftWeek);
-router.post('/managed-shifts/:shiftId/assignments', referenceController.assignManagedShiftEmployees);
-router.delete('/managed-shifts/assignments/:assignmentId', referenceController.removeManagedShiftAssignment);
 
 // 1. Branches & Locations (Cached 24h)
 router.get('/branches', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getBranches);

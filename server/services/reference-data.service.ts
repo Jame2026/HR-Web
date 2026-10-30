@@ -71,12 +71,6 @@ export class ReferenceDataService {
     });
   }
 
-  async getManagedShifts(branchId: string) {
-    const shifts = await prisma.shifts.findMany({ where: { deleted_at: null, branch_id: branchId }, orderBy: [{ shift_date: 'asc' }, { start_time: 'asc' }], include: { branches: { select: { name: true, location: true } } } });
-    const ids = shifts.map((shift) => shift.id);
-    const assignments = await prisma.shift_assignments.findMany({ where: { deleted_at: null, shift_id: { in: ids } }, include: { employees: { select: { first_name: true, last_name: true, display_name: true, full_name: true, role: true, department: true, avatar_url: true, branch_id: true } } } });
-    return { shifts, assignments };
-  }
   async resolveUserIds(input: { employeeId?: string; email?: string; phone?: string; name?: string }) {
     const rows = await prisma.user_role_assignments.findMany({ where: { deleted_at: null, OR: [
       ...(input.employeeId ? [{ users: { id: input.employeeId } }] : []),
@@ -86,39 +80,6 @@ export class ReferenceDataService {
     ] }, select: { user_id: true } });
     return rows.map((row) => row.user_id).filter(Boolean);
   }
-  async createManagedShift(data: any) { return prisma.shifts.create({ data: { ...data, capacity: Number(data.capacity) || 1 } }); }
-  async updateManagedShift(id: string, data: any) { return prisma.shifts.update({ where: { id }, data: { ...data, capacity: Number(data.capacity) || 1 } }); }
-  async deleteManagedShift(id: string) { return prisma.shifts.update({ where: { id }, data: { deleted_at: new Date() } }); }
-  async bulkDeleteManagedShifts(ids: string[]) { return prisma.shifts.updateMany({ where: { id: { in: ids } }, data: { deleted_at: new Date() } }); }
-  async copyManagedShiftWeek(input: { shifts: any[]; assignments: { shift_id: string; employee_id: string }[] }) {
-    return prisma.$transaction(async (tx) => {
-      const map = new Map<string, string>();
-      const created: any[] = [];
-      for (const item of input.shifts || []) {
-        const { sourceId, ...data } = item;
-        const date = new Date(data.shift_date); date.setDate(date.getDate() + 7);
-        const shift = await tx.shifts.create({ data: { ...data, shift_date: date } });
-        map.set(sourceId, shift.id); created.push(shift);
-      }
-      const assignments = (input.assignments || []).map((a) => ({ shift_id: map.get(a.shift_id), employee_id: a.employee_id, status: 'scheduled' })).filter((a) => a.shift_id);
-      if (assignments.length) await tx.shift_assignments.createMany({ data: assignments as any });
-      return created;
-    });
-  }
-
-  async assignManagedShiftEmployees(shiftId: string, employeeIds: string[]) {
-    const shift = await prisma.shifts.findFirst({ where: { id: shiftId, deleted_at: null }, select: { capacity: true } });
-    if (!shift) throw new Error('Shift not found');
-    const existing = await prisma.shift_assignments.count({ where: { shift_id: shiftId, deleted_at: null } });
-    const ids = [...new Set(employeeIds)].slice(0, Math.max(0, (shift.capacity || 1) - existing));
-    if (!ids.length) return [];
-    return prisma.shift_assignments.createMany({ data: ids.map((employee_id) => ({ shift_id: shiftId, employee_id, status: 'scheduled' })) });
-  }
-
-  async removeManagedShiftAssignment(assignmentId: string) {
-    return prisma.shift_assignments.update({ where: { id: assignmentId }, data: { deleted_at: new Date() } });
-  }
-
 
   /**
    * 1. Branches & Geofence Work Locations (TTL: 24 hours)
