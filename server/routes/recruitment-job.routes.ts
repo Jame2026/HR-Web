@@ -57,6 +57,22 @@ function jobData(input: Partial<z.infer<typeof jobSchema>>) {
   };
 }
 
+router.get('/jobs', async (req, res, next) => {
+  try {
+    const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
+    if (!query.success) throw new ValidationError('Invalid job query', query.error.flatten());
+    const access = await requireModuleAccess(req, 'hire');
+    if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
+    const branchId = query.data.branchId || (access.global ? null : access.branchId);
+    const rows = await prisma.job_postings.findMany({
+      where: { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) },
+      include: { branches: { select: { id: true, name: true } } },
+      orderBy: { posted_at: 'desc' },
+    });
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
+
 router.post('/jobs', async (req, res, next) => {
   try {
     const parsed = jobSchema.safeParse(req.body);

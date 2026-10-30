@@ -37,6 +37,7 @@ function operation(summary: string, parameters: object[], body?: object, created
 
 export const candidateOpenApiPaths = {
   '/recruitment/jobs': {
+    get: operation('List active job postings in recruitment scope', [{ name: 'branchId', in: 'query', schema: uuid, description: 'Optional branch filter; caller permissions still apply.' }]),
     post: operation('Create a job posting idempotently', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }], {
       type: 'object', additionalProperties: false, required: ['title'], properties: {
         title: { type: 'string', minLength: 1, maxLength: 500 }, department: { type: 'string', maxLength: 500, nullable: true },

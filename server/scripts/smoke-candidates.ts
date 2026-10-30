@@ -80,6 +80,11 @@ async function call(method: string, path: string, token: string, body?: object, 
 const byId = (rows: any[], id: string) => rows.find((row) => row.id === id) || {};
 
 try {
+  check('staff cannot list job postings', (await call('GET', '/jobs', tokens.staff)).status === 403);
+  const branchJobs = await call('GET', '/jobs', tokens.hr);
+  check('branch recruiter sees only own-branch jobs with branch projection', branchJobs.status === 200 && branchJobs.body.data.length === 1 && branchJobs.body.data[0].id === JOB_A && branchJobs.body.data[0].branches.id === BRANCH);
+  check('global admin sees jobs across branches', (await call('GET', '/jobs', tokens.pay)).body.data.length === 2);
+  check('foreign branch job query is refused', (await call('GET', `/jobs?branchId=${OTHER_BRANCH}`, tokens.hr)).status === 403);
   check('staff cannot list candidates', (await call('GET', '/candidates', tokens.staff)).status === 403);
   const list = await call('GET', '/candidates', tokens.hr);
   check('branch recruiter sees only candidates for own-branch jobs', list.status === 200 && list.body.data.length === 1 && list.body.data[0].id === CAND_A);

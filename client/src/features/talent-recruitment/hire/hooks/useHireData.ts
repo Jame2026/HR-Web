@@ -70,18 +70,8 @@ export function useHireData() {
 
     setLoading(true);
     try {
-      let jobQuery = supabase
-        .from("job_postings")
-        .select("*, branches(id, name)")
-        .is("deleted_at", null)
-        .order("posted_at", { ascending: false });
-
       const isCrossBranchHR = canViewCrossBranch;
       const shouldScopeToBranch = !isCrossBranchHR && Boolean(targetBranch && !isHrDivisionBranch);
-
-      if (shouldScopeToBranch && targetBranch) {
-        jobQuery = jobQuery.eq("branch_id", targetBranch);
-      }
 
       const branchQuery = supabase.from("branches").select("id, name").is("deleted_at", null).order("name");
 
@@ -113,7 +103,7 @@ export function useHireData() {
         .is("deleted_at", null);
 
       const [{ data: j }, { data: c }, { data: i }, { data: b }, { data: hr }, { data: empData }, { data: roleAssignments }] = await Promise.all([
-        jobQuery,
+        api.get<Job[]>(`/recruitment/jobs${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
         api.get<Candidate[]>(`/recruitment/candidates${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
         supabase
           .from("interviews")
@@ -162,6 +152,7 @@ export function useHireData() {
       const processedEmployees = processSearchableEmployees(empData as any[], roleAssignments as any[]);
       setEmployees(processedEmployees);
     } catch (err) {
+      setJobs([]);
       setCandidates([]);
       setAllCandidates([]);
       console.error("Error loading hire data:", err);
