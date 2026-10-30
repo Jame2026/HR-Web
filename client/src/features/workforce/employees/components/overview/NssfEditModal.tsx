@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import type { Employee, EmployeeNssfInfo } from "../../types";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { PersonalNssfFields } from "../add-employee/personal/PersonalNssfFields";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface NssfEditModalProps {
   employee: Employee;
@@ -65,14 +65,11 @@ export const NssfEditModal: React.FC<NssfEditModalProps> = ({
         nssf_info: updatedNssf,
       };
 
-      const { error } = await supabase
-        .from("employees")
-        .update({
+      const { error } = await updateEmployee(employee.id, {
           nssf_number: cleanNum,
           register_nssf: Boolean(cleanNum || nssf.register_nssf),
           hiring_info: hiringInfo,
-        })
-        .eq("id", employee.id);
+        });
 
       if (error) throw error;
 

@@ -12,6 +12,7 @@ import { INITIAL_EMPLOYEE_FORM } from "../constants";
 import { formatKhmerFullName } from "../nameUtils";
 import { recordInitialJoiningMovement } from "@/features/workforce/movements/services/movementService";
 import type { Employee, EmployeeFormState, AppRole } from "../types";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface UseEmployeesMutationsProps {
   actorName: string;
@@ -567,10 +568,7 @@ export function useEmployeesMutations({
           }
         };
         if (editingEmployeeId) {
-          const { error: updateErr } = await supabase
-            .from("employees")
-            .update(payload)
-            .eq("id", editingEmployeeId);
+          const { error: updateErr } = await updateEmployee(editingEmployeeId, payload);
 
           if (updateErr) throw updateErr;
           await syncWorkingShift(editingEmployeeId);
@@ -693,10 +691,7 @@ export function useEmployeesMutations({
       setDeletingId(emp.id);
       try {
         const now = new Date().toISOString();
-        const { error } = await supabase
-          .from("employees")
-          .update({ deleted_at: now, deleted_by: actorName || "Admin" })
-          .eq("id", emp.id);
+        const { error } = await updateEmployee(emp.id, { deleted_at: now, deleted_by: actorName || "Admin" });
 
         if (error) throw error;
 

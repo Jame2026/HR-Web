@@ -99,8 +99,16 @@ router.patch('/:id', async (req, res, next) => {
     // Keep the account display name in sync, as the client did after profile saves.
     if (['display_name', 'first_name', 'last_name', 'full_name'].some((key) => key in data)) {
       const displayName = row.display_name || row.full_name || `${row.first_name || ''} ${row.last_name || ''}`.trim();
+      // Phone-login accounts use synthetic emails: national format (0…) and raw digits, as the client generated them.
+      const raw = (row.phone || '').replace(/\D/g, '');
+      const national = raw.startsWith('855') && raw.length >= 11 ? `0${raw.slice(3)}` : raw && !raw.startsWith('0') ? `0${raw}` : raw;
+      const phoneEmails = raw ? [...new Set([`${national}@phone.hrmsystem.local`, `${raw}@phone.hrmsystem.local`])] : [];
       await prisma.user_role_assignments.updateMany({
-        where: { deleted_at: null, OR: [{ user_id: row.id }, ...(row.email ? [{ email: { equals: row.email, mode: 'insensitive' as const } }] : [])] },
+        where: { deleted_at: null, OR: [
+          { user_id: row.id },
+          ...(row.email ? [{ email: { equals: row.email, mode: 'insensitive' as const } }] : []),
+          ...phoneEmails.map((email) => ({ email: { equals: email, mode: 'insensitive' as const } })),
+        ] },
         data: { display_name: displayName },
       }).catch(() => undefined);
     }

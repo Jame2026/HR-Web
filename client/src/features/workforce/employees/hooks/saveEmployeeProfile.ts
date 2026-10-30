@@ -1,9 +1,7 @@
-import { supabase } from "@/lib/supabase";
-import { normalizePhone, phoneToSyntheticEmail } from "@/lib/phoneUtils";
 import { formatPaddedPin } from "@/lib/biometricUtils";
-import { logActivity } from "@/lib/audit";
 import { formatKhmerFullName } from "../nameUtils";
 import type { Employee } from "../types";
+import { checkEmployeeDuplicates, updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export interface SaveProfileParams {
   id: string;
@@ -32,48 +30,22 @@ export async function executeSaveEmployeeProfile({
   const cleanEmail = form.email?.trim() ? form.email.trim().toLowerCase() : null;
   const cleanPhone = form.phone?.trim() || null;
 
-  if (cleanPhone) {
-    const normPhone = normalizePhone(cleanPhone);
-    if (normPhone && normPhone.length >= 6) {
-      const { data: existingPhoneRows } = await supabase
-        .from("employees")
-        .select("id, first_name, last_name, phone")
-        .neq("id", id)
-        .is("deleted_at", null)
-        .or(`phone.ilike.%${normPhone}%,phone.eq.${cleanPhone}`)
-        .limit(10);
-
-      const dupPhoneEmp = (existingPhoneRows || []).find((e) => {
-        if (!e.phone) return false;
-        return normalizePhone(e.phone) === normPhone;
-      });
-
-      if (dupPhoneEmp) {
-        toast(
-          "Phone Number Already Registered",
-          `An employee (${formatKhmerFullName(dupPhoneEmp)}) already has the phone number "${cleanPhone}". Duplicate phone numbers are not allowed.`,
-          "error"
-        );
-        setSaving(false);
-        return;
-      }
+  // Server-side duplicate check (normalized phone digits, case-insensitive email); the save also rejects duplicates.
+  if (cleanPhone || cleanEmail) {
+    const duplicates = await checkEmployeeDuplicates({ excludeId: id, email: cleanEmail, phone: cleanPhone }).catch(() => null);
+    if (duplicates?.phone) {
+      toast(
+        "Phone Number Already Registered",
+        `An employee (${formatKhmerFullName(duplicates.phone)}) already has the phone number "${cleanPhone}". Duplicate phone numbers are not allowed.`,
+        "error"
+      );
+      setSaving(false);
+      return;
     }
-  }
-
-  if (cleanEmail) {
-    const { data: existingEmailRows } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, email")
-      .neq("id", id)
-      .is("deleted_at", null)
-      .ilike("email", cleanEmail)
-      .limit(1);
-
-    if (existingEmailRows && existingEmailRows.length > 0) {
-      const dupEmailEmp = existingEmailRows[0];
+    if (duplicates?.email) {
       toast(
         "Email Already Registered",
-        `An employee (${formatKhmerFullName(dupEmailEmp)}) already has the email "${cleanEmail}". Duplicate emails are not allowed.`,
+        `An employee (${formatKhmerFullName(duplicates.email)}) already has the email "${cleanEmail}". Duplicate emails are not allowed.`,
         "error"
       );
       setSaving(false);
@@ -89,9 +61,7 @@ export async function executeSaveEmployeeProfile({
     else cleanGender = "Male";
   }
 
-  const { error } = await supabase
-    .from("employees")
-    .update({
+  const { error } = await updateEmployee(id, {
       first_name: form.first_name,
       last_name: form.last_name,
       kh_name: form.kh_name,
@@ -157,8 +127,7 @@ export async function executeSaveEmployeeProfile({
       join_date: form.join_date,
       reports_to: form.reports_to && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(form.reports_to)) ? form.reports_to : null,
       biometric_user_id: form.biometric_user_id?.trim() ? formatPaddedPin(form.biometric_user_id.trim()) : null,
-    })
-    .eq("id", id);
+    });
 
   if (error) {
     if (error?.message?.includes("employees_phone_unique_idx") || (error?.code === "23505" && (error?.message?.includes("phone") || form.phone))) {
@@ -171,37 +140,7 @@ export async function executeSaveEmployeeProfile({
   } else {
     toast("Saved", "Employee profile updated successfully", "success");
     setEditing(false);
-    const finalDisplayName =
-      form.display_name?.trim() ||
-      form.full_name?.trim() ||
-      `${form.last_name || ""} ${form.first_name || ""}`.trim();
-
-    if (finalDisplayName && (cleanEmail || cleanPhone)) {
-      const identifiers: string[] = [];
-      if (cleanEmail) identifiers.push(cleanEmail.toLowerCase());
-      if (cleanPhone) {
-        identifiers.push(phoneToSyntheticEmail(cleanPhone));
-        const digits = cleanPhone.replace(/\D/g, "");
-        if (digits) identifiers.push(`${digits}@phone.hrmsystem.local`);
-      }
-      if (identifiers.length > 0) {
-        supabase
-          .from("user_role_assignments")
-          .update({ display_name: finalDisplayName })
-          .in("email", identifiers)
-          .then();
-      }
-    }
-
-    logActivity({
-      module: "employees",
-      action: "updated",
-      entityType: "employee",
-      entityId: id,
-      actorName: (user?.user_metadata?.display_name as string) || user?.email || "Unknown",
-      actorRole: roleName || "Unknown",
-      description: `Profile updated for ${formatKhmerFullName(form)}`,
-    });
+    // The server keeps account display names in sync after profile saves.
     loadEmployee(id);
   }
   setSaving(false);

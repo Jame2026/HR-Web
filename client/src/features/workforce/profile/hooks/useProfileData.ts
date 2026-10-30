@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 import type { MyEmployee, DirectReport } from "../types";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 
@@ -116,10 +117,7 @@ export function useProfileData() {
 
               // If candidate_code was missing on employee, sync it asynchronously
               if (!myEmp.candidate_code && cand.candidate_code) {
-                supabase
-                  .from("employees")
-                  .update({ candidate_code: cand.candidate_code, candidate_id: cand.id })
-                  .eq("id", myEmp.id)
+                updateEmployee(myEmp.id, { candidate_code: cand.candidate_code, candidate_id: cand.id })
                   .then(() => {});
               }
             }

@@ -5,6 +5,7 @@ import { DOCUMENT_STATUS_CONFIG, getDocumentVerificationStatus } from "@/feature
 import { supabase } from "@/lib/supabase";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface EmployeeDocumentsCardProps {
   employee: Employee;
@@ -84,7 +85,7 @@ export const EmployeeDocumentsCard = memo(function EmployeeDocumentsCard({
 
         const updated = [...documents.filter((d) => d.doc_slot_key !== slotKey), newDoc];
         setDocuments(updated);
-        await supabase.from("employees").update({ documents: updated }).eq("id", employee.id);
+        await updateEmployee(employee.id, { documents: updated });
         toast("Document Saved", `${slotTitle} uploaded to AWS S3.`, "success");
       } catch (err: any) {
         toast("Upload Failed", err.message || "Could not upload document", "error");

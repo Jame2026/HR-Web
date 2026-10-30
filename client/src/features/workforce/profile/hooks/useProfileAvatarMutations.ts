@@ -1,10 +1,10 @@
 import { useState, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { invalidateMyEmployeeCache, useMyEmployee } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import { uploadMediaToS3, deleteS3File, getS3KeyFromUrl } from "@/lib/s3-storage";
 import type { MyEmployee } from "../types";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface UseProfileAvatarMutationsProps {
   employee: MyEmployee | null;
@@ -51,7 +51,7 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
         await updateProfile({ avatar_url: publicUrl });
 
         if (employee?.id) {
-          await supabase.from("employees").update({ avatar_url: publicUrl }).eq("id", employee.id);
+          await updateEmployee(employee.id, { avatar_url: publicUrl });
           invalidateMyEmployeeCache();
         }
         toast("Photo updated", "Your profile photo has been saved to AWS S3.", "success");
@@ -91,7 +91,7 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
       await updateProfile({ avatar_url: "" });
 
       if (employee?.id) {
-        await supabase.from("employees").update({ avatar_url: null }).eq("id", employee.id);
+        await updateEmployee(employee.id, { avatar_url: null });
         invalidateMyEmployeeCache();
       }
       toast("Photo removed", "Your profile photo has been reset to default.", "success");

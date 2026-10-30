@@ -2,10 +2,10 @@ import { memo, useState, useRef, useCallback, useMemo } from "react";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/workforce/movements/types";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { MovementAttachmentItem } from "./movementAttachmentTypes";
 import { AttachmentItemRow } from "./AttachmentItemRow";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export type { MovementAttachmentItem };
 
@@ -161,7 +161,7 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
           ];
         }
 
-        await supabase.from("employees").update(updatePayload).eq("id", employeeId);
+        await updateEmployee(employeeId, updatePayload);
 
         toast("Saved to AWS S3", `${file.name} uploaded successfully.`, "success");
       } catch (err: any) {
@@ -187,7 +187,7 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
         );
       }
 
-      await supabase.from("employees").update(updatePayload).eq("id", employeeId);
+      await updateEmployee(employeeId, updatePayload);
     }
   };
 

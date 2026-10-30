@@ -3,6 +3,7 @@ import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement, MovementType } from "@/features/workforce/movements/types";
 import { saveLocalMovement } from "@/features/workforce/movements/services/movementStorage";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export interface MovementEditPayload {
   title: string;
@@ -162,7 +163,7 @@ export async function saveMovementInfo(
     if (payload.salaryType) {
       empUpdatePayload.contract_rate_type = payload.salaryType;
     }
-    await supabase.from("employees").update(empUpdatePayload).eq("id", employee.id);
+    await updateEmployee(employee.id, empUpdatePayload);
   } catch (err) {
     console.warn("Could not sync employee profile fields:", err);
   }

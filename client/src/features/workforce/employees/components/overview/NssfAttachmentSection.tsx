@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import type { Employee, EmployeeNssfInfo } from "../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface NssfAttachmentSectionProps {
   employee: Employee;
@@ -40,10 +40,7 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
         nssf_info: updatedNssf,
       };
 
-      await supabase
-        .from("employees")
-        .update({ hiring_info: hiringInfo })
-        .eq("id", employee.id);
+      await updateEmployee(employee.id, { hiring_info: hiringInfo });
 
       onUpdateAttachments(updated);
       toast("Stored to AWS S3", `Uploaded ${files.length} document(s).`, "success");
@@ -63,10 +60,7 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
       nssf_info: updatedNssf,
     };
 
-    await supabase
-      .from("employees")
-      .update({ hiring_info: hiringInfo })
-      .eq("id", employee.id);
+    await updateEmployee(employee.id, { hiring_info: hiringInfo });
 
     onUpdateAttachments(updated);
     toast("Attachment Removed", "Document removed from NSSF records.", "info");

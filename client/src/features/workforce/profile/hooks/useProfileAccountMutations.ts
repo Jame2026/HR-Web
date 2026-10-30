@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { invalidateMyEmployeeCache } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import type { MyEmployee } from "../types";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface UseProfileAccountMutationsProps {
   employee: MyEmployee | null;
@@ -31,10 +32,7 @@ export function useProfileAccountMutations({
   const handleSavePhone = useCallback(async () => {
     if (!employee) return;
     setSavingPhone(true);
-    const { error } = await supabase
-      .from("employees")
-      .update({ phone: phone.trim() || null })
-      .eq("id", employee.id);
+    const { error } = await updateEmployee(employee.id, { phone: phone.trim() || null });
     setSavingPhone(false);
     if (error) {
       toast("Failed", error.message || "Could not update phone number.", "error");
@@ -103,10 +101,7 @@ export function useProfileAccountMutations({
           empUpdates.email = newEmail;
         }
 
-        const { error } = await supabase
-          .from("employees")
-          .update(empUpdates)
-          .eq("id", employee.id);
+        const { error } = await updateEmployee(employee.id, empUpdates);
 
         if (error) throw error;
 

@@ -1,11 +1,10 @@
 import { memo, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { Employee, ReportEntry } from "../../types";
 import { formatKhmerFullName } from "../../nameUtils";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface QuickEditManagerModalProps {
   isOpen: boolean;
@@ -46,25 +45,13 @@ export const QuickEditManagerModal = memo(function QuickEditManagerModal({
       const chosen = allEmployees.find((e) => e.id === newManagerId);
       const managerName = chosen ? formatKhmerFullName(chosen) : null;
 
-      const { error } = await supabase
-        .from("employees")
-        .update({
+      const { error } = await updateEmployee(employee.id, {
           reports_to: newManagerId,
           line_manager: managerName,
-        })
-        .eq("id", employee.id);
+        });
 
       if (error) throw error;
 
-      logActivity({
-        module: "employees",
-        action: "updated",
-        entityType: "employee",
-        entityId: employee.id,
-        actorName: (user?.user_metadata?.display_name as string) || user?.email || "Unknown",
-        actorRole: role?.name || "Admin",
-        description: `Updated Line Manager for ${formatKhmerFullName(employee)} to "${managerName || "None"}"`,
-      });
 
       toast("Line Manager Updated", `Direct manager set to ${managerName || "None"}`, "success");
       onSuccess();

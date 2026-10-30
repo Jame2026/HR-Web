@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { executeSaveEmployeeProfile } from "./saveEmployeeProfile";
 import { loadEmployeeRelations } from "./employeeProfileLoader";
 import type { Employee, ReportEntry } from "../types";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export function useEmployeeProfile(id: string | undefined) {
   const { role, isAdmin, canEdit: permsCanEdit, isReadOnly, canViewSalary } = usePermissions();
@@ -168,7 +169,7 @@ export function useEmployeeProfile(id: string | undefined) {
       try {
         const media = await uploadMediaToS3(file, `employees/${id}/avatars`);
         const url = media.url;
-        await supabase.from("employees").update({ avatar_url: url }).eq("id", id);
+        await updateEmployee(id, { avatar_url: url });
         setEmployee((prev) => (prev ? { ...prev, avatar_url: url } : prev));
         toast("Avatar updated", "Profile picture stored on AWS S3", "success");
       } catch (err) {

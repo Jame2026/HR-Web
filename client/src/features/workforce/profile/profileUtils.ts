@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export const fmtDateTime = (iso?: string | null): string =>
   iso
@@ -32,7 +33,7 @@ export async function syncEmployeeAndCandidate(
   candidateId: string | null | undefined,
   payload: Record<string, any>
 ) {
-  const { error } = await supabase.from("employees").update(payload).eq("id", employeeId);
+  const { error } = await updateEmployee(employeeId, payload);
   if (error) throw error;
   if (candidateId) {
     await supabase.from("candidates").update(payload).eq("id", candidateId);
