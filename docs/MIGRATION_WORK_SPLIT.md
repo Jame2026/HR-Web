@@ -43,14 +43,46 @@ Two agents work in parallel. **Each owns whole folders; do not edit files in the
 | `system-admin/*` except settings | 32 | app_roles(7) employees(4) announcements(3) user_role_assignments(4) announcement_acknowledgements(2) analytics reads (9) notifications |
 | Step 2: `supabase.auth` calls | 11 | `getSession`/`getUser`/`refreshSession` in lib/supabase.ts, notify.ts, roleUtils.ts, settings, recycle-bin, admin hooks (Claude edits only the call sites outside Codex's folders; Codex handles `lib/` and `hooks/`) |
 
-## Blocked: permission decision needed (~89 calls)
+## Access rule for personal data (owner decision, 2026-10-30): module + branch
 
-Supabase RLS on these tables lets **every authenticated user read and write**. Do not copy that into Express, and do not guess a stricter rule. Wait for the owner's decision on who may view candidate and employee personal data.
+Supabase RLS on most tables lets every authenticated user read and write. **Do not copy that.** Every new endpoint that touches employee, candidate, payroll, benefit, disciplinary or similar data uses this rule:
 
-| Area | Calls | Tables |
-|---|---|---|
-| `talent-recruitment/hire` | 60 | candidates(25) job_postings(8) interviews(6) candidate_approvals(4) candidate_applications(3) employees(3) branches(3) hiring_requests(2) approval_requests candidate_contracts candidate_offers notifications user_role_assignments work_locations |
-| `workforce/employees`, `profile` | 29 | employees(13) work_locations(2) employee_rate_items(2) branches(2) candidates(2) and single reads of payroll/levels/contracts/positions/divisions/departments/leave |
+1. **Global admin** (role with no branch and `is_admin` or `*`): sees everything.
+2. **Role with the area's module key** (`hire`, `employees`, `payroll`, `attendance`, …; see `client/src/features/system-admin/admin/modulesConfig.ts`): may read and write within the role's branch. A role with no branch is company-wide.
+3. **Everyone else**: only their own records (own payslip, own leave, own profile). Some users who see data today will lose access; this is intended.
+
+Use the shared helper, not a hand-rolled check:
+- `server/middleware/guards/module-access.middleware.ts`: `requireModuleAccess(req, 'hire')`, `getModuleAccess`, `assertRecordAccess`, `employeeScopeWhere`.
+- The pure logic is in `server/services/module-access-policy.ts`, tested by `tests/unit/module-access-policy.test.ts`.
+
+The two formerly blocked areas are now assigned:
+
+| Area | Lane | Calls | Tables |
+|---|---|---|---|
+| `talent-recruitment/hire` | **Codex** | 60 | candidates(25) job_postings(8) interviews(6) candidate_approvals(4) candidate_applications(3) employees(3) branches(3) hiring_requests(2) approval_requests candidate_contracts candidate_offers notifications user_role_assignments work_locations. JD template routes already exist in `recruitment.routes.ts`; extend that file. |
+| `workforce/employees`, `profile` | **Claude** | 29 | employees(13) work_locations(2) employee_rate_items(2) branches(2) candidates(2) and single reads of payroll/levels/contracts/positions/divisions/departments/leave |
+
+### Codex's area checklist, mapped to lanes
+
+| Area (Codex list) | Lane |
+|---|---|
+| Files and object storage | Codex |
+| Recruitment | Codex |
+| Organization | Codex |
+| Operations | Codex |
+| Announcements and notifications | Codex (components/lib), Claude (`system-admin/announcements`, `system-admin/notifications`) |
+| Settings and audit | Codex (`system-admin/settings`), Claude (`system-admin/audit`) |
+| Employees and profiles | Claude |
+| Employee movements and exits | Claude |
+| Onboarding and offboarding | Claude (feature folders), Codex (`lib/onboarding*.ts`) |
+| Attendance and overtime | Claude |
+| Leave | Claude |
+| Payroll and finance | Claude |
+| Benefits and NSSF | Claude |
+| User and role administration | Claude |
+| Employee relations | Claude |
+| Reports and analytics | Claude |
+| Self-service | Claude |
 
 ## Rules for both agents
 
