@@ -32,6 +32,11 @@ function profileData(input: ProfileInput) {
     assigned_recruiter_id: input.assigned_recruiter_id, tags: input.tags, source: input.source, notes: input.notes };
 }
 const ratingSchema = z.object({ rating: z.number().int().min(0).max(5).nullable() }).strict();
+const applicationSchema = z.object({
+  job_posting_id: uuid,
+  source: z.string().trim().max(200).nullable().optional(),
+  notes: z.string().trim().max(20000).nullable().optional(),
+}).strict();
 const attachmentSchema = z.object({
   name: z.string().trim().min(1).max(500),
   url: z.string().max(4000).refine((value) => /^\/(?!\/)/.test(value) || (/^https?:\/\//i.test(value) && z.string().url().safeParse(value).success), 'Use an HTTP URL or site path'),
@@ -39,7 +44,7 @@ const attachmentSchema = z.object({
   type: z.string().max(255),
 }).strict();
 const relations = {
-  job_postings: { select: { id: true, title: true, department: true, branch_id: true, branches: { select: { id: true, name: true } } } },
+  job_postings: { select: { id: true, title: true, department: true, branch_id: true, branches: { select: { id: true, name: true, manager_name: true } } } },
   employees_candidates_assigned_recruiter_idToemployees: { select: { id: true, first_name: true, last_name: true, email: true } },
 } satisfies Prisma.candidatesInclude;
 
@@ -171,6 +176,47 @@ router.patch('/candidates/:id/rating', validateBody(ratingSchema), async (req, r
     });
     invalidate();
     return res.json({ success: true, data: present(row) });
+  } catch (error) { next(error); }
+});
+
+router.get('/candidates/:id/applications', async (req, res, next) => {
+  try {
+    const id = candidateId(req);
+    const where = { ...await scope(req), id };
+    if (!await prisma.candidates.findFirst({ where, select: { id: true } })) throw new NotFoundError('Candidate not found');
+    const access = await requireModuleAccess(req, 'hire');
+    const rows = await prisma.candidate_applications.findMany({
+      where: { candidate_id: id, ...(access.branchId ? { job_postings: { branch_id: access.branchId } } : {}) },
+      include: { job_postings: { select: { id: true, title: true, department: true, location: true, branches: { select: { name: true } } } } },
+      orderBy: { applied_at: 'desc' },
+    });
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
+
+router.post('/candidates/:id/applications', validateBody(applicationSchema), async (req, res, next) => {
+  try {
+    const id = candidateId(req);
+    const candidateWhere = { ...await scope(req), id };
+    const access = await requireModuleAccess(req, 'hire');
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM public.candidates WHERE id = ${id}::uuid FOR UPDATE`;
+      const candidate = await tx.candidates.findFirst({ where: candidateWhere, select: { id: true, stage: true, source: true, job_postings: { select: { branch_id: true } } } });
+      if (!candidate) throw new NotFoundError('Candidate not found');
+      const job = await tx.job_postings.findFirst({ where: { id: req.body.job_posting_id, deleted_at: null, status: 'active' }, select: { id: true, branch_id: true } });
+      if (!job) throw new NotFoundError('Active job posting not found');
+      assertRecordAccess(access, { branchId: job.branch_id }, { allowOwn: false });
+      const existing = await tx.candidate_applications.findFirst({ where: { candidate_id: id, job_posting_id: job.id } });
+      if (existing) return { row: existing, created: false };
+      const row = await tx.candidate_applications.create({ data: {
+        candidate_id: id, job_posting_id: job.id, stage: candidate.stage || 'cv_received',
+        source: req.body.source || candidate.source || 'Direct', outcome: 'in_progress', notes: req.body.notes ?? null,
+      } });
+      await tx.audit_logs.create({ data: audit(req, row.id, 'created', 'Added candidate to a job application pipeline', job.branch_id) });
+      return { row, created: true };
+    }, { timeout: 10000 });
+    invalidate();
+    return res.status(result.created ? 201 : 200).json({ success: true, data: result.row });
   } catch (error) { next(error); }
 });
 

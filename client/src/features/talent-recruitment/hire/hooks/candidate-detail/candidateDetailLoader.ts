@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
-import type { Candidate, Interview, Job } from "../../types";
+import { api } from "@/shared/lib/apiClient";
+import type { Candidate, CandidateApplication, Interview, Job } from "../../types";
 
 export interface LoadedCandidateData {
   candidate: Candidate | null;
@@ -52,34 +53,19 @@ export async function resolveCandidateIdFallback(cid: string): Promise<string | 
 
 export async function fetchCandidateBundle(candidateId: string): Promise<LoadedCandidateData> {
   const [{ data: c }, { data: ivs }, { data: apps }, { data: j }] = await Promise.all([
-    supabase
-      .from("candidates")
-      .select(
-        "*, job_postings(id, title, department, branch_id, branches(id, name, manager_name)), assigned_recruiter:employees!assigned_recruiter_id(id, first_name, last_name, email)"
-      )
-      .eq("id", candidateId)
-      .is("deleted_at", null)
-      .maybeSingle(),
+    api.get<Candidate>(`/recruitment/candidates/${candidateId}`).then((data) => ({ data })),
     supabase
       .from("interviews")
       .select("*, employees(id, first_name, last_name, avatar_url, role, department, branch_id)")
       .eq("candidate_id", candidateId)
       .is("deleted_at", null)
       .order("scheduled_at", { ascending: false }),
-    supabase
-      .from("candidate_applications")
-      .select("*, job_postings(id, title, department, location, branches(name))")
-      .eq("candidate_id", candidateId)
-      .order("applied_at", { ascending: false }),
-    supabase
-      .from("job_postings")
-      .select("id, title, department, location")
-      .eq("status", "active")
-      .is("deleted_at", null)
-      .order("title"),
+    api.get<CandidateApplication[]>(`/recruitment/candidates/${candidateId}/applications`).then((data) => ({ data })),
+    api.get<Job[]>("/recruitment/jobs?status=active").then((data) => ({ data })),
   ]);
 
   let cand = c as unknown as Candidate | null;
+  const availableJobs = ((j as unknown as Job[]) || []).sort((a, b) => a.title.localeCompare(b.title));
   if (cand) {
     cand.applications = (apps as any) || [];
   }
@@ -87,6 +73,6 @@ export async function fetchCandidateBundle(candidateId: string): Promise<LoadedC
   return {
     candidate: cand,
     interviews: (ivs as unknown as Interview[]) || [],
-    jobs: (j as unknown as Job[]) || [],
+    jobs: availableJobs,
   };
 }

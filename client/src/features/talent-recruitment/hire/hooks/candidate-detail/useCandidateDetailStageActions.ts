@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import type { NavigateFunction } from "react-router-dom";
+import { api } from "@/shared/lib/apiClient";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -122,8 +123,9 @@ export function useCandidateDetailStageActions({
   const rateCandidate = useCallback(
     async (star: number) => {
       if (!id) return;
-      const { error } = await supabase.from("candidates").update({ rating: star }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/candidates/${id}/rating`, { rating: star });
+      } catch {
         toast("Error", "Failed to save rating", "error");
         return;
       }
@@ -136,12 +138,14 @@ export function useCandidateDetailStageActions({
   const handleSaveNotes = useCallback(async () => {
     if (!id) return;
     setSavingNotes(true);
-    const { error } = await supabase.from("candidates").update({ notes: notesText.trim() }).eq("id", id);
-    setSavingNotes(false);
-    if (error) {
+    try {
+      await api.patch(`/recruitment/candidates/${id}/profile`, { notes: notesText.trim() });
+    } catch {
+      setSavingNotes(false);
       toast("Error", "Failed to save notes", "error");
       return;
     }
+    setSavingNotes(false);
     setCandidate((prev) => (prev ? { ...prev, notes: notesText.trim() } : prev));
     setIsEditingNotes(false);
     toast("Notes Saved", "Candidate recruiter notes updated.", "success");
@@ -149,8 +153,9 @@ export function useCandidateDetailStageActions({
 
   const deleteCandidate = useCallback(async () => {
     if (!id || !candidate) return;
-    const { error } = await supabase.from("candidates").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-    if (error) {
+    try {
+      await api.delete(`/recruitment/candidates/${id}`);
+    } catch {
       toast("Error", "Failed to delete candidate", "error");
       return;
     }
@@ -162,15 +167,11 @@ export function useCandidateDetailStageActions({
     async (jobPostingId: string, source?: string, notes?: string) => {
       if (!id) return false;
       try {
-        const { error } = await supabase.from("candidate_applications").insert({
-          candidate_id: id,
+        await api.post(`/recruitment/candidates/${id}/applications`, {
           job_posting_id: jobPostingId,
-          stage: candidate?.stage || "cv_received",
           source: source || candidate?.source || "Direct",
-          outcome: "in_progress",
           notes: notes || null,
         });
-        if (error) throw error;
         toast("Application Created", "Candidate added to new vacancy pipeline.", "success");
         await loadCandidate(id);
         return true;

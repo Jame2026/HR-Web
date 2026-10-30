@@ -37,7 +37,10 @@ function operation(summary: string, parameters: object[], body?: object, created
 
 export const candidateOpenApiPaths = {
   '/recruitment/jobs': {
-    get: operation('List active job postings in recruitment scope', [{ name: 'branchId', in: 'query', schema: uuid, description: 'Optional branch filter; caller permissions still apply.' }]),
+    get: operation('List job postings in recruitment scope', [
+      { name: 'branchId', in: 'query', schema: uuid, description: 'Optional branch filter; caller permissions still apply.' },
+      { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'closed'] } },
+    ]),
     post: operation('Create a job posting idempotently', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }], {
       type: 'object', additionalProperties: false, required: ['title'], properties: {
         title: { type: 'string', minLength: 1, maxLength: 500 }, department: { type: 'string', maxLength: 500, nullable: true },
@@ -79,6 +82,14 @@ export const candidateOpenApiPaths = {
   },
   '/recruitment/candidates/{id}/rating': {
     patch: operation('Rate a candidate', [idParameter], rating),
+  },
+  '/recruitment/candidates/{id}/applications': {
+    get: operation('List a candidate’s applications in caller scope', [idParameter]),
+    post: operation('Add a candidate to an active job pipeline', [idParameter], {
+      type: 'object', additionalProperties: false, required: ['job_posting_id'], properties: {
+        job_posting_id: uuid, source: { type: 'string', maxLength: 200, nullable: true }, notes: text,
+      },
+    }, true),
   },
   '/recruitment/candidates/{id}/documents': {
     post: operation('Append a document without losing concurrent uploads', [idParameter], document, true),

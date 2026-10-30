@@ -57,6 +57,7 @@ await prisma.candidates.createMany({ data: [
   { id: CAND_B, full_name: 'Candidate B', job_posting_id: JOB_B },
   { id: UNASSIGNED, full_name: 'Unassigned' },
 ] });
+await prisma.candidate_applications.create({ data: { candidate_id: CAND_A, job_posting_id: JOB_B, stage: 'cv_received', outcome: 'in_progress' } });
 const app = express();
 app.use(corsSecurity);
 app.use(express.json());
@@ -95,6 +96,14 @@ try {
   const detail = await call('GET', `/candidates/${CAND_A}`, tokens.hr);
   check('candidate dates and money use client-compatible values', detail.body.data.date_of_birth === '2000-01-02' && detail.body.data.expected_salary === 1234.5);
   check('recruiter relation is projected', detail.body.data.assigned_recruiter.id === HR && !('basic_salary' in detail.body.data.assigned_recruiter));
+  check('application list hides foreign candidate', (await call('GET', `/candidates/${CAND_B}/applications`, tokens.hr)).status === 404);
+  check('candidate cannot be applied to a foreign branch job', (await call('POST', `/candidates/${CAND_A}/applications`, tokens.hr, { job_posting_id: JOB_B })).status === 403);
+  const addedApplication = await call('POST', `/candidates/${CAND_A}/applications`, tokens.hr, { job_posting_id: JOB_A, source: 'Referral', notes: 'Second pipeline' });
+  const repeatedApplication = await call('POST', `/candidates/${CAND_A}/applications`, tokens.hr, { job_posting_id: JOB_A, source: 'Referral', notes: 'Second pipeline' });
+  const applicationList = await call('GET', `/candidates/${CAND_A}/applications`, tokens.hr);
+  const globalApplicationList = await call('GET', `/candidates/${CAND_A}/applications`, tokens.pay);
+  check('candidate applications hide foreign branch rows but remain visible globally', applicationList.body.data.length === 1 && globalApplicationList.body.data.length === 2);
+  check('candidate application create is safely repeatable', addedApplication.status === 201 && repeatedApplication.status === 200 && applicationList.body.data[0].stage === 'cv_received' && applicationList.body.data[0].job_postings.id === JOB_A);
   check('fractional ratings rejected', (await call('PATCH', `/candidates/${CAND_A}/rating`, tokens.hr, { rating: 4.5 })).status === 400);
   check('rating endpoint cannot change candidate stage', (await call('PATCH', `/candidates/${CAND_A}/rating`, tokens.hr, { rating: 5, stage: 'hired' })).status === 400);
   check('cross-branch rating is refused', (await call('PATCH', `/candidates/${CAND_B}/rating`, tokens.hr, { rating: 5 })).status === 404);
