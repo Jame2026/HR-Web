@@ -1,16 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/context/AuthContext";
-import { useMyEmployee } from "@/hooks/useMyEmployee";
+import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
+import { toast } from "@/components/Toast";
 import { MODULES } from "../constants";
 import type { BinItem, ModuleCount } from "../types";
 
 export function useRecycleBinData() {
-  const { user } = useAuth();
-  const { employee: myEmployee } = useMyEmployee();
-  const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
-  const isPrivileged = isSuperAdmin || isBranchAdmin;
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [items, setItems] = useState<BinItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,24 +19,16 @@ export function useRecycleBinData() {
       return;
     }
     setLoading(true);
-    const results = await Promise.all(
-      MODULES.map((m) => {
-        let q = supabase
-          .from(m.table)
-          .select(m.select)
-          .not("deleted_at", "is", null)
-          .order("deleted_at", { ascending: false });
-
-        if (m.applyBranchFilter) {
-          q = m.applyBranchFilter(q, targetBranch);
-        }
-        return q;
-      })
-    );
+    // The server returns only tables and branches the caller may see.
+    let byTable: Record<string, any[]> = {};
+    try {
+      byTable = (await api.get<Record<string, any[]>>(`/recycle-bin?branchId=${encodeURIComponent(targetBranch)}`)) || {};
+    } catch (err: any) {
+      toast("Error", err?.message || "Failed to load the recycle bin.", "error");
+    }
     const flat: BinItem[] = [];
-    results.forEach((res, i) => {
-      const cfg = MODULES[i];
-      (res.data || []).forEach((r: any) => {
+    MODULES.forEach((cfg) => {
+      (byTable[cfg.table] || []).forEach((r: any) => {
         flat.push({
           table: cfg.table,
           id: r.id,
@@ -53,7 +41,7 @@ export function useRecycleBinData() {
       });
     });
 
-    // Merge locally stored soft-deleted offer letters if not already returned from Supabase
+    // Merge locally stored soft-deleted offer letters if not already returned by the server
     try {
       const rawLocalOffers = localStorage.getItem("hrm_offer_letters_store");
       if (rawLocalOffers) {
@@ -78,37 +66,10 @@ export function useRecycleBinData() {
       }
     } catch (_e) { /* non-critical data enrichment failed; continue with base data */ }
 
-    const userEmail = (user?.email || "").toLowerCase().trim();
-    const actorFullName = myEmployee
-      ? `${myEmployee.last_name} ${myEmployee.first_name}`.toLowerCase().trim()
-      : "";
-    const employeeId = myEmployee?.id || "";
-
-    const userScopedItems = isPrivileged
-      ? flat
-      : flat.filter((item) => {
-          const deletedBy = (item.deleted_by || "").toLowerCase().trim();
-          const isDeletedByMe = Boolean(
-            (userEmail && deletedBy === userEmail) ||
-            (actorFullName && deletedBy === actorFullName) ||
-            (actorFullName && deletedBy.includes(actorFullName)) ||
-            (userEmail && deletedBy.includes(userEmail))
-          );
-          const isMyEmployeeRecord = Boolean(
-            employeeId && (
-              item.raw?.employee_id === employeeId ||
-              item.raw?.employees?.id === employeeId ||
-              item.raw?.employee?.id === employeeId ||
-              item.id === employeeId
-            )
-          );
-          return isDeletedByMe || isMyEmployeeRecord;
-        });
-
-    userScopedItems.sort((a, b) => (a.deleted_at < b.deleted_at ? 1 : -1));
-    setItems(userScopedItems);
+    flat.sort((a, b) => (a.deleted_at < b.deleted_at ? 1 : -1));
+    setItems(flat);
     setLoading(false);
-  }, [isPartnerBranchBlocked, targetBranch, isPrivileged, user?.email, myEmployee]);
+  }, [isPartnerBranchBlocked, targetBranch]);
 
   useEffect(() => {
     loadItems();
