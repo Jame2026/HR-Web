@@ -6,6 +6,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import type { OnboardingRequest, OnboardingDoc, EmployeeOption, HireDocument } from "../types";
 import { matchHireDocToOnboardingDoc } from "../utils/hireDocumentUtils";
 import { DOC_TO_TASK } from "@/lib/onboarding";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useOnboardingData(
   onHighlight: (id: string) => void
@@ -76,13 +77,11 @@ export function useOnboardingData(
 
       const [{ data: emps }, { data: ob }, { data: docs }] = await Promise.all([
         empQuery,
-        supabase
-          .from("onboarding_requests")
+        recordTable("onboarding_requests")
           .select("*, employees(id, first_name, last_name, email, role, department, branch_id, branches(name), candidate_code, candidate_id, location, resume_url, resume_name)")
           .is("deleted_at", null)
           .order("created_at", { ascending: false }),
-        supabase
-          .from("onboarding_documents")
+        recordTable("onboarding_documents")
           .select("id, onboarding_request_id, document_name, stage, status, file_url, file_name, notes, due_date, created_at")
           .is("deleted_at", null)
           .order("created_at", { ascending: true }),
@@ -271,8 +270,7 @@ export function useOnboardingData(
       if (docsToUpdate.length > 0) {
         Promise.all(
           docsToUpdate.map(async (item) => {
-            await supabase
-              .from("onboarding_documents")
+            await recordTable("onboarding_documents")
               .update({
                 status: "complete",
                 file_url: item.fileUrl,
@@ -281,8 +279,7 @@ export function useOnboardingData(
               })
               .eq("id", item.docId);
 
-            await supabase
-              .from("onboarding_checklist_tasks")
+            await recordTable("onboarding_checklist_tasks")
               .update({ completed: true, completed_at: new Date().toISOString() })
               .eq("onboarding_request_id", item.reqId)
               .eq("task_name", item.taskName)

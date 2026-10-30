@@ -123,6 +123,8 @@ try {
   const staffOff = await call('PATCH', `/offboarding/tasks/${offTask.body.data?.id}`, tokens.staff, { status: 'done' });
   check('employee cannot change offboarding tasks', staffOff.status === 403, staffOff.body);
 
+  const offDel = await call('DELETE', `/offboarding/requests/${off.body.data?.id}`, tokens.hr);
+  check('offboarding requests cannot be hard-deleted', offDel.status === 405, offDel.body);
   const del = await call('DELETE', `/onboarding/checklist-tasks/${taskId}`, tokens.hr);
   const gone = await call('GET', `/onboarding/checklist-tasks/${taskId}`, tokens.hr);
   check('soft-deleted task is gone', del.status === 200 && gone.status === 404, gone.body);

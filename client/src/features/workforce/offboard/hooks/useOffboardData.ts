@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Offboarding, EmployeeOption, Branch } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useOffboardData(setTab: (t: "active" | "completed" | "tasks" | "analytics") => void) {
   const { isSuperAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
@@ -26,8 +27,7 @@ export function useOffboardData(setTab: (t: "active" | "completed" | "tasks" | "
 
     setLoading(true);
     const [{ data: off }, { data: emps }, { data: brs }] = await Promise.all([
-      supabase
-        .from("offboarding_requests")
+      recordTable("offboarding_requests")
         .select("*, employees(first_name, last_name, role, department, branch_id, avatar_url, branches(id, name)), offboarding_tasks(*)")
         .order("last_day", { ascending: true }),
       supabase

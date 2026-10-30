@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { OnboardingHire, ChecklistTask, TaskForm, StaffMember } from "../types";
 import { getHireName, notifyAssigneeOfChecklistTask } from "../checklistUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseChecklistTaskFormMutationsProps {
   selectedHire: OnboardingHire | null;
@@ -41,8 +41,7 @@ export function useChecklistTaskFormMutations({
 
       setSubmitting(true);
       const assignedTo = taskForm.assigned_to.trim() || null;
-      const { data: inserted, error } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { data: inserted, error } = await recordTable("onboarding_checklist_tasks")
         .insert([
           {
             onboarding_request_id: selectedHire.id,
@@ -103,8 +102,7 @@ export function useChecklistTaskFormMutations({
       const newAssignedTo = taskForm.assigned_to.trim() || null;
       const wasAssignedTo = selectedTask.assigned_to;
 
-      const { error } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { error } = await recordTable("onboarding_checklist_tasks")
         .update({
           task_name: taskForm.task_name.trim(),
           description: taskForm.description.trim() || null,

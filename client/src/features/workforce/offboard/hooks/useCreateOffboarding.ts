@@ -1,10 +1,10 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import type { EmployeeOption, CreateOffboardingForm } from "../types";
 import { DEFAULT_EXIT_TASKS, EXIT_REASONS } from "../constants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseCreateOffboardingProps {
   employees: EmployeeOption[];
@@ -35,8 +35,7 @@ export function useCreateOffboarding({
       if (!newForm.employee_id || !newForm.last_day || submitting) return;
       setSubmitting(true);
 
-      const { data, error } = await supabase
-        .from("offboarding_requests")
+      const { data, error } = await recordTable("offboarding_requests")
         .insert([
           {
             employee_id: newForm.employee_id,
@@ -64,7 +63,7 @@ export function useCreateOffboarding({
           status: "pending",
           due_date: newForm.last_day,
         }));
-        await supabase.from("offboarding_tasks").insert(taskInserts);
+        await recordTable("offboarding_tasks").insert(taskInserts);
       }
 
       setSubmitting(false);

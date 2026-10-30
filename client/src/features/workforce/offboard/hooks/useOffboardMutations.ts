@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -11,6 +10,7 @@ import type {
 import { EXIT_REASONS, STATUS_CONFIG } from "../constants";
 import { useOffboardTaskMutations } from "./useOffboardTaskMutations";
 import { useCreateOffboarding } from "./useCreateOffboarding";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseOffboardMutationsProps {
   offboardings: Offboarding[];
@@ -46,8 +46,7 @@ export function useOffboardMutations({
 
   const updateOffboardingStatus = useCallback(
     async (id: string, status: string) => {
-      const { error } = await supabase
-        .from("offboarding_requests")
+      const { error } = await recordTable("offboarding_requests")
         .update({ status, updated_at: new Date().toISOString() })
         .eq("id", id);
 
@@ -89,8 +88,7 @@ export function useOffboardMutations({
   const deleteOffboarding = useCallback(
     async (id: string, empName: string) => {
       if (!confirm(`Move offboarding record for "${empName}" to Recycle Bin?`)) return;
-      const { error } = await supabase
-        .from("offboarding_requests")
+      const { error } = await recordTable("offboarding_requests")
         .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
         .eq("id", id);
 
@@ -120,8 +118,7 @@ export function useOffboardMutations({
       if (!editingOffboarding || savingEdit) return;
       setSavingEdit(true);
 
-      const { error } = await supabase
-        .from("offboarding_requests")
+      const { error } = await recordTable("offboarding_requests")
         .update({
           last_day: editForm.last_day,
           reason: editForm.reason,

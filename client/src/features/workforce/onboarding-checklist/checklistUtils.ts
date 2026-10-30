@@ -3,6 +3,7 @@ import { notify } from "@/lib/notify";
 import { DOC_TO_TASK, TASK_TO_DOC } from "@/lib/onboarding";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import type { OnboardingHire, ChecklistTask } from "./types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export const getHireName = (hire: OnboardingHire | null): string => {
   if (!hire?.employees) return "New Hire";
@@ -75,16 +76,14 @@ export async function syncTaskWithOnboardingDocuments(
     // Only propagate completion forward; do not unselect the requirement from onboarding when marked pending
     if (!completed) return;
 
-    const { data: relatedDocs } = await supabase
-      .from("onboarding_documents")
+    const { data: relatedDocs } = await recordTable("onboarding_documents")
       .select("id, document_name")
       .eq("onboarding_request_id", onboardingRequestId);
 
     if (relatedDocs && relatedDocs.length > 0) {
       const matchingDocs = relatedDocs.filter((d) => matchDocAndTask(d.document_name, taskName));
       for (const d of matchingDocs) {
-        await supabase
-          .from("onboarding_documents")
+        await recordTable("onboarding_documents")
           .update({ status: "complete" })
           .eq("id", d.id);
       }

@@ -32,13 +32,14 @@ offboarding.use(authenticate);
 offboarding.use('/requests', recordRouter({
   model: 'offboarding_requests', module: 'offboard', ownerPath: ['employees'],
   ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
-  filters: ['employee_id', 'status'], orderBy: [{ created_at: 'desc' }],
+  // No deleted_at column in the schema: refuse deletes rather than lose the record.
+  allowDelete: false, filters: ['employee_id', 'status'], orderBy: [{ created_at: 'desc' }],
   employeeExtraFields: ['candidate_code', 'candidate_id', 'location', 'resume_url', 'resume_name', 'phone', 'join_date', 'start_date', 'position'],
 }));
 offboarding.use('/tasks', recordRouter({
   model: 'offboarding_tasks', module: 'offboard', ownerPath: ['offboarding_requests', 'employees'],
   ownerColumn: 'offboarding_id', ownerModel: 'offboarding_requests', ownerModelPath: ['employees'],
-  filters: ['offboarding_id', 'status', 'type'], orderBy: [{ created_at: 'asc' }],
+  allowDelete: false, filters: ['offboarding_id', 'status', 'type'], orderBy: [{ created_at: 'asc' }],
 }));
 
 export const onboardingRoutes = onboarding;

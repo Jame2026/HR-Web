@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import type { OnboardingHire, ChecklistTask } from "../types";
 import { matchDocAndTask } from "../checklistUtils";
 import {
@@ -6,6 +5,7 @@ import {
   TASK_TO_DOC,
   DOC_TO_TASK,
 } from "@/lib/onboarding";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function filterHrStaff(st: any[], branchList: any[]) {
   const hrBranchIds = new Set(
@@ -79,8 +79,7 @@ export function syncTaskCompletions(rawTasks: any[], docs: any[]) {
   });
 
   if (tasksToSync.length > 0) {
-    supabase
-      .from("onboarding_checklist_tasks")
+    recordTable("onboarding_checklist_tasks")
       .update({
         completed: true,
         completed_at: new Date().toISOString(),
@@ -163,7 +162,7 @@ export function buildValidHireTasks(
           due_date: md.due_date ? md.due_date.split("T")[0] : null,
         };
         validTasks.push(newTaskPayload as any);
-        supabase.from("onboarding_checklist_tasks").insert([newTaskPayload]).then(() => {});
+        recordTable("onboarding_checklist_tasks").insert([newTaskPayload]).then(() => {});
       }
     }
 

@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { OnboardingHire, ChecklistTask } from "../types";
 import { STANDARD_TASK_TEMPLATES } from "../constants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseChecklistBatchActionsProps {
   selectedHire: OnboardingHire | null;
@@ -42,7 +42,7 @@ export function useChecklistBatchActions({
       return;
     }
 
-    const { error } = await supabase.from("onboarding_checklist_tasks").insert(toInsert);
+    const { error } = await recordTable("onboarding_checklist_tasks").insert(toInsert);
     setPopulatingDefaults(false);
 
     if (error) {
@@ -66,8 +66,7 @@ export function useChecklistBatchActions({
       const ids = targetTasks.map((t) => t.id);
       const now = new Date().toISOString();
 
-      const { error } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { error } = await recordTable("onboarding_checklist_tasks")
         .update({ completed: true, completed_at: now, completed_by: completerName })
         .in("id", ids);
 

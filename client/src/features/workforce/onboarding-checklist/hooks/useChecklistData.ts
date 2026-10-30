@@ -11,6 +11,7 @@ import {
   syncTaskCompletions,
   buildValidHireTasks,
 } from "./checklistDataHelpers";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useChecklistData() {
   const { role, loading: permLoading } = usePermissions();
@@ -73,19 +74,16 @@ export function useChecklistData() {
         .order("first_name");
 
       const [{ data: hr }, { data: tk }, { data: st }, { data: docs }, { data: branchList }] = await Promise.all([
-        supabase
-          .from("onboarding_requests")
+        recordTable("onboarding_requests")
           .select("*, employees(id, first_name, last_name, email, role, department, avatar_url, branch_id, branches(name), candidate_code, candidate_id, location, resume_url, resume_name, skills, languages, education, work_experience)")
           .is("deleted_at", null)
           .order("created_at", { ascending: false }),
-        supabase
-          .from("onboarding_checklist_tasks")
+        recordTable("onboarding_checklist_tasks")
           .select("id, onboarding_request_id, task_name, description, category, assigned_to, assigned_to_role, due_date, completed, completed_at, completed_by, priority, sort_order")
           .is("deleted_at", null)
           .order("sort_order", { ascending: true }),
         staffQuery,
-        supabase
-          .from("onboarding_documents")
+        recordTable("onboarding_documents")
           .select("id, onboarding_request_id, document_name, status, notes, stage, due_date")
           .is("deleted_at", null),
         supabase.from("branches").select("id, name").is("deleted_at", null),

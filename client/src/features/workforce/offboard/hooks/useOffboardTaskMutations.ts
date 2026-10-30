@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { AddTaskForm } from "../types";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseOffboardTaskMutationsProps {
   loadData: () => Promise<void>;
@@ -25,7 +25,7 @@ export function useOffboardTaskMutations({ loadData }: UseOffboardTaskMutationsP
   const toggleTask = useCallback(
     async (taskId: string, currentStatus: string) => {
       const next = currentStatus === "completed" ? "pending" : "completed";
-      const { error } = await supabase.from("offboarding_tasks").update({ status: next }).eq("id", taskId);
+      const { error } = await recordTable("offboarding_tasks").update({ status: next }).eq("id", taskId);
       if (error) {
         toast("Error", "Failed to update task", "error");
         return;
@@ -42,7 +42,7 @@ export function useOffboardTaskMutations({ loadData }: UseOffboardTaskMutationsP
       if (!taskModal.offboardingId || !newTaskForm.title.trim() || submittingTask) return;
       setSubmittingTask(true);
 
-      const { error } = await supabase.from("offboarding_tasks").insert([
+      const { error } = await recordTable("offboarding_tasks").insert([
         {
           offboarding_id: taskModal.offboardingId,
           title: newTaskForm.title.trim(),

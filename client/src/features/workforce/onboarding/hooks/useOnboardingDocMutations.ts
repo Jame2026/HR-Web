@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/storage";
 import { toast } from "@/components/Toast";
 import type { OnboardingRequest, OnboardingDoc, DocForm, HireDocument } from "../types";
@@ -7,6 +6,7 @@ import { STAGES } from "../constants";
 import { formatDateTimeLocal } from "../onboardingUtils";
 import { STAGE_DEFAULT_DUE_DAYS, DOC_TO_TASK } from "@/lib/onboarding";
 import { findUnsyncedMatchingHireDocs } from "../utils/hireDocumentUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseOnboardingDocMutationsProps {
   loadData: () => Promise<void>;
@@ -74,8 +74,7 @@ export function useOnboardingDocMutations({
     }
 
     const { error } = editingDocId
-      ? await supabase
-          .from("onboarding_documents")
+      ? await recordTable("onboarding_documents")
           .update({
             document_name: docForm.document_name.trim(),
             notes: docForm.notes.trim() || null,
@@ -83,7 +82,7 @@ export function useOnboardingDocMutations({
             ...(file ? { file_url: fileUrl, file_name: fileName, status: "complete" } : {}),
           })
           .eq("id", editingDocId)
-      : await supabase.from("onboarding_documents").insert({
+      : await recordTable("onboarding_documents").insert({
           onboarding_request_id: selectedRequest.id,
           employee_id: selectedRequest.employee_id,
           document_name: docForm.document_name.trim(),
@@ -109,7 +108,7 @@ export function useOnboardingDocMutations({
           complete: "general",
         };
         const taskName = DOC_TO_TASK[docForm.document_name.trim()] || docForm.document_name.trim();
-        supabase.from("onboarding_checklist_tasks").insert({
+        recordTable("onboarding_checklist_tasks").insert({
           onboarding_request_id: selectedRequest.id,
           task_name: taskName,
           description: docForm.notes.trim() || null,
@@ -137,8 +136,7 @@ export function useOnboardingDocMutations({
     }
     const due = new Date();
     due.setDate(due.getDate() + days);
-    const { error } = await supabase
-      .from("onboarding_documents")
+    const { error } = await recordTable("onboarding_documents")
       .update({ due_date: due.toISOString() })
       .in("id", target.map((d) => d.id));
     if (error) {
@@ -161,8 +159,7 @@ export function useOnboardingDocMutations({
 
       let updatedCount = 0;
       for (const { stageDoc, hireDoc } of matches) {
-        const { error } = await supabase
-          .from("onboarding_documents")
+        const { error } = await recordTable("onboarding_documents")
           .update({
             file_url: hireDoc.url,
             file_name: hireDoc.name,
@@ -174,8 +171,7 @@ export function useOnboardingDocMutations({
         if (!error) {
           updatedCount++;
           const taskName = DOC_TO_TASK[stageDoc.document_name] || stageDoc.document_name;
-          await supabase
-            .from("onboarding_checklist_tasks")
+          await recordTable("onboarding_checklist_tasks")
             .update({ completed: true, completed_at: new Date().toISOString() })
             .eq("onboarding_request_id", req.id)
             .eq("task_name", taskName)
@@ -193,8 +189,7 @@ export function useOnboardingDocMutations({
 
   const attachHireDoc = useCallback(
     async (req: OnboardingRequest, doc: OnboardingDoc, hireDoc: HireDocument) => {
-      const { error } = await supabase
-        .from("onboarding_documents")
+      const { error } = await recordTable("onboarding_documents")
         .update({
           file_url: hireDoc.url,
           file_name: hireDoc.name,
@@ -209,8 +204,7 @@ export function useOnboardingDocMutations({
       }
 
       const taskName = DOC_TO_TASK[doc.document_name] || doc.document_name;
-      await supabase
-        .from("onboarding_checklist_tasks")
+      await recordTable("onboarding_checklist_tasks")
         .update({ completed: true, completed_at: new Date().toISOString() })
         .eq("onboarding_request_id", req.id)
         .eq("task_name", taskName)
@@ -224,7 +218,7 @@ export function useOnboardingDocMutations({
 
   const addHireDocToChecklist = useCallback(
     async (req: OnboardingRequest, hireDoc: HireDocument, stageKey: string = "document") => {
-      const { error } = await supabase.from("onboarding_documents").insert({
+      const { error } = await recordTable("onboarding_documents").insert({
         onboarding_request_id: req.id,
         employee_id: req.employee_id,
         document_name: hireDoc.name,
@@ -248,7 +242,7 @@ export function useOnboardingDocMutations({
         complete: "general",
       };
 
-      await supabase.from("onboarding_checklist_tasks").insert({
+      await recordTable("onboarding_checklist_tasks").insert({
         onboarding_request_id: req.id,
         task_name: hireDoc.name,
         description: hireDoc.notes || `Requirement added from hiring document: ${hireDoc.name}`,

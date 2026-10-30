@@ -5,6 +5,7 @@ import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import type { OnboardingHire } from "../types";
 import { getHireName } from "../checklistUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseChecklistHireMutationsProps {
   selectedHire: OnboardingHire | null;
@@ -28,8 +29,7 @@ export function useChecklistHireMutations({
 
   const handleApproveHire = useCallback(async () => {
     if (!selectedHire) return;
-    const { error } = await supabase
-      .from("onboarding_requests")
+    const { error } = await recordTable("onboarding_requests")
       .update({ status: "approved" })
       .eq("id", selectedHire.id);
 
@@ -66,8 +66,7 @@ export function useChecklistHireMutations({
     const currentIndex = stages.indexOf(selectedHire.stage);
     if (currentIndex === -1 || currentIndex >= stages.length - 1) {
       if (selectedHire.stage === "complete" && selectedHire.status !== "completed") {
-        const { error } = await supabase
-          .from("onboarding_requests")
+        const { error } = await recordTable("onboarding_requests")
           .update({ status: "completed", stage: "complete" })
           .eq("id", selectedHire.id);
 
@@ -88,8 +87,7 @@ export function useChecklistHireMutations({
 
     const nextStage = stages[currentIndex + 1];
 
-    const { error } = await supabase
-      .from("onboarding_requests")
+    const { error } = await recordTable("onboarding_requests")
       .update({
         stage: nextStage,
         status: "approved",

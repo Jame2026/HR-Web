@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { employeeScopeWhere, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
-import { parseModelData, serializeModelRow } from '../services/model-fields.js';
+import { hasModelField, parseModelData, serializeModelRow } from '../services/model-fields.js';
 import { projectEmployee } from '../services/employee-projection.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { AppError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 
 /**
  * CRUD for a table whose rows belong to an employee, under the module + branch rule:
@@ -26,6 +26,8 @@ export interface RecordConfig {
   selfFields?: string[];
   selfCreate?: boolean;
   softDelete?: boolean;
+  /** false refuses DELETE (for tables without deleted_at where a hard delete would lose data). */
+  allowDelete?: boolean;
   /** Query parameters accepted as equality filters on list. */
   filters: string[];
   orderBy?: Record<string, 'asc' | 'desc'>[];
@@ -179,7 +181,8 @@ export function recordRouter(config: RecordConfig): Router {
       if (config.ownerColumn in data && data[config.ownerColumn] !== row[config.ownerColumn]) {
         if (!canManage(access, await ownerOf(data[config.ownerColumn]))) throw new ForbiddenError('Moving this record to that employee is not permitted');
       }
-      const updated = await delegate(config.model).update({ where: { id: row.id }, data });
+      const touched = hasModelField(config.model, 'updated_at') ? { updated_at: new Date() } : {};
+      const updated = await delegate(config.model).update({ where: { id: row.id }, data: { ...data, ...touched } });
       await audit(req, config, 'updated', row.id, owner);
       res.json({ success: true, data: serialize(updated) });
     } catch (error) { next(error); }
@@ -187,6 +190,7 @@ export function recordRouter(config: RecordConfig): Router {
 
   router.delete('/:id', async (req, res, next) => {
     try {
+      if (config.allowDelete === false) throw new AppError('Deleting these records is not supported', 405);
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
       if (!canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);

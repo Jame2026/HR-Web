@@ -6,6 +6,7 @@ import { notify } from "@/lib/notify";
 import type { OnboardingRequest } from "../types";
 import { STAGES } from "../constants";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseOnboardingStageTransitionsProps {
   actorName: string;
@@ -22,7 +23,7 @@ export function useOnboardingStageTransitions({
 }: UseOnboardingStageTransitionsProps) {
   const handleApprove = useCallback(
     async (req: OnboardingRequest) => {
-      const { error } = await supabase.from("onboarding_requests").update({ status: "approved" }).eq("id", req.id);
+      const { error } = await recordTable("onboarding_requests").update({ status: "approved" }).eq("id", req.id);
       if (error) {
         toast("Approval Failed", "Could not approve onboarding request", "error");
       } else {
@@ -55,7 +56,7 @@ export function useOnboardingStageTransitions({
     async (req: OnboardingRequest) => {
       const currentIndex = STAGES.findIndex((s) => s.key === req.stage);
       const nextStage = STAGES[currentIndex + 1]?.key || "complete";
-      const { error } = await supabase.from("onboarding_requests").update({ stage: nextStage }).eq("id", req.id);
+      const { error } = await recordTable("onboarding_requests").update({ stage: nextStage }).eq("id", req.id);
       if (error) {
         toast("Failed", "Failed to advance stage", "error");
       } else {
@@ -73,8 +74,7 @@ export function useOnboardingStageTransitions({
       if (currentIndex <= 0) return;
       const prevStage = STAGES[currentIndex - 1].key;
       const nextStatus = req.status === "completed" ? "approved" : req.status;
-      const { error } = await supabase
-        .from("onboarding_requests")
+      const { error } = await recordTable("onboarding_requests")
         .update({ stage: prevStage, status: nextStatus })
         .eq("id", req.id);
       if (error) {
@@ -92,8 +92,7 @@ export function useOnboardingStageTransitions({
 
   const completeOnboarding = useCallback(
     async (req: OnboardingRequest) => {
-      const { error } = await supabase
-        .from("onboarding_requests")
+      const { error } = await recordTable("onboarding_requests")
         .update({ status: "completed", stage: "complete" })
         .eq("id", req.id);
 

@@ -1,8 +1,8 @@
 import { memo } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import type { OnboardingDoc, OnboardingRequest, HireDocument } from "../../types";
 import { DOC_TO_TASK } from "@/lib/onboarding";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface OnboardingDocumentItemProps {
   doc: OnboardingDoc;
@@ -39,8 +39,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
       return;
     }
     const nextStatus = isDone ? "pending" : "complete";
-    const { error } = await supabase
-      .from("onboarding_documents")
+    const { error } = await recordTable("onboarding_documents")
       .update({ status: nextStatus })
       .eq("id", doc.id);
     if (error) {
@@ -52,16 +51,14 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
 
     if (nextStatus === "complete") {
       // Requirement selected: activate checklist task as pending verification
-      const { data: existingTask } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { data: existingTask } = await recordTable("onboarding_checklist_tasks")
         .select("id")
         .eq("onboarding_request_id", request.id)
         .eq("task_name", taskName)
         .maybeSingle();
 
       if (existingTask) {
-        await supabase
-          .from("onboarding_checklist_tasks")
+        await recordTable("onboarding_checklist_tasks")
           .update({
             deleted_at: null,
             completed: false,
@@ -76,7 +73,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
           training: "training",
           complete: "general",
         };
-        await supabase.from("onboarding_checklist_tasks").insert([
+        await recordTable("onboarding_checklist_tasks").insert([
           {
             onboarding_request_id: request.id,
             task_name: taskName,
@@ -91,8 +88,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
       toast("Requirement Selected", `Added "${doc.document_name}" to verification checklist`, "success");
     } else {
       // Requirement unselected: soft delete from checklist tasks so it won't show
-      await supabase
-        .from("onboarding_checklist_tasks")
+      await recordTable("onboarding_checklist_tasks")
         .update({ deleted_at: new Date().toISOString() })
         .eq("onboarding_request_id", request.id)
         .eq("task_name", taskName)
@@ -106,16 +102,14 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
 
   const handleDelete = async () => {
     if (!confirm(`Delete checklist item "${doc.document_name}"?`)) return;
-    const { error } = await supabase
-      .from("onboarding_documents")
+    const { error } = await recordTable("onboarding_documents")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", doc.id);
     if (error) {
       toast("Error", "Failed to delete item", "error");
     } else {
       const taskName = DOC_TO_TASK[doc.document_name] || doc.document_name;
-      await supabase
-        .from("onboarding_checklist_tasks")
+      await recordTable("onboarding_checklist_tasks")
         .update({ deleted_at: new Date().toISOString() })
         .eq("onboarding_request_id", request.id)
         .eq("task_name", taskName)

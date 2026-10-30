@@ -1,11 +1,11 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { OnboardingHire, ChecklistTask, StaffMember } from "../types";
 import { getHireName, syncTaskWithOnboardingDocuments, notifyAssigneeOfChecklistTask } from "../checklistUtils";
 import { useChecklistTaskFormMutations } from "./useChecklistTaskFormMutations";
 import { useChecklistBatchActions } from "./useChecklistBatchActions";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseChecklistTaskMutationsProps {
   selectedHire: OnboardingHire | null;
@@ -74,8 +74,7 @@ export function useChecklistTaskMutations({
         )
       );
 
-      const { error } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { error } = await recordTable("onboarding_checklist_tasks")
         .update({
           completed: newCompleted,
           completed_at: newCompleted ? now : null,
@@ -111,8 +110,7 @@ export function useChecklistTaskMutations({
 
   const handleQuickAssignToMe = useCallback(
     async (task: ChecklistTask) => {
-      const { error } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { error } = await recordTable("onboarding_checklist_tasks")
         .update({ assigned_to: completerName, assigned_to_role: "HR" })
         .eq("id", task.id);
 
@@ -141,8 +139,7 @@ export function useChecklistTaskMutations({
   const handleDeleteTask = useCallback(
     async (taskId: string) => {
       if (!confirm("Are you sure you want to remove this checklist item?")) return;
-      const { error } = await supabase
-        .from("onboarding_checklist_tasks")
+      const { error } = await recordTable("onboarding_checklist_tasks")
         .update({ deleted_at: new Date().toISOString(), deleted_by: completerName })
         .eq("id", taskId);
 

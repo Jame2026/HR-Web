@@ -6,6 +6,7 @@ import {
   ONBOARDING_DEFAULT_CHECKLIST_TASKS,
   TASK_TO_DOC,
 } from "./onboardingConstants";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export * from "./onboardingConstants";
 
@@ -66,8 +67,7 @@ export async function startOnboardingForEmployee(
     console.error("Failed to auto-populate candidate credentials:", err);
   }
 
-  const { data: existingReq } = await supabase
-    .from("onboarding_requests")
+  const { data: existingReq } = await recordTable("onboarding_requests")
     .select("*, employees(first_name, last_name, role, department, branch_id, branches(name), candidate_code, candidate_id, location, resume_url, resume_name)")
     .eq("employee_id", employeeId)
     .is("deleted_at", null)
@@ -75,8 +75,7 @@ export async function startOnboardingForEmployee(
 
   if (existingReq) return { data: existingReq, error: null };
 
-  const { data, error } = await supabase
-    .from("onboarding_requests")
+  const { data, error } = await recordTable("onboarding_requests")
     .insert({ employee_id: employeeId, stage: "document", status: "pending", day_count: 0, requested_by: requestedBy })
     .select()
     .single();
@@ -150,7 +149,7 @@ export async function startOnboardingForEmployee(
       });
     });
   });
-  if (initialDocs.length > 0) await supabase.from("onboarding_documents").insert(initialDocs);
+  if (initialDocs.length > 0) await recordTable("onboarding_documents").insert(initialDocs);
 
   const selectedInitialTasks = ONBOARDING_DEFAULT_CHECKLIST_TASKS.filter((t) => {
     if (!allowedDocsSet) return true;
@@ -168,7 +167,7 @@ export async function startOnboardingForEmployee(
     completed: completedTaskNames.has(t.task_name),
     due_date: addDays(startedAt, STAGE_DEFAULT_DUE_DAYS[CATEGORY_TO_STAGE[t.category]] ?? 7).toISOString().split("T")[0],
   }));
-  if (initialTasks.length > 0) await supabase.from("onboarding_checklist_tasks").insert(initialTasks);
+  if (initialTasks.length > 0) await recordTable("onboarding_checklist_tasks").insert(initialTasks);
 
   return { data, error: null };
 }

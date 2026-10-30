@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -9,6 +8,7 @@ import { useOnboardingStageTransitions } from "./useOnboardingStageTransitions";
 import { buildDefaultDocumentInserts, buildDefaultTaskInserts } from "../onboardingUtils";
 import { useBranchScope } from "@/context/BranchContext";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseOnboardingJourneyMutationsProps {
   requests: OnboardingRequest[];
@@ -66,7 +66,7 @@ export function useOnboardingJourneyMutations({
       }
 
       setStarting(true);
-      const { data: dbCheck } = await supabase.from("onboarding_requests").select("id, status").eq("employee_id", startEmployeeId).maybeSingle();
+      const { data: dbCheck } = await recordTable("onboarding_requests").select("id, status").eq("employee_id", startEmployeeId).maybeSingle();
       if (dbCheck) {
         setStarting(false);
         toast("Already Onboarded", "This employee already has an onboarding record in the database.", "error");
@@ -124,9 +124,9 @@ export function useOnboardingJourneyMutations({
       try {
         const now = new Date().toISOString();
         const [{ error }, { error: taskErr }] = await Promise.all([
-          supabase.from("onboarding_requests").update({ deleted_at: now, deleted_by: actorName }).eq("id", req.id),
-          supabase.from("onboarding_checklist_tasks").update({ deleted_at: now, deleted_by: actorName }).eq("onboarding_request_id", req.id),
-          supabase.from("onboarding_documents").update({ deleted_at: now }).eq("onboarding_request_id", req.id),
+          recordTable("onboarding_requests").update({ deleted_at: now, deleted_by: actorName }).eq("id", req.id),
+          recordTable("onboarding_checklist_tasks").update({ deleted_at: now, deleted_by: actorName }).eq("onboarding_request_id", req.id),
+          recordTable("onboarding_documents").update({ deleted_at: now }).eq("onboarding_request_id", req.id),
         ]);
 
         if (error || taskErr) {
@@ -160,12 +160,12 @@ export function useOnboardingJourneyMutations({
         return;
       }
 
-      const { error } = await supabase.from("onboarding_documents").insert(toInsert);
-      const { data: existingTasks } = await supabase.from("onboarding_checklist_tasks").select("id").eq("onboarding_request_id", req.id).is("deleted_at", null);
+      const { error } = await recordTable("onboarding_documents").insert(toInsert);
+      const { data: existingTasks } = await recordTable("onboarding_checklist_tasks").select("id").eq("onboarding_request_id", req.id).is("deleted_at", null);
 
       if (!existingTasks || existingTasks.length === 0) {
         const initialTasks = buildDefaultTaskInserts(req);
-        await supabase.from("onboarding_checklist_tasks").insert(initialTasks);
+        await recordTable("onboarding_checklist_tasks").insert(initialTasks);
       }
 
       if (error) {

@@ -18,6 +18,8 @@ function fields(model: string): Map<string, FieldMeta> {
   return map;
 }
 
+export const hasModelField = (model: string, name: string) => fields(model).has(name);
+
 const MAX_TEXT = 20_000;
 const MAX_JSON_BYTES = 500_000;
 
