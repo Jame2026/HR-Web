@@ -61,6 +61,7 @@ export class StorageService {
       Bucket: env.S3_BUCKET,
       Key: key,
       ContentType: contentType || 'application/octet-stream',
+      IfNoneMatch: '*',
     });
     const uploadUrl = await getSignedUrl(this.signing, command, {
       expiresIn: env.S3_UPLOAD_URL_TTL_SECONDS,

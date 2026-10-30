@@ -23,7 +23,7 @@ export async function uploadFileToR2(file: File, folder: string): Promise<string
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: file,
-    headers: { "Content-Type": file.type || "application/octet-stream" },
+    headers: { "Content-Type": file.type || "application/octet-stream", "If-None-Match": "*" },
   });
   if (!res.ok) throw new Error("Failed to upload file to storage");
   return publicUrl;

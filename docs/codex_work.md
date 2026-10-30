@@ -33,6 +33,7 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
 - `outside-work/<task-id>/<in|out>/...` requests check the task's assignee, creator, branch and applicable task-view flags. Other task media prefixes remain legacy.
 - New onboarding uploads use `onboarding-documents/<request-id>/...` and check the request's employee and branch. Older shared-prefix onboarding files still need migration and authorization.
 - Signed contract operations under `contracts/<contract-id>/signed/...` require a persisted contract and branch-scoped hiring access; linked employees may read their own. Browser-only contract drafts cannot upload until persisted.
+- Presigned uploads require a signed `If-None-Match: *` header to prevent replacing an existing key. Clients must send this header; verify conditional PUT and CORS support for any object-store deployment.
 - **Callers:** attachment URLs stored by migrated endpoints must stay `http(s)` URLs or site paths (`/…`); the overtime endpoint rejects anything else.
 
 ## Step 2: Package 3, Organization setup (98)

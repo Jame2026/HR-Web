@@ -74,7 +74,7 @@ export async function uploadFileToS3(
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream" },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*" },
   });
   if (!res.ok) throw new Error("Failed to upload file to AWS S3");
 
@@ -136,7 +136,7 @@ export async function uploadMediaToS3(
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream" },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*" },
   });
   if (!res.ok) throw new Error("Failed to upload file to S3");
 
