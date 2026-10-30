@@ -10,9 +10,9 @@ const router = Router();
 
 router.use(authenticate);
 
-// Cached for 120s (2 minutes)
-router.get('/', cacheResponse(120), employeeController.list);
-router.get('/directory', cacheResponse(120), employeeController.directory);
+// Not cached: responses depend on the caller (cache keys are per branch, not per user).
+router.get('/', employeeController.list);
+router.get('/directory', employeeController.directory);
 router.get('/directory-metadata', cacheResponse(120), employeeController.directoryMetadata);
 router.get('/approval-options', async (req, res, next) => {
   try {
@@ -101,7 +101,7 @@ router.get('/me', async (req, res, next) => {
     } });
   } catch (error) { next(error); }
 });
-router.get('/:id', cacheResponse(120), employeeController.getById);
+router.get('/:id', employeeController.getById);
 router.post('/', validateBody(CreateEmployeeSchema), employeeController.create);
 
 export const employeeRoutes = router;

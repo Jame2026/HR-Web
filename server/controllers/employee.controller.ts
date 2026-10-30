@@ -1,6 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { EmployeeService, employeeService } from '../services/employee.service.js';
+import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { canAccessRecord } from '../services/module-access-policy.js';
+import { projectEmployee } from '../services/employee-projection.js';
+
+/** Full rows for employees the caller may manage ('employees' module + branch) or themselves; basic fields otherwise. */
+function project<T extends { id: string; branch_id?: string | null }>(access: ModuleAccess, row: T) {
+  return projectEmployee(row as T & Record<string, unknown>, canAccessRecord(access, { employeeId: row.id, branchId: row.branch_id ?? null }));
+}
 
 export class EmployeeController extends BaseController {
   constructor(private service: EmployeeService = employeeService) {
@@ -13,15 +21,21 @@ export class EmployeeController extends BaseController {
       const limit = Number(req.query.limit) || 20;
       const search = req.query.search as string;
 
-      const result = await this.service.listEmployees({ page, limit }, search);
-      return this.paginated(res, result, 'Employees retrieved successfully');
+      const [result, access] = await Promise.all([this.service.listEmployees({ page, limit }, search), getModuleAccess(req, 'employees')]);
+      return this.paginated(res, { ...result, items: result.items.map((row) => project(access, row)) } as typeof result, 'Employees retrieved successfully');
     } catch (err) {
       next(err);
     }
   };
 
   directory = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await this.service.listDirectory(req.query.search as string | undefined, req.query.branchId as string | undefined, req.query.employeeCode as string | undefined)); }
+    try {
+      const [rows, access] = await Promise.all([
+        this.service.listDirectory(req.query.search as string | undefined, req.query.branchId as string | undefined, req.query.employeeCode as string | undefined),
+        getModuleAccess(req, 'employees'),
+      ]);
+      return this.ok(res, rows.map((row) => project(access, row)));
+    }
     catch (err) { next(err); }
   };
 
@@ -34,8 +48,8 @@ export class EmployeeController extends BaseController {
 
   getById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.service.getEmployeeById(req.params.id);
-      return this.ok(res, result);
+      const [result, access] = await Promise.all([this.service.getEmployeeById(req.params.id), getModuleAccess(req, 'employees')]);
+      return this.ok(res, project(access, result));
     } catch (err) {
       next(err);
     }
@@ -43,6 +57,9 @@ export class EmployeeController extends BaseController {
 
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const access = await getModuleAccess(req, 'employees');
+      // Creating employees needs the employees module for the target branch (global admins for no branch).
+      assertRecordAccess(access, { branchId: req.body.branchId ?? null }, { allowOwn: false });
       const result = await this.service.createEmployee(req.body);
       return this.created(res, result, 'Employee created successfully');
     } catch (err) {
