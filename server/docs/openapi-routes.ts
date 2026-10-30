@@ -77,6 +77,13 @@ const routes: Route[] = [
     ['post', '/settings/cache/update-config', 'Update cache configuration'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  ...(['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks'] as const).flatMap((base) => [
+    { method: 'get' as Method, path: base, tag: 'Onboarding', summary: `List ${base}` },
+    { method: 'post' as Method, path: base, tag: 'Onboarding', summary: `Create in ${base}`, body: true },
+    { method: 'get' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Get from ${base}` },
+    { method: 'patch' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Update in ${base}`, body: true },
+    { method: 'delete' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Delete from ${base}` },
+  ]),
   ...[
     ['get', '/recruitment/jd-templates', 'List job description templates'], ['post', '/recruitment/jd-templates', 'Create a job description template'],
     ['patch', '/recruitment/jd-templates/{id}', 'Update a job description template'], ['delete', '/recruitment/jd-templates/{id}', 'Delete a job description template'],

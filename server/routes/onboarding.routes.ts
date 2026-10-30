@@ -1,0 +1,43 @@
+import { Router } from 'express';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { recordRouter } from './record-router.js';
+
+/** Onboarding requests, documents and checklist tasks ('onboarding' / 'onboarding-checklist' modules). */
+const onboarding = Router();
+onboarding.use(authenticate);
+onboarding.use('/requests', recordRouter({
+  model: 'onboarding_requests', module: 'onboarding', ownerPath: ['employees'],
+  ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
+  softDelete: true, filters: ['employee_id', 'status', 'stage'], orderBy: [{ created_at: 'desc' }],
+}));
+onboarding.use('/documents', recordRouter({
+  model: 'onboarding_documents', module: 'onboarding', ownerPath: ['employees'],
+  ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
+  // New hires upload their own documents.
+  selfFields: ['file_url', 'file_name', 'uploaded_at', 'status', 'notes'], selfCreate: true,
+  softDelete: true, filters: ['employee_id', 'onboarding_request_id', 'status', 'stage', 'document_type'], orderBy: [{ created_at: 'asc' }],
+}));
+onboarding.use('/checklist-tasks', recordRouter({
+  model: 'onboarding_checklist_tasks', module: 'onboarding-checklist', ownerPath: ['onboarding_requests', 'employees'],
+  ownerColumn: 'onboarding_request_id', ownerModel: 'onboarding_requests', ownerModelPath: ['employees'],
+  // Employees may complete their own checklist tasks.
+  selfFields: ['completed', 'completed_at', 'completed_by'],
+  softDelete: true, filters: ['onboarding_request_id', 'category', 'assigned_to', 'assigned_to_role'], orderBy: [{ sort_order: 'asc' }],
+}));
+
+/** Offboarding requests and tasks ('offboard' module). */
+const offboarding = Router();
+offboarding.use(authenticate);
+offboarding.use('/requests', recordRouter({
+  model: 'offboarding_requests', module: 'offboard', ownerPath: ['employees'],
+  ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [],
+  filters: ['employee_id', 'status'], orderBy: [{ created_at: 'desc' }],
+}));
+offboarding.use('/tasks', recordRouter({
+  model: 'offboarding_tasks', module: 'offboard', ownerPath: ['offboarding_requests', 'employees'],
+  ownerColumn: 'offboarding_id', ownerModel: 'offboarding_requests', ownerModelPath: ['employees'],
+  filters: ['offboarding_id', 'status', 'type'], orderBy: [{ created_at: 'asc' }],
+}));
+
+export const onboardingRoutes = onboarding;
+export const offboardingRoutes = offboarding;
