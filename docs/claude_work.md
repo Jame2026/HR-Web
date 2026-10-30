@@ -1,0 +1,84 @@
+# Claude work order
+
+Owner: **Claude**. About **481 Supabase calls**. Details for every package: `docs/MIGRATION_WORK_PACKAGES.md`. Rules, the access decision and progress notes: `docs/MIGRATION_WORK_SPLIT.md`.
+
+Do not edit files that belong to Codex's packages (1–3, 9, 10 and file storage, listed in `docs/codex_work.md`).
+
+## Order
+
+| Step | Package | Calls | Status |
+|---|---|---|---|
+| 1 | Package 5: Employees and profiles | 94 | todo |
+| 2 | Package 6: Onboarding and offboarding | 95 | todo |
+| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | todo |
+| 4 | Package 7: Movements, exits, employee relations | 118 | todo |
+| 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
+
+Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
+
+## Already done
+Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
+- overtime, shifts, schedule templates and the matrix
+- leave create, cancel, delete and bulk actions; leave settings; the leave calendar; leave detail screens
+- the employee data-exposure fix
+
+## Step 1: Package 5, Employees and profiles (94)
+- **Folders:** `client/src/features/workforce/employees/`, `client/src/features/workforce/profile/`
+- **Module:** `employees`; salary and rate data also needs `payroll`.
+- **Server:** `server/routes/employee.routes.ts`. List, directory and detail already project fields (`server/services/employee-projection.ts`).
+- **Writes:** create, edit, import, change status, delete and restore.
+  - Each needs `assertRecordAccess` on the target branch, and on the new branch when an employee moves.
+  - Bulk import validates every row before writing any.
+- **Profile tabs:** tabs that show other modules' data must use those modules' endpoints, or check that module's access.
+
+## Step 2: Package 6, Onboarding and offboarding (95)
+- **Folders:**
+  - `client/src/features/workforce/` `onboarding/`, `onboarding-checklist/`, `offboard/`
+  - `client/src/lib/onboarding.ts`, `client/src/lib/onboardingCandidate.ts`
+- **Modules:** `onboarding`, `onboarding-checklist`, `offboard`
+- **Handoff:** the candidate-to-employee handoff runs in one transaction and needs `onboarding` plus `employees` access for the target branch.
+- **Checklists:** employees may complete their own checklist tasks.
+- **Server:** new `server/routes/onboarding.routes.ts`.
+
+## Step 3: Package 8, Payroll, finance, benefits, self-service (83)
+- **Folders:** `client/src/features/payroll-finance/`, `client/src/features/self-service/`
+- **Modules:** `payroll`, `payroll-approval`, `finance`, `benefits`, `self-service`
+- **Payslips:** an employee reads only their own; everything else needs `payroll` + branch.
+- **Payroll approval:** multi-stage, no self-approval, conditional updates.
+- **Self-service:** returns only the caller's own records; reuse `/leaves`, `/attendance/*`, `/employees/me`.
+- **Server:** new `payroll.routes.ts`, `finance.routes.ts`, `self-service.routes.ts`.
+
+## Step 4: Package 7, Movements, exits, employee relations (118)
+- **Folders:**
+  - `client/src/features/workforce/` `movements/`, `exit/`
+  - `client/src/features/employee-relations/` (training, disciplinary, performance, complaints)
+- **Modules:** `exit`, `training`, `disciplinary`, `performance`, `complaints`
+- **Complaints:** confidential. The submitter sees their own; never reveal the submitter of an anonymous complaint.
+- **Movements:** check access to both the old and the new branch.
+- **Role flags:** respect the `disciplinary_view_*` and `performance_view_*` flags.
+
+## Step 5: Package 4, System admin, settings, users and roles, recycle bin, audit, notifications (91)
+- **Folders:** `client/src/features/system-admin/` `settings/`, `admin/`, `recycle-bin/`, `audit/`, `notifications/`
+- **Roles and permissions:** changes need a global admin, and nobody may raise their own role.
+- **System settings:** use a key allowlist; SMTP and other secrets are never returned to the client.
+- **Recycle bin:** check access to each underlying record type before restoring or deleting forever.
+- **Login calls:** replace the 6 `supabase.auth` calls in these folders with the local auth API.
+- **Server:** extend the `auth.routes.ts` admin routes; new `admin.routes.ts` for the rest.
+
+## Rules (short version)
+1. **Commits:** work on `docker-compose` only. Commit with explicit paths: `git commit -m "..." -- <files>`.
+2. **Access:** use `server/middleware/guards/module-access.middleware.ts` (module + branch rule). Never copy Supabase RLS.
+3. **Employee data:** use `GET /employees/directory` and `GET /employees/:id` (client `fetchEmployeeById`). Never return raw employee rows without `projectEmployee`.
+4. **Caching:** no `cacheResponse` on routes whose response depends on the caller.
+5. **Sub-routers:** don't call `router.use(authenticate)` again in a sub-router mounted inside an authenticated router.
+6. **Realtime:** poll (30–60 s, only while the tab is visible) instead of subscribing.
+7. **Shared files:** `server/routes/index.ts`, `server/docs/openapi-routes.ts` and `server/tests/unit/openapi-coverage.test.ts` take small append-only edits; re-read each file before editing it.
+8. **Audit logging:** `lib/audit.ts` belongs to Codex (package 10). Do audit logging on the server in new endpoints, and drop client `logActivity` calls for actions the server now audits.
+
+## Before every commit
+```sh
+cd server && npx tsc --noEmit && npx tsx --test tests/unit/*.test.ts
+cd ../client && npx tsc --noEmit -p tsconfig.app.json   # no new errors beyond the existing 7
+npx eslint <changed files> --max-warnings 0
+```
+Then run a `server/scripts/smoke-<area>.ts` against a scratch database and drop it afterwards. Copy `smoke-leave-requests.ts` for stub tables, or `smoke-employee-directory.ts` for the full schema.

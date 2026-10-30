@@ -1,0 +1,89 @@
+# Codex work order
+
+Owner: **Codex**. About **451 Supabase calls** plus file storage. Details for every package: `docs/MIGRATION_WORK_PACKAGES.md`. Rules, the access decision and progress notes: `docs/MIGRATION_WORK_SPLIT.md`.
+
+Do not edit files that belong to Claude's packages (4–8, listed in `docs/claude_work.md`).
+
+## Order
+
+| Step | Package | Calls | Status |
+|---|---|---|---|
+| 1 | File storage (Step 4) | — | in progress |
+| 2 | Package 3: Organization setup | 98 | todo |
+| 3 | Package 9: Operations + rest of time & attendance | 108 | todo |
+| 4 | Package 1: Recruitment, candidates and pipeline | ~78 | todo |
+| 5 | Package 2: Recruitment, hiring requests, interviews, approvals, offers, contracts | ~79 | todo |
+| 6 | Package 10: Shared code, announcements, reports, analytics, login calls | ~88 | todo |
+
+Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
+
+## Step 1: File storage
+- **Files:** `client/src/lib/r2-storage.ts`, `client/src/lib/s3-storage.ts`, `client/src/lib/storage.ts`, `server/routes/storage.routes.ts`
+- **Access:** authorize upload, view/download, replacement and deletion against the business record that owns the file:
+  - employee documents and avatars
+  - resumes, candidate and onboarding documents
+  - offers and contracts
+  - leave and overtime attachments
+  - task media
+  - company documents
+- **Private files:** support them, and migrate existing public and legacy storage references.
+- **Callers:** attachment URLs stored by migrated endpoints must stay `http(s)` URLs or site paths (`/…`); the overtime endpoint rejects anything else.
+
+## Step 2: Package 3, Organization setup (98)
+- **Folders:** `client/src/features/organization/` (branches, unity, orgchart)
+- **Modules:** `branches`, `unity-apps`, `org-chart`. Writes need a company-wide role or global admin; branch roles may edit only their own branch's sites.
+- **Server:** new `server/routes/organization.routes.ts`. Reads already exist in `reference.routes.ts`. Invalidate the `ref:*` caches on every write.
+
+## Step 3: Package 9, Operations + rest of time & attendance (108)
+- **Folders:**
+  - `client/src/features/operations/` (tasks, meeting-rooms, documents, it, tools)
+  - `client/src/features/time-attendance/` (the remaining calls only)
+- **Modules:** `tasks`, `meeting-rooms`, `documents`, `it-management`, `tools`, `attendance`
+- **Role flags:** respect `task_view_*` and `meeting_rooms_approve` on `app_roles`.
+- **Time & attendance leftovers:**
+  - `missionTaskSubmit.ts`, `CreateMissionModal.tsx`
+  - `attendanceDataFetcher.ts`, `useCreateTimeLog.ts`, `attendanceCacheService.ts`
+  - the `useAttendanceData.ts` realtime channel
+  - `useApproverContextData.ts`, `LeaveApprovalFlowTabContent.tsx`
+
+## Step 4: Package 1, Recruitment: candidates and pipeline (~78)
+- **Folders:**
+  - `client/src/features/talent-recruitment/hire/`: `components/`, `page.tsx`, `utils/`, `hooks/candidate-detail/`
+  - The hooks `candidateSaveActions.ts`, `candidateOnboardingActions.ts`, `useCandidateMutations.ts`, `useHireActions.ts`, `useHireData.ts`, `useJobMutations.ts`, `useJobDescriptionHeader.ts`
+- **Module:** `hire`. Candidates are personal data: `hire` access + branch.
+- **Server:** extend `server/routes/recruitment.routes.ts`. Check `public.routes.ts` before restricting job postings.
+
+## Step 5: Package 2, Recruitment: hiring requests, interviews, approvals, offers, contracts (~79)
+- **Folders:** the rest of `client/src/features/talent-recruitment/hire/hooks/`, plus `hire/services/`
+- **Approvals:** enforce the multi-stage approvals on the server with the `hiring_requests_*` and `candidate_approval_*_sign` role flags.
+  - No self-approval.
+  - Use conditional updates.
+  - Model it on `server/routes/leave-requests.routes.ts` and `server/services/leave-decision-transaction.ts`.
+- **Server:** new `server/routes/hiring.routes.ts`, mounted at `/recruitment`.
+
+## Step 6: Package 10, Shared code, announcements, reports, analytics, login calls (~88)
+- **Folders:**
+  - `client/src/lib/` (except `onboarding.ts` and `onboardingCandidate.ts`, which are Claude's), `client/src/components/`, `client/src/hooks/`, `client/src/services/`
+  - `features/home`, `features/auth`
+  - `features/system-admin/` `announcements/`, `reports/`, `analytics/`
+- **`lib/audit.ts` (`logActivity`):** move it to a server endpoint, or drop calls where the server already audits.
+  - This affects Claude's packages too; tell Claude before changing its signature.
+- **Reports and analytics:** scope every query by the caller's access to each module.
+- **Login calls:** replace the remaining `supabase.auth` calls with the local auth API, which finishes Step 2. `pushNotify.ts` `functions.invoke` moves to the server.
+
+## Rules (short version)
+1. **Commits:** work on `docker-compose` only. Commit with explicit paths: `git commit -m "..." -- <files>`.
+2. **Access:** use `server/middleware/guards/module-access.middleware.ts` (module + branch rule). Never copy Supabase RLS.
+3. **Employee data:** use `GET /employees/directory` and `GET /employees/:id` (client `fetchEmployeeById`). Never return raw employee rows without `projectEmployee`.
+4. **Caching:** no `cacheResponse` on routes whose response depends on the caller.
+5. **Sub-routers:** don't call `router.use(authenticate)` again in a sub-router mounted inside an authenticated router.
+6. **Realtime:** poll (30–60 s, only while the tab is visible) instead of subscribing.
+7. **Shared files:** `server/routes/index.ts`, `server/docs/openapi-routes.ts` and `server/tests/unit/openapi-coverage.test.ts` take small append-only edits; re-read each file before editing it.
+
+## Before every commit
+```sh
+cd server && npx tsc --noEmit && npx tsx --test tests/unit/*.test.ts
+cd ../client && npx tsc --noEmit -p tsconfig.app.json   # no new errors beyond the existing 7
+npx eslint <changed files> --max-warnings 0
+```
+Then run a `server/scripts/smoke-<area>.ts` against a scratch database and drop it afterwards. Copy `smoke-leave-requests.ts` for stub tables, or `smoke-employee-directory.ts` for the full schema.
