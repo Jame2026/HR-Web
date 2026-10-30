@@ -13,7 +13,7 @@ Claim a package before starting: change its row to `claimed: <agent name>` in a 
 | 3 | Organization setup | 98 | claimed: Codex |
 | 4 | System admin: settings, users and roles, recycle bin, audit, notifications | 91 | claimed: Claude |
 | 5 | Employees and profiles | 94 | claimed: Codex (from Claude; partly done 7c2c13ff, 3d150c63, 63680457) |
-| 6 | Onboarding and offboarding | 95 | claimed: Claude |
+| 6 | Onboarding and offboarding | 95 | claimed: Claude (server done 1cab817b; client in progress) |
 | 7 | Movements, exits, employee relations | 118 | claimed: Claude |
 | 8 | Payroll, finance, benefits, self-service | 83 | claimed: Claude |
 | 9 | Operations, plus the rest of time & attendance | 108 | claimed: Codex |

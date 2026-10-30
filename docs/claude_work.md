@@ -9,7 +9,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | Step | Package | Calls | Status |
 |---|---|---|---|
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
-| 2 | Package 6: Onboarding and offboarding | 95 | in progress |
+| 2 | Package 6: Onboarding and offboarding | 95 | in progress: server done `1cab817b`; client rewiring next |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | todo |
 | 4 | Package 7: Movements, exits, employee relations | 118 | todo |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
@@ -32,6 +32,20 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
 - **Profile tabs:** tabs that show other modules' data must use those modules' endpoints, or check that module's access.
 
 ## Step 2: Package 6, Onboarding and offboarding (95)
+
+**Progress (2026-10-30):**
+- **Server (done, `1cab817b`):**
+  - `server/routes/record-router.ts` is a reusable scoped CRUD factory: `recordRouter({ model, module, ownerPath, ownerColumn, ownerModel, ownerModelPath, selfFields, selfCreate, softDelete, filters })`. Reuse it for packages 7 and 8.
+  - Endpoints: `/onboarding/requests`, `/onboarding/documents`, `/onboarding/checklist-tasks`, `/offboarding/requests`, `/offboarding/tasks`.
+  - Each supports GET list (equality filters, comma lists), GET `/:id`, POST, PATCH `/:id`, DELETE `/:id`.
+  - Smoke: `server/scripts/smoke-onboarding.ts` (21 checks, full-schema DB).
+- **Client (next):** rewrite the 20 files listed in `MIGRATION_WORK_PACKAGES.md` package 6.
+  - Many Supabase reads join employee names (`*, employees(...)`), which the record routes do not return. Either add an optional `include=employee` that returns `projectEmployee(…, false)` fields, or join on the client via `/employees/directory`.
+  - The candidate-to-employee handoff (`lib/onboarding.ts`, `lib/onboardingCandidate.ts`) creates employees and updates candidates.
+    - Build it as one server transaction: `POST /onboarding/from-candidate`.
+    - It needs `onboarding` + `employees` access for the target branch.
+    - Candidate rows belong to package 1 (Codex), so coordinate.
+  - Replace the realtime channels in `useOnboardingData.ts` and `useChecklistData.ts` with polling.
 - **Folders:**
   - `client/src/features/workforce/` `onboarding/`, `onboarding-checklist/`, `offboard/`
   - `client/src/lib/onboarding.ts`, `client/src/lib/onboardingCandidate.ts`
