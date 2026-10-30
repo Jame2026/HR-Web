@@ -106,6 +106,21 @@ try {
   check('unknown field setting properties are rejected', (await call('PATCH', `/field-settings/${FIELD}`, tokens.global, { field_key: 'changed' })).status === 400);
   check('global HR can change field settings', (await call('PATCH', `/field-settings/${FIELD}`, tokens.global, { is_required: true })).status === 200);
   check('field setting and audit are persisted', (await prisma.employee_field_settings.findUnique({ where: { id: FIELD } }))?.is_required === true && Boolean(await prisma.audit_logs.findFirst({ where: { entity_type: 'employee_field_setting', entity_id: FIELD } })));
+  check('employees access alone cannot read rate items', (await call('GET', '/rate-items', tokens.hr)).status === 403);
+  const ratePayload = { name: 'Smoke rate', default_amount: 12.5, remark: '', status: 'active', display_order: 0 };
+  check('staff cannot create rate items', (await call('POST', '/rate-items', tokens.staff, ratePayload)).status === 403);
+  check('fractional cents are rejected', (await call('POST', '/rate-items', tokens.global, { ...ratePayload, default_amount: 1.001 })).status === 400);
+  const rate = await call('POST', '/rate-items', tokens.global, ratePayload);
+  const rateId = rate.body.data?.id;
+  check('global HR can create rate items', rate.status === 201 && typeof rateId === 'string', rate.body);
+  if (rateId) {
+    check('global HR can update a rate item', (await call('PATCH', `/rate-items/${rateId}`, tokens.global, { status: 'inactive' })).status === 200);
+    const rates = await call('GET', '/rate-items', tokens.global);
+    check('rate item values are returned as numbers', (rates.body.data as any[])?.some((row) => row.id === rateId && row.default_amount === 12.5 && row.status === 'inactive'));
+    check('global HR can delete a rate item', (await call('DELETE', `/rate-items/${rateId}`, tokens.global)).status === 200);
+    check('rate item writes are audited', await prisma.audit_logs.count({ where: { entity_type: 'employee_rate_item', entity_id: rateId } }) === 3);
+    await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee_rate_item', entity_id: rateId } });
+  }
 } finally {
   await prisma.audit_logs.deleteMany({ where: { entity_type: 'employee_field_setting', entity_id: FIELD } });
   await prisma.employee_field_settings.deleteMany({ where: { id: FIELD } });
