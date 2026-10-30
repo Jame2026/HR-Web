@@ -18,6 +18,20 @@ Unlisted folders: `client/src/services` (3) goes to Codex; `features/auth` (2) g
 
 Done so far: `holidays`, `holiday_types`, `leave_types`, `leave_approval_flows`, `leave_approval_groups`, `job_description_templates`, overtime create/decision/delete (`a69f951e`).
 
+Claude lane progress (2026-10-30, remaining 930 calls):
+- Overtime create/decision/delete `a69f951e`.
+- Shift scheduling: unprotected `/reference/managed-shifts` fixed, master shifts `c564b7aa`.
+- Schedule templates, attendance settings (`schedule_templates`, `overtime_types`), scoped schedule matrix `0fd4b54e`.
+- Leave create/cancel/delete/bulk approve, the last of which bypassed the approval policy `d73ece95`.
+- Leave type settings, entitlement rules, leave calendar; unprotected leave-type delete fixed `b0464a04`.
+- Employee list/directory/detail no longer expose salary, ID or bank data; cache leak and unprotected create fixed `d582f3b3`.
+- Leave detail and time-log employee lookups `c7423875`.
+
+**Response cache warning:** `cacheResponse` keys by branch and URL, not by user. Never put it on a route whose response depends on the caller.
+
+**Full-schema smoke DB:** stub tables do not work when Prisma selects every column. `prisma db push` fails on one column default, so generate the SQL and apply it with errors ignored:
+`prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script | psql ... -v ON_ERROR_STOP=0`. See `scripts/smoke-employee-directory.ts`.
+
 Fully moved: `holidays`, `holiday_types`, `leave_types`, `leave_approval_flows`, `leave_approval_groups`, `job_description_templates`.
 
 Two agents work in parallel. **Each owns whole folders; do not edit files in the other lane.** Shared files are listed under "Rules".
