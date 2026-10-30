@@ -60,6 +60,10 @@
 ## Current Audit Status
 
 - Leave decisions remain on Supabase. The Express approval endpoint returns 503 until it can enforce the complete approval policy.
+- The new server-side policy selector is not connected to decisions: unlike the existing browser logic, it matches all configured employee dimensions and requires a unique highest-priority group. Treat this as proposed behavior until validated against actual approval configuration and permissions.
+- The leave decision history migration depends on existing `employees` and `leave_requests` tables; it has not been applied to the empty local database.
+- The migration and its idempotency, action, and foreign-key constraints were checked using isolated PostgreSQL with minimal prerequisite tables. The checks in `server/tests/integration/leave-decision-history.sql` roll back their data; they do not test the decision API or the full HR schema.
+- `recordLeaveDecision` now implements row locking, immutable policy snapshots, self-approval prevention, stage checks, idempotency and decision history. Its isolated PostgreSQL integration tests cover concurrency, rejection and legacy endorsements. It is deliberately not exposed over HTTP: a trusted policy/participant resolver and full-schema authorization tests are still required.
 - Approval policies are also stored in browser localStorage; move policy evaluation server-side before migrating decisions. Group and unit-flow edits now update local storage only after the database save succeeds.
 - The additive migration `20261030010000_leave_approval_configuration` creates missing approval tables and preserves business-unit settings. It was applied directly to the local Compose database, without modifying Prisma migration history; see `deploy/LOCAL.md`.
 - The existing flow/group mutation endpoints require a global administrator. Verify role and branch permissions when implementing the server-side policy.

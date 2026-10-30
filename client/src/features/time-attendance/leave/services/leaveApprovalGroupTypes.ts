@@ -5,6 +5,7 @@ export interface LeaveApprovalFlowStep {
   flowTitle: string;
   flowType: "Employee" | "Role" | "Manager" | "Supervisor" | string;
   description: string;
+  employeeId?: string;
   condition: string;
   step: number;
   expiredHours?: string | number;
@@ -106,6 +107,7 @@ export function convertApproverConfigsToTableSteps(configs: any[]): LeaveApprova
         flowTitle: "Notified to",
         flowType: "Employee",
         description: app.name || "Approver",
+        employeeId: app.id,
         condition: ">=0",
         step: step.stepNumber || 1,
         expiredHours: "",
@@ -135,7 +137,7 @@ export function convertTableStepsToApproverConfigs(tableSteps: LeaveApprovalFlow
       stepTitle: `Step ${stepNum}`,
       condition: condition as "AND" | "OR",
       approvers: steps.map((s, idx) => ({
-        id: s.id || `app-${idx}`,
+        id: s.employeeId || s.id || `app-${idx}`,
         name: s.description,
         role: s.flowType === "Employee" ? "Approver" : s.flowType,
       })),

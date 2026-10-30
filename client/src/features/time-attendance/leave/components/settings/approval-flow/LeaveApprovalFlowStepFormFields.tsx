@@ -10,6 +10,8 @@ interface StepFormFieldsProps {
   setFlowType: (val: string) => void;
   description: string;
   setDescription: (val: string) => void;
+  employeeId: string;
+  setEmployeeId: (val: string) => void;
   conditionValue: string;
   setConditionValue: (val: string) => void;
   stepNumber: number;
@@ -30,6 +32,8 @@ export function LeaveApprovalFlowStepFormFields({
   setFlowType,
   description,
   setDescription,
+  employeeId,
+  setEmployeeId,
   conditionValue,
   setConditionValue,
   stepNumber,
@@ -43,6 +47,7 @@ export function LeaveApprovalFlowStepFormFields({
   const handleFlowTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     setFlowType(val);
+    setEmployeeId("");
     if (val === "Line Supervisor") {
       setDescription("Line Supervisor");
     } else if (val === "Head of Department") {
@@ -101,7 +106,26 @@ export function LeaveApprovalFlowStepFormFields({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        {(flowType === "Employee" || flowType.includes("HR")) && dynamicEmployees.length > 0 ? (
+        {flowType === "Employee" ? (
+          <select
+            aria-label="Approver employee"
+            required
+            value={employeeId}
+            onChange={(e) => {
+              const selected = dynamicEmployees.find((employee) => employee.id === e.target.value);
+              setEmployeeId(e.target.value);
+              setDescription(selected ? getLeaveEmployeeName(selected) : "");
+            }}
+            className="min-h-11 w-full cursor-pointer rounded border border-border bg-background px-3 text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">Select an employee</option>
+            {dynamicEmployees.map((employee) => (
+              <option key={employee.id} value={employee.id}>
+                {getLeaveEmployeeName(employee)}{employee.position || employee.role ? ` (${employee.position || employee.role})` : ""}
+              </option>
+            ))}
+          </select>
+        ) : flowType.includes("HR") && dynamicEmployees.length > 0 ? (
           <div className="space-y-1">
             <input
               type="text"

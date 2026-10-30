@@ -14,7 +14,12 @@ const stepSchema = z.object({
   step: z.number().int().min(1).max(100),
   condition: z.string().max(100), flowTitle: z.string().max(256),
   displayInPrint: z.boolean(),
-}).passthrough();
+  employeeId: z.string().uuid().optional(),
+}).passthrough().superRefine((step, ctx) => {
+  if (step.flowType === 'Employee' && !step.employeeId) {
+    ctx.addIssue({ code: 'custom', path: ['employeeId'], message: 'Select an employee for this approval step' });
+  }
+});
 const stringList = z.array(label).max(100);
 const flowSchema = z.object({
   id: label, unit_id: label, unit_name: label, is_site: z.boolean().optional(),

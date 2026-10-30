@@ -24,6 +24,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
   const [flowTitle, setFlowTitle] = useState("Notified to");
   const [flowType, setFlowType] = useState<string>("Line Supervisor");
   const [description, setDescription] = useState("Line Supervisor");
+  const [employeeId, setEmployeeId] = useState("");
   const [conditionPrefix, setConditionPrefix] = useState(">=");
   const [conditionValue, setConditionValue] = useState("0");
   const [stepNumber, setStepNumber] = useState(1);
@@ -43,6 +44,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
 
   useEffect(() => {
     if (initialStep) {
+      setEmployeeId(initialStep.employeeId || "");
       const cond = (initialStep.approvalCondition as any) || (initialStep.conditionPrefix === "CC" ? "CC" : initialStep.conditionPrefix === "AND" ? "AND" : "OR");
       setApprovalCondition(cond);
       setFlowTitle(initialStep.flowTitle || "Notified to");
@@ -62,6 +64,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
       setExpiredHours(initialStep.expiredHours ? String(initialStep.expiredHours) : "");
       setDisplayInPrint(initialStep.displayInPrint !== false);
     } else {
+      setEmployeeId("");
       setApprovalCondition(stepIndex === 1 ? "AND" : stepIndex === 3 ? "CC" : "OR");
       setFlowTitle("Notified to");
       setFlowType(stepIndex === 1 ? "Line Supervisor" : stepIndex === 2 ? "Head of Department" : "HR Division and Department");
@@ -80,7 +83,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
     e.preventDefault();
     const finalCondition = `${conditionPrefix}${conditionValue}`;
     const matchedEmp = dynamicEmployees.find(
-      (em) => em.id === description.trim() || `${em.last_name || ""} ${em.first_name || ""}`.trim() === description.trim()
+      (em) => em.id === employeeId
     );
     const newStep: LeaveApprovalFlowStep = {
       id: initialStep?.id || `step-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -89,6 +92,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
       flowTitle: flowTitle.trim() || "Notified to",
       flowType: flowType || "Line Supervisor",
       description: description.trim() || "Line Supervisor",
+      employeeId: flowType === "Employee" ? employeeId : undefined,
       condition: finalCondition,
       step: Number(stepNumber) || 1,
       expiredHours: expiredHours.trim() ? expiredHours.trim() : undefined,
@@ -119,6 +123,8 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
             setFlowType={setFlowType}
             description={description}
             setDescription={setDescription}
+            employeeId={employeeId}
+            setEmployeeId={setEmployeeId}
             conditionValue={conditionValue}
             setConditionValue={setConditionValue}
             stepNumber={stepNumber}
