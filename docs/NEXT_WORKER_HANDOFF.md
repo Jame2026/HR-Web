@@ -59,6 +59,8 @@
 
 ## Current Audit Status
 
+- Work is split between Codex and Claude by folder; see `docs/MIGRATION_WORK_SPLIT.md` before starting a slice.
+
 - The browser approval screen (`useLeaveApprovalDecision`) already calls `GET /leaves/:id/decision-state` and `POST /leaves/:id/decision`. The legacy `PATCH /leaves/:id/approve` endpoint returns 503. Leave approvals fail in any environment where `20261030020000_leave_decision_history` has not been applied, so apply that migration before deploying this client. It has not been applied to the local Compose database, which still lacks `employees` and `leave_requests`.
 - `server/scripts/smoke-leave-decisions.ts` (15 checks) and `server/scripts/smoke-attendance-records.ts` (20 checks) pass against empty scratch databases with stub tables (2026-10-30). The leave smoke covers only `Employee` step types; supervisor, department-head and role steps are untested end to end.
 - The new server-side policy selector is not connected to decisions: unlike the existing browser logic, it matches all configured employee dimensions and requires a unique highest-priority group. Treat this as proposed behavior until validated against actual approval configuration and permissions.
