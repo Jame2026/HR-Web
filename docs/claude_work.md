@@ -9,7 +9,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | Step | Package | Calls | Status |
 |---|---|---|---|
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
-| 2 | Package 6: Onboarding and offboarding | 95 | in progress: server done `1cab817b`; client rewiring next |
+| 2 | Package 6: Onboarding and offboarding | 95 | in progress: 61 calls done (`1cab817b`, `dfce0b5f`, `29df292b`); 27 left |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | todo |
 | 4 | Package 7: Movements, exits, employee relations | 118 | todo |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
@@ -39,7 +39,16 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
   - Endpoints: `/onboarding/requests`, `/onboarding/documents`, `/onboarding/checklist-tasks`, `/offboarding/requests`, `/offboarding/tasks`.
   - Each supports GET list (equality filters, comma lists), GET `/:id`, POST, PATCH `/:id`, DELETE `/:id`.
   - Smoke: `server/scripts/smoke-onboarding.ts` (21 checks, full-schema DB).
-- **Client (next):** rewrite the 20 files listed in `MIGRATION_WORK_PACKAGES.md` package 6.
+- **Client (done, `29df292b`):** `features/workforce/onboarding/services/recordTable.ts` is a Supabase-style builder over the record APIs. All 61 calls on the five onboarding/offboarding tables use it. `?include=employee` embeds the owning employee (`dfce0b5f`).
+- **27 calls left:**
+  - employee/branch/role lookups in `useOffboardData`, `useChecklistData`, `checklistUtils`, `useOnboarding`, `useOnboardingChecklist`, `useOnboardingData`: use `/employees/directory`, `fetchEmployeeById`, `/reference/branches`
+  - `employees.update` in `useChecklistHireMutations` and `useOnboardingStageTransitions`: use `updateEmployee()` from `employees/services/employeeService.ts`
+  - the `audit_logs` read in `useChecklistHireMutations`
+  - candidate reads in `useOnboardingData`
+  - the candidate handoff in `lib/onboarding.ts` and `lib/onboardingCandidate.ts`
+  - two realtime channels
+- **Schema drift:** `offboarding_requests` has no `deleted_at` or `notes` column, so the offboarding Recycle Bin and notes edit already fail. DELETE is refused (405) instead of hard-deleting.
+- The old next-step notes below still apply.
   - Many Supabase reads join employee names (`*, employees(...)`), which the record routes do not return. Either add an optional `include=employee` that returns `projectEmployee(…, false)` fields, or join on the client via `/employees/directory`.
   - The candidate-to-employee handoff (`lib/onboarding.ts`, `lib/onboardingCandidate.ts`) creates employees and updates candidates.
     - Build it as one server transaction: `POST /onboarding/from-candidate`.
