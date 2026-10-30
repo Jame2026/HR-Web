@@ -85,7 +85,7 @@ router.get('/employee-levels', async (_req, res, next) => {
   catch (error) { next(error); }
 });
 router.get('/contract-types', async (_req, res, next) => {
-  try { return res.json({ success: true, data: await prisma.contract_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, term: true, period_months: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
+  try { return res.json({ success: true, data: await prisma.contract_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, term: true, period_months: true, alert_days_before: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
   catch (error) { next(error); }
 });
 router.get('/job-statuses', async (_req, res, next) => {

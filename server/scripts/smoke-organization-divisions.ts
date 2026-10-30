@@ -19,6 +19,7 @@ await prisma.$executeRawUnsafe(`CREATE TABLE public.divisions (id uuid PRIMARY K
 await prisma.$executeRawUnsafe(`CREATE TABLE public.departments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, parent_department_id uuid, parent_department_name text, head_of_department_id uuid, head_of_department_name text, sort_order integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.positions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, tax_position text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.employee_types (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, remark text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.contract_types (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, term text NOT NULL DEFAULT 'None', period_months integer, alert_days_before integer NOT NULL DEFAULT 30, template_name text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.employee_levels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), branch_id uuid, name text NOT NULL, remark text, status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), module text NOT NULL, action text NOT NULL, entity_type text, entity_id uuid, actor_name text, actor_role text, description text, metadata jsonb DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now(), branch_id uuid)`);
 const global = '11111111-1111-4111-8111-111111111111';
@@ -116,6 +117,26 @@ try {
     check('company role can soft-delete employee types', (await call('DELETE', `/${typeId}`, tokens.global, undefined, typesBase)).status === 200 && Boolean((await prisma.employee_types.findUnique({ where: { id: typeId } }))?.deleted_at));
     check('deleted employee types cannot be updated', (await call('PATCH', `/${typeId}`, tokens.global, { status: 'active' }, typesBase)).status === 404);
     check('employee type writes audited', await prisma.audit_logs.count({ where: { entity_type: 'employee_type', entity_id: typeId } }) === 3);
+  }
+  const contractsBase = positionsBase.replace('/positions', '/contract-types');
+  const contractType = { name: 'Smoke contract type', term: 'FDC', period_months: 12, alert_days_before: 0, status: 'active', sort_order: 1 };
+  check('branch role cannot create contract types', (await call('POST', '', tokens.branch, contractType, contractsBase)).status === 403);
+  check('unknown contract type fields are rejected', (await call('POST', '', tokens.global, { ...contractType, branch_id: branch }, contractsBase)).status === 400);
+  const createdContract = await call('POST', '', tokens.global, contractType, contractsBase);
+  const contractId = createdContract.body.data?.id;
+  check('company role can create contract types', createdContract.status === 201 && Boolean(contractId));
+  if (contractId) {
+    check('fractional contract period is rejected', (await call('PATCH', `/${contractId}`, tokens.global, { period_months: 1.5 }, contractsBase)).status === 400);
+    check('unknown contract term is rejected', (await call('PATCH', `/${contractId}`, tokens.global, { term: 'unknown' }, contractsBase)).status === 400);
+    const list = await call('GET', '', tokens.global, undefined, contractsBase.replace('/organization/', '/reference/'));
+    check('contract reference includes period and zero-day alert', list.status === 200 && Array.isArray(list.body.data) && list.body.data.some((row: { id: string; period_months: number; alert_days_before: number }) => row.id === contractId && row.period_months === 12 && row.alert_days_before === 0));
+    cacheService.set('ref:contract-types:all', ['stale']);
+    check('company role can update contract types', (await call('PATCH', `/${contractId}`, tokens.global, { status: 'disabled' }, contractsBase)).body.data?.status === 'disabled');
+    check('contract type cache invalidated', cacheService.get('ref:contract-types:all') === null);
+    check('staff cannot delete contract types', (await call('DELETE', `/${contractId}`, tokens.staff, undefined, contractsBase)).status === 403);
+    check('company role can soft-delete contract types', (await call('DELETE', `/${contractId}`, tokens.global, undefined, contractsBase)).status === 200 && Boolean((await prisma.contract_types.findUnique({ where: { id: contractId } }))?.deleted_at));
+    check('deleted contract types cannot be updated', (await call('PATCH', `/${contractId}`, tokens.global, { status: 'active' }, contractsBase)).status === 404);
+    check('contract type writes audited', await prisma.audit_logs.count({ where: { entity_type: 'contract_type', entity_id: contractId } }) === 3);
   }
   const levelsBase = positionsBase.replace('/positions', '/employee-levels');
   const employeeLevel = { name: 'Smoke employee level', remark: 'Initial remark', status: 'active', sort_order: 1 };

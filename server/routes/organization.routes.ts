@@ -371,4 +371,67 @@ router.delete('/employee-levels/:id', async (req, res, next) => {
 });
 
 
+const contractTypeSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  term: z.enum(['None', 'Probation', 'FDC', 'UDC']),
+  period_months: z.number().int().min(0).max(2147483647).nullable(),
+  alert_days_before: z.number().int().min(0).max(2147483647),
+  status: z.enum(['active', 'disabled']),
+  sort_order: z.number().int().min(0).max(100000),
+}).strict();
+const createContractTypeSchema = contractTypeSchema;
+const updateContractTypeSchema = contractTypeSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
+function invalidateContractTypes() {
+  cacheService.invalidatePrefix('ref:contract-types');
+  cacheService.invalidatePrefix('http:');
+}
+
+router.post('/contract-types', validateBody(createContractTypeSchema), async (req, res, next) => {
+  try {
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const item = await tx.contract_types.create({ data: { name: req.body.name, term: req.body.term, period_months: req.body.period_months, alert_days_before: req.body.alert_days_before, status: req.body.status, sort_order: req.body.sort_order, branch_id: null } });
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'contract_type', entity_id: item.id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created contract type' } });
+      return item;
+    });
+    invalidateContractTypes();
+    return res.status(201).json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+
+router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    const row = await prisma.$transaction(async (tx) => {
+      const result = await tx.contract_types.updateMany({ where: { id, deleted_at: null }, data: { name: req.body.name, term: req.body.term, period_months: req.body.period_months, alert_days_before: req.body.alert_days_before, status: req.body.status, sort_order: req.body.sort_order, updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Contract type not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'contract_type', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated contract type' } });
+      return tx.contract_types.findUniqueOrThrow({ where: { id } });
+    });
+    invalidateContractTypes();
+    return res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+
+router.delete('/contract-types/:id', async (req, res, next) => {
+  try {
+    const id = validId(req.params.id);
+    await requireCompanyOrganizationAccess(req);
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.contract_types.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Contract type not found');
+      await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: 'contract_type', entity_id: id,
+        actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Deleted contract type' } });
+    });
+    invalidateContractTypes();
+    return res.json({ success: true, data: { id } });
+  } catch (error) { next(error); }
+});
+
+
 export const organizationRoutes = router;

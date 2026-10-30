@@ -3,6 +3,9 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
 
 const routes: Route[] = [
+  { method: 'post', path: '/organization/contract-types', tag: 'Organization', summary: 'Create an contract type', body: true },
+  { method: 'patch', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Update an contract type', body: true },
+  { method: 'delete', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Delete an contract type' },
   { method: 'post', path: '/organization/employee-levels', tag: 'Organization', summary: 'Create an employee level', body: true },
   { method: 'patch', path: '/organization/employee-levels/{id}', tag: 'Organization', summary: 'Update an employee level', body: true },
   { method: 'delete', path: '/organization/employee-levels/{id}', tag: 'Organization', summary: 'Delete an employee level' },
@@ -153,6 +156,8 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /organization/contract-types': objectBody({ name: string, term: { type: 'string', enum: ['None', 'Probation', 'FDC', 'UDC'] }, period_months: { type: 'integer', minimum: 0, maximum: 2147483647, nullable: true }, alert_days_before: { type: 'integer', minimum: 0, maximum: 2147483647 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'term', 'period_months', 'alert_days_before', 'status', 'sort_order']),
+  'patch /organization/contract-types/{id}': objectBody({ name: string, term: { type: 'string', enum: ['None', 'Probation', 'FDC', 'UDC'] }, period_months: { type: 'integer', minimum: 0, maximum: 2147483647, nullable: true }, alert_days_before: { type: 'integer', minimum: 0, maximum: 2147483647 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
   'post /organization/employee-levels': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'remark', 'status', 'sort_order']),
   'patch /organization/employee-levels/{id}': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
   'post /organization/employee-types': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'status', 'sort_order']),
