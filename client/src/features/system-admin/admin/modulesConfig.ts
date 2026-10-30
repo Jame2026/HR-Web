@@ -30,6 +30,8 @@ export const ALL_MODULES: ModuleConfig[] = [
   { key: "shifts", label: "Attendance Schedules", icon: "ri-calendar-schedule-line", group: "Workforce", description: "Shift assignments, roster rotations, and schedules." },
   { key: "meeting-rooms", label: "Meeting Rooms", icon: "ri-door-open-line", group: "Workforce", description: "Meeting room booking and facility scheduling." },
   { key: "tasks", label: "Tasks", icon: "ri-checkbox-multiple-line", group: "Workforce", description: "Internal team tasks, assignments, and deadlines." },
+  { key: "missions", label: "Missions", icon: "ri-flight-takeoff-line", group: "Workforce", description: "Mission records, requests, and settings." },
+  { key: "working-outside", label: "Working Outside", icon: "ri-map-pin-user-line", group: "Workforce", description: "Employee field-work assignments and working-outside approval requests." },
   { key: "payroll", label: "Payroll", icon: "ri-money-dollar-circle-line", group: "Operations", description: "Salary slips, tax withholdings, and compensation." },
   { key: "payroll-approval", label: "Payroll Approval", icon: "ri-file-check-line", group: "Operations", description: "Multi-stage payroll verification and disbursement." },
   { key: "finance", label: "Finance", icon: "ri-bank-line", group: "Operations", description: "Expense claims, reimbursement, and corporate budgets." },

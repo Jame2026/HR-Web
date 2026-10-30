@@ -129,6 +129,20 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
   },
 ];
 
+const MISSION_ITEMS: DrawerItem[] = [
+  {
+    path: "/missions",
+    label: "Missions",
+    sublabel: "Working outside and missions",
+    icon: "ri-flight-takeoff-line",
+    module: "missions",
+    children: [
+      { path: "/missions", label: "Missions", icon: "ri-plane-line", module: "missions" },
+      { path: "/missions?tab=working-outside", label: "Working Outside", icon: "ri-map-pin-user-line", module: "working-outside" },
+    ],
+  },
+];
+
 const INSIGHTS_ITEMS: DrawerItem[] = [
   {
     path: "/reports",
@@ -163,6 +177,7 @@ export const DRAWER_GROUPS: DrawerGroup[] = [
   { label: "Core", items: CORE_ITEMS },
   { label: "Workforce", items: WORKFORCE_ITEMS },
   { label: "Operations", items: OPERATIONS_ITEMS },
+  { label: "Mission Management & CRM", items: MISSION_ITEMS },
   { label: "Insights", items: INSIGHTS_ITEMS },
   { label: "System", items: SYSTEM_ITEMS },
 ];
@@ -171,6 +186,7 @@ export const MODULE_SEARCH_RESULTS: SearchResult[] = [
   ...CORE_ITEMS,
   ...WORKFORCE_ITEMS,
   ...OPERATIONS_ITEMS,
+  ...MISSION_ITEMS,
   ...INSIGHTS_ITEMS,
   ...SYSTEM_ITEMS,
 ].flatMap((item) => {
@@ -202,6 +218,9 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/admin": "admin",
   "/holidays": "leave-calendar",
   "/terminal": "terminal",
+  "/missions": "missions",
+  "/missions/settings": "missions",
+  "/working-outside": "working-outside",
 };
 
 export function pathToModule(path: string): string {

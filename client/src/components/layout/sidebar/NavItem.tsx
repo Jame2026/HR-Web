@@ -32,6 +32,9 @@ export function NavItem({
       : item;
 
   const itemBasePath = effectiveItem.path.split("?")[0];
+  const isWorkingOutsideFlow =
+    location.pathname === "/working-outside/create" ||
+    location.pathname === "/working-outside/request";
   const isActive =
     itemBasePath === "/admin"
       ? location.pathname === "/admin"
@@ -45,6 +48,7 @@ export function NavItem({
     hasChildren &&
     effectiveItem.children!.some((c) => {
       const [cPath, cQuery] = c.path.split("?");
+      if (cPath === "/missions" && cQuery === "tab=working-outside" && isWorkingOutsideFlow) return true;
       if (location.pathname !== cPath) return false;
       if (cQuery) {
         return location.search === `?${cQuery}`;
@@ -107,10 +111,11 @@ export function NavItem({
               {effectiveItem.children!.map((child) => {
                 const [cPath, cQuery] = child.path.split("?");
                 const childActive =
-                  location.pathname === cPath &&
+                  (cPath === "/missions" && cQuery === "tab=working-outside" && isWorkingOutsideFlow) ||
+                  (location.pathname === cPath &&
                   (cQuery
                     ? location.search === `?${cQuery}`
-                    : !location.search || location.search === "");
+                    : !location.search || location.search === ""));
                 return (
                   <Link
                     key={child.path}
@@ -139,10 +144,11 @@ export function NavItem({
               {effectiveItem.children!.map((child) => {
                 const [cPath, cQuery] = child.path.split("?");
                 const childActive =
-                  location.pathname === cPath &&
+                  (cPath === "/missions" && cQuery === "tab=working-outside" && isWorkingOutsideFlow) ||
+                  (location.pathname === cPath &&
                   (cQuery
                     ? location.search === `?${cQuery}`
-                    : !location.search || location.search === "");
+                    : !location.search || location.search === ""));
                 return (
                   <Link
                     key={child.path}

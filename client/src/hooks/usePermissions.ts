@@ -14,6 +14,16 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
   if (isBootstrapAdminEmail(userEmail) || role?.is_admin || role?.name === "Super Admin") {
     return "super_admin";
   }
+  const configuredCategory = role?.category?.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (
+    configuredCategory === "super_admin" ||
+    configuredCategory === "admin" ||
+    configuredCategory === "chairperson" ||
+    configuredCategory === "line_manager" ||
+    configuredCategory === "employee"
+  ) {
+    return configuredCategory;
+  }
   const name = (role?.name || "").trim().toLowerCase();
   if (/chair/i.test(name)) return "chairperson";
   if (/line\s*manager|supervisor/i.test(name)) return "line_manager";
@@ -255,6 +265,10 @@ export function usePermissions(): UsePermissionsReturn {
       // Super Admin: all function of system unrestricted
       if (cat === "super_admin") return true;
 
+      // Device/terminal administration is not available to Line Managers,
+      // even if a legacy role record still contains the old module key.
+      if (module === "terminal" && cat === "line_manager") return false;
+
       // If the role has an explicit allowed_modules array from database, respect it 100%
       if (Array.isArray(role.allowed_modules)) {
         const allowed = role.allowed_modules;
@@ -262,6 +276,9 @@ export function usePermissions(): UsePermissionsReturn {
         if (module === "dashboard") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "assets") return allowed.includes("it-management") || allowed.includes("assets");
         if (module === "terminal") return allowed.includes("terminal") || allowed.includes("attendance") || allowed.includes("branches") || isAdmin;
+        if (module === "missions") return allowed.includes("missions");
+        if (module === "working-outside") return allowed.includes("working-outside");
+        if (module === "tasks") return allowed.includes("tasks");
         // Security guardrail: Normal employees can never access system audit logs
         if (module === "audit-log" && (cat === "employee" || isEmployee)) return false;
         return allowed.includes(module);
@@ -283,7 +300,7 @@ export function usePermissions(): UsePermissionsReturn {
       }
 
       if (cat === "employee") {
-        return module === "self-service" || module === "notifications";
+        return module === "self-service" || module === "notifications" || module === "missions" || module === "tasks";
       }
 
       return false;

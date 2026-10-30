@@ -153,6 +153,7 @@ const MobileDrawer = memo(function MobileDrawer({
                   const item = raw.children && raw.children.length === 1 ? { ...raw.children[0], module: raw.children[0].module || raw.module } : raw;
                   const hasChildren = item.children && item.children.length > 1;
                   const isActive = location.pathname === item.path;
+                  const isWorkingOutsideFlow = location.pathname === "/working-outside/create" || location.pathname === "/working-outside/request";
 
                   if (hasChildren) {
                     return (
@@ -164,8 +165,10 @@ const MobileDrawer = memo(function MobileDrawer({
                         <div className="pl-3 space-y-0.5">
                           {item.children!.map((child) => {
                             const [cPath, cQuery] = child.path.split("?");
-                            const isChildActive = location.pathname === cPath &&
-                              (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === ""));
+                            const isChildActive =
+                              (cPath === "/missions" && cQuery === "tab=working-outside" && isWorkingOutsideFlow) ||
+                              (location.pathname === cPath &&
+                                (cQuery ? location.search === `?${cQuery}` : (!location.search || location.search === "")));
                             return (
                               <Link
                                 key={child.path}
