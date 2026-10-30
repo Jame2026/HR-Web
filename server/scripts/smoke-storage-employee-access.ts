@@ -87,6 +87,16 @@ try {
     if (response.status !== 403) { failures++; console.error(`FAIL - ${route} must reject colleague object: ${response.status}`); }
     else console.log(`ok - ${route} rejects colleague object`);
   }
+  for (const folder of ['resumes', 'nssf-attachments']) {
+    for (const [label, owner, expected] of [['own', staff, 200], ['another employee', hr, 403]] as const) {
+      const response = await fetch(`http://127.0.0.1:${port}/storage/upload-url`, {
+        method: 'POST', headers: { Authorization: `Bearer ${staffToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: `employees/${owner}/${folder}/file.pdf` }),
+      });
+      if (response.status !== expected) { failures++; console.error(`FAIL - ${folder}: ${label} upload returned ${response.status}`); }
+      else console.log(`ok - ${folder}: ${label} upload`);
+    }
+  }
   for (const route of ['upload-url', 'delete']) {
     for (const key of [`avatars/${hr}/photo.jpg`, 'avatars/photo.jpg']) {
       const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {

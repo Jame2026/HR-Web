@@ -81,7 +81,7 @@ export function useProfileProfessionalMutations({
     if (!employee?.id) return;
     setUploadingResume(true);
     try {
-      const uploaded = await uploadFileToS3(file, "employees/resumes");
+      const uploaded = await uploadFileToS3(file, `employees/${employee.id}/resumes`);
       setResumeUrl(uploaded.url);
       setResumeName(uploaded.name);
 
