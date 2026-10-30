@@ -11,6 +11,7 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
+const { corsSecurity } = await import('../middleware/security/cors.middleware.js');
 const { recruitmentRoutes } = await import('../routes/recruitment.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../services/token.service.js');
@@ -57,6 +58,7 @@ await prisma.candidates.createMany({ data: [
   { id: UNASSIGNED, full_name: 'Unassigned' },
 ] });
 const app = express();
+app.use(corsSecurity);
 app.use(express.json());
 app.use('/recruitment', recruitmentRoutes);
 app.use(errorHandler);
@@ -71,8 +73,8 @@ const tokens = {
   staff: await tokenService.signAccessToken({ id: STAFF, email: 'staff@test.local' }, SID.staff),
   pay: await tokenService.signAccessToken({ id: PAY, email: 'pay@test.local' }, SID.pay),
 };
-async function call(method: string, path: string, token: string, body?: object) {
-  const res = await fetch(`${baseUrl}${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+async function call(method: string, path: string, token: string, body?: object, key?: string) {
+  const res = await fetch(`${baseUrl}${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, body: await res.json() as { data?: any } };
 }
 const byId = (rows: any[], id: string) => rows.find((row) => row.id === id) || {};
@@ -107,6 +109,29 @@ try {
   check('own-branch candidate is soft-deleted', (await call('DELETE', `/candidates/${CAND_A}`, tokens.hr)).status === 200 && Boolean((await prisma.candidates.findUnique({ where: { id: CAND_A } }))?.deleted_at));
   check('deleted candidate disappears from reads', (await call('GET', `/candidates/${CAND_A}`, tokens.hr)).status === 404);
   check('candidate changes audited once per mutation', await prisma.audit_logs.count({ where: { entity_type: 'candidate', entity_id: CAND_A } }) === 4);
+  const preflight = await fetch(`${baseUrl}/candidates`, { method: 'OPTIONS', headers: { Origin: process.env.FRONTEND_URL || 'http://localhost:3002', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type,idempotency-key' } });
+  check('registration idempotency header allowed by CORS', preflight.status === 204 && Boolean(preflight.headers.get('access-control-allow-headers')?.toLowerCase().includes('idempotency-key')));
+  const registration = { full_name: 'New candidate', email: 'new@test.local', job_posting_id: JOB_A, skills: ['Typing'] };
+  const key = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+  check('create requires an idempotency key', (await call('POST', '/candidates', tokens.hr, registration)).status === 400);
+  check('staff cannot register candidates', (await call('POST', '/candidates', tokens.staff, registration, key)).status === 403);
+  check('branch recruiter cannot register for a foreign branch', (await call('POST', '/candidates', tokens.hr, { ...registration, job_posting_id: JOB_B }, key)).status === 403);
+  check('create cannot forge a hired stage', (await call('POST', '/candidates', tokens.hr, { ...registration, stage: 'hired' }, key)).status === 400);
+  const creations = await Promise.all([call('POST', '/candidates', tokens.hr, registration, key), call('POST', '/candidates', tokens.hr, registration, key)]);
+  const newId = creations[0].body.data?.id;
+  check('concurrent registration retries return one candidate', Boolean(newId) && creations.every((r) => [200,201].includes(r.status) && r.body.data?.id === newId));
+  check('create writes one initial application and one audit record', await prisma.candidate_applications.count({ where: { candidate_id: newId } }) === 1 && await prisma.audit_logs.count({ where: { entity_type: 'candidate', entity_id: newId, action: 'created' } }) === 1);
+  check('idempotency key rejects a changed payload', (await call('POST', '/candidates', tokens.hr, { ...registration, full_name: 'Different' }, key)).status === 409);
+  check('profile rejects stage changes', (await call('PATCH', `/candidates/${newId}/profile`, tokens.hr, { stage: 'hired' })).status === 400);
+  check('profile rejects job changes', (await call('PATCH', `/candidates/${newId}/profile`, tokens.hr, { job_posting_id: JOB_B })).status === 409);
+  check('profile refuses foreign candidates', (await call('PATCH', `/candidates/${CAND_B}/profile`, tokens.hr, { full_name: 'Other' })).status === 404);
+  await call('POST', `/candidates/${newId}/documents`, tokens.hr, document);
+  const profile = await call('PATCH', `/candidates/${newId}/profile`, tokens.hr, { full_name: 'Updated candidate', phone: null, expected_salary: 1500 });
+  check('profile update preserves documents and pipeline stage', profile.status === 200 && profile.body.data.full_name === 'Updated candidate' && profile.body.data.documents.length === 1 && profile.body.data.stage === 'cv_received' && profile.body.data.expected_salary === 1500);
+  await prisma.$executeRawUnsafe("ALTER TABLE public.candidate_applications ADD CONSTRAINT smoke_reject_application CHECK (source IS DISTINCT FROM 'fail_application')");
+  const auditCount = await prisma.audit_logs.count();
+  const failed = await call('POST', '/candidates', tokens.hr, { ...registration, email: 'rollback@test.local', source: 'fail_application' }, 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2');
+  check('failed initial application rolls back candidate and audit', failed.status >= 400 && await prisma.candidates.count({ where: { email: 'rollback@test.local' } }) === 0 && await prisma.audit_logs.count() === auditCount);
 } finally {
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   await prisma.$disconnect();

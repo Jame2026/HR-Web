@@ -9,12 +9,26 @@ const document = { type: 'object', additionalProperties: false, required: ['name
   size: { type: 'integer', minimum: 0, maximum: 2147483647 },
   type: { type: 'string', maxLength: 255 },
 } };
+const text = { type: 'string', maxLength: 20000, nullable: true };
+const list = { type: 'array', maxItems: 100, items: { type: 'string', minLength: 1, maxLength: 500 } };
+const profileFields = {
+  full_name: { type: 'string', minLength: 1, maxLength: 500 }, email: { type: 'string', format: 'email', maxLength: 320 },
+  job_posting_id: uuid, phone: { type: 'string', maxLength: 100, nullable: true },
+  location: text, education: text, work_experience: text, skills: list, languages: list,
+  expected_salary: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+  notice_period: text, assigned_recruiter_id: { ...uuid, nullable: true }, tags: list,
+  source: { type: 'string', maxLength: 200, nullable: true }, notes: text,
+};
+const createProfile = { type: 'object', additionalProperties: false, required: ['full_name', 'email', 'job_posting_id'], properties: profileFields };
+const patchProfile = { type: 'object', additionalProperties: false, minProperties: 1, properties: profileFields };
 function operation(summary: string, parameters: object[], body?: object, created = false) {
   return {
     tags: ['Recruitment'], summary, security: [{ bearerAuth: [] }], parameters,
     ...(body ? { requestBody: { required: true, content: { 'application/json': { schema: body } } } } : {}),
     responses: {
       [created ? '201' : '200']: { description: 'Candidate operation completed' },
+      ...(created ? { '200': { description: 'Previously created candidate returned on an idempotent retry' } } : {}),
+      '409': { description: 'Idempotency conflict or unsupported job change' },
       '400': { description: 'Invalid input' }, '401': { description: 'Authentication required' },
       '403': { description: 'Recruitment or branch access denied' }, '404': { description: 'Candidate not found in caller scope' },
     },
@@ -23,11 +37,15 @@ function operation(summary: string, parameters: object[], body?: object, created
 
 export const candidateOpenApiPaths = {
   '/recruitment/candidates': {
+    post: operation('Register a candidate and initial application atomically', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid, description: 'Reuse the same UUID for retries of the same registration.' }], createProfile, true),
     get: operation('List candidates in recruitment scope', [{ name: 'branchId', in: 'query', schema: uuid, description: 'Optional job branch filter; server permissions still apply.' }]),
   },
   '/recruitment/candidates/{id}': {
     get: operation('Get a candidate in recruitment scope', [idParameter]),
     delete: operation('Soft-delete a candidate', [idParameter]),
+  },
+  '/recruitment/candidates/{id}/profile': {
+    patch: operation('Update candidate profile fields; job and approval stage changes use dedicated workflows', [idParameter], patchProfile),
   },
   '/recruitment/candidates/{id}/rating': {
     patch: operation('Rate a candidate', [idParameter], rating),

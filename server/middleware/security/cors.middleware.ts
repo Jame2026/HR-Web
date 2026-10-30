@@ -82,6 +82,7 @@ const corsOptions: CorsOptions = {
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
     'Content-Type',
+    'Idempotency-Key',
     'Authorization',
     'X-Requested-With',
     'X-Request-Id',

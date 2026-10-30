@@ -2,13 +2,15 @@ import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
 import type { CandidateDocument } from "../types";
 
 /**
- * Upload candidate documents strictly to AWS S3.
- * Supabase Storage has been eliminated to ensure files reside exclusively on AWS S3.
+ * Upload documents under an existing candidate record so storage authorization can check its owner.
  */
-export async function uploadCandidateFiles(filesList: File[], candidateId?: string): Promise<CandidateDocument[]> {
+export async function uploadCandidateFiles(filesList: File[], candidateId: string): Promise<CandidateDocument[]> {
   if (filesList.length === 0) return [];
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidateId)) {
+    throw new Error('Save the candidate before uploading documents');
+  }
 
-  const s3Items = await uploadMultipleFilesToS3(filesList, candidateId ? `candidates/${candidateId}/documents` : "candidates/documents");
+  const s3Items = await uploadMultipleFilesToS3(filesList, `candidates/${candidateId}/documents`);
   return s3Items.map((item) => ({
     name: item.name,
     url: item.url,
