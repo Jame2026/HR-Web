@@ -20,6 +20,7 @@ if (Number(counts[0].count) !== 0) throw new Error('Smoke test requires an empty
 await prisma.$executeRawUnsafe(`CREATE TABLE public.employees (id uuid PRIMARY KEY, email text, role text, branch_id uuid, candidate_id uuid, deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.job_postings (id uuid PRIMARY KEY, branch_id uuid)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.candidates (id uuid PRIMARY KEY, job_posting_id uuid, deleted_at timestamptz)`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.employment_contracts (id text PRIMARY KEY, candidate_id uuid, branch_id uuid, deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.onboarding_requests (id uuid PRIMARY KEY, employee_id uuid NOT NULL REFERENCES public.employees(id), deleted_at timestamptz)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.app_roles (id bigserial PRIMARY KEY, branch_id uuid, is_admin boolean NOT NULL DEFAULT false, allowed_modules text[] NOT NULL DEFAULT '{}', task_view_all_employees boolean NOT NULL DEFAULT false, task_view_own_branch boolean NOT NULL DEFAULT false)`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.tasks (id uuid PRIMARY KEY, assigned_to uuid NOT NULL REFERENCES public.employees(id), assigned_by uuid NOT NULL REFERENCES public.employees(id), is_outside_work boolean NOT NULL DEFAULT false, deleted_at timestamptz)`);
@@ -47,6 +48,7 @@ await prisma.$executeRawUnsafe(`INSERT INTO public.tasks (id,assigned_to,assigne
 await prisma.$executeRawUnsafe(`INSERT INTO public.onboarding_requests (id,employee_id) VALUES ('${onboarding}','${staff}'), ('${otherOnboarding}','${other}')`);
 await prisma.$executeRawUnsafe(`INSERT INTO public.job_postings (id,branch_id) VALUES ('${job}','${branch}'), ('${otherJob}','${otherBranch}')`);
 await prisma.$executeRawUnsafe(`INSERT INTO public.candidates (id,job_posting_id) VALUES ('${candidate}','${job}'), ('${otherCandidate}','${otherJob}')`);
+await prisma.$executeRawUnsafe(`INSERT INTO public.employment_contracts (id,candidate_id,branch_id) VALUES ('contract-a','${candidate}','${branch}'), ('contract-b','${otherCandidate}','${otherBranch}')`);
 await prisma.$executeRawUnsafe(`UPDATE public.employees SET candidate_id = '${candidate}' WHERE id = '${staff}'`);
 await prisma.$executeRawUnsafe(`INSERT INTO public.user_role_assignments (user_id,email,role_id) VALUES ('${hr}','hr@test.local',1)`);
 await prisma.$executeRawUnsafe(`INSERT INTO public.user_sessions (id,user_id,refresh_token_hash,expires_at) VALUES ('${staffSession}','${staff}','s',now() + interval '1 hour'), ('${hrSession}','${hr}','h',now() + interval '1 hour')`);
@@ -109,6 +111,21 @@ try {
     ['branch task-view flag cannot read another branch', 'download-url', hrToken, `outside-work/${otherTask}/in/a.jpg`, 403],
     ['invalid task key is rejected', 'upload-url', staffToken, 'outside-work/not-a-task/in/a.jpg', 400],
     ['unknown task is rejected', 'download-url', staffToken, 'outside-work/88888888-8888-4888-8888-888888888888/in/a.jpg', 404],
+  ] as const) {
+    const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }),
+    });
+    if (response.status !== expected) { failures++; console.error(`FAIL - ${label}: ${response.status}, expected ${expected}`); }
+    else console.log(`ok - ${label}`);
+  }
+  for (const [label, route, token, key, expected] of [
+    ['employee can read own signed contract', 'download-url', staffToken, 'contracts/contract-a/signed/file.pdf', 200],
+    ['employee cannot overwrite own contract', 'upload-url', staffToken, 'contracts/contract-a/signed/file.pdf', 403],
+    ['HR can upload a same-branch contract', 'upload-url', hrToken, 'contracts/contract-a/signed/file.pdf', 200],
+    ['HR cannot read a cross-branch contract', 'download-url', hrToken, 'contracts/contract-b/signed/file.pdf', 403],
+    ['HR cannot delete a cross-branch contract', 'delete', hrToken, 'contracts/contract-b/signed/file.pdf', 403],
+    ['local-only contract is rejected', 'upload-url', hrToken, 'contracts/missing/signed/file.pdf', 404],
+    ['invalid contract key is rejected', 'upload-url', hrToken, 'contracts/contract-a/file.pdf', 400],
   ] as const) {
     const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }),
