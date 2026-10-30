@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
 import type { NssfEmployee } from "../types";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
+import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export function useNssf() {
   const { targetBranch, isPartnerBranchBlocked } = useBranchScope();
@@ -24,24 +26,14 @@ export function useNssf() {
     setLoading(true);
 
     // Try with full NSSF columns first
-    const { data, error } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, kh_name, nssf_number, nationality, gender, date_of_birth, join_date, basic_salary, status, department, role, avatar_url, branch_id")
-      .eq("branch_id", targetBranch)
-      .is("deleted_at", null)
-      .order("first_name");
+    const { data, error } = await asResult(api.get<any[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`));
 
     if (error) {
       // Migration not run — fall back to base columns only
       setMigrationNeeded(true);
       console.warn("NSSF columns not found — run the migration:", error.message);
 
-      const { data: fallback } = await supabase
-        .from("employees")
-        .select("id, first_name, last_name, status, department, role, avatar_url, branch_id, join_date")
-        .eq("branch_id", targetBranch)
-        .is("deleted_at", null)
-        .order("first_name");
+      const { data: fallback } = await asResult(api.get<any[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`));
 
       const mapped: NssfEmployee[] = (fallback || []).map((e: any) => ({
         ...e,
@@ -91,7 +83,7 @@ export function useNssf() {
         return false;
       }
       setSaving(true);
-      const { error } = await supabase.from("employees").update(updates).eq("id", id);
+      const { error } = await updateEmployee(id, updates);
       setSaving(false);
       if (error) {
         toast("Save Failed", error.message || "Could not update NSSF data.", "error");
@@ -112,17 +104,14 @@ export function useNssf() {
       // Update employees by id or nssf_number
       const updates = rows.map(async (row) => {
         if (!row.id) return;
-        return supabase
-          .from("employees")
-          .update({
+        return updateEmployee(row.id, {
             nssf_number: row.nssf_number,
             kh_name: row.kh_name,
             nationality: row.nationality,
             gender: row.gender,
             date_of_birth: row.date_of_birth,
             basic_salary: row.basic_salary,
-          })
-          .eq("id", row.id);
+          });
       });
       await Promise.all(updates);
       await loadData();

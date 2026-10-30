@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Expense, Branch, BranchFinancePolicy } from "../types";
 import { DEFAULT_BRANCH_FINANCE_POLICY } from "../constants";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 
 export function useFinanceData() {
   const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
@@ -17,11 +17,7 @@ export function useFinanceData() {
     setLoading(true);
     try {
       // 1. Fetch branches
-      const { data: branchData } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: branchData } = await asResult(listBranches());
       setBranches((branchData as Branch[]) || []);
 
       // 2. Strict Partner Branch Isolation: If user does not belong to this branch, block access

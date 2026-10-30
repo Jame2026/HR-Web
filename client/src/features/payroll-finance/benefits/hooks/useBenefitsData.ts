@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { BenefitPlan, Employee, Enrollment } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function useBenefitsData() {
   const { targetBranch, isPartnerBranchBlocked, userBranchName, userBranchId } = useBranchScope();
@@ -29,12 +30,7 @@ export function useBenefitsData() {
       recordTable("benefit_enrollments")
         .select("*, employees(id, first_name, last_name, department, role, avatar_url, branch_id), benefit_plans(id, name, type, provider, coverage_amount, employee_contribution)")
         .order("created_at", { ascending: false }),
-      supabase
-        .from("employees")
-        .select("id, first_name, last_name, department, role, avatar_url, branch_id")
-        .eq("branch_id", targetBranch)
-        .is("deleted_at", null)
-        .order("first_name"),
+      asResult(api.get<any[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`)),
     ]);
 
     const empList = (emps as Employee[]) || [];

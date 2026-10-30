@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Employee, PayrollRecord, BranchPayrollPolicy, Branch } from "../types";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { DEFAULT_BRANCH_PAYROLL_POLICY } from "../constants";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
 
 export function usePayrollData(
   currentMonthStr: string,
@@ -38,11 +38,7 @@ export function usePayrollData(
     setLoading(true);
     try {
       // 1. Fetch branch list
-      const { data: bData } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: bData } = await asResult(listBranches());
       const branchList = (bData || []) as Branch[];
       setBranches(branchList);
 
@@ -72,13 +68,7 @@ export function usePayrollData(
 
       // 4. Leader / Admin View: Scoped strictly to user's home branch
       if (isLeader) {
-        const { data: empsData } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, role, department, avatar_url, branch_id, branches(id, name)")
-          .eq("status", "active")
-          .is("deleted_at", null)
-          .eq("branch_id", targetBranch)
-          .order("first_name");
+        const { data: empsData } = await asResult(activeEmployees(targetBranch));
 
         const empList = (empsData as unknown as Employee[]) || [];
         setEmployees(empList);
@@ -114,13 +104,7 @@ export function usePayrollData(
         // Individual staff self-service view
         let empRecord = myEmployee;
         if (!empRecord && user?.email) {
-          const meQuery = applyUserEmployeeFilter(
-            supabase
-              .from("employees")
-              .select("id, first_name, last_name, role, department, avatar_url, branch_id"),
-            user.email
-          );
-          const { data: me } = await meQuery.maybeSingle();
+          const me = await api.get<any>("/employees/me").catch(() => null);
           if (me) empRecord = me as any;
         }
 

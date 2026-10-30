@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { useBranchScope } from "@/context/BranchContext";
 import type { PayrollRun, PayrollApproval, EmployeeItemRecord } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 
 export interface BranchInfo {
   id: string;
@@ -31,11 +31,7 @@ export function usePayrollApprovalData(
     setLoading(true);
     try {
       // 1. Fetch branches
-      const { data: bData } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
+      const { data: bData } = await asResult(listBranches());
       setBranches((bData || []) as BranchInfo[]);
 
       // 2. If user does not belong to this branch, approvals are strictly locked
@@ -49,12 +45,7 @@ export function usePayrollApprovalData(
       }
 
       // 3. Fetch branch employees to get valid IDs & departments
-      const { data: branchEmps } = await supabase
-        .from("employees")
-        .select("id, department, branch_id")
-        .eq("status", "active")
-        .is("deleted_at", null)
-        .eq("branch_id", targetBranch);
+      const { data: branchEmps } = await asResult(activeEmployees(targetBranch));
 
       const empList = branchEmps || [];
       const empIds = empList.map((e) => e.id);
@@ -99,15 +90,11 @@ export function usePayrollApprovalData(
 
   useEffect(() => {
     loadData();
-    const ch = supabase
-      .channel("payroll-runs-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "payroll_runs" }, () => loadData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "payroll_approvals" }, () => loadData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "payroll_records" }, () => loadData())
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
-    };
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadData();
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [loadData]);
 
   // Deep link highlight navigation
