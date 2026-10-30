@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { DEFAULT_CHANGE_STATUS_TYPES, type ChangeStatusTypeItem } from "./types";
 
 const STORAGE_KEY = "hr_change_status_types_settings";
@@ -16,6 +16,37 @@ export function getStoredChangeStatusTypes(): ChangeStatusTypeItem[] {
     // fallback
   }
   return DEFAULT_CHANGE_STATUS_TYPES;
+}
+
+const API_PATH = "/hr/movements/change-status-types";
+
+function cache(items: ChangeStatusTypeItem[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // storage unavailable; the server copy is the source of truth
+  }
+}
+
+/** Only the fields the server accepts. */
+const toPayload = (items: ChangeStatusTypeItem[]) =>
+  items.map(({ id, name, code, remark, change_contract, status, display_order }) => ({
+    id, name, code: code ?? null, remark: remark ?? null, change_contract, status, display_order,
+  }));
+
+/**
+ * The company-wide list from the server; refreshes the local cache that getStoredChangeStatusTypes reads.
+ * Returns null when the server has none saved yet (callers keep the cached or default list).
+ */
+async function fetchServerTypes(): Promise<ChangeStatusTypeItem[] | null> {
+  try {
+    const items = await api.get<ChangeStatusTypeItem[]>(API_PATH);
+    if (!items?.length) return null;
+    cache(items);
+    return items;
+  } catch {
+    return null;
+  }
 }
 
 export function useActiveChangeStatusTypeNames() {
@@ -34,6 +65,7 @@ export function useActiveChangeStatusTypeNames() {
 
   useEffect(() => {
     refreshTypes();
+    fetchServerTypes().then((items) => { if (items) refreshTypes(); });
   }, [refreshTypes]);
 
   return { typeNames, refreshTypes };
@@ -48,18 +80,26 @@ export function useChangeStatusTypes() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [saving, setSaving] = useState(false);
 
-  const persist = useCallback((next: ChangeStatusTypeItem[]) => {
+  useEffect(() => {
+    fetchServerTypes().then((server) => { if (server) setItems(server); });
+  }, []);
+
+  /** Saves the whole list company-wide; on failure the screen goes back to the saved list. */
+  const persist = useCallback(async (next: ChangeStatusTypeItem[]): Promise<boolean> => {
+    const previous = items;
     setItems(next);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      supabase
-        .from("employee_settings")
-        .upsert({ id: "default", change_status_types: next }, { onConflict: "id" })
-        .then(() => {});
-    } catch {
-      // localStorage is authoritative fallback
+      const saved = await api.put<ChangeStatusTypeItem[]>(API_PATH, { items: toPayload(next) });
+      const final = saved?.length ? saved : next;
+      setItems(final);
+      cache(final);
+      return true;
+    } catch (err: unknown) {
+      setItems(previous);
+      toast("Error", err instanceof Error ? err.message : "Failed to save change status types", "error");
+      return false;
     }
-  }, []);
+  }, [items]);
 
   const saveItem = useCallback(
     async (item: Partial<ChangeStatusTypeItem> & { name: string }): Promise<boolean> => {
@@ -69,7 +109,7 @@ export function useChangeStatusTypes() {
           const next = items.map((i) =>
             i.id === item.id ? { ...i, ...item } : i
           );
-          persist(next);
+          if (!(await persist(next))) return false;
           toast("Success", "Change status type updated", "success");
         } else {
           const newItem: ChangeStatusTypeItem = {
@@ -79,7 +119,7 @@ export function useChangeStatusTypes() {
             status: item.status || "active",
             display_order: items.length + 1,
           };
-          persist([...items, newItem]);
+          if (!(await persist([...items, newItem]))) return false;
           toast("Success", "Change status type added", "success");
         }
         return true;
@@ -95,22 +135,20 @@ export function useChangeStatusTypes() {
   );
 
   const toggleContract = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const next = items.map((i) =>
         i.id === id ? { ...i, change_contract: !i.change_contract } : i
       );
-      persist(next);
-      toast("Updated", "Contract flag toggled", "success");
+      if (await persist(next)) toast("Updated", "Contract flag toggled", "success");
     },
     [items, persist]
   );
 
   const deleteItem = useCallback(
-    (id: string, name: string) => {
+    async (id: string, name: string) => {
       if (!window.confirm(`Delete "${name}"?`)) return;
       const next = items.filter((i) => i.id !== id);
-      persist(next);
-      toast("Deleted", "Change status type removed", "success");
+      if (await persist(next)) toast("Deleted", "Change status type removed", "success");
     },
     [items, persist]
   );

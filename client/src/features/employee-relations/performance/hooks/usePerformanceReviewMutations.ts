@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { Review, ReviewForm, TaskStats, Employee } from "../types";
@@ -8,6 +7,7 @@ import { packReviewComment } from "../performanceUtils";
 import { notifySelfAssessmentSubmitted, notifyEvaluationCompleted } from "../services/performanceNotificationService";
 import type { PerformanceTab } from "./usePerformanceFilters";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { api } from "@/shared/lib/apiClient";
 
 interface Props {
   loadData: () => Promise<void>;
@@ -41,17 +41,10 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
   useEffect(() => {
     if (!reviewForm.employee_id) { setTaskStats(null); return; }
     let cancelled = false;
-    supabase.from("tasks").select("status, due_date").eq("assigned_to", reviewForm.employee_id).is("deleted_at", null)
-      .then(({ data }) => {
-        if (cancelled) return;
-        const rows = data || [];
-        const today = new Date().toISOString().split("T")[0];
-        setTaskStats({
-          total: rows.length,
-          done: rows.filter((r) => r.status === "done").length,
-          overdue: rows.filter((r) => r.due_date && r.due_date < today && r.status !== "done").length,
-        });
-      });
+    // Totals only; the server checks performance access and task visibility for this employee.
+    api.get<TaskStats>(`/hr/performance/employees/${reviewForm.employee_id}/task-stats`)
+      .then((stats) => { if (!cancelled) setTaskStats(stats); })
+      .catch(() => { if (!cancelled) setTaskStats(null); });
     return () => { cancelled = true; };
   }, [reviewForm.employee_id]);
 

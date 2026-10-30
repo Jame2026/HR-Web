@@ -10,8 +10,8 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 |---|---|---|---|
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
 | 2 | Package 6: Onboarding and offboarding | 95 | done: `1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`, candidate handoff (`POST /onboarding/start`, `92d7e47e`) |
-| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | done except the outside-work task read (tasks, package 9): `d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`, clock-in/out and geofence (this commit) |
-| 4 | Package 7: Movements, exits, employee relations | 118 | ~106 done (latest `ce0eec5f`); 12 left, all outside this lane: room_bookings/meeting_rooms/tasks (package 9), employee_settings (package 5) |
+| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | done except the outside-work task read (tasks, package 9): `d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`, clock-in/out and geofence (`37f97dd5`) |
+| 4 | Package 7: Movements, exits, employee relations | 118 | done: latest `ce0eec5f`, plus the last 12 on Codex's endpoints from `5d696153` (this commit) |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | done except settings branch/work-location writes (wait on organization endpoints): users and roles (`7f6aed6a`, `b659ee4a`, `63d92aa0`), audit and notifications (`84d13dc7`), settings (`9a937eea`), recycle bin (`388178ac`) |
 
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).

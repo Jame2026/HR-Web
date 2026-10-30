@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
@@ -50,16 +49,9 @@ export function useTrainingData() {
       setBranches(branchList);
 
       // 1.1 Query active meeting rooms for training location picker
-      let mrQuery = supabase
-        .from("meeting_rooms")
-        .select("id, name, capacity, floor, color, branch_id")
-        .is("deleted_at", null);
-
-      if (targetBranch) {
-        mrQuery = mrQuery.or(`branch_id.is.null,branch_id.eq.${targetBranch}`);
-      }
-
-      const { data: mrData } = await mrQuery.order("name");
+      const { data: mrData } = await asResult(
+        api.get<MeetingRoomOption[]>(`/hr/training/rooms${targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`)
+      );
       setMeetingRooms((mrData as MeetingRoomOption[]) || []);
 
       // 2. Query all employees (needed for complete name resolution and course scoping)

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoomOption } from "../../types";
 import { decodeCourseDescription } from "./courseModalUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
@@ -30,13 +30,10 @@ export function useRoomSchedule(
     setLoadingSchedule(true);
 
     const loadRoomSchedule = async () => {
-      const { data: rb } = await supabase
-        .from("room_bookings")
-        .select("id, title, start_time, end_time, status")
-        .eq("room_id", selectedRoom.id)
-        .eq("date", scheduledDate)
-        .neq("status", "rejected")
-        .neq("status", "cancelled");
+      // Bookings and scheduled courses for this room and day (server checks training access and branch).
+      const rb = await api
+        .get<RoomBookingItem[]>(`/hr/training/rooms/${selectedRoom.id}/schedule?date=${encodeURIComponent(scheduledDate)}`)
+        .catch(() => [] as RoomBookingItem[]);
 
       const { data: tc } = await recordTable("training_courses")
         .select("id, title, description")
@@ -47,7 +44,10 @@ export function useRoomSchedule(
       const merged: RoomBookingItem[] = [];
       const seenTimes = new Set<string>();
 
+      const ownTitle = currentTitle ? `🎓 Training: ${currentTitle}` : null;
       (rb || []).forEach((b) => {
+        // The course being edited is not a conflict with itself.
+        if (ownTitle && b.title === ownTitle) return;
         if (b.start_time && b.end_time) {
           const sTime = b.start_time.slice(0, 5);
           const eTime = b.end_time.slice(0, 5);

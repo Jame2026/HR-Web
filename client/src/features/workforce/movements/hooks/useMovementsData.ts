@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { fetchAllMovements } from "../services/movementService";
 import type { EmployeeMovement } from "../types";
 import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
@@ -56,30 +55,23 @@ export function useMovementsData() {
       const { data: locData } = await asResult(api.get<any[]>("/reference/work-locations"));
       if (locData) setWorkLocations(locData as any);
 
-      const loadLookup = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
-        try {
-          const { data, error } = await supabase
-            .from(tbl)
-            .select("name")
-            .is("deleted_at", null)
-            .order("name", { ascending: true });
-          if (!error && data) {
-            const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean))) as string[];
-            setter(vals.length > 0 ? vals : fallback);
-          } else if (fallback.length > 0) {
-            setter(fallback);
-          }
-        } catch {
-          if (fallback.length > 0) setter(fallback);
+      const loadLookup = async (path: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
+        const { data, error } = await asResult(api.get<Array<{ name?: string | null }>>(`/reference/${path}`));
+        if (!error && data) {
+          const vals = Array.from(new Set(data.map((d) => d.name).filter(Boolean))) as string[];
+          vals.sort((a, b) => a.localeCompare(b));
+          setter(vals.length > 0 ? vals : fallback);
+        } else if (fallback.length > 0) {
+          setter(fallback);
         }
       };
 
       loadLookup("departments", setDepartments);
       loadLookup("divisions", setDivisions);
       loadLookup("positions", setPositions);
-      loadLookup("employee_levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
-      loadLookup("contract_types", setContractTypes);
-      loadLookup("job_statuses", setJobStatuses);
+      loadLookup("employee-levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
+      loadLookup("contract-types", setContractTypes);
+      loadLookup("job-statuses", setJobStatuses);
     } catch (err) {
       console.error("Error loading movements page data:", err);
     } finally {

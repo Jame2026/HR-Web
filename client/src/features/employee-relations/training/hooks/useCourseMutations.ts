@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -252,20 +251,15 @@ export function useCourseMutations({
     const isRoomLocation = newCourse.location && newCourse.scheduled_date && newCourse.start_time && newCourse.end_time;
     const locLower = (newCourse.location || "").toLowerCase().trim();
 
-    // Query any existing room bookings for this course
-    const { data: allExistingBookings } = await supabase
-      .from("room_bookings")
-      .select("id, status, room_id")
-      .ilike("title", `%${newCourse.title.trim()}%`)
-      .is("deleted_at", null);
-
+    // Match the location to a meeting room; the server syncs the course's booking (overlap check,
+    // pending approval, audit) and removes it when the course no longer uses a room.
     let matchedRoom: any = null;
+    let roomsLoaded = true;
     if (isRoomLocation) {
-      const { data: mRooms } = await supabase
-        .from("meeting_rooms")
-        .select("id, name, floor, capacity, branch_id")
-        .is("deleted_at", null);
-
+      const { data: mRooms, error: roomsErr } = await asResult(
+        api.get<any[]>(`/hr/training/rooms${resolvedBranchId ? `?branchId=${encodeURIComponent(resolvedBranchId)}` : ""}`)
+      );
+      roomsLoaded = !roomsErr;
       matchedRoom = (mRooms || []).find((r) => {
         const rNameLower = r.name.toLowerCase().trim();
         return (
@@ -276,20 +270,8 @@ export function useCourseMutations({
       });
     }
 
-    if (matchedRoom) {
-      // Resolve employee ID for creator
-      let bookedByEmpId: string | null = null;
-      if (actorName) {
-        const { data: empByName } = await asResult(api.get<any>("/employees/me"));
-        if (empByName?.id) {
-          bookedByEmpId = empByName.id;
-        }
-      }
-      if (!bookedByEmpId) {
-        const { data: firstEmp } = await asResult(api.get<any>("/employees/me"));
-        bookedByEmpId = firstEmp?.id || null;
-      }
-
+    // If the room list could not be loaded, leave any existing booking alone rather than remove it.
+    if (savedCourseId && roomsLoaded) {
       const combinedReqs = [
         ...(newCourse.special_requirements || []),
         newCourse.custom_requirement ? `Custom: ${newCourse.custom_requirement}` : null,
@@ -304,50 +286,19 @@ export function useCourseMutations({
         .filter(Boolean)
         .join(", ") || "None";
 
-      const bookingPayload = {
-        room_id: matchedRoom.id,
-        booked_by: bookedByEmpId,
-        title: `🎓 Training: ${newCourse.title.trim()}`,
-        date: newCourse.scheduled_date,
-        start_time: newCourse.start_time,
-        end_time: newCourse.end_time,
-        attendees_count: newCourse.invited_employee_ids?.length || matchedRoom.capacity || 10,
-        status: "pending" as const,
-        special_requirements: combinedReqs,
-        refreshments: combinedRef,
-      };
+      const { data: sync, error: syncErr } = await asResult(
+        api.put<{ booking: { id: string } | null; created: boolean }>(`/hr/training/courses/${savedCourseId}/room-booking`, {
+          room_id: matchedRoom?.id ?? null,
+          attendees_count: matchedRoom ? newCourse.invited_employee_ids?.length || matchedRoom.capacity || 10 : null,
+          special_requirements: matchedRoom ? combinedReqs : null,
+          refreshments: matchedRoom ? combinedRef : null,
+        })
+      );
 
-      const primaryBooking = allExistingBookings?.[0];
-      const isNewBooking = !primaryBooking;
-      let createdBookingId = primaryBooking?.id;
-
-      if (primaryBooking) {
-        // Update primary booking with new room and schedule
-        await supabase
-          .from("room_bookings")
-          .update({
-            ...bookingPayload,
-            room_id: matchedRoom.id,
-            status: primaryBooking.status || "pending",
-          })
-          .eq("id", primaryBooking.id);
-
-        // Remove any orphan duplicate bookings from previous room changes
-        const orphanIds = (allExistingBookings || []).slice(1).map((b) => b.id);
-        if (orphanIds.length > 0) {
-          await supabase.from("room_bookings").delete().in("id", orphanIds);
-        }
-      } else {
-        const { data: insertedB } = await supabase
-          .from("room_bookings")
-          .insert(bookingPayload)
-          .select()
-          .single();
-        createdBookingId = insertedB?.id;
-      }
-
-      // Notify branch admins / managers of the pending room reservation
-      if (isNewBooking && createdBookingId) {
+      if (syncErr) {
+        toast("Room not booked", `The course was saved, but the room booking failed: ${syncErr.message}`, "error");
+      } else if (matchedRoom && sync?.created && sync.booking) {
+        // Notify branch admins / managers of the pending room reservation
         const floorText = `Floor ${matchedRoom.floor || 3}`;
         const timeText = `${newCourse.start_time}–${newCourse.end_time}`;
 
@@ -356,7 +307,7 @@ export function useCourseMutations({
           type: "info",
           title: "New Training Room Booking (Pending Approval)",
           message: `${actorName} reserved ${matchedRoom.name} (${floorText}) on ${newCourse.scheduled_date} (${timeText}) for training course "${newCourse.title.trim()}". Awaiting branch admin approval.`,
-          entityId: createdBookingId,
+          entityId: sync.booking.id,
           branchId: matchedRoom.branch_id || resolvedBranchId,
         });
 
@@ -365,10 +316,6 @@ export function useCourseMutations({
           { text: "Open Meeting Rooms", url: hrNexusUrl("/meeting-rooms") }
         );
       }
-    } else if (allExistingBookings && allExistingBookings.length > 0) {
-      // Course switched from a physical room to online/custom — remove old room reservations
-      const removeIds = allExistingBookings.map((b) => b.id);
-      await supabase.from("room_bookings").delete().in("id", removeIds);
     }
 
     setSaving(false);
@@ -405,15 +352,9 @@ export function useCourseMutations({
         return;
       }
 
-      // Also clean up any associated room bookings for this course
-      try {
-        await supabase
-          .from("room_bookings")
-          .delete()
-          .ilike("title", `%${course.title.trim()}%`);
-      } catch (e) {
-        console.warn("Could not clean up room booking for deleted course:", e);
-      }
+      // Also release the course's room booking (soft delete, audited, on the server)
+      const { error: releaseErr } = await asResult(api.delete(`/hr/training/courses/${course.id}/room-booking`));
+      if (releaseErr) console.warn("Could not release the room booking for the deleted course:", releaseErr);
 
       toast("Success", "Course moved to recycle bin", "success");
       logActivity({
