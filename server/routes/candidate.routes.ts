@@ -1,0 +1,133 @@
+import { Router, type Request } from 'express';
+import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { prisma } from '../config/database.js';
+import { assertRecordAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { validateBody } from '../middleware/validation.middleware.js';
+import { projectEmployee } from '../services/employee-projection.js';
+import { cacheService } from '../services/cache.service.js';
+import { NotFoundError, ValidationError } from '../utils/http-error.js';
+
+// Mounted inside the authenticated recruitment router.
+const router = Router();
+const uuid = z.string().uuid();
+const ratingSchema = z.object({ rating: z.number().int().min(0).max(5).nullable() }).strict();
+const attachmentSchema = z.object({
+  name: z.string().trim().min(1).max(500),
+  url: z.string().max(4000).refine((value) => /^\/(?!\/)/.test(value) || (/^https?:\/\//i.test(value) && z.string().url().safeParse(value).success), 'Use an HTTP URL or site path'),
+  size: z.number().int().min(0).max(2147483647),
+  type: z.string().max(255),
+}).strict();
+const relations = {
+  job_postings: { select: { id: true, title: true, department: true, branch_id: true, branches: { select: { id: true, name: true } } } },
+  employees_candidates_assigned_recruiter_idToemployees: { select: { id: true, first_name: true, last_name: true, email: true } },
+} satisfies Prisma.candidatesInclude;
+
+function candidateId(req: Request) {
+  const parsed = uuid.safeParse(req.params.id);
+  if (!parsed.success) throw new ValidationError('Invalid candidate ID');
+  return parsed.data;
+}
+
+async function scope(req: Request): Promise<Prisma.candidatesWhereInput> {
+  const access = await requireModuleAccess(req, 'hire');
+  const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
+  if (!query.success) throw new ValidationError('Invalid candidate query', query.error.flatten());
+  if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
+  const branchId = query.data.branchId || (access.global ? null : access.branchId);
+  return { deleted_at: null, ...(branchId ? { job_postings: { branch_id: branchId } } : {}) };
+}
+
+type CandidateRow = Prisma.candidatesGetPayload<{ include: typeof relations }>;
+function present(row: CandidateRow) {
+  const { employees_candidates_assigned_recruiter_idToemployees: recruiter, ...rest } = row;
+  return {
+    ...rest,
+    date_of_birth: row.date_of_birth?.toISOString().slice(0, 10) ?? null,
+    fdc_end_date: row.fdc_end_date?.toISOString().slice(0, 10) ?? null,
+    start_date: row.start_date?.toISOString().slice(0, 10) ?? null,
+    expected_salary: row.expected_salary == null ? null : Number(row.expected_salary),
+    basic_salary: row.basic_salary == null ? null : Number(row.basic_salary),
+    assigned_recruiter: recruiter ? projectEmployee(recruiter, false) : null,
+  };
+}
+
+router.get('/candidates', async (req, res, next) => {
+  try {
+    const rows = await prisma.candidates.findMany({ where: await scope(req), include: relations, orderBy: [{ applied_at: 'desc' }, { id: 'asc' }] });
+    return res.json({ success: true, data: rows.map(present) });
+  } catch (error) { next(error); }
+});
+
+router.get('/candidates/:id', async (req, res, next) => {
+  try {
+    const row = await prisma.candidates.findFirst({ where: { ...await scope(req), id: candidateId(req) }, include: relations });
+    if (!row) throw new NotFoundError('Candidate not found');
+    return res.json({ success: true, data: present(row) });
+  } catch (error) { next(error); }
+});
+
+function audit(req: Request, id: string, action: string, description: string, branchId: string | null) {
+  return { module: 'hire', entity_type: 'candidate', entity_id: id, action, description, branch_id: branchId,
+    actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff' };
+}
+function invalidate() { cacheService.invalidatePrefix('http:'); }
+
+router.patch('/candidates/:id/rating', validateBody(ratingSchema), async (req, res, next) => {
+  try {
+    const id = candidateId(req);
+    const where = { ...await scope(req), id };
+    const row = await prisma.$transaction(async (tx) => {
+      const result = await tx.candidates.updateMany({ where, data: { rating: req.body.rating } });
+      if (!result.count) throw new NotFoundError('Candidate not found');
+      const item = await tx.candidates.findUniqueOrThrow({ where: { id }, include: relations });
+      await tx.audit_logs.create({ data: audit(req, id, 'updated', 'Updated candidate rating', item.job_postings?.branch_id ?? null) });
+      return item;
+    });
+    invalidate();
+    return res.json({ success: true, data: present(row) });
+  } catch (error) { next(error); }
+});
+
+router.post('/candidates/:id/documents', validateBody(attachmentSchema), async (req, res, next) => {
+  try {
+    const id = candidateId(req);
+    const where = { ...await scope(req), id };
+    if (!await prisma.candidates.findFirst({ where, select: { id: true } })) throw new NotFoundError('Candidate not found');
+    const row = await prisma.$transaction(async (tx) => {
+      // Serializes appends to this record, so simultaneous uploads cannot overwrite each other's documents.
+      await tx.$queryRaw`SELECT id FROM public.candidates WHERE id = ${id}::uuid FOR UPDATE`;
+      const item = await tx.candidates.findFirst({ where, include: relations });
+      if (!item) throw new NotFoundError('Candidate not found');
+      const document = { name: req.body.name as string, url: req.body.url as string, size: req.body.size as number,
+        type: req.body.type as string, uploaded_at: new Date().toISOString() };
+      if (item.documents !== null && !Array.isArray(item.documents)) throw new ValidationError('Existing candidate documents must be repaired before appending');
+      const existing = Array.isArray(item.documents) ? item.documents : [];
+      const documents = existing.length ? existing : item.resume_url ? [{ name: item.resume_name || 'Resume', url: item.resume_url }] : [];
+      if (documents.some((entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && entry.url === document.url)) return item;
+      if (documents.length >= 100) throw new ValidationError('A candidate may have at most 100 documents');
+      const updated = await tx.candidates.update({ where: { id }, data: { documents: [...documents, document] as Prisma.InputJsonValue, resume_url: document.url, resume_name: document.name }, include: relations });
+      await tx.audit_logs.create({ data: audit(req, id, 'updated', 'Attached candidate document', item.job_postings?.branch_id ?? null) });
+      return updated;
+    });
+    invalidate();
+    return res.status(201).json({ success: true, data: present(row) });
+  } catch (error) { next(error); }
+});
+
+router.delete('/candidates/:id', async (req, res, next) => {
+  try {
+    const id = candidateId(req);
+    const where = { ...await scope(req), id };
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.candidates.updateMany({ where, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });
+      if (!result.count) throw new NotFoundError('Candidate not found');
+      const item = await tx.candidates.findUniqueOrThrow({ where: { id }, select: { job_postings: { select: { branch_id: true } } } });
+      await tx.audit_logs.create({ data: audit(req, id, 'deleted', 'Deleted candidate', item.job_postings?.branch_id ?? null) });
+    });
+    invalidate();
+    return res.json({ success: true, data: { id } });
+  } catch (error) { next(error); }
+});
+
+export const candidateRoutes = router;

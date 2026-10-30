@@ -11,7 +11,7 @@ Do not edit files that belong to Claude's packages (4, 6, 7, 8, listed in `docs/
 | 1 | File storage (Step 4) | — | in progress |
 | 2 | Package 3: Organization setup | 98 | in progress |
 | 3 | Package 9: Operations + rest of time & attendance | 108 | todo |
-| 4 | Package 1: Recruitment, candidates and pipeline | ~78 | todo |
+| 4 | Package 1: Recruitment, candidates and pipeline | ~78 | in progress |
 | 5 | Package 2: Recruitment, hiring requests, interviews, approvals, offers, contracts | ~79 | todo |
 | 6 | Package 10: Shared code, announcements, reports, analytics, login calls | ~88 | todo |
 | 7 | Package 5: Employees and profiles (handed over from Claude; can run in parallel since it is already in progress) | ~60 left | in progress |
@@ -69,6 +69,11 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
   - The hooks `candidateSaveActions.ts`, `candidateOnboardingActions.ts`, `useCandidateMutations.ts`, `useHireActions.ts`, `useHireData.ts`, `useJobMutations.ts`, `useJobDescriptionHeader.ts`
 - **Module:** `hire`. Candidates are personal data: `hire` access + branch.
 - **Server:** extend `server/routes/recruitment.routes.ts`. Check `public.routes.ts` before restricting job postings.
+
+- Candidate API foundation: `GET /recruitment/candidates`, `GET /recruitment/candidates/:id`, `PATCH /recruitment/candidates/:id/rating`, `POST /recruitment/candidates/:id/documents`, and `DELETE /recruitment/candidates/:id` require `hire` access and scope records through their job branch. Branch-scoped callers cannot read unassigned or foreign-branch candidates. Writes audit the authenticated actor; deletion is soft.
+- `useHireData` candidate reads, ratings, deletion, resume attachment writes, and stage-notification candidate lookups use Express. Resume uploads use candidate-ID paths. Serialized attachment appends preserve legacy resumes and simultaneous uploads; retrying the same URL does not duplicate it.
+- Candidate API checks: server typecheck, 37 unit tests, recruitment hook lint, 19 full-schema candidate smoke checks and Swagger startup checks pass. Client typecheck reports 11 errors outside recruitment (including concurrent settings work).
+- Candidate create/profile editing, applications, job postings, stage transitions and the remaining candidate detail workflows still need migration. Stage updates and notifications are still partly Supabase; approval-controlled transitions need the package 2 server rules.
 
 ## Step 5: Package 2, Recruitment: hiring requests, interviews, approvals, offers, contracts (~79)
 - **Folders:** the rest of `client/src/features/talent-recruitment/hire/hooks/`, plus `hire/services/`

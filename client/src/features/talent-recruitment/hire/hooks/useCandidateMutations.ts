@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { api } from "@/shared/lib/apiClient";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
@@ -45,8 +46,9 @@ export function useCandidateMutations({
 
   const rateCandidate = useCallback(
     async (id: string, rating: number) => {
-      const { error } = await supabase.from("candidates").update({ rating }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/candidates/${id}/rating`, { rating });
+      } catch {
         toast("Error", "Failed to save rating", "error");
         return;
       }
@@ -59,18 +61,16 @@ export function useCandidateMutations({
   const deleteCandidate = useCallback(
     async (id: string, name: string) => {
       if (!confirm(`Move candidate "${name}" to Recycle Bin?`)) return;
-      const { error } = await supabase
-        .from("candidates")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
-        .eq("id", id);
-      if (error) {
+      try {
+        await api.delete(`/recruitment/candidates/${id}`);
+      } catch {
         toast("Error", "Failed to delete candidate", "error");
         return;
       }
       toast("Candidate Deleted", "Candidate sent to Recycle Bin.", "success");
       loadData();
     },
-    [actorName, loadData]
+    [loadData]
   );
 
   const handleMoveToOnboarding = useCallback(
@@ -104,34 +104,17 @@ export function useCandidateMutations({
     async (candidateId: string, file: File) => {
       setUploadingResume(true);
       try {
-        const item = await uploadFileToS3(file, "candidates/resumes");
-        
-        // Fetch existing documents to append
-        const { data: cand } = await supabase.from("candidates").select("documents, resume_url, resume_name").eq("id", candidateId).maybeSingle();
-        const existingDocs = (cand as any)?.documents || (
-          (cand as any)?.resume_url
-            ? [{ name: (cand as any).resume_name || "Resume", url: (cand as any).resume_url }]
-            : []
-        );
-        const newDoc = {
-          name: item.name,
-          url: item.url,
-          size: item.size,
-          type: item.type,
-          uploaded_at: new Date().toISOString(),
-        };
-        const allDocs = [...existingDocs, newDoc];
+        // Check candidate access before uploading; storage also authorizes this candidate-owned prefix.
+        await api.get(`/recruitment/candidates/${candidateId}`);
+        const item = await uploadFileToS3(file, `candidates/${candidateId}/resumes`);
+        await api.post(`/recruitment/candidates/${candidateId}/documents`, {
+          name: item.name, url: item.url, size: item.size, type: item.type,
+        });
 
-        await supabase.from("candidates").update({
-          resume_url: item.url,
-          resume_name: item.name,
-          documents: allDocs,
-        }).eq("id", candidateId);
-
-        toast("Resume uploaded", "Resume attached and stored in AWS S3 successfully.", "success");
+        toast("Resume uploaded", "Resume attached successfully.", "success");
         loadData();
       } catch (err) {
-        toast("Upload failed", err instanceof Error ? err.message : "Could not upload resume to AWS S3", "error");
+        toast("Upload failed", err instanceof Error ? err.message : "Could not attach resume", "error");
       } finally {
         setUploadingResume(false);
       }

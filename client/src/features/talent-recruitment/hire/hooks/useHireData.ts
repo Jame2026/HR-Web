@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { api } from "@/shared/lib/apiClient";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
@@ -59,6 +60,7 @@ export function useHireData() {
     if (isPartnerBranchBlocked || (!isSuperAdmin && !hasEnterpriseRecruitmentPermission && !targetBranch && !userBranchId)) {
       setJobs([]);
       setCandidates([]);
+      setAllCandidates([]);
       setInterviews([]);
       setBranches([]);
       setHiringRequests([]);
@@ -112,11 +114,7 @@ export function useHireData() {
 
       const [{ data: j }, { data: c }, { data: i }, { data: b }, { data: hr }, { data: empData }, { data: roleAssignments }] = await Promise.all([
         jobQuery,
-        supabase
-          .from("candidates")
-          .select("*, job_postings(id, title, department, branch_id, branches(id, name)), assigned_recruiter:employees!assigned_recruiter_id(id, first_name, last_name, email)")
-          .is("deleted_at", null)
-          .order("applied_at", { ascending: false }),
+        api.get<Candidate[]>(`/recruitment/candidates${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
         supabase
           .from("interviews")
           .select(
@@ -164,6 +162,8 @@ export function useHireData() {
       const processedEmployees = processSearchableEmployees(empData as any[], roleAssignments as any[]);
       setEmployees(processedEmployees);
     } catch (err) {
+      setCandidates([]);
+      setAllCandidates([]);
       console.error("Error loading hire data:", err);
       toast("Error", "Failed to load recruitment data", "error");
     } finally {

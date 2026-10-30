@@ -1,4 +1,5 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import type { Candidate } from "../types";
 import {
   notifyCandidateShortlisted,
   notifyCandidateSelected,
@@ -18,11 +19,7 @@ export async function dispatchCandidateStageNotification(params: {
   }
 
   try {
-    const { data: cand } = await supabase
-      .from("candidates")
-      .select("*, job_postings(*, branches(name))")
-      .eq("id", candidateId)
-      .maybeSingle();
+    const cand = await api.get<Candidate>(`/recruitment/candidates/${candidateId}`);
 
     if (cand) {
       if (stage === "shortlisted") {
