@@ -1,9 +1,11 @@
 import { Router, type Request } from 'express';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { assertRecordAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { projectEmployee } from '../services/employee-projection.js';
 
 // Mounted under /hr inside the authenticated employee-relations router.
 const router = Router();
@@ -20,6 +22,13 @@ const syncSchema = z.object({
 const roomInput = z.object({ name: z.string().trim().min(1).max(120), capacity: z.number().int().min(1).max(10000).nullable(),
   floor: z.number().int().min(0).max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), amenities: z.array(z.string().trim().min(1).max(80)).max(50),
   branch_id: uuid.nullable(), image_url: z.string().url().max(2048).nullable() }).strict();
+const bookingInput = z.object({ room_id: uuid, title: z.string().trim().min(1).max(200), date: dateOnly,
+  start_time: timeOnly, end_time: timeOnly, attendees_count: z.number().int().min(1).max(10000),
+  special_requirements: z.string().max(4000).nullable(), refreshments: z.string().max(4000).nullable() }).strict();
+const bookingDecision = z.object({ status: z.enum(['approved', 'rejected', 'cancelled']), reason: z.string().trim().max(1000).optional(),
+  approved_requirements: z.string().max(4000).optional(), declined_requirements: z.string().max(4000).optional(),
+  approved_refreshments: z.string().max(4000).optional(), declined_refreshments: z.string().max(4000).optional(), approval_notes: z.string().max(4000).nullable().optional(),
+  synthetic: z.object({ room_id: uuid, date: dateOnly, start_time: timeOnly, end_time: timeOnly, title: z.string().trim().min(1).max(200), attendees_count: z.number().int().min(1).max(10000) }).strict().optional() }).strict();
 
 function minutes(value: string) {
   const [hour, minute] = value.split(':').map(Number);
@@ -37,12 +46,28 @@ function bookingAudit(req: Request, id: string, action: string, description: str
     actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff',
   };
 }
+async function bookingActor(req: Request, tx = prisma) {
+  const employee = req.user?.employeeId
+    ? await tx.employees.findFirst({ where: { id: req.user.employeeId, deleted_at: null }, select: { id: true } })
+    : await tx.employees.findFirst({ where: { deleted_at: null, OR: [{ id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] }, select: { id: true } });
+  if (!employee) throw new ValidationError('A linked employee account is required');
+  return employee;
+}
+async function canApproveBookings(req: Request) {
+  const assignment = await prisma.user_role_assignments.findFirst({
+    where: { deleted_at: null, OR: [{ user_id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
+    select: { app_roles: { select: { name: true, is_admin: true, meeting_rooms_approve: true, allowed_modules: true } } }, orderBy: { updated_at: 'desc' },
+  });
+  const role = assignment?.app_roles;
+  return Boolean(role && (role.is_admin || role.meeting_rooms_approve || role.allowed_modules.includes('*') || ['Admin', 'Super Admin', 'HR Manager'].includes(role.name)));
+}
+function timeMinutes(value: string) { return minutes(value); }
 
 router.get('/training/rooms', async (req, res, next) => {
   try {
     const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid room query', query.error.flatten());
-    const access = await requireModuleAccess(req, 'training');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
     const rows = await prisma.meeting_rooms.findMany({
@@ -55,12 +80,12 @@ router.get('/training/rooms', async (req, res, next) => {
 });
 
 // Meeting-room operations endpoints. Keep these separate from the training
-// compatibility routes because they require meeting_rooms module access.
+// compatibility routes because they require meeting-rooms module access.
 router.get('/meeting-rooms/rooms', async (req, res, next) => {
   try {
     const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid room query', query.error.flatten());
-    const access = await requireModuleAccess(req, 'meeting_rooms');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
     const rows = await prisma.meeting_rooms.findMany({
@@ -82,7 +107,7 @@ router.get('/meeting-rooms/bookings', async (req, res, next) => {
     const query = z.object({ from: dateOnly, to: dateOnly, branchId: uuid.optional() }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid booking query', query.error.flatten());
     if (query.data.from > query.data.to) throw new ValidationError('Booking range is invalid');
-    const access = await requireModuleAccess(req, 'meeting_rooms');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
     const [rooms, bookings, courses] = await Promise.all([
@@ -110,7 +135,7 @@ router.post('/meeting-rooms/rooms', async (req, res, next) => {
   try {
     const parsed = roomInput.safeParse(req.body);
     if (!parsed.success) throw new ValidationError('Invalid meeting room', parsed.error.flatten());
-    const access = await requireModuleAccess(req, 'meeting_rooms');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
     if (parsed.data.branch_id) assertRecordAccess(access, { branchId: parsed.data.branch_id }, { allowOwn: false });
     const room = await prisma.$transaction(async (tx) => {
       const { image_url, ...roomData } = parsed.data;
@@ -128,7 +153,7 @@ router.patch('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
     if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
     const parsed = roomInput.partial().strict().safeParse(req.body);
     if (!parsed.success || !Object.keys(parsed.data || {}).length) throw new ValidationError('Invalid meeting room update', parsed.success ? undefined : parsed.error.flatten());
-    const access = await requireModuleAccess(req, 'meeting_rooms');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
     const existing = await prisma.meeting_rooms.findFirst({ where: { id: req.params.roomId, deleted_at: null }, select: { id: true, branch_id: true } });
     if (!existing) throw new NotFoundError('Meeting room not found');
     assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
@@ -147,7 +172,7 @@ router.patch('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
 router.delete('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
-    const access = await requireModuleAccess(req, 'meeting_rooms');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
     const room = await prisma.meeting_rooms.findFirst({ where: { id: req.params.roomId, deleted_at: null }, select: { id: true, name: true, branch_id: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
     assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
@@ -156,6 +181,176 @@ router.delete('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
       await tx.audit_logs.create({ data: bookingAudit(req, room.id, 'deleted', `Removed meeting room ${room.name}`, room.branch_id) });
     });
     return res.json({ success: true, data: { id: room.id } });
+  } catch (error) { next(error); }
+});
+
+router.post('/meeting-rooms/bookings', async (req, res, next) => {
+  try {
+    const parsed = bookingInput.safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Invalid room booking', parsed.error.flatten());
+    const key = z.string().uuid().safeParse(req.get('Idempotency-Key'));
+    if (!key.success) throw new ValidationError('A UUID Idempotency-Key header is required');
+    if (timeMinutes(parsed.data.end_time) <= timeMinutes(parsed.data.start_time)) throw new ValidationError('End time must be after start time');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
+    const actor = await bookingActor(req);
+    const room = await prisma.meeting_rooms.findFirst({ where: { id: parsed.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
+    if (!room) throw new NotFoundError('Meeting room not found');
+    assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
+    if (room.capacity && parsed.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
+    const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
+    const requestHash = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
+    const booking = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${actor.id}:${key.data}`}, 0))`;
+      const previous = await tx.$queryRaw<Array<{ request_hash: string; booking_id: string }>>`
+        SELECT request_hash, booking_id FROM public.room_booking_idempotency
+        WHERE actor_employee_id = ${actor.id}::uuid AND idempotency_key = ${key.data}::uuid
+      `;
+      if (previous.length) {
+        if (previous[0].request_hash !== requestHash) throw new ConflictError('Idempotency key was already used with a different booking request');
+        const existing = await tx.room_bookings.findFirst({ where: { id: previous[0].booking_id, deleted_at: null } });
+        if (existing) return existing;
+        throw new ConflictError('The original booking request is no longer available');
+      }
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${parsed.data.date}`}, 0))`;
+      const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
+      if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(parsed.data.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(parsed.data.start_time))) {
+        throw new ConflictError('Room is already booked during this time');
+      }
+      const created = await tx.room_bookings.create({ data: { ...parsed.data, start_time: timeDate(parsed.data.start_time), end_time: timeDate(parsed.data.end_time), date, booked_by: actor.id, status: 'pending' } });
+      await tx.audit_logs.create({ data: bookingAudit(req, created.id, 'created', `Requested room booking: ${created.title}`, room.branch_id) });
+      await tx.$executeRaw`INSERT INTO public.room_booking_idempotency (actor_employee_id, idempotency_key, request_hash, booking_id)
+        VALUES (${actor.id}::uuid, ${key.data}::uuid, ${requestHash}, ${created.id}::uuid)`;
+      return created;
+    }, { timeout: 10000 });
+    return res.status(201).json({ success: true, data: booking });
+  } catch (error) { next(error); }
+});
+
+router.patch('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
+  try {
+    if (!uuid.safeParse(req.params.bookingId).success) throw new ValidationError('Invalid booking ID');
+    const parsed = bookingInput.safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Invalid room booking', parsed.error.flatten());
+    if (timeMinutes(parsed.data.end_time) <= timeMinutes(parsed.data.start_time)) throw new ValidationError('End time must be after start time');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
+    const actor = await bookingActor(req);
+    const existing = await prisma.room_bookings.findFirst({ where: { id: req.params.bookingId, deleted_at: null }, select: { id: true, booked_by: true, status: true, room_id: true, meeting_rooms: { select: { branch_id: true } } } });
+    if (!existing) throw new NotFoundError('Room booking not found');
+    if (existing.booked_by !== actor.id || existing.status !== 'pending') throw new ForbiddenError('Only your pending bookings can be edited');
+    assertRecordAccess(access, { branchId: existing.meeting_rooms.branch_id }, { allowOwn: false });
+    const room = await prisma.meeting_rooms.findFirst({ where: { id: parsed.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
+    if (!room) throw new NotFoundError('Meeting room not found');
+    assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
+    if (room.capacity && parsed.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
+    const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${parsed.data.date}`}, 0))`;
+      const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date, id: { not: existing.id }, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
+      if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(parsed.data.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(parsed.data.start_time))) {
+        throw new ConflictError('Room is already booked during this time');
+      }
+      const saved = await tx.room_bookings.update({ where: { id: existing.id }, data: { ...parsed.data, date, start_time: timeDate(parsed.data.start_time), end_time: timeDate(parsed.data.end_time) } });
+      await tx.audit_logs.create({ data: bookingAudit(req, saved.id, 'updated', `Updated room booking: ${saved.title}`, room.branch_id) });
+      return saved;
+    }, { timeout: 10000 });
+    return res.json({ success: true, data: updated });
+  } catch (error) { next(error); }
+});
+
+router.post('/meeting-rooms/bookings/:bookingId/cancel', async (req, res, next) => {
+  try {
+    if (!uuid.safeParse(req.params.bookingId).success) throw new ValidationError('Invalid booking ID');
+    const parsed = z.object({ reason: z.string().trim().max(1000).optional() }).strict().safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Invalid cancellation request', parsed.error.flatten());
+    const access = await requireModuleAccess(req, 'meeting-rooms');
+    const actor = await bookingActor(req);
+    const booking = await prisma.room_bookings.findFirst({ where: { id: req.params.bookingId, deleted_at: null }, select: { id: true, title: true, booked_by: true, status: true, meeting_rooms: { select: { branch_id: true } } } });
+    if (!booking) throw new NotFoundError('Room booking not found');
+    if (booking.booked_by !== actor.id || ['cancelled', 'rejected'].includes(booking.status)) throw new ForbiddenError('Only your active bookings can be cancelled');
+    assertRecordAccess(access, { branchId: booking.meeting_rooms.branch_id }, { allowOwn: false });
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.room_bookings.updateMany({ where: { id: booking.id, status: booking.status, deleted_at: null }, data: { status: 'cancelled', cancelled_by: actor.id, cancelled_at: new Date(), rejection_reason: parsed.data.reason || 'Cancelled by employee' } });
+      if (!result.count) throw new ConflictError('Booking changed; reload and try again');
+      await tx.audit_logs.create({ data: bookingAudit(req, booking.id, 'cancelled', `Cancelled room booking: ${booking.title}`, booking.meeting_rooms.branch_id) });
+      return tx.room_bookings.findUnique({ where: { id: booking.id } });
+    });
+    return res.json({ success: true, data: updated });
+  } catch (error) { next(error); }
+});
+
+router.post('/meeting-rooms/bookings/:bookingId/decision', async (req, res, next) => {
+  try {
+    const parsed = bookingDecision.safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Invalid booking decision', parsed.error.flatten());
+    const access = await requireModuleAccess(req, 'meeting-rooms');
+    if (!(await canApproveBookings(req))) throw new ForbiddenError('Meeting room approval permission is required');
+    const actor = await bookingActor(req);
+    let bookingId = req.params.bookingId;
+    let branchId: string | null = null;
+    let result;
+    if (bookingId.startsWith('training-')) {
+      const courseId = bookingId.slice('training-'.length);
+      if (!uuid.safeParse(courseId).success || !parsed.data.synthetic) throw new ValidationError('Invalid training booking decision');
+      const course = await prisma.training_courses.findFirst({ where: { id: courseId, deleted_at: null }, select: { id: true, title: true, branch_id: true } });
+      if (!course) throw new NotFoundError('Training course not found');
+      const room = await prisma.meeting_rooms.findFirst({ where: { id: parsed.data.synthetic.room_id, deleted_at: null }, select: { id: true, branch_id: true } });
+      if (!room) throw new NotFoundError('Meeting room not found');
+      if (room.branch_id && course.branch_id && room.branch_id !== course.branch_id) throw new ForbiddenError('Room is outside the training branch');
+      branchId = room.branch_id || course.branch_id;
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      if (parsed.data.synthetic.title !== `🎓 Training: ${course.title}`) throw new ValidationError('Training booking details do not match the course');
+      const input = parsed.data.synthetic;
+      if (timeMinutes(input.end_time) <= timeMinutes(input.start_time)) throw new ValidationError('End time must be after start time');
+      result = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${input.date}`}, 0))`;
+        const priorTrainingBooking = await tx.room_bookings.findFirst({ where: { room_id: room.id, title: input.title, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), deleted_at: null } });
+        if (priorTrainingBooking) {
+          if (priorTrainingBooking.status === parsed.data.status) return priorTrainingBooking;
+          throw new ConflictError('A training booking already exists with a different decision');
+        }
+        const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date: new Date(`${input.date}T00:00:00.000Z`), deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
+        if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(input.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(input.start_time))) throw new ConflictError('Room is already booked during this time');
+        const created = await tx.room_bookings.create({ data: { room_id: room.id, title: input.title, booked_by: actor.id, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), attendees_count: input.attendees_count, status: parsed.data.status, rejection_reason: parsed.data.reason || null, approved_by: parsed.data.status === 'approved' ? actor.id : null, approved_at: parsed.data.status === 'approved' ? new Date() : null, approved_requirements: parsed.data.approved_requirements, declined_requirements: parsed.data.declined_requirements, approved_refreshments: parsed.data.approved_refreshments, declined_refreshments: parsed.data.declined_refreshments, approval_notes: parsed.data.approval_notes } });
+        await tx.audit_logs.create({ data: bookingAudit(req, created.id, parsed.data.status, `${parsed.data.status} training room booking`, branchId) });
+        return created;
+      }, { timeout: 10000 });
+      bookingId = result.id;
+    } else {
+      if (!uuid.safeParse(bookingId).success || parsed.data.synthetic) throw new ValidationError('Invalid room booking ID');
+      const booking = await prisma.room_bookings.findFirst({ where: { id: bookingId, deleted_at: null }, select: { id: true, title: true, status: true, meeting_rooms: { select: { branch_id: true } } } });
+      if (!booking) throw new NotFoundError('Room booking not found');
+      if (booking.status !== 'pending' && !(booking.status === 'approved' && parsed.data.status === 'cancelled')) throw new ConflictError('Only pending bookings can be reviewed');
+      branchId = booking.meeting_rooms.branch_id;
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      result = await prisma.$transaction(async (tx) => {
+        const update = await tx.room_bookings.updateMany({ where: { id: booking.id, status: booking.status, deleted_at: null }, data: {
+          status: parsed.data.status, approved_by: parsed.data.status === 'approved' ? actor.id : null, approved_at: parsed.data.status === 'approved' ? new Date() : null,
+          cancelled_by: parsed.data.status === 'cancelled' ? actor.id : null, cancelled_at: parsed.data.status === 'cancelled' ? new Date() : null,
+          rejection_reason: parsed.data.reason || null, approved_requirements: parsed.data.approved_requirements, declined_requirements: parsed.data.declined_requirements,
+          approved_refreshments: parsed.data.approved_refreshments, declined_refreshments: parsed.data.declined_refreshments, approval_notes: parsed.data.approval_notes,
+        } });
+        if (!update.count) throw new ConflictError('Booking changed; reload and try again');
+        await tx.audit_logs.create({ data: bookingAudit(req, booking.id, parsed.data.status, `${parsed.data.status} room booking: ${booking.title}`, branchId) });
+        return tx.room_bookings.findUnique({ where: { id: booking.id } });
+      });
+    }
+    return res.json({ success: true, data: result, booking_id: bookingId });
+  } catch (error) { next(error); }
+});
+
+router.get('/meeting-rooms/training/:courseId/attendees', async (req, res, next) => {
+  try {
+    if (!uuid.safeParse(req.params.courseId).success) throw new ValidationError('Invalid course ID');
+    const access = await requireModuleAccess(req, 'meeting-rooms');
+    const course = await prisma.training_courses.findFirst({ where: { id: req.params.courseId, deleted_at: null }, select: { id: true, branch_id: true } });
+    if (!course) throw new NotFoundError('Training course not found');
+    assertRecordAccess(access, { branchId: course.branch_id }, { allowOwn: false });
+    const enrollments = await prisma.training_enrollments.findMany({ where: { course_id: course.id, deleted_at: null, status: { not: 'dropped' } }, select: { employee_id: true } });
+    if (!enrollments.length) return res.json({ success: true, data: [] });
+    const employees = await prisma.employees.findMany({ where: { id: { in: enrollments.map((item) => item.employee_id) }, deleted_at: null }, select: { id: true, first_name: true, last_name: true, department: true, branch_id: true } });
+    const attendees = employees.filter((employee) => access.global || !access.branchId || employee.branch_id === access.branchId)
+      .map((employee) => projectEmployee(employee, false));
+    return res.json({ success: true, data: attendees });
   } catch (error) { next(error); }
 });
 

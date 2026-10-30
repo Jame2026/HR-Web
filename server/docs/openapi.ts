@@ -22,6 +22,7 @@ const baseOpenApiDocument = {
     { name: 'Holidays', description: 'Holiday calendar and types' },
     { name: 'Reference', description: 'Reference and schedule data' },
     { name: 'Notifications', description: 'Server-side notifications' },
+    { name: 'Meeting rooms', description: 'Branch-scoped room management and booking approvals' },
     { name: 'Storage', description: 'S3-compatible object storage' },
   ],
   components: {

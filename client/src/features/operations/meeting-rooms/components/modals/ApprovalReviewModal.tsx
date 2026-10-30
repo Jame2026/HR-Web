@@ -1,7 +1,6 @@
 import { memo, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";
-import { logActivity } from "@/lib/audit";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import type { MeetingRoom, ApprovalModalState, BookingEmployee } from "../../types";
 import { FloorBadge } from "../FloorBadge";
@@ -23,7 +22,6 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
   onClose,
   rooms,
   currentEmployee,
-  roleName = "Manager",
   loadBookings,
   showToast,
 }: ApprovalReviewModalProps) {
@@ -77,72 +75,27 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
     setProcessing(true);
     const approverName = currentEmployee ? `${currentEmployee.last_name} ${currentEmployee.first_name}` : "Management";
 
-    let targetBookingId = booking.id;
     const isSynthetic = booking.id.startsWith("training-");
-
-    if (isSynthetic) {
-      // Find matching real booking in database
-      const { data: matched } = await supabase
-        .from("room_bookings")
-        .select("id")
-        .eq("room_id", booking.room_id)
-        .eq("date", booking.date)
-        .maybeSingle();
-
-      if (matched) {
-        targetBookingId = matched.id;
-      }
+    let targetBookingId = booking.id;
+    try {
+      const response = await api.post<{ booking_id?: string; id?: string }>(`/hr/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/decision`, {
+        status: "approved",
+        approved_requirements: approvedReqs.join(", ") || "None",
+        declined_requirements: declinedReqs.join(", ") || "None",
+        approved_refreshments: approvedRef.join(", ") || "None",
+        declined_refreshments: declinedRef.join(", ") || "None",
+        approval_notes: notes.trim() || null,
+        ...(isSynthetic ? { synthetic: {
+          room_id: booking.room_id, date: booking.date, start_time: booking.start_time.slice(0, 5), end_time: booking.end_time.slice(0, 5),
+          title: booking.title, attendees_count: booking.attendees_count || 10,
+        } } : {}),
+      });
+      targetBookingId = response.booking_id || response.id || targetBookingId;
+    } catch (error: any) {
+      setProcessing(false);
+      return showToast("error", error?.message || "Failed to approve booking.");
     }
-
-    let error: any = null;
-
-    if (!isSynthetic || targetBookingId !== booking.id) {
-      const { error: updateErr } = await supabase
-        .from("room_bookings")
-        .update({
-          status: "approved",
-          approved_by: currentEmployee?.id,
-          approved_at: new Date().toISOString(),
-          approved_requirements: approvedReqs.join(", ") || "None",
-          declined_requirements: declinedReqs.join(", ") || "None",
-          approved_refreshments: approvedRef.join(", ") || "None",
-          declined_refreshments: declinedRef.join(", ") || "None",
-          approval_notes: notes.trim() || null,
-        })
-        .eq("id", targetBookingId);
-      error = updateErr;
-    } else {
-      // If no database row existed yet, insert an approved reservation
-      const { data: inserted, error: insertErr } = await supabase
-        .from("room_bookings")
-        .insert({
-          room_id: booking.room_id,
-          booked_by: booking.booked_by && !booking.booked_by.includes(" ") ? booking.booked_by : currentEmployee?.id,
-          title: booking.title,
-          date: booking.date,
-          start_time: booking.start_time,
-          end_time: booking.end_time,
-          attendees_count: booking.attendees_count || 10,
-          status: "approved",
-          approved_by: currentEmployee?.id,
-          approved_at: new Date().toISOString(),
-          approved_requirements: approvedReqs.join(", ") || "None",
-          declined_requirements: declinedReqs.join(", ") || "None",
-          approved_refreshments: approvedRef.join(", ") || "None",
-          declined_refreshments: declinedRef.join(", ") || "None",
-          approval_notes: notes.trim() || null,
-        })
-        .select()
-        .single();
-      error = insertErr;
-      if (inserted) targetBookingId = inserted.id;
-    }
-
     setProcessing(false);
-    if (error) {
-      console.error("Approval error:", error);
-      return showToast("error", "Failed to approve booking.");
-    }
 
     await notify({
       source: "meeting_rooms",
@@ -157,16 +110,6 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
       `✅ <b>Room Booking Approved</b>\n\n🏢 <b>Room:</b> ${escapeTelegramHtml(targetRoom?.name || "")} (Floor ${roomFloor})\n📅 <b>When:</b> ${booking.date}, ${fmtTime(booking.start_time)}–${fmtTime(booking.end_time)}\n📌 <b>Title:</b> ${escapeTelegramHtml(booking.title)}\n👤 <b>Approved By:</b> ${escapeTelegramHtml(approverName)}`,
       { text: "Open in HR Nexus", url: hrNexusUrl("/meeting-rooms") }
     );
-
-    logActivity({
-      module: "meeting_rooms",
-      action: "updated",
-      entityType: "room_booking",
-      entityId: targetBookingId,
-      actorName: approverName,
-      actorRole: roleName,
-      description: `Approved booking for ${targetRoom?.name}: "${booking.title}"`,
-    });
 
     showToast("success", "Reservation approved!");
     onClose();

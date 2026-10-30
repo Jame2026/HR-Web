@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState, useCallback, useRef } from "react";
+import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoom, Booking, BookingEmployee } from "../types";
 import { fmtTime } from "../roomUtils";
 import { useBookingFormState } from "./useBookingFormState";
@@ -11,7 +11,6 @@ interface UseBookingMutationsProps {
   employeeId: string;
   currentEmployee: BookingEmployee | null;
   selectedDate: string;
-  roleName?: string;
   userEmail?: string | null;
   loadBookings: () => Promise<void>;
   showToast: (type: "success" | "error" | "info", message: string) => void;
@@ -23,13 +22,13 @@ export function useBookingMutations({
   employeeId,
   currentEmployee,
   selectedDate,
-  roleName = "Staff",
   userEmail,
   loadBookings,
   showToast,
 }: UseBookingMutationsProps) {
   const [saving, setSaving] = useState(false);
   const [processingAction, setProcessingAction] = useState(false);
+  const createRequest = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const state = useBookingFormState({
     rooms,
@@ -69,7 +68,8 @@ export function useBookingMutations({
         return showToast("error", "Approved reservations cannot be edited.");
       }
 
-      const { error } = await supabase.from("room_bookings").update({
+      try {
+        await api.patch(`/hr/meeting-rooms/bookings/${encodeURIComponent(editingBooking.id)}`, {
         room_id: modalRoom.id,
         title: bookingForm.title.trim(),
         date: bookingForm.date,
@@ -78,19 +78,15 @@ export function useBookingMutations({
         attendees_count: Number(bookingForm.attendees_count) || 1,
         special_requirements: finalRequirements,
         refreshments: finalRefreshments,
-      }).eq("id", editingBooking.id);
-
-      setSaving(false);
-      if (error) {
-        const isOverlap = error.code === "23P01" || error.message?.includes("room_bookings_no_overlap");
-        const msg = isOverlap
-          ? `${modalRoom.name} already has a conflicting reservation for this time slot.`
-          : (error.message ? `Failed to update reservation: ${error.message}` : "Failed to update reservation.");
-        return showToast("error", msg);
+      });
+      } catch (error: any) {
+        setSaving(false);
+        return showToast("error", error?.status === 409 ? `${modalRoom.name} already has a conflicting reservation for this time slot.` : error?.message || "Failed to update reservation.");
       }
+      setSaving(false);
 
       try {
-        await sendBookingNotification({ isEdit: true, bookingId: editingBooking.id, modalRoom, bookingForm, empName, roleName, finalRefreshments });
+        await sendBookingNotification({ isEdit: true, bookingId: editingBooking.id, modalRoom, bookingForm, empName, finalRefreshments });
       } catch (err) {
         console.warn("Notification error:", err);
       }
@@ -101,9 +97,9 @@ export function useBookingMutations({
       return;
     }
 
-    const { data, error } = await supabase.from("room_bookings").insert({
+    let created: { id: string };
+    const payload = {
       room_id: modalRoom.id,
-      booked_by: employeeId,
       title: bookingForm.title.trim(),
       date: bookingForm.date,
       start_time: bookingForm.start_time,
@@ -111,24 +107,27 @@ export function useBookingMutations({
       attendees_count: Number(bookingForm.attendees_count) || 1,
       special_requirements: finalRequirements,
       refreshments: finalRefreshments,
-      status: "pending",
-    }).select().single();
-
-    setSaving(false);
-    if (error) {
-      const isOverlap = error.code === "23P01" || error.message?.includes("room_bookings_no_overlap");
-      const isRls = error.code === "42501" || error.message?.includes("row-level security");
-      const msg = isOverlap
-        ? `${modalRoom.name} already has a conflicting reservation for this time slot.`
-        : isRls
-        ? "Permission error: Unable to create reservation with current employee account."
-        : (error.message ? `Failed to book room: ${error.message}` : "Failed to book room.");
-      return showToast("error", msg);
+    };
+    const fingerprint = JSON.stringify(payload);
+    if (!createRequest.current || createRequest.current.fingerprint !== fingerprint) {
+      createRequest.current = { fingerprint, key: crypto.randomUUID() };
     }
+    try {
+      created = await api.post<{ id: string }>("/hr/meeting-rooms/bookings", payload, {
+        headers: { "Idempotency-Key": createRequest.current.key },
+      });
+    } catch (error: any) {
+      setSaving(false);
+      return showToast("error", error?.status === 409
+        ? `${modalRoom.name} already has a conflicting reservation for this time slot.`
+        : error?.message || "Failed to book room.");
+    }
+    setSaving(false);
+    createRequest.current = null;
 
     try {
-      if (data?.id) {
-        await sendBookingNotification({ isEdit: false, bookingId: data.id, modalRoom, bookingForm, empName, roleName, finalRefreshments });
+      if (created?.id) {
+        await sendBookingNotification({ isEdit: false, bookingId: created.id, modalRoom, bookingForm, empName, finalRefreshments });
       }
     } catch (err) {
       console.warn("Notification error:", err);
@@ -136,22 +135,20 @@ export function useBookingMutations({
     showToast("success", `Booking submitted for ${modalRoom.name} (Pending Admin/HR Approval)!`);
     state.setModalRoom(null);
     loadBookings();
-  }, [state, employeeId, currentEmployee, roleName, showToast, loadBookings]);
+  }, [state, employeeId, currentEmployee, showToast, loadBookings]);
 
   const handleCancelOwnBooking = useCallback(async (booking: Booking) => {
     const isCreator = booking.booked_by === employeeId || (Boolean(userEmail) && booking.employees?.email === userEmail);
     if (!isCreator) return showToast("error", "You can only cancel your own reservations.");
 
     setProcessingAction(true);
-    const { error } = await supabase.from("room_bookings").update({
-      status: "cancelled",
-      cancelled_by: employeeId,
-      cancelled_at: new Date().toISOString(),
-      rejection_reason: "Cancelled by employee",
-    }).eq("id", booking.id);
-
+    try {
+      await api.post(`/hr/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/cancel`, { reason: "Cancelled by employee" });
+    } catch (error: any) {
+      setProcessingAction(false);
+      return showToast("error", error?.message ? `Failed to cancel booking: ${error.message}` : "Failed to cancel booking.");
+    }
     setProcessingAction(false);
-    if (error) return showToast("error", error.message ? `Failed to cancel booking: ${error.message}` : "Failed to cancel booking.");
 
     showToast("success", "Reservation cancelled.");
     state.setSelectedBooking(null);

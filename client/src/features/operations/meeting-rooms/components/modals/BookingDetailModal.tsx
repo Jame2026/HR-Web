@@ -1,5 +1,5 @@
 import { memo, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoom, Booking } from "../../types";
 import { FloorBadge } from "../FloorBadge";
 import { getRoomFloor, fmtTime, formatDateDisplay } from "../../roomUtils";
@@ -37,34 +37,15 @@ export const BookingDetailModal = memo(function BookingDetailModal({
       setTrainingLearners([]);
       return;
     }
-    const cleanTitle = booking.title.replace("🎓 Training:", "").trim();
     const fetchLearners = async () => {
-      const { data: course } = await supabase
-        .from("training_courses")
-        .select("id")
-        .ilike("title", cleanTitle)
-        .limit(1)
-        .maybeSingle();
-
-      if (course?.id) {
-        const { data: enrs } = await supabase
-          .from("training_enrollments")
-          .select("employees(id, first_name, last_name, department)")
-          .eq("course_id", course.id)
-          .neq("status", "dropped")
-          .is("deleted_at", null);
-
-        if (enrs) {
-          const list = enrs
-            .map((x: any) => x.employees)
-            .filter(Boolean)
-            .map((emp: any) => ({
-              id: emp.id,
-              name: `${emp.last_name} ${emp.first_name}`,
-              dept: emp.department || "Staff",
-            }));
-          setTrainingLearners(list);
-        }
+      const courseId = booking.id.slice("training-".length);
+      try {
+        const attendees = await api.get<{ id: string; first_name: string; last_name: string; department?: string | null }[]>(`/hr/meeting-rooms/training/${encodeURIComponent(courseId)}/attendees`);
+        setTrainingLearners(attendees.map((employee) => ({
+          id: employee.id, name: `${employee.last_name} ${employee.first_name}`, dept: employee.department || "Staff",
+        })));
+      } catch {
+        setTrainingLearners([]);
       }
     };
     fetchLearners();

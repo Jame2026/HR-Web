@@ -1,7 +1,6 @@
 import { memo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";
-import { logActivity } from "@/lib/audit";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import type { MeetingRoom, ReasonModalState, BookingEmployee } from "../../types";
 import { PRESET_CANCELLATION_REASONS } from "../../constants";
@@ -24,7 +23,6 @@ export const CancellationReasonModal = memo(function CancellationReasonModal({
   onClose,
   rooms,
   currentEmployee,
-  roleName = "Manager",
   loadBookings,
   showToast,
 }: CancellationReasonModalProps) {
@@ -40,57 +38,23 @@ export const CancellationReasonModal = memo(function CancellationReasonModal({
       ? `${currentEmployee.last_name} ${currentEmployee.first_name}`
       : "Management";
 
-    let targetBookingId = booking.id;
     const isSynthetic = booking.id.startsWith("training-");
-
-    if (isSynthetic) {
-      const { data: matched } = await supabase
-        .from("room_bookings")
-        .select("id")
-        .eq("room_id", booking.room_id)
-        .eq("date", booking.date)
-        .maybeSingle();
-
-      if (matched) {
-        targetBookingId = matched.id;
-      }
+    let targetBookingId = booking.id;
+    try {
+      const response = await api.post<{ booking_id?: string; id?: string }>(`/hr/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/decision`, {
+        status: isReject ? "rejected" : "cancelled", reason: finalReason,
+        ...(isSynthetic ? { synthetic: {
+          room_id: booking.room_id, date: booking.date, start_time: booking.start_time.slice(0, 5), end_time: booking.end_time.slice(0, 5),
+          title: booking.title, attendees_count: booking.attendees_count || 10,
+        } } : {}),
+      });
+      targetBookingId = response.booking_id || response.id || targetBookingId;
+    } catch (error: any) {
+      showToast("error", error?.message || `Failed to ${action} booking.`);
+      return;
     }
 
-    let error: any = null;
-
-    if (!isSynthetic || targetBookingId !== booking.id) {
-      const { error: updateErr } = await supabase
-        .from("room_bookings")
-        .update({
-          status: isReject ? "rejected" : "cancelled",
-          rejection_reason: finalReason,
-          cancelled_by: isReject ? undefined : currentEmployee?.id,
-          cancelled_at: isReject ? undefined : new Date().toISOString(),
-        })
-        .eq("id", targetBookingId);
-      error = updateErr;
-    } else {
-      const { data: inserted, error: insertErr } = await supabase
-        .from("room_bookings")
-        .insert({
-          room_id: booking.room_id,
-          booked_by: booking.booked_by && !booking.booked_by.includes(" ") ? booking.booked_by : currentEmployee?.id,
-          title: booking.title,
-          date: booking.date,
-          start_time: booking.start_time,
-          end_time: booking.end_time,
-          attendees_count: booking.attendees_count || 10,
-          status: isReject ? "rejected" : "cancelled",
-          rejection_reason: finalReason,
-        })
-        .select()
-        .single();
-      error = insertErr;
-      if (inserted) targetBookingId = inserted.id;
-    }
-
-    if (error) {
-      console.error("Cancellation error:", error);
+    if (!targetBookingId) {
       showToast("error", `Failed to ${action} booking.`);
       return;
     }
@@ -108,16 +72,6 @@ export const CancellationReasonModal = memo(function CancellationReasonModal({
       `❌ <b>Room Booking ${isReject ? "Rejected" : "Cancelled"}</b>\n\n🏢 <b>Room:</b> ${escapeTelegramHtml(targetRoom?.name || "")}\n📅 <b>When:</b> ${booking.date}, ${fmtTime(booking.start_time)}–${fmtTime(booking.end_time)}\n📌 <b>Title:</b> ${escapeTelegramHtml(booking.title)}\n📝 <b>Reason:</b> ${escapeTelegramHtml(finalReason)}\n👤 <b>By:</b> ${escapeTelegramHtml(actorName)}`,
       { text: "Open in HR Nexus", url: hrNexusUrl("/meeting-rooms") }
     );
-
-    logActivity({
-      module: "meeting_rooms",
-      action: isReject ? "rejected" : "cancelled",
-      entityType: "room_booking",
-      entityId: booking.id,
-      actorName,
-      actorRole: roleName,
-      description: `${isReject ? "Rejected" : "Cancelled"} booking for ${targetRoom?.name}: "${booking.title}". Reason: ${finalReason}`,
-    });
 
     showToast("success", `Booking ${isReject ? "rejected" : "cancelled"}.`);
     onClose();

@@ -49,7 +49,6 @@ export function useMeetingRooms() {
     employeeId: data.employeeId,
     currentEmployee: data.currentEmployee,
     selectedDate: filters.selectedDate,
-    roleName: data.role?.name,
     userEmail: data.user?.email,
     loadBookings: data.loadBookings,
     showToast,

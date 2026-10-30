@@ -1,5 +1,4 @@
 import { notify } from "@/lib/notify";
-import { logActivity } from "@/lib/audit";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import type { MeetingRoom, BookingFormData } from "./types";
 import { fmtTime } from "./roomUtils";
@@ -10,7 +9,6 @@ interface SendBookingNotificationProps {
   modalRoom: MeetingRoom;
   bookingForm: BookingFormData;
   empName: string;
-  roleName: string;
   finalRefreshments: string;
 }
 
@@ -20,7 +18,6 @@ export async function sendBookingNotification({
   modalRoom,
   bookingForm,
   empName,
-  roleName,
   finalRefreshments,
 }: SendBookingNotificationProps) {
   const floorText = `Floor ${modalRoom.floor || 3}`;
@@ -41,15 +38,6 @@ export async function sendBookingNotification({
       { text: "Open in HR Nexus", url: hrNexusUrl("/meeting-rooms") }
     );
 
-    logActivity({
-      module: "meeting_rooms",
-      action: "updated",
-      entityType: "room_booking",
-      entityId: bookingId,
-      actorName: empName,
-      actorRole: roleName,
-      description: `Modified booking for ${modalRoom.name} (${floorText}): "${bookingForm.title}"`,
-    });
   } else {
     await notify({
       source: "meeting_rooms",
@@ -65,14 +53,5 @@ export async function sendBookingNotification({
       { text: "Open in HR Nexus", url: hrNexusUrl("/meeting-rooms") }
     );
 
-    logActivity({
-      module: "meeting_rooms",
-      action: "created",
-      entityType: "room_booking",
-      entityId: bookingId,
-      actorName: empName,
-      actorRole: roleName,
-      description: `Requested ${modalRoom.name} (${floorText}) on ${bookingForm.date}: "${bookingForm.title}"`,
-    });
   }
 }

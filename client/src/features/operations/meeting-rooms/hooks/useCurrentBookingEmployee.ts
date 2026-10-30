@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
+import { api } from "@/shared/lib/apiClient";
 import type { BookingEmployee } from "../types";
 
 export function useCurrentBookingEmployee(
@@ -18,33 +17,22 @@ export function useCurrentBookingEmployee(
       return;
     }
 
-    const empQuery = applyUserEmployeeFilter(
-      supabase
-        .from("employees")
-        .select("id, first_name, last_name, department, role, avatar_url, email, branch_id"),
-      email
-    );
-
-    empQuery.limit(5).then(({ data: rows }) => {
-      if (!rows || rows.length === 0) {
+    void api.get<BookingEmployee | null>("/employees/me").then((employee) => {
+      if (!employee) {
         setCurrentEmployee(null);
         setEmployeeId("");
         return;
       }
-      const data = (targetBranch ? rows.find((r: any) => r.branch_id === targetBranch) : null) || rows[0];
-      if (data) {
-        setEmployeeId(data.id);
-        setCurrentEmployee({
-          id: data.id,
-          first_name: data.first_name,
-          last_name: data.last_name,
-          department: data.department,
-          role: data.role,
-          avatar_url: data.avatar_url,
-          email: data.email,
-          branch_id: data.branch_id,
-        });
+      if (targetBranch && targetBranch !== "all" && employee.branch_id && employee.branch_id !== targetBranch) {
+        setCurrentEmployee(null);
+        setEmployeeId("");
+        return;
       }
+      setEmployeeId(employee.id || "");
+      setCurrentEmployee(employee);
+    }).catch(() => {
+      setCurrentEmployee(null);
+      setEmployeeId("");
     });
   }, [email, isPartnerBranchBlocked, targetBranch]);
 
