@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoom } from "../types";
 import { ROOM_FLOORS, ROOM_AMENITIES, DEFAULT_AMENITIES } from "../constants";
 
@@ -22,25 +22,17 @@ export function useRoomsManagement({
       return;
     }
 
-    const { data, error } = await supabase
-      .from("meeting_rooms")
-      .select("id, name, capacity, color, floor, branch_id, deleted_at, amenities, image_url, branches(id, name)")
-      .is("deleted_at", null)
-      .order("capacity");
-
-    if (error) {
-      console.error("Failed to load rooms:", error);
+    let data: any[];
+    try {
+      const query = canViewCrossBranch || !targetBranch ? "" : `?branchId=${encodeURIComponent(targetBranch)}`;
+      data = await api.get<any[]>(`/hr/meeting-rooms/rooms${query}`);
+    } catch {
       return;
     }
 
-    const [branchRes] = await Promise.all([
-      supabase.from("branches").select("id, name").is("deleted_at", null),
-    ]);
-    const branchMap = new Map((branchRes.data || []).map((b: any) => [b.id, b.name]));
-
     // Rooms belonging to this branch or shared company rooms (branch_id null),
     // or all rooms when in cross-branch / Admin scope
-    const roomsToEnrich = (data || []).filter((r: any) => {
+    const roomsToEnrich = data.filter((r: any) => {
       if (canViewCrossBranch || !targetBranch) {
         return true;
       }
@@ -57,7 +49,7 @@ export function useRoomsManagement({
         ...r,
         floor,
         amenities,
-        branch_name: r.branches?.name || (r.branch_id ? branchMap.get(r.branch_id) : undefined),
+        branch_name: r.branches?.name,
       };
     });
 
@@ -68,12 +60,7 @@ export function useRoomsManagement({
     async (roomId: string, roomName: string) => {
       if (!confirm(`Are you sure you want to remove room "${roomName}"?`)) return false;
       try {
-        const { error } = await supabase
-          .from("meeting_rooms")
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("id", roomId);
-
-        if (error) throw error;
+        await api.delete(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`);
         await loadRooms();
         return true;
       } catch (err: any) {
@@ -87,12 +74,7 @@ export function useRoomsManagement({
   const updateRoom = useCallback(
     async (roomId: string, updates: Record<string, any>) => {
       try {
-        const { error } = await supabase
-          .from("meeting_rooms")
-          .update(updates)
-          .eq("id", roomId);
-
-        if (error) throw error;
+        await api.patch(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`, updates);
         await loadRooms();
         return true;
       } catch (err: any) {
@@ -105,15 +87,8 @@ export function useRoomsManagement({
 
   useEffect(() => {
     loadRooms();
-    const channel = supabase
-      .channel("meeting_rooms_realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "meeting_rooms" }, () => {
-        loadRooms();
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const interval = window.setInterval(() => void loadRooms(), 30_000);
+    return () => window.clearInterval(interval);
   }, [loadRooms]);
 
   return {

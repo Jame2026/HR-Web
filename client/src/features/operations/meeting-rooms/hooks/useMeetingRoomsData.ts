@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
@@ -77,23 +77,22 @@ export function useMeetingRoomsData(selectedDate: string) {
     const from = toYMD(new Date(d.getFullYear(), d.getMonth() - 1, 1));
     const to = toYMD(new Date(d.getFullYear(), d.getMonth() + 2, 0));
 
-    const { data, error } = await supabase
-      .from("room_bookings")
-      .select("*, employees:booked_by(id, first_name, last_name, department, role, avatar_url, email, branch_id)")
-      .is("deleted_at", null)
-      .gte("date", from)
-      .lte("date", to)
-      .order("start_time");
-
-    const { data: dbRooms } = await supabase
-      .from("meeting_rooms")
-      .select("id, name, floor, capacity, color, branch_id")
-      .is("deleted_at", null);
-
-    const { data: trainingData } = await supabase
-      .from("training_courses")
-      .select("*")
-      .is("deleted_at", null);
+    let data: any[];
+    let dbRooms: any[];
+    let trainingData: any[];
+    try {
+      const branchQuery = !canViewCrossBranch && targetBranch ? `&branchId=${encodeURIComponent(targetBranch)}` : "";
+      const result = await api.get<{ bookings: any[]; rooms: any[]; training_courses: any[] }>(
+        `/hr/meeting-rooms/bookings?from=${from}&to=${to}${branchQuery}`,
+      );
+      data = result.bookings;
+      dbRooms = result.rooms;
+      trainingData = result.training_courses;
+    } catch {
+      setBookings([]);
+      setLoading(false);
+      return;
+    }
 
     const roomsList = (dbRooms && dbRooms.length > 0 ? dbRooms : rooms).filter((r: any) => {
       if (canViewCrossBranch || !targetBranch) return true;
@@ -101,10 +100,8 @@ export function useMeetingRoomsData(selectedDate: string) {
     });
     const validRoomIds = new Set(roomsList.map((r: any) => r.id));
 
-    if (error) {
-      console.error("Failed to load bookings:", error);
-    } else {
-      const filtered = (data || []).filter((b: any) => validRoomIds.has(b.room_id));
+    {
+      const filtered = data.filter((b: any) => validRoomIds.has(b.room_id));
       const normalized = filtered.map((b: any) => ({
         ...b,
         status: b.status || "approved",
@@ -114,13 +111,13 @@ export function useMeetingRoomsData(selectedDate: string) {
       }));
 
       const trainingBookings = mapTrainingCoursesToBookings({
-        trainingData: trainingData || [],
+        trainingData,
         roomsList,
         from,
         to,
         canViewCrossBranch,
         targetBranch,
-        existingBookings: data || [],
+        existingBookings: data,
       });
 
       setBookings([...normalized, ...trainingBookings]);
@@ -132,21 +129,10 @@ export function useMeetingRoomsData(selectedDate: string) {
     loadBookings();
   }, [loadBookings]);
 
-  // Real-time subscription for room_bookings and training_courses
+  // Poll through the authenticated API instead of opening a browser Supabase channel.
   useEffect(() => {
-    const channel = supabase
-      .channel("room_bookings_realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_bookings" }, () => {
-        loadBookings();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "training_courses" }, () => {
-        loadBookings();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const interval = window.setInterval(() => void loadBookings(), 30_000);
+    return () => window.clearInterval(interval);
   }, [loadBookings]);
 
   return {

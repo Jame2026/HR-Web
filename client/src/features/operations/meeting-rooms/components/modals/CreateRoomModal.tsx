@@ -1,6 +1,6 @@
 import { memo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import { COLOR_PRESETS, AMENITY_ITEMS } from "../../constants";
 import { ColorPickerRadioGroup } from "./ColorPickerRadioGroup";
@@ -47,10 +47,12 @@ export const CreateRoomModal = memo(function CreateRoomModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    supabase.from("branches").select("id, name").is("deleted_at", null).order("name")
-      .then(({ data }) => {
-        if (data && data.length > 0) setBuList(data);
+    void api.get<{ id: string; name: string }[]>("/reference/branches")
+      .then((data) => {
+        if (data.length > 0) setBuList(data);
         else if (branches && branches.length > 0) setBuList(branches.filter((b) => !b.is_site && !b.id.startsWith("site:")));
+      }).catch(() => {
+        if (branches.length > 0) setBuList(branches.filter((b) => !b.is_site && !b.id.startsWith("site:")));
       });
   }, [isOpen, branches]);
 
@@ -93,8 +95,7 @@ export const CreateRoomModal = memo(function CreateRoomModal({
         amenities: selectedAmenities, branch_id: finalBranchId, image_url: s3ImageUrl,
       };
 
-      const { error } = await supabase.from("meeting_rooms").insert(payload);
-      if (error) throw error;
+      await api.post("/hr/meeting-rooms/rooms", payload);
       
       showToast("success", `Room "${name.trim()}" created successfully!`);
       reset(); onCreated(); onClose();
