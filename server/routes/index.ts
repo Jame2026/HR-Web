@@ -15,6 +15,7 @@ import { notificationsRoutes } from './notifications.routes.js';
 import { generalApiLimiter } from '../middleware/rate-limit.middleware.js';
 import { dashboardRoutes } from './dashboard.routes.js';
 import { onboardingRoutes, offboardingRoutes } from './onboarding.routes.js';
+import { benefitsRoutes, financeRoutes, payrollRoutes, workLogRoutes } from './payroll-finance.routes.js';
 import { recruitmentRoutes } from './recruitment.routes.js';
 
 const apiRouter = Router();
@@ -45,6 +46,10 @@ apiRouter.use('/notifications', notificationsRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/onboarding', onboardingRoutes);
 apiRouter.use('/offboarding', offboardingRoutes);
+apiRouter.use('/payroll', payrollRoutes);
+apiRouter.use('/finance', financeRoutes);
+apiRouter.use('/benefits', benefitsRoutes);
+apiRouter.use('/work-logs', workLogRoutes);
 apiRouter.use('/recruitment', recruitmentRoutes);
 
 // Hardware device routes

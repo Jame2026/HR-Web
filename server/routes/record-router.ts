@@ -203,3 +203,135 @@ export function recordRouter(config: RecordConfig): Router {
 
   return router;
 }
+
+/**
+ * CRUD for a table owned by a branch (configuration, expenses, payroll runs) under the module + branch rule.
+ * The branch comes from `branch_id` on the row, or from a parent row (`parent`). Rows without a branch need a
+ * company-wide role. `fieldModules` lets specific fields require another module (e.g. status → approval).
+ */
+export interface BranchRecordConfig {
+  model: string;
+  module: string;
+  parent?: { column: string; model: string };
+  publicRead?: boolean;
+  fieldModules?: Record<string, string>;
+  /** Initial values allowed on create without the field's module (e.g. status: ['draft', 'pending']). */
+  createAllowed?: Record<string, unknown[]>;
+  softDelete?: boolean;
+  allowDelete?: boolean;
+  filters: string[];
+  orderBy?: Record<string, 'asc' | 'desc'>[];
+  protectedFields?: string[];
+}
+
+export function branchRecordRouter(config: BranchRecordConfig): Router {
+  const router = Router();
+  const blocked = new Set(['id', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', ...(config.protectedFields || [])]);
+  const notDeleted = config.softDelete ? { deleted_at: null } : {};
+  const serialize = (row: Record<string, unknown>) => serializeModelRow(config.model, row);
+  const ownBranchOf = (row: Record<string, any>) => (config.parent ? row[config.parent.model]?.branch_id : row.branch_id) ?? null;
+  const include = config.parent ? { [config.parent.model]: { select: { branch_id: true } } } : undefined;
+
+  async function allowed(req: Request, module: string, branchId: string | null) {
+    const access = await getModuleAccess(req, module);
+    if (access.global) return true;
+    if (!access.hasModule) return false;
+    return access.branchId ? branchId === access.branchId : true;
+  }
+  async function assertWrite(req: Request, branchId: string | null, keys: string[]) {
+    if (!(await allowed(req, config.module, branchId))) throw new ForbiddenError(`Access to ${config.module} is not permitted for this branch`);
+    for (const key of keys) {
+      const module = config.fieldModules?.[key];
+      if (module && !(await allowed(req, module, branchId))) throw new ForbiddenError(`${module} access is required to change ${key}`);
+    }
+  }
+  async function parentBranch(value: unknown) {
+    if (!config.parent) return null;
+    if (typeof value !== 'string' || !uuid.safeParse(value).success) throw new ValidationError(`${config.parent.column} is required`);
+    const parent = await delegate(config.parent.model).findFirst({ where: { id: value }, select: { branch_id: true } });
+    if (!parent) throw new ValidationError(`${config.parent.column} does not exist`);
+    return parent.branch_id ?? null;
+  }
+  async function load(id: string) {
+    if (!uuid.safeParse(id).success) throw new ValidationError('Invalid ID');
+    const row = await delegate(config.model).findFirst({ where: { id, ...notDeleted }, ...(include ? { include } : {}) });
+    if (!row) throw new NotFoundError('Record not found');
+    return row;
+  }
+
+  router.get('/', async (req, res, next) => {
+    try {
+      const where: Record<string, unknown> = { ...notDeleted };
+      for (const [key, value] of Object.entries(req.query)) {
+        if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
+        const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
+        const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
+        const invalid = parsed.find((result) => result.errors.length);
+        if (invalid) throw new ValidationError(`Invalid filter value for ${key}`, { errors: invalid.errors });
+        const typed = parsed.map((result) => result.data[key]);
+        where[key] = typed.length > 1 ? { in: typed } : typed[0];
+      }
+      const access = await getModuleAccess(req, config.module);
+      let scope: Record<string, unknown> = {};
+      if (!config.publicRead && !access.global) {
+        if (!access.hasModule) return res.json({ success: true, data: [] });
+        if (access.branchId) scope = config.parent ? { [config.parent.model]: { branch_id: access.branchId } } : { branch_id: access.branchId };
+      }
+      const rows = await delegate(config.model).findMany({ where: { ...where, ...scope }, orderBy: config.orderBy, take: 2000 });
+      res.json({ success: true, data: rows.map(serialize) });
+    } catch (error) { next(error); }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const row = await load(req.params.id);
+      if (!config.publicRead && !(await allowed(req, config.module, ownBranchOf(row)))) throw new ForbiddenError();
+      const { [config.parent?.model ?? '']: _parent, ...rest } = row;
+      res.json({ success: true, data: serialize(config.parent ? rest : row) });
+    } catch (error) { next(error); }
+  });
+
+  router.post('/', async (req, res, next) => {
+    try {
+      const { data, errors } = parseModelData(config.model, req.body, { mode: 'create', protected: blocked });
+      if (errors.length) throw new ValidationError('Invalid record', { errors });
+      const branchId = config.parent ? await parentBranch(data[config.parent.column]) : ((data.branch_id as string | null) ?? null);
+      const gated = Object.keys(data).filter((key) => !(config.createAllowed?.[key] || []).includes(data[key]));
+      await assertWrite(req, branchId, gated);
+      const row = await delegate(config.model).create({ data });
+      await audit(req, config as unknown as RecordConfig, 'created', row.id, { employeeId: '', branchId });
+      res.status(201).json({ success: true, data: serialize(row) });
+    } catch (error) { next(error); }
+  });
+
+  router.patch('/:id', async (req, res, next) => {
+    try {
+      const { data, errors } = parseModelData(config.model, req.body, { mode: 'update', protected: blocked });
+      if (errors.length) throw new ValidationError('Invalid update', { errors });
+      const row = await load(req.params.id);
+      const branchId = ownBranchOf(row);
+      await assertWrite(req, branchId, Object.keys(data));
+      if (!config.parent && 'branch_id' in data && data.branch_id !== row.branch_id) await assertWrite(req, (data.branch_id as string | null) ?? null, []);
+      if (config.parent && config.parent.column in data) await assertWrite(req, await parentBranch(data[config.parent.column]), []);
+      const touched = hasModelField(config.model, 'updated_at') ? { updated_at: new Date() } : {};
+      const updated = await delegate(config.model).update({ where: { id: row.id }, data: { ...data, ...touched } });
+      await audit(req, config as unknown as RecordConfig, 'updated', row.id, { employeeId: '', branchId });
+      res.json({ success: true, data: serialize(updated) });
+    } catch (error) { next(error); }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      if (config.allowDelete === false) throw new AppError('Deleting these records is not supported', 405);
+      const row = await load(req.params.id);
+      const branchId = ownBranchOf(row);
+      await assertWrite(req, branchId, []);
+      if (config.softDelete) await delegate(config.model).update({ where: { id: row.id }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user?.id || null } });
+      else await delegate(config.model).delete({ where: { id: row.id } });
+      await audit(req, config as unknown as RecordConfig, 'deleted', row.id, { employeeId: '', branchId });
+      res.json({ success: true, data: { id: row.id } });
+    } catch (error) { next(error); }
+  });
+
+  return router;
+}

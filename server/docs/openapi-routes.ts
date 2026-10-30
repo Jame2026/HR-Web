@@ -78,7 +78,7 @@ const routes: Route[] = [
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
   { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
-  ...(['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks'] as const).flatMap((base) => [
+  ...(['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks', '/payroll/records', '/payroll/branch-policies', '/payroll/runs', '/payroll/approvals', '/finance/expenses', '/finance/branch-policies', '/benefits/plans', '/benefits/enrollments', '/work-logs'] as const).flatMap((base) => [
     { method: 'get' as Method, path: base, tag: 'Onboarding', summary: `List ${base}` },
     { method: 'post' as Method, path: base, tag: 'Onboarding', summary: `Create in ${base}`, body: true },
     { method: 'get' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Get from ${base}` },
