@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { referenceController } from '../controllers/reference.controller.js';
 import { shiftRoutes } from './shifts.routes.js';
+import { leaveSettingsRoutes } from './leave-settings.routes.js';
 import { cacheResponse } from '../middleware/cache.middleware.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
@@ -58,6 +59,7 @@ router.get('/my-role-branch', referenceController.getMyRoleBranch);
 router.get('/my-role', referenceController.getMyRole);
 router.get('/biometric-devices', referenceController.getBiometricDeviceReferences);
 router.use('/managed-shifts', shiftRoutes);
+router.use(leaveSettingsRoutes);
 router.post('/resolve-user-ids', referenceController.resolveUserIds);
 
 // 1. Branches & Locations (Cached 24h)
@@ -88,7 +90,7 @@ router.get('/divisions', cacheResponse({ ttlSeconds: 43200, isPrivate: false }),
 
 // 3. Holidays & Leave Types (Cached 24h)
 router.get('/leave-types', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getLeaveTypes);
-router.delete('/leave-types/:id', referenceController.deleteLeaveType);
+router.delete('/leave-types/:id', requireGlobalAdmin, referenceController.deleteLeaveType);
 router.get('/leave-approval-flows', referenceController.getLeaveApprovalFlows);
 router.put('/leave-approval-flows', requireGlobalAdmin, validateBody(flowSchema), referenceController.upsertLeaveApprovalFlow);
 router.get('/leave-approval-groups', referenceController.getLeaveApprovalGroups);

@@ -1,7 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
-import { authenticate } from '../middleware/auth.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { cacheService } from '../services/cache.service.js';
@@ -9,7 +8,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 
 /** Leave request create / cancel / delete / bulk actions, mounted on /leaves ('leave' module, module + branch rule). */
 const router = Router();
-router.use(authenticate);
+// Mounted inside the leave router, which already runs authenticate for every request.
 
 const uuid = z.string().uuid();
 const createSchema = z.object({

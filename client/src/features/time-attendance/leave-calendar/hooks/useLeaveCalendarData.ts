@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
+import { normalizeLeaveRequest } from "../../leave/utils/leaveRequestUtils";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import type { LeaveRequest, Employee } from "../types";
-import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 
 export function normalizeLeave(l: LeaveRequest): LeaveRequest {
   const isCancelled =
@@ -40,34 +41,19 @@ export function useLeaveCalendarData() {
         return;
       }
 
-      let myEmp: Employee | null = null;
-      const meQuery = applyUserEmployeeFilter(
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, role, department, annual_leave_days, avatar_url, branch_id, email"),
-        user.email
-      );
-      const { data: rows } = await meQuery.limit(5);
-      const me = rows && rows.length > 0
-        ? ((isPhoneSyntheticEmail(user.email) ? rows.find((r: any) => !r.email || isPhoneSyntheticEmail(r.email)) : rows.find((r: any) => r.email?.toLowerCase() === user.email.toLowerCase())) || rows[0])
-        : null;
-      myEmp = me;
+      const me = (await getCurrentUserEmployee(user.email)) as unknown as Employee | null;
+      const myEmp: Employee | null = me;
       setMyEmployee(me);
 
       if (canViewAll || canViewOwnBranch) {
-        const [empRes, leaveRes] = await Promise.all([
-          supabase
-            .from("employees")
-            .select("id, first_name, last_name, display_name, full_name, role, department, annual_leave_days, avatar_url, email, branch_id")
-            .eq("branch_id", targetBranch)
-            .is("deleted_at", null)
-            .order("first_name"),
-          supabase
-            .from("leave_requests")
-            .select("*, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id)")
-            .is("deleted_at", null)
-            .order("start_date", { ascending: true }),
+        // Both endpoints apply the server-side leave scope (global, own branch, or own + reports).
+        const branchQuery = `branchId=${encodeURIComponent(targetBranch)}`;
+        const [team, rawLeaves] = await Promise.all([
+          api.get<{ employees: Employee[] }>(`/leaves/team?${branchQuery}`),
+          api.get<any[]>(`/leaves?${branchQuery}`),
         ]);
+        const empRes = { data: team.employees.filter((e: any) => e.branch_id === targetBranch) };
+        const leaveRes = { data: rawLeaves.map((x: any) => normalizeLeaveRequest(x)) };
 
         const empList = empRes.data || [];
         const empIds = new Set(empList.map((e: any) => e.id));
@@ -82,13 +68,8 @@ export function useLeaveCalendarData() {
         })));
       } else if (myEmp && myEmp.branch_id === targetBranch) {
         setEmployees([myEmp]);
-        const { data: rawLeaves } = await supabase
-          .from("leave_requests")
-          .select("*, employees(id, first_name, last_name, display_name, full_name, role, department, avatar_url, email, branch_id)")
-          .eq("employee_id", myEmp.id)
-          .is("deleted_at", null)
-          .order("start_date", { ascending: true });
-        setLeaves((rawLeaves || []).map((x: any) => normalizeLeave({
+        const rawLeaves = (await api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(myEmp.id)}`)).map((x: any) => normalizeLeaveRequest(x));
+        setLeaves(rawLeaves.map((x: any) => normalizeLeave({
           ...x,
           employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null
         })));
@@ -108,16 +89,12 @@ export function useLeaveCalendarData() {
       loadData();
     }
 
-    const ch = supabase
-      .channel("leave-calendar-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "leave_requests" }, () => {
-        loadData();
-      })
-      .subscribe();
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadData();
+    }, 60_000);
 
-    return () => {
-      supabase.removeChannel(ch);
-    };
+    return () => window.clearInterval(timer);
   }, [permsLoading, loadData]);
 
   return {

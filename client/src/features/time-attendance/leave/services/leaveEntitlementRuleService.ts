@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export interface LeaveEntitlementRule {
   id: string;
@@ -45,53 +45,33 @@ export const DEFAULT_ENTITLEMENT_RULES: Omit<LeaveEntitlementRule, "created_at" 
   },
 ];
 
-/**
- * 100% Database-driven Fetch (No localStorage)
- * Fetches all entitlement rules directly from Supabase PostgreSQL.
- * If the table is empty, auto-seeds default rules into the database and returns them.
- */
+/** Fetches entitlement rules; if none exist, seeds the defaults (succeeds only for global administrators). */
 export async function fetchLeaveEntitlementRules(): Promise<LeaveEntitlementRule[]> {
-  const { data, error } = await supabase
-    .from("leave_entitlement_rules")
-    .select("*")
-    .order("created_at", { ascending: true });
-
-  if (error) {
+  let rules: LeaveEntitlementRule[];
+  try {
+    rules = await api.get<LeaveEntitlementRule[]>("/reference/leave-entitlement-rules");
+  } catch (error) {
     console.error("Error fetching leave entitlement rules from DB:", error);
     return [];
   }
+  if (rules.length > 0) return rules;
 
-  // If table is empty, auto-seed defaults directly into database
-  if (!data || data.length === 0) {
-    console.info("leave_entitlement_rules table is empty. Auto-seeding defaults into DB...");
-    const { data: seeded, error: seedError } = await supabase
-      .from("leave_entitlement_rules")
-      .upsert(
-        DEFAULT_ENTITLEMENT_RULES.map((r) => ({
-          ...r,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }))
-      )
-      .select("*")
-      .order("created_at", { ascending: true });
-
-    if (!seedError && seeded) {
-      return seeded as LeaveEntitlementRule[];
+  try {
+    const seeded: LeaveEntitlementRule[] = [];
+    for (const rule of DEFAULT_ENTITLEMENT_RULES) {
+      seeded.push(await api.put<LeaveEntitlementRule>("/reference/leave-entitlement-rules", { ...rule, target_criteria: rule.target_criteria || {} }));
     }
+    return seeded;
+  } catch {
+    return [];
   }
-
-  return (data || []) as LeaveEntitlementRule[];
 }
 
-/**
- * 100% Database-driven Upsert (No localStorage)
- * Saves or updates a rule directly into the database.
- */
+/** Saves or updates a rule (global administrators only). */
 export async function upsertLeaveEntitlementRule(
   item: Omit<LeaveEntitlementRule, "id"> & { id?: string }
 ): Promise<LeaveEntitlementRule | null> {
-  const payload = {
+  return api.put<LeaveEntitlementRule>("/reference/leave-entitlement-rules", {
     id: item.id || `rule-${Date.now()}`,
     code: item.code.trim(),
     name: item.name?.trim() || item.code.trim(),
@@ -100,77 +80,14 @@ export async function upsertLeaveEntitlementRule(
     remark: item.remark || "",
     status: item.status || "Active",
     target_criteria: item.target_criteria || {},
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data, error } = await supabase
-    .from("leave_entitlement_rules")
-    .upsert(payload)
-    .select()
-    .single();
-
-  if (error) {
-    console.error("Failed to upsert leave entitlement rule to database:", error);
-    throw new Error(error.message);
-  }
-
-  return data as LeaveEntitlementRule;
+  });
 }
 
-/**
- * 100% Database-driven Delete (No localStorage)
- * Deletes a rule directly from the database.
- */
 export async function deleteLeaveEntitlementRule(id: string): Promise<boolean> {
-  const { error } = await supabase
-    .from("leave_entitlement_rules")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    console.error("Failed to delete leave entitlement rule from database:", error);
-    throw new Error(error.message);
-  }
-
+  await api.delete(`/reference/leave-entitlement-rules/${encodeURIComponent(id)}`);
   return true;
 }
 
-/**
- * 100% Database-driven Status Toggle (No localStorage)
- * Toggles Active / Disabled directly in the database.
- */
-export async function toggleLeaveEntitlementRuleStatus(
-  id: string
-): Promise<LeaveEntitlementRule | null> {
-  // Query current status from database
-  const { data: current, error: fetchErr } = await supabase
-    .from("leave_entitlement_rules")
-    .select("status")
-    .eq("id", id)
-    .single();
-
-  if (fetchErr || !current) {
-    console.error("Failed to fetch rule for status toggle:", fetchErr);
-    return null;
-  }
-
-  const nextStatus: "Active" | "Disabled" =
-    current.status === "Active" ? "Disabled" : "Active";
-
-  const { data: updated, error: updateErr } = await supabase
-    .from("leave_entitlement_rules")
-    .update({
-      status: nextStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (updateErr) {
-    console.error("Failed to update status in database:", updateErr);
-    throw new Error(updateErr.message);
-  }
-
-  return updated as LeaveEntitlementRule;
+export async function toggleLeaveEntitlementRuleStatus(id: string): Promise<LeaveEntitlementRule | null> {
+  return api.patch<LeaveEntitlementRule>(`/reference/leave-entitlement-rules/${encodeURIComponent(id)}/toggle`);
 }

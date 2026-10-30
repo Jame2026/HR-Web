@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
-import { authenticate } from '../middleware/auth.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { employeeScopeWhere, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
@@ -12,7 +11,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-er
  * plus employee assignments.
  */
 const router = Router();
-router.use(authenticate);
+// Mounted inside the attendance router, which already runs authenticate for every request.
 
 const uuid = z.string().uuid();
 const MAX_SETTING_BYTES = 1_000_000;

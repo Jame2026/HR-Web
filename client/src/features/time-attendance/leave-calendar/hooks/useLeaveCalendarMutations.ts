@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { createLeaveRequest } from "../../leave/services/leaveRequestService";
 import type { LeaveRequest, Employee, LeaveFormData } from "../types";
 import { INITIAL_LEAVE_CALENDAR_FORM } from "../constants";
 import { calculateDays } from "../dateUtils";
@@ -41,15 +41,20 @@ export function useLeaveCalendarMutations({
 
       setSubmitting(true);
       const days = calculateDays(formData.start_date, formData.end_date);
-      const { error } = await supabase.from("leave_requests").insert({
-        employee_id: empId,
-        leave_type: formData.leave_type,
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-        days,
-        reason: formData.reason,
-        status: "pending",
-      });
+      let error: Error | null = null;
+      try {
+        await createLeaveRequest({
+          employee_id: empId,
+          leave_type: formData.leave_type,
+          start_date: formData.start_date,
+          end_date: formData.end_date,
+          days,
+          reason: formData.reason,
+          status: "pending",
+        });
+      } catch (err) {
+        error = err as Error;
+      }
       setSubmitting(false);
 
       if (error) {

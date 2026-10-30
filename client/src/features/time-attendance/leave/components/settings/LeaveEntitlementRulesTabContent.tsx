@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
 import type { LeaveEntitlementRule } from "../../services/leaveEntitlementRuleService";
 import {
   fetchLeaveEntitlementRules,
@@ -99,20 +98,12 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
   useEffect(() => {
     loadRules();
 
-    const channel = supabase
-      .channel("leave_entitlement_rules_realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "leave_entitlement_rules" },
-        () => {
-          loadRules();
-        }
-      )
-      .subscribe();
+    // Poll instead of subscribing to Supabase Realtime.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadRules();
+    }, 60_000);
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return () => window.clearInterval(timer);
   }, [loadRules]);
 
   // Close menus on outside click or scroll

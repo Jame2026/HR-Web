@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 
 export interface LeaveTypeSetting {
@@ -297,12 +296,9 @@ export async function fetchLeaveSettings(force = false): Promise<LeaveTypeSettin
 
   inflightLeaveSettings = (async () => {
     try {
-      const { data, error } = await supabase
-        .from("leave_types")
-        .select("*")
-        .order("created_at", { ascending: true });
+      const data = await api.get<LeaveTypeSetting[]>("/reference/leave-types/settings");
 
-      if (!error && data && data.length > 0) {
+      if (data.length > 0) {
         cachedLeaveSettings = { data: data as LeaveTypeSetting[], timestamp: Date.now() };
         saveLocalSettings(data as LeaveTypeSetting[]);
         return data as LeaveTypeSetting[];
@@ -330,14 +326,10 @@ export async function upsertLeaveSetting(
   };
 
   try {
-    const { data, error } = await supabase
-      .from("leave_types")
-      .upsert(payload)
-      .select()
-      .maybeSingle();
+    const data = await api.put<LeaveTypeSetting>("/reference/leave-types", payload);
 
     invalidateLeaveSettingsCache();
-    if (!error && data) {
+    if (data) {
       const current = getLocalSettings().filter((x) => x.id !== data.id);
       saveLocalSettings([...current, data as LeaveTypeSetting]);
       return data as LeaveTypeSetting;

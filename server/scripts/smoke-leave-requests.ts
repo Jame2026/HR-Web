@@ -12,6 +12,7 @@ const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
 const { leaveRequestRoutes } = await import('../routes/leave-requests.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
+const { authenticate } = await import('../middleware/auth.middleware.js');
 const { tokenService } = await import('../services/token.service.js');
 
 const MANAGER = '11111111-1111-4111-8111-111111111111';
@@ -63,7 +64,7 @@ await prisma.$executeRawUnsafe(`INSERT INTO public.user_sessions (id, user_id, r
 
 const app = express();
 app.use(express.json());
-app.use('/leaves', leaveRequestRoutes);
+app.use('/leaves', authenticate, leaveRequestRoutes);
 app.use(errorHandler);
 const server = await new Promise<import('http').Server>((resolve) => {
   const s = app.listen(0, '127.0.0.1', () => resolve(s));

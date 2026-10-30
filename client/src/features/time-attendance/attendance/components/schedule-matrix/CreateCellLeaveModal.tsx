@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, memo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { createLeaveRequest } from "../../../leave/services/leaveRequestService";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
@@ -45,9 +46,8 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
     let active = true;
     async function load() {
       try {
-        const { data } = await supabase.from("employees")
-          .select("id, first_name, last_name, display_name, full_name, employee_code, biometric_user_id, role, department, avatar_url, join_date, reports_to, branch_id, status, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, branches(name), work_locations:default_work_location_id(name)")
-          .is("deleted_at", null).order("first_name");
+        // Leave-scoped employee list; salary fields are not exposed here (they need payroll access).
+        const { employees: data } = await api.get<{ employees: FullEmployee[] }>("/leaves/team");
         if (data && active) {
           setEmployees(data as any[]);
           const sm: Record<string, string> = {};
@@ -101,7 +101,7 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
       if (uploadedUrl) fullReason += `\n[Attachment: ${uploadedUrl}]`;
       else if (attachmentFile) fullReason += `\n[Attachment: ${attachmentFile.name}]`;
 
-      const { error } = await supabase.from("leave_requests").insert([{
+      await createLeaveRequest({
         employee_id: selectedEmpId,
         leave_type: leaveType,
         start_date: fromDate,
@@ -109,8 +109,7 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
         days: totalDays,
         status: "pending",
         reason: fullReason,
-      }]);
-      if (error) throw error;
+      });
 
       toast("Success", `Leave request created successfully (${totalDays} ${totalDays === 1 ? "day" : "days"})`, "success");
       onSaved?.(); onClose();
