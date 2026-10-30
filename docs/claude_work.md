@@ -11,7 +11,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
 | 2 | Package 6: Onboarding and offboarding | 95 | 77 done (`1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`); 18 left, waiting on package 1 (candidates) |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | ~73 done (`d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`); ~10 left (clock-in, geofence, tasks) |
-| 4 | Package 7: Movements, exits, employee relations | 118 | server routes added, not smoke-tested yet (see Step 4 notes); client not started |
+| 4 | Package 7: Movements, exits, employee relations | 118 | ~85 done: server `fd1ef12c`, smoke `170e0387`; client in `05615b5e` (another commit swept it in) + `9a7174d4`; ~33 lookups left |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
 
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
@@ -93,7 +93,17 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
 
 ## Step 4: Package 7, Movements, exits, employee relations (118)
 
-**Progress (2026-10-30):** `server/routes/employee-relations.routes.ts` is mounted at `/hr`.
+**Progress (2026-10-30, later):**
+- **Done:** `/hr` routes smoke-tested (30 checks, `smoke-employee-relations.ts`). The 73 table calls use `recordTable`. Movements no longer delete `audit_logs`, and legacy entries are read-only.
+- **Most client edits landed in `05615b5e`:** that commit is labelled "merge from version-2-update)" and was made by another agent or a `git commit -a`. The final two fixes are in `9a7174d4`.
+- **~33 left:**
+  - employee, branch, division and department lookups: `useMovementsData`, `useExitEmployeeSearch`, the disciplinary detail cards, `usePerformanceData`, the training hooks, `useComplaintOrgData`
+  - `employees.update` in `useExitMutations`: use `updateEmployee()`
+  - `user_roles` and `user_role_assignments` reads in training and performance
+  - the `tasks` read in `usePerformanceReviewMutations` (package 9)
+  - `meeting_rooms`/`room_bookings` in training (package 9, Codex)
+
+**Earlier note:** `server/routes/employee-relations.routes.ts` is mounted at `/hr`.
 - **Next:**
   1. Write `scripts/smoke-employee-relations.ts` (copy `smoke-payroll-finance.ts`) and test the complaint anonymity and scoping first.
   2. Add the `/hr/*` tables to `recordTable`'s TABLES map, then rewrite the client calls.
