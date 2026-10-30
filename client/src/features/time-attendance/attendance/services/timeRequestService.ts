@@ -15,7 +15,7 @@ export async function fetchTimeRequests(params: FetchTimeRequestsParams = {}): P
     .from("time_requests")
     .select(`
       *,
-      employees:employee_id (id, first_name, last_name, display_name, employee_code, avatar_url, department, role, position, site, employment_type, branch_id),
+      employees:employee_id (id, first_name, last_name, display_name, employee_code, avatar_url, department, role, position, site, employment_type, branch_id, reports_to),
       approvers:approver_id (id, first_name, last_name, display_name, employee_code, avatar_url),
       branches:branch_id (id, name),
       work_locations:work_location_id (id, name)
@@ -82,7 +82,7 @@ export async function createTimeRequest(
     .insert(insertPayload)
     .select(`
       *,
-      employees:employee_id (id, first_name, last_name, display_name, employee_code, avatar_url, department, role, position, site, employment_type, branch_id),
+      employees:employee_id (id, first_name, last_name, display_name, employee_code, avatar_url, department, role, position, site, employment_type, branch_id, reports_to),
       approvers:approver_id (id, first_name, last_name, display_name, employee_code, avatar_url),
       branches:branch_id (id, name),
       work_locations:work_location_id (id, name)
@@ -122,6 +122,17 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
   // Strict security check: employee cannot approve their own request
   if (request.employee_id === approverEmployeeId) {
     throw new Error("Employees are strictly not allowed to approve their own Time Request.");
+  }
+
+  // Strict supervisor-only rule: only the employee's designated supervisor can approve
+  const isSupervisor = Boolean(
+    approverEmployeeId &&
+      ((request.approver_id && request.approver_id === approverEmployeeId) ||
+        (request.employees?.reports_to && request.employees.reports_to === approverEmployeeId))
+  );
+
+  if (!isSupervisor) {
+    throw new Error("Only the employee's designated supervisor can approve this Time Request.");
   }
 
   // 1. Mark request as approved
@@ -250,6 +261,31 @@ export interface RejectTimeRequestParams {
 
 export async function rejectTimeRequest(params: RejectTimeRequestParams): Promise<void> {
   const { requestId, approverEmployeeId, rejectionReason, approverName, actorRole } = params;
+
+  // Strict supervisor verification: fetch request to ensure caller is supervisor
+  const { data: request, error: fetchErr } = await supabase
+    .from("time_requests")
+    .select("employee_id, approver_id, employees:employee_id(reports_to)")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (fetchErr) throw fetchErr;
+
+  if (request) {
+    if (request.employee_id === approverEmployeeId) {
+      throw new Error("Employees are strictly not allowed to reject their own Time Request.");
+    }
+
+    const isSupervisor = Boolean(
+      approverEmployeeId &&
+        ((request.approver_id && request.approver_id === approverEmployeeId) ||
+          ((request.employees as any)?.reports_to && (request.employees as any).reports_to === approverEmployeeId))
+    );
+
+    if (!isSupervisor) {
+      throw new Error("Only the employee's designated supervisor can reject this Time Request.");
+    }
+  }
 
   const { error } = await supabase
     .from("time_requests")

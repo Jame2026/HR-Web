@@ -32,10 +32,12 @@ flowchart TD
    - Database enforcement is installed by `server/prisma/migrations/20261030110000_restrict_time_request_creation/migration.sql`, which restricts the INSERT policy on `time_requests`.
    - Apply that migration before deploying the updated client: submissions fail closed if the permission function is missing or cannot be checked.
    - To repair an existing database missing `can_create_time_requests()`, run `node server/scripts/apply-time-request-permissions.mjs` from the repository root. It checks the configured Supabase project, applies only the permission function and INSERT policy in one transaction, verifies them, and reloads the API schema cache.
-2. **Supervisor Confirmation**:
-   - Requests must be confirmed and approved by the employee's direct supervisor, line manager, or system administrator.
+2. **Strict Supervisor Confirmation & Action**:
+   - **Only the target employee's assigned supervisor (approver)** can view and click the `[ ✔ Approve ]` and `[ ✖ Reject ]` action buttons.
+   - Non-supervisors (including system administrators, other staff, or the requester) see `Awaiting Supervisor` in the Action column.
+   - Both the frontend table and backend services (`approveTimeRequest`, `rejectTimeRequest`) strictly enforce that the actor must match the designated `approver_id` or the employee's `reports_to`.
 3. **Strict Self-Approval Restriction**:
-   - **Target employees strictly CANNOT approve their own requests**, even if they possess managerial or administrative roles.
+   - **Target employees strictly CANNOT approve their own requests**, even if they are their own manager or supervisor.
 4. **Option B Attendance Synchronization**:
    - Upon approval, the requested punch (`requested_time_in` / `requested_time_out`) is synced directly to `attendance_records` for that employee and date.
    - The reason is preserved in `notes` prefixed with `[Time Request]`.

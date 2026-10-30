@@ -193,14 +193,16 @@ export function TimeRequestsTableView({
                   const { dmy, day } = formatDMY(r.date);
                   const isTargetEmployee = currentEmployee?.id === r.employee_id;
 
-                  // Permission check: Who can approve?
-                  // Supervisor / Manager or Admin can approve, BUT target employee strictly CANNOT.
-                  const canApprove =
-                    !isTargetEmployee &&
-                    (isSuperAdmin ||
-                      isAdmin ||
-                      (currentEmployee && r.approver_id === currentEmployee.id) ||
-                      (isLineManager && currentEmployee && (emp as any)?.reports_to === currentEmployee.id));
+                  // Strict supervisor-only action rule: ONLY the employee's assigned supervisor can click Approve / Reject.
+                  // Target employee strictly CANNOT approve their own request.
+                  // Admins / SuperAdmins who are NOT the supervisor cannot click Approve / Reject.
+                  const isSupervisor = Boolean(
+                    currentEmployee &&
+                      ((r.approver_id && r.approver_id === currentEmployee.id) ||
+                        (emp?.reports_to && emp.reports_to === currentEmployee.id))
+                  );
+
+                  const canApprove = !isTargetEmployee && isSupervisor;
 
                   const isActioning = actioningId === r.id;
 
@@ -323,13 +325,16 @@ export function TimeRequestsTableView({
                                 <span>Reject</span>
                               </button>
                             </div>
-                          ) : isTargetEmployee ? (
-                            <span className="text-[11px] text-gray-400 italic" title="Employees cannot approve their own requests">
-                              Awaiting Supervisor
-                            </span>
                           ) : (
-                            <span className="text-[11px] text-gray-400 italic">
-                              Pending Review
+                            <span
+                              className="text-[11px] text-gray-400 italic"
+                              title={
+                                isTargetEmployee
+                                  ? "Employees cannot approve their own requests"
+                                  : "Only the assigned supervisor can approve or reject this request"
+                              }
+                            >
+                              Awaiting Supervisor
                             </span>
                           )
                         ) : (
