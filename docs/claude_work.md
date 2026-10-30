@@ -11,8 +11,8 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
 | 2 | Package 6: Onboarding and offboarding | 95 | 77 done (`1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`); 18 left, waiting on package 1 (candidates) |
 | 3 | Package 8: Payroll, finance, benefits, self-service | 83 | ~73 done (`d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`); ~10 left (clock-in, geofence, tasks) |
-| 4 | Package 7: Movements, exits, employee relations | 118 | ~85 done: server `fd1ef12c`, smoke `170e0387`; client in `05615b5e` (another commit swept it in) + `9a7174d4`; ~33 lookups left |
-| 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | todo |
+| 4 | Package 7: Movements, exits, employee relations | 118 | ~106 done (latest `ce0eec5f`); 12 left, all outside this lane: room_bookings/meeting_rooms/tasks (package 9), employee_settings (package 5) |
+| 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | next |
 
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
 
