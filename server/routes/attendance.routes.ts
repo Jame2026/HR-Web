@@ -12,12 +12,14 @@ import { calcOvertimeHours } from '../services/overtime-hours.js';
 import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
 import { requireRoles } from '../middleware/guards/rbac.middleware.js';
 import * as selfAttendance from '../services/self-attendance.service.js';
+import { terminalRoutes } from './terminal.routes.js';
 import { cacheService } from '../services/cache.service.js';
 
 const router = Router();
 
 router.use(authenticate);
 router.use(scheduleTemplateRoutes);
+router.use('/terminal', terminalRoutes);
 
 // Web/mobile clock-in for the signed-in employee: the server's clock and the web schedule rule decide
 // time, status, late and early-leave minutes (services/self-attendance.service.ts).

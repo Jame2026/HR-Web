@@ -59,10 +59,8 @@ export function EmployeeOnDevicesTab({
     setSavingPin(true);
     try {
       const trimmed = assignPinInput.trim();
-      if (trimmed && !/^\d{1,14}$/.test(trimmed)) {
-        throw new Error("Device User ID must contain 1–14 digits");
-      }
-      await api.patch(`/terminal/employees/${assigningEmp.id}/biometric-pin`, { biometric_user_id: trimmed || null });
+      // The server checks the format and that no one else already has this ID.
+      await api.patch(`/attendance/terminal/employees/${assigningEmp.id}/device-user-id`, { biometric_user_id: trimmed || null });
       toast("Saved", `Device User ID updated for ${assigningEmp.first_name || "employee"}`, "success");
       setAssigningEmp(null);
       if (onRefresh) onRefresh();
