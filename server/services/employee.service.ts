@@ -43,7 +43,7 @@ export class EmployeeService {
       prisma.app_roles.findMany({ select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } }),
       prisma.user_role_assignments.findMany({
         where: { deleted_at: null, ...(emails.length ? { email: { in: emails, mode: 'insensitive' } } : {}) },
-        select: { email: true, user_id: true, app_roles: { select: { name: true } } },
+        select: { email: true, user_id: true, app_roles: { select: { name: true, is_admin: true } } },
       }),
     ]);
     const managerEmails = assignments.filter((row) => /manager/i.test(row.app_roles?.name || '') && row.email)
@@ -51,7 +51,10 @@ export class EmployeeService {
     const accountStatus = Object.fromEntries(assignments.filter((row) => row.email).map((row) => [
       row.email.toLowerCase(), { invited: true, hasAccount: Boolean(row.user_id) },
     ]));
-    return { roles, managerEmails, accountStatus };
+    const assignmentRoles = Object.fromEntries(assignments.filter((row) => row.email && row.app_roles).map((row) => [
+      row.email.toLowerCase(), { name: row.app_roles!.name, is_admin: row.app_roles!.is_admin },
+    ]));
+    return { roles, managerEmails, accountStatus, assignmentRoles };
   }
 
   async getEmployeeById(id: string) {

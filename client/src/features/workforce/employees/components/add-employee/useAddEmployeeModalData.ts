@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ModalManagerEmployee } from "./types";
 import type { EmployeeFormState } from "../../types";
 import { getBranchCode, deriveBuHandle, DEPARTMENTS } from "../../constants";
+
+const asData = (path: string) => api.get<any[]>(path).then((data) => ({ data })).catch(() => ({ data: null as any[] | null }));
 
 const SEED_POSITIONS = [
   "ACM Grocery II",
@@ -52,15 +54,18 @@ export function useAddEmployeeModalData(
     if (!isOpen) return;
 
     Promise.all([
-      supabase.from("branches").select("id, name, location").is("deleted_at", null).order("name"),
-      supabase.from("work_locations").select("id, name, description, branch_id, status, is_default, city, province, address").is("deleted_at", null).order("is_default", { ascending: false }).order("name"),
-      supabase.from("employees").select("id, first_name, last_name, email, phone, department, role, position, branch_id, bu_full_name, code_bu, branches(id, name)").is("deleted_at", null).order("first_name"),
-      supabase.from("user_role_assignments").select("id, user_id, email, display_name, role_id, deleted_at, app_roles(id, name, is_admin, branch_id)").is("deleted_at", null),
-      supabase.from("divisions").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
-      supabase.from("departments").select("id, name, branch_id, status, head_of_department_id, head_of_department_name").is("deleted_at", null).order("name"),
-      supabase.from("positions").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
-      supabase.from("contract_types").select("id, name, term, period_months, branch_id, status").is("deleted_at", null).order("name"),
-      supabase.from("employee_levels").select("id, name, branch_id, status").is("deleted_at", null).order("name"),
+      asData("/reference/branches"),
+      asData("/reference/work-locations"),
+      // Basic directory fields only; the server hides personal data from callers without employee access.
+      asData("/employees/directory"),
+      api.get<{ assignmentRoles?: Record<string, { name: string; is_admin: boolean }> }>("/employees/directory-metadata")
+        .then((meta) => ({ data: Object.entries(meta.assignmentRoles || {}).map(([email, role]) => ({ email, app_roles: role })) }))
+        .catch(() => ({ data: [] as any[] })),
+      asData("/reference/divisions"),
+      asData("/reference/departments"),
+      asData("/reference/positions"),
+      asData("/reference/contract-types"),
+      asData("/reference/employee-levels"),
     ]).then(([bRes, wRes, eRes, uRes, divRes, dRes, pRes, cRes, lvlRes]) => {
       if (bRes.data) setDbBranches(bRes.data);
       if (wRes.data) setDbWorkLocations((wRes.data as any[]).filter((w) => !w.status || w.status !== "disabled"));

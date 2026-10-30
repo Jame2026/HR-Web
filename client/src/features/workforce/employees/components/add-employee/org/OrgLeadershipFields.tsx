@@ -3,7 +3,7 @@ import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "../../../nameUtils";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { OrgJoiningDepartmentItem } from "./OrgJoiningInfoSection";
 import { useShiftsManager } from "@/features/time-attendance/attendance/components/shifts-manager/useShiftsManager";
 
@@ -24,12 +24,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
 
   useEffect(() => {
     if (orgDepartments && orgDepartments.length > 0) return;
-    supabase
-      .from("departments")
-      .select("id, name, branch_id, status, head_of_department_id, head_of_department_name")
-      .is("deleted_at", null)
-      .order("name")
-      .then(({ data }) => {
+    api.get<any[]>("/reference/departments").catch(() => null).then((data) => {
         if (data) setFetchedDepts(data);
       });
   }, [orgDepartments]);

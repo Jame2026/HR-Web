@@ -1,5 +1,5 @@
 import { memo, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { BasicInfoOrgProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "../../../nameUtils";
@@ -17,12 +17,7 @@ export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields
   const [dbDivisions, setDbDivisions] = useState<string[]>([]);
 
   useEffect(() => {
-    supabase
-      .from("divisions")
-      .select("name, status")
-      .is("deleted_at", null)
-      .order("name")
-      .then(({ data }) => {
+    api.get<any[]>("/reference/divisions").catch(() => null).then((data) => {
         if (data && data.length > 0) {
           setDbDivisions(
             Array.from(
