@@ -1,12 +1,22 @@
 # Supabase → Express migration: work split
 
-Updated 2026-10-30. Counts are client `supabase.*` call sites (`git grep -E 'supabase\.(from|rpc|storage|channel|auth|functions|removeChannel)' -- client/src`).
+Updated 2026-10-30. Counts are client `supabase.*` call sites, **including chains split across lines** (`supabase\n  .from(...)`), which a line-based grep misses:
+
+```sh
+find client/src -name '*.ts' -o -name '*.tsx' | xargs perl -0777 -ne 'my $n = () = /\bsupabase\s*\.\s*(from|rpc|storage|channel|auth|functions|removeChannel)\b/g; print "$n $ARGV\n" if $n'
+```
 
 | | Done | Remaining | Total |
 |---|---|---|---|
-| Supabase calls | 155 | 412 | 567 (at merge-base `99b83c11`) |
-| Files | 42 cleaned | 151 | 193 |
-| Tables fully moved | 6 | 70 | 76 |
+| Supabase calls | 209 (17%) | 987 | 1196 (at merge-base `99b83c11`) |
+| Files | 47 cleaned | 277 | 324 |
+| Lane split of remaining | | Codex ~434, Claude ~553 | |
+
+The per-area tables below come from the earlier single-line count and understate each area by roughly half. Use the command above for real numbers. The largest areas: `talent-recruitment/hire` 159, `organization/branches` 89, `workforce/employees` 78, `time-attendance/attendance` 43, `workforce/onboarding` 40, `self-service` 40, `employee-relations/training` 35, `lib` 31, `system-admin/settings` 31, `time-attendance/leave` 28.
+
+Unlisted folders: `client/src/services` (3) goes to Codex; `features/auth` (2) goes to Claude (Step 2).
+
+Done so far: `holidays`, `holiday_types`, `leave_types`, `leave_approval_flows`, `leave_approval_groups`, `job_description_templates`, overtime create/decision/delete (`a69f951e`).
 
 Fully moved: `holidays`, `holiday_types`, `leave_types`, `leave_approval_flows`, `leave_approval_groups`, `job_description_templates`.
 
