@@ -77,6 +77,21 @@ try {
     if (response.status !== 403) { failures++; console.error(`FAIL - ${route} must reject colleague object: ${response.status}`); }
     else console.log(`ok - ${route} rejects colleague object`);
   }
+  for (const route of ['upload-url', 'delete']) {
+    for (const key of [`avatars/${hr}/photo.jpg`, 'avatars/photo.jpg']) {
+      const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {
+        method: 'POST', headers: { Authorization: `Bearer ${staffToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }),
+      });
+      if (response.status !== 403) { failures++; console.error(`FAIL - ${route} must reject avatar ${key}: ${response.status}`); }
+      else console.log(`ok - ${route} rejects another or malformed avatar owner`);
+    }
+  }
+  const ownAvatarUpload = await fetch(`http://127.0.0.1:${port}/storage/upload-url`, {
+    method: 'POST', headers: { Authorization: `Bearer ${staffToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: `avatars/${staff}/photo.jpg`, contentType: 'image/jpeg' }),
+  });
+  if (ownAvatarUpload.status !== 200) { failures++; console.error(`FAIL - own avatar upload: ${ownAvatarUpload.status}`); }
+  else console.log('ok - account may upload its own avatar');
   for (const route of ['upload-url', 'download-url', 'delete']) {
     const response = await fetch(`http://127.0.0.1:${port}/storage/${route}`, {
       method: 'POST', headers: { Authorization: `Bearer ${hrToken}`, 'Content-Type': 'application/json' },
