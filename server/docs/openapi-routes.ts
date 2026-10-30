@@ -3,6 +3,7 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
 
 const routes: Route[] = [
+  { method: 'get', path: '/organization/unity-apps', tag: 'Organization', summary: 'List Unity apps and scoped access and activity' },
   { method: 'post', path: '/organization/contract-types', tag: 'Organization', summary: 'Create an contract type', body: true },
   { method: 'patch', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Update an contract type', body: true },
   { method: 'delete', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Delete an contract type' },
@@ -106,6 +107,13 @@ const routes: Route[] = [
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
   { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
   { method: 'get', path: '/hr/movements/legacy', tag: 'HR', summary: 'List legacy movement entries' },
+  { method: 'get', path: '/auth/admin/app-roles', tag: 'Authentication', summary: 'List role definitions' },
+  { method: 'post', path: '/auth/admin/app-roles', tag: 'Authentication', summary: 'Create a role (global admin)', body: true },
+  { method: 'patch', path: '/auth/admin/app-roles/{id}', tag: 'Authentication', summary: 'Update a role (global admin)', body: true },
+  { method: 'delete', path: '/auth/admin/app-roles/{id}', tag: 'Authentication', summary: 'Delete a role (global admin)' },
+  { method: 'get', path: '/auth/admin/assignments', tag: 'Authentication', summary: 'List role assignments in scope' },
+  { method: 'get', path: '/auth/admin/password-reset-requests', tag: 'Authentication', summary: 'List password reset requests' },
+  { method: 'delete', path: '/auth/admin/password-reset-requests/{id}', tag: 'Authentication', summary: 'Dismiss a password reset request' },
   { method: 'get', path: '/hr/complaints', tag: 'HR', summary: 'List complaints and suggestions' },
   { method: 'post', path: '/hr/complaints', tag: 'HR', summary: 'Submit a complaint or suggestion', body: true },
   { method: 'patch', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Update a complaint or suggestion', body: true },
