@@ -111,24 +111,23 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled}
-        className="inline-flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200/80 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-50 cursor-pointer active:scale-98 whitespace-nowrap"
+        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-400 hover:border-sky-500 bg-white dark:bg-slate-800 hover:bg-sky-50/70 dark:hover:bg-slate-700/70 text-sky-500 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+        title="Export Attendance Records"
       >
         {exporting ? (
-          <span className="w-3.5 h-3.5 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+          <span className="w-3.5 h-3.5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
         ) : (
-          <i className="ri-download-2-line text-sm text-[#253C7D]" />
+          <i className="ri-download-cloud-2-line text-base text-sky-500" />
         )}
-        <span>{exporting ? "Exporting..." : "Export"}</span>
-        <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white border border-gray-100 rounded-2xl shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-          <div className="px-3 py-1.5 border-b border-gray-100 mb-1 flex items-center justify-between">
-            <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider">
+        <div className="absolute left-0 top-full mt-1.5 w-64 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl shadow-xl p-2 z-50">
+          <div className="px-3 py-1.5 border-b border-gray-100 dark:border-slate-800 mb-1 flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-gray-400 dark:text-slate-400 uppercase tracking-wider">
               {getScopeLabel()}
             </span>
-            <span className="text-[10px] font-bold text-gray-400">
+            <span className="text-[10px] font-bold text-gray-400 dark:text-slate-500">
               {getRecordCount()}
             </span>
           </div>

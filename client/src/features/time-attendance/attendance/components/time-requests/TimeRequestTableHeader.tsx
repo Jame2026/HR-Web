@@ -15,21 +15,21 @@ export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({
 }: TimeRequestTableHeaderProps) {
   return (
     <thead>
-      <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/75 dark:bg-slate-800/50 text-[11px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-        <th className="py-3 px-3 text-center w-12">NO.</th>
+      <tr className="border-b border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[11px] font-semibold text-gray-600 dark:text-slate-300 select-none">
+        <th className="py-2.5 px-3 text-left w-12 font-semibold">No.</th>
         <th
           onClick={() => onSort?.("employee")}
-          className="py-3 px-4 text-left cursor-pointer select-none hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors"
+          className="py-2.5 px-3 text-left cursor-pointer hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors font-semibold"
           title="Click to sort by employee"
         >
           <span className="inline-flex items-center gap-1">
-            EMPLOYEE
+            Employee
             {sortField === "employee" ? (
               <i
                 className={
                   sortOrder === "asc"
-                    ? "ri-arrow-up-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"
-                    : "ri-arrow-down-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"
+                    ? "ri-arrow-up-line text-[11px] text-[#253C7D] dark:text-sky-400 font-bold"
+                    : "ri-arrow-down-line text-[11px] text-[#253C7D] dark:text-sky-400 font-bold"
                 }
               />
             ) : (
@@ -39,17 +39,17 @@ export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({
         </th>
         <th
           onClick={() => onSort?.("date")}
-          className="py-3 px-4 text-left cursor-pointer select-none hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors"
+          className="py-2.5 px-3 text-left cursor-pointer hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors font-semibold"
           title="Click to sort by date"
         >
           <span className="inline-flex items-center gap-1">
-            ADJUSTMENT DATE
+            Adjustment Date
             {sortField === "date" ? (
               <i
                 className={
                   sortOrder === "asc"
-                    ? "ri-arrow-up-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"
-                    : "ri-arrow-down-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"
+                    ? "ri-arrow-up-line text-[11px] text-[#253C7D] dark:text-sky-400 font-bold"
+                    : "ri-arrow-down-line text-[11px] text-[#253C7D] dark:text-sky-400 font-bold"
                 }
               />
             ) : (
@@ -57,22 +57,20 @@ export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({
             )}
           </span>
         </th>
-        <th className="py-3 px-4 text-left">REQUESTED PUNCH</th>
-        <th className="py-3 px-4 text-left">REMARK</th>
-        <th className="py-3 px-4 text-left">SUPERVISOR (APPROVER)</th>
+        <th className="py-2.5 px-3 text-left font-semibold">Remark</th>
         <th
           onClick={() => onSort?.("status")}
-          className="py-3 px-3 text-center cursor-pointer select-none hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors"
+          className="py-2.5 px-3 text-left cursor-pointer hover:text-[#253C7D] dark:hover:text-sky-400 transition-colors font-semibold"
           title="Click to sort by status"
         >
-          <span className="inline-flex items-center justify-center gap-1">
-            STATUS
+          <span className="inline-flex items-center gap-1">
+            Status
             {sortField === "status" ? (
               <i
                 className={
                   sortOrder === "asc"
-                    ? "ri-arrow-up-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"
-                    : "ri-arrow-down-line text-xs text-[#253C7D] dark:text-sky-400 font-bold"
+                    ? "ri-arrow-up-line text-[11px] text-[#253C7D] dark:text-sky-400 font-bold"
+                    : "ri-arrow-down-line text-[11px] text-[#253C7D] dark:text-sky-400 font-bold"
                 }
               />
             ) : (
@@ -80,7 +78,7 @@ export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({
             )}
           </span>
         </th>
-        <th className="py-3 px-4 text-right">ACTION</th>
+        <th className="py-2.5 px-3 text-right w-16"></th>
       </tr>
     </thead>
   );

@@ -183,73 +183,39 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight mb-1" title={shiftTitle}>
-          <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs shrink-0" />
-          <span className="truncate max-w-[200px]">{shiftTitle}</span>
-        </p>
-
-        {windows && windows.length > 0 && totalShiftHours > 0 ? (
-          <div
-            onClick={isTimeRequest ? handleTimeRequestClick : undefined}
-            className={`flex items-center gap-1.5 flex-wrap ${isTimeRequest ? "cursor-pointer" : ""}`}
-            title={isTimeRequest ? (r.notes || `Adjusted via Time Request (${isRejected ? "Rejected" : isLate ? "Late" : "On Time"})`) : undefined}
-          >
-            {/* Windows Chip */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight" title={shiftTitle}>
+            <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs shrink-0" />
+            <span className="truncate max-w-[200px]">{shiftTitle}</span>
+          </p>
+          {isTimeRequest && (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold transition-all select-none shadow-2xs ${
-                isTimeRequest
-                  ? isRejected
-                    ? "bg-red-600 text-white hover:bg-red-700"
-                    : isLate
-                      ? "bg-orange-500 text-white hover:bg-orange-600"
-                      : "bg-emerald-600 text-white hover:bg-emerald-700"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80"
+              onClick={handleTimeRequestClick}
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs shrink-0 select-none cursor-pointer transition-colors ${
+                isRejected
+                  ? "bg-red-600 hover:bg-red-700"
+                  : isLate
+                    ? "bg-orange-500 hover:bg-orange-600"
+                    : "bg-emerald-600 hover:bg-emerald-700"
               }`}
+              title={r.notes || `Adjusted via Time Request (${isRejected ? "Rejected" : isLate ? "Late" : "On Time"})`}
             >
-              {windows.map((w, i) => (
-                <span key={w.id || i} className="inline-flex items-center gap-1">
-                  {i > 0 && <span className={isTimeRequest ? "text-white/60 text-[10px]" : "text-gray-400 text-[10px]"}>|</span>}
-                  <span>{w.time_in} - {w.time_out}</span>
-                </span>
-              ))}
+              <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
+              <span>{isRejected ? "Rejected" : "Time Request"}</span>
             </span>
-
-            {/* Hours Chip */}
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-semibold transition-all select-none shadow-2xs ${
-                isTimeRequest
-                  ? isRejected
-                    ? "bg-red-600 text-white hover:bg-red-700"
-                    : isLate
-                      ? "bg-orange-500 text-white hover:bg-orange-600"
-                      : "bg-emerald-600 text-white hover:bg-emerald-700"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80 font-bold"
-              }`}
-            >
-              {Number(totalShiftHours).toFixed(2)} Hours
-            </span>
-
-            {/* Time Request Indicator Badge */}
-            {isTimeRequest && (
-              <span
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs select-none transition-all ${
-                  isRejected
-                    ? "bg-red-700 hover:bg-red-800"
-                    : isLate
-                      ? "bg-orange-600 hover:bg-orange-700"
-                      : "bg-emerald-700 hover:bg-emerald-800"
-                }`}
-              >
-                <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[9.5px]`} />
-                <span>{isRejected ? "Rejected" : "Time Request"}</span>
-              </span>
-            )}
-          </div>
-        ) : (
-          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80">
-            <span>{shiftTitle || "No Shift"}</span>
-          </div>
-        )}
+          )}
+        </div>
+        <div className="space-y-0.5 mt-1 text-[11px] text-gray-600 dark:text-slate-400">
+          {windows.map((w, i) => (
+            <div key={w.id || i} className="flex items-center gap-1 leading-tight">
+              <i className="ri-time-line text-gray-400 text-[10px] shrink-0" />
+              <span>{w.time_in} - {w.time_out}</span>
+            </div>
+          ))}
+          <p className="text-[10px] font-medium text-gray-500 dark:text-slate-400 leading-tight">
+            {Number(totalShiftHours).toFixed(2)} Hours
+          </p>
+        </div>
       </td>
 
       <AttendanceRowPunchCell

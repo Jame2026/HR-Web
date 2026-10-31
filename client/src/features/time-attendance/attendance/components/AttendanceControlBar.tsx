@@ -1,7 +1,8 @@
 import { memo } from "react";
-import type { DatePreset, ViewMode, WorkLocation } from "../types";
+import type { DatePreset, ViewMode, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
 import { AttendanceFilterSelects } from "./AttendanceFilterSelects";
+import { AttendanceExportMenu } from "./AttendanceExportMenu";
 
 interface AttendanceControlBarProps {
   canManage: boolean;
@@ -25,6 +26,10 @@ interface AttendanceControlBarProps {
   filterWorkLocation: string; setFilterWorkLocation: (id: string) => void;
   viewMode?: ViewMode; setViewMode?: (mode: ViewMode) => void;
   todayYMD: string;
+  records?: AttendanceRecord[];
+  summaries?: EmployeeSummaryItem[];
+  isFourPunchMode?: boolean;
+  shifts?: any[];
 }
 
 export const AttendanceControlBar = memo(function AttendanceControlBar({
@@ -38,6 +43,10 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   filterBranch = "", setFilterBranch,
   filterWorkLocation, setFilterWorkLocation,
   todayYMD,
+  records = [],
+  summaries = [],
+  isFourPunchMode = false,
+  shifts = [],
 }: AttendanceControlBarProps) {
   const isFiltered = Boolean(
     searchQuery || (filterBranch && filterBranch !== "all") || (filterDivision && filterDivision !== "all") || (filterDepartment && filterDepartment !== "all") || (filterRole && filterRole !== "all") ||
@@ -84,6 +93,15 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               </button>
             )}
           </div>
+
+          {/* Export Button (Cloud Download Icon) */}
+          <AttendanceExportMenu
+            activeTab="records"
+            records={records}
+            summaries={summaries}
+            isFourPunchMode={isFourPunchMode}
+            shifts={shifts}
+          />
 
           <AttendanceDateRangePicker
             filterDatePreset={filterDatePreset}

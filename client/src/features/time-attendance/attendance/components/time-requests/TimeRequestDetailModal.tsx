@@ -11,8 +11,10 @@ interface TimeRequestDetailModalProps {
   request: TimeRequest | null;
   onClose: () => void;
   canApprove?: boolean;
+  isSuperAdmin?: boolean;
   onApprove?: (r: TimeRequest) => void;
   onRequestReject?: (r: TimeRequest) => void;
+  onRequestDelete?: (r: TimeRequest) => void;
   shifts?: any[];
   scheduleTemplates?: any[];
 }
@@ -22,8 +24,10 @@ export function TimeRequestDetailModal({
   request: r,
   onClose,
   canApprove,
+  isSuperAdmin,
   onApprove,
   onRequestReject,
+  onRequestDelete,
   shifts = [],
   scheduleTemplates = [],
 }: TimeRequestDetailModalProps) {
@@ -348,14 +352,30 @@ export function TimeRequestDetailModal({
         </div>
 
         {/* Drawer Footer Actions */}
-        <div className="p-4 border-t border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/90 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 transition-colors cursor-pointer shadow-2xs"
-          >
-            Close
-          </button>
+        <div className="p-4 border-t border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/90 flex items-center justify-between gap-2">
+          <div>
+            {isSuperAdmin && onRequestDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onRequestDelete(r);
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <i className="ri-delete-bin-line" />
+                <span>Delete</span>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 transition-colors cursor-pointer shadow-2xs"
+            >
+              Close
+            </button>
           {canApprove && r.status === "pending" && (
             <>
               {onRequestReject && (
@@ -386,6 +406,7 @@ export function TimeRequestDetailModal({
               )}
             </>
           )}
+          </div>
         </div>
       </div>
     </div>

@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCanCreateTimeRequest } from "./hooks/useCanCreateTimeRequest";
 import { TimeRequestsTableView } from "./components/time-requests/TimeRequestsTableView";
 import { CreateTimeRequestForView } from "./components/time-requests/CreateTimeRequestForView";
-import { fetchTimeRequests, approveTimeRequest, rejectTimeRequest } from "./services/timeRequestService";
+import { fetchTimeRequests, approveTimeRequest, rejectTimeRequest, deleteTimeRequest } from "./services/timeRequestService";
 import type { TimeRequest } from "./types";
 import { toast } from "@/components/Toast";
 
@@ -68,6 +68,7 @@ export default function AttendancePage() {
   const isTimeRequestForm = activeSubView === "request" || activeSubView === "request-for";
   const [timeRequests, setTimeRequests] = useState<TimeRequest[]>([]);
   const [filteredTimeRequests, setFilteredTimeRequests] = useState<TimeRequest[] | null>(null);
+  const [isTimeRequestDetailOpen, setIsTimeRequestDetailOpen] = useState(false);
   const [timeRequestsLoading, setTimeRequestsLoading] = useState(false);
 
   const scheduleTemplates = useScheduleTemplates(activeMainTab === "schedule-templates");
@@ -102,6 +103,7 @@ export default function AttendancePage() {
   }, [loadTimeRequests]);
 
   const handleSelectSubView = useCallback((v: "records" | "time-requests" | "request" | "request-for") => {
+    setIsTimeRequestDetailOpen(false);
     if ((v === "request" || v === "request-for") && !canCreateTimeRequest) {
       toast("Access Denied", "Employees cannot create Time Requests. Please contact HR.", "error");
       return;
@@ -180,6 +182,19 @@ export default function AttendancePage() {
     await loadTimeRequests();
   }, [data.myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests]);
 
+  const handleDeleteTimeRequest = useCallback(async (requestId: string) => {
+    setTimeRequests((prev) => (prev ? prev.filter((r) => r.id !== requestId) : []));
+    const actor = data.myEmployee;
+    const actorName = actor ? (actor.display_name || `${actor.first_name} ${actor.last_name}`) : "Administrator";
+    const actorRole = isSuperAdmin ? "super_admin" : "admin";
+
+    await deleteTimeRequest({
+      requestId,
+      actorName,
+      actorRole,
+    });
+  }, [data.myEmployee, isSuperAdmin]);
+
   const handleOpenTimeLog = useCallback((empId?: string) => {
     setTimeLogInitialEmployeeId(empId || (canViewAll ? undefined : data.myEmployee?.id));
     setShowTimeLogForm(true);
@@ -247,7 +262,7 @@ export default function AttendancePage() {
 
   return (
     <div className="attendance-hub min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
-      {activeMainTab === "attendance" && !isTimeRequestForm && (
+      {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
         <AttendanceHeader
           currentTime={data.currentTime}
           activeTab={filters.activeTab}
@@ -301,11 +316,13 @@ export default function AttendancePage() {
           requests={timeRequests}
           loading={timeRequestsLoading}
           currentEmployee={data.myEmployee}
+          employees={data.employees}
           isAdmin={isAdmin}
           isSuperAdmin={isSuperAdmin}
           isLineManager={isLineManager}
           onApprove={handleApproveTimeRequest}
           onReject={handleRejectTimeRequest}
+          onDelete={handleDeleteTimeRequest}
           onRefresh={loadTimeRequests}
           onCreateNewRequest={() => handleSelectSubView("request")}
           canCreateTimeRequest={canCreateTimeRequest}
@@ -320,6 +337,7 @@ export default function AttendancePage() {
           employeeLevels={data.employeeLevels}
           shifts={shiftsManager.shifts}
           scheduleTemplates={scheduleTemplates.templates}
+          onDetailViewChange={setIsTimeRequestDetailOpen}
         />
       ) : (
         <AttendanceTabsRouter

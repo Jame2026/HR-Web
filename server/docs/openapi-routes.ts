@@ -44,6 +44,13 @@ const routes: Route[] = [
     ['patch', '/attendance/overtime/{id}/status', 'Approve or reject an overtime request'], ['delete', '/attendance/overtime/{id}', 'Delete an overtime request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' || method === 'patch' || method === 'put' })),
   ...[
+    ['get', '/attendance/time-requests', 'List time requests visible to the authenticated user'],
+    ['post', '/attendance/time-requests', 'Create a time request'],
+    ['post', '/attendance/time-requests/{id}/approve', 'Approve a pending request and synchronize attendance'],
+    ['post', '/attendance/time-requests/{id}/reject', 'Reject a pending time request'],
+    ['delete', '/attendance/time-requests/{id}', 'Soft-delete a time request'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' })),
+  ...[
     ['get', '/leaves', 'List visible leave requests'], ['get', '/leaves/team', 'Get leave team and manager'],
     ['post', '/leaves', 'Create a leave request'], ['post', '/leaves/bulk-delete', 'Delete leave requests'], ['post', '/leaves/bulk-approve', 'Approve pending leave requests'],
     ['post', '/leaves/{id}/cancel', 'Cancel a leave request'], ['delete', '/leaves/{id}', 'Delete a leave request'],

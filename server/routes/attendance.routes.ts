@@ -27,6 +27,113 @@ router.delete('/records/:id', attendanceRecordAccess('record'), attendanceContro
 // machine-derived punches for the chosen month.
 router.post('/rebuild-biometric', requireRoles('SUPER_ADMIN', 'ADMIN', 'HR ADMIN'), attendanceController.rebuildFromBiometricLogs);
 
+// GET /attendance/employees-with-records
+// Returns employees (filtered by branch/scope) + their attendance records.
+// Used by the attendance page instead of direct Supabase queries.
+router.get('/employees-with-records', async (req, res, next) => {
+  try {
+    const query = z.object({
+      branchId: z.string().uuid().optional(),
+      startDate: z.iso.date().optional(),
+      endDate: z.iso.date().optional(),
+      limit: z.coerce.number().int().min(1).max(10000).optional(),
+    }).safeParse(req.query);
+    if (!query.success) throw new ValidationError('Invalid query parameters');
+
+    const access = await getModuleAccess(req, 'attendance');
+
+    // Build employee filter
+    const empWhere: any = { deleted_at: null };
+    if (access.global) {
+      if (query.data.branchId) empWhere.branch_id = query.data.branchId;
+    } else if (access.branchId) {
+      empWhere.branch_id = access.branchId;
+    } else if (access.employeeId) {
+      empWhere.id = access.employeeId;
+    } else {
+      return res.json({ success: true, data: { employees: [], records: [] } });
+    }
+
+    const empSelect = {
+      id: true, first_name: true, last_name: true, display_name: true, full_name: true,
+      department: true, division: true, line_manager: true, reports_to: true,
+      role: true, position: true, avatar_url: true, branch_id: true, status: true,
+      default_work_location_id: true, employee_code: true, biometric_user_id: true,
+      basic_salary: true, contract_rate: true, contract_rate_currency: true,
+      contract_rate_frequency: true, tax_method: true, contract_type: true,
+      employment_type: true, site: true, join_date: true, bu_full_name: true,
+      head_of_department: true,
+      branches: { select: { id: true, name: true } },
+      work_locations: { select: { id: true, name: true } },
+    } as const;
+
+    // Fetch employees and exited employee IDs in parallel
+    const [employees, exitRows] = await Promise.all([
+      prisma.employees.findMany({ where: empWhere, select: empSelect, orderBy: { first_name: 'asc' } }),
+      prisma.employee_exits.findMany({ select: { employee_id: true, status: true } }),
+    ]);
+
+    const exitedIds = new Set(
+      exitRows.filter((e) => (e.status || '').toLowerCase().trim() !== 'cancelled').map((e) => e.employee_id).filter(Boolean)
+    );
+
+    const EXIT_STATUSES = new Set(['inactive', 'exited', 'terminated', 'resigned', 'suspended', 'deactivate', 'deactivated']);
+    const activeEmployees = employees.filter((e) => {
+      const st = (e.status || '').toLowerCase().trim();
+      if (EXIT_STATUSES.has(st) || ['exit', 'black', 'terminat', 'resign', 'suspend', 'inact'].some((k) => st.includes(k))) return false;
+      return !exitedIds.has(e.id);
+    });
+
+    const empIds = activeEmployees.map((e) => e.id);
+
+    // Build record date filter
+    const recWhere: any = { deleted_at: null, employee_id: { in: empIds } };
+    if (query.data.startDate || query.data.endDate) {
+      recWhere.date = {
+        ...(query.data.startDate ? { gte: new Date(`${query.data.startDate}T00:00:00.000Z`) } : {}),
+        ...(query.data.endDate ? { lte: new Date(`${query.data.endDate}T23:59:59.000Z`) } : {}),
+      };
+    }
+
+    const records = empIds.length > 0 ? await prisma.attendance_records.findMany({
+      where: recWhere,
+      select: {
+        id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
+        clock_in_branch_id: true, clock_out_branch_id: true, work_location_id: true,
+        status: true, late_minutes: true, hours_worked: true, notes: true,
+        deleted_at: true,
+        work_locations: { select: { id: true, name: true } },
+      },
+      orderBy: { date: 'desc' },
+      take: query.data.limit ?? 5000,
+    }) : [];
+
+    const fmt = (d: Date | null) => d?.toISOString() ?? null;
+    const fmtDate = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+    const fmtTime = (d: Date | null) => d?.toISOString().slice(11, 19) ?? null;
+    const fmtDate2 = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+
+    return res.json({
+      success: true,
+      data: {
+        employees: activeEmployees.map((e) => ({
+          ...e,
+          join_date: fmtDate2((e as any).join_date),
+        })),
+        records: records.map((r) => ({
+          ...r,
+          date: fmtDate(r.date),
+          clock_in: fmtTime(r.clock_in),
+          clock_out: fmtTime(r.clock_out),
+          hours_worked: r.hours_worked != null ? Number(r.hours_worked) : null,
+          deleted_at: fmt(r.deleted_at),
+          work_location: r.work_locations ?? null,
+        })),
+      },
+    });
+  } catch (error) { next(error); }
+});
+
 router.get('/overtime', async (req, res, next) => {
   try {
     const parsed = z.object({ branchId: z.string().uuid().optional(), employeeId: z.string().uuid().optional() }).strict().safeParse(req.query);

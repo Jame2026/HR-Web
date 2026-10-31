@@ -1,5 +1,8 @@
 import dotenv from 'dotenv';
 
+// Local development secrets live in the ignored `.env.local` file. Load it
+// before `.env`, while preserving any values already supplied by the runtime.
+dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 // Explicit environment configuration works in containers and detached checkouts.

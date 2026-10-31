@@ -1,7 +1,5 @@
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee, AttendanceRecord, WorkLocation, BiometricDevice } from "../types";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 
 interface CacheEntry<T> {
   data: T;
@@ -56,13 +54,17 @@ class AttendanceCacheManager {
   async getTableValues(table: string, fallback: string[] = [], force = false): Promise<string[]> {
     return this.getOrFetch(`ref_table_${table}`, async () => {
       try {
-        const endpoint = table === "departments" ? "/reference/departments" : table === "divisions" ? "/reference/divisions" : null;
-        const data = endpoint ? await api.get<any[]>(endpoint) : (await supabase.from(table).select("name").is("deleted_at", null).order("name")).data;
-        if (data) {
-          const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean)));
-          return vals.length > 0 ? (vals as string[]) : fallback;
-        }
-        return fallback;
+        const endpointMap: Record<string, string> = {
+          departments: "/reference/departments",
+          divisions: "/reference/divisions",
+          positions: "/reference/positions",
+          employee_levels: "/reference/employee-levels",
+        };
+        const endpoint = endpointMap[table];
+        if (!endpoint) return fallback;
+        const data = await api.get<any[]>(endpoint);
+        const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean)));
+        return vals.length > 0 ? (vals as string[]) : fallback;
       } catch { return fallback; }
     }, DEFAULT_TTL_MS, force);
   }
@@ -75,18 +77,13 @@ class AttendanceCacheManager {
     }, DEFAULT_TTL_MS, force);
   }
 
-  async getMyEmployee(email: string, force = false): Promise<Employee | null> {
-    if (!email) return null;
-    return this.getOrFetch(`my_employee_${email.toLowerCase()}`, async () => {
-      const q = applyUserEmployeeFilter(
-        supabase.from("employees").select("id, first_name, last_name, display_name, full_name, email, department, division, role, position, avatar_url, branch_id, branches(id, name), default_work_location_id, employee_code, biometric_user_id, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, status, join_date, reports_to, line_manager"),
-        email
-      );
-      const { data: rows } = await q.is("deleted_at", null).limit(5);
-      if (rows && rows.length > 0) {
-        return (rows.find((r: any) => (email ? r.email?.toLowerCase() === email.toLowerCase() : false)) || rows[0]) as unknown as Employee;
+  async getMyEmployee(_email: string, force = false): Promise<Employee | null> {
+    return this.getOrFetch("my_employee_me", async () => {
+      try {
+        return await api.get<Employee | null>("/employees/me");
+      } catch {
+        return null;
       }
-      return null;
     }, DEFAULT_TTL_MS, force);
   }
 

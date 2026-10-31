@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => {
       port,
       host: "0.0.0.0",
       allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech", "13.229.227.173", "localhost", "127.0.0.1"],
-      proxy:
+      proxy: {
         "/api-docs": {
           target: "http://localhost:4000",
           changeOrigin: true,

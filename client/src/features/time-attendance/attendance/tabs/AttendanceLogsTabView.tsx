@@ -106,6 +106,9 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         viewMode={filters.viewMode}
         setViewMode={filters.setViewMode}
         todayYMD={todayYMD}
+        records={filters.filteredRecords}
+        isFourPunchMode={isFourPunchMode}
+        shifts={shifts}
       />
 
       <RecordsTab

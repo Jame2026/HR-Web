@@ -22,6 +22,7 @@ import { organizationRoutes } from './organization.routes.js';
 import { terminalRoutes } from './terminal.routes.js';
 import { missionsRoutes } from './missions.routes.js';
 import { workingOutsideRoutes } from './working-outside.routes.js';
+import { timeRequestRoutes } from './time-requests.routes.js';
 
 const apiRouter = Router();
 
@@ -42,6 +43,7 @@ apiRouter.use('/reference', referenceRoutes);
 
 // Domain REST API v1 routes
 apiRouter.use('/employees', employeeRoutes);
+apiRouter.use('/attendance/time-requests', timeRequestRoutes);
 apiRouter.use('/attendance', attendanceRoutes);
 apiRouter.use('/leaves', leaveRoutes);
 apiRouter.use('/holidays', holidaysRoutes);

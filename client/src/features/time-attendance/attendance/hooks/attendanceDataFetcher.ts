@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee, AttendanceRecord, WorkLocation } from "../types";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 
@@ -18,6 +18,11 @@ export interface FetchAttendanceResult {
   employees: Employee[];
 }
 
+interface ApiResponse {
+  employees: Employee[];
+  records: AttendanceRecord[];
+}
+
 export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Promise<FetchAttendanceResult> {
   const {
     targetBranch,
@@ -25,60 +30,29 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     canViewAllBranches,
     isLineManager,
     isPartnerBranchBlocked,
-    userEmail,
-    cachedWorkLocs,
     empRecord,
+    cachedWorkLocs,
   } = params;
 
-  // All Branches has no branch ID; users with access to all branches can still load employees.
   if (!canViewAllBranches && (isPartnerBranchBlocked || !targetBranch)) {
     return { records: [], employees: [] };
   }
 
   if (isLeader) {
-    let empQuery = supabase
-      .from("employees")
-      .select("id, first_name, last_name, display_name, full_name, department, division, line_manager, reports_to, role, position, avatar_url, branch_id, status, branches(id, name), default_work_location_id, work_locations:default_work_location_id(id, name), employee_code, biometric_user_id, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, join_date, bu_full_name, head_of_department")
-      .is("deleted_at", null)
-      .order("first_name");
+    const query = new URLSearchParams();
+    if (!canViewAllBranches && targetBranch) query.set("branchId", targetBranch);
+    if (canViewAllBranches && targetBranch) query.set("branchId", targetBranch);
 
-    if (!canViewAllBranches) {
-      empQuery = empQuery.eq("branch_id", targetBranch);
-    }
+    const qs = query.toString();
+    const result = await api.get<ApiResponse>(`/attendance/employees-with-records${qs ? `?${qs}` : ""}`);
 
-    const [{ data: team, error: empErr }, { data: exitRows }] = await Promise.all([
-      empQuery,
-      supabase.from("employee_exits").select("id, employee_id, status"),
-    ]);
+    let empList = result.employees as Employee[];
 
-    if (empErr) throw empErr;
-
-    const exitedEmpIds = new Set(
-      (exitRows || [])
-        .filter((ex: any) => (ex.status || "").toLowerCase().trim() !== "cancelled")
-        .map((ex: any) => ex.employee_id)
-        .filter(Boolean)
-    );
-
-    const isExitStaff = (emp: any) => {
-      const st = (emp.status || "").toLowerCase().trim();
-      if (
-        st === "inactive" || st === "exited" || st === "terminated" ||
-        st === "resigned" || st === "suspended" || st === "deactivate" ||
-        st === "deactivated" || st.includes("exit") || st.includes("black") ||
-        st.includes("terminat") || st.includes("resign") || st.includes("suspend") || st.includes("inact")
-      ) {
-        return true;
-      }
-      return exitedEmpIds.has(emp.id);
-    };
-
-    let empList = ((team as unknown as Employee[]) || []).filter((e) => !isExitStaff(e));
     if (isLineManager && empRecord) {
       const myId = empRecord.id;
       const myName = `${empRecord.last_name || ""} ${empRecord.first_name || ""}`.trim().toLowerCase();
       const myDisplayName = (empRecord.display_name || empRecord.full_name || myName).trim().toLowerCase();
-      const myEmail = (userEmail || "").toLowerCase().trim();
+      const myEmail = (params.userEmail || "").toLowerCase().trim();
       const myDept = (empRecord.department || "").trim().toLowerCase();
       const myDiv = ((empRecord as any).division || "").trim().toLowerCase();
 
@@ -94,21 +68,10 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
 
     empList.sort((a, b) => compareBiometricIds(a.biometric_user_id, b.biometric_user_id));
 
-    const ids = empList.map((e) => e.id);
     const empMap = new Map(empList.map((e) => [e.id, e]));
+    const empIdSet = new Set(empList.map((e) => e.id));
 
-    let rawRecords: AttendanceRecord[] = [];
-    if (ids.length > 0) {
-      const { data: recData, error: recErr } = await supabase
-        .from("attendance_records")
-        .select("*, employees(id, first_name, last_name, display_name, full_name, department, division, role, avatar_url, branch_id, branches(id, name), default_work_location_id, biometric_user_id, employee_code, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site), work_location:work_locations(id, name)")
-        .is("deleted_at", null)
-        .in("employee_id", ids)
-        .order("date", { ascending: false })
-        .limit(canViewAllBranches ? 5000 : 2000);
-      if (recErr) console.warn("Error fetching attendance records:", recErr);
-      rawRecords = (recData as unknown as AttendanceRecord[]) || [];
-    }
+    const rawRecords = (result.records as AttendanceRecord[]).filter((r) => empIdSet.has(r.employee_id));
 
     const mapped = rawRecords.map((r) => {
       const emp = empMap.get(r.employee_id) || r.employees;
@@ -134,18 +97,15 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     return { records: mapped, employees: empList };
   }
 
-  // Regular Employee view
+  // Regular employee view — fetch only own records
   if (empRecord) {
-    const { data: recData } = await supabase
-      .from("attendance_records")
-      .select("*, employees(id, first_name, last_name, display_name, full_name, department, division, role, avatar_url, branch_id, branches(id, name), default_work_location_id, biometric_user_id, employee_code, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site), work_location:work_locations(id, name)")
-      .eq("employee_id", empRecord.id)
-      .is("deleted_at", null)
-      .order("date", { ascending: false })
-      .limit(1000);
+    const query = new URLSearchParams();
+    query.set("branchId", empRecord.branch_id || "");
+    const result = await api.get<ApiResponse>(`/attendance/employees-with-records?${query.toString()}`);
 
-    const rawRecords = (recData as unknown as AttendanceRecord[]) || [];
-    const mapped = rawRecords.map((r) => {
+    const myRecords = (result.records as AttendanceRecord[]).filter((r) => r.employee_id === empRecord.id);
+
+    const mapped = myRecords.map((r) => {
       const emp = empRecord || r.employees;
       let rec = { ...r, employees: emp };
       if (!rec.work_location_id && emp?.default_work_location_id) {

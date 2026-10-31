@@ -1,7 +1,6 @@
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types";
 import type { ManagedShift } from "./shifts-manager/types";
-import { AttendanceExportMenu } from "./AttendanceExportMenu";
 import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils";
 import { toast } from "@/components/Toast";
 
@@ -12,7 +11,7 @@ interface AttendanceHeaderProps {
   canViewAll: boolean;
   hasEmployee: boolean;
   onExportCSV?: () => void;
-  onOpenLogModal: () => void;
+  onOpenLogModal?: () => void;
   activeMainTab?: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
   setActiveMainTab?: (tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours") => void;
   records?: AttendanceRecord[];
@@ -115,7 +114,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5 flex-wrap">
-            {activeSubView === "time-requests" ? "Time Request" : "Attendance Logs"}
+            {activeSubView === "time-requests" ? "Time Request" : "Time & Attendance Hub"}
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#253C7D]/10 dark:bg-sky-950/60 text-[#253C7D] dark:text-sky-300">
               {activeSubView === "time-requests" ? "Adjustment Requests" : "Historical Logs"}
             </span>
@@ -150,20 +149,15 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               <button
                 type="button"
                 onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
-                className="inline-flex items-center justify-center gap-2 bg-[#253C7D] hover:bg-[#1a2d61] text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-98 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 bg-[#253C7D] hover:bg-[#1a2d61] text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <span>{activeSubView === "time-requests" ? "Time Request" : "Attendance Logs"}</span>
-                {pendingTimeRequestsCount > 0 && activeSubView !== "time-requests" && (
-                  <span className="px-1.5 py-0.2 text-[10px] font-extrabold bg-amber-400 text-amber-950 rounded-full animate-pulse">
-                    {pendingTimeRequestsCount}
-                  </span>
-                )}
                 <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
               </button>
 
               {/* Dropdown Menu - Exactly as shown in Corarl HR Screenshots */}
               {timeRequestMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 divide-y divide-gray-100 dark:divide-slate-800">
+                <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-xl py-1 z-50 divide-y divide-gray-100 dark:divide-slate-800">
                   {activeSubView === "records" ? (
                     <>
                       {/* Corarl HR Items */}
@@ -181,11 +175,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                             <i className="ri-time-line text-sm text-[#253C7D] dark:text-sky-400" />
                             <span className="font-bold">Time Request</span>
                           </div>
-                          {pendingTimeRequestsCount > 0 && (
-                            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500 text-white font-extrabold animate-pulse">
-                              {pendingTimeRequestsCount}
-                            </span>
-                          )}
                         </button>
 
                         {/* 3. Schedule Request */}
@@ -202,7 +191,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                         </button>
                       </div>
 
-                      {/* 4. Export to Excel & Manual Log */}
+                      {/* 4. Export to Excel */}
                       <div className="py-1">
                         <button
                           type="button"
@@ -214,18 +203,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                         >
                           <i className="ri-file-excel-2-line text-sm text-emerald-600 dark:text-emerald-400" />
                           <span>Export to Excel</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            onOpenLogModal();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-gray-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-fingerprint-line text-sm text-gray-400 group-hover:text-[#253C7D] dark:group-hover:text-sky-400" />
-                          <span>Log Attendance Manually</span>
                         </button>
                       </div>
                     </>
@@ -293,16 +270,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 </div>
               )}
             </div>
-          )}
-
-          {activeSubView !== "time-requests" && (
-            <AttendanceExportMenu
-              activeTab={activeTab}
-              records={records}
-              summaries={summaries}
-              isFourPunchMode={isFourPunchMode}
-              shifts={shifts}
-            />
           )}
         </div>
       </div>
