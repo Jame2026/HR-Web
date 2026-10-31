@@ -38,7 +38,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
   if (isLeader) {
     let empQuery = supabase
       .from("employees")
-      .select("id, first_name, last_name, display_name, full_name, department, division, line_manager, reports_to, role, avatar_url, branch_id, status, branches(id, name), default_work_location_id, work_locations:default_work_location_id(id, name), employee_code, biometric_user_id, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site")
+      .select("id, first_name, last_name, display_name, full_name, department, division, line_manager, reports_to, role, position, avatar_url, branch_id, status, branches(id, name), default_work_location_id, work_locations:default_work_location_id(id, name), employee_code, biometric_user_id, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, join_date, bu_full_name, head_of_department")
       .is("deleted_at", null)
       .order("first_name");
 

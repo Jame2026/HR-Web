@@ -77,7 +77,7 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
                 window.history.pushState({}, "", url.toString());
                 window.dispatchEvent(new PopStateEvent("popstate"));
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-2xs cursor-pointer active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 shadow-2xs cursor-pointer active:scale-95 transition-all"
               title="Click to view Time Requests list"
             >
               <i className="ri-history-line" />
@@ -143,22 +143,22 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
             window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
             window.dispatchEvent(new PopStateEvent("popstate"));
           }}
-          className="p-4 bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200/80 rounded-2xl flex items-start gap-3 cursor-pointer transition-colors group"
+          className="p-4 bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/80 rounded-2xl flex items-start gap-3 cursor-pointer transition-colors group"
           title="Click to open Time Requests page"
         >
-          <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <i className="ri-history-line text-lg" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 block">
+              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
                 Time Request Approved &amp; Synced
               </span>
-              <span className="text-[10px] font-bold text-indigo-600 flex items-center gap-0.5">
+              <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
                 View list <i className="ri-arrow-right-s-line" />
               </span>
             </div>
-            <p className="text-xs text-indigo-900 font-medium mt-0.5 leading-relaxed">
+            <p className="text-xs text-emerald-900 font-medium mt-0.5 leading-relaxed">
               {selectedRecord.notes.replace(/^\[Time Request\]\s*/, "")}
             </p>
           </div>

@@ -26,6 +26,11 @@ export interface Employee {
   join_date?: string | null;
   reports_to?: string | null;
   line_manager?: string | null;
+  bu_full_name?: string | null;
+  code_bu?: string | null;
+  head_of_department?: string | null;
+  head_of_department_id?: string | null;
+  start_date?: string | null;
 }
 
 export interface BiometricDevice {

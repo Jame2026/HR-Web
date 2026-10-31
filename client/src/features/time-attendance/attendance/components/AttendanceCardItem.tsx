@@ -110,7 +110,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
                   window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
                   window.dispatchEvent(new PopStateEvent("popstate"));
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer active:scale-95 transition-all"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 cursor-pointer active:scale-95 transition-all"
                 title="Click to view Time Requests list"
               >
                 <i className="ri-history-line text-[9px]" />
@@ -173,7 +173,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
                 className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer group/tr hover:opacity-90"
                 title="Click to view Time Requests list"
               >
-                <span className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-[9px] border border-indigo-200/60 dark:border-indigo-800/60 uppercase shrink-0 flex items-center gap-1 group-hover/tr:bg-indigo-100">
+                <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[9px] border border-emerald-200/60 dark:border-emerald-800/60 uppercase shrink-0 flex items-center gap-1 group-hover/tr:bg-emerald-100">
                   <i className="ri-history-line text-[10px]" />
                   Time Request
                 </span>

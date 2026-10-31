@@ -111,8 +111,8 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   if (r.notes?.includes("[Time Request]")) {
     badges.push({
       label: "Time Request",
-      bg: "bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800",
-      text: "text-indigo-700 dark:text-indigo-300 font-extrabold",
+      bg: "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-700",
+      text: "text-emerald-700 dark:text-emerald-300 font-extrabold",
     });
   }
 

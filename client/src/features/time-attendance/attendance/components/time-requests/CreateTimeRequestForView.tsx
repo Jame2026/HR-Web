@@ -6,6 +6,7 @@ import { toYMD, todayYMD } from "@/lib/date";
 import { supabase } from "@/lib/supabase";
 import { formatDMY } from "../../exports";
 import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
+import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
 
 interface TimeRequestRowItem {
   id: string;
@@ -51,7 +52,7 @@ export function CreateTimeRequestForView({
   const [employeeSearchQuery, setEmployeeSearchQuery] = useState<string>("");
   const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const [showSalary, setShowSalary] = useState(false);
+  const [employeeFullDetails, setEmployeeFullDetails] = useState<any>(null);
 
   const [rows, setRows] = useState<TimeRequestRowItem[]>([]);
   const [generalRemark, setGeneralRemark] = useState<string>("");
@@ -172,7 +173,6 @@ export function CreateTimeRequestForView({
     setRows([]);
     setBrowseSelectedIds({});
     setBrowseModalOpen(false);
-    setShowSalary(false);
   }, [selectedEmployeeId]);
 
   // Close dropdown on outside click
@@ -191,6 +191,7 @@ export function CreateTimeRequestForView({
     let cancelled = false;
     setDirectSupervisor(null);
     setHrApprover(null);
+    setEmployeeFullDetails(null);
     if (!selectedEmployeeId) {
       setLoadingApprovers(false);
       return;
@@ -200,8 +201,11 @@ export function CreateTimeRequestForView({
     const loadApprovers = async () => {
       try {
         const { data: empData, error } = await supabase.from("employees")
-          .select("id, reports_to").eq("id", selectedEmployeeId).maybeSingle();
+          .select("*, branches(id, name)").eq("id", selectedEmployeeId).maybeSingle();
         if (error) throw error;
+        if (!cancelled && empData) {
+          setEmployeeFullDetails(empData);
+        }
         const supervisorId = empData?.reports_to;
         let supervisor: Employee | null = null;
         if (supervisorId && supervisorId !== selectedEmployeeId) {
@@ -233,6 +237,16 @@ export function CreateTimeRequestForView({
 
   const assignedApprover = directSupervisor || hrApprover;
 
+  const activeEmployee = (employeeFullDetails && employeeFullDetails.id === selectedEmployeeId)
+    ? employeeFullDetails
+    : selectedEmployee;
+
+  const supervisorDisplayName = directSupervisor
+    ? (directSupervisor.display_name || `${directSupervisor.first_name} ${directSupervisor.last_name}`)
+    : (activeEmployee?.line_manager || undefined);
+
+  const headOfDepartmentDisplayName = (activeEmployee as any)?.head_of_department || undefined;
+
   // Direct fetch for live attendance record from Supabase for selected employee & date
   const [liveRecord, setLiveRecord] = useState<AttendanceRecord | null>(null);
 
@@ -243,24 +257,26 @@ export function CreateTimeRequestForView({
     }
 
     let isMounted = true;
-    supabase
-      .from("attendance_records")
-      .select("id, employee_id, date, clock_in, clock_out, status, hours_worked, shift_id")
-      .eq("employee_id", selectedEmployeeId)
-      .eq("date", browseCurrentDate)
-      .is("deleted_at", null)
-      .maybeSingle()
-      .then(({ data, error }) => {
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from("attendance_records")
+          .select("id, employee_id, date, clock_in, clock_out, status, hours_worked, shift_id")
+          .eq("employee_id", selectedEmployeeId)
+          .eq("date", browseCurrentDate)
+          .is("deleted_at", null)
+          .maybeSingle();
+
         if (!isMounted) return;
         if (error) {
           setLiveRecord(null);
         } else {
           setLiveRecord((data as unknown as AttendanceRecord) || null);
         }
-      })
-      .catch(() => {
+      } catch {
         if (isMounted) setLiveRecord(null);
-      });
+      }
+    })();
 
     return () => {
       isMounted = false;
@@ -607,111 +623,14 @@ export function CreateTimeRequestForView({
               </p>
             )}
 
-            {/* Profile Summary Card - Corarl HR Screenshot 2 */}
-            {selectedEmployee && (
-              <div className="mt-5 p-5 bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700/80 rounded-2xl flex flex-col md:flex-row items-start gap-8 animate-in fade-in duration-150">
-                {/* Left: Avatar + Employed Badge */}
-                <div className={`flex flex-col items-center shrink-0 pt-1 ${isSelfRequest ? "md:w-1/4" : ""}`}>
-                  <div className="w-20 h-20 rounded-full overflow-hidden border border-gray-200 dark:border-slate-700 bg-gray-100 flex items-center justify-center">
-                    {selectedEmployee.avatar_url ? (
-                      <img src={selectedEmployee.avatar_url} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-xl font-bold text-[#0077b6] dark:text-sky-400">
-                        {(selectedEmployee.first_name?.[0] || "E").toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <span className="mt-2.5 px-3 py-0.5 rounded text-[11px] font-bold bg-[#10b981] text-white shadow-2xs tracking-wide">
-                    {selectedEmployee.status === "active" || !selectedEmployee.status ? "Employed" : selectedEmployee.status}
-                  </span>
-                </div>
-
-                {/* Right: 3 Columns Metadata Grid matching Screenshot 2 */}
-                <div className="flex-1 min-w-0 w-full grid grid-cols-1 sm:grid-cols-3 gap-y-4 gap-x-8 text-xs">
-                  {/* Column 1: Name, Code, Designation, Department */}
-                  <div className="space-y-3.5">
-                    <div>
-                      <h3 className="text-base font-bold text-gray-900 dark:text-slate-100 leading-snug">
-                        {selectedEmployee.first_name} {selectedEmployee.last_name}
-                      </h3>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight">
-                        {selectedEmployee.employee_code || "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Employee Code</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight">
-                        {selectedEmployee.role || selectedEmployee.position || "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Designation</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight uppercase">
-                        {selectedEmployee.department || "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Department</p>
-                    </div>
-                  </div>
-
-                  {/* Column 2: Supervisor, Employee Type, Contract Type */}
-                  <div className="space-y-3.5">
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight">
-                        {directSupervisor ? `${directSupervisor.first_name} ${directSupervisor.last_name}` : "Unknown"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Supervisor</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight uppercase">
-                        {selectedEmployee.employment_type || "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Employee Type</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight uppercase">
-                        {selectedEmployee.contract_type || "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Contract Type</p>
-                    </div>
-                  </div>
-
-                  {/* Column 3: Site, Rate (with eye), Joining Date */}
-                  <div className="space-y-3.5">
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight">
-                        {selectedEmployee.site || selectedEmployee.branches?.name || "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Site</p>
-                    </div>
-                    {!isSelfRequest && <div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold text-gray-800 dark:text-slate-200">
-                          {showSalary
-                            ? `${selectedEmployee.contract_rate_currency || "USD"} ${selectedEmployee.basic_salary || selectedEmployee.contract_rate || "—"}`
-                            : "USD *****"}
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-[#3b82f6] text-white font-bold">Monthly</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-[#2563eb] text-white font-bold">Gross</span>
-                        <button
-                          type="button"
-                          onClick={() => setShowSalary(!showSalary)}
-                          className="text-gray-400 hover:text-gray-600 cursor-pointer ml-0.5"
-                        >
-                          <i className={showSalary ? "ri-eye-off-line" : "ri-eye-line"} />
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Rate</p>
-                    </div>}
-                    <div>
-                      <p className="font-semibold text-gray-800 dark:text-slate-200 leading-tight">
-                        {selectedEmployee.join_date ? formatDMY(selectedEmployee.join_date.slice(0, 10)).dmy : "—"}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Joining Date</p>
-                    </div>
-                  </div>
-                </div>
+            {/* Profile Summary Card - matching Leave format */}
+            {activeEmployee && (
+              <div className="mt-5 animate-in fade-in duration-150">
+                <LeaveEmployeeDetailsCard
+                  selectedEmployee={activeEmployee as any}
+                  supervisorName={supervisorDisplayName}
+                  headOfDepartmentName={headOfDepartmentDisplayName}
+                />
               </div>
             )}
           </div>
