@@ -62,7 +62,28 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow({
     }
   };
 
-  const reqOnDate = r.created_at ? new Date(r.created_at).toLocaleDateString() : "";
+  const formatRequestedOn = (dateStr?: string | null) => {
+    if (!dateStr) return "—";
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return String(dateStr);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    let hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, "0");
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const strHours = String(hours).padStart(2, "0");
+    return `${day}/${month}/${year} ${strHours}:${minutes} ${ampm}`;
+  };
+
+  const formattedReqOn = formatRequestedOn(r.created_at);
+  const displayRemark = r.remark || r.reason || "—";
+  const requestedByName =
+    r.requester_name ||
+    (emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
+    "Staff";
   const actionDate = r.approved_at
     ? new Date(r.approved_at).toLocaleDateString()
     : r.created_at
@@ -130,14 +151,23 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow({
         </div>
       </td>
 
-      {/* 5. REMARK / REASON */}
-      <td className="py-3 px-4 max-w-xs">
-        <p className="font-bold text-gray-800 dark:text-slate-200 line-clamp-1" title={r.reason || ""}>
-          {r.reason || "Manual adjustment requested"}
+      {/* 5. REMARK */}
+      <td className="py-3 px-4 min-w-[280px] max-w-md">
+        <p
+          className="font-semibold text-gray-800 dark:text-slate-200 text-xs line-clamp-1"
+          title={displayRemark}
+        >
+          {displayRemark}
         </p>
-        <div className="flex items-center gap-1.5 text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
-          <span>Req on: {reqOnDate}</span>
-          {r.remark && <span>&bull; {r.remark}</span>}
+        <div className="flex items-center gap-1.5 text-[10.5px] mt-1 flex-wrap">
+          <span className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 whitespace-nowrap shadow-2xs">
+            <span className="text-gray-400 dark:text-slate-500 mr-1">Requested on:</span>
+            <span className="font-medium text-gray-700 dark:text-slate-300">{formattedReqOn}</span>
+          </span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 whitespace-nowrap shadow-2xs">
+            <span className="text-gray-400 dark:text-slate-500 mr-1">Requested by:</span>
+            <span className="font-medium text-gray-700 dark:text-slate-300">{requestedByName}</span>
+          </span>
         </div>
       </td>
 

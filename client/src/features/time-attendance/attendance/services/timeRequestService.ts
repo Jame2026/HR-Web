@@ -45,7 +45,39 @@ export async function fetchTimeRequests(params: FetchTimeRequestsParams = {}): P
     throw error;
   }
 
-  return (data || []) as unknown as TimeRequest[];
+  const rawList = (data || []) as any[];
+  const userIds = Array.from(new Set(rawList.map((r) => r.created_by).filter(Boolean)));
+  const creatorsMap = new Map<string, string>();
+
+  if (userIds.length > 0) {
+    try {
+      const { data: creatorEmps } = await supabase
+        .from("employees")
+        .select("id, user_id, first_name, last_name, display_name")
+        .in("user_id", userIds);
+
+      (creatorEmps || []).forEach((c: any) => {
+        if (c.user_id) {
+          creatorsMap.set(c.user_id, c.display_name || `${c.first_name || ""} ${c.last_name || ""}`.trim());
+        }
+      });
+    } catch (e) {
+      console.warn("Failed to load request creators:", e);
+    }
+  }
+
+  return rawList.map((r) => {
+    let requesterName = "";
+    if (r.created_by && creatorsMap.has(r.created_by)) {
+      requesterName = creatorsMap.get(r.created_by)!;
+    } else if (r.employees) {
+      requesterName = r.employees.display_name || `${r.employees.first_name || ""} ${r.employees.last_name || ""}`.trim();
+    }
+    return {
+      ...r,
+      requester_name: requesterName || "Staff",
+    };
+  }) as unknown as TimeRequest[];
 }
 
 export async function createTimeRequest(

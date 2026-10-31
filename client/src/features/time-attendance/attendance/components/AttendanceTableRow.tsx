@@ -76,6 +76,21 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0)
   ));
 
+  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
+  const isRejected = isTimeRequest && Boolean(
+    r.notes?.toLowerCase().includes("reject") ||
+    (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
+  );
+
+  const handleTimeRequestClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", "time-requests");
+    window.history.pushState({}, "", url.toString());
+    window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
     badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
@@ -166,10 +181,28 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight">
-          <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs" />
-          <span>{shiftTitle}</span>
-        </p>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight">
+            <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs" />
+            <span>{shiftTitle}</span>
+          </p>
+          {isTimeRequest && (
+            <span
+              onClick={handleTimeRequestClick}
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs shrink-0 select-none cursor-pointer transition-colors ${
+                isRejected
+                  ? "bg-red-600 hover:bg-red-700"
+                  : isLate
+                    ? "bg-orange-500 hover:bg-orange-600"
+                    : "bg-emerald-600 hover:bg-emerald-700"
+              }`}
+              title={r.notes || `Adjusted via Time Request (${isRejected ? "Rejected" : isLate ? "Late" : "On Time"})`}
+            >
+              <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
+              {isRejected ? "Rejected" : "Time Request"}
+            </span>
+          )}
+        </div>
         <div className="space-y-0.5 mt-1 text-[11px] text-gray-600 dark:text-slate-400">
           {windows.map((w, i) => (
             <div key={w.id || i} className="flex items-center gap-1 leading-tight">

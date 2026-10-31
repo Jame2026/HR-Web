@@ -58,7 +58,7 @@ export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({
           </span>
         </th>
         <th className="py-3 px-4 text-left">REQUESTED PUNCH</th>
-        <th className="py-3 px-4 text-left">REMARK / REASON</th>
+        <th className="py-3 px-4 text-left">REMARK</th>
         <th className="py-3 px-4 text-left">SUPERVISOR (APPROVER)</th>
         <th
           onClick={() => onSort?.("status")}

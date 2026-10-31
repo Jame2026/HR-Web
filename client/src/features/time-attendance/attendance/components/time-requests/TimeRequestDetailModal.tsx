@@ -71,6 +71,28 @@ export function TimeRequestDetailModal({
   const hasOut = Boolean(r.requested_time_out);
   const netHours = calcNetHours(r.requested_time_in || null, r.requested_time_out || null);
 
+  const formatRequestedOn = (dateStr?: string | null) => {
+    if (!dateStr) return "—";
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return String(dateStr);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    let hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, "0");
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const strHours = String(hours).padStart(2, "0");
+    return `${day}/${month}/${year} ${strHours}:${minutes} ${ampm}`;
+  };
+
+  const formattedReqOn = formatRequestedOn(r.created_at);
+  const requestedByName =
+    r.requester_name ||
+    (emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
+    "Staff";
+
   const getStatusBadge = () => {
     switch (r.status) {
       case "approved":
@@ -269,7 +291,7 @@ export function TimeRequestDetailModal({
             {/* Reason & Remark */}
             <div className="p-3.5 rounded-xl border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2">
               <p className="font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
-                Adjustment Reason
+                Adjustment Reason / Remark
               </p>
               <p className="text-xs text-gray-800 dark:text-slate-200 leading-relaxed font-semibold">
                 {r.reason || "Manual adjustment requested"}
@@ -279,6 +301,16 @@ export function TimeRequestDetailModal({
                   <span className="font-semibold text-gray-700 dark:text-slate-300">Remark:</span> {r.remark}
                 </p>
               )}
+              <div className="flex items-center gap-1.5 text-[10.5px] pt-2 border-t border-gray-100 dark:border-slate-800 flex-wrap">
+                <span className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 whitespace-nowrap shadow-2xs">
+                  <span className="text-gray-400 dark:text-slate-500 mr-1">Requested on:</span>
+                  <span className="font-medium text-gray-700 dark:text-slate-300">{formattedReqOn}</span>
+                </span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 whitespace-nowrap shadow-2xs">
+                  <span className="text-gray-400 dark:text-slate-500 mr-1">Requested by:</span>
+                  <span className="font-medium text-gray-700 dark:text-slate-300">{requestedByName}</span>
+                </span>
+              </div>
             </div>
 
             {/* Attachment */}
