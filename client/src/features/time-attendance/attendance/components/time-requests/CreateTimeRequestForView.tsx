@@ -340,7 +340,7 @@ export function CreateTimeRequestForView({
 
       if (browseFilters.workLocation && browseFilters.workLocation !== "all") {
         const locIds = browseFilters.workLocation.split(",").map((s) => s.trim().toLowerCase());
-        const empLocId = (emp.work_location_id || (emp as any).work_locations?.id || "").toLowerCase();
+        const empLocId = (emp.default_work_location_id || (emp as any).work_location_id || (emp as any).work_locations?.id || "").toLowerCase();
         const empLocName = ((emp as any).work_locations?.name || emp.site || "").toLowerCase();
         const matchesLoc = locIds.some((l) => l === empLocId || l === empLocName);
         if (!matchesLoc) return false;
