@@ -1,9 +1,9 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { MissionRecord } from "../types";
 
 export function parseMissionRecord(t: any): MissionRecord {
   const desc = t.description || "";
-  let mission_type = "Official Mission";
+  let mission_type = t.mission_type || "Official Mission";
   let from_date = t.due_date ? t.due_date.split("T")[0] : t.created_at ? t.created_at.split("T")[0] : "";
   let to_date = from_date;
   let mission_for: "daily" | "hourly" | "half_day" = "daily";
@@ -33,38 +33,65 @@ export function parseMissionRecord(t: any): MissionRecord {
 }
 
 export async function fetchAllMissions(): Promise<MissionRecord[]> {
-  const { data, error } = await supabase
-    .from("tasks")
-    .select(
-      "id, title, description, assigned_to, assigned_by, status, priority, due_date, completed_at, created_at, is_outside_work, work_status, work_checked_in_at, work_checked_out_at, work_lat, work_lng, work_accuracy_m, work_address, work_image_url, work_check_out_lat, work_check_out_lng, work_check_out_accuracy_m, work_check_out_address, work_check_out_image_url, work_media_urls, work_check_out_media_urls, employees!tasks_assigned_to_fkey(id, first_name, last_name, display_name, full_name, employee_code, biometric_user_id, department, avatar_url, branch_id, reports_to, line_manager)"
-    )
-    .eq("is_outside_work", true)
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("Failed to fetch missions:", error);
+  try {
+    const list = await api.get<any[]>("/missions?is_outside_work=false");
+    return (list || []).map(parseMissionRecord);
+  } catch (err) {
+    console.error("Failed to fetch missions via backend API:", err);
     return [];
   }
+}
 
-  return (data || []).map(parseMissionRecord);
+export async function fetchAllOutsideWork(): Promise<MissionRecord[]> {
+  try {
+    const list = await api.get<any[]>("/working-outside");
+    return (list || []).map(parseMissionRecord);
+  } catch (err) {
+    console.error("Failed to fetch outside work via backend API:", err);
+    return [];
+  }
+}
+
+export async function fetchMissionById(id: string): Promise<MissionRecord | null> {
+  try {
+    const item = await api.get<any>(`/missions/${id}`);
+    return item ? parseMissionRecord(item) : null;
+  } catch (err) {
+    console.error(`Failed to fetch mission #${id} via backend API:`, err);
+    return null;
+  }
 }
 
 export async function deleteMission(id: string): Promise<void> {
-  const { error } = await supabase
-    .from("tasks")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id);
-
-  if (error) throw error;
+  await api.delete(`/missions/${id}`);
 }
 
 export async function updateMissionStatus(id: string, status: string): Promise<void> {
-  const { error } = await supabase
-    .from("tasks")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", id);
-
-  if (error) throw error;
+  await api.patch(`/missions/${id}`, { status });
 }
 
+export async function checkInOutsideWork(payload: {
+  record_id?: string;
+  employee_code?: string;
+  latitude: number;
+  longitude: number;
+  accuracy_m?: number | null;
+  address?: string | null;
+  image_url?: string | null;
+  media_urls?: string[] | null;
+}): Promise<any> {
+  return await api.post("/working-outside/check-in", payload);
+}
+
+export async function checkOutOutsideWork(payload: {
+  record_id?: string;
+  employee_code?: string;
+  latitude: number;
+  longitude: number;
+  accuracy_m?: number | null;
+  address?: string | null;
+  image_url?: string | null;
+  media_urls?: string[] | null;
+}): Promise<any> {
+  return await api.post("/working-outside/check-out", payload);
+}

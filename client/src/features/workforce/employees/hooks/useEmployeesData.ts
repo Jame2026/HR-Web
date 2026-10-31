@@ -14,10 +14,11 @@ interface UseEmployeesDataProps {
 
 export function useEmployeesData({
   isPartnerBranchBlocked,
-  workSites,
+  workSites: initialWorkSites = [],
 }: UseEmployeesDataProps) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [workSites, setWorkSites] = useState<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>(initialWorkSites);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);

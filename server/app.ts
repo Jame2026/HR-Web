@@ -17,11 +17,12 @@ import {
 export function createApp(): Express {
   const app = express();
 
-  app.get('/api-docs.json', (_req, res) => res.json(openApiDocument));
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, {
+  const swaggerHandler = swaggerUi.setup(openApiDocument, {
     customSiteTitle: 'HR System API Documentation',
     swaggerOptions: { persistAuthorization: true },
-  }));
+  });
+  app.get(['/api-docs.json', '/api/docs.json', '/api/v1/docs.json'], (_req, res) => res.json(openApiDocument));
+  app.use(['/api-docs', '/api/docs', '/api/v1/docs'], swaggerUi.serve, swaggerHandler);
 
   // 1. Request ID Tracking & Correlation
   app.use(requestIdMiddleware);

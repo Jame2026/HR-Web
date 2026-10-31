@@ -14,7 +14,7 @@ const baseOpenApiDocument = {
     { name: 'Employees', description: 'Employee data' },
     { name: 'Leave', description: 'Leave requests and staged decisions' },
     { name: 'Attendance', description: 'Attendance and time logs' },
-    { name: 'Shifts', description: 'Shift schedules, employee assignments, and weekly schedule operations' },
+    { name: 'Time & Attendance â€” Shifts', description: 'Create schedules, assign employees, and manage weekly shifts from the Time & Attendance area.' },
     { name: 'Dashboard', description: 'Dashboard data' },
     { name: 'Settings', description: 'System settings' },
     { name: 'Public', description: 'Public endpoints' },
@@ -24,6 +24,8 @@ const baseOpenApiDocument = {
     { name: 'Reference', description: 'Reference and schedule data' },
     { name: 'Notifications', description: 'Server-side notifications' },
     { name: 'Storage', description: 'S3-compatible object storage' },
+    { name: 'Missions', description: 'Mission records — official trips, training, surveys and other off-site assignments' },
+    { name: 'Working Outside', description: 'Employee outside-work sessions with GPS check-in and check-out' },
   ],
   components: {
     securitySchemes: {

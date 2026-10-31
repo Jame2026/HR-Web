@@ -106,7 +106,6 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
       { path: "/performance", label: "Performance", icon: "ri-star-line", module: "performance" },
     ],
   },
-  { path: "/tasks", label: "Tasks", sublabel: "Track and assign work", icon: "ri-checkbox-multiple-line", module: "tasks" },
 ];
 
 const OPERATIONS_ITEMS: DrawerItem[] = [
@@ -130,19 +129,9 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
 ];
 
 const MISSION_ITEMS: DrawerItem[] = [
-  {
-    path: "/missions",
-    label: "Missions",
-    sublabel: "Working outside and missions",
-    icon: "ri-flight-takeoff-line",
-    module: "missions",
-    children: [
-      { path: "/missions", label: "Missions", icon: "ri-plane-line", module: "missions" },
-      { path: "/missions?tab=working-outside", label: "Working Outside", icon: "ri-map-pin-user-line", module: "working-outside" },
-    ],
-  },
+  { path: "/missions", label: "Missions", sublabel: "Official assignments", icon: "ri-plane-line", module: "missions" },
+  { path: "/working-outside", label: "Working Outside", sublabel: "Off-site punch logs", icon: "ri-map-pin-user-line", module: "working-outside" },
 ];
-
 const INSIGHTS_ITEMS: DrawerItem[] = [
   {
     path: "/reports",

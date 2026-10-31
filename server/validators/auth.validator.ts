@@ -104,3 +104,8 @@ export const ManageRoleSchema = z.object({
   email: z.string().nullable().optional(),
   displayName: z.string().nullable().optional(),
 });
+
+export type InviteUserDTO           = z.infer<typeof InviteUserSchema>;
+export type CreatePhoneUserDTO      = z.infer<typeof CreatePhoneUserSchema>;
+export type ManageRoleDTO           = z.infer<typeof ManageRoleSchema>;
+export type ApprovePasswordResetDTO = z.infer<typeof ApprovePasswordResetSchema>;

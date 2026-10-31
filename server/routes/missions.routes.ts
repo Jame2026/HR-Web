@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { validateBody, validateQuery } from '../middleware/validation/validate.middleware.js';
+import { missionsController } from '../controllers/missions.controller.js';
+import {
+  ListMissionsSchema,
+  MissionCreateSchema,
+  MissionUpdateSchema,
+} from '../validators/missions.validator.js';
+
+const router = Router();
+router.use(authenticate);
+
+router.get('/', validateQuery(ListMissionsSchema), missionsController.list);
+router.post('/', validateBody(MissionCreateSchema), missionsController.create);
+router.get('/:id', missionsController.getOne);
+router.patch('/:id', validateBody(MissionUpdateSchema), missionsController.update);
+router.delete('/:id', missionsController.remove);
+
+export const missionsRoutes = router;

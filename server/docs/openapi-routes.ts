@@ -73,11 +73,11 @@ const routes: Route[] = [
     ['get', '/reference/shifts', 'List shifts'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Reference', body: method === 'post' || method === 'put' || method === 'patch' })),
   ...[
-    ['get', '/reference/managed-shifts', 'List managed shifts'], ['post', '/reference/managed-shifts', 'Create a managed shift'],
-    ['patch', '/reference/managed-shifts/{shiftId}', 'Update a managed shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete a managed shift'],
-    ['post', '/reference/managed-shifts/bulk-delete', 'Delete managed shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy a week of shifts'],
+    ['get', '/reference/managed-shifts', 'List shifts'], ['post', '/reference/managed-shifts', 'Create shift'],
+    ['patch', '/reference/managed-shifts/{shiftId}', 'Update shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete shift'],
+    ['post', '/reference/managed-shifts/bulk-delete', 'Delete selected shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy shifts to next week'],
     ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],
-  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Shifts', body: method === 'post' || method === 'patch' })),
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Time & Attendance — Shifts', body: method === 'post' || method === 'patch' })),
   ...[
     ['post', '/settings/smtp/test', 'Send a test email'], ['post', '/settings/smtp/send-invite', 'Send an invitation email'],
     ['get', '/settings/cache/status', 'Get cache status'], ['post', '/settings/cache/toggle', 'Toggle cache'],
@@ -119,6 +119,16 @@ const routes: Route[] = [
     ['post', '/terminal/commands', 'Queue biometric terminal commands'],
     ['patch', '/terminal/employees/{id}/biometric-pin', 'Set an employee biometric PIN'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Terminal administration', body: method === 'post' || method === 'patch' })),
+  // -- Missions
+  { method: 'get' as Method, path: '/missions', tag: 'Missions', summary: 'List missions' },
+  { method: 'post' as Method, path: '/missions', tag: 'Missions', summary: 'Create a mission', body: true },
+  { method: 'get' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Get a mission' },
+  { method: 'patch' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Update a mission', body: true },
+  { method: 'delete' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Delete a mission' },
+  // -- Working Outside
+  { method: 'get' as Method, path: '/working-outside', tag: 'Working Outside', summary: 'List working outside records' },
+  { method: 'post' as Method, path: '/working-outside/check-in', tag: 'Working Outside', summary: 'GPS check-in for working outside', body: true },
+  { method: 'post' as Method, path: '/working-outside/check-out', tag: 'Working Outside', summary: 'GPS check-out for working outside', body: true },
 ];
 
 const string = { type: 'string' };
@@ -168,18 +178,33 @@ const requestSchemas: Record<string, unknown> = {
   'post /terminal/devices/{id}/sync-employees': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
   'post /terminal/commands': objectBody({ commands: { type: 'array', minItems: 1, maxItems: 1000, items: objectBody({ device_serial: string, command: string }, ['device_serial', 'command']) } }, ['commands']),
   'patch /terminal/employees/{id}/biometric-pin': objectBody({ biometric_user_id: { type: 'string', pattern: '^\\d{1,14}$', nullable: true } }, ['biometric_user_id']),
+  // Missions
+  'post /missions': objectBody({ assigned_to: { type: 'string', description: 'Employee code (e.g. EMP-001) or UUID' }, assigned_by: { type: 'string', description: 'Employee code or UUID (optional)', nullable: true }, title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' } }, ['assigned_to', 'title']),
+  'patch /missions/{id}': objectBody({ title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, completed_at: { type: 'string', format: 'date-time', nullable: true }, is_outside_work: { type: 'boolean' } }),
+  // Working Outside
+  'post /working-outside/check-in': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check in directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
+  'post /working-outside/check-out': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check out directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
   'get /attendance/time-log': [
-    { name: 'employeeId', in: 'query', required: true, schema: uuid },
+    { name: 'employeeId', in: 'query', required: true, schema: string },
     { name: 'date', in: 'query', required: true, schema: date },
   ],
   'get /leaves': [
     { name: 'branchId', in: 'query', schema: uuid },
-    { name: 'employeeId', in: 'query', description: 'Employee ID or comma-separated employee IDs, subject to server permissions.', schema: string },
+    { name: 'employeeId', in: 'query', description: 'Employee UUID or employee_code', schema: string },
   ],
   'get /leaves/team': [{ name: 'branchId', in: 'query', schema: uuid }],
+  'get /missions': [
+    { name: 'employeeId', in: 'query', description: 'Employee UUID or employee_code', schema: string },
+    { name: 'status', in: 'query', schema: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] } },
+    { name: 'is_outside_work', in: 'query', schema: { type: 'string', enum: ['true', 'false', 'any'] } },
+  ],
+  'get /working-outside': [
+    { name: 'employeeId', in: 'query', description: 'Employee UUID or employee_code', schema: string },
+    { name: 'work_status', in: 'query', schema: { type: 'string', enum: ['pending', 'checked_in', 'checked_out'] } },
+  ],
 };
 
 export function addMissingOperations(existing: Record<string, unknown>) {

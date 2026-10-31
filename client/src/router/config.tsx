@@ -68,7 +68,6 @@ const Announcements = lazy(() => import("@/features/system-admin/announcements/p
 const Shifts = lazy(() => import("@/features/time-attendance/shifts/page"));
 const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page"));
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
-const Tasks = lazy(() => import("@/features/operations/tasks/page"));
 const Attendance = lazy(() => import("@/features/time-attendance/attendance/page"));
 const TerminalPage = lazyWithRetry(() => import("@/features/time-attendance/terminal/page"));
 const Training = lazy(() => import("@/features/employee-relations/training/page"));
@@ -80,6 +79,7 @@ const AdminPortal = lazy(() => import("@/features/system-admin/admin/page"));
 const RecycleBin = lazy(() => import("@/features/system-admin/recycle-bin/page"));
 const Profile = lazy(() => import("@/features/workforce/profile/page"));
 const Missions = lazy(() => import("@/features/operations/missions/page"));
+const WorkingOutside = lazy(() => import("@/features/operations/working-outside/page"));
 const MissionSettingsPage = lazy(() => import("@/features/operations/missions/settings/MissionSettingsPage"));
 const CreateMissionPage = lazy(() => import("@/features/operations/missions/CreateMissionPage"));
 const CreateWorkingOutsidePage = lazy(() => import("@/features/operations/missions/CreateWorkingOutsidePage"));
@@ -141,13 +141,13 @@ const routes: RouteObject[] = [
       { path: "shifts", element: mod("shifts", <Shifts />) },
       { path: "holidays", element: mod("leave-calendar", <HolidaysPage />) },
       { path: "meeting-rooms", element: mod("meeting-rooms", <MeetingRooms />) },
-      { path: "tasks", element: mod("tasks", <Tasks />) },
+      { path: "tasks", element: <Navigate to="/missions" replace /> },
       { path: "missions", element: mod("missions", <Missions />) },
       { path: "missions/create", element: mod("missions", <CreateMissionPage />) },
       { path: "working-outside/create", element: mod("working-outside", <CreateWorkingOutsidePage />) },
       { path: "working-outside/request", element: mod("working-outside", <CreateWorkingOutsidePage />) },
       { path: "missions/settings", element: mod(["tasks", "missions", "settings"], <MissionSettingsPage />) },
-      { path: "working-outside", element: mod("working-outside", <Navigate to="/missions?tab=working-outside" replace />) },
+      { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
       { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
       { path: "terminal/:tab", element: mod(["attendance", "branches", "terminal"], <TerminalPage />) },
