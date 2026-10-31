@@ -72,24 +72,50 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
       </div>
 
       {/* Check In / Out Time Matrix */}
-      <div className="grid grid-cols-2 gap-3.5">
-        {selectedRecord.notes?.includes("[Time Request]") && (
-          <div className="col-span-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold text-white bg-red-600 dark:bg-red-700 shadow-2xs">
-              <i className="ri-history-line text-[10px]" />
-              Time Request Adjusted Punch
-            </span>
+      {(() => {
+        const isTR = Boolean(selectedRecord.notes?.includes("[Time Request]"));
+        const isRej = isTR && Boolean(
+          selectedRecord.notes?.toLowerCase().includes("reject") ||
+          (selectedRecord.status === "absent" && selectedRecord.notes?.toLowerCase().includes("reject"))
+        );
+        const isLate = isTR && (selectedRecord.status === "late" || Boolean(selectedRecord.late_minutes && selectedRecord.late_minutes > 0));
+        const isLateOrRej = isLate || isRej;
+
+        return (
+          <div className={`grid grid-cols-2 gap-3.5 p-2 rounded-2xl transition-all ${
+            isTR
+              ? isRej
+                ? "border border-red-500 bg-red-50/30 dark:bg-red-950/20 shadow-2xs"
+                : isLate
+                  ? "border border-orange-500 bg-orange-50/30 dark:bg-orange-950/20 shadow-2xs"
+                  : "border border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-2xs"
+              : ""
+          }`}>
+            {isTR && (
+              <div className="col-span-2 flex items-center justify-between px-1">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs ${
+                  isRej
+                    ? "bg-red-600 dark:bg-red-700"
+                    : isLate
+                      ? "bg-orange-500 dark:bg-orange-600"
+                      : "bg-emerald-600 dark:bg-emerald-700"
+                }`}>
+                  <i className={`${isRej ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
+                  {isRej ? "Time Request Rejected" : "Time Request Adjusted Punch"}
+                </span>
+              </div>
+            )}
+            <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check In</span>
+              <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_in)}</p>
+            </div>
+            <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check Out</span>
+              <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_out)}</p>
+            </div>
           </div>
-        )}
-        <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check In</span>
-          <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_in)}</p>
-        </div>
-        <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check Out</span>
-          <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_out)}</p>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Hours Summary Card */}
       <div className="p-4 bg-[#253C7D]/5 border border-[#253C7D]/15 rounded-2xl flex items-center justify-between">

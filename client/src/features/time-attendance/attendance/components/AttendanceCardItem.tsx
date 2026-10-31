@@ -105,26 +105,52 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all border border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
-          {r.notes?.includes("[Time Request]") && (
-            <div className="col-span-2 flex justify-center pb-0.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold text-white bg-red-600 dark:bg-red-700 shadow-2xs">
-                <i className="ri-history-line text-[9px]" />
-                Time Request
-              </span>
+        {(() => {
+          const isTR = Boolean(r.notes?.includes("[Time Request]"));
+          const isRej = isTR && Boolean(
+            r.notes?.toLowerCase().includes("reject") ||
+            (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
+          );
+          const isLate = isTR && (r.status === "late" || Boolean(r.late_minutes && r.late_minutes > 0));
+          const isLateOrRej = isLate || isRej;
+
+          return (
+            <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all ${
+              isTR
+                ? isRej
+                  ? "border border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-2xs"
+                  : isLate
+                    ? "border border-orange-500 bg-orange-50/40 dark:bg-orange-950/20 shadow-2xs"
+                    : "border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-2xs"
+                : "border border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60"
+            }`}>
+              {isTR && (
+                <div className="col-span-2 flex justify-center pb-0.5">
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold text-white shadow-2xs ${
+                    isRej
+                      ? "bg-red-600 dark:bg-red-700"
+                      : isLate
+                        ? "bg-orange-500 dark:bg-orange-600"
+                        : "bg-emerald-600 dark:bg-emerald-700"
+                  }`}>
+                    <i className={`${isRej ? "ri-close-circle-line" : "ri-history-line"} text-[9px]`} />
+                    {isRej ? "Rejected" : "Time Request"}
+                  </span>
+                </div>
+              )}
+              <div>
+                <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check In</span>
+                <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">{formatTime(r.clock_in)}</p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check Out</span>
+                <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">
+                  {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />Working</span> : formatTime(r.clock_out)}
+                </p>
+              </div>
             </div>
-          )}
-          <div>
-            <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check In</span>
-            <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">{formatTime(r.clock_in)}</p>
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check Out</span>
-            <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">
-              {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />Working</span> : formatTime(r.clock_out)}
-            </p>
-          </div>
-        </div>
+          );
+        })()}
 
         <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 min-w-0">

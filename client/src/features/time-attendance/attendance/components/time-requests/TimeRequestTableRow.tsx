@@ -242,9 +242,6 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow({
               ({netHours})
             </span>
           )}
-          <span className="ml-1 inline-flex items-center px-1.5 py-0.2 rounded text-[9.5px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80">
-            {r.request_type}
-          </span>
         </div>
       </td>
 

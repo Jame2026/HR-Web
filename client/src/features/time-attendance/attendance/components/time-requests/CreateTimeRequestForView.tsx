@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import type { Employee, WorkLocation, AttendanceRecord } from "../../types";
 import { createTimeRequest } from "../../services/timeRequestService";
 import { toast } from "@/components/Toast";
@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { formatDMY } from "../../exports";
 import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
 import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
+import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 
 interface TimeRequestRowItem {
   id: string;
@@ -24,6 +25,12 @@ interface CreateTimeRequestForViewProps {
   currentEmployee?: Employee | null;
   employees: Employee[];
   workLocations: WorkLocation[];
+  branches?: { id: string; name: string }[];
+  divisions?: string[];
+  departments?: string[];
+  positions?: string[];
+  employeeTypes?: string[];
+  employeeLevels?: string[];
   currentUserId?: string | null;
   actorName?: string;
   actorRole?: string;
@@ -37,6 +44,12 @@ export function CreateTimeRequestForView({
   currentEmployee = null,
   employees,
   workLocations,
+  branches = [],
+  divisions = [],
+  departments = [],
+  positions = [],
+  employeeTypes = [],
+  employeeLevels = [],
   currentUserId,
   actorName = "HR Administrator",
   actorRole = "hr_admin",
@@ -68,10 +81,37 @@ export function CreateTimeRequestForView({
   const [browseModalOpen, setBrowseModalOpen] = useState(false);
   const [browseSearchQuery, setBrowseSearchQuery] = useState("");
   const [browseCurrentDate, setBrowseCurrentDate] = useState<string>(() => todayYMD());
-  const [browseFilterMode, setBrowseFilterMode] = useState<"day" | "week" | "month">("day");
-  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+  const [browseFilters, setBrowseFilters] = useState<{
+    branch: string;
+    workLocation: string;
+    division: string;
+    department: string;
+    role: string;
+    employmentType: string;
+    employeeLevel: string;
+  }>({
+    branch: "",
+    workLocation: "all",
+    division: "all",
+    department: "all",
+    role: "all",
+    employmentType: "all",
+    employeeLevel: "",
+  });
   const [browseSelectedIds, setBrowseSelectedIds] = useState<Record<string, boolean>>({});
   const [customDateInput, setCustomDateInput] = useState<string>(() => todayYMD());
+
+  const hasActiveBrowseFilters = useMemo(() => {
+    return (
+      Boolean(browseFilters.branch) ||
+      browseFilters.workLocation !== "all" ||
+      browseFilters.division !== "all" ||
+      browseFilters.department !== "all" ||
+      browseFilters.role !== "all" ||
+      browseFilters.employmentType !== "all" ||
+      Boolean(browseFilters.employeeLevel)
+    );
+  }, [browseFilters]);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -283,20 +323,101 @@ export function CreateTimeRequestForView({
     };
   }, [selectedEmployeeId, browseCurrentDate]);
 
-  // Candidate attendance logs for Browse modal (Filtered by Day as in Corarl HR screenshots)
+  const matchesEmployeeFilters = useCallback(
+    (emp: Employee | undefined | null) => {
+      if (!emp) return false;
+      if (!hasActiveBrowseFilters) return true;
+
+      if (browseFilters.branch) {
+        const branchIds = browseFilters.branch.split(",").map((s) => s.trim().toLowerCase());
+        const empBranchId = (emp.branch_id || emp.branches?.id || "").toLowerCase();
+        const empBranchName = (emp.branches?.name || "").toLowerCase();
+        const matchesBranch = branchIds.some(
+          (b) => b === empBranchId || b === empBranchName,
+        );
+        if (!matchesBranch) return false;
+      }
+
+      if (browseFilters.workLocation && browseFilters.workLocation !== "all") {
+        const locIds = browseFilters.workLocation.split(",").map((s) => s.trim().toLowerCase());
+        const empLocId = (emp.work_location_id || (emp as any).work_locations?.id || "").toLowerCase();
+        const empLocName = ((emp as any).work_locations?.name || emp.site || "").toLowerCase();
+        const matchesLoc = locIds.some((l) => l === empLocId || l === empLocName);
+        if (!matchesLoc) return false;
+      }
+
+      if (browseFilters.division && browseFilters.division !== "all") {
+        const divs = browseFilters.division.split(",").map((s) => s.trim().toLowerCase());
+        const empDiv = (emp.division || "").toLowerCase();
+        if (!divs.includes(empDiv)) return false;
+      }
+
+      if (browseFilters.department && browseFilters.department !== "all") {
+        const depts = browseFilters.department.split(",").map((s) => s.trim().toLowerCase());
+        const empDept = (emp.department || "").toLowerCase();
+        if (!depts.includes(empDept)) return false;
+      }
+
+      if (browseFilters.role && browseFilters.role !== "all") {
+        const roles = browseFilters.role.split(",").map((s) => s.trim().toLowerCase());
+        const empRole = (emp.position || emp.role || "").toLowerCase();
+        if (!roles.includes(empRole)) return false;
+      }
+
+      if (browseFilters.employmentType && browseFilters.employmentType !== "all") {
+        const types = browseFilters.employmentType.split(",").map((s) => s.trim().toLowerCase());
+        const empType = (emp.employment_type || emp.contract_type || "").toLowerCase();
+        if (!types.includes(empType)) return false;
+      }
+
+      if (browseFilters.employeeLevel) {
+        const levels = browseFilters.employeeLevel.split(",").map((s) => s.trim().toLowerCase());
+        const empLevel = ((emp as any).level || (emp as any).employee_level || "").toLowerCase();
+        if (!levels.includes(empLevel)) return false;
+      }
+
+      return true;
+    },
+    [hasActiveBrowseFilters, browseFilters],
+  );
+
+  const candidateEmployees = useMemo(() => {
+    if (isSelfRequest) {
+      if (!currentEmployee) return [];
+      return matchesEmployeeFilters(currentEmployee) ? [currentEmployee] : [];
+    }
+
+    if (hasActiveBrowseFilters) {
+      return employees.filter((emp) => matchesEmployeeFilters(emp));
+    }
+
+    if (selectedEmployee) {
+      return [selectedEmployee];
+    }
+
+    return employees;
+  }, [isSelfRequest, currentEmployee, selectedEmployee, employees, hasActiveBrowseFilters, matchesEmployeeFilters]);
+
+  // Candidate attendance logs for Browse modal (Filtered by Day & Multi-category filters)
   const employeeAttendanceLogs = useMemo(() => {
-    if (!selectedEmployeeId) return [];
+    if (candidateEmployees.length === 0) return [];
 
-    let targetDates: string[] = [browseCurrentDate];
+    const dateStr = browseCurrentDate;
+    const logs: Array<AttendanceRecord & { shift_info?: any }> = [];
 
-    const logs: AttendanceRecord[] = [];
-
-    targetDates.forEach((dateStr) => {
+    candidateEmployees.forEach((emp) => {
       let match = allRecords.find(
-        (r) => r.employee_id === selectedEmployeeId && (r.date === dateStr || (r.date || "").slice(0, 10) === dateStr)
+        (r) =>
+          r.employee_id === emp.id &&
+          (r.date === dateStr || (r.date || "").slice(0, 10) === dateStr),
       );
 
-      if (!match && liveRecord && (liveRecord.date === dateStr || (liveRecord.date || "").slice(0, 10) === dateStr)) {
+      if (
+        !match &&
+        liveRecord &&
+        liveRecord.employee_id === emp.id &&
+        (liveRecord.date === dateStr || (liveRecord.date || "").slice(0, 10) === dateStr)
+      ) {
         match = liveRecord;
       }
 
@@ -305,36 +426,43 @@ export function CreateTimeRequestForView({
       if (match) {
         logs.push({
           ...match,
+          employees: match.employees || emp,
           shift_name: match.shift_name || shiftInfo.title,
+          shift_info: shiftInfo,
         });
       } else {
         logs.push({
-          id: `log-${selectedEmployeeId}-${dateStr}`,
-          employee_id: selectedEmployeeId,
+          id: `log-${emp.id}-${dateStr}`,
+          employee_id: emp.id,
           date: dateStr,
           clock_in: null,
           clock_out: null,
           shift_name: shiftInfo.title,
           status: "absent",
           total_hours: shiftInfo.hours,
+          employees: emp,
+          shift_info: shiftInfo,
         } as any);
       }
     });
 
     if (browseSearchQuery.trim()) {
       const q = browseSearchQuery.toLowerCase();
-      return logs.filter(
-        (r) =>
+      return logs.filter((r) => {
+        const emp = r.employees;
+        const empName = emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.toLowerCase() : "";
+        const empCode = (emp?.employee_code || "").toLowerCase();
+        return (
           r.date.includes(q) ||
           (r.shift_name || "").toLowerCase().includes(q) ||
-          (selectedEmployee &&
-            (`${selectedEmployee.first_name} ${selectedEmployee.last_name}`.toLowerCase().includes(q) ||
-              (selectedEmployee.employee_code || "").toLowerCase().includes(q)))
-      );
+          empName.includes(q) ||
+          empCode.includes(q)
+        );
+      });
     }
 
     return logs;
-  }, [allRecords, liveRecord, selectedEmployeeId, browseCurrentDate, browseFilterMode, browseSearchQuery, selectedEmployee]);
+  }, [candidateEmployees, allRecords, liveRecord, browseCurrentDate, browseSearchQuery]);
 
   // Select/Unselect All in Browse Modal
   const isAllBrowseSelected = useMemo(() => {
@@ -357,21 +485,26 @@ export function CreateTimeRequestForView({
   // Add selected records from Browse Modal into the TIME REQUEST INFO table
   const handleConfirmBrowseSelection = () => {
     const newItems: TimeRequestRowItem[] = [];
+    let updatedEmployee: Employee | null = null;
 
     Object.keys(browseSelectedIds).forEach((recId) => {
       if (!browseSelectedIds[recId]) return;
       const rec = employeeAttendanceLogs.find((r) => r.id.toString() === recId);
       if (!rec) return;
 
+      if (!updatedEmployee && rec.employees && rec.employee_id !== selectedEmployeeId) {
+        updatedEmployee = rec.employees;
+      }
+
       if (rows.some((existing) => existing.date === rec.date)) return;
 
       const origIn = formatClockTimeString(rec.clock_in);
       const origOut = formatClockTimeString(rec.clock_out);
 
-      const shiftInfo = getShiftDetailsForDate(rec.date);
+      const shiftInfo = (rec as any).shift_info || getShiftDetailsForDate(rec.date);
 
       newItems.push({
-        id: `row-${rec.date}-${Date.now()}`,
+        id: `row-${rec.date}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         date: rec.date,
         schedule: rec.shift_name || shiftInfo.title,
         originalClockIn: origIn,
@@ -381,6 +514,10 @@ export function CreateTimeRequestForView({
         remark: "",
       });
     });
+
+    if (updatedEmployee && !isSelfRequest) {
+      setSelectedEmployeeId((updatedEmployee as Employee).id);
+    }
 
     if (newItems.length > 0) {
       setRows((prev) => [...prev, ...newItems]);
@@ -684,8 +821,15 @@ export function CreateTimeRequestForView({
                   setCustomDateInput(today);
                   setBrowseSelectedIds({});
                   setBrowseSearchQuery("");
-                  setBrowseFilterMode("day");
-                  setIsFilterDropdownOpen(false);
+                  setBrowseFilters({
+                    branch: "",
+                    workLocation: "all",
+                    division: "all",
+                    department: "all",
+                    role: "all",
+                    employmentType: "all",
+                    employeeLevel: "",
+                  });
                   setBrowseModalOpen(true);
                 }}
                 title={!selectedEmployeeId || !selectedEmployee ? "Please select an employee first" : "Browse attendance logs"}
@@ -1054,32 +1198,51 @@ export function CreateTimeRequestForView({
                   </button>
                 </div>
 
-                <div className="relative">
+                <FilterFlyoutMenu
+                  filterBranch={browseFilters.branch}
+                  setFilterBranch={(branch) => setBrowseFilters((prev) => ({ ...prev, branch }))}
+                  filterWorkLocation={browseFilters.workLocation}
+                  setFilterWorkLocation={(workLocation) => setBrowseFilters((prev) => ({ ...prev, workLocation }))}
+                  filterDivision={browseFilters.division}
+                  setFilterDivision={(division) => setBrowseFilters((prev) => ({ ...prev, division }))}
+                  filterDepartment={browseFilters.department}
+                  setFilterDepartment={(department) => setBrowseFilters((prev) => ({ ...prev, department }))}
+                  filterRole={browseFilters.role}
+                  setFilterRole={(role) => setBrowseFilters((prev) => ({ ...prev, role }))}
+                  filterEmploymentType={browseFilters.employmentType}
+                  setFilterEmploymentType={(employmentType) => setBrowseFilters((prev) => ({ ...prev, employmentType }))}
+                  filterEmployeeLevel={browseFilters.employeeLevel}
+                  setFilterEmployeeLevel={(employeeLevel) => setBrowseFilters((prev) => ({ ...prev, employeeLevel }))}
+                  branches={branches}
+                  workLocations={workLocations}
+                  divisions={divisions}
+                  depts={departments}
+                  positions={positions}
+                  employeeTypes={employeeTypes}
+                  employeeLevels={employeeLevels}
+                />
+
+                {hasActiveBrowseFilters && (
                   <button
                     type="button"
-                    onClick={() => setIsFilterDropdownOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 cursor-pointer shadow-2xs"
+                    onClick={() =>
+                      setBrowseFilters({
+                        branch: "",
+                        workLocation: "all",
+                        division: "all",
+                        department: "all",
+                        role: "all",
+                        employmentType: "all",
+                        employeeLevel: "",
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    title="Reset filters"
                   >
-                    <span>Filter</span>
-                    <i className="ri-arrow-down-s-line text-xs" />
+                    <i className="ri-refresh-line text-xs" />
+                    <span>Reset</span>
                   </button>
-                  {isFilterDropdownOpen && (
-                    <div className="absolute right-0 top-full mt-1 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 w-36 z-30 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBrowseFilterMode("day");
-                          setIsFilterDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 ${
-                          browseFilterMode === "day" ? "font-bold text-[#0077b6]" : "text-gray-700 dark:text-slate-200"
-                        }`}
-                      >
-                        ✓ Show by Day
-                      </button>
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
             </div>
 
@@ -1140,7 +1303,7 @@ export function CreateTimeRequestForView({
                       });
                       const dayOfWeekStr = d.toLocaleDateString("en-US", { weekday: "short" });
                       const isChecked = Boolean(browseSelectedIds[log.id.toString()]);
-                      const emp = selectedEmployee;
+                      const emp = (log.employees as Employee) || selectedEmployee;
                       const shiftInfo = getShiftDetailsForDate(log.date);
 
                       return (
@@ -1229,7 +1392,6 @@ export function CreateTimeRequestForView({
                                 ? `${formatClockTimeString(log.clock_in)} - ${formatClockTimeString(log.clock_out)}`
                                 : "N/A - N/A"}
                             </p>
-                            <p className="text-[11px] text-gray-400 font-normal mt-0.5">N/A - N/A</p>
                           </td>
                         </tr>
                       );

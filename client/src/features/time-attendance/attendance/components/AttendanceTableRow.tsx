@@ -97,7 +97,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     badges.push({ label: "Working Now", bg: "bg-emerald-600", text: "text-white" });
   } else {
     if (isLate) {
-      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-red-600 dark:bg-red-700", text: "text-white" });
+      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-orange-500", text: "text-white" });
     }
     if (isEarlyLeave) {
       const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)
@@ -183,7 +183,15 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         </div>
       </td>
 
-      <AttendanceRowPunchCell record={r} hasClockIn={hasClockIn} hasClockOut={hasClockOut} isRowFourPunch={isRowFourPunch} canManage={canManage} onEditRecord={onEditRecord} />
+      <AttendanceRowPunchCell
+        record={r}
+        hasClockIn={hasClockIn}
+        hasClockOut={hasClockOut}
+        isRowFourPunch={isRowFourPunch}
+        canManage={canManage}
+        isLate={isLate}
+        onEditRecord={onEditRecord}
+      />
 
       <td className="py-2.5 px-3 whitespace-nowrap">
         <div className="flex items-center gap-1 flex-wrap">

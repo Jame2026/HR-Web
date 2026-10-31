@@ -280,6 +280,12 @@ export default function AttendancePage() {
           currentEmployee={data.myEmployee}
           employees={data.employees}
           workLocations={data.workLocations}
+          branches={data.branches}
+          divisions={data.divisions}
+          departments={data.depts}
+          positions={data.positions}
+          employeeTypes={data.employeeTypes}
+          employeeLevels={data.employeeLevels}
           currentUserId={user?.id}
           actorName={data.myEmployee ? (data.myEmployee.display_name || `${data.myEmployee.first_name} ${data.myEmployee.last_name}`) : "HR Administrator"}
           actorRole={isSuperAdmin ? "super_admin" : isAdmin ? "admin" : "hr_admin"}
