@@ -1,5 +1,10 @@
 import type { DirectoryEmployee, UserAssignment } from "../types";
-import { isPhoneSyntheticEmail, syntheticEmailToPhone, normalizePhone } from "@/lib/phoneUtils";
+import {
+  isPhoneSyntheticEmail,
+  syntheticEmailToPhone,
+  normalizePhone,
+  phoneToSyntheticEmail,
+} from "@/lib/phoneUtils";
 
 export function sortBranchesList(branches: { id: string; name: string }[]) {
   return [...branches].sort((a, b) => {
@@ -11,6 +16,25 @@ export function sortBranchesList(branches: { id: string; name: string }[]) {
     if (!aName.includes("kandal") && bName.includes("kandal")) return 1;
     return aName.localeCompare(bName);
   });
+}
+
+export function buildCombinedBranches(
+  branchesList: any[],
+  locationsList: any[]
+): { id: string; name: string; is_site?: boolean; branch_id?: string }[] {
+  const pureBranches = sortBranchesList(branchesList);
+  const sitesList = (locationsList || []).map((loc) => ({
+    id: `site:${loc.id}`,
+    name: loc.name,
+    branch_id: loc.branch_id,
+    is_site: true,
+  }));
+  const combinedBranches: { id: string; name: string; is_site?: boolean; branch_id?: string }[] = [];
+  pureBranches.forEach((branch) => {
+    combinedBranches.push(branch);
+    combinedBranches.push(...sitesList.filter((s) => s.branch_id === branch.id));
+  });
+  return combinedBranches;
 }
 
 export function buildEnrichedAssignments(
@@ -81,4 +105,28 @@ export function buildEnrichedEmployees(
       site_name: site?.name || null,
     };
   });
+}
+
+export function buildBranchEmployeeEmails(
+  rawEmployees: any[],
+  currentUserEmail?: string | null
+): Set<string> {
+  const branchEmployeeEmails = new Set<string>(
+    (rawEmployees || []).flatMap((e: any) => {
+      const list: (string | null)[] = [e.email?.toLowerCase()];
+      if (e.phone) {
+        list.push(phoneToSyntheticEmail(e.phone));
+        const digits = e.phone.replace(/\D/g, "");
+        list.push(`${digits}@phone.hrmsystem.local`);
+        if (digits.startsWith("855") && digits.length >= 11) {
+          list.push(`0${digits.slice(3)}@phone.hrmsystem.local`);
+        }
+      }
+      return list;
+    }).filter(Boolean) as string[]
+  );
+  if (currentUserEmail) {
+    branchEmployeeEmails.add(currentUserEmail.toLowerCase());
+  }
+  return branchEmployeeEmails;
 }

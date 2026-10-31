@@ -1,26 +1,6 @@
 import type { AppRole, UserAssignment, AuthAccountsResult } from "../types";
 import { getRoleCategoryKey, getShortBuName } from "../constants";
-import { sortBranchesList } from "./adminDataHelpers";
 import { phoneToSyntheticEmail, isPhoneSyntheticEmail, syntheticEmailToPhone, normalizePhone } from "@/lib/phoneUtils";
-
-export function buildCombinedBranches(
-  branchesList: any[],
-  locationsList: any[]
-): { id: string; name: string; is_site?: boolean; branch_id?: string }[] {
-  const pureBranches = sortBranchesList(branchesList);
-  const sitesList = (locationsList || []).map((loc) => ({
-    id: `site:${loc.id}`,
-    name: loc.name,
-    branch_id: loc.branch_id,
-    is_site: true,
-  }));
-  const combinedBranches: { id: string; name: string; is_site?: boolean; branch_id?: string }[] = [];
-  pureBranches.forEach((branch) => {
-    combinedBranches.push(branch);
-    combinedBranches.push(...sitesList.filter((s) => s.branch_id === branch.id));
-  });
-  return combinedBranches;
-}
 
 export function buildEnrichedRoles(
   rawRoles: any[],
@@ -139,9 +119,30 @@ export function buildCombinedAssignments(
 ): UserAssignment[] {
   const serverDeletedAssignments = (authAccountsResult.deleted_assignments || []) as any[];
   const orphanedAuthUserIds = new Set<string>((authAccountsResult.orphaned_auth_user_ids || []).filter(Boolean));
-  const activeAssignments: UserAssignment[] = allAssignments.filter((u: any) => !u.deleted_at);
+
+  // Prioritize server-returned assignments (from Express API via Prisma) because direct client
+  // Supabase queries are subject to RLS restrictions which hide assignments.
+  const sourceAssignments: any[] =
+    Array.isArray(authAccountsResult.assignments) && authAccountsResult.assignments.length > 0
+      ? authAccountsResult.assignments
+      : allAssignments;
+
+  const activeAssignments: UserAssignment[] = sourceAssignments
+    .filter((u: any) => !u.deleted_at)
+    .map((u: any) => ({
+      ...u,
+      id: Number(u.id),
+      role_id: u.role_id != null ? Number(u.role_id) : null,
+      app_roles: u.app_roles
+        ? {
+            ...u.app_roles,
+            id: Number(u.app_roles.id),
+          }
+        : null,
+    }));
+
   const deletedAssignments = [
-    ...allAssignments.filter((u: any) => Boolean(u.deleted_at)),
+    ...sourceAssignments.filter((u: any) => Boolean(u.deleted_at)),
     ...serverDeletedAssignments,
   ];
 
@@ -163,12 +164,13 @@ export function buildCombinedAssignments(
     return false;
   };
 
-  const assignedEmails = new Set(activeAssignments.map((u) => u.email?.toLowerCase()).filter(Boolean));
-  const authMap = new Map<string, any>((authAccountsResult.accounts || []).map((a: any) => [a.email?.toLowerCase(), a]));
+  const assignedEmails = new Set(activeAssignments.map((u) => u.email?.toLowerCase().trim()).filter(Boolean));
+  const assignedUserIds = new Set(activeAssignments.map((u) => u.user_id).filter(Boolean));
+  const authMap = new Map<string, any>((authAccountsResult.accounts || []).map((a: any) => [a.email?.toLowerCase().trim(), a]));
 
   activeAssignments.forEach((u) => {
     if (!u.user_id && u.email) {
-      const matchedAuth = authMap.get(u.email.toLowerCase());
+      const matchedAuth = authMap.get(u.email.toLowerCase().trim());
       if (matchedAuth?.id) {
         u.user_id = matchedAuth.id;
       }
@@ -180,6 +182,7 @@ export function buildCombinedAssignments(
       if (!a.email) return false;
       const emailLower = a.email.toLowerCase().trim();
       if (assignedEmails.has(emailLower)) return false;
+      if (a.id && assignedUserIds.has(a.id)) return false;
       if (isDeletedAccount(emailLower, a.id)) return false;
       return true;
     })
@@ -193,28 +196,4 @@ export function buildCombinedAssignments(
     }));
 
   return [...activeAssignments, ...unassignedAuthAccounts];
-}
-
-export function buildBranchEmployeeEmails(
-  rawEmployees: any[],
-  currentUserEmail?: string | null
-): Set<string> {
-  const branchEmployeeEmails = new Set<string>(
-    (rawEmployees || []).flatMap((e: any) => {
-      const list: (string | null)[] = [e.email?.toLowerCase()];
-      if (e.phone) {
-        list.push(phoneToSyntheticEmail(e.phone));
-        const digits = e.phone.replace(/\D/g, "");
-        list.push(`${digits}@phone.hrmsystem.local`);
-        if (digits.startsWith("855") && digits.length >= 11) {
-          list.push(`0${digits.slice(3)}@phone.hrmsystem.local`);
-        }
-      }
-      return list;
-    }).filter(Boolean) as string[]
-  );
-  if (currentUserEmail) {
-    branchEmployeeEmails.add(currentUserEmail.toLowerCase());
-  }
-  return branchEmployeeEmails;
 }

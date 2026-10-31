@@ -70,6 +70,7 @@ export interface AuthAccountsResult {
   deleted_assignments?: UserAssignment[] | null;
   /** Auth user IDs whose assignment row was completely wiped (not soft-deleted). These are orphaned auth accounts that should NOT be synthesized as unassigned active users. */
   orphaned_auth_user_ids?: string[] | null;
+  roles?: AppRole[] | null;
 }
 
 export interface DirectoryEmployee {

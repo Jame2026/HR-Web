@@ -3,14 +3,18 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
 import { listAuthAccounts } from "../api";
-import { buildEnrichedAssignments, buildEnrichedEmployees } from "./adminDataHelpers";
+import { api } from "@/shared/lib/apiClient";
 import {
   buildCombinedBranches,
+  buildEnrichedAssignments,
+  buildEnrichedEmployees,
+  buildBranchEmployeeEmails,
+} from "./adminDataHelpers";
+import {
   buildEnrichedRoles,
   filterVisibleRoles,
   buildEmployeeLookupMap,
   buildCombinedAssignments,
-  buildBranchEmployeeEmails,
 } from "./adminDataProcessors";
 import type { AppRole, DirectoryEmployee, PasswordResetRequest, UserAssignment, AuthAccountsResult } from "../types";
 
@@ -39,6 +43,10 @@ export function useAdminData() {
       return { accounts: [], assignments: null, deleted_assignments: null };
     });
 
+    const branchesPromise = api.get<any[]>("/reference/branches").catch(() => null);
+    const locationsPromise = api.get<any[]>("/reference/work-locations").catch(() => null);
+    const employeesPromise = api.get<any[]>("/employees/directory").catch(() => null);
+
     let empQuery = supabase
       .from("employees")
       .select(
@@ -52,35 +60,71 @@ export function useAdminData() {
       empQuery = empQuery.eq("branch_id", effectiveBranch);
     }
 
-    const [rolesRes, usersRes, employeesRes, resetRequestsRes, authAccountsResult, branchesRes, locationsRes] =
-      await Promise.all([
-        supabase.from("app_roles").select("*").order("id"),
-        supabase
-          .from("user_role_assignments")
-          .select("*, app_roles(id, name, color, is_admin, branch_id, work_location_id)")
-          .order("created_at", { ascending: false }),
-        empQuery,
-        supabase
-          .from("password_reset_requests")
-          .select("id, email, status, requested_at, acted_at")
-          .is("deleted_at", null)
-          .order("requested_at", { ascending: false })
-          .limit(50),
-        authAccountsPromise,
-        supabase.from("branches").select("id, name").is("deleted_at", null).order("name"),
-        supabase.from("work_locations").select("id, name, branch_id").is("deleted_at", null),
-      ]);
+    const [
+      rolesRes,
+      usersRes,
+      employeesRes,
+      resetRequestsRes,
+      authAccountsResult,
+      branchesRes,
+      locationsRes,
+      apiBranches,
+      apiLocations,
+      apiEmployees,
+    ] = await Promise.all([
+      supabase.from("app_roles").select("*").order("id"),
+      supabase
+        .from("user_role_assignments")
+        .select("*, app_roles(id, name, color, is_admin, branch_id, work_location_id)")
+        .order("created_at", { ascending: false }),
+      empQuery,
+      supabase
+        .from("password_reset_requests")
+        .select("id, email, status, requested_at, acted_at")
+        .is("deleted_at", null)
+        .order("requested_at", { ascending: false })
+        .limit(50),
+      authAccountsPromise,
+      supabase.from("branches").select("id, name").is("deleted_at", null).order("name"),
+      supabase.from("work_locations").select("id, name, branch_id").is("deleted_at", null),
+      branchesPromise,
+      locationsPromise,
+      employeesPromise,
+    ]);
 
-    const locationsMap = new Map(((locationsRes.data || []) as any[]).map((loc) => [loc.id, loc]));
-    const branchesList = (branchesRes.data || []) as any[];
+    const branchesList: any[] =
+      Array.isArray(apiBranches) && apiBranches.length > 0
+        ? apiBranches
+        : ((branchesRes.data || []) as any[]);
 
-    setBranches(buildCombinedBranches(branchesList, locationsRes.data || []));
+    const rawLocations: any[] =
+      Array.isArray(apiLocations) && apiLocations.length > 0
+        ? apiLocations
+        : ((locationsRes.data || []) as any[]);
+    const locationsMap = new Map(rawLocations.map((loc) => [loc.id, loc]));
 
-    const enrichedRoles = buildEnrichedRoles(rolesRes.data || [], branchesList, locationsMap);
+    setBranches(buildCombinedBranches(branchesList, rawLocations));
+
+    const rawRoles: AppRole[] =
+      Array.isArray(authAccountsResult.roles) && authAccountsResult.roles.length > 0
+        ? (authAccountsResult.roles as AppRole[])
+        : ((rolesRes.data || []) as AppRole[]);
+
+    const enrichedRoles = buildEnrichedRoles(rawRoles, branchesList, locationsMap);
     const visibleRoles = filterVisibleRoles(enrichedRoles, isSuperAdmin, effectiveBranch);
 
-    const employeeMap = buildEmployeeLookupMap(employeesRes.data || []);
-    const combinedAssignments = buildCombinedAssignments(usersRes.data || [], authAccountsResult);
+    const rawEmpList: any[] =
+      Array.isArray(apiEmployees) && apiEmployees.length > 0
+        ? apiEmployees
+        : ((employeesRes.data || []) as any[]);
+    const employeeMap = buildEmployeeLookupMap(rawEmpList);
+
+    const sourceAssignments: any[] =
+      Array.isArray(authAccountsResult.assignments) && authAccountsResult.assignments.length > 0
+        ? authAccountsResult.assignments
+        : ((usersRes.data || []) as any[]);
+
+    const combinedAssignments = buildCombinedAssignments(sourceAssignments, authAccountsResult);
     const enrichedAssignments = buildEnrichedAssignments(
       combinedAssignments,
       employeeMap,
@@ -94,7 +138,7 @@ export function useAdminData() {
         .map((a) => a.email!.toLowerCase())
     );
 
-    const branchEmployeeEmails = buildBranchEmployeeEmails(employeesRes.data || [], user?.email);
+    const branchEmployeeEmails = buildBranchEmployeeEmails(rawEmpList, user?.email);
 
     const filteredUsers =
       !isSuperAdmin && effectiveBranch
@@ -111,7 +155,7 @@ export function useAdminData() {
         : allResets;
 
     // Filter employees for autofill to those with contact info (email or phone)
-    const actionableEmployees = (employeesRes.data || []).filter((e: any) => Boolean(e.email || e.phone));
+    const actionableEmployees = rawEmpList.filter((e: any) => Boolean(e.email || e.phone));
 
     setRoles(visibleRoles);
     setUsers(filteredUsers);

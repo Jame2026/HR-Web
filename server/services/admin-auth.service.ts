@@ -153,10 +153,53 @@ export class AdminAuthService {
       orderBy: { created_at: 'desc' },
     });
 
-    const allAssignments = await prisma.user_role_assignments.findMany({
-      include: { app_roles: { select: { id: true, name: true, color: true } } },
-      orderBy: { created_at: 'desc' },
-    });
+    const [allAssignments, allRoles] = await Promise.all([
+      prisma.user_role_assignments.findMany({
+        include: {
+          app_roles: {
+            select: {
+              id: true,
+              name: true,
+              color: true,
+              is_admin: true,
+              branch_id: true,
+              work_location_id: true,
+            },
+          },
+        },
+        orderBy: { created_at: 'desc' },
+      }),
+      prisma.app_roles.findMany({
+        orderBy: { id: 'asc' },
+      }),
+    ]);
+
+    const mappedAssignments = allAssignments.map((a) => ({
+      id: Number(a.id),
+      user_id: a.user_id,
+      email: a.email,
+      display_name: a.display_name,
+      role_id: a.role_id != null ? Number(a.role_id) : null,
+      created_at: a.created_at,
+      updated_at: a.updated_at,
+      deleted_at: a.deleted_at,
+      deleted_by: a.deleted_by,
+      app_roles: a.app_roles
+        ? {
+            id: Number(a.app_roles.id),
+            name: a.app_roles.name,
+            color: a.app_roles.color,
+            is_admin: a.app_roles.is_admin,
+            branch_id: a.app_roles.branch_id,
+            work_location_id: a.app_roles.work_location_id,
+          }
+        : null,
+    }));
+
+    const mappedRoles = allRoles.map((r) => ({
+      ...r,
+      id: Number(r.id),
+    }));
 
     const mappedUsers = users.map((u) => {
       const meta = (u.raw_user_meta_data as Record<string, any>) || {};
@@ -186,11 +229,12 @@ export class AdminAuthService {
 
     return {
       users: mappedUsers,
-      assignments: allAssignments.filter((a) => !a.deleted_at),
-      deleted_assignments: allAssignments.filter((a) => a.deleted_at),
+      assignments: mappedAssignments.filter((a) => !a.deleted_at),
+      deleted_assignments: mappedAssignments.filter((a) => a.deleted_at),
       orphaned_auth_user_ids: orphaned,
       deleted_emails: Array.from(deletedEmails),
       deleted_user_ids: Array.from(deletedUserIds),
+      roles: mappedRoles,
     };
   }
 
@@ -439,7 +483,7 @@ export class AdminAuthService {
    */
   async manageRole(callerUserId: string, callerEmail: string | undefined, input: {
     action: string;
-    assignmentId?: number | null;
+    assignmentId?: number | string | null;
     roleId?: number | string | null;
     email?: string | null;
     displayName?: string | null;
@@ -460,7 +504,7 @@ export class AdminAuthService {
 
     if (input.action === 'update_role') {
       const roleId = input.roleId != null && input.roleId !== '' ? Number(input.roleId) : null;
-      if (roleId == null || Number.isNaN(roleId)) throw new AppError('Valid role_id is required', 400);
+      if (input.roleId != null && input.roleId !== '' && Number.isNaN(roleId)) throw new AppError('Valid role_id is required', 400);
 
       if (assignmentId) {
         const updated = await prisma.user_role_assignments.updateMany({
