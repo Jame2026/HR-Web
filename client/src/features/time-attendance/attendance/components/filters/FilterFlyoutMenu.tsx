@@ -221,18 +221,32 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   }, [effectiveDepts]);
 
   const positionOptions = useMemo<FilterOptionItem[]>(
-    () => positions.filter(Boolean).map((p) => ({ id: p, label: p })),
-    [positions]
+    () => effectivePositions.filter(Boolean).map((p) => ({ id: p, label: p })),
+    [effectivePositions]
   );
+
+  const defaultTypes = useMemo(() => ["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"], []);
+  const effectiveTypes = useMemo(() => {
+    if (employeeTypes && employeeTypes.length > 0) return employeeTypes;
+    return defaultTypes;
+  }, [employeeTypes, defaultTypes]);
 
   const typeOptions = useMemo<FilterOptionItem[]>(
-    () => employeeTypes.filter(Boolean).map((t) => ({ id: t, label: t.replace(/_/g, " ") })),
-    [employeeTypes]
+    () => effectiveTypes.filter(Boolean).map((t) => ({ id: t, label: t.replace(/_/g, " ") })),
+    [effectiveTypes]
   );
 
+  const defaultLevels = useMemo(() => ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"], []);
+  const effectiveLevels = useMemo(() => {
+    if (employeeLevels && employeeLevels.length > 0) return employeeLevels;
+    const cached = attendanceCache.getCachedTableValues("employee_levels");
+    if (cached && cached.length > 0) return cached;
+    return defaultLevels;
+  }, [employeeLevels, defaultLevels]);
+
   const levelOptions = useMemo<FilterOptionItem[]>(
-    () => employeeLevels.filter(Boolean).map((l) => ({ id: l, label: l })),
-    [employeeLevels]
+    () => effectiveLevels.filter(Boolean).map((l) => ({ id: l, label: l })),
+    [effectiveLevels]
   );
 
   const currentCategoryItems = useMemo<FilterOptionItem[]>(() => {

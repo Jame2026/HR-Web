@@ -78,6 +78,21 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0)
   ));
 
+  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
+  const isRejected = isTimeRequest && Boolean(
+    r.notes?.toLowerCase().includes("reject") ||
+    (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
+  );
+
+  const handleTimeRequestClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", "time-requests");
+    window.history.pushState({}, "", url.toString());
+    window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
     badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
@@ -99,7 +114,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     badges.push({ label: "Working Now", bg: "bg-emerald-600", text: "text-white" });
   } else {
     if (isLate) {
-      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-amber-500", text: "text-white" });
+      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-orange-500", text: "text-white" });
     }
     if (isEarlyLeave) {
       const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)
@@ -107,7 +122,9 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         : (r.early_leave_minutes || 0);
       badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
     }
-    // Normal punctual check-in/out: do not display "On Time" status badge as requested
+    if (!isLate && !isEarlyLeave) {
+      badges.push({ label: "On Time", bg: "bg-emerald-700 dark:bg-emerald-800", text: "text-white" });
+    }
   }
 
   const locationName =
@@ -166,30 +183,93 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight">
-          <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs" />
-          <span>{shiftTitle}</span>
+        <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight mb-1" title={shiftTitle}>
+          <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs shrink-0" />
+          <span className="truncate max-w-[200px]">{shiftTitle}</span>
         </p>
-        <div className="space-y-0.5 mt-1 text-[11px] text-gray-600 dark:text-slate-400">
-          {windows.map((w, i) => (
-            <div key={w.id || i} className="flex items-center gap-1 leading-tight">
-              <i className="ri-time-line text-gray-400 text-[10px]" />
-              <span>{w.time_in} - {w.time_out}</span>
-            </div>
-          ))}
-          <p className="text-[10px] font-medium text-gray-500 dark:text-slate-400 leading-tight">
-            {Number(totalShiftHours).toFixed(2)} Hours
-          </p>
-        </div>
+
+        {windows && windows.length > 0 && totalShiftHours > 0 ? (
+          <div
+            onClick={isTimeRequest ? handleTimeRequestClick : undefined}
+            className={`flex items-center gap-1.5 flex-wrap ${isTimeRequest ? "cursor-pointer" : ""}`}
+            title={isTimeRequest ? (r.notes || `Adjusted via Time Request (${isRejected ? "Rejected" : isLate ? "Late" : "On Time"})`) : undefined}
+          >
+            {/* Windows Chip */}
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold transition-all select-none shadow-2xs ${
+                isTimeRequest
+                  ? isRejected
+                    ? "bg-red-600 text-white hover:bg-red-700"
+                    : isLate
+                      ? "bg-orange-500 text-white hover:bg-orange-600"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80"
+              }`}
+            >
+              {windows.map((w, i) => (
+                <span key={w.id || i} className="inline-flex items-center gap-1">
+                  {i > 0 && <span className={isTimeRequest ? "text-white/60 text-[10px]" : "text-gray-400 text-[10px]"}>|</span>}
+                  <span>{w.time_in} - {w.time_out}</span>
+                </span>
+              ))}
+            </span>
+
+            {/* Hours Chip */}
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-semibold transition-all select-none shadow-2xs ${
+                isTimeRequest
+                  ? isRejected
+                    ? "bg-red-600 text-white hover:bg-red-700"
+                    : isLate
+                      ? "bg-orange-500 text-white hover:bg-orange-600"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80 font-bold"
+              }`}
+            >
+              {Number(totalShiftHours).toFixed(2)} Hours
+            </span>
+
+            {/* Time Request Indicator Badge */}
+            {isTimeRequest && (
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs select-none transition-all ${
+                  isRejected
+                    ? "bg-red-700 hover:bg-red-800"
+                    : isLate
+                      ? "bg-orange-600 hover:bg-orange-700"
+                      : "bg-emerald-700 hover:bg-emerald-800"
+                }`}
+              >
+                <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[9.5px]`} />
+                <span>{isRejected ? "Rejected" : "Time Request"}</span>
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80">
+            <span>{shiftTitle || "No Shift"}</span>
+          </div>
+        )}
       </td>
 
-      <AttendanceRowPunchCell record={r} hasClockIn={hasClockIn} hasClockOut={hasClockOut} isRowFourPunch={isRowFourPunch} canManage={canManage} onEditRecord={onEditRecord} />
+      <AttendanceRowPunchCell
+        record={r}
+        hasClockIn={hasClockIn}
+        hasClockOut={hasClockOut}
+        isRowFourPunch={isRowFourPunch}
+        canManage={canManage}
+        isLate={isLate}
+        onEditRecord={onEditRecord}
+      />
 
       <td className="py-2.5 px-3 whitespace-nowrap">
         <div className="flex items-center gap-1 flex-wrap">
           {badges.length > 0 ? (
             badges.map((b, idx) => (
-              <span key={idx} className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}>
+              <span
+                key={idx}
+                className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
+              >
                 {b.label}
               </span>
             ))

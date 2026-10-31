@@ -8,6 +8,7 @@ interface AttendanceRowPunchCellProps {
   hasClockOut: boolean;
   isRowFourPunch?: boolean;
   canManage?: boolean;
+  isLate?: boolean;
   onEditRecord: (record: AttendanceRecord) => void;
 }
 
@@ -18,7 +19,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   canManage = false,
   onEditRecord,
 }: AttendanceRowPunchCellProps) {
-  const netHours = calcNetHours(r.clock_in, r.clock_out, null, null, r.hours_worked);
+  const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
 
   return (
     <td className="py-2.5 px-3 whitespace-nowrap">
@@ -35,6 +36,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
             ({netHours})
           </span>
         )}
+
         {canManage && (
           <button
             type="button"

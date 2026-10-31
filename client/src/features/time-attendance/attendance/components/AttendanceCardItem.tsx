@@ -41,6 +41,9 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   if (r.status === "holiday" || (!r.clock_in && holiday)) {
     cfg = STATUS_CONFIG.holiday;
     badgeLabel = holiday ? `Holiday · ${holiday.name}` : "Holiday / Off";
+  } else if (r.status === "late" || (r.late_minutes != null && r.late_minutes > 0)) {
+    cfg = STATUS_CONFIG.late;
+    badgeLabel = r.late_minutes ? `Late (${r.late_minutes}m)` : "Late Arrival";
   } else if (r.clock_in && holiday) {
     cfg = STATUS_CONFIG.holiday;
     badgeLabel = "Holiday Work (2.0x OT)";
@@ -94,24 +97,60 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
             </div>
           </div>
 
-          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border} shrink-0`}>
-            <i className={cfg.icon} />
-            {badgeLabel}
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
+              <i className={cfg.icon} />
+              {badgeLabel}
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 bg-slate-50/70 dark:bg-slate-800/60 p-3 rounded-2xl border border-gray-100 dark:border-slate-800 mb-3 text-center">
-          <div>
-            <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check In</span>
-            <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">{formatTime(r.clock_in)}</p>
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check Out</span>
-            <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">
-              {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />Working</span> : formatTime(r.clock_out)}
-            </p>
-          </div>
-        </div>
+        {(() => {
+          const isTR = Boolean(r.notes?.includes("[Time Request]"));
+          const isRej = isTR && Boolean(
+            r.notes?.toLowerCase().includes("reject") ||
+            (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
+          );
+          const isLate = isTR && (r.status === "late" || Boolean(r.late_minutes && r.late_minutes > 0));
+          const isLateOrRej = isLate || isRej;
+
+          return (
+            <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all ${
+              isTR
+                ? isRej
+                  ? "border border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-2xs"
+                  : isLate
+                    ? "border border-orange-500 bg-orange-50/40 dark:bg-orange-950/20 shadow-2xs"
+                    : "border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-2xs"
+                : "border border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60"
+            }`}>
+              {isTR && (
+                <div className="col-span-2 flex justify-center pb-0.5">
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold text-white shadow-2xs ${
+                    isRej
+                      ? "bg-red-600 dark:bg-red-700"
+                      : isLate
+                        ? "bg-orange-500 dark:bg-orange-600"
+                        : "bg-emerald-600 dark:bg-emerald-700"
+                  }`}>
+                    <i className={`${isRej ? "ri-close-circle-line" : "ri-history-line"} text-[9px]`} />
+                    {isRej ? "Rejected" : "Time Request"}
+                  </span>
+                </div>
+              )}
+              <div>
+                <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check In</span>
+                <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">{formatTime(r.clock_in)}</p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check Out</span>
+                <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">
+                  {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />Working</span> : formatTime(r.clock_out)}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -139,6 +178,26 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
                 </span>
                 <span className="truncate text-gray-600 dark:text-slate-400">
                   {r.notes.replace(/^\[Time Log\]\s*/, "")}
+                </span>
+              </span>
+            ) : r.notes.includes("[Time Request]") ? (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("view", "time-requests");
+                  window.history.pushState({}, "", url.toString());
+                  window.dispatchEvent(new PopStateEvent("popstate"));
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer group/tr hover:opacity-90"
+                title="Click to view Time Requests list"
+              >
+                <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[9px] border border-emerald-200/60 dark:border-emerald-800/60 uppercase shrink-0 flex items-center gap-1 group-hover/tr:bg-emerald-100">
+                  <i className="ri-history-line text-[10px]" />
+                  Time Request
+                </span>
+                <span className="truncate text-gray-600 dark:text-slate-400">
+                  {r.notes.replace(/^\[Time Request\]\s*/, "")}
                 </span>
               </span>
             ) : (

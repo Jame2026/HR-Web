@@ -1,1 +1,0 @@
-import{a as s}from"./index-CzX4FtOS.js";const l=e=>s.post("/leaves",e),o=(e,a)=>s.post(`/leaves/${e}/cancel`,{reason:a}),v=e=>s.delete(`/leaves/${e}`),c=e=>s.post("/leaves/bulk-delete",{ids:e}),p=e=>s.post("/leaves/bulk-approve",{ids:e});export{p as a,c as b,o as c,v as d,l as e};

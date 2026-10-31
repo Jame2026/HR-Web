@@ -63,23 +63,59 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
         <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">
           Attendance Status
         </span>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-          <i className={cfg.icon} />
-          {cfg.label}
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
+            <i className={cfg.icon} />
+            {cfg.label}
+          </span>
+        </div>
       </div>
 
       {/* Check In / Out Time Matrix */}
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check In</span>
-          <p className="text-lg font-black text-gray-900 mt-1">{formatTime(selectedRecord.clock_in)}</p>
-        </div>
-        <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check Out</span>
-          <p className="text-lg font-black text-gray-900 mt-1">{formatTime(selectedRecord.clock_out)}</p>
-        </div>
-      </div>
+      {(() => {
+        const isTR = Boolean(selectedRecord.notes?.includes("[Time Request]"));
+        const isRej = isTR && Boolean(
+          selectedRecord.notes?.toLowerCase().includes("reject") ||
+          (selectedRecord.status === "absent" && selectedRecord.notes?.toLowerCase().includes("reject"))
+        );
+        const isLate = isTR && (selectedRecord.status === "late" || Boolean(selectedRecord.late_minutes && selectedRecord.late_minutes > 0));
+        const isLateOrRej = isLate || isRej;
+
+        return (
+          <div className={`grid grid-cols-2 gap-3.5 p-2 rounded-2xl transition-all ${
+            isTR
+              ? isRej
+                ? "border border-red-500 bg-red-50/30 dark:bg-red-950/20 shadow-2xs"
+                : isLate
+                  ? "border border-orange-500 bg-orange-50/30 dark:bg-orange-950/20 shadow-2xs"
+                  : "border border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-2xs"
+              : ""
+          }`}>
+            {isTR && (
+              <div className="col-span-2 flex items-center justify-between px-1">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs ${
+                  isRej
+                    ? "bg-red-600 dark:bg-red-700"
+                    : isLate
+                      ? "bg-orange-500 dark:bg-orange-600"
+                      : "bg-emerald-600 dark:bg-emerald-700"
+                }`}>
+                  <i className={`${isRej ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
+                  {isRej ? "Time Request Rejected" : "Time Request Adjusted Punch"}
+                </span>
+              </div>
+            )}
+            <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check In</span>
+              <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_in)}</p>
+            </div>
+            <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check Out</span>
+              <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_out)}</p>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Hours Summary Card */}
       <div className="p-4 bg-[#253C7D]/5 border border-[#253C7D]/15 rounded-2xl flex items-center justify-between">
@@ -113,8 +149,41 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
         </div>
       )}
 
+      {/* Time Request Audit Banner */}
+      {selectedRecord.notes?.includes("[Time Request]") && (
+        <div
+          onClick={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set("view", "time-requests");
+            url.searchParams.delete("tab");
+            window.history.pushState({}, "", url.toString());
+            window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
+            window.dispatchEvent(new PopStateEvent("popstate"));
+          }}
+          className="p-4 bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/80 rounded-2xl flex items-start gap-3 cursor-pointer transition-colors group"
+          title="Click to open Time Requests page"
+        >
+          <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <i className="ri-history-line text-lg" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                Time Request Approved &amp; Synced
+              </span>
+              <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
+                View list <i className="ri-arrow-right-s-line" />
+              </span>
+            </div>
+            <p className="text-xs text-emerald-900 font-medium mt-0.5 leading-relaxed">
+              {selectedRecord.notes.replace(/^\[Time Request\]\s*/, "")}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Notes */}
-      {selectedRecord.notes && (
+      {selectedRecord.notes && !selectedRecord.notes.startsWith("[Time Request]") && (
         <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Supervisor Notes</span>
           <p className="text-xs text-gray-700 leading-relaxed italic">"{selectedRecord.notes}"</p>

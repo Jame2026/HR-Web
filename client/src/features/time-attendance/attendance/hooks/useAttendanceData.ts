@@ -75,7 +75,7 @@ export function useAttendanceData(
       if (et.length) setEmployeeTypes(et);
       if (el.length) setEmployeeLevels(el);
       if (bio.length) setBiometricDevices(bio);
-      if (me) setMyEmployee((prev) => prev || me);
+      if (me) setMyEmployee((prev) => ({ ...prev, ...me }));
     }).catch((e) => console.warn("Failed loading attendance reference data:", e));
   }, [targetBranch, user?.email]);
 
@@ -123,7 +123,7 @@ export function useAttendanceData(
 
         setRecords(resRecords);
         setEmployees(resEmployees);
-        if (cachedMe) setMyEmployee((prev) => prev || cachedMe);
+        if (cachedMe) setMyEmployee((prev) => ({ ...prev, ...cachedMe }));
 
         attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees });
       } catch (err) {

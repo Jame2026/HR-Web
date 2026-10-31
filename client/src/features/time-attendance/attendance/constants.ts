@@ -5,11 +5,11 @@ export const STATUS_CONFIG: Record<
   ontime: {
     label: "On Time",
     short: "OT",
-    bg: "bg-emerald-50 dark:bg-emerald-950/60",
-    text: "text-emerald-700 dark:text-emerald-300",
-    border: "border-emerald-200 dark:border-emerald-800/60",
+    bg: "bg-emerald-700 dark:bg-emerald-800",
+    text: "text-white",
+    border: "border-emerald-800 dark:border-emerald-700",
     icon: "ri-checkbox-circle-line",
-    dot: "bg-emerald-500",
+    dot: "bg-emerald-400",
   },
   early: {
     label: "Early Check Out",
@@ -23,11 +23,11 @@ export const STATUS_CONFIG: Record<
   late: {
     label: "Late Arrival",
     short: "L",
-    bg: "bg-amber-50 dark:bg-amber-950/60",
-    text: "text-amber-700 dark:text-amber-300",
-    border: "border-amber-200 dark:border-amber-800/60",
+    bg: "bg-red-600 dark:bg-red-700",
+    text: "text-white",
+    border: "border-red-700 dark:border-red-600",
     icon: "ri-time-line",
-    dot: "bg-amber-500",
+    dot: "bg-red-400",
   },
   remote: {
     label: "Remote / WFH",

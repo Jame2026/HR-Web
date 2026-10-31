@@ -241,7 +241,7 @@ export function parseShiftCodeToSchedule(code: string): ResolvedShiftSchedule | 
 }
 
 export function resolveRecordSchedule(
-  r: AttendanceRecord,
+  r: AttendanceRecord | any,
   emp: Employee | undefined,
   shifts: ManagedShift[] = [],
   scheduleTemplates: ScheduleTemplate[] = []

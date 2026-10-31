@@ -79,7 +79,7 @@ class AttendanceCacheManager {
     if (!email) return null;
     return this.getOrFetch(`my_employee_${email.toLowerCase()}`, async () => {
       const q = applyUserEmployeeFilter(
-        supabase.from("employees").select("id, first_name, last_name, display_name, full_name, department, division, role, avatar_url, branch_id, branches(id, name), default_work_location_id, employee_code, biometric_user_id, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site"),
+        supabase.from("employees").select("id, first_name, last_name, display_name, full_name, email, department, division, role, position, avatar_url, branch_id, branches(id, name), default_work_location_id, employee_code, biometric_user_id, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, status, join_date, reports_to, line_manager"),
         email
       );
       const { data: rows } = await q.is("deleted_at", null).limit(5);
