@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import { toast } from "@/components/Toast";

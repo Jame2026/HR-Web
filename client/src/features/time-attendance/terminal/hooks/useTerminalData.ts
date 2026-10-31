@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type {
   TerminalDevice,
@@ -45,49 +45,18 @@ export function useTerminalData() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [
-        { data: devData, error: devErr },
-        { data: locData, error: locErr },
-        { data: empData, error: empErr },
-        { data: brData, error: brErr },
-        { data: cmdData, error: cmdErr },
-      ] = await Promise.all([
-        supabase
-          .from("biometric_devices")
-          .select("*, branches(id, name), work_locations(id, name)")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("work_locations")
-          .select("*, branches(id, name)")
-          .is("deleted_at", null)
-          .order("name"),
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, employee_code, email, avatar_url, branch_id, default_work_location_id, biometric_user_id, status, department, position, site, working_location, branches(id, name), work_locations:default_work_location_id(id, name)")
-          .is("deleted_at", null)
-          .in("status", ["active", "onboarding", "probation"])
-          .order("first_name"),
-        supabase
-          .from("branches")
-          .select("id, name")
-          .is("deleted_at", null)
-          .order("name"),
-        supabase
-          .from("biometric_device_commands")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50),
-      ]);
+      const data = await api.get<{
+        devices: TerminalDevice[]; locations: ClockLocation[]; employees: TerminalEmployee[];
+        branches: { id: string; name: string }[]; commands: BiometricDeviceCommand[];
+      }>("/terminal/dashboard");
+      setDevices(data.devices);
+      setBranches(data.branches);
 
-      if (!devErr && devData) setDevices(devData as TerminalDevice[]);
-      if (!brData && brErr) console.warn("Failed to load branches", brErr);
-      else if (brData) setBranches(brData);
+      const brList = data.branches;
+      const locList = data.locations;
 
-      const brList = (brData || []) as { id: string; name: string }[];
-      const locList = (locData || []) as ClockLocation[];
-
-      if (!empErr && empData) {
-        const enrichedEmployees = (empData as unknown as TerminalEmployee[]).map((emp) => {
+      {
+        const enrichedEmployees = data.employees.map((emp) => {
           const matchedBranch =
             emp.branches || (emp.branch_id ? brList.find((b) => b.id === emp.branch_id) : null);
           const matchedLocation =
@@ -104,24 +73,8 @@ export function useTerminalData() {
         });
         setEmployees(enrichedEmployees);
       }
-
-      if (!locErr && locData) {
-        // Calculate connected devices count & assigned employees per location
-        const devList = (devData || []) as TerminalDevice[];
-        const empList = (empData || []) as unknown as TerminalEmployee[];
-        const enrichedLocations = (locData as ClockLocation[]).map((loc) => ({
-          ...loc,
-          device_count: devList.filter((d) => d.work_location_id === loc.id).length,
-          employee_count: empList.filter(
-            (e) =>
-              e.default_work_location_id === loc.id ||
-              (e as any).work_location_id === loc.id ||
-              e.site?.toLowerCase() === loc.name?.toLowerCase()
-          ).length,
-        }));
-        setLocations(enrichedLocations);
-      }
-      if (!cmdErr && cmdData) setCommands(cmdData as BiometricDeviceCommand[]);
+      setLocations(data.locations);
+      setCommands(data.commands);
     } catch (err) {
       console.error("Error fetching terminal data:", err);
       toast("Error", "Could not load terminal data", "error");
@@ -233,15 +186,10 @@ export function useTerminalData() {
       };
 
       if (editingLocation) {
-        const { error } = await supabase
-          .from("work_locations")
-          .update(payload)
-          .eq("id", editingLocation.id);
-        if (error) throw error;
+        await api.patch(`/terminal/locations/${editingLocation.id}`, payload);
         toast("Success", `Clock location "${form.name}" updated`, "success");
       } else {
-        const { error } = await supabase.from("work_locations").insert(payload);
-        if (error) throw error;
+        await api.post("/terminal/locations", payload);
         toast("Success", `Clock location "${form.name}" created`, "success");
       }
       closeLocationModal();
@@ -259,11 +207,7 @@ export function useTerminalData() {
       return;
     }
     try {
-      const { error } = await supabase
-        .from("work_locations")
-        .update({ deleted_at: new Date().toISOString() })
-        .eq("id", loc.id);
-      if (error) throw error;
+      await api.delete(`/terminal/locations/${loc.id}`);
       toast("Deleted", `Clock location "${loc.name}" removed`, "success");
       fetchData();
     } catch (err: unknown) {
@@ -288,15 +232,10 @@ export function useTerminalData() {
 
     try {
       if (editingDevice) {
-        const { error } = await supabase
-          .from("biometric_devices")
-          .update(payload)
-          .eq("id", editingDevice.id);
-        if (error) throw error;
+        await api.patch(`/terminal/devices/${editingDevice.id}`, payload);
         toast("Success", `Terminal "${form.device_name}" updated`, "success");
       } else {
-        const { error } = await supabase.from("biometric_devices").insert(payload);
-        if (error) throw error;
+        await api.post("/terminal/devices", payload);
         toast("Success", `Terminal "${form.device_name}" registered`, "success");
       }
       closeDeviceModal();
@@ -314,8 +253,7 @@ export function useTerminalData() {
       return;
     }
     try {
-      const { error } = await supabase.from("biometric_devices").delete().eq("id", device.id);
-      if (error) throw error;
+      await api.delete(`/terminal/devices/${device.id}`);
       toast("Deleted", `Terminal "${device.device_name}" removed`, "success");
       fetchData();
     } catch (err: unknown) {
@@ -328,16 +266,7 @@ export function useTerminalData() {
   const handleTestPing = async (device: TerminalDevice) => {
     setTestingPingId(device.id);
     try {
-      // Simulate/trigger ping or queue a INFO CHECK command
-      await new Promise((r) => setTimeout(r, 900));
-      const isOnline = Boolean(device.device_ip || device.device_serial);
-      await supabase
-        .from("biometric_devices")
-        .update({
-          status: isOnline ? "online" : "offline",
-          last_sync_at: new Date().toISOString(),
-        })
-        .eq("id", device.id);
+      const { online: isOnline } = await api.post<{ online: boolean }>(`/terminal/devices/${device.id}/ping`);
 
       toast(
         isOnline ? "Terminal Online" : "Terminal Offline",
@@ -404,19 +333,9 @@ export function useTerminalData() {
       }
 
       if (commandsToInsert.length > 0) {
-        const { error: cmdErr } = await supabase
-          .from("biometric_device_commands")
-          .insert(commandsToInsert);
-        if (cmdErr) throw cmdErr;
-
-        // Update device last_sync_at & user_count
-        await supabase
-          .from("biometric_devices")
-          .update({
-            last_sync_at: new Date().toISOString(),
-            user_count: targetEmployees.length,
-          })
-          .eq("id", device.id);
+        await api.post(`/terminal/devices/${device.id}/sync-employees`, {
+          employeeIds: targetEmployees.map((employee) => employee.id),
+        });
 
         toast(
           "Sync Queued!",
@@ -437,12 +356,10 @@ export function useTerminalData() {
   const handleRemoveEmployeeFromDevice = async (device: TerminalDevice, pin: string, empName: string) => {
     if (!device.device_serial || !pin) return;
     try {
-      const { error } = await supabase.from("biometric_device_commands").insert({
+      await api.post("/terminal/commands", { commands: [{
         device_serial: device.device_serial,
         command: `DATA DELETE USERINFO PIN=${pin}`,
-        status: "pending",
-      });
-      if (error) throw error;
+      }] });
       toast("Command Queued", `Queued deletion of ${empName} (PIN: ${pin}) from ${device.device_name}`, "success");
       fetchData();
     } catch {
@@ -468,7 +385,7 @@ export function useTerminalData() {
       for (const emp of unassigned) {
         maxPin += 1;
         const newPin = maxPin < 1000 ? String(maxPin).padStart(3, "0") : String(maxPin);
-        await supabase.from("employees").update({ biometric_user_id: newPin }).eq("id", emp.id);
+        await api.patch(`/terminal/employees/${emp.id}/biometric-pin`, { biometric_user_id: newPin });
       }
       toast("PINs Assigned", `Successfully assigned unique biometric PINs to ${unassigned.length} employees.`, "success");
       fetchData();
@@ -539,8 +456,7 @@ export function useTerminalData() {
       }
 
       if (commandsToInsert.length > 0) {
-        const { error } = await supabase.from("biometric_device_commands").insert(commandsToInsert);
-        if (error) throw error;
+        await api.post("/terminal/commands", { commands: commandsToInsert });
       }
 
       const newLog: MigrationLog = {

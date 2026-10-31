@@ -1,4 +1,4 @@
-import { addMissingOperations } from './openapi-routes.js';
+import { addMissingOperations, addOperationDescriptions } from './openapi-routes.js';
 
 const baseOpenApiDocument = {
   openapi: '3.0.3',
@@ -14,10 +14,12 @@ const baseOpenApiDocument = {
     { name: 'Employees', description: 'Employee data' },
     { name: 'Leave', description: 'Leave requests and staged decisions' },
     { name: 'Attendance', description: 'Attendance and time logs' },
+    { name: 'Shifts', description: 'Shift schedules, employee assignments, and weekly schedule operations' },
     { name: 'Dashboard', description: 'Dashboard data' },
     { name: 'Settings', description: 'System settings' },
     { name: 'Public', description: 'Public endpoints' },
     { name: 'Biometric devices', description: 'Hardware device protocol' },
+    { name: 'Terminal administration', description: 'Authenticated terminal, clock-location, biometric command, and device identity management' },
     { name: 'Holidays', description: 'Holiday calendar and types' },
     { name: 'Reference', description: 'Reference and schedule data' },
     { name: 'Notifications', description: 'Server-side notifications' },
@@ -84,4 +86,7 @@ const baseOpenApiDocument = {
   },
 } as const;
 
-export const openApiDocument = { ...baseOpenApiDocument, paths: addMissingOperations(baseOpenApiDocument.paths) };
+export const openApiDocument = {
+  ...baseOpenApiDocument,
+  paths: addOperationDescriptions(addMissingOperations(baseOpenApiDocument.paths)),
+};

@@ -58,11 +58,8 @@ const routes: Route[] = [
   ...[
     ['get', '/reference/leave-hr-reviewers', 'Get leave HR reviewers'], ['put', '/reference/leave-hr-reviewers', 'Set leave HR reviewers'],
     ['get', '/reference/my-role-branch', 'Get the current role branch'], ['get', '/reference/my-role', 'Get the current role'],
-    ['get', '/reference/biometric-devices', 'List biometric devices'], ['get', '/reference/managed-shifts', 'List managed shifts'],
-    ['post', '/reference/resolve-user-ids', 'Resolve user IDs'], ['post', '/reference/managed-shifts', 'Create a managed shift'],
-    ['patch', '/reference/managed-shifts/{shiftId}', 'Update a managed shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete a managed shift'],
-    ['post', '/reference/managed-shifts/bulk-delete', 'Delete managed shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy shift week'],
-    ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],
+    ['get', '/reference/biometric-devices', 'List biometric devices'],
+    ['post', '/reference/resolve-user-ids', 'Resolve user IDs'],
     ['get', '/reference/branches', 'List branches'], ['get', '/reference/work-locations', 'List work locations'],
     ['get', '/reference/departments', 'List departments'], ['get', '/reference/positions', 'List positions'], ['get', '/reference/divisions', 'List divisions'],
     ['get', '/reference/employee-levels', 'List employee levels'], ['get', '/reference/contract-types', 'List contract types'], ['get', '/reference/job-statuses', 'List job statuses'],
@@ -75,6 +72,12 @@ const routes: Route[] = [
     ['delete', '/reference/leave-approval-groups/{id}', 'Delete a leave approval group'], ['get', '/reference/holidays', 'List reference holidays'],
     ['get', '/reference/shifts', 'List shifts'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Reference', body: method === 'post' || method === 'put' || method === 'patch' })),
+  ...[
+    ['get', '/reference/managed-shifts', 'List managed shifts'], ['post', '/reference/managed-shifts', 'Create a managed shift'],
+    ['patch', '/reference/managed-shifts/{shiftId}', 'Update a managed shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete a managed shift'],
+    ['post', '/reference/managed-shifts/bulk-delete', 'Delete managed shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy a week of shifts'],
+    ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Shifts', body: method === 'post' || method === 'patch' })),
   ...[
     ['post', '/settings/smtp/test', 'Send a test email'], ['post', '/settings/smtp/send-invite', 'Send an invitation email'],
     ['get', '/settings/cache/status', 'Get cache status'], ['post', '/settings/cache/toggle', 'Toggle cache'],
@@ -106,6 +109,16 @@ const routes: Route[] = [
     ['get', '/iclock/cdata', 'Device data request'], ['post', '/iclock/cdata', 'Device data upload'],
     ['get', '/iclock/getrequest', 'Get pending device command'], ['post', '/iclock/devicecmd', 'Receive device command result'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Biometric devices', public: true })),
+  ...[
+    ['get', '/terminal/dashboard', 'Get terminal dashboard data'],
+    ['get', '/terminal/device-identifications', 'List registered device identifications'],
+    ['post', '/terminal/locations', 'Create a clock location'], ['patch', '/terminal/locations/{id}', 'Update a clock location'], ['delete', '/terminal/locations/{id}', 'Delete a clock location'],
+    ['post', '/terminal/devices', 'Register a terminal'], ['patch', '/terminal/devices/{id}', 'Update a terminal'], ['delete', '/terminal/devices/{id}', 'Delete a terminal'],
+    ['post', '/terminal/devices/{id}/ping', 'Record a terminal connectivity check'],
+    ['post', '/terminal/devices/{id}/sync-employees', 'Push employees to a terminal device'],
+    ['post', '/terminal/commands', 'Queue biometric terminal commands'],
+    ['patch', '/terminal/employees/{id}/biometric-pin', 'Set an employee biometric PIN'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Terminal administration', body: method === 'post' || method === 'patch' })),
 ];
 
 const string = { type: 'string' };
@@ -148,6 +161,13 @@ const requestSchemas: Record<string, unknown> = {
   'post /attendance/time-log': objectBody({ employeeId: uuid, date, logType: { type: 'string', enum: ['in', 'out'] }, time24h: { type: 'string', example: '09:00' }, branchId: { ...uuid, nullable: true }, workLocationId: { ...uuid, nullable: true }, status: { type: 'string', enum: ['ontime', 'late'] }, lateMinutes: { type: 'integer', minimum: 0 }, notes: { type: 'string', nullable: true, maxLength: 2000 } }, ['employeeId', 'date', 'logType', 'time24h']),
   'post /leaves/apply': objectBody({ leaveTypeId: uuid, startDate: date, endDate: date, days: { type: 'number', exclusiveMinimum: 0 }, reason: { type: 'string', maxLength: 500 } }, ['leaveTypeId', 'startDate', 'endDate', 'days']),
   'put /reference/leave-hr-reviewers': objectBody({ ids: { type: 'array', items: string, maxItems: 100 }, names: { type: 'array', items: string, maxItems: 100 } }, ['ids', 'names']),
+  'post /terminal/locations': objectBody({ name: string, branch_id: uuid, address: { ...string, nullable: true }, city: { ...string, nullable: true }, site_type: string, status: string, latitude: { type: 'number', nullable: true }, longitude: { type: 'number', nullable: true }, geofence_radius_m: { type: 'integer', minimum: 1 } }, ['name', 'branch_id']),
+  'patch /terminal/locations/{id}': objectBody({ name: string, branch_id: uuid, address: { ...string, nullable: true }, city: { ...string, nullable: true }, site_type: string, status: string, latitude: { type: 'number', nullable: true }, longitude: { type: 'number', nullable: true }, geofence_radius_m: { type: 'integer', minimum: 1 } }),
+  'post /terminal/devices': objectBody({ branch_id: { ...uuid, nullable: true }, work_location_id: { ...uuid, nullable: true }, device_name: string, device_serial: string, device_ip: { ...string, nullable: true }, device_port: { type: 'integer', minimum: 1, maximum: 65535 }, device_model: { ...string, nullable: true }, status: string }, ['device_name', 'device_serial', 'device_port']),
+  'patch /terminal/devices/{id}': objectBody({ branch_id: { ...uuid, nullable: true }, work_location_id: { ...uuid, nullable: true }, device_name: string, device_serial: string, device_ip: { ...string, nullable: true }, device_port: { type: 'integer', minimum: 1, maximum: 65535 }, device_model: { ...string, nullable: true }, status: string, user_count: { type: 'integer', minimum: 0 } }),
+  'post /terminal/devices/{id}/sync-employees': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
+  'post /terminal/commands': objectBody({ commands: { type: 'array', minItems: 1, maxItems: 1000, items: objectBody({ device_serial: string, command: string }, ['device_serial', 'command']) } }, ['commands']),
+  'patch /terminal/employees/{id}/biometric-pin': objectBody({ biometric_user_id: { type: 'string', pattern: '^\\d{1,14}$', nullable: true } }, ['biometric_user_id']),
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
@@ -183,6 +203,30 @@ export function addMissingOperations(existing: Record<string, unknown>) {
         responses: { '200': { description: 'Request processed; response shape depends on the operation' }, ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
       },
     };
+  }
+  return paths;
+}
+
+/**
+ * Gives every Swagger operation a plain-language explanation.  Hand-written
+ * descriptions are preserved; generated routes receive a concise guide to
+ * authentication and request bodies so the docs remain useful as the API grows.
+ */
+export function addOperationDescriptions(documentedPaths: Record<string, unknown>) {
+  const paths = { ...documentedPaths } as Record<string, Record<string, any>>;
+  for (const path of Object.values(paths)) {
+    for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
+      const operation = path[method];
+      if (!operation || operation.description) continue;
+      const summary = operation.summary || 'Process this request';
+      const auth = operation.security?.length
+        ? 'Authentication: send a Bearer access token.'
+        : 'Authentication: this endpoint is public.';
+      const body = operation.requestBody
+        ? 'Request body: send JSON that matches the schema below.'
+        : 'Request body: none.';
+      operation.description = `${summary}. ${auth} ${body}`;
+    }
   }
   return paths;
 }

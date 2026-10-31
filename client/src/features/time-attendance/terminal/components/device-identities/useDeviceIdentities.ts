@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { TerminalEmployee } from "../../types";
 import {
   type DeviceIdentification,
@@ -40,11 +40,9 @@ export function useDeviceIdentities(_employees: TerminalEmployee[]) {
     async function loadDbCredentials() {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from("webauthn_credentials")
-          .select("id, employee_id, credential_id, device_label, created_at, employees(id, first_name, last_name, site, branches(name), work_locations(name))");
+        const data = await api.get<any[]>("/terminal/device-identifications");
 
-        if (!error && data && data.length > 0 && !cancelled) {
+        if (data && data.length > 0 && !cancelled) {
           const fromDb: DeviceIdentification[] = data.map((item: any) => {
             const emp = item.employees;
             const fullName = emp ? `${emp.last_name || ""} ${emp.first_name || ""}`.trim() : "Unknown Staff";

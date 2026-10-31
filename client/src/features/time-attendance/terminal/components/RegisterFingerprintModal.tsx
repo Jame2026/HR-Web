@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { TerminalDevice, TerminalEmployee } from "../types";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 interface RegisterFingerprintModalProps {
   isOpen: boolean;
@@ -103,18 +103,16 @@ export function RegisterFingerprintModal({
       // Queue command to biometric_device_commands if device serial exists
       if (targetDev.device_serial) {
         const cleanName = empName.replace(/[\t\r\n]/g, " ").trim();
-        await supabase.from("biometric_device_commands").insert([
+        await api.post("/terminal/commands", { commands: [
           {
             device_serial: targetDev.device_serial,
             command: `DATA UPDATE USERINFO PIN=${targetPin}\tName=${cleanName}\tPri=0\tPasswd=\tCard=\tGrp=1`,
-            status: "pending",
           },
           {
             device_serial: targetDev.device_serial,
             command: `ENROLL_FP PIN=${targetPin}&FID=${fidToEnroll}&RETRY=3`,
-            status: "pending",
           },
-        ]);
+        ] });
       }
 
       toast(

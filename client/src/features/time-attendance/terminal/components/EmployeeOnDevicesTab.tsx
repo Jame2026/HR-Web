@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { TerminalDevice, TerminalEmployee } from "../types";
 import { getDeviceUserId, usesAuthoritativeDeviceUserIds } from "../deviceUserIdMapping";
 import { RegisterFingerprintModal } from "./RegisterFingerprintModal";
@@ -59,11 +59,10 @@ export function EmployeeOnDevicesTab({
     setSavingPin(true);
     try {
       const trimmed = assignPinInput.trim();
-      const { error } = await supabase
-        .from("employees")
-        .update({ biometric_user_id: trimmed || null })
-        .eq("id", assigningEmp.id);
-      if (error) throw error;
+      if (trimmed && !/^\d{1,14}$/.test(trimmed)) {
+        throw new Error("Device User ID must contain 1–14 digits");
+      }
+      await api.patch(`/terminal/employees/${assigningEmp.id}/biometric-pin`, { biometric_user_id: trimmed || null });
       toast("Saved", `Device User ID updated for ${assigningEmp.first_name || "employee"}`, "success");
       setAssigningEmp(null);
       if (onRefresh) onRefresh();
