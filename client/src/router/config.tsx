@@ -150,7 +150,7 @@ const routes: RouteObject[] = [
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
       { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
-      { path: "terminal/:tab", element: mod(["attendance", "branches", "terminal"], <TerminalPage />) },
+      { path: "terminal/:tab", element: mod(["terminal", "terminal-devices", "terminal-clock-locations", "terminal-employee-on-devices", "terminal-device-identifications", "terminal-device-migration"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },
       { path: "disciplinary", element: mod("disciplinary", <Disciplinary />) },
       { path: "disciplinary/create", element: mod("disciplinary", <Disciplinary />) },

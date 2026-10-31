@@ -3,7 +3,8 @@ import type { Employee, WorkLocation, AttendanceRecord } from "../../types";
 import { createTimeRequest } from "../../services/timeRequestService";
 import { toast } from "@/components/Toast";
 import { toYMD, todayYMD } from "@/lib/date";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { uploadFileToS3 } from "@/lib/s3-storage";
 import { formatDMY } from "../../exports";
 import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
 import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
@@ -240,9 +241,10 @@ export function CreateTimeRequestForView({
     setLoadingApprovers(true);
     const loadApprovers = async () => {
       try {
-        const { data: empData, error } = await supabase.from("employees")
-          .select("*, branches(id, name)").eq("id", selectedEmployeeId).maybeSingle();
-        if (error) throw error;
+        let empData: Employee | null = employees.find((e) => e.id === selectedEmployeeId) || null;
+        if (!empData) {
+          empData = await api.get<Employee>(`/employees/${selectedEmployeeId}`).catch(() => null);
+        }
         if (!cancelled && empData) {
           setEmployeeFullDetails(empData);
         }
@@ -251,11 +253,7 @@ export function CreateTimeRequestForView({
         if (supervisorId && supervisorId !== selectedEmployeeId) {
           supervisor = employees.find((employee) => employee.id === supervisorId) || null;
           if (!supervisor) {
-            const { data, error: supervisorError } = await supabase.from("employees")
-              .select("id, first_name, last_name, avatar_url, role, position, department, employee_code")
-              .eq("id", supervisorId).is("deleted_at", null).maybeSingle();
-            if (supervisorError) throw supervisorError;
-            supervisor = data as Employee | null;
+            supervisor = await api.get<Employee>(`/employees/${supervisorId}`).catch(() => null);
           }
         }
         const hrMember = employees.find(
@@ -299,22 +297,15 @@ export function CreateTimeRequestForView({
     let isMounted = true;
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from("attendance_records")
-          .select("id, employee_id, date, clock_in, clock_out, status, hours_worked, shift_id")
-          .eq("employee_id", selectedEmployeeId)
-          .eq("date", browseCurrentDate)
-          .is("deleted_at", null)
-          .maybeSingle();
+        const data = await api.get<AttendanceRecord | null>(
+          `/attendance/time-log?employeeId=${selectedEmployeeId}&date=${browseCurrentDate}`
+        ).catch(() => null);
 
         if (!isMounted) return;
-        if (error) {
-          setLiveRecord(null);
-        } else {
-          setLiveRecord((data as unknown as AttendanceRecord) || null);
-        }
+        setLiveRecord(data || null);
       } catch {
-        if (isMounted) setLiveRecord(null);
+        if (!isMounted) return;
+        setLiveRecord(null);
       }
     })();
 
@@ -600,18 +591,8 @@ export function CreateTimeRequestForView({
       if (selectedFile) {
         attachmentName = selectedFile.name;
         try {
-          const fileExt = selectedFile.name.split(".").pop();
-          const filePath = `time-requests/${selectedEmployeeId}_${Date.now()}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage
-            .from("time-request-attachments")
-            .upload(filePath, selectedFile, { upsert: true });
-
-          if (!uploadError) {
-            const { data: { publicUrl } } = supabase.storage
-              .from("time-request-attachments")
-              .getPublicUrl(filePath);
-            attachmentUrl = publicUrl;
-          }
+          const uploaded = await uploadFileToS3(selectedFile, "time-requests");
+          attachmentUrl = uploaded.url;
         } catch (uploadErr) {
           console.warn("Attachment upload notice:", uploadErr);
         }

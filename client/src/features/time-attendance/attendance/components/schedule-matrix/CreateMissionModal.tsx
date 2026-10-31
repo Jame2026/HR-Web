@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, memo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { useAuth } from "@/context/AuthContext";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
@@ -62,11 +62,8 @@ export const CreateMissionModal = memo(function CreateMissionModal({
     let active = true;
     async function load() {
       try {
-        const { data } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, display_name, full_name, employee_code, biometric_user_id, role, position, division, bu_full_name, code_bu, department, avatar_url, join_date, start_date, reports_to, line_manager, head_of_department, head_of_department_id, branch_id, status, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, branches(name, location), work_locations:default_work_location_id(name)")
-          .is("deleted_at", null)
-          .order("first_name");
+        const res = await api.get<any>("/attendance/employees-with-records").catch(() => null);
+        const data = res?.employees || [];
         if (data && active) {
           setEmployees(data as any[]);
           const sm: Record<string, string> = {};

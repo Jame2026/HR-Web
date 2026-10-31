@@ -51,9 +51,6 @@ export function useLeaveData() {
   }, []);
 
   const isHrReviewer = isEmployeeHrReviewer(myEmployee?.id, myEmployee?.employee_code, hrReviewerIds);
-  const canViewAll = (isAdmin || isSuperAdmin || isHrReviewer || (!isBranchAdmin && !!role?.leave_view_all_employees)) && !isPartnerBranchBlocked;
-  const canViewOwnBranch = !canViewAll && (isBranchAdmin || !!role?.leave_view_own_branch) && !isPartnerBranchBlocked;
-  const canManage = canViewAll || canViewOwnBranch || isLineManager;
   const hasSubordinates = employees.some(
     (e) =>
       (e.reports_to === myEmployee?.id ||
@@ -62,6 +59,9 @@ export function useLeaveData() {
       e.id !== myEmployee?.id
   );
   const isLineManager = Boolean(isLineManagerRole || hasSubordinates || (myEmployee?.role?.toLowerCase().includes("manager")));
+  const canViewAll = (isAdmin || isSuperAdmin || isHrReviewer || (!isBranchAdmin && !!role?.leave_view_all_employees)) && !isPartnerBranchBlocked;
+  const canViewOwnBranch = !canViewAll && (isBranchAdmin || !!role?.leave_view_own_branch) && !isPartnerBranchBlocked;
+  const canManage = canViewAll || canViewOwnBranch || isLineManager;
   const canApproveLeave = (isAdmin || isSuperAdmin || isBranchAdmin || isHrReviewer || !!role?.leave_approve || isLineManager) && !isPartnerBranchBlocked;
 
   // Keep latest flags in refs to prevent unnecessary recreation of loadData

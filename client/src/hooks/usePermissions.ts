@@ -247,7 +247,7 @@ export function usePermissions(): UsePermissionsReturn {
 
       // Device/terminal administration is not available to Line Managers,
       // even if a legacy role record still contains the old module key.
-      if (module === "terminal" && cat === "line_manager") return false;
+      if ((module === "terminal" || module.startsWith("terminal-")) && cat === "line_manager") return false;
 
       // If the role has an explicit allowed_modules array from database, respect it 100%
       if (Array.isArray(role.allowed_modules)) {
@@ -255,7 +255,12 @@ export function usePermissions(): UsePermissionsReturn {
         if (module === "home") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "dashboard") return allowed.includes("dashboard") || allowed.includes("home");
         if (module === "assets") return allowed.includes("it-management") || allowed.includes("assets");
-        if (module === "terminal") return allowed.includes("terminal") || allowed.includes("attendance") || allowed.includes("branches") || isAdmin;
+        if (module === "terminal") {
+          return allowed.includes("terminal") || allowed.some((m) => m.startsWith("terminal-"));
+        }
+        if (module.startsWith("terminal-")) {
+          return allowed.includes(module) || allowed.includes("terminal");
+        }
         if (module === "missions") return allowed.includes("missions");
         if (module === "working-outside") return allowed.includes("working-outside");
         if (module === "tasks") return allowed.includes("tasks");

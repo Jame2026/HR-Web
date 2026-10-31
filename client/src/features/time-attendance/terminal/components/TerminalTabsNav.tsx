@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import type { TerminalTab } from "../types";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface TerminalTabsNavProps {
   activeTab: TerminalTab;
@@ -13,6 +14,7 @@ interface TabDef {
   id: TerminalTab;
   label: string;
   icon: string;
+  module: string;
   count?: number;
 }
 
@@ -22,41 +24,50 @@ export function TerminalTabsNav({
   locationCount,
   employeeCount,
 }: TerminalTabsNavProps) {
-  const tabs: TabDef[] = [
+  const { can } = usePermissions();
+
+  const allTabs: TabDef[] = [
     {
       id: "devices",
       label: "Devices",
       icon: "ri-device-line",
+      module: "terminal-devices",
       count: deviceCount,
     },
     {
       id: "clock-locations",
       label: "Clock Locations",
       icon: "ri-map-pin-2-line",
+      module: "terminal-clock-locations",
       count: locationCount,
     },
     {
       id: "employee-on-devices",
       label: "Employee On Devices",
       icon: "ri-user-shared-line",
+      module: "terminal-employee-on-devices",
       count: employeeCount,
     },
     {
       id: "device-identifications",
       label: "Device Identifications",
       icon: "ri-smartphone-line",
+      module: "terminal-device-identifications",
     },
     {
       id: "device-migration",
       label: "Device Migration",
       icon: "ri-arrow-left-right-line",
+      module: "terminal-device-migration",
     },
   ];
+
+  const visibleTabs = allTabs.filter((tab) => can(tab.module) || can("terminal"));
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-xl px-2 sm:px-3 shadow-2xs">
       <nav className="flex space-x-1 sm:space-x-2 overflow-x-auto no-scrollbar py-1.5" aria-label="Terminal Tabs">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <Link

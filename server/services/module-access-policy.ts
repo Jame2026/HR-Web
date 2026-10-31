@@ -20,7 +20,14 @@ export interface ModuleAccess {
 
 export function resolveModuleAccess(role: ModuleRole | null | undefined, module: string, user: { employeeId?: string | null; branchId?: string | null }): ModuleAccess {
   const global = Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
-  const hasModule = global || Boolean(role && (role.is_admin || role.allowed_modules.includes('*') || role.allowed_modules.includes(module)));
+  const allowed = role?.allowed_modules || [];
+  const hasModule = global || Boolean(role && (
+    role.is_admin ||
+    allowed.includes('*') ||
+    allowed.includes(module) ||
+    (module === 'terminal' && allowed.some((m) => m === 'terminal' || m.startsWith('terminal-'))) ||
+    (module.startsWith('terminal-') && allowed.includes('terminal'))
+  ));
   return {
     global,
     hasModule,

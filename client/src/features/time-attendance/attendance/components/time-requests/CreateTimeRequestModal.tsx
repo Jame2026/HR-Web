@@ -4,7 +4,7 @@ import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
 import { createTimeRequest } from "../../services/timeRequestService";
 import { toast } from "@/components/Toast";
 import { toYMD } from "@/lib/date";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
 
 interface CreateTimeRequestModalProps {
@@ -77,20 +77,19 @@ export function CreateTimeRequestModal({
       setLocationId(workLocations[0].id);
     }
 
-    // Look up supervisor (reports_to) from DB
-    supabase
-      .from("employees")
-      .select("id, reports_to")
-      .eq("id", employeeId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.reports_to) {
-          setApproverId(data.reports_to);
-        } else {
-          // If no direct supervisor, fall back to any manager in branch or leave empty
+    // Look up supervisor (reports_to) from employee data or API
+    if (emp?.reports_to) {
+      setApproverId(emp.reports_to);
+    } else {
+      api
+        .get<Employee>(`/employees/${employeeId}`)
+        .then((data) => {
+          setApproverId(data?.reports_to || "");
+        })
+        .catch(() => {
           setApproverId("");
-        }
-      });
+        });
+    }
   }, [employeeId, employees, workLocations]);
 
   // Supervisors / Managers available for approval (exclude the target employee themselves!)

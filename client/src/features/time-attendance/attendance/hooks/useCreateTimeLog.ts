@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { toast } from "@/components/Toast";
@@ -44,7 +44,7 @@ export function useCreateTimeLog({
   const [graceMinutes, setGraceMinutes] = useState<number>(15);
   const [statusMode, setStatusMode] = useState<"auto" | "ontime" | "late">("auto");
 
-  const initDate = user?.last_sign_in_at ? new Date(user.last_sign_in_at) : new Date();
+  const initDate = (user as any)?.last_sign_in_at ? new Date((user as any).last_sign_in_at) : new Date();
   const rawH = initDate.getHours();
   const [hour, setHour] = useState<string>(String(rawH % 12 || 12).padStart(2, "0"));
   const [minute, setMinute] = useState<string>(String(initDate.getMinutes()).padStart(2, "0"));
@@ -58,14 +58,9 @@ export function useCreateTimeLog({
   const loadSitesForBu = useCallback(async (buId: string, prefLocId?: string | null) => {
     setRefreshingSites(true);
     try {
-      const { data, error } = await supabase
-        .from("work_locations")
-        .select("id, branch_id, name, description, is_default, work_start_time, work_end_time, break_start_time, break_end_time, is_four_punch_enabled, late_grace_minutes")
-        .is("deleted_at", null).eq("branch_id", buId)
-        .order("is_default", { ascending: false }).order("name");
-
-      if (!error && data) {
-        const locs = data as WorkLocation[];
+      const allLocs = await api.get<WorkLocation[]>("/reference/work-locations").catch(() => []);
+      const locs = (allLocs || []).filter((w) => w.branch_id === buId);
+      if (locs.length > 0) {
         setSites(locs);
         const matched = prefLocId ? locs.find((s) => s.id === prefLocId) : null;
         setLogSiteId(matched ? matched.id : "");
@@ -91,12 +86,10 @@ export function useCreateTimeLog({
       loadSitesForBu(localEmp.branch_id, localEmp.default_work_location_id);
     }
     let cancelled = false;
-    supabase
-      .from("employees")
-      .select("id, branch_id, default_work_location_id, working_hour, shift_id, shifts(id, name, start_time, end_time, late_grace_minutes, notes), branches(id, name, work_start_time, late_grace_minutes), work_locations:default_work_location_id(id, work_start_time, late_grace_minutes)")
-      .eq("id", employeeId)
-      .maybeSingle()
-      .then(({ data: empData }) => {
+    api
+      .get<any>(`/employees/${employeeId}`)
+      .catch(() => null)
+      .then((empData) => {
         if (cancelled || !empData) return;
         const buId = empData.branch_id || activeBranchId;
         setEmployeeBuId(buId);
@@ -165,14 +158,10 @@ export function useCreateTimeLog({
       return;
     }
     let cancelled = false;
-    supabase
-      .from("attendance_records")
-      .select("*")
-      .eq("employee_id", employeeId)
-      .eq("date", date)
-      .is("deleted_at", null)
-      .maybeSingle()
-      .then(({ data }) => {
+    api
+      .get<any>(`/attendance/time-log?employeeId=${employeeId}&date=${date}`)
+      .catch(() => null)
+      .then((data) => {
         if (cancelled) return;
         setExistingRecord(data || null);
 
