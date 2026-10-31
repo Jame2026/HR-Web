@@ -36,22 +36,20 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   onDeleteRecord,
   onLogTimeForEmployee,
 }: AttendanceCardItemProps) {
-  const isTimeRequestApproved = Boolean(r.notes?.includes("[Time Request]"));
-  let cfg = isTimeRequestApproved
-    ? STATUS_CONFIG.ontime
-    : (STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present);
-  let badgeLabel = isTimeRequestApproved ? "On Time" : cfg.label;
-  if (!isTimeRequestApproved) {
-    if (r.status === "holiday" || (!r.clock_in && holiday)) {
-      cfg = STATUS_CONFIG.holiday;
-      badgeLabel = holiday ? `Holiday · ${holiday.name}` : "Holiday / Off";
-    } else if (r.clock_in && holiday) {
-      cfg = STATUS_CONFIG.holiday;
-      badgeLabel = "Holiday Work (2.0x OT)";
-    } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
-      cfg = STATUS_CONFIG.early;
-      badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
-    }
+  let cfg = STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present;
+  let badgeLabel = cfg.label;
+  if (r.status === "holiday" || (!r.clock_in && holiday)) {
+    cfg = STATUS_CONFIG.holiday;
+    badgeLabel = holiday ? `Holiday · ${holiday.name}` : "Holiday / Off";
+  } else if (r.status === "late" || (r.late_minutes != null && r.late_minutes > 0)) {
+    cfg = STATUS_CONFIG.late;
+    badgeLabel = r.late_minutes ? `Late (${r.late_minutes}m)` : "Late Arrival";
+  } else if (r.clock_in && holiday) {
+    cfg = STATUS_CONFIG.holiday;
+    badgeLabel = "Holiday Work (2.0x OT)";
+  } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
+    cfg = STATUS_CONFIG.early;
+    badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
   }
   const emp = r.employees;
   const isWorkingNow = r.clock_in && !r.clock_out && r.date === todayYMD;
@@ -107,7 +105,19 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 bg-slate-50/70 dark:bg-slate-800/60 p-3 rounded-2xl border border-gray-100 dark:border-slate-800 mb-3 text-center">
+        <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all ${
+          r.notes?.includes("[Time Request]")
+            ? "border border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-2xs"
+            : "border border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60"
+        }`}>
+          {r.notes?.includes("[Time Request]") && (
+            <div className="col-span-2 flex justify-center pb-0.5">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-tight text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60 border border-red-500 shadow-2xs">
+                <i className="ri-history-line text-[9px] text-red-500" />
+                Time Request
+              </span>
+            </div>
+          )}
           <div>
             <span className="text-[10px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider block">Check In</span>
             <p className="font-extrabold text-gray-800 dark:text-slate-200 text-xs mt-0.5">{formatTime(r.clock_in)}</p>

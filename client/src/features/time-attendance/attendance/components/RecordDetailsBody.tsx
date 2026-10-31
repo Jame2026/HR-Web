@@ -11,11 +11,8 @@ interface RecordDetailsBodyProps {
 export const RecordDetailsBody = memo(function RecordDetailsBody({
   selectedRecord,
 }: RecordDetailsBodyProps) {
-  const isTimeRequestApproved = Boolean(selectedRecord.notes?.includes("[Time Request]"));
-  const isEarly = !isTimeRequestApproved && (selectedRecord.status === "early" || (selectedRecord.early_leave_minutes != null && selectedRecord.early_leave_minutes > 0)) && Boolean(selectedRecord.clock_out);
-  const cfg = isTimeRequestApproved
-    ? STATUS_CONFIG.ontime
-    : (isEarly ? STATUS_CONFIG.early : (STATUS_CONFIG[selectedRecord.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present));
+  const isEarly = (selectedRecord.status === "early" || (selectedRecord.early_leave_minutes != null && selectedRecord.early_leave_minutes > 0)) && Boolean(selectedRecord.clock_out);
+  const cfg = isEarly ? STATUS_CONFIG.early : (STATUS_CONFIG[selectedRecord.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present);
   const isVisiting = selectedRecord.work_location_id !== selectedRecord.employees?.default_work_location_id && !!selectedRecord.employees?.default_work_location_id;
 
   return (
@@ -75,14 +72,26 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
       </div>
 
       {/* Check In / Out Time Matrix */}
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+      <div className={`grid grid-cols-2 gap-3.5 p-2 rounded-2xl transition-all ${
+        selectedRecord.notes?.includes("[Time Request]")
+          ? "border border-red-500 bg-red-50/30 dark:bg-red-950/20 shadow-2xs"
+          : ""
+      }`}>
+        {selectedRecord.notes?.includes("[Time Request]") && (
+          <div className="col-span-2 flex items-center justify-between px-1">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-tight text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-500">
+              <i className="ri-history-line text-[10px] text-red-500" />
+              Time Request Adjusted Punch
+            </span>
+          </div>
+        )}
+        <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check In</span>
-          <p className="text-lg font-black text-gray-900 mt-1">{formatTime(selectedRecord.clock_in)}</p>
+          <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_in)}</p>
         </div>
-        <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+        <div className="p-4 bg-gray-50 dark:bg-slate-800/60 rounded-2xl border border-gray-100 dark:border-slate-800">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Check Out</span>
-          <p className="text-lg font-black text-gray-900 mt-1">{formatTime(selectedRecord.clock_out)}</p>
+          <p className="text-lg font-black text-gray-900 dark:text-slate-100 mt-1">{formatTime(selectedRecord.clock_out)}</p>
         </div>
       </div>
 

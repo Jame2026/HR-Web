@@ -673,7 +673,7 @@ export function CreateTimeRequestForView({
               {/* Browse Button - Corarl HR Screenshot 2 & 3 */}
               <button
                 type="button"
-                disabled={isSelfRequest && !selectedEmployee}
+                disabled={!selectedEmployeeId || !selectedEmployee}
                 onClick={() => {
                   if (!selectedEmployeeId) {
                     toast("Select Employee", "Please select an employee first before browsing logs.", "warning");
@@ -688,7 +688,12 @@ export function CreateTimeRequestForView({
                   setIsFilterDropdownOpen(false);
                   setBrowseModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0077b6] dark:text-sky-400 border border-[#0077b6]/30 dark:border-sky-500/30 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer shadow-2xs"
+                title={!selectedEmployeeId || !selectedEmployee ? "Please select an employee first" : "Browse attendance logs"}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg border transition-all shadow-2xs ${
+                  !selectedEmployeeId || !selectedEmployee
+                    ? "opacity-50 cursor-not-allowed text-gray-400 dark:text-slate-500 border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/40"
+                    : "text-[#0077b6] dark:text-sky-400 border-[#0077b6]/30 dark:border-sky-500/30 hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
+                }`}
               >
                 <i className="ri-add-circle-line text-sm" />
                 <span>Browse</span>

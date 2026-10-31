@@ -23,11 +23,11 @@ export const STATUS_CONFIG: Record<
   late: {
     label: "Late Arrival",
     short: "L",
-    bg: "bg-amber-50 dark:bg-amber-950/60",
-    text: "text-amber-700 dark:text-amber-300",
-    border: "border-amber-200 dark:border-amber-800/60",
+    bg: "bg-red-600 dark:bg-red-700",
+    text: "text-white",
+    border: "border-red-700 dark:border-red-600",
     icon: "ri-time-line",
-    dot: "bg-amber-500",
+    dot: "bg-red-400",
   },
   remote: {
     label: "Remote / WFH",

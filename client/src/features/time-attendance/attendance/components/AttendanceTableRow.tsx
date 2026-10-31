@@ -69,15 +69,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const clockOutMin = parseTimeToMinutes(r.clock_out);
   const isClockOutAfterScheduledEnd = clockOutMin != null && scheduledEndMin != null && clockOutMin >= scheduledEndMin;
 
-  const isTimeRequestApproved = Boolean(r.notes?.includes("[Time Request]"));
-  const isExplicitOnTime = r.status === "ontime" || isTimeRequestApproved;
-
-  const isLate = !isExplicitOnTime && (isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null)));
+  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
   const lateMinutesToDisplay = isDynamicLate ? dynamicLateMinutes : (r.late_minutes || 0);
-  const isEarlyLeave = !isExplicitOnTime && (r.status === "early" || (!isClockOutAfterScheduledEnd && (
+  const isEarlyLeave = r.status === "early" || (!isClockOutAfterScheduledEnd && (
     (r.early_leave_minutes != null && r.early_leave_minutes > 0) ||
     (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0)
-  )));
+  ));
 
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
@@ -100,7 +97,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     badges.push({ label: "Working Now", bg: "bg-emerald-600", text: "text-white" });
   } else {
     if (isLate) {
-      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-amber-500", text: "text-white" });
+      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-red-600 dark:bg-red-700", text: "text-white" });
     }
     if (isEarlyLeave) {
       const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)

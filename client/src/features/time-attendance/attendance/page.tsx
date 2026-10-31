@@ -67,6 +67,7 @@ export default function AttendancePage() {
     ? "time-requests" : requestedSubView;
   const isTimeRequestForm = activeSubView === "request" || activeSubView === "request-for";
   const [timeRequests, setTimeRequests] = useState<TimeRequest[]>([]);
+  const [filteredTimeRequests, setFilteredTimeRequests] = useState<TimeRequest[] | null>(null);
   const [timeRequestsLoading, setTimeRequestsLoading] = useState(false);
 
   const scheduleTemplates = useScheduleTemplates(activeMainTab === "schedule-templates");
@@ -268,7 +269,7 @@ export default function AttendancePage() {
           pendingTimeRequestsCount={pendingTimeRequestsCount}
           canManageTimeRequests={canCreateTimeRequest}
           onSyncFromDevice={handleSyncFromDevice}
-          timeRequests={timeRequests}
+          timeRequests={filteredTimeRequests ?? timeRequests}
         />
       )}
 
@@ -300,8 +301,9 @@ export default function AttendancePage() {
           onApprove={handleApproveTimeRequest}
           onReject={handleRejectTimeRequest}
           onRefresh={loadTimeRequests}
-          onCreateNewRequest={() => handleSelectSubView("request-for")}
+          onCreateNewRequest={() => handleSelectSubView("request")}
           canCreateTimeRequest={canCreateTimeRequest}
+          onFilteredRequestsChange={setFilteredTimeRequests}
           onBackToAttendanceLogs={() => handleSelectSubView("records")}
           branches={data.branches}
           workLocations={data.workLocations}

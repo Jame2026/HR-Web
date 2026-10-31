@@ -168,7 +168,22 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
   const inTime = request.requested_time_in ? request.requested_time_in.slice(0, 5) : null;
   const outTime = request.requested_time_out ? request.requested_time_out.slice(0, 5) : null;
 
-  // When approved by a supervisor, the punch adjustment is officially approved as on-time
+  // Compute late minutes for clock_in against schedule
+  let finalStatus: "ontime" | "late" = "ontime";
+  let lateMinutes = 0;
+
+  if (inTime) {
+    const schedStart = params.workStartTime || "08:00";
+    const grace = params.graceMinutes ?? 15;
+    const [stH, stM] = schedStart.split(":").map(Number);
+    const [inH, inM] = inTime.split(":").map(Number);
+    const startMin = (isNaN(stH) ? 8 : stH) * 60 + (isNaN(stM) ? 0 : stM);
+    const punchMin = inH * 60 + inM;
+    const graceThresholdMin = startMin + grace;
+    const isLate = punchMin > graceThresholdMin;
+    lateMinutes = isLate ? punchMin - startMin : 0;
+    finalStatus = isLate ? "late" : "ontime";
+  }
 
   if (existing) {
     const newClockIn = inTime || existing.clock_in;
@@ -189,13 +204,12 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
       clock_in_branch_id: request.branch_id || existing.clock_in_branch_id || null,
       hours_worked: hoursWorked,
       notes: mergedNotes,
-      status: "ontime",
-      late_minutes: 0,
-      early_leave_minutes: 0,
     };
 
     if (inTime) {
       updatePayload.clock_in = inTime;
+      updatePayload.status = finalStatus;
+      updatePayload.late_minutes = lateMinutes;
     }
 
     if (outTime) {
@@ -219,9 +233,8 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
       clock_out: outTime,
       clock_in_branch_id: request.branch_id || null,
       work_location_id: effectiveLocId,
-      status: "ontime",
-      late_minutes: 0,
-      early_leave_minutes: 0,
+      status: inTime ? finalStatus : "ontime",
+      late_minutes: lateMinutes,
       hours_worked: hoursWorked,
       notes: tagNote,
     });
