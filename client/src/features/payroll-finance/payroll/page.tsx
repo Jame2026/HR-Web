@@ -8,7 +8,6 @@ import { PayrollModalsContainer } from "./components/modals/PayrollModalsContain
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { usePayroll } from "./hooks/usePayroll";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
-import { exportToCSV } from "./payrollUtils";
 
 export default function Payroll() {
   const p = usePayroll();

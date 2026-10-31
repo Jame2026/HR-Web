@@ -1,6 +1,4 @@
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import type { EmployeeMovement } from "../types";
-import type { MovementEmployeeInput } from "./movementPayloadBuilder";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
@@ -18,10 +16,7 @@ export async function updateEmployeeOnMovement(
 }
 
 export async function persistMovementRecord(
-  newMovement: EmployeeMovement,
-  employee: MovementEmployeeInput,
-  employeeUpdates: Record<string, any>,
-  actorName: string
+  newMovement: EmployeeMovement
 ): Promise<string | null> {
   let createdDbId: string | null = null;
 
@@ -120,6 +115,6 @@ export async function recordInitialJoiningMovement(
     },
   };
 
-  await persistMovementRecord(initialMovement, employee, {}, actorName);
+  await persistMovementRecord(initialMovement);
   return initialMovement;
 }

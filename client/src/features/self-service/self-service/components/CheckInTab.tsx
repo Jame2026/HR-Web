@@ -1,4 +1,3 @@
-import React from "react";
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
 import { LiveClockPanel } from "./checkin/LiveClockPanel";
 import { MonthStatsCard } from "./checkin/MonthStatsCard";

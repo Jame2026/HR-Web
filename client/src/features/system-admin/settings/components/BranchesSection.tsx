@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { Link } from "react-router-dom";
 import type { Branch } from "../types";
 
@@ -9,18 +9,11 @@ export function BranchesSection() {
 
   useEffect(() => {
     Promise.all([
-      supabase
-        .from("branches")
-        .select("id, name, location, employee_count, status")
-        .is("deleted_at", null)
-        .order("name"),
-      supabase
-        .from("employees")
-        .select("id, branch_id")
-        .is("deleted_at", null),
+      api.get<Branch[]>("/reference/branches"),
+      api.get<{ id: string; branch_id: string | null }[]>("/employees/directory"),
     ]).then(([branchesRes, empRes]) => {
-      const branchesData = branchesRes.data || [];
-      const empData = empRes.data || [];
+      const branchesData = branchesRes || [];
+      const empData = empRes || [];
       const countMap: Record<string, number> = {};
       for (const emp of empData) {
         if (emp.branch_id) {
@@ -34,7 +27,7 @@ export function BranchesSection() {
         }))
       );
       setLoadingBranches(false);
-    });
+    }).catch(() => setLoadingBranches(false));
   }, []);
 
   if (loadingBranches) {

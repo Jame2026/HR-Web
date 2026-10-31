@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { PayrollRun, PayrollApproval } from "../../types";
 import { STATUS_META } from "../../constants";
-import { fmt, fmtFull } from "../../payrollApprovalUtils";
+import { fmtFull } from "../../payrollApprovalUtils";
 
 interface PayrollRunCardProps {
   run: PayrollRun;

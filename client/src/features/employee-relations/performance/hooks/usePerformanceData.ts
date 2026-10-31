@@ -42,7 +42,6 @@ export function usePerformanceData() {
 
     setLoading(true);
     try {
-      const empSelect = "id, first_name, last_name, role, department, avatar_url, branch_id, email, phone, reports_to, line_manager";
       const [empRes, uraRes] = await Promise.all([
         asResult(api.get<any[]>(`/employees/directory?branchId=${encodeURIComponent(targetBranch)}`)),
         asResult(api.get<{ assignmentRoles?: Record<string, { name: string }> }>("/employees/directory-metadata").then((meta) => Object.entries(meta.assignmentRoles || {}).map(([email, role]) => ({ email, app_roles: { name: role.name } })))),

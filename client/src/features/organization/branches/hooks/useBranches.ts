@@ -1,5 +1,6 @@
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { toast } from "@/components/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
@@ -83,19 +84,18 @@ export function useBranches() {
   const loadBranchEmployees = useCallback(async (branchId: string) => {
     setEmpLoading(true);
     const requestId = ++detailRequestId.current;
-    const { data } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, role, department, status, email, biometric_user_id, avatar_url, default_work_location_id, work_locations:default_work_location_id(id, name)")
-      .eq("branch_id", branchId)
-      .is("deleted_at", null)
-      .order("department");
-    if (requestId !== detailRequestId.current) return;
-    const emps = (data || []).map((x: any) => ({
-      ...x,
-      work_locations: Array.isArray(x.work_locations) ? x.work_locations[0] : x.work_locations || null,
-    })) as Employee[];
-    setBranchEmployees(emps);
-    setEmpLoading(false);
+    setBranchEmployees([]);
+    try {
+      const data = await api.get<Employee[]>(`/employees/directory?branchId=${encodeURIComponent(branchId)}`);
+      if (requestId !== detailRequestId.current) return;
+      setBranchEmployees([...data].sort((a, b) => (a.department || "").localeCompare(b.department || "")));
+    } catch (error) {
+      if (requestId !== detailRequestId.current) return;
+      setBranchEmployees([]);
+      toast("Could not load branch employees", error instanceof Error ? error.message : "Please try again.", "error");
+    } finally {
+      if (requestId === detailRequestId.current) setEmpLoading(false);
+    }
   }, []);
 
   // Automatically fetch staff whenever the active BU changes
@@ -103,9 +103,13 @@ export function useBranches() {
     if (activeBu?.id) {
       loadBranchEmployees(activeBu.id);
     } else {
+      detailRequestId.current += 1;
       setBranchEmployees([]);
+      setEmpLoading(false);
     }
   }, [activeBu?.id, loadBranchEmployees]);
+
+  useEffect(() => () => { detailRequestId.current += 1; }, []);
 
   const filteredBranches = useMemo(() => {
     return branches.filter((b) => {
@@ -161,7 +165,7 @@ export function useBranches() {
     totalEmployees: branches.reduce((sum, b) => sum + (b.employee_count || 0), 0),
     activeBranches: branches.filter((b) => b.status === "active").length,
     openDetail: (b: Branch) => { setSelectedBranch(b); loadBranchEmployees(b.id); },
-    closeDetail: () => { setSelectedBranch(null); setBranchEmployees([]); },
+    closeDetail: () => { detailRequestId.current += 1; setSelectedBranch(null); setBranchEmployees([]); setEmpLoading(false); },
     openEditModal: (b: Branch) => {
       setEditingBranchId(b.id);
       setForm(branchToFormState(b));

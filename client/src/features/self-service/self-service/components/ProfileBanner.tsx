@@ -22,9 +22,6 @@ export function ProfileBanner({
   processing = false,
 }: Props) {
   const [imgError, setImgError] = useState(false);
-  const yearsAtCompany = employee.join_date
-    ? Math.floor((new Date().getTime() - new Date(employee.join_date).getTime()) / (365.25 * 86400000))
-    : 0;
 
   const statusMeta = STATUS_STYLES[employee.status || ""] || {
     label: employee.status || "Active",

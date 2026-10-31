@@ -1,5 +1,3 @@
-import React from "react";
-
 interface DeviceMigrationNewFieldsProps {
   tcpPort: string;
   setTcpPort: (val: string) => void;

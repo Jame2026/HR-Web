@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { formatTimeSeconds, TIME_FIELD_KEYS } from "./settingsScheduleUtils";
-import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
+import { saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export async function saveSiteSingleSetting(siteId: string, key: string, val: string) {
   const updatePayload: Record<string, any> = {};

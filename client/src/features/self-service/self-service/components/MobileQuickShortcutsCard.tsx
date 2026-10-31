@@ -11,9 +11,6 @@ interface MobileQuickShortcutsCardProps {
 export const MobileQuickShortcutsCard = memo(function MobileQuickShortcutsCard({
   onNavigateTab,
   onNavigatePath,
-  canAnnouncements,
-  canPerformance,
-  canEmployees,
 }: MobileQuickShortcutsCardProps) {
   const quickShortcuts = [
     { id: "leave", label: "Ask Leave", icon: "ri-calendar-event-line", action: () => onNavigatePath("/leave"), hasDot: false },

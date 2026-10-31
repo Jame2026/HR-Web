@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { zonedParts, zonedDayOfWeek } from "@/lib/date";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask } from "../types";
 import { useGeofenceCheckIn } from "./useGeofenceCheckIn";
 import { useClockInOutActions } from "./useClockInOutActions";
@@ -49,7 +48,6 @@ export function useCheckInMutations({
   workEndTime,
   defaultWorkLocationId,
   todayOutsideWork,
-  currentTime,
   isCheckedIn,
   isCheckedOut,
   isEarlyCheckoutNow,

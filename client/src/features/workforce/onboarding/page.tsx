@@ -8,10 +8,6 @@ import { OnboardingTableView } from "./components/table/OnboardingTableView";
 import { OnboardingModalsContainer } from "./components/modals/OnboardingModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useOnboarding } from "./hooks/useOnboarding";
-import {
-  exportOnboardingXLSX,
-  exportOnboardingPDF,
-} from "./exportUtils";
 
 export default function Onboarding() {
   const o = useOnboarding();

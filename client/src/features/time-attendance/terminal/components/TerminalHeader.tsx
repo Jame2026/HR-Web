@@ -1,4 +1,3 @@
-import React from "react";
 import type { TerminalDevice, ClockLocation, TerminalEmployee } from "../types";
 
 interface TerminalHeaderProps {

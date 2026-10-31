@@ -10,7 +10,7 @@ Claim a package before starting: change its row to `claimed: <agent name>` in a 
 |---|---|---|---|
 | 1 | Recruitment: candidates and pipeline | ~78 | claimed: Codex |
 | 2 | Recruitment: hiring requests, interviews, approvals, offers, contracts | ~79 | claimed: Codex |
-| 3 | Organization setup | 98 | claimed: Codex |
+| 3 | Organization setup | 98 | claimed: Codex (Unity reads/grants/revocations migrated; commit checks blocked, see `codex_work.md`) |
 | 4 | System admin: settings, users and roles, recycle bin, audit, notifications | 91 | claimed: Claude |
 | 5 | Employees and profiles | 94 | claimed: Codex (from Claude; partly done 7c2c13ff, 3d150c63, 63680457) |
 | 6 | Onboarding and offboarding | 95 | claimed: Claude (server done 1cab817b; client in progress) |

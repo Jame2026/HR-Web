@@ -1,12 +1,14 @@
+import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { employeeScopeWhere, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { projectEmployee } from '../services/employee-projection.js';
+import { serializeModelRow } from '../services/model-fields.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { cacheService } from '../services/cache.service.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 
 const router = Router();
 router.use(authenticate);
@@ -466,6 +468,113 @@ router.get('/unity-apps', async (req, res, next) => {
       accesses: accesses.map((row) => ({ ...row, id: unityId(row.id), app_id: unityId(row.app_id), employees: projectEmployee(row.employees, false) })),
       usageLogs: usageLogs.map((row) => ({ ...row, id: unityId(row.id), app_id: unityId(row.app_id), employees: row.employees ? projectEmployee(row.employees, false) : null })),
     } });
+  } catch (error) { next(error); }
+});
+
+// Branch summaries expose aggregates, never employee rows or unrelated settings.
+router.get('/branches', async (req, res, next) => {
+  try {
+    const access = await requireModuleAccess(req, 'branches');
+    const branches = await prisma.branches.findMany({
+      where: { deleted_at: null, ...(!access.global && access.branchId ? { id: access.branchId } : {}) },
+      orderBy: { name: 'asc' },
+    });
+    const branchIds = branches.map((branch) => branch.id);
+    const [employeeCounts, devices, profiles] = branchIds.length ? await Promise.all([
+      prisma.employees.groupBy({ by: ['branch_id'], where: { deleted_at: null, branch_id: { in: branchIds } }, _count: { _all: true } }),
+      prisma.biometric_devices.findMany({ where: { branch_id: { in: branchIds } }, select: { branch_id: true }, distinct: ['branch_id'] }),
+      prisma.system_settings.findMany({ where: { key: { in: branchIds.map((id) => `bu_profile_${id}`) } }, select: { key: true, value: true } }),
+    ]) : [[], [], []];
+    const countsByBranch = new Map(employeeCounts.map((row) => [row.branch_id, row._count._all]));
+    return res.json({ success: true, data: {
+      branches: branches.map((branch) => ({ ...serializeModelRow('branches', branch), employee_count: countsByBranch.get(branch.id) || 0 })),
+      employeeCounts: employeeCounts.map((row) => ({ branch_id: row.branch_id, count: row._count._all })),
+      deviceBranchIds: devices.map((device) => device.branch_id),
+      profiles,
+    } });
+  } catch (error) { next(error); }
+});
+
+const unityGrantSchema = z.object({
+  employee_ids: z.array(z.string().uuid()).min(1).max(100),
+  access_level: z.enum(['user', 'admin', 'viewer']),
+}).strict();
+
+function validUnityId(id: string): bigint {
+  if (!/^[1-9]\d{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))) throw new ValidationError('Invalid Unity ID');
+  return BigInt(id);
+}
+
+// Durable receipts share the audit transaction with the mutation. A lost HTTP response
+// can be retried without duplicating grants or reapplying a subsequently revoked grant.
+function unityReceipt(req: Request, input: object) {
+  const parsed = z.string().uuid().safeParse(req.get('Idempotency-Key'));
+  if (!parsed.success) throw new ValidationError('Provide a UUID Idempotency-Key header');
+  const digest = createHash('sha256').update(`${req.user!.id}:unity-access:${parsed.data.toLowerCase()}`).digest('hex');
+  const id = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
+  const hash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
+  return { id, hash };
+}
+
+router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), async (req, res, next) => {
+  try {
+    const appId = validUnityId(req.params.appId);
+    const access = await requireModuleAccess(req, 'unity-apps');
+    const input = unityGrantSchema.parse(req.body);
+    const employeeIds = [...new Set(input.employee_ids)].sort();
+    const receipt = unityReceipt(req, { action: 'grant', app_id: String(appId), employee_ids: employeeIds, access_level: input.access_level });
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${receipt.id}, 0))`;
+      const apps = await tx.$queryRaw<Array<{ id: bigint }>>`SELECT id FROM public.unity_apps WHERE id = ${appId} AND deleted_at IS NULL FOR UPDATE`;
+      if (!apps.length) throw new NotFoundError('App not found');
+      const employees = await tx.employees.findMany({ where: { AND: [{ id: { in: employeeIds }, deleted_at: null }, employeeScopeWhere(access)] }, select: { id: true } });
+      if (employees.length !== employeeIds.length) throw new ForbiddenError('One or more employees are unavailable or outside your scope');
+      const previous = await tx.audit_logs.findFirst({ where: { entity_type: 'unity_access_request', entity_id: receipt.id }, select: { metadata: true } });
+      if (previous) {
+        const metadata = previous.metadata;
+        if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) || metadata.request_hash !== receipt.hash) throw new ConflictError('This Idempotency-Key was already used for another request');
+        return;
+      }
+      for (const employeeId of employeeIds) {
+        const existing = await tx.app_access.findFirst({ where: { app_id: appId, employee_id: employeeId, is_active: true }, select: { id: true, access_level: true } });
+        if (existing) {
+          if (existing.access_level !== input.access_level) throw new ConflictError('Employee already has another access level; revoke it before granting a new level');
+          continue;
+        }
+        await tx.app_access.create({ data: { app_id: appId, employee_id: employeeId, access_level: input.access_level, granted_by: req.user!.email || req.user!.id } });
+      }
+      await tx.audit_logs.create({ data: { module: 'unity-apps', action: 'created', entity_type: 'unity_access_request', entity_id: receipt.id,
+        actor_name: req.user!.email || req.user!.id, actor_role: req.user!.role || 'Staff', description: 'Granted Unity app access',
+        metadata: { request_hash: receipt.hash, actor_id: req.user!.id, app_id: String(appId), employee_ids: employeeIds, access_level: input.access_level } } });
+    }, { timeout: 10000 });
+    return res.json({ success: true, data: { employee_ids: employeeIds } });
+  } catch (error) { next(error); }
+});
+
+router.delete('/unity-apps/:appId/access/:accessId', async (req, res, next) => {
+  try {
+    const appId = validUnityId(req.params.appId);
+    const accessId = validUnityId(req.params.accessId);
+    const access = await requireModuleAccess(req, 'unity-apps');
+    const receipt = unityReceipt(req, { action: 'revoke', app_id: String(appId), access_id: String(accessId) });
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${receipt.id}, 0))`;
+      const apps = await tx.$queryRaw<Array<{ id: bigint }>>`SELECT id FROM public.unity_apps WHERE id = ${appId} AND deleted_at IS NULL FOR UPDATE`;
+      if (!apps.length) throw new NotFoundError('App not found');
+      const row = await tx.app_access.findFirst({ where: { id: accessId, app_id: appId, employees: { deleted_at: null, ...employeeScopeWhere(access) } }, select: { id: true, employee_id: true } });
+      if (!row) throw new NotFoundError('App access not found');
+      const previous = await tx.audit_logs.findFirst({ where: { entity_type: 'unity_access_request', entity_id: receipt.id }, select: { metadata: true } });
+      if (previous) {
+        const metadata = previous.metadata;
+        if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) || metadata.request_hash !== receipt.hash) throw new ConflictError('This Idempotency-Key was already used for another request');
+        return;
+      }
+      await tx.app_access.updateMany({ where: { app_id: appId, employee_id: row.employee_id, is_active: true }, data: { is_active: false } });
+      await tx.audit_logs.create({ data: { module: 'unity-apps', action: 'updated', entity_type: 'unity_access_request', entity_id: receipt.id,
+        actor_name: req.user!.email || req.user!.id, actor_role: req.user!.role || 'Staff', description: 'Revoked Unity app access',
+        metadata: { request_hash: receipt.hash, actor_id: req.user!.id, app_id: String(appId), access_id: String(accessId), employee_id: row.employee_id } } });
+    }, { timeout: 10000 });
+    return res.json({ success: true, data: { id: unityId(accessId) } });
   } catch (error) { next(error); }
 });
 

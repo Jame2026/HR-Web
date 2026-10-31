@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
-import { todayYMD } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
@@ -50,10 +49,10 @@ export function useSelfServiceData() {
   const [noOwnRecord, setNoOwnRecord] = useState(false);
   const [managerName, setManagerName] = useState<string>("");
 
-  const [todayAttendance, setTodayAttendance] = useState<any | null>(null);
+  const [todayAttendance] = useState<any | null>(null);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [latestPayslip, setLatestPayslip] = useState<any | null>(null);
-  const [activeOutsideWork, setActiveOutsideWork] = useState<{ title: string; work_checked_in_at: string } | null>(null);
+  const [activeOutsideWork] = useState<{ title: string; work_checked_in_at: string } | null>(null);
 
   useEffect(() => {
     const t = searchParams.get("tab");

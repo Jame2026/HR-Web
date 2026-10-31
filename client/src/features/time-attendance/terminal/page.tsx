@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useTerminalData } from "./hooks/useTerminalData";
 import { TerminalHeader } from "./components/TerminalHeader";

@@ -5,7 +5,6 @@ import {
   saveLocalMovement,
   deleteLocalMovement,
   deleteLocalMovements,
-  getDeletedMovementIds,
 } from "./movementStorage";
 import { buildMovementChanges, type MovementEmployeeInput } from "./movementPayloadBuilder";
 import { updateEmployeeOnMovement, persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
@@ -110,7 +109,6 @@ export async function deleteMovements(ids: string[]): Promise<boolean> {
   try {
     deleteLocalMovements(ids);
     const uuids = ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
-    const nonUuids = ids.filter((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
 
     const promises: Promise<any>[] = [];
     if (uuids.length > 0) {
@@ -118,12 +116,6 @@ export async function deleteMovements(ids: string[]): Promise<boolean> {
         Promise.resolve(recordTable("employee_movements").update({ deleted_at: new Date().toISOString() }).in("id", uuids)),
         Promise.resolve(recordTable("employee_movements").delete().in("id", uuids)),
       );
-    }
-    if (nonUuids.length > 0) {
-      nonUuids.forEach((id) => {
-        promises.push(
-        );
-      });
     }
     await Promise.allSettled(promises);
     window.dispatchEvent(new CustomEvent("employee-movement-created"));
@@ -191,7 +183,7 @@ export async function recordEmployeeMovement({
     },
   };
 
-  const dbId = await persistMovementRecord(tempMovement, employee, employeeUpdates, actorName);
+  const dbId = await persistMovementRecord(tempMovement);
   const newMovement: EmployeeMovement = {
     ...tempMovement,
     id: dbId || `mov-${Date.now()}`,

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { sendTelegramMessage } from "@/lib/telegramNotify";
-import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
+import { saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 interface TelegramRoutingSettingsCardProps {
   getVal: (key: string) => string;

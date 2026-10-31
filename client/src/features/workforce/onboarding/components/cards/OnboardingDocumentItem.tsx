@@ -25,7 +25,6 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
   matchingHireDoc,
   onAttachHireDoc,
   isActiveStage = true,
-  isCompletedStage = false,
 }: OnboardingDocumentItemProps) {
   const isDone = doc.status === "complete";
   // Completed items are locked unless the stage is active (user must move back to uncheck).

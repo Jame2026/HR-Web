@@ -2,7 +2,6 @@ import { memo } from "react";
 import type { Offboarding } from "../../types";
 import { OffboardingProgressStepper } from "./OffboardingProgressStepper";
 import { OffboardingTaskList } from "./OffboardingTaskList";
-import { STATUS_CONFIG } from "../../constants";
 import { initials, formatRelativeDays } from "../../offboardUtils";
 import { formatDMY } from "@/features/workforce/employees/dateUtils";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
@@ -26,7 +25,6 @@ export const OffboardingCard = memo(function OffboardingCard({
 }: OffboardingCardProps) {
   const emp = offboarding.employees;
   const fullName = emp ? formatKhmerFullName(emp) : "Unknown Staff";
-  const statusCfg = STATUS_CONFIG[offboarding.status] || STATUS_CONFIG.notice_period;
 
   return (
     <div

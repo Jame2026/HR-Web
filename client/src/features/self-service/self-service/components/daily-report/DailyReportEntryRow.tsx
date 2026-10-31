@@ -1,5 +1,3 @@
-import React from "react";
-
 export interface WorkLog {
   id: string;
   log_date: string;

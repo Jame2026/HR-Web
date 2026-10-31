@@ -15,7 +15,6 @@ export function useOnboardingData(
   const { role, loading: permLoading } = usePermissions();
   const {
     isSuperAdmin,
-    isBranchAdmin,
     isHrDivision,
     effectiveBranchId,
     effectiveBranchName,

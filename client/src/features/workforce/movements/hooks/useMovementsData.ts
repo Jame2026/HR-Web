@@ -4,9 +4,6 @@ import type { EmployeeMovement } from "../types";
 import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 import { api } from "@/shared/lib/apiClient";
 
-const EMPLOYEE_SELECT_FIELDS =
-  "*, branches(name), work_locations:default_work_location_id(id, name)";
-
 export function useMovementsData() {
   const [movements, setMovements] = useState<EmployeeMovement[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -15,7 +12,7 @@ export function useMovementsData() {
   const [departments, setDepartments] = useState<string[]>([]);
   const [divisions, setDivisions] = useState<string[]>([]);
   const [positions, setPositions] = useState<string[]>([]);
-  const [employeeTypes, setEmployeeTypes] = useState<string[]>(["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"]);
+  const [employeeTypes] = useState<string[]>(["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"]);
   const [employeeLevels, setEmployeeLevels] = useState<string[]>(["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);

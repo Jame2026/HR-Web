@@ -57,14 +57,14 @@ export function useChecklistCalculations(
   }, []);
 
   const isCategoryLocked = useCallback(
-    (category: string) => {
+    (_category: string) => {
       return false;
     },
     []
   );
 
   const isTaskLocked = useCallback(
-    (task: ChecklistTask) => {
+    (_task: ChecklistTask) => {
       return false;
     },
     []

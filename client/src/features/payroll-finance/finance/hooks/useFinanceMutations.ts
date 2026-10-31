@@ -1,7 +1,6 @@
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import { notify } from "@/lib/notify";
 import type { Expense, ExpenseStatus, ExpenseFormState, BranchFinancePolicy } from "../types";
 import { STATUS_CONFIG, INITIAL_EXPENSE_FORM } from "../constants";
 import { useFinancePolicyMutations } from "./useFinancePolicyMutations";

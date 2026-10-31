@@ -6,7 +6,7 @@ import { recordTable } from "@/features/workforce/onboarding/services/recordTabl
 import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 
 export function useFinanceData() {
-  const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { isSuperAdmin, isBranchAdmin, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);

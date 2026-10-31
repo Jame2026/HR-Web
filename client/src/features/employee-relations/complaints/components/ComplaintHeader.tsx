@@ -1,5 +1,4 @@
 import { memo, useState, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
 
 interface ComplaintHeaderProps {
   onNew: () => void;

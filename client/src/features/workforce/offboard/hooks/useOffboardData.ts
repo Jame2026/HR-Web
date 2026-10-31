@@ -6,7 +6,7 @@ import { recordTable } from "@/features/workforce/onboarding/services/recordTabl
 import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
 
 export function useOffboardData(setTab: (t: "active" | "completed" | "tasks" | "analytics") => void) {
-  const { isSuperAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [offboardings, setOffboardings] = useState<Offboarding[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);

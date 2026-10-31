@@ -20,7 +20,6 @@ export const PayrollHeader = memo(function PayrollHeader({
   selectedMonth,
   canViewAll,
   branchName,
-  isSuperAdmin,
   onOpenAddModal,
   onOpenPolicyModal,
   records = [],

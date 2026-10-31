@@ -1,4 +1,4 @@
-import React, { memo, useState, useMemo } from "react";
+import { memo, useState, useMemo } from "react";
 import type { Course, Enrollment } from "../../types";
 import { FORMAT_CONFIG } from "../../constants";
 import { CalendarStatsCards } from "./calendar/CalendarStatsCards";
@@ -19,7 +19,6 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
   enrollments,
   canManage,
   onSelectCourse,
-  onEnroll,
   onNewCourse,
 }: TrainingCalendarViewProps) {
   const [currentDate, setCurrentDate] = useState(() => new Date());

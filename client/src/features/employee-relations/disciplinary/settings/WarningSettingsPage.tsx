@@ -16,7 +16,6 @@ export default function WarningSettingsPage() {
   const {
     warningTypes,
     rawWarningTypes,
-    loading,
     saving,
     searchQuery,
     setSearchQuery,

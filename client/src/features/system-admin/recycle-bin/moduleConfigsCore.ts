@@ -76,6 +76,6 @@ export const CORE_MODULES: ModuleConfig[] = [
     name: "Interviews",
     icon: "ri-calendar-event-line",
     label: (r) => `Interview · ${r.scheduled_at ? new Date(r.scheduled_at).toLocaleString() : "—"}`,
-    detail: (r) => "Scheduled interview",
+    detail: () => "Scheduled interview",
   },
 ];

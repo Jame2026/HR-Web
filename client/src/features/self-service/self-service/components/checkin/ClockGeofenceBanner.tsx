@@ -1,5 +1,3 @@
-import React from "react";
-
 interface ClockGeofenceBannerProps {
   checkInMessage: string;
   checkInDistance?: number | null;

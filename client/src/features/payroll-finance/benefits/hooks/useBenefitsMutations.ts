@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useBranchScope } from "@/context/BranchContext";
 import type { BenefitPlan } from "../types";
 import { useBenefitsEnrollmentMutations } from "./useBenefitsEnrollmentMutations";
 import { useBenefitsPlanMutations } from "./useBenefitsPlanMutations";
@@ -27,7 +26,6 @@ export function useBenefitsMutations({
 }: UseBenefitsMutationsProps) {
   const { user } = useAuth();
   const { role } = usePermissions();
-  const { isSuperAdmin, targetBranch, userBranchId } = useBranchScope();
   const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
   const actorRole = role?.name || "Staff";
 

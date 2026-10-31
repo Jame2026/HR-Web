@@ -1,8 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
-import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Course, Enrollment, Employee, Branch, MeetingRoomOption } from "../types";
 import { decodeCourseDescription } from "../components/modals/courseModalUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
@@ -10,17 +7,7 @@ import { asResult, listBranches } from "@/features/workforce/onboarding/services
 import { api } from "@/shared/lib/apiClient";
 
 export function useTrainingData() {
-  const { user } = useAuth();
-  const { role, isAdmin } = usePermissions();
-  const { isSuperAdmin, isBranchAdmin, targetBranch, userBranchId, userBranchName, isPartnerBranchBlocked } = useBranchScope();
-  const { employee: myEmployee } = useMyEmployee();
-
-  const roleName = (role?.name || "").toLowerCase();
-  const isLeader =
-    (isSuperAdmin ||
-    isBranchAdmin ||
-    isAdmin ||
-    /manager|lead|head|admin|ceo|director|chief|president|officer/i.test(roleName)) && !isPartnerBranchBlocked;
+  const { targetBranch, userBranchId, userBranchName, isPartnerBranchBlocked } = useBranchScope();
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);

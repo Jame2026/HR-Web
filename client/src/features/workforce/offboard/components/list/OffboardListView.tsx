@@ -16,7 +16,6 @@ export const OffboardListView = memo(function OffboardListView({
   offboardings,
   onOpenEditModal,
   onDeleteOffboarding,
-  onUpdateStatus,
 }: OffboardListViewProps) {
   if (offboardings.length === 0) return null;
 

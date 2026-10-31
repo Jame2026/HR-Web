@@ -3,6 +3,9 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
 
 const routes: Route[] = [
+  { method: 'get', path: '/organization/branches', tag: 'Organization', summary: 'List scoped branch summaries with employee counts and profile settings' },
+  { method: 'put', path: '/organization/unity-apps/{appId}/access', tag: 'Organization', summary: 'Grant scoped Unity access with a UUID Idempotency-Key', body: true },
+  { method: 'delete', path: '/organization/unity-apps/{appId}/access/{accessId}', tag: 'Organization', summary: 'Revoke scoped Unity access with a UUID Idempotency-Key' },
   { method: 'get', path: '/organization/unity-apps', tag: 'Organization', summary: 'List Unity apps and scoped access and activity' },
   { method: 'post', path: '/organization/contract-types', tag: 'Organization', summary: 'Create an contract type', body: true },
   { method: 'patch', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Update an contract type', body: true },
@@ -208,6 +211,7 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'put /organization/unity-apps/{appId}/access': objectBody({ employee_ids: { type: 'array', minItems: 1, maxItems: 100, items: uuid }, access_level: { type: 'string', enum: ['user', 'admin', 'viewer'] } }, ['employee_ids', 'access_level']),
   'post /tasks': objectBody({ title: { type: 'string', minLength: 1, maxLength: 300 }, description: { type: 'string', nullable: true }, assigned_to: uuid, status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' }, work_address: { type: 'string', nullable: true }, work_lat: { type: 'number', minimum: -90, maximum: 90, nullable: true }, work_lng: { type: 'number', minimum: -180, maximum: 180, nullable: true }, work_accuracy_m: { type: 'integer', minimum: 0, maximum: 100000, nullable: true } }, ['title', 'assigned_to']),
   'post /tasks/{taskId}/outside-work': objectBody({ mode: { type: 'string', enum: ['check_in', 'check_out'] }, location: { type: 'object', nullable: true, properties: { lat: { type: 'number', minimum: -90, maximum: 90 }, lng: { type: 'number', minimum: -180, maximum: 180 }, accuracy: { type: 'number', minimum: 0, maximum: 100000, nullable: true }, address: { type: 'string', nullable: true } } }, mediaItems: { type: 'array', maxItems: 10, items: { type: 'object', required: ['url', 'type', 'name'], properties: { url: { type: 'string', format: 'uri' }, type: { type: 'string', enum: ['image', 'video'] }, name: { type: 'string' } } } } }, ['mode']),
   'patch /tasks/{taskId}/status': objectBody({ status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] } }, ['status']),
@@ -268,6 +272,8 @@ const requestSchemas: Record<string, unknown> = {
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'put /organization/unity-apps/{appId}/access': [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }],
+  'delete /organization/unity-apps/{appId}/access/{accessId}': [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }],
   'get /tasks': [{ name: 'branchId', in: 'query', description: 'Optional branch filter; ownership and task visibility permissions still apply.', schema: uuid }],
   'get /attendance/time-log': [
     { name: 'employeeId', in: 'query', required: true, schema: string },

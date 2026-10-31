@@ -1,5 +1,3 @@
-import React from "react";
-
 interface DailyReportSummaryCardsProps {
   todayCount: number;
   todayHours: number;

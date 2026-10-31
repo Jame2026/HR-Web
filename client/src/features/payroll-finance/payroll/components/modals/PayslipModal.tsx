@@ -16,7 +16,6 @@ export const PayslipModal = memo(function PayslipModal({
   const empName = record.employees
     ? `${record.employees.last_name} ${record.employees.first_name}`
     : "Employee";
-  const gross = Number(record.base_salary) + Number(record.bonus);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">

@@ -1,9 +1,6 @@
-import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState, useCallback, useRef } from "react";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
-import { logActivity } from "@/lib/audit";
 import type { UnityApp, AppAccess, AppUsageLog, Employee } from "../types";
 import { AppDetailHeader } from "./AppDetailHeader";
 import { AppAccessTab } from "./AppAccessTab";
@@ -34,9 +31,8 @@ export default function AppDetailPanel({
   const [selectedLevel, setSelectedLevel] = useState("user");
   const [saving, setSaving] = useState(false);
 
-  const { user } = useAuth();
-  const { role } = usePermissions();
-  const granterName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
+  const grantRequest = useRef<{ payload: string; key: string } | null>(null);
+  const revokeRequests = useRef(new Map<number, string>());
 
   const appLogs = usageLogs.filter((l) => l.app_id === app.id);
   const appAccesses = accesses.filter((a) => a.app_id === app.id && a.is_active);
@@ -48,58 +44,43 @@ export default function AppDetailPanel({
   const handleGrant = useCallback(async () => {
     if (selectedEmpIds.length === 0) return;
     setSaving(true);
-    const payload = selectedEmpIds.map((empId) => ({
-      app_id: app.id,
-      employee_id: empId,
-      access_level: selectedLevel,
-      granted_by: granterName,
-    }));
-    const { error } = await supabase.from("app_access").insert(payload);
-    setSaving(false);
-    if (error) {
-      toast("Error", "Failed to grant access", "error");
-      return;
+    try {
+      const payload = { employee_ids: [...selectedEmpIds].sort(), access_level: selectedLevel };
+      const fingerprint = JSON.stringify({ app_id: app.id, ...payload });
+      if (grantRequest.current?.payload !== fingerprint) {
+        grantRequest.current = { payload: fingerprint, key: crypto.randomUUID() };
+      }
+      await api.put(`/organization/unity-apps/${app.id}/access`, payload, {
+        headers: { "Idempotency-Key": grantRequest.current.key },
+      });
+      grantRequest.current = null;
+      toast("Success", `Access granted to ${selectedEmpIds.length} employees.`, "success");
+      setGrantModal(false);
+      setSelectedEmpIds([]);
+      onRefresh();
+    } catch (error) {
+      toast("Error", error instanceof Error ? error.message : "Failed to grant access", "error");
+    } finally {
+      setSaving(false);
     }
-    toast(
-      "Success",
-      `${selectedEmpIds.length} employee${selectedEmpIds.length === 1 ? "" : "s"} granted ${selectedLevel} access to ${app.name}.`,
-      "success"
-    );
-    logActivity({
-      module: "unity",
-      action: "created",
-      entityType: "app_access",
-      actorName: granterName,
-      actorRole: role?.name || "Unknown",
-      description: `${selectedEmpIds.length} employee${selectedEmpIds.length === 1 ? "" : "s"} granted ${selectedLevel} access to ${app.name}`,
-    });
-    setGrantModal(false);
-    setSelectedEmpIds([]);
-    onRefresh();
-  }, [selectedEmpIds, selectedLevel, granterName, app.id, app.name, role?.name, onRefresh]);
+  }, [selectedEmpIds, selectedLevel, app.id, onRefresh]);
 
   const handleRevoke = useCallback(
     async (accessId: number, empName: string) => {
-      const { error } = await supabase
-        .from("app_access")
-        .update({ is_active: false })
-        .eq("id", accessId);
-      if (error) {
-        toast("Error", "Failed to revoke access", "error");
-        return;
+      try {
+        const key = revokeRequests.current.get(accessId) || crypto.randomUUID();
+        revokeRequests.current.set(accessId, key);
+        await api.delete(`/organization/unity-apps/${app.id}/access/${accessId}`, {
+          headers: { "Idempotency-Key": key },
+        });
+        revokeRequests.current.delete(accessId);
+        toast("Success", `Access revoked for ${empName}`, "success");
+        onRefresh();
+      } catch (error) {
+        toast("Error", error instanceof Error ? error.message : "Failed to revoke access", "error");
       }
-      toast("Success", `Access revoked for ${empName}`, "success");
-      logActivity({
-        module: "unity",
-        action: "updated",
-        entityType: "app_access",
-        actorName: granterName,
-        actorRole: role?.name || "Unknown",
-        description: `${empName}'s access to ${app.name} was revoked`,
-      });
-      onRefresh();
     },
-    [granterName, role?.name, app.name, onRefresh]
+    [app.id, onRefresh]
   );
 
   return (

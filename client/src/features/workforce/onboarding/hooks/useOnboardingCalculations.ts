@@ -1,6 +1,5 @@
 import { useMemo, useCallback } from "react";
 import type { OnboardingRequest, OnboardingDoc, EmployeeOption } from "../types";
-import { STAGES } from "../constants";
 
 export function useOnboardingCalculations(
   requests: OnboardingRequest[],

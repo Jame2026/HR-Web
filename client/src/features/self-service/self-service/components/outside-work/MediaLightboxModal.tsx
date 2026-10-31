@@ -1,5 +1,3 @@
-import React from "react";
-
 interface MediaLightboxModalProps {
   lightbox: { url: string; type: "image" | "video" } | null;
   onClose: () => void;

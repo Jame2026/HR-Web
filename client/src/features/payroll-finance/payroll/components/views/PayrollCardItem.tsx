@@ -16,7 +16,6 @@ interface PayrollCardItemProps {
 export const PayrollCardItem = memo(function PayrollCardItem({
   record,
   canViewAll,
-  onUpdateStatus,
   onOpenPayslip,
   onEditRecord,
   onDeleteRecord,

@@ -4,7 +4,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Setting } from "../types";
 import { useSettingsSaveActions } from "./useSettingsSaveActions";
-import { getSystemSettings, saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
+import { getSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
 export function useSettings() {
   const { user } = useAuth();

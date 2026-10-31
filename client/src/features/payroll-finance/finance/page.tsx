@@ -27,7 +27,7 @@ export default function FinancePage() {
     categoryChartData, monthlyTimelineData, modal, setModal, policyModalOpen,
     setPolicyModalOpen, editingExpense, setEditingExpense, saving, savingPolicy,
     expenseForm, setExpenseForm, updateStatus, handleCreateExpense, openEditModal,
-    handleSaveEdit, handleDeleteExpense, handleSavePolicy, handleExportCSV,
+    handleSaveEdit, handleDeleteExpense, handleSavePolicy,
   } = useFinance();
 
   const activeBranch = branches.find((b) => b.id === (targetBranch || userBranchId));

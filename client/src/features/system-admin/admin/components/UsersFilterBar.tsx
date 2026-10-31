@@ -115,8 +115,6 @@ export const UsersFilterBar = memo(function UsersFilterBar({
   setFilterBranch,
   isSuperAdmin,
   branches,
-  branchCounts,
-  scopedTotal,
 }: UsersFilterBarProps) {
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const flyoutRef = useRef<HTMLDivElement>(null);

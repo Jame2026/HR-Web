@@ -225,10 +225,6 @@ export function useSelfServiceLeaveMutations({
       if (!request?.id) return;
       setCancellingId(request.id);
       try {
-        const combinedReason = reason?.trim()
-          ? `${request.reason || ""}\n\n[Cancelled by employee: ${reason.trim()}]`.trim()
-          : `${request.reason || ""}\n\n[Cancelled by employee]`.trim();
-
         const { error } = await asResult(cancelLeaveRequest(request.id, reason?.trim() || ""));
 
         if (error) throw error;

@@ -1,4 +1,3 @@
-import React from "react";
 import type { WorkScheduleSettings } from "@/lib/workSchedule";
 
 interface AttendanceRecord {

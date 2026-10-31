@@ -25,7 +25,6 @@ export function useDisciplinaryMutations({
   employees,
   fetchData,
   setSelectedRecord,
-  selectedRecord,
   setShowModal,
 }: UseDisciplinaryMutationsProps) {
   const [saving, setSaving] = useState(false);

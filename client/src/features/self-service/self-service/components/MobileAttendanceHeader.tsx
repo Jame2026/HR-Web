@@ -22,7 +22,6 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   checkInStep = "idle",
   onClockOut,
   onClockIn,
-  onGoToCheckIn,
 }: MobileAttendanceHeaderProps) {
   return (
     <div className="relative overflow-hidden bg-[#0F2D6B] text-white px-5 pt-7 pb-10 rounded-b-[40px] shadow-[0_16px_36px_rgba(15,45,107,0.32)]">

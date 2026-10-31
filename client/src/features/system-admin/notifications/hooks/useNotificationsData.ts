@@ -7,11 +7,11 @@ import type { Notification } from "../types";
 
 export function useNotificationsData() {
   const { user } = useAuth();
-  const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [notifs, setNotifs] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [realtimeEnabled, setRealtimeEnabled] = useState(true);
+  const [realtimeEnabled] = useState(true);
 
   const loadNotifications = useCallback(async () => {
     if (!user?.id || isPartnerBranchBlocked || !targetBranch) {

@@ -32,8 +32,6 @@ export const ExitFormModal = memo(function ExitFormModal({
   saving,
   onSubmit,
   onUploadDocument,
-  branchId,
-  branchName,
 }: ExitFormModalProps) {
   const { results, searching, search } = useExitEmployeeSearch();
   const { exitTypes, reasonTypes, refreshOptions } = useExitFormOptions();

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import type { TerminalEmployee } from "../types";
 import { useDeviceIdentities } from "./device-identities/useDeviceIdentities";
 import { DeviceIdentitiesFilterBar } from "./device-identities/DeviceIdentitiesFilterBar";

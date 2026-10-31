@@ -10,7 +10,6 @@ import {
   Pie,
   Legend,
   Cell,
-  type PieLabelRenderProps,
 } from "recharts";
 
 interface OffboardAnalyticsTabContentProps {

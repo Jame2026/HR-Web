@@ -15,7 +15,7 @@ export function usePayrollApprovalData(
   setPeriodFilter: (p: string) => void,
   setExpandedRun: (id: string | null) => void
 ) {
-  const { isSuperAdmin, effectiveBranchId, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { isSuperAdmin, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [runs, setRuns] = useState<PayrollRun[]>([]);
   const [approvals, setApprovals] = useState<PayrollApproval[]>([]);

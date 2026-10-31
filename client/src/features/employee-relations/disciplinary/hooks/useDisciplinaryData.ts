@@ -15,7 +15,6 @@ interface UseDisciplinaryDataProps {
 
 export function useDisciplinaryData({
   targetBranch,
-  isPartnerBranchBlocked,
   isLeader,
   isSuperAdmin,
   myEmployeeId,

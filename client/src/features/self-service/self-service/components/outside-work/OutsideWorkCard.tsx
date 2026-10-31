@@ -1,4 +1,3 @@
-import React from "react";
 import type { MediaItem } from "@/lib/s3-storage";
 
 export interface OutsideWorkRecord {

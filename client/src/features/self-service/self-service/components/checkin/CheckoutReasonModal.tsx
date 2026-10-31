@@ -19,7 +19,6 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
   onReasonChange,
   onConfirm,
   processing,
-  earlyMinutes = 0,
   isEarly,
 }: CheckoutReasonModalProps) {
   const [touched, setTouched] = useState(false);

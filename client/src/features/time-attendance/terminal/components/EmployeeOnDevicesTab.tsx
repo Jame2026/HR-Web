@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import type { TerminalDevice, TerminalEmployee } from "../types";

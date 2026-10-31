@@ -22,7 +22,6 @@ export const LiveClockShiftSnapshot = memo(function LiveClockShiftSnapshot({
   isCheckedOut,
   workStartTime,
   workEndTime,
-  shiftTitle,
   shiftCode,
 }: Props) {
   const clockInDisplay = todayRecord?.clock_in ? todayRecord.clock_in.slice(0, 5) : "—";

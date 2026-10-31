@@ -5,7 +5,6 @@ import BenefitsTab from "./BenefitsTab";
 import CheckInTab from "./CheckInTab";
 import AttendanceTab from "./AttendanceTab";
 import DailyReportTab from "./DailyReportTab";
-import WorkOutsideTab from "./WorkOutsideTab";
 
 interface Props {
   activeTab: string;

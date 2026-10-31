@@ -1,4 +1,3 @@
-import React from "react";
 import { DailyReportEntryRow, type WorkLog } from "./DailyReportEntryRow";
 import { fmtDateLabel } from "./dailyReportUtils";
 

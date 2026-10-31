@@ -1,4 +1,3 @@
-import React from "react";
 import type { Course, Enrollment } from "../../../types";
 
 export interface CalendarEvent {

@@ -17,8 +17,6 @@ export const BranchFinancePolicyModal = memo(function BranchFinancePolicyModal({
   onClose,
   policy,
   branchName,
-  isSuperAdmin,
-  canManage,
   saving,
   onSave,
 }: BranchFinancePolicyModalProps) {

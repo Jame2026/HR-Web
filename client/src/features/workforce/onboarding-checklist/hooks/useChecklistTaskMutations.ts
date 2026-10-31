@@ -21,7 +21,6 @@ export function useChecklistTaskMutations({
   selectedHire,
   hireTasks,
   completerName,
-  isTaskLocked,
   loadData,
   setTasks,
   staff,
