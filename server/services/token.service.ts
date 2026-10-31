@@ -68,19 +68,21 @@ export class TokenService {
     }
   }
 
-  async createSession(userId: string, userAgent?: string, ip?: string): Promise<IssuedTokens> {
+  async createSession(user: { id: string; email?: string | null }, userAgent?: string, ip?: string): Promise<IssuedTokens> {
     const refreshToken = generateRefreshToken();
     const expiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
     const session = await prisma.user_sessions.create({
       data: {
-        user_id: userId,
+        user_id: user.id,
         refresh_token_hash: hashRefreshToken(refreshToken),
         user_agent: userAgent ?? null,
         ip: ip ?? null,
         expires_at: expiresAt,
       },
     });
-    const accessToken = await this.signAccessToken({ id: userId }, session.id);
+    // Role assignments can be associated by account ID or email.  Keep the
+    // account email in the local token so both paths remain available.
+    const accessToken = await this.signAccessToken(user, session.id);
     return {
       accessToken,
       refreshToken,

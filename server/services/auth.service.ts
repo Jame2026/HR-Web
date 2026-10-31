@@ -138,7 +138,11 @@ export class AuthService {
       // Non-fatal
     }
 
-    const tokens = await tokenService.createSession(account.id, meta.userAgent, meta.ip);
+    const tokens = await tokenService.createSession(
+      { id: account.id, email: account.email },
+      meta.userAgent,
+      meta.ip
+    );
     const email = account.email || '';
 
     return {

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { AttendanceService, attendanceService } from '../services/attendance.service.js';
-import { BiometricService, biometricService } from '../services/biometric.service.js';
+import { BiometricService } from '../services/biometric.service.js';
 import { ValidationError } from '../utils/http-error.js';
 import { cacheService } from '../services/cache.service.js';
 import { AppError, ConflictError, NotFoundError, UnauthorizedError } from '../utils/http-error.js';
@@ -10,7 +10,10 @@ import { prisma } from '../config/database.js';
 export class AttendanceController extends BaseController {
   constructor(
     private service: AttendanceService = attendanceService,
-    private biometricService: BiometricService = biometricService
+    // Do not consume the module-level instance here.  This controller is loaded
+    // while routes are being composed and can otherwise hit the biometric
+    // module's ESM initialization cycle before that instance is assigned.
+    private biometricService: BiometricService = new BiometricService()
   ) {
     super();
   }
