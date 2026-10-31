@@ -258,14 +258,14 @@ export function TimeRequestsTableView({
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {loading ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-gray-400">
+                  <td colSpan={8} className="py-12 text-center text-gray-400">
                     <div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     <span>Loading time requests...</span>
                   </td>
                 </tr>
               ) : sortedRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-gray-400 dark:text-slate-500">
+                  <td colSpan={8} className="py-12 text-center text-gray-400 dark:text-slate-500">
                     <i className="ri-file-list-3-line text-3xl mb-2 block" />
                     <p className="font-semibold text-gray-600 dark:text-slate-400">
                       No Time Requests Found
