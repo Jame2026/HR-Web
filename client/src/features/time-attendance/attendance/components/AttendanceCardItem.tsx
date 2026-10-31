@@ -105,15 +105,11 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </div>
         </div>
 
-        <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all ${
-          r.notes?.includes("[Time Request]")
-            ? "border border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-2xs"
-            : "border border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60"
-        }`}>
+        <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all border border-gray-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
           {r.notes?.includes("[Time Request]") && (
             <div className="col-span-2 flex justify-center pb-0.5">
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-tight text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60 border border-red-500 shadow-2xs">
-                <i className="ri-history-line text-[9px] text-red-500" />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold text-white bg-red-600 dark:bg-red-700 shadow-2xs">
+                <i className="ri-history-line text-[9px]" />
                 Time Request
               </span>
             </div>

@@ -1,10 +1,16 @@
 import React, { useState, useMemo, useEffect } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
-import { formatDMY, exportTimeRequestsXLSX } from "../../exports";
+import type { ManagedShift } from "../shifts-manager/types";
+import type { ScheduleTemplate } from "../schedule-templates/types";
+import { exportTimeRequestsXLSX } from "../../exports";
 import { RejectTimeRequestModal } from "./RejectTimeRequestModal";
+import { TimeRequestDetailModal } from "./TimeRequestDetailModal";
+import { TimeRequestTableHeader } from "./TimeRequestTableHeader";
+import { TimeRequestTableRow } from "./TimeRequestTableRow";
 import { toast } from "@/components/Toast";
 import { TimeRequestListFilters } from "./TimeRequestListFilters";
 import { filterTimeRequests, INITIAL_TIME_REQUEST_FILTERS } from "./timeRequestFilters";
+import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 
 interface TimeRequestsTableViewProps {
   requests: TimeRequest[];
@@ -27,6 +33,8 @@ interface TimeRequestsTableViewProps {
   employeeTypes?: string[];
   employeeLevels?: string[];
   onFilteredRequestsChange?: (requests: TimeRequest[]) => void;
+  shifts?: ManagedShift[];
+  scheduleTemplates?: ScheduleTemplate[];
 }
 
 export function TimeRequestsTableView({
@@ -50,11 +58,17 @@ export function TimeRequestsTableView({
   employeeTypes,
   employeeLevels,
   onFilteredRequestsChange,
+  shifts = [],
+  scheduleTemplates = [],
 }: TimeRequestsTableViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilters, setListFilters] = useState(INITIAL_TIME_REQUEST_FILTERS);
   const [selectedForReject, setSelectedForReject] = useState<TimeRequest | null>(null);
+  const [selectedDetailRequest, setSelectedDetailRequest] = useState<TimeRequest | null>(null);
   const [actioningId, setActioningId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [sortField, setSortField] = useState<string>("date");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   const filteredRequests = useMemo(
     () => filterTimeRequests(requests, listFilters, searchQuery),
@@ -65,11 +79,66 @@ export function TimeRequestsTableView({
     onFilteredRequestsChange?.(filteredRequests);
   }, [filteredRequests, onFilteredRequestsChange]);
 
+  const sortedRequests = useMemo(() => {
+    const list = [...filteredRequests];
+    list.sort((a, b) => {
+      if (sortField === "date") {
+        const cmp = (a.date || "").localeCompare(b.date || "");
+        return sortOrder === "asc" ? cmp : -cmp;
+      }
+      if (sortField === "employee") {
+        const nameA = getAttendanceEmployeeName(a.employees);
+        const nameB = getAttendanceEmployeeName(b.employees);
+        const cmp = nameA.localeCompare(nameB);
+        return sortOrder === "asc" ? cmp : -cmp;
+      }
+      if (sortField === "status") {
+        const cmp = (a.status || "").localeCompare(b.status || "");
+        return sortOrder === "asc" ? cmp : -cmp;
+      }
+      return 0;
+    });
+    return list;
+  }, [filteredRequests, sortField, sortOrder]);
+
+  const allSelected =
+    sortedRequests.length > 0 && sortedRequests.every((r) => selectedIds.has(r.id));
+
+  const handleToggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(sortedRequests.map((r) => r.id)));
+    }
+  };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortOrder("asc");
+    }
+  };
+
   const handleApproveClick = async (r: TimeRequest) => {
     setActioningId(r.id);
     try {
       await onApprove(r);
-      toast("Request Approved", `Time request for ${r.employees?.first_name || "Employee"} confirmed & synced to attendance.`, "success");
+      toast(
+        "Request Approved",
+        `Time request for ${getAttendanceEmployeeName(r.employees)} confirmed & synced to attendance.`,
+        "success",
+      );
       onRefresh();
     } catch (err: any) {
       toast("Approval Failed", err.message || "Failed to approve time request.", "error");
@@ -91,44 +160,24 @@ export function TimeRequestsTableView({
     }
   };
 
-  const getStatusBadge = (status: TimeRequest["status"]) => {
-    switch (status) {
-      case "cancelled":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-slate-700">
-            <i className="ri-close-circle-line text-[11px]" />
-            Cancelled
-          </span>
-        );
-      case "approved":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-            <i className="ri-checkbox-circle-fill text-[11px]" />
-            Approved
-          </span>
-        );
-      case "rejected":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-            <i className="ri-close-circle-fill text-[11px]" />
-            Rejected
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-pulse">
-            <i className="ri-time-line text-[11px]" />
-            Pending
-          </span>
-        );
-    }
+  // Strict supervisor-only action rule: ONLY the employee's assigned supervisor can click Approve / Reject.
+  // Target employee strictly CANNOT approve their own request.
+  const isSupervisorForRequest = (r: TimeRequest) => {
+    const emp = r.employees;
+    const isTargetEmployee = currentEmployee?.id === r.employee_id;
+    const isSupervisor = Boolean(
+      currentEmployee &&
+        ((r.approver_id && r.approver_id === currentEmployee.id) ||
+          (emp?.reports_to && emp.reports_to === currentEmployee.id)),
+    );
+    return !isTargetEmployee && isSupervisor;
   };
 
   return (
     <div className="space-y-4">
       {/* Control bar - Corarl HR Style */}
       <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl p-4 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        {/* Left: Attached Search Bar (Screenshot 2) */}
+        {/* Left: Attached Search Bar */}
         <div className="flex items-center">
           <input
             type="text"
@@ -146,7 +195,7 @@ export function TimeRequestsTableView({
           </button>
         </div>
 
-        {/* Date, status, and available employee filters */}
+        {/* Date, status, employee filters & buttons */}
         <div className="flex items-center gap-2 self-start xl:self-auto flex-wrap">
           <TimeRequestListFilters
             requests={requests}
@@ -164,12 +213,12 @@ export function TimeRequestsTableView({
           <button
             type="button"
             onClick={async () => {
-              if (filteredRequests.length === 0) {
+              if (sortedRequests.length === 0) {
                 toast("No Data", "There are no time requests to export.", "info");
                 return;
               }
               try {
-                await exportTimeRequestsXLSX(filteredRequests);
+                await exportTimeRequestsXLSX(sortedRequests);
                 toast("Export Complete", "Time requests report exported to Excel.", "success");
               } catch (err: any) {
                 toast("Export Failed", err.message || "Failed to export time requests.", "error");
@@ -195,198 +244,54 @@ export function TimeRequestsTableView({
         </div>
       </div>
 
-      {/* Table Container */}
-      <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl shadow-2xs overflow-hidden">
+      {/* Table Container - Uses the exact same component structure & design as AttendanceTableView */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/75 dark:bg-slate-800/50 text-[11px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                <th className="py-3 px-3 text-center w-12">No.</th>
-                <th className="py-3 px-4">Employee</th>
-                <th className="py-3 px-4">Adjustment Date</th>
-                <th className="py-3 px-4">Requested Punch</th>
-                <th className="py-3 px-4">Remark / Reason</th>
-                <th className="py-3 px-4">Supervisor (Approver)</th>
-                <th className="py-3 px-3 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
+          <table className="w-full text-left text-xs border-collapse">
+            <TimeRequestTableHeader
+              allSelected={allSelected}
+              onToggleSelectAll={handleToggleSelectAll}
+              sortField={sortField}
+              sortOrder={sortOrder}
+              onSort={handleSort}
+            />
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-400">
+                  <td colSpan={13} className="py-12 text-center text-gray-400">
                     <div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     <span>Loading time requests...</span>
                   </td>
                 </tr>
-              ) : filteredRequests.length === 0 ? (
+              ) : sortedRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-400 dark:text-slate-500">
+                  <td colSpan={13} className="py-12 text-center text-gray-400 dark:text-slate-500">
                     <i className="ri-file-list-3-line text-3xl mb-2 block" />
-                    <p className="font-semibold text-gray-600 dark:text-slate-400">No Time Requests Found</p>
-                    <p className="text-[11px] mt-0.5">There are no requests matching your search or filters.</p>
+                    <p className="font-semibold text-gray-600 dark:text-slate-400">
+                      No Time Requests Found
+                    </p>
+                    <p className="text-[11px] mt-0.5">
+                      There are no requests matching your search or filters.
+                    </p>
                   </td>
                 </tr>
               ) : (
-                filteredRequests.map((r, idx) => {
-                  const emp = r.employees;
-                  const approver = r.approvers;
-                  const { dmy, day } = formatDMY(r.date);
-                  const isTargetEmployee = currentEmployee?.id === r.employee_id;
-
-                  // Strict supervisor-only action rule: ONLY the employee's assigned supervisor can click Approve / Reject.
-                  // Target employee strictly CANNOT approve their own request.
-                  // Admins / SuperAdmins who are NOT the supervisor cannot click Approve / Reject.
-                  const isSupervisor = Boolean(
-                    currentEmployee &&
-                      ((r.approver_id && r.approver_id === currentEmployee.id) ||
-                        (emp?.reports_to && emp.reports_to === currentEmployee.id))
-                  );
-
-                  const canApprove = !isTargetEmployee && isSupervisor;
-
-                  const isActioning = actioningId === r.id;
-
-                  return (
-                    <tr
-                      key={r.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
-                    >
-                      {/* 1. No. */}
-                      <td className="py-3 px-3 text-center font-bold text-gray-400 dark:text-slate-500">
-                        {idx + 1}
-                      </td>
-
-                      {/* 2. Employee */}
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          {emp?.avatar_url ? (
-                            <img
-                              src={emp.avatar_url}
-                              alt=""
-                              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200 dark:border-slate-700"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#253C7D] to-[#17254E] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                              {(emp?.first_name?.[0] || "E").toUpperCase()}
-                            </div>
-                          )}
-                          <div>
-                            <p className="font-bold text-gray-900 dark:text-slate-100">
-                              {emp?.first_name} {emp?.last_name}
-                            </p>
-                            <p className="text-[10px] text-gray-400 dark:text-slate-500">
-                              {emp?.employee_code || emp?.department || "Staff"}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 3. Adjustment Date */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <p className="font-bold text-gray-800 dark:text-slate-200">{dmy}</p>
-                        <span className="inline-block px-1.5 py-0.2 text-[10px] font-semibold rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300">
-                          {day}
-                        </span>
-                      </td>
-
-                      {/* 4. Requested Punch */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="space-y-0.5">
-                          {r.requested_time_in && (
-                            <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
-                              <i className="ri-login-box-line text-xs" />
-                              <span>In: {r.requested_time_in.slice(0, 5)}</span>
-                            </div>
-                          )}
-                          {r.requested_time_out && (
-                            <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 font-semibold">
-                              <i className="ri-logout-box-line text-xs" />
-                              <span>Out: {r.requested_time_out.slice(0, 5)}</span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 5. Remark / Reason */}
-                      <td className="py-3 px-4 max-w-xs">
-                        <p className="font-medium text-gray-800 dark:text-slate-200 line-clamp-1" title={r.reason}>
-                          {r.reason}
-                        </p>
-                        <div className="flex items-center gap-1.5 text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
-                          <span>Req on: {new Date(r.created_at).toLocaleDateString()}</span>
-                          {r.remark && <span>&bull; {r.remark}</span>}
-                        </div>
-                      </td>
-
-                      {/* 6. Approver (Supervisor) */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {approver ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 flex items-center justify-center font-bold text-[10px]">
-                              {(approver.first_name?.[0] || "S").toUpperCase()}
-                            </div>
-                            <span className="font-medium text-gray-700 dark:text-slate-300">
-                              {approver.first_name} {approver.last_name}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 italic">Unassigned</span>
-                        )}
-                      </td>
-
-                      {/* 7. Status */}
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {getStatusBadge(r.status)}
-                      </td>
-
-                      {/* 8. Action */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {r.status === "pending" ? (
-                          canApprove ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={isActioning}
-                                onClick={() => handleApproveClick(r)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                title="Confirm and approve this time request"
-                              >
-                                <i className="ri-check-line" />
-                                <span>Approve</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isActioning}
-                                onClick={() => setSelectedForReject(r)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                title="Reject this time request"
-                              >
-                                <i className="ri-close-line" />
-                                <span>Reject</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <span
-                              className="text-[11px] text-gray-400 italic"
-                              title={
-                                isTargetEmployee
-                                  ? "Employees cannot approve their own requests"
-                                  : "Only the assigned supervisor can approve or reject this request"
-                              }
-                            >
-                              Awaiting Supervisor
-                            </span>
-                          )
-                        ) : (
-                          <span className="text-[11px] text-gray-400">
-                            {r.approved_at ? new Date(r.approved_at).toLocaleDateString() : "—"}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
+                sortedRequests.map((r, idx) => (
+                  <TimeRequestTableRow
+                    key={r.id}
+                    request={r}
+                    index={idx}
+                    isSelected={selectedIds.has(r.id)}
+                    onToggleSelect={handleToggleSelect}
+                    canApprove={isSupervisorForRequest(r)}
+                    isActioning={actioningId === r.id}
+                    onApprove={handleApproveClick}
+                    onRequestReject={(req) => setSelectedForReject(req)}
+                    onViewDetails={(req) => setSelectedDetailRequest(req)}
+                    shifts={shifts}
+                    scheduleTemplates={scheduleTemplates}
+                  />
+                ))
               )}
             </tbody>
           </table>
@@ -399,6 +304,18 @@ export function TimeRequestsTableView({
         request={selectedForReject}
         onClose={() => setSelectedForReject(null)}
         onConfirmReject={handleConfirmReject}
+      />
+
+      {/* Detail Modal */}
+      <TimeRequestDetailModal
+        isOpen={Boolean(selectedDetailRequest)}
+        request={selectedDetailRequest}
+        onClose={() => setSelectedDetailRequest(null)}
+        canApprove={selectedDetailRequest ? isSupervisorForRequest(selectedDetailRequest) : false}
+        onApprove={handleApproveClick}
+        onRequestReject={(req) => setSelectedForReject(req)}
+        shifts={shifts}
+        scheduleTemplates={scheduleTemplates}
       />
     </div>
   );

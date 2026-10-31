@@ -72,15 +72,11 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
       </div>
 
       {/* Check In / Out Time Matrix */}
-      <div className={`grid grid-cols-2 gap-3.5 p-2 rounded-2xl transition-all ${
-        selectedRecord.notes?.includes("[Time Request]")
-          ? "border border-red-500 bg-red-50/30 dark:bg-red-950/20 shadow-2xs"
-          : ""
-      }`}>
+      <div className="grid grid-cols-2 gap-3.5">
         {selectedRecord.notes?.includes("[Time Request]") && (
-          <div className="col-span-2 flex items-center justify-between px-1">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-tight text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-500">
-              <i className="ri-history-line text-[10px] text-red-500" />
+          <div className="col-span-2 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold text-white bg-red-600 dark:bg-red-700 shadow-2xs">
+              <i className="ri-history-line text-[10px]" />
               Time Request Adjusted Punch
             </span>
           </div>

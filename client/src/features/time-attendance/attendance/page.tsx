@@ -312,6 +312,8 @@ export default function AttendancePage() {
           positions={data.positions}
           employeeTypes={data.employeeTypes}
           employeeLevels={data.employeeLevels}
+          shifts={shiftsManager.shifts}
+          scheduleTemplates={scheduleTemplates.templates}
         />
       ) : (
         <AttendanceTabsRouter
