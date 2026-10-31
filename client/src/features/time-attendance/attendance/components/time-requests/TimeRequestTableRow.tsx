@@ -167,43 +167,56 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow({
         className="py-3 px-4 text-right whitespace-nowrap"
         onClick={(e) => e.stopPropagation()}
       >
-        {r.status === "pending" ? (
-          canApprove ? (
-            <div className="inline-flex items-center gap-1.5 justify-end">
-              <button
-                type="button"
-                disabled={isActioning}
-                onClick={() => onApprove(r)}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                title="Confirm and approve this time request"
+        <div className="inline-flex items-center gap-2 justify-end">
+          {r.status === "pending" ? (
+            canApprove ? (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={isActioning}
+                  onClick={() => onApprove(r)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  title="Confirm and approve this time request"
+                >
+                  <i className="ri-check-line" />
+                  <span>Approve</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isActioning}
+                  onClick={() => onRequestReject(r)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  title="Reject this time request"
+                >
+                  <i className="ri-close-line" />
+                  <span>Reject</span>
+                </button>
+              </div>
+            ) : (
+              <span
+                className="text-[11px] text-gray-400 italic"
+                title="Only the assigned supervisor can approve or reject this request"
               >
-                <i className="ri-check-line" />
-                <span>Approve</span>
-              </button>
-              <button
-                type="button"
-                disabled={isActioning}
-                onClick={() => onRequestReject(r)}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                title="Reject this time request"
-              >
-                <i className="ri-close-line" />
-                <span>Reject</span>
-              </button>
-            </div>
+                Awaiting Supervisor
+              </span>
+            )
           ) : (
-            <span
-              className="text-[11px] text-gray-400 italic"
-              title="Only the assigned supervisor can approve or reject this request"
-            >
-              Awaiting Supervisor
+            <span className="text-[11px] text-gray-400">
+              {actionDate}
             </span>
-          )
-        ) : (
-          <span className="text-[11px] text-gray-400">
-            {actionDate}
-          </span>
-        )}
+          )}
+
+          {/* View Detail button */}
+          <button
+            type="button"
+            onClick={() => onViewDetails?.(r)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 dark:text-slate-200 bg-white hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
+            title="View full details"
+          >
+            <i className="ri-eye-line text-xs text-[#0077b6] dark:text-sky-400" />
+            <span>Detail</span>
+          </button>
+        </div>
       </td>
     </tr>
   );
