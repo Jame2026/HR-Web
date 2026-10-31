@@ -5,11 +5,11 @@ export const STATUS_CONFIG: Record<
   ontime: {
     label: "On Time",
     short: "OT",
-    bg: "bg-emerald-50 dark:bg-emerald-950/60",
-    text: "text-emerald-700 dark:text-emerald-300",
-    border: "border-emerald-200 dark:border-emerald-800/60",
+    bg: "bg-emerald-700 dark:bg-emerald-800",
+    text: "text-white",
+    border: "border-emerald-800 dark:border-emerald-700",
     icon: "ri-checkbox-circle-line",
-    dot: "bg-emerald-500",
+    dot: "bg-emerald-400",
   },
   early: {
     label: "Early Check Out",

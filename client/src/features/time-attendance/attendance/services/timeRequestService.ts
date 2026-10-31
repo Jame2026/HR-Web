@@ -15,7 +15,7 @@ export async function fetchTimeRequests(params: FetchTimeRequestsParams = {}): P
     .from("time_requests")
     .select(`
       *,
-      employees:employee_id (id, first_name, last_name, display_name, employee_code, avatar_url, department, role, position, site, employment_type, branch_id, reports_to),
+      employees:employee_id (id, first_name, last_name, display_name, employee_code, avatar_url, department, division, role, position, site, employment_type, branch_id, reports_to),
       approvers:approver_id (id, first_name, last_name, display_name, employee_code, avatar_url),
       branches:branch_id (id, name),
       work_locations:work_location_id (id, name)
@@ -168,22 +168,7 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
   const inTime = request.requested_time_in ? request.requested_time_in.slice(0, 5) : null;
   const outTime = request.requested_time_out ? request.requested_time_out.slice(0, 5) : null;
 
-  // Compute late minutes for clock_in
-  let finalStatus: "ontime" | "late" = "ontime";
-  let lateMinutes = 0;
-
-  if (inTime) {
-    const schedStart = params.workStartTime || "09:00";
-    const grace = params.graceMinutes ?? 15;
-    const [stH, stM] = schedStart.split(":").map(Number);
-    const [inH, inM] = inTime.split(":").map(Number);
-    const startMin = (isNaN(stH) ? 9 : stH) * 60 + (isNaN(stM) ? 0 : stM);
-    const punchMin = inH * 60 + inM;
-    const graceThresholdMin = startMin + grace;
-    const isLate = punchMin > graceThresholdMin;
-    lateMinutes = isLate ? punchMin - startMin : 0;
-    finalStatus = isLate ? "late" : "ontime";
-  }
+  // When approved by a supervisor, the punch adjustment is officially approved as on-time
 
   if (existing) {
     const newClockIn = inTime || existing.clock_in;
@@ -204,12 +189,13 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
       clock_in_branch_id: request.branch_id || existing.clock_in_branch_id || null,
       hours_worked: hoursWorked,
       notes: mergedNotes,
+      status: "ontime",
+      late_minutes: 0,
+      early_leave_minutes: 0,
     };
 
     if (inTime) {
       updatePayload.clock_in = inTime;
-      updatePayload.status = finalStatus;
-      updatePayload.late_minutes = lateMinutes;
     }
 
     if (outTime) {
@@ -233,8 +219,9 @@ export async function approveTimeRequest(params: ApproveTimeRequestParams): Prom
       clock_out: outTime,
       clock_in_branch_id: request.branch_id || null,
       work_location_id: effectiveLocId,
-      status: inTime ? finalStatus : "ontime",
-      late_minutes: lateMinutes,
+      status: "ontime",
+      late_minutes: 0,
+      early_leave_minutes: 0,
       hours_worked: hoursWorked,
       notes: tagNote,
     });

@@ -36,17 +36,22 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   onDeleteRecord,
   onLogTimeForEmployee,
 }: AttendanceCardItemProps) {
-  let cfg = STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present;
-  let badgeLabel = cfg.label;
-  if (r.status === "holiday" || (!r.clock_in && holiday)) {
-    cfg = STATUS_CONFIG.holiday;
-    badgeLabel = holiday ? `Holiday · ${holiday.name}` : "Holiday / Off";
-  } else if (r.clock_in && holiday) {
-    cfg = STATUS_CONFIG.holiday;
-    badgeLabel = "Holiday Work (2.0x OT)";
-  } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
-    cfg = STATUS_CONFIG.early;
-    badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
+  const isTimeRequestApproved = Boolean(r.notes?.includes("[Time Request]"));
+  let cfg = isTimeRequestApproved
+    ? STATUS_CONFIG.ontime
+    : (STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present);
+  let badgeLabel = isTimeRequestApproved ? "On Time" : cfg.label;
+  if (!isTimeRequestApproved) {
+    if (r.status === "holiday" || (!r.clock_in && holiday)) {
+      cfg = STATUS_CONFIG.holiday;
+      badgeLabel = holiday ? `Holiday · ${holiday.name}` : "Holiday / Off";
+    } else if (r.clock_in && holiday) {
+      cfg = STATUS_CONFIG.holiday;
+      badgeLabel = "Holiday Work (2.0x OT)";
+    } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
+      cfg = STATUS_CONFIG.early;
+      badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
+    }
   }
   const emp = r.employees;
   const isWorkingNow = r.clock_in && !r.clock_out && r.date === todayYMD;
@@ -99,24 +104,6 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
               <i className={cfg.icon} />
               {badgeLabel}
             </span>
-            {r.notes?.includes("[Time Request]") && (
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const url = new URL(window.location.href);
-                  url.searchParams.set("view", "time-requests");
-                  url.searchParams.delete("tab");
-                  window.history.pushState({}, "", url.toString());
-                  window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
-                  window.dispatchEvent(new PopStateEvent("popstate"));
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 cursor-pointer active:scale-95 transition-all"
-                title="Click to view Time Requests list"
-              >
-                <i className="ri-history-line text-[9px]" />
-                Time Request
-              </span>
-            )}
           </div>
         </div>
 

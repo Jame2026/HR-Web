@@ -15,8 +15,26 @@ export const TIME_REQUEST_DATE_PRESETS = [
 
 export type TimeRequestDatePreset = typeof TIME_REQUEST_DATE_PRESETS[number]["id"];
 export type TimeRequestStatus = TimeRequest["status"];
-export type EmployeeFilterKey = "site" | "department" | "designation" | "employeeType";
-export type EmployeeFilters = Record<EmployeeFilterKey, string[]>;
+
+export interface EmployeeFilters {
+  branch?: string;          // BU filter: comma-separated branch IDs or names, or ""
+  workLocation?: string;    // Site filter: comma-separated site/work location IDs, or "all"
+  division?: string;        // Division filter: comma-separated or "all"
+  department?: string;      // Department filter: comma-separated or "all"
+  role?: string;            // Position filter: comma-separated or "all"
+  employmentType?: string;  // Employee Type filter: comma-separated or "all"
+  employeeLevel?: string;   // Employee Level filter: comma-separated or ""
+}
+
+export const EMPTY_EMPLOYEE_FILTERS: EmployeeFilters = {
+  branch: "",
+  workLocation: "all",
+  division: "all",
+  department: "all",
+  role: "all",
+  employmentType: "all",
+  employeeLevel: "",
+};
 
 export interface TimeRequestListFilterValue {
   datePreset: TimeRequestDatePreset;
@@ -25,29 +43,24 @@ export interface TimeRequestListFilterValue {
   employee: EmployeeFilters;
 }
 
-export const EMPTY_EMPLOYEE_FILTERS: EmployeeFilters = {
-  site: [], department: [], designation: [], employeeType: [],
-};
-
 export const INITIAL_TIME_REQUEST_FILTERS: TimeRequestListFilterValue = {
-  datePreset: "all", dateRange: null, statuses: null, employee: EMPTY_EMPLOYEE_FILTERS,
+  datePreset: "all",
+  dateRange: null,
+  statuses: null,
+  employee: EMPTY_EMPLOYEE_FILTERS,
 };
 
-export const EMPLOYEE_FILTER_FIELDS: { key: EmployeeFilterKey; label: string }[] = [
-  { key: "site", label: "Site" },
-  { key: "department", label: "Department" },
-  { key: "designation", label: "Designation" },
-  { key: "employeeType", label: "Employee Type" },
-];
-
-export function getEmployeeFilterValue(request: TimeRequest, key: EmployeeFilterKey): string {
-  const employee = request.employees;
-  switch (key) {
-    case "site": return employee?.site?.trim() || "";
-    case "department": return employee?.department?.trim() || "";
-    case "designation": return employee?.role?.trim() || employee?.position?.trim() || "";
-    case "employeeType": return employee?.employment_type?.trim() || "";
-  }
+export function hasActiveEmployeeFilters(employee?: EmployeeFilters | null): boolean {
+  if (!employee) return false;
+  return Boolean(
+    (employee.branch && employee.branch !== "all") ||
+    (employee.workLocation && employee.workLocation !== "all") ||
+    (employee.division && employee.division !== "all") ||
+    (employee.department && employee.department !== "all") ||
+    (employee.role && employee.role !== "all") ||
+    (employee.employmentType && employee.employmentType !== "all") ||
+    Boolean(employee.employeeLevel && employee.employeeLevel !== "all")
+  );
 }
 
 export function getTimeRequestDateRange(
@@ -77,23 +90,104 @@ export function getTimeRequestDateRange(
   return { start: ymd(targetYear, 0, 1), end: ymd(targetYear, 11, 31) };
 }
 
+function parseCsvFilter(val?: string): Set<string> | null {
+  if (!val || val === "all") return null;
+  const items = val.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return items.length > 0 ? new Set(items) : null;
+}
+
 export function filterTimeRequests(
   requests: TimeRequest[],
   filters: TimeRequestListFilterValue,
   searchQuery: string,
 ): TimeRequest[] {
   const query = searchQuery.trim().toLowerCase();
+  const branchSet = parseCsvFilter(filters.employee?.branch);
+  const locationSet = parseCsvFilter(filters.employee?.workLocation);
+  const divisionSet = parseCsvFilter(filters.employee?.division);
+  const deptSet = parseCsvFilter(filters.employee?.department);
+  const roleSet = parseCsvFilter(filters.employee?.role);
+  const typeSet = parseCsvFilter(filters.employee?.employmentType);
+  const levelSet = parseCsvFilter(filters.employee?.employeeLevel);
+
   return requests.filter((request) => {
+    // 1. Status Filter
     if (filters.statuses && !filters.statuses.includes(request.status)) return false;
+
+    // 2. Date Filter
     const date = request.date?.slice(0, 10);
     if (filters.dateRange && (!date || date < filters.dateRange.start || date > filters.dateRange.end)) return false;
-    if (EMPLOYEE_FILTER_FIELDS.some(({ key }) => filters.employee[key].length > 0 &&
-      !filters.employee[key].includes(getEmployeeFilterValue(request, key)))) return false;
+
+    const emp = request.employees;
+
+    // 3. BU / Branch Filter
+    if (branchSet) {
+      const candidates = [
+        request.branch_id,
+        request.branches?.id,
+        request.branches?.name,
+        emp?.branch_id,
+        emp?.branches?.id,
+        emp?.branches?.name,
+        emp?.code_bu,
+        emp?.bu_full_name,
+      ].filter(Boolean).map((s) => String(s).trim().toLowerCase());
+      if (!candidates.some((c) => branchSet.has(c))) return false;
+    }
+
+    // 4. Site / Work Location Filter
+    if (locationSet) {
+      const candidates = [
+        request.work_location_id,
+        request.work_locations?.id,
+        request.work_locations?.name,
+        emp?.default_work_location_id,
+        emp?.site,
+      ].filter(Boolean).map((s) => String(s).trim().toLowerCase());
+      if (!candidates.some((c) => locationSet.has(c))) return false;
+    }
+
+    // 5. Division Filter
+    if (divisionSet) {
+      const div = emp?.division?.trim().toLowerCase();
+      if (!div || !divisionSet.has(div)) return false;
+    }
+
+    // 6. Department Filter
+    if (deptSet) {
+      const d = emp?.department?.trim().toLowerCase();
+      if (!d || !deptSet.has(d)) return false;
+    }
+
+    // 7. Position / Role Filter
+    if (roleSet) {
+      const candidates = [emp?.role, emp?.position].filter(Boolean).map((s) => String(s).trim().toLowerCase());
+      if (!candidates.some((c) => roleSet.has(c))) return false;
+    }
+
+    // 8. Employee Type Filter
+    if (typeSet) {
+      const candidates = [emp?.employment_type, emp?.contract_type]
+        .filter(Boolean)
+        .flatMap((s) => [String(s).trim().toLowerCase(), String(s).replace(/_/g, " ").trim().toLowerCase()]);
+      if (!candidates.some((c) => typeSet.has(c))) return false;
+    }
+
+    // 9. Employee Level Filter
+    if (levelSet) {
+      const candidates = [
+        (emp as any)?.employee_level,
+        (emp as any)?.level,
+        emp?.status,
+      ].filter(Boolean).map((s) => String(s).trim().toLowerCase());
+      if (!candidates.some((c) => levelSet.has(c))) return false;
+    }
+
+    // 10. Search Query
     if (!query) return true;
-    const employee = request.employees;
     return [
-      `${employee?.first_name || ""} ${employee?.last_name || ""}`,
-      employee?.display_name, employee?.full_name, employee?.employee_code, request.reason, request.remark,
+      `${emp?.first_name || ""} ${emp?.last_name || ""}`,
+      emp?.display_name, emp?.full_name, emp?.employee_code, request.reason, request.remark,
     ].some((value) => value?.toLowerCase().includes(query));
   });
 }

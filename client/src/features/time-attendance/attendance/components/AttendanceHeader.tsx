@@ -2,7 +2,7 @@ import { memo, useState, useRef, useEffect, useCallback } from "react";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types";
 import type { ManagedShift } from "./shifts-manager/types";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
-import { exportAttendanceRecordsXLSX } from "../exportUtils";
+import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils";
 import { toast } from "@/components/Toast";
 
 interface AttendanceHeaderProps {
@@ -28,6 +28,7 @@ interface AttendanceHeaderProps {
   onSyncFromDevice?: () => void;
   timeRequests?: TimeRequest[];
   onOpenTimeRequestSetting?: () => void;
+  onExportTimeRequestsExcel?: () => void;
 }
 
 export const AttendanceHeader = memo(function AttendanceHeader({
@@ -53,6 +54,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   onSyncFromDevice,
   timeRequests = [],
   onOpenTimeRequestSetting,
+  onExportTimeRequestsExcel,
 }: AttendanceHeaderProps) {
   const [timeRequestMenuOpen, setTimeRequestMenuOpen] = useState(false);
   const timeRequestMenuRef = useRef<HTMLDivElement>(null);
@@ -76,49 +78,22 @@ export const AttendanceHeader = memo(function AttendanceHeader({
     }
   }, [records, isFourPunchMode, shifts]);
 
-  const handleExportTimeRequestsExcel = useCallback(() => {
+  const handleExportTimeRequestsExcel = useCallback(async () => {
+    if (onExportTimeRequestsExcel) {
+      onExportTimeRequestsExcel();
+      return;
+    }
     if (!timeRequests || timeRequests.length === 0) {
       toast("No Data", "There are no time requests to export.", "info");
       return;
     }
-    const headers = [
-      "No",
-      "Employee Code",
-      "Employee Name",
-      "Adjustment Date",
-      "Requested Punch In",
-      "Requested Punch Out",
-      "Reason",
-      "Remark",
-      "Supervisor",
-      "Status",
-      "Date Requested",
-    ];
-    const rows = timeRequests.map((r, idx) => [
-      idx + 1,
-      `"${r.employees?.employee_code || ""}"`,
-      `"${r.employees?.first_name || ""} ${r.employees?.last_name || ""}"`.trim(),
-      `"${r.date}"`,
-      `"${r.requested_time_in || ""}"`,
-      `"${r.requested_time_out || ""}"`,
-      `"${(r.reason || "").replace(/"/g, '""')}"`,
-      `"${(r.remark || "").replace(/"/g, '""')}"`,
-      `"${r.approvers?.first_name || ""} ${r.approvers?.last_name || ""}"`.trim() || '"Unassigned"',
-      `"${r.status}"`,
-      `"${new Date(r.created_at).toLocaleDateString()}"`,
-    ]);
-    const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `time_requests_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast("Export Successful", "Time requests report downloaded.", "success");
-  }, [timeRequests]);
+    try {
+      await exportTimeRequestsXLSX(timeRequests);
+      toast("Export Complete", "Time requests report exported to Excel.", "success");
+    } catch (err: any) {
+      toast("Export Failed", err.message || "Failed to export time requests.", "error");
+    }
+  }, [onExportTimeRequestsExcel, timeRequests]);
 
   if (activeMainTab !== "attendance") {
     return null;
@@ -191,26 +166,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 divide-y divide-gray-100 dark:divide-slate-800">
                   {activeSubView === "records" ? (
                     <>
-                      {/* Corarl HR Screenshot 1 Items */}
+                      {/* Corarl HR Items */}
                       <div className="py-1">
-                        {/* 1. Sync From Device */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            if (onSyncFromDevice) {
-                              onSyncFromDevice();
-                            } else {
-                              toast("Device Sync", "Fetching latest punch logs from biometric terminals...", "info");
-                            }
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-gray-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-refresh-line text-sm text-gray-400 group-hover:text-[#253C7D] dark:group-hover:text-sky-400" />
-                          <span>Sync From Device</span>
-                        </button>
-
-                        {/* 2. Time Request (Navigates to Time Request List - Highlighted in Red Box) */}
+                        {/* 1. Time Request (Navigates to Time Request List) */}
                         <button
                           type="button"
                           onClick={() => {
@@ -301,26 +259,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           <span>Create Time Request For</span>
                         </button>
 
-                        {/* 3. Time Request Setting */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            if (onOpenTimeRequestSetting) {
-                              onOpenTimeRequestSetting();
-                            } else {
-                              toast(
-                                "Time Request Settings",
-                                "Approval Policy: Supervisor / Line Manager must review punch requests. Self-approval by the target employee is restricted.",
-                                "info"
-                              );
-                            }
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-gray-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-settings-3-line text-sm text-gray-400 group-hover:text-[#253C7D] dark:group-hover:text-sky-400" />
-                          <span>Time Request Setting</span>
-                        </button>
+
                       </div>
 
                       {/* 4. Attendance Logs & Export */}

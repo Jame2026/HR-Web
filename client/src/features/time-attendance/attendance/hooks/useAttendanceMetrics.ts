@@ -33,10 +33,13 @@ export function useAttendanceMetrics({
   holidays = [],
 }: UseAttendanceMetricsProps) {
   const presentCount = useMemo(
-    () => activeScopeRecords.filter((r) => r.status === "ontime" || r.status === "present" || r.status === "remote").length,
+    () => activeScopeRecords.filter((r) => r.status === "ontime" || r.status === "present" || r.status === "remote" || r.notes?.includes("[Time Request]")).length,
     [activeScopeRecords]
   );
-  const lateCount = useMemo(() => activeScopeRecords.filter((r) => r.status === "late").length, [activeScopeRecords]);
+  const lateCount = useMemo(
+    () => activeScopeRecords.filter((r) => r.status === "late" && !r.notes?.includes("[Time Request]")).length,
+    [activeScopeRecords]
+  );
   const absentCount = useMemo(() => activeScopeRecords.filter((r) => r.status === "absent").length, [activeScopeRecords]);
   const remoteCount = useMemo(() => activeScopeRecords.filter((r) => r.status === "remote").length, [activeScopeRecords]);
   const workingNow = useMemo(
@@ -96,12 +99,12 @@ export function useAttendanceMetrics({
   const employeeSummary: EmployeeSummaryItem[] = useMemo(() => {
     const items = employees.map((emp) => {
       const empRecords = activeScopeRecords.filter((r) => r.employee_id === emp.id);
-      const present = empRecords.filter((r) => r.status === "ontime" || r.status === "present" || r.status === "remote").length;
-      const late = empRecords.filter((r) => r.status === "late").length;
+      const present = empRecords.filter((r) => r.status === "ontime" || r.status === "present" || r.status === "remote" || r.notes?.includes("[Time Request]")).length;
+      const late = empRecords.filter((r) => r.status === "late" && !r.notes?.includes("[Time Request]")).length;
       const absent = empRecords.filter((r) => r.status === "absent").length;
       const remote = empRecords.filter((r) => r.status === "remote").length;
       const totalHours = empRecords.reduce((acc, r) => acc + calcHoursNum(r.clock_in, r.clock_out), 0);
-      const totalLateMinutes = empRecords.reduce((acc, r) => acc + (r.late_minutes || 0), 0);
+      const totalLateMinutes = empRecords.reduce((acc, r) => acc + (r.notes?.includes("[Time Request]") ? 0 : (r.late_minutes || 0)), 0);
       const totalDays = empRecords.length;
       const attendanceRate = totalDays > 0 ? Math.round(((present + late) / totalDays) * 100) : 0;
       const lastSeen = empRecords[0]?.date || "—";

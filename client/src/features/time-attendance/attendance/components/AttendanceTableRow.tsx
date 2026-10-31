@@ -69,12 +69,15 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const clockOutMin = parseTimeToMinutes(r.clock_out);
   const isClockOutAfterScheduledEnd = clockOutMin != null && scheduledEndMin != null && clockOutMin >= scheduledEndMin;
 
-  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
+  const isTimeRequestApproved = Boolean(r.notes?.includes("[Time Request]"));
+  const isExplicitOnTime = r.status === "ontime" || isTimeRequestApproved;
+
+  const isLate = !isExplicitOnTime && (isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null)));
   const lateMinutesToDisplay = isDynamicLate ? dynamicLateMinutes : (r.late_minutes || 0);
-  const isEarlyLeave = r.status === "early" || (!isClockOutAfterScheduledEnd && (
+  const isEarlyLeave = !isExplicitOnTime && (r.status === "early" || (!isClockOutAfterScheduledEnd && (
     (r.early_leave_minutes != null && r.early_leave_minutes > 0) ||
     (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0)
-  ));
+  )));
 
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
@@ -105,15 +108,9 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         : (r.early_leave_minutes || 0);
       badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
     }
-    // Normal punctual check-in/out: do not display "On Time" status badge as requested
-  }
-
-  if (r.notes?.includes("[Time Request]")) {
-    badges.push({
-      label: "Time Request",
-      bg: "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-700",
-      text: "text-emerald-700 dark:text-emerald-300 font-extrabold",
-    });
+    if (!isLate && !isEarlyLeave) {
+      badges.push({ label: "On Time", bg: "bg-emerald-700 dark:bg-emerald-800", text: "text-white" });
+    }
   }
 
   const locationName =
@@ -197,23 +194,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             badges.map((b, idx) => (
               <span
                 key={idx}
-                onClick={
-                  b.label === "Time Request"
-                    ? (e) => {
-                        e.stopPropagation();
-                        const url = new URL(window.location.href);
-                        url.searchParams.set("view", "time-requests");
-                        url.searchParams.delete("tab");
-                        window.history.pushState({}, "", url.toString());
-                        window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
-                        window.dispatchEvent(new PopStateEvent("popstate"));
-                      }
-                    : undefined
-                }
-                className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text} ${
-                  b.label === "Time Request" ? "cursor-pointer hover:opacity-80 active:scale-95 transition-all" : ""
-                }`}
-                title={b.label === "Time Request" ? "Click to view Time Requests list" : undefined}
+                className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
               >
                 {b.label}
               </span>

@@ -303,6 +303,13 @@ export default function AttendancePage() {
           onCreateNewRequest={() => handleSelectSubView("request-for")}
           canCreateTimeRequest={canCreateTimeRequest}
           onBackToAttendanceLogs={() => handleSelectSubView("records")}
+          branches={data.branches}
+          workLocations={data.workLocations}
+          divisions={data.divisions}
+          departments={data.depts}
+          positions={data.positions}
+          employeeTypes={data.employeeTypes}
+          employeeLevels={data.employeeLevels}
         />
       ) : (
         <AttendanceTabsRouter

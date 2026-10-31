@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from "react";
-import type { TimeRequest, Employee } from "../../types";
-import { formatDMY } from "../../exports";
+import React, { useState, useMemo, useEffect } from "react";
+import type { TimeRequest, Employee, WorkLocation } from "../../types";
+import { formatDMY, exportTimeRequestsXLSX } from "../../exports";
 import { RejectTimeRequestModal } from "./RejectTimeRequestModal";
 import { toast } from "@/components/Toast";
 import { TimeRequestListFilters } from "./TimeRequestListFilters";
@@ -19,6 +19,14 @@ interface TimeRequestsTableViewProps {
   onCreateNewRequest: () => void;
   canCreateTimeRequest: boolean;
   onBackToAttendanceLogs?: () => void;
+  branches?: { id: string; name: string }[];
+  workLocations?: WorkLocation[];
+  divisions?: string[];
+  departments?: string[];
+  positions?: string[];
+  employeeTypes?: string[];
+  employeeLevels?: string[];
+  onFilteredRequestsChange?: (requests: TimeRequest[]) => void;
 }
 
 export function TimeRequestsTableView({
@@ -34,6 +42,14 @@ export function TimeRequestsTableView({
   onCreateNewRequest,
   canCreateTimeRequest,
   onBackToAttendanceLogs,
+  branches,
+  workLocations,
+  divisions,
+  departments,
+  positions,
+  employeeTypes,
+  employeeLevels,
+  onFilteredRequestsChange,
 }: TimeRequestsTableViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilters, setListFilters] = useState(INITIAL_TIME_REQUEST_FILTERS);
@@ -44,6 +60,10 @@ export function TimeRequestsTableView({
     () => filterTimeRequests(requests, listFilters, searchQuery),
     [requests, listFilters, searchQuery],
   );
+
+  useEffect(() => {
+    onFilteredRequestsChange?.(filteredRequests);
+  }, [filteredRequests, onFilteredRequestsChange]);
 
   const handleApproveClick = async (r: TimeRequest) => {
     setActioningId(r.id);
@@ -128,18 +148,39 @@ export function TimeRequestsTableView({
 
         {/* Date, status, and available employee filters */}
         <div className="flex items-center gap-2 self-start xl:self-auto flex-wrap">
-          <TimeRequestListFilters requests={requests} value={listFilters} onChange={setListFilters} />
+          <TimeRequestListFilters
+            requests={requests}
+            value={listFilters}
+            onChange={setListFilters}
+            branches={branches}
+            workLocations={workLocations}
+            divisions={divisions}
+            departments={departments}
+            positions={positions}
+            employeeTypes={employeeTypes}
+            employeeLevels={employeeLevels}
+          />
 
-          {onBackToAttendanceLogs && (
-            <button
-              type="button"
-              onClick={onBackToAttendanceLogs}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs"
-            >
-              <i className="ri-calendar-check-line text-sm text-[#253C7D] dark:text-sky-400" />
-              <span>Attendance Logs</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={async () => {
+              if (filteredRequests.length === 0) {
+                toast("No Data", "There are no time requests to export.", "info");
+                return;
+              }
+              try {
+                await exportTimeRequestsXLSX(filteredRequests);
+                toast("Export Complete", "Time requests report exported to Excel.", "success");
+              } catch (err: any) {
+                toast("Export Failed", err.message || "Failed to export time requests.", "error");
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-xs font-semibold text-gray-700 dark:text-slate-200 shadow-2xs transition-all cursor-pointer group"
+            title="Export filtered time requests to Excel (.xlsx)"
+          >
+            <i className="ri-file-excel-2-line text-sm text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
+            <span>Export to Excel</span>
+          </button>
 
           {canCreateTimeRequest && (
             <button

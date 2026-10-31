@@ -457,6 +457,29 @@ export function CreateTimeRequestForView({
 
     setSubmitting(true);
     try {
+      let attachmentUrl: string | null = null;
+      let attachmentName: string | null = null;
+
+      if (selectedFile) {
+        attachmentName = selectedFile.name;
+        try {
+          const fileExt = selectedFile.name.split(".").pop();
+          const filePath = `time-requests/${selectedEmployeeId}_${Date.now()}.${fileExt}`;
+          const { error: uploadError } = await supabase.storage
+            .from("time-request-attachments")
+            .upload(filePath, selectedFile, { upsert: true });
+
+          if (!uploadError) {
+            const { data: { publicUrl } } = supabase.storage
+              .from("time-request-attachments")
+              .getPublicUrl(filePath);
+            attachmentUrl = publicUrl;
+          }
+        } catch (uploadErr) {
+          console.warn("Attachment upload notice:", uploadErr);
+        }
+      }
+
       for (const item of rows) {
         const rowRemarkText = item.remark.trim()
           ? `${generalRemark.trim()} (${item.remark.trim()})`.trim()
@@ -473,6 +496,8 @@ export function CreateTimeRequestForView({
             requested_time_out: item.newClockOut ? `${item.newClockOut}:00` : null,
             reason: rowRemarkText,
             remark: item.remark.trim() || null,
+            attachment_url: attachmentUrl,
+            attachment_name: attachmentName,
             created_by: currentUserId || null,
           },
           actorName,
@@ -877,6 +902,21 @@ export function CreateTimeRequestForView({
                 ) : (
                   <div
                     onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onDragEnter={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        setSelectedFile(e.dataTransfer.files[0]);
+                      }
+                    }}
                     className="border-2 border-dashed border-gray-200 dark:border-slate-700 hover:border-[#0077b6] dark:hover:border-sky-500 rounded-xl p-5 text-center cursor-pointer transition-colors bg-gray-50/50 dark:bg-slate-800/40"
                   >
                     <p className="text-xs text-gray-500 dark:text-slate-400 flex items-center justify-center gap-1.5">

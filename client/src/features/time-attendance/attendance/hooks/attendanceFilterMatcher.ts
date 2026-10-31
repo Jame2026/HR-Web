@@ -20,15 +20,16 @@ export function matchAttendanceRecord(r: AttendanceRecord, p: MatchParams): bool
     const statuses = p.filterStatus.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
     if (statuses.length > 0) {
       const recStatus = (r.status || "").toLowerCase();
-      const hasEarlyLeave = recStatus === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0);
-      const isLate = recStatus === "late" || (r.late_minutes != null && r.late_minutes > 0);
+      const isTimeRequestApproved = Boolean(r.notes?.includes("[Time Request]"));
+      const hasEarlyLeave = !isTimeRequestApproved && (recStatus === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0));
+      const isLate = !isTimeRequestApproved && (recStatus === "late" || (r.late_minutes != null && r.late_minutes > 0));
 
       const matches = statuses.some((st) => {
         if (st === "early") {
           return hasEarlyLeave;
         }
         if (st === "ontime") {
-          return (recStatus === "ontime" || recStatus === "present") && !hasEarlyLeave && !isLate;
+          return (recStatus === "ontime" || recStatus === "present" || isTimeRequestApproved) && !hasEarlyLeave && !isLate;
         }
         if (st === "late") {
           return isLate;

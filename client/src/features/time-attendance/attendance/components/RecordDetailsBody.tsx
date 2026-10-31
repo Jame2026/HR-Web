@@ -11,8 +11,11 @@ interface RecordDetailsBodyProps {
 export const RecordDetailsBody = memo(function RecordDetailsBody({
   selectedRecord,
 }: RecordDetailsBodyProps) {
-  const isEarly = (selectedRecord.status === "early" || (selectedRecord.early_leave_minutes != null && selectedRecord.early_leave_minutes > 0)) && Boolean(selectedRecord.clock_out);
-  const cfg = isEarly ? STATUS_CONFIG.early : (STATUS_CONFIG[selectedRecord.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present);
+  const isTimeRequestApproved = Boolean(selectedRecord.notes?.includes("[Time Request]"));
+  const isEarly = !isTimeRequestApproved && (selectedRecord.status === "early" || (selectedRecord.early_leave_minutes != null && selectedRecord.early_leave_minutes > 0)) && Boolean(selectedRecord.clock_out);
+  const cfg = isTimeRequestApproved
+    ? STATUS_CONFIG.ontime
+    : (isEarly ? STATUS_CONFIG.early : (STATUS_CONFIG[selectedRecord.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present));
   const isVisiting = selectedRecord.work_location_id !== selectedRecord.employees?.default_work_location_id && !!selectedRecord.employees?.default_work_location_id;
 
   return (
@@ -68,23 +71,6 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
             <i className={cfg.icon} />
             {cfg.label}
           </span>
-          {selectedRecord.notes?.includes("[Time Request]") && (
-            <button
-              type="button"
-              onClick={() => {
-                const url = new URL(window.location.href);
-                url.searchParams.set("view", "time-requests");
-                window.history.pushState({}, "", url.toString());
-                window.dispatchEvent(new PopStateEvent("popstate"));
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 shadow-2xs cursor-pointer active:scale-95 transition-all"
-              title="Click to view Time Requests list"
-            >
-              <i className="ri-history-line" />
-              Time Request
-              <i className="ri-arrow-right-s-line text-xs" />
-            </button>
-          )}
         </div>
       </div>
 
