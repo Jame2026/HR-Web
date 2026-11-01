@@ -10,7 +10,7 @@ services in `compose.yaml`, each bound to `127.0.0.1`:
 | Redis | 6379 | `redis:7.4-alpine` (digest pinned, cache only) |
 
 One Node process serves the API, the ZKTeco `/iclock` endpoint and the built
-client from `out/`, on `PORT` (3002 under PM2 or systemd).
+client from `out/`, on `PORT` (3002 under PM2 or systemd). Use Node 24 and pnpm (`corepack enable`).
 
 The app still depends on Supabase Auth, direct browser queries and Edge
 Functions until the Express migration finishes, so `SUPABASE_*` remain required.
@@ -42,15 +42,17 @@ Data lives in the `postgres-data` and `object-store-data` volumes. Back them up;
 Development, with Vite serving the client:
 
 ```sh
-npm run dev
+pnpm run dev
 ```
 
 Production, from the repository root:
 
 ```sh
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 pm2 start ecosystem.config.cjs
 curl --fail http://127.0.0.1:3002/health/ready
 ```
 
-`deploy/hrmsystem.service` is the systemd alternative to PM2.
+`deploy/hrmsystem.service` is the systemd alternative to PM2. `deploy/Caddyfile` is
+the front proxy; start it with `DOMAIN` set to your hostname.

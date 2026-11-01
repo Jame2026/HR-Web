@@ -2,9 +2,9 @@
  * AWS S3 -> Supabase / PostgreSQL Database Restore Script
  *
  * Usage:
- *   npm run restore:s3
- *   npm run restore:s3 database-backups/2026-09/hrsystem_backup_2026-09-01_130000.sql.gz
- *   npm run restore:s3 --list
+ *   pnpm run restore:s3
+ *   pnpm run restore:s3 database-backups/2026-09/hrsystem_backup_2026-09-01_130000.sql.gz
+ *   pnpm run restore:s3 --list
  */
 
 import { spawn } from "child_process";

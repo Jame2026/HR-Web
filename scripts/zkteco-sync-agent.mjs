@@ -11,7 +11,7 @@
  *
  * Usage:
  *   node scripts/zkteco-sync-agent.mjs --ip 192.168.1.201 --port 4370
- *   or: npm run zkteco:sync
+ *   or: pnpm run zkteco:sync
  */
 
 import { createClient } from "@supabase/supabase-js";

@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 
-// CLI Artisan Generator: npm run make:resource <name>
+// CLI Artisan Generator: pnpm run make:resource <name>
 const resourceName = process.argv[2];
 
 if (!resourceName) {
   console.error('❌ Please specify a resource name.');
-  console.log('Usage: npm run make:resource <name>');
-  console.log('Example: npm run make:resource candidate');
+  console.log('Usage: pnpm run make:resource <name>');
+  console.log('Example: pnpm run make:resource candidate');
   process.exit(1);
 }
 

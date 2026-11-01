@@ -35,11 +35,12 @@ as_app env GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyCh
 echo "$BEFORE -> $(as_app git rev-parse --short HEAD)"
 
 log "Installing libraries"
-as_app npm ci --no-audit --no-fund
+corepack enable
+as_app pnpm install --frozen-lockfile
 
 log "Refreshing settings and building the website"
 install -o "$APP_USER" -g "$APP_USER" -m 600 "$ENV_FILE" "$APP_DIR/.env"
-as_app env NODE_OPTIONS=--max-old-space-size=1536 npm run build
+as_app env NODE_OPTIONS=--max-old-space-size=1536 pnpm run build
 
 log "Restarting the app"
 systemctl restart "$SERVICE"
