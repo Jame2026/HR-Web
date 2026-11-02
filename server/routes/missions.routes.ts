@@ -16,6 +16,8 @@ router.put('/types', missionsController.saveTypes);
 router.get('/', validateQuery(ListMissionsSchema), missionsController.list);
 router.post('/', validateBody(MissionCreateSchema), missionsController.create);
 router.get('/:id', missionsController.getOne);
+router.get('/:id/comments', missionsController.getComments);
+router.post('/:id/comments', missionsController.addComment);
 router.patch('/:id', validateBody(MissionUpdateSchema), missionsController.update);
 router.delete('/:id', missionsController.remove);
 

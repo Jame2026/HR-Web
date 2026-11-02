@@ -16,44 +16,46 @@ export const ListMissionsSchema = z.object({
 
 // ── Body schemas ──────────────────────────────────────────────────────────────
 export const MissionCreateSchema = z.object({
-  assigned_to:     z.string().trim().min(1),
-  assigned_by:     z.string().trim().min(1).optional(),
-  title:           z.string().trim().min(1).max(255),
-  description:     z.string().trim().max(5000).nullable().optional(),
-  mission_type:    z.string().trim().optional(),
-  mission_for:     z.enum(['daily', 'hourly', 'half_day']).optional(),
-  from_date:       z.string().optional().nullable(),
-  to_date:         z.string().optional().nullable(),
-  from_time:       z.string().optional().nullable(),
-  to_time:         z.string().optional().nullable(),
-  total_days:      z.number().optional().nullable(),
-  remark:          z.string().trim().optional().nullable(),
-  attachment_url:  z.string().optional().nullable(),
-  attachment_name: z.string().optional().nullable(),
-  status:          statusEnum.default('todo'),
-  priority:        priorityEnum.default('medium'),
-  due_date:        z.string().optional().nullable(),
-  is_outside_work: z.boolean().default(false).optional(),
+  assigned_to:       z.string().trim().min(1),
+  assigned_by:       z.string().trim().min(1).optional(),
+  title:             z.string().trim().min(1).max(255),
+  description:       z.string().trim().max(5000).nullable().optional(),
+  mission_type:      z.string().trim().optional(),
+  mission_for:       z.enum(['daily', 'hourly', 'half_day']).optional(),
+  from_date:         z.string().optional().nullable(),
+  to_date:           z.string().optional().nullable(),
+  from_time:         z.string().optional().nullable(),
+  to_time:           z.string().optional().nullable(),
+  total_days:        z.number().optional().nullable(),
+  remark:            z.string().trim().optional().nullable(),
+  attachment_url:    z.string().optional().nullable(),
+  attachment_name:   z.string().optional().nullable(),
+  team_employee_ids: z.array(z.string()).optional().nullable(),
+  status:            statusEnum.default('todo'),
+  priority:          priorityEnum.default('medium'),
+  due_date:          z.string().optional().nullable(),
+  is_outside_work:   z.boolean().default(false).optional(),
 }).strict();
 
 export const MissionUpdateSchema = z.object({
-  title:           z.string().trim().min(1).max(255).optional(),
-  description:     z.string().trim().max(5000).nullable().optional(),
-  mission_type:    z.string().trim().optional(),
-  mission_for:     z.enum(['daily', 'hourly', 'half_day']).optional(),
-  from_date:       z.string().optional().nullable(),
-  to_date:         z.string().optional().nullable(),
-  from_time:       z.string().optional().nullable(),
-  to_time:         z.string().optional().nullable(),
-  total_days:      z.number().optional().nullable(),
-  remark:          z.string().trim().optional().nullable(),
-  attachment_url:  z.string().optional().nullable(),
-  attachment_name: z.string().optional().nullable(),
-  status:          statusEnum.optional(),
-  priority:        priorityEnum.optional(),
-  due_date:        z.string().nullable().optional(),
-  completed_at:    z.string().nullable().optional(),
-  is_outside_work: z.boolean().optional(),
+  title:             z.string().trim().min(1).max(255).optional(),
+  description:       z.string().trim().max(5000).nullable().optional(),
+  mission_type:      z.string().trim().optional(),
+  mission_for:       z.enum(['daily', 'hourly', 'half_day']).optional(),
+  from_date:         z.string().optional().nullable(),
+  to_date:           z.string().optional().nullable(),
+  from_time:         z.string().optional().nullable(),
+  to_time:           z.string().optional().nullable(),
+  total_days:        z.number().optional().nullable(),
+  remark:            z.string().trim().optional().nullable(),
+  attachment_url:    z.string().optional().nullable(),
+  attachment_name:   z.string().optional().nullable(),
+  team_employee_ids: z.array(z.string()).optional().nullable(),
+  status:            statusEnum.optional(),
+  priority:          priorityEnum.optional(),
+  due_date:          z.string().nullable().optional(),
+  completed_at:      z.string().nullable().optional(),
+  is_outside_work:   z.boolean().optional(),
 }).strict();
 
 // ── TypeScript types ──────────────────────────────────────────────────────────
@@ -63,10 +65,44 @@ export type MissionUpdateDTO  = z.infer<typeof MissionUpdateSchema>;
 
 // ── Shared DB helpers (used by service) ───────────────────────────────────────
 export const EMPLOYEE_SELECT = {
-  id: true, first_name: true, last_name: true, display_name: true,
-  full_name: true, employee_code: true, avatar_url: true,
-  department: true, division: true, position: true, role: true, branch_id: true, reports_to: true, line_manager: true,
+  id: true,
+  first_name: true,
+  last_name: true,
+  display_name: true,
+  full_name: true,
+  employee_code: true,
+  avatar_url: true,
+  department: true,
+  division: true,
+  position: true,
+  role: true,
+  branch_id: true,
+  reports_to: true,
+  line_manager: true,
+  site: true,
+  employment_type: true,
+  contract_type: true,
+  contract_rate: true,
+  contract_rate_currency: true,
+  contract_rate_frequency: true,
+  basic_salary: true,
+  join_date: true,
+  status: true,
+  head_of_department: true,
+  head_of_department_id: true,
   branches: { select: { id: true, name: true } },
+  employees: {
+    select: {
+      id: true,
+      first_name: true,
+      last_name: true,
+      display_name: true,
+      full_name: true,
+      position: true,
+      avatar_url: true,
+      employee_code: true,
+    },
+  },
 } as const;
 
 export function parseDate(value: unknown): Date {
@@ -82,12 +118,27 @@ export function serializeMission(m: any) {
     employees_missions_assigned_byToemployees: by,
     ...rest
   } = m;
+
+  let parsedTeamIds: string[] = [];
+  if (Array.isArray(rest.team_employee_ids)) {
+    parsedTeamIds = rest.team_employee_ids;
+  } else if (typeof rest.team_employee_ids === 'string') {
+    try {
+      const p = JSON.parse(rest.team_employee_ids);
+      if (Array.isArray(p)) parsedTeamIds = p;
+    } catch {
+      // ignore
+    }
+  }
+
   return {
     ...rest,
     assigned_to: rest.employee_id,
     from_date: rest.from_date ? (typeof rest.from_date === 'string' ? rest.from_date.slice(0, 10) : rest.from_date.toISOString().slice(0, 10)) : '',
     to_date: rest.to_date ? (typeof rest.to_date === 'string' ? rest.to_date.slice(0, 10) : rest.to_date.toISOString().slice(0, 10)) : '',
     total_days: rest.total_days != null ? Number(rest.total_days) : 1,
+    team_employee_ids: parsedTeamIds,
+    team_members: parsedTeamIds,
     employees: emp ?? undefined,
     assigned_by_employee: by ?? undefined,
   };

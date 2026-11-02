@@ -60,6 +60,21 @@ export class MissionsController extends BaseController {
       return this.ok(res, data);
     } catch (e) { next(e); }
   };
+
+  getComments = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.getComments(req, req.params.id);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  addComment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { content } = req.body;
+      const data = await this.service.addComment(req, req.params.id, content);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
 }
 
 export const missionsController = new MissionsController();

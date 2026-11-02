@@ -14,6 +14,9 @@ const ignoredDirectories = new Set([
   'build',
   'coverage',
   '.next',
+  // Prisma schema and migrations are declarative infrastructure artifacts;
+  // they must remain intact and are not candidates for source-file splitting.
+  'prisma',
 ]);
 const sourceRoots = ['client/src', 'server', 'scripts'];
 const sourceExtensions = new Set([

@@ -1,23 +1,7 @@
-/** Additional operations correspond to the Express routers mounted in routes/index.ts. */
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
 
 const routes: Route[] = [
-  { method: 'get', path: '/organization/branches', tag: 'Organization', summary: 'List scoped branch summaries with employee counts and profile settings' },
-  { method: 'put', path: '/organization/unity-apps/{appId}/access', tag: 'Organization', summary: 'Grant scoped Unity access with a UUID Idempotency-Key', body: true },
-  { method: 'delete', path: '/organization/unity-apps/{appId}/access/{accessId}', tag: 'Organization', summary: 'Revoke scoped Unity access with a UUID Idempotency-Key' },
-  { method: 'get', path: '/organization/unity-apps', tag: 'Organization', summary: 'List Unity apps and scoped access and activity' },
-  { method: 'post', path: '/organization/contract-types', tag: 'Organization', summary: 'Create an contract type', body: true },
-  { method: 'patch', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Update an contract type', body: true },
-  { method: 'delete', path: '/organization/contract-types/{id}', tag: 'Organization', summary: 'Delete an contract type' },
-  { method: 'post', path: '/organization/employee-levels', tag: 'Organization', summary: 'Create an employee level', body: true },
-  { method: 'patch', path: '/organization/employee-levels/{id}', tag: 'Organization', summary: 'Update an employee level', body: true },
-  { method: 'delete', path: '/organization/employee-levels/{id}', tag: 'Organization', summary: 'Delete an employee level' },
-  { method: 'get', path: '/reference/employee-types', tag: 'Reference', summary: 'List employee types' },
-  { method: 'post', path: '/organization/employee-types', tag: 'Organization', summary: 'Create an employee type', body: true },
-  { method: 'patch', path: '/organization/employee-types/{id}', tag: 'Organization', summary: 'Update an employee type', body: true },
-  { method: 'delete', path: '/organization/employee-types/{id}', tag: 'Organization', summary: 'Delete an employee type' },
-  { method: 'post', path: '/attendance/rebuild-biometric', tag: 'Attendance', summary: 'Rebuild attendance from biometric logs', body: true },
   ...[
     ['post', '/organization/divisions', 'Create a division'], ['patch', '/organization/divisions/{id}', 'Update a division'], ['delete', '/organization/divisions/{id}', 'Delete a division'],
     ['post', '/organization/departments', 'Create a department'], ['patch', '/organization/departments/{id}', 'Update a department'], ['delete', '/organization/departments/{id}', 'Delete a department'],
@@ -47,24 +31,14 @@ const routes: Route[] = [
     ['patch', '/employees/rate-items/{id}', 'Update an employee rate item'], ['delete', '/employees/rate-items/{id}', 'Delete an employee rate item'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Employees', body: method === 'post' || method === 'patch' })),
   ...[
-    ['post', '/attendance/check-in', 'Check in (server time; web schedule rule decides lateness)'], ['post', '/attendance/check-out', 'Check out (early leave beyond grace needs earlyReason, 30+ characters)'],
+    ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
     ['post', '/attendance/records', 'Create an attendance record'], ['patch', '/attendance/records/{id}', 'Update an attendance record'],
     ['delete', '/attendance/records/{id}', 'Delete an attendance record'], ['get', '/attendance/time-log', 'Get a time log'], ['post', '/attendance/time-log', 'Save a time log'],
     ['get', '/attendance/settings/{key}', 'Get an attendance setting'], ['put', '/attendance/settings/{key}', 'Save an attendance setting'],
     ['get', '/attendance/schedule-templates', 'List legacy schedule templates'], ['get', '/attendance/schedule-template-assignments', 'List schedule template assignments'],
     ['put', '/attendance/schedule-templates/{id}/assignments', 'Replace schedule template assignments'], ['delete', '/attendance/schedule-templates/{id}', 'Delete a schedule template'],
     ['get', '/attendance/schedule-matrix', 'Get schedule matrix data for a month'],
-    ['get', '/attendance/my-records', 'List own attendance records'], ['get', '/attendance/my-shifts', 'List own shift assignments'], ['get', '/attendance/my-site', 'Own site or branch: geofence, hours and grace'],
-    ['get', '/attendance/terminal/overview', 'Terminal admin: devices, clock locations, employees, branches and recent commands in scope'],
-    ['get', '/attendance/terminal/device-identities', 'Phone passkeys registered for check-in, for employees in scope'],
-    ['post', '/attendance/terminal/devices', 'Register a terminal'], ['patch', '/attendance/terminal/devices/{id}', 'Update a terminal'],
-    ['delete', '/attendance/terminal/devices/{id}', 'Remove a terminal'], ['post', '/attendance/terminal/devices/{id}/ping', 'Mark a terminal online (no network check)'],
-    ['post', '/attendance/terminal/devices/{id}/sync-users', 'Queue employee profiles for a terminal'],
-    ['post', '/attendance/terminal/devices/{id}/remove-user', 'Queue removal of one device user'],
-    ['post', '/attendance/terminal/devices/{id}/enroll-fingerprint', 'Queue fingerprint enrollment for an employee'],
-    ['post', '/attendance/terminal/migrate', 'Queue copying users from one terminal to another'],
-    ['post', '/attendance/terminal/auto-assign-pins', 'Assign Device User IDs to employees without one'],
-    ['patch', '/attendance/terminal/employees/{id}/device-user-id', 'Set an employee Device User ID (unique)'],
+    ['get', '/attendance/my-records', 'List own attendance records'], ['get', '/attendance/my-shifts', 'List own shift assignments'],
     ['get', '/attendance/overtime', 'List visible overtime records'], ['post', '/attendance/overtime', 'Create an overtime request'],
     ['patch', '/attendance/overtime/{id}/status', 'Approve or reject an overtime request'], ['delete', '/attendance/overtime/{id}', 'Delete an overtime request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' || method === 'patch' || method === 'put' })),
@@ -120,51 +94,10 @@ const routes: Route[] = [
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
   { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
   { method: 'get', path: '/hr/movements/legacy', tag: 'HR', summary: 'List legacy movement entries' },
-  { method: 'get', path: '/auth/admin/app-roles', tag: 'Authentication', summary: 'List role definitions' },
-  { method: 'post', path: '/notifications/read', tag: 'Notifications', summary: 'Mark notifications as read', body: true },
-  { method: 'post', path: '/notifications/delete', tag: 'Notifications', summary: 'Delete notifications', body: true },
-  { method: 'get', path: '/audit-logs', tag: 'Audit', summary: 'List audit log entries (read-only)' },
-  { method: 'get', path: '/recycle-bin', tag: 'Recycle Bin', summary: 'List soft-deleted items the caller may see, grouped by table' },
-  { method: 'post', path: '/recycle-bin/{table}/{id}/restore', tag: 'Recycle Bin', summary: 'Restore a soft-deleted item' },
-  { method: 'delete', path: '/recycle-bin/{table}/{id}', tag: 'Recycle Bin', summary: 'Permanently delete a soft-deleted item (administrators)' },
-  { method: 'get', path: '/settings/system', tag: 'Settings', summary: 'Read system settings (secrets are write-only)' },
-  { method: 'put', path: '/settings/system', tag: 'Settings', summary: 'Write system settings (company-wide settings access)', body: true },
-  { method: 'post', path: '/auth/admin/app-roles', tag: 'Authentication', summary: 'Create a role (global admin)', body: true },
-  { method: 'patch', path: '/auth/admin/app-roles/{id}', tag: 'Authentication', summary: 'Update a role (global admin)', body: true },
-  { method: 'delete', path: '/auth/admin/app-roles/{id}', tag: 'Authentication', summary: 'Delete a role (global admin)' },
-  { method: 'get', path: '/auth/admin/assignments', tag: 'Authentication', summary: 'List role assignments in scope' },
-  { method: 'get', path: '/auth/admin/password-reset-requests', tag: 'Authentication', summary: 'List password reset requests' },
-  { method: 'delete', path: '/auth/admin/password-reset-requests/{id}', tag: 'Authentication', summary: 'Dismiss a password reset request' },
   { method: 'get', path: '/hr/complaints', tag: 'HR', summary: 'List complaints and suggestions' },
   { method: 'post', path: '/hr/complaints', tag: 'HR', summary: 'Submit a complaint or suggestion', body: true },
   { method: 'patch', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Update a complaint or suggestion', body: true },
   { method: 'delete', path: '/hr/complaints/{id}', tag: 'HR', summary: 'Delete a complaint or suggestion' },
-  { method: 'get', path: '/tasks', tag: 'Tasks', summary: 'List caller-visible tasks' },
-  { method: 'post', path: '/tasks', tag: 'Tasks', summary: 'Create a task', body: true },
-  { method: 'get', path: '/tasks/{taskId}', tag: 'Tasks', summary: 'Get a caller-visible task' },
-  { method: 'get', path: '/tasks/{taskId}/activities', tag: 'Tasks', summary: 'List task activity' },
-  { method: 'post', path: '/tasks/outside-work/sync-attendance', tag: 'Tasks', summary: 'Rebuild outside-work attendance for the signed-in employee' },
-  { method: 'post', path: '/tasks/{taskId}/outside-work', tag: 'Tasks', summary: 'Check in or out of an assigned outside-work task', body: true },
-  { method: 'patch', path: '/tasks/{taskId}/status', tag: 'Tasks', summary: 'Update task status', body: true },
-  { method: 'patch', path: '/tasks/{taskId}', tag: 'Tasks', summary: 'Update task details', body: true },
-  { method: 'delete', path: '/tasks/{taskId}', tag: 'Tasks', summary: 'Soft-delete a task' },
-  { method: 'get', path: '/hr/performance/employees/{employeeId}/task-stats', tag: 'HR', summary: 'Get task score summary for an in-scope performance review employee' },
-  { method: 'get', path: '/hr/movements/change-status-types', tag: 'HR', summary: 'List movement change status types' },
-  { method: 'put', path: '/hr/movements/change-status-types', tag: 'HR', summary: 'Save company-wide movement change status types', body: true },
-  { method: 'get', path: '/hr/training/rooms', tag: 'HR', summary: 'List training rooms in scope' },
-  { method: 'get', path: '/hr/training/rooms/{roomId}/schedule', tag: 'HR', summary: 'Get a training room schedule for a date' },
-  { method: 'put', path: '/hr/training/courses/{courseId}/room-booking', tag: 'HR', summary: 'Synchronize a training course room booking', body: true },
-  { method: 'delete', path: '/hr/training/courses/{courseId}/room-booking', tag: 'HR', summary: 'Remove room bookings for a training course' },
-  { method: 'get', path: '/hr/meeting-rooms/rooms', tag: 'Meeting rooms', summary: 'List active meeting rooms in branch scope' },
-  { method: 'get', path: '/hr/meeting-rooms/bookings', tag: 'Meeting rooms', summary: 'List meeting room bookings and scheduled training for a date range' },
-  { method: 'post', path: '/hr/meeting-rooms/rooms', tag: 'Meeting rooms', summary: 'Create a meeting room', body: true },
-  { method: 'patch', path: '/hr/meeting-rooms/rooms/{roomId}', tag: 'Meeting rooms', summary: 'Update a meeting room', body: true },
-  { method: 'delete', path: '/hr/meeting-rooms/rooms/{roomId}', tag: 'Meeting rooms', summary: 'Soft delete a meeting room' },
-  { method: 'post', path: '/hr/meeting-rooms/bookings', tag: 'Meeting rooms', summary: 'Request a room booking with an Idempotency-Key header', body: true },
-  { method: 'patch', path: '/hr/meeting-rooms/bookings/{bookingId}', tag: 'Meeting rooms', summary: 'Edit an owned pending booking', body: true },
-  { method: 'post', path: '/hr/meeting-rooms/bookings/{bookingId}/cancel', tag: 'Meeting rooms', summary: 'Cancel an owned room booking', body: true },
-  { method: 'post', path: '/hr/meeting-rooms/bookings/{bookingId}/decision', tag: 'Meeting rooms', summary: 'Approve, reject or cancel a booking', body: true },
-  { method: 'get', path: '/hr/meeting-rooms/training/{courseId}/attendees', tag: 'Meeting rooms', summary: 'List scoped attendees for a training booking' },
   ...(['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks', '/payroll/records', '/payroll/branch-policies', '/payroll/runs', '/payroll/approvals', '/finance/expenses', '/finance/branch-policies', '/benefits/plans', '/benefits/enrollments', '/work-logs', '/hr/movements', '/hr/exits', '/hr/exit-types', '/hr/exit-reason-types', '/hr/training/courses', '/hr/training/enrollments', '/hr/disciplinary/records', '/hr/disciplinary/warning-types', '/hr/performance/goals', '/hr/performance/reviews'] as const).flatMap((base) => [
     { method: 'get' as Method, path: base, tag: 'Onboarding', summary: `List ${base}` },
     { method: 'post' as Method, path: base, tag: 'Onboarding', summary: `Create in ${base}`, body: true },
@@ -192,13 +125,11 @@ const routes: Route[] = [
     ['post', '/terminal/commands', 'Queue biometric terminal commands'],
     ['patch', '/terminal/employees/{id}/biometric-pin', 'Set an employee biometric PIN'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Terminal administration', body: method === 'post' || method === 'patch' })),
-  // -- Missions
   { method: 'get' as Method, path: '/missions', tag: 'Missions', summary: 'List missions' },
   { method: 'post' as Method, path: '/missions', tag: 'Missions', summary: 'Create a mission', body: true },
   { method: 'get' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Get a mission' },
   { method: 'patch' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Update a mission', body: true },
   { method: 'delete' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Delete a mission' },
-  // -- Working Outside
   { method: 'get' as Method, path: '/working-outside', tag: 'Working Outside', summary: 'List working outside records' },
   { method: 'post' as Method, path: '/working-outside/check-in', tag: 'Working Outside', summary: 'GPS check-in for working outside', body: true },
   { method: 'post' as Method, path: '/working-outside/check-out', tag: 'Working Outside', summary: 'GPS check-out for working outside', body: true },
@@ -211,18 +142,6 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
-  'put /organization/unity-apps/{appId}/access': objectBody({ employee_ids: { type: 'array', minItems: 1, maxItems: 100, items: uuid }, access_level: { type: 'string', enum: ['user', 'admin', 'viewer'] } }, ['employee_ids', 'access_level']),
-  'post /tasks': objectBody({ title: { type: 'string', minLength: 1, maxLength: 300 }, description: { type: 'string', nullable: true }, assigned_to: uuid, status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' }, work_address: { type: 'string', nullable: true }, work_lat: { type: 'number', minimum: -90, maximum: 90, nullable: true }, work_lng: { type: 'number', minimum: -180, maximum: 180, nullable: true }, work_accuracy_m: { type: 'integer', minimum: 0, maximum: 100000, nullable: true } }, ['title', 'assigned_to']),
-  'post /tasks/{taskId}/outside-work': objectBody({ mode: { type: 'string', enum: ['check_in', 'check_out'] }, location: { type: 'object', nullable: true, properties: { lat: { type: 'number', minimum: -90, maximum: 90 }, lng: { type: 'number', minimum: -180, maximum: 180 }, accuracy: { type: 'number', minimum: 0, maximum: 100000, nullable: true }, address: { type: 'string', nullable: true } } }, mediaItems: { type: 'array', maxItems: 10, items: { type: 'object', required: ['url', 'type', 'name'], properties: { url: { type: 'string', format: 'uri' }, type: { type: 'string', enum: ['image', 'video'] }, name: { type: 'string' } } } } }, ['mode']),
-  'patch /tasks/{taskId}/status': objectBody({ status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] } }, ['status']),
-  'patch /tasks/{taskId}': objectBody({ title: { type: 'string', minLength: 1, maxLength: 300 }, description: { type: 'string', nullable: true }, assigned_to: uuid, status: { type: 'string', enum: ['todo', 'in_progress', 'blocked', 'done'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' }, work_address: { type: 'string', nullable: true }, work_lat: { type: 'number', minimum: -90, maximum: 90, nullable: true }, work_lng: { type: 'number', minimum: -180, maximum: 180, nullable: true }, work_accuracy_m: { type: 'integer', minimum: 0, maximum: 100000, nullable: true } }),
-  'post /organization/contract-types': objectBody({ name: string, term: { type: 'string', enum: ['None', 'Probation', 'FDC', 'UDC'] }, period_months: { type: 'integer', minimum: 0, maximum: 2147483647, nullable: true }, alert_days_before: { type: 'integer', minimum: 0, maximum: 2147483647 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'term', 'period_months', 'alert_days_before', 'status', 'sort_order']),
-  'patch /organization/contract-types/{id}': objectBody({ name: string, term: { type: 'string', enum: ['None', 'Probation', 'FDC', 'UDC'] }, period_months: { type: 'integer', minimum: 0, maximum: 2147483647, nullable: true }, alert_days_before: { type: 'integer', minimum: 0, maximum: 2147483647 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
-  'post /organization/employee-levels': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'remark', 'status', 'sort_order']),
-  'patch /organization/employee-levels/{id}': objectBody({ name: string, remark: { ...string, nullable: true, maxLength: 2000 }, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
-  'post /organization/employee-types': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }, ['name', 'status', 'sort_order']),
-  'patch /organization/employee-types/{id}': objectBody({ name: string, status: { type: 'string', enum: ['active', 'disabled'] }, sort_order: { type: 'integer', minimum: 0, maximum: 100000 } }),
-  'post /attendance/rebuild-biometric': objectBody({ employeeId: uuid, month: string }, ['employeeId', 'month']),
   'post /organization/divisions': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'code', 'head_of_division_id', 'head_of_division_name', 'status']),
   'patch /organization/divisions/{id}': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }),
   'post /organization/departments': objectBody({ name: string, parent_department_id: { ...uuid, nullable: true }, parent_department_name: { ...string, nullable: true }, head_of_department_id: { ...uuid, nullable: true }, head_of_department_name: { ...string, nullable: true }, sort_order: { type: 'integer', minimum: 0 }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'parent_department_id', 'parent_department_name', 'head_of_department_id', 'head_of_department_name', 'sort_order', 'status']),
@@ -263,18 +182,13 @@ const requestSchemas: Record<string, unknown> = {
   'post /terminal/devices/{id}/sync-employees': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
   'post /terminal/commands': objectBody({ commands: { type: 'array', minItems: 1, maxItems: 1000, items: objectBody({ device_serial: string, command: string }, ['device_serial', 'command']) } }, ['commands']),
   'patch /terminal/employees/{id}/biometric-pin': objectBody({ biometric_user_id: { type: 'string', pattern: '^\\d{1,14}$', nullable: true } }, ['biometric_user_id']),
-  // Missions
   'post /missions': objectBody({ assigned_to: { type: 'string', description: 'Employee code (e.g. EMP-001) or UUID' }, assigned_by: { type: 'string', description: 'Employee code or UUID (optional)', nullable: true }, title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' } }, ['assigned_to', 'title']),
   'patch /missions/{id}': objectBody({ title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, completed_at: { type: 'string', format: 'date-time', nullable: true }, is_outside_work: { type: 'boolean' } }),
-  // Working Outside
   'post /working-outside/check-in': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check in directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
   'post /working-outside/check-out': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check out directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
-  'put /organization/unity-apps/{appId}/access': [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }],
-  'delete /organization/unity-apps/{appId}/access/{accessId}': [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid }],
-  'get /tasks': [{ name: 'branchId', in: 'query', description: 'Optional branch filter; ownership and task visibility permissions still apply.', schema: uuid }],
   'get /attendance/time-log': [
     { name: 'employeeId', in: 'query', required: true, schema: string },
     { name: 'date', in: 'query', required: true, schema: date },
@@ -320,11 +234,6 @@ export function addMissingOperations(existing: Record<string, unknown>) {
   return paths;
 }
 
-/**
- * Gives every Swagger operation a plain-language explanation.  Hand-written
- * descriptions are preserved; generated routes receive a concise guide to
- * authentication and request bodies so the docs remain useful as the API grows.
- */
 export function addOperationDescriptions(documentedPaths: Record<string, unknown>) {
   const paths = { ...documentedPaths } as Record<string, Record<string, any>>;
   for (const path of Object.values(paths)) {

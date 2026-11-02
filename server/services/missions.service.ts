@@ -95,7 +95,170 @@ export class MissionsService {
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
-    return serializeMission(full ?? mission);
+    const serialized = serializeMission(full ?? mission);
+
+    // Resolve team employees
+    let teamEmployees: any[] = [];
+    if (Array.isArray(serialized.team_employee_ids) && serialized.team_employee_ids.length > 0) {
+      teamEmployees = await prisma.employees.findMany({
+        where: { id: { in: serialized.team_employee_ids }, deleted_at: null },
+        select: EMPLOYEE_SELECT,
+      });
+    }
+
+    // Resolve comments
+    let comments: any[] = [];
+    const commentsRow = await prisma.system_settings.findUnique({
+      where: { key: `mission_comments:${id}` },
+      select: { value: true },
+    });
+    if (commentsRow?.value) {
+      try {
+        const parsed = JSON.parse(commentsRow.value);
+        if (Array.isArray(parsed)) comments = parsed;
+      } catch {
+        // ignore
+      }
+    }
+
+    // Resolve approvers
+    const emp = (full ?? mission).employees_missions_employee_idToemployees as any;
+    let supervisorName = emp?.line_manager || '';
+    let supervisorAvatar = '';
+    let supervisorPosition = '';
+
+    if (emp?.employees) {
+      const sup = emp.employees;
+      supervisorName = sup.full_name || sup.display_name || `${sup.first_name} ${sup.last_name}`.trim();
+      supervisorAvatar = sup.avatar_url || '';
+      supervisorPosition = sup.position || '';
+    } else if (emp?.reports_to) {
+      const sup = await prisma.employees.findUnique({
+        where: { id: emp.reports_to },
+        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true, position: true },
+      });
+      if (sup) {
+        supervisorName = sup.full_name || sup.display_name || `${sup.first_name} ${sup.last_name}`.trim();
+        supervisorAvatar = sup.avatar_url || '';
+        supervisorPosition = sup.position || '';
+      }
+    }
+
+    let hodName = emp?.head_of_department || 'Head of Department / HR';
+    let hodAvatar = '';
+    let hodPosition = 'HR Admin';
+
+    if (emp?.head_of_department_id) {
+      const hod = await prisma.employees.findUnique({
+        where: { id: emp.head_of_department_id },
+        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true, position: true },
+      });
+      if (hod) {
+        hodName = hod.full_name || hod.display_name || `${hod.first_name} ${hod.last_name}`.trim();
+        hodAvatar = hod.avatar_url || '';
+        hodPosition = hod.position || 'Head of Department';
+      }
+    }
+
+    return {
+      ...serialized,
+      team_employees: teamEmployees,
+      comments,
+      approvers: {
+        supervisor: {
+          name: supervisorName,
+          avatar_url: supervisorAvatar,
+          position: supervisorPosition,
+        },
+        headOfDepartment: {
+          name: hodName,
+          avatar_url: hodAvatar,
+          position: hodPosition,
+        },
+      },
+    };
+  }
+
+  async getComments(req: Request, id: string) {
+    const { owner } = await loadMission(id);
+    const access = await getModuleAccess(req, 'missions');
+    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+
+    const row = await prisma.system_settings.findUnique({
+      where: { key: `mission_comments:${id}` },
+      select: { value: true },
+    });
+    if (row?.value) {
+      try {
+        const parsed = JSON.parse(row.value);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    return [];
+  }
+
+  async addComment(req: Request, id: string, content: string) {
+    const { owner } = await loadMission(id);
+    const access = await getModuleAccess(req, 'missions');
+    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    if (!content || !content.trim()) throw new ValidationError('Comment cannot be empty');
+
+    const settingKey = `mission_comments:${id}`;
+    let comments: any[] = [];
+    const row = await prisma.system_settings.findUnique({
+      where: { key: settingKey },
+      select: { value: true },
+    });
+    if (row?.value) {
+      try {
+        const parsed = JSON.parse(row.value);
+        if (Array.isArray(parsed)) comments = parsed;
+      } catch {
+        // ignore
+      }
+    }
+
+    let authorName = req.user?.email || 'User';
+    let authorAvatar = '';
+    if (req.user?.id) {
+      const userEmp = await prisma.employees.findFirst({
+        where: {
+          OR: [
+            { id: req.user.id },
+            ...(req.user.email ? [{ email: req.user.email }] : []),
+          ],
+          deleted_at: null,
+        },
+        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true },
+      });
+      if (userEmp) {
+        authorName = userEmp.full_name || userEmp.display_name || `${userEmp.first_name} ${userEmp.last_name}`.trim();
+        authorAvatar = userEmp.avatar_url || '';
+      }
+    }
+
+    const newComment = {
+      id: crypto.randomUUID(),
+      mission_id: id,
+      user_id: req.user?.id,
+      user_name: authorName,
+      user_avatar: authorAvatar,
+      content: content.trim(),
+      created_at: new Date().toISOString(),
+    };
+
+    comments.push(newComment);
+    const jsonVal = JSON.stringify(comments);
+
+    await prisma.system_settings.upsert({
+      where: { key: settingKey },
+      create: { key: settingKey, value: jsonVal, type: 'json' },
+      update: { value: jsonVal, updated_at: new Date() },
+    });
+
+    return comments;
   }
 
   async createMission(req: Request, dto: MissionCreateDTO) {
@@ -126,6 +289,7 @@ export class MissionsService {
         remark: dto.remark ?? null,
         attachment_url: dto.attachment_url ?? null,
         attachment_name: dto.attachment_name ?? null,
+        team_employee_ids: dto.team_employee_ids ?? [],
         status: dto.status ?? 'todo',
         priority: dto.priority ?? 'medium',
         created_by: req.user?.id ?? null,
@@ -157,6 +321,7 @@ export class MissionsService {
         ...(dto.remark !== undefined && { remark: dto.remark }),
         ...(dto.attachment_url !== undefined && { attachment_url: dto.attachment_url }),
         ...(dto.attachment_name !== undefined && { attachment_name: dto.attachment_name }),
+        ...(dto.team_employee_ids !== undefined && { team_employee_ids: dto.team_employee_ids ?? [] }),
         ...(dto.status !== undefined && { status: dto.status }),
         ...(dto.priority !== undefined && { priority: dto.priority }),
         updated_at: new Date(),
