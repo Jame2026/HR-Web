@@ -15,6 +15,36 @@ interface LoginLockoutRecord {
 }
 
 const loginLockoutStore = new Map<string, LoginLockoutRecord>();
+const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
+
+function phoneLoginVariants(identifier: string): { emails: string[]; phones: string[] } | null {
+  if (identifier.includes('@')) return null;
+  const raw = identifier.replace(/\D/g, '');
+  if (raw.length < 6) return null;
+  const national = raw.startsWith('855') && raw.length >= 11
+    ? `0${raw.slice(3)}`
+    : raw.startsWith('0') ? raw : `0${raw}`;
+  const tail = national.slice(1);
+  return {
+    emails: [...new Set([`${national}${PHONE_EMAIL_DOMAIN}`, `${raw}${PHONE_EMAIL_DOMAIN}`])],
+    phones: [...new Set([identifier.trim(), national, tail, `855${tail}`, `+855${tail}`])],
+  };
+}
+
+async function assignedRoleName(userId: string, email?: string | null): Promise<string | null> {
+  const assignment = await prisma.user_role_assignments.findFirst({
+    where: {
+      deleted_at: null,
+      OR: [
+        { user_id: userId },
+        ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : []),
+      ],
+    },
+    select: { app_roles: { select: { name: true } } },
+    orderBy: { updated_at: 'desc' },
+  });
+  return assignment?.app_roles?.name || null;
+}
 
 export interface RequestMeta {
   userAgent?: string;
@@ -33,7 +63,9 @@ export class AuthService {
    * - Successful login resets the lockout record
    */
   async login(dto: LoginDTO, meta: RequestMeta = {}) {
-    const emailKey = dto.email.trim().toLowerCase();
+    const identifier = dto.email.trim();
+    const emailKey = identifier.toLowerCase();
+    const phoneVariants = phoneLoginVariants(identifier);
     const now = Date.now();
     const existing = loginLockoutStore.get(emailKey);
 
@@ -52,8 +84,13 @@ export class AuthService {
     // (uses module-level prisma)
     const account = await prisma.users.findFirst({
       where: {
-        email: { equals: dto.email.trim(), mode: 'insensitive' },
         deleted_at: null,
+        OR: phoneVariants
+          ? [
+              ...phoneVariants.emails.map((email) => ({ email: { equals: email, mode: 'insensitive' as const } })),
+              { phone: { in: phoneVariants.phones } },
+            ]
+          : [{ email: { equals: identifier, mode: 'insensitive' } }],
       },
     });
 
@@ -112,7 +149,14 @@ export class AuthService {
 
     let employee = null;
     try {
-      employee = await this.repo.findEmployeeByEmail(dto.email);
+      employee = account?.email
+        ? await this.repo.findEmployeeByEmail(account.email)
+        : null;
+      if (!employee && phoneVariants) {
+        employee = await prisma.employees.findFirst({
+          where: { deleted_at: null, phone: { in: phoneVariants.phones } },
+        });
+      }
     } catch (dbErr: any) {
       logger.warn('[Auth] Employee database lookup failed during login:', dbErr?.message || dbErr);
     }
@@ -144,6 +188,7 @@ export class AuthService {
       meta.ip
     );
     const email = account.email || '';
+    const assignedRole = await assignedRoleName(account.id, account.email);
 
     return {
       accessToken: tokens.accessToken,
@@ -153,7 +198,7 @@ export class AuthService {
       user: {
         id: account.id,
         email,
-        role: employee?.role || 'STAFF',
+        role: assignedRole || employee?.role || 'STAFF',
       },
       employee: employee
         ? {
@@ -279,6 +324,7 @@ export class AuthService {
    */
   async getCurrentUser(userId: string, email?: string) {
     const account = await prisma.users.findUnique({ where: { id: userId } });
+    const assignedRole = await assignedRoleName(userId, email ?? account?.email);
     const employee = email
       ? await this.repo.findEmployeeByEmail(email)
       : await this.repo.findEmployeeById(userId);
@@ -290,7 +336,7 @@ export class AuthService {
       return {
         id: userId,
         email: email ?? account?.email,
-        role: 'STAFF',
+        role: assignedRole || 'STAFF',
         user_metadata: metadata,
         app_metadata: appMetadata,
         employee: null,
@@ -300,7 +346,7 @@ export class AuthService {
     return {
       id: userId,
       email: employee.email || email,
-      role: employee.role || 'STAFF',
+      role: assignedRole || employee.role || 'STAFF',
       user_metadata: metadata,
       app_metadata: appMetadata,
       employee: {

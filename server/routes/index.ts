@@ -22,6 +22,7 @@ import { recycleBinRoutes } from './recycle-bin.routes.js';
 import { systemSettingsRoutes } from './system-settings.routes.js';
 import { recruitmentRoutes } from './recruitment.routes.js';
 import { organizationRoutes } from './organization.routes.js';
+import { terminalRoutes } from './terminal.routes.js';
 
 const apiRouter = Router();
 
@@ -60,6 +61,7 @@ apiRouter.use('/audit-logs', auditRoutes);
 apiRouter.use('/recycle-bin', recycleBinRoutes);
 apiRouter.use('/recruitment', recruitmentRoutes);
 apiRouter.use('/organization', organizationRoutes);
+apiRouter.use('/terminal', terminalRoutes);
 
 // Hardware device routes
 apiRouter.use('/iclock', biometricRoutes);

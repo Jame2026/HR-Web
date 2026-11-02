@@ -4,14 +4,17 @@ import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
 import { listAuthAccounts } from "../api";
-import { buildEnrichedAssignments, buildEnrichedEmployees } from "./adminDataHelpers";
 import {
   buildCombinedBranches,
+  buildEnrichedAssignments,
+  buildEnrichedEmployees,
+  buildBranchEmployeeEmails,
+} from "./adminDataHelpers";
+import {
   buildEnrichedRoles,
   filterVisibleRoles,
   buildEmployeeLookupMap,
   buildCombinedAssignments,
-  buildBranchEmployeeEmails,
 } from "./adminDataProcessors";
 import type { AppRole, DirectoryEmployee, PasswordResetRequest, UserAssignment, AuthAccountsResult } from "../types";
 

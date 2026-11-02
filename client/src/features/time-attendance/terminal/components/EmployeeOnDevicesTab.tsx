@@ -60,7 +60,7 @@ export function EmployeeOnDevicesTab({
     try {
       const trimmed = assignPinInput.trim();
       // The server checks the format and that no one else already has this ID.
-      await api.patch(`/attendance/terminal/employees/${assigningEmp.id}/device-user-id`, { biometric_user_id: trimmed || null });
+      await api.patch(`/terminal/employees/${assigningEmp.id}/device-user-id`, { biometric_user_id: trimmed || null });
       toast("Saved", `Device User ID updated for ${assigningEmp.first_name || "employee"}`, "success");
       setAssigningEmp(null);
       if (onRefresh) onRefresh();

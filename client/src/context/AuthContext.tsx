@@ -1,6 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { supabase, markSessionAlive } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import {
   getStoredSession,
@@ -71,7 +70,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isSessionExpired30Days()) {
       clearAllAuthSessionData();
       clearSession();
-      supabase.realtime.setAuth(null);
       setUser(null);
       setLoading(false);
       return;
@@ -97,9 +95,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
           user_metadata: me.user_metadata,
           app_metadata: me.app_metadata,
         });
-        const token = getStoredSession()?.accessToken ?? null;
-        supabase.realtime.setAuth(token);
-        markSessionAlive();
         recordUserActivity();
         if (me.email) {
           recordCurrentDeviceLogin(me.email);
@@ -154,7 +149,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const session = getStoredSession();
     clearAllAuthSessionData();
     clearSession();
-    supabase.realtime.setAuth(null);
     setUser(null);
     if (session?.refreshToken) {
       await api.post("/auth/logout", { refreshToken: session.refreshToken }).catch(() => {});

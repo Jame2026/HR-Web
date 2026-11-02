@@ -30,8 +30,14 @@ export class EmployeeController extends BaseController {
 
   directory = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const includeDeleted = req.query.includeDeleted === 'true';
       const [rows, access] = await Promise.all([
-        this.service.listDirectory(req.query.search as string | undefined, req.query.branchId as string | undefined, req.query.employeeCode as string | undefined),
+        this.service.listDirectory(
+          req.query.search as string | undefined,
+          req.query.branchId as string | undefined,
+          req.query.employeeCode as string | undefined,
+          includeDeleted,
+        ),
         getModuleAccess(req, 'employees'),
       ]);
       return this.ok(res, rows.map((row) => project(access, row)));

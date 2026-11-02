@@ -12,7 +12,7 @@ const ATTENDANCE_TTL_MS = 60 * 1000;
 class AttendanceCacheManager {
   private refCache = new Map<string, CacheEntry<any>>();
   private inflight = new Map<string, Promise<any>>();
-  private attendanceCache = new Map<string, CacheEntry<{ records: AttendanceRecord[]; employees: Employee[] }>>();
+  private attendanceCache = new Map<string, CacheEntry<{ records: AttendanceRecord[]; employees: Employee[]; recordEmployees: Employee[] }>>();
 
   async getOrFetch<T>(key: string, fetcher: () => Promise<T>, ttlMs = DEFAULT_TTL_MS, force = false): Promise<T> {
     const cached = this.refCache.get(key);
@@ -88,7 +88,7 @@ class AttendanceCacheManager {
   }
 
   getCachedAttendance(key: string) { return this.attendanceCache.get(key)?.data || null; }
-  setCachedAttendance(key: string, data: { records: AttendanceRecord[]; employees: Employee[] }): void {
+  setCachedAttendance(key: string, data: { records: AttendanceRecord[]; employees: Employee[]; recordEmployees: Employee[] }): void {
     this.attendanceCache.set(key, { data, timestamp: Date.now() });
   }
   isAttendanceFresh(key: string): boolean {

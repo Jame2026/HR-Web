@@ -17,11 +17,12 @@ export function useAttendanceData(
   const { user } = useAuth();
   const { targetBranch, isPartnerBranchBlocked, userBranchName, userBranchId, visibleBranches } = useBranchScope();
 
-  const cacheKey = `${targetBranch || "none"}_${isLeader ? "leader" : "emp"}_${canViewAllBranches ? "all" : "branch"}_${isLineManager ? "lm" : "norm"}_${user?.email || ""}`;
+  const cacheKey = `v2_${targetBranch || "none"}_${isLeader ? "leader" : "emp"}_${canViewAllBranches ? "all" : "branch"}_${isLineManager ? "lm" : "norm"}_${user?.email || ""}`;
   const initialCached = attendanceCache.getCachedAttendance(cacheKey);
 
   const [records, setRecords] = useState<AttendanceRecord[]>(initialCached?.records || []);
   const [employees, setEmployees] = useState<Employee[]>(initialCached?.employees || []);
+  const [recordEmployees, setRecordEmployees] = useState<Employee[]>(initialCached?.recordEmployees || initialCached?.employees || []);
   const [myEmployee, setMyEmployee] = useState<Employee | null>(fallbackEmployee || null);
   const [workLocations, setWorkLocations] = useState<WorkLocation[]>(() => attendanceCache.getCachedWorkLocations() || []);
   const [branches, setBranches] = useState<{ id: string; name: string }[]>(() => {
@@ -97,6 +98,7 @@ export function useAttendanceData(
       if (cached && !force && attendanceCache.isAttendanceFresh(cacheKey)) {
         setRecords(cached.records);
         setEmployees(cached.employees);
+        setRecordEmployees(cached.recordEmployees || cached.employees);
         setLoading(false);
         isFetchingRef.current = false;
         return;
@@ -108,7 +110,7 @@ export function useAttendanceData(
         const cachedMe = user?.email ? await attendanceCache.getMyEmployee(user.email) : null;
         const currentEmp = cachedMe || fallbackEmployee || myEmployeeRef.current;
 
-        const { records: resRecords, employees: resEmployees } = await fetchAttendanceFromDb({
+        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees } = await fetchAttendanceFromDb({
           targetBranch,
           isLeader,
           canViewAllBranches,
@@ -123,9 +125,10 @@ export function useAttendanceData(
 
         setRecords(resRecords);
         setEmployees(resEmployees);
+        setRecordEmployees(resRecordEmployees);
         if (cachedMe) setMyEmployee((prev) => ({ ...prev, ...cachedMe }));
 
-        attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees });
+        attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees });
       } catch (err) {
         console.error("Failed to load attendance data:", err);
         toast("Error", "Could not load attendance data", "error");
@@ -167,7 +170,7 @@ export function useAttendanceData(
   }, [targetBranch]);
 
   return {
-    records, setRecords, employees, setEmployees, myEmployee, setMyEmployee,
+    records, setRecords, employees, setEmployees, recordEmployees, setRecordEmployees, myEmployee, setMyEmployee,
     workLocations, branches, divisions, depts, positions, employeeTypes, employeeLevels,
     biometricDevices, loading, currentTime, targetBranch, isPartnerBranchBlocked,
     userBranchName, userBranchId, fetchData,

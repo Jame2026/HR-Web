@@ -980,6 +980,7 @@ model branches {
   document_folders                                                    document_folders[]
   documents                                                           documents[]
   employee_levels                                                     employee_levels[]
+  employee_types                                                      employee_types[]
   employee_movements                                                  employee_movements[]
   employees                                                           employees[]
   expense_records                                                     expense_records[]
@@ -1417,6 +1418,27 @@ model employee_levels {
   @@index([branch_id], map: "idx_employee_levels_branch_id")
   @@index([sort_order], map: "idx_employee_levels_sort_order")
   @@index([status], map: "idx_employee_levels_status")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model employee_types {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branch_id  String?   @db.Uuid
+  name       String
+  remark     String?
+  status     String    @default("active")
+  sort_order Int       @default(0)
+  created_at DateTime  @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  updated_at DateTime  @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  branches   branches? @relation(fields: [branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([branch_id], map: "idx_employee_types_branch_id")
+  @@index([sort_order], map: "idx_employee_types_sort_order")
+  @@index([status], map: "idx_employee_types_status")
+  @@index([deleted_at], map: "idx_employee_types_deleted_at")
   @@schema("public")
 }
 

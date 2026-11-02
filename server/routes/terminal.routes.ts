@@ -192,4 +192,9 @@ router.patch('/employees/:id/biometric-pin', validateBody(z.object({ biometric_u
   catch (error) { next(error); }
 });
 
+router.patch('/employees/:id/device-user-id', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), async (req, res, next) => {
+  try { res.json({ success: true, data: await prisma.employees.update({ where: { id: req.params.id }, data: req.body }) }); }
+  catch (error) { next(error); }
+});
+
 export const terminalRoutes = router;

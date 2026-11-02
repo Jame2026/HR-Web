@@ -60,43 +60,12 @@ export interface CurrentUserEmployee {
   } | null;
 }
 
-const SESSION_STORAGE_KEY = "hrm_current_user_employee_v1";
-
-function loadFromSession(): { employee: CurrentUserEmployee | null; email: string | null; timestamp: number } {
-  try {
-    if (typeof window === "undefined" || !window.sessionStorage) {
-      return { employee: null, email: null, timestamp: 0 };
-    }
-    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return { employee: null, email: null, timestamp: 0 };
-    const parsed = JSON.parse(raw);
-    return {
-      employee: parsed.employee || null,
-      email: parsed.email || null,
-      timestamp: parsed.timestamp || 0,
-    };
-  } catch {
-    return { employee: null, email: null, timestamp: 0 };
-  }
-}
-
-function saveToSession(employee: CurrentUserEmployee | null, email: string | null, timestamp: number) {
-  try {
-    if (typeof window === "undefined" || !window.sessionStorage) return;
-    if (!employee || !email) {
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    } else {
-      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ employee, email, timestamp }));
-    }
-  } catch {
-    // ignore quota or storage errors
-  }
-}
-
-const initialSession = loadFromSession();
-let cachedEmployee: CurrentUserEmployee | null = initialSession.employee;
-let cachedEmail: string | null = initialSession.email;
-let cachedTimestamp = initialSession.timestamp;
+// Employee records are intentionally kept only in memory. Persisting this
+// object in browser storage made a deployed frontend appear to have employee
+// data even while its backend API was unavailable.
+let cachedEmployee: CurrentUserEmployee | null = null;
+let cachedEmail: string | null = null;
+let cachedTimestamp = 0;
 let inflightPromise: Promise<CurrentUserEmployee | null> | null = null;
 
 const listeners = new Set<() => void>();
@@ -113,13 +82,11 @@ export function invalidateCurrentUserEmployeeCache() {
   cachedEmail = null;
   cachedTimestamp = 0;
   inflightPromise = null;
-  saveToSession(null, null, 0);
   listeners.forEach((l) => l());
 }
 
 /**
- * Synchronous accessor for the currently cached employee (e.g. from session storage).
- * Allows instant initial render on page reload without waiting for the network roundtrip.
+ * Synchronous accessor for the in-memory employee cache.
  */
 export function getSynchronousCurrentUserEmployee(email?: string | null): CurrentUserEmployee | null {
   if (email) {
@@ -156,10 +123,8 @@ export async function getCurrentUserEmployee(email?: string | null, force = fals
           branches: Array.isArray(data.branches) ? data.branches[0] || null : data.branches || null,
           work_locations: Array.isArray(data.work_locations) ? data.work_locations[0] || null : data.work_locations || null,
         } as CurrentUserEmployee;
-        saveToSession(cachedEmployee, cachedEmail, cachedTimestamp);
       } else {
         cachedEmployee = null;
-        saveToSession(null, cachedEmail, cachedTimestamp);
       }
 
       return cachedEmployee;

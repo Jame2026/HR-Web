@@ -16,11 +16,31 @@ export interface FetchAttendanceParams {
 export interface FetchAttendanceResult {
   records: AttendanceRecord[];
   employees: Employee[];
+  recordEmployees: Employee[];
 }
 
 interface ApiResponse {
   employees: Employee[];
+  recordEmployees?: Employee[];
   records: AttendanceRecord[];
+}
+
+function filterLineManagerEmployees(employees: Employee[], manager: Employee, userEmail?: string): Employee[] {
+  const myId = manager.id;
+  const myName = `${manager.last_name || ""} ${manager.first_name || ""}`.trim().toLowerCase();
+  const myDisplayName = (manager.display_name || manager.full_name || myName).trim().toLowerCase();
+  const myEmail = (userEmail || "").toLowerCase().trim();
+  const myDept = (manager.department || "").trim().toLowerCase();
+  const myDiv = (manager.division || "").trim().toLowerCase();
+
+  return employees.filter((e) => {
+    if (e.id === myId || e.reports_to === myId) return true;
+    const eLm = (e.line_manager || "").trim().toLowerCase();
+    if (eLm && (eLm === myName || eLm === myDisplayName || eLm === myEmail)) return true;
+    if (myDept && e.department && e.department.trim().toLowerCase() === myDept) return true;
+    if (myDiv && e.division && e.division.trim().toLowerCase() === myDiv) return true;
+    return false;
+  });
 }
 
 export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Promise<FetchAttendanceResult> {
@@ -35,7 +55,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
   } = params;
 
   if (!canViewAllBranches && (isPartnerBranchBlocked || !targetBranch)) {
-    return { records: [], employees: [] };
+    return { records: [], employees: [], recordEmployees: [] };
   }
 
   if (isLeader) {
@@ -47,29 +67,17 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     const result = await api.get<ApiResponse>(`/attendance/employees-with-records${qs ? `?${qs}` : ""}`);
 
     let empList = result.employees as Employee[];
+    let recordEmpList = (result.recordEmployees || result.employees) as Employee[];
 
     if (isLineManager && empRecord) {
-      const myId = empRecord.id;
-      const myName = `${empRecord.last_name || ""} ${empRecord.first_name || ""}`.trim().toLowerCase();
-      const myDisplayName = (empRecord.display_name || empRecord.full_name || myName).trim().toLowerCase();
-      const myEmail = (params.userEmail || "").toLowerCase().trim();
-      const myDept = (empRecord.department || "").trim().toLowerCase();
-      const myDiv = ((empRecord as any).division || "").trim().toLowerCase();
-
-      empList = empList.filter((e: any) => {
-        if (e.id === myId || e.reports_to === myId) return true;
-        const eLm = (e.line_manager || "").trim().toLowerCase();
-        if (eLm && (eLm === myName || eLm === myDisplayName || eLm === myEmail)) return true;
-        if (myDept && e.department && e.department.trim().toLowerCase() === myDept) return true;
-        if (myDiv && e.division && e.division.trim().toLowerCase() === myDiv) return true;
-        return false;
-      });
+      empList = filterLineManagerEmployees(empList, empRecord, params.userEmail);
+      recordEmpList = filterLineManagerEmployees(recordEmpList, empRecord, params.userEmail);
     }
 
     empList.sort((a, b) => compareBiometricIds(a.biometric_user_id, b.biometric_user_id));
 
-    const empMap = new Map(empList.map((e) => [e.id, e]));
-    const empIdSet = new Set(empList.map((e) => e.id));
+    const empMap = new Map(recordEmpList.map((e) => [e.id, e]));
+    const empIdSet = new Set(recordEmpList.map((e) => e.id));
 
     const rawRecords = (result.records as AttendanceRecord[]).filter((r) => empIdSet.has(r.employee_id));
 
@@ -94,7 +102,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return nameA.localeCompare(nameB);
     });
 
-    return { records: mapped, employees: empList };
+    return { records: mapped, employees: empList, recordEmployees: recordEmpList };
   }
 
   // Regular employee view — fetch only own records
@@ -116,8 +124,8 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return rec;
     });
 
-    return { records: mapped, employees: [empRecord] };
+    return { records: mapped, employees: [empRecord], recordEmployees: [empRecord] };
   }
 
-  return { records: [], employees: [] };
+  return { records: [], employees: [], recordEmployees: [] };
 }

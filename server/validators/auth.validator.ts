@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
+const loginIdentifier = z.string().trim().min(1, 'Email or phone number is required').refine(
+  (value) => z.string().email().safeParse(value).success || (value.replace(/\D/g, '').length >= 6 && /^[\d\s+\-().]+$/.test(value)),
+  'Enter a valid email address or phone number',
+);
+
 export const LoginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  // Kept as `email` for existing clients; this accepts either an email or phone number.
+  email: loginIdentifier,
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 

@@ -38,6 +38,12 @@ export function useAttendance() {
     return emp ? [emp] : data.employees;
   }, [perms.isLeader, data.employees, data.myEmployee, currentEmp]);
 
+  const visibleRecordEmployees = useMemo(() => {
+    if (perms.isLeader) return data.recordEmployees;
+    const emp = data.myEmployee || (currentEmp as unknown as Employee);
+    return emp ? [emp] : data.recordEmployees;
+  }, [perms.isLeader, data.recordEmployees, data.myEmployee, currentEmp]);
+
   const safeBranches = useMemo(() => {
     if (data.branches?.length) return data.branches.filter((b: any) => !b.is_site);
     if (contextBranches?.length) return contextBranches.filter((b) => !b.is_site).map((b) => ({ id: b.id, name: b.name }));
@@ -57,7 +63,7 @@ export function useAttendance() {
     employees: visibleEmployees,
   }), [data, safeBranches, visibleRecords, visibleEmployees]);
 
-  const filters = useAttendanceFilters(visibleRecords, visibleEmployees, todayYMD);
+  const filters = useAttendanceFilters(visibleRecords, visibleRecordEmployees, todayYMD);
   const currentBranchName = (effectiveBranchName && !["Select Branch", "Selected Branch"].includes(effectiveBranchName))
     ? effectiveBranchName
     : userBranchName || scopedData.employees[0]?.branches?.name || "Main Office";

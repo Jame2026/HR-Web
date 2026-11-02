@@ -38,7 +38,9 @@ export function useEmployeesData({
       return;
     }
 
-    api.get<any[]>("/employees/directory")
+    // Administration needs to show both active and soft-deleted employees.
+    // Other API consumers keep the default active-only directory response.
+    api.get<any[]>("/employees/directory?includeDeleted=true")
       .then((data) => {
         setLoading(false);
         const formatted = (data || []).map((x: any) => ({

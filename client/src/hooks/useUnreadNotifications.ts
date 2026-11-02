@@ -91,7 +91,7 @@ function disconnect() {
 }
 
 function connect(userId: string, branchId: string | null) {
-  if (sharedUserId === userId && sharedBranchId === branchId && channel) return;
+  if (sharedUserId === userId && sharedBranchId === branchId) return;
   // Only invalidate the fetch throttle when the signed-in user changes.
   // A branch switch for the same user should re-use any recent fetch.
   const userChanged = sharedUserId !== userId;

@@ -117,10 +117,13 @@ router.get('/employees-with-records', async (req, res, next) => {
       return !exitedIds.has(e.id);
     });
 
-    const empIds = activeEmployees.map((e) => e.id);
+    // Attendance is historical data.  A person may have left or been made
+    // inactive after checking in, but their previous check-in/out records
+    // must remain visible to users who have access to this branch.
+    const recordEmployeeIds = employees.map((e) => e.id);
 
     // Build record date filter
-    const recWhere: any = { deleted_at: null, employee_id: { in: empIds } };
+    const recWhere: any = { deleted_at: null, employee_id: { in: recordEmployeeIds } };
     if (query.data.startDate || query.data.endDate) {
       recWhere.date = {
         ...(query.data.startDate ? { gte: new Date(`${query.data.startDate}T00:00:00.000Z`) } : {}),
@@ -128,7 +131,7 @@ router.get('/employees-with-records', async (req, res, next) => {
       };
     }
 
-    const records = empIds.length > 0 ? await prisma.attendance_records.findMany({
+    const records = recordEmployeeIds.length > 0 ? await prisma.attendance_records.findMany({
       where: recWhere,
       select: {
         id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
@@ -150,6 +153,12 @@ router.get('/employees-with-records', async (req, res, next) => {
       success: true,
       data: {
         employees: activeEmployees.map((e) => ({
+          ...e,
+          join_date: fmtDate2((e as any).join_date),
+        })),
+        // Keep the active list above for schedules/forms, while supplying a
+        // complete employee map for historical attendance records.
+        recordEmployees: employees.map((e) => ({
           ...e,
           join_date: fmtDate2((e as any).join_date),
         })),

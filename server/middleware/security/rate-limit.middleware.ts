@@ -140,22 +140,20 @@ async function getDynamicRateLimitConfig(): Promise<DynamicLimitConfig> {
   }
 
   try {
-    const { supabaseAdminClient } = await import('../../config/supabase.js');
-    if (!supabaseAdminClient) throw new Error('Supabase client not available');
-
-    const { data } = await supabaseAdminClient
-      .from('system_settings')
-      .select('key, value')
-      .in('key', [
+    const { prisma } = await import('../../config/database.js');
+    const data = await prisma.system_settings.findMany({
+      where: { key: { in: [
         'otp_codes_per_hour',
         'otp_resend_wait_seconds',
         'password_reset_per_hour',
         'password_reset_resend_wait_seconds',
-      ]);
+      ] } },
+      select: { key: true, value: true },
+    });
 
     const map: Record<string, string> = {};
-    (data || []).forEach(({ key, value }: { key: string; value: string }) => {
-      map[key] = value;
+    (data || []).forEach(({ key, value }) => {
+      map[key] = value ?? '';
     });
 
     _dynamicConfigCache = {

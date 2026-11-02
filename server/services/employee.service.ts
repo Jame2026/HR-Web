@@ -20,8 +20,8 @@ export class EmployeeService {
     return this.employeeRepo.findPaginated(pageReq, where, { created_at: 'desc' } as any);
   }
 
-  async listDirectory(search?: string, branchId?: string, employeeCode?: string) {
-    const where: any = { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) };
+  async listDirectory(search?: string, branchId?: string, employeeCode?: string, includeDeleted = false) {
+    const where: any = { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { branch_id: branchId } : {}) };
     if (employeeCode) where.employee_code = employeeCode;
     if (search) where.OR = [
       { first_name: { contains: search, mode: 'insensitive' } },

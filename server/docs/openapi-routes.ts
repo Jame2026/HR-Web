@@ -34,6 +34,7 @@ const routes: Route[] = [
     ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
     ['post', '/attendance/records', 'Create an attendance record'], ['patch', '/attendance/records/{id}', 'Update an attendance record'],
     ['delete', '/attendance/records/{id}', 'Delete an attendance record'], ['get', '/attendance/time-log', 'Get a time log'], ['post', '/attendance/time-log', 'Save a time log'],
+    ['get', '/attendance/employees-with-records', 'List attendance records in the authorized scope'],
     ['get', '/attendance/settings/{key}', 'Get an attendance setting'], ['put', '/attendance/settings/{key}', 'Save an attendance setting'],
     ['get', '/attendance/schedule-templates', 'List legacy schedule templates'], ['get', '/attendance/schedule-template-assignments', 'List schedule template assignments'],
     ['put', '/attendance/schedule-templates/{id}/assignments', 'Replace schedule template assignments'], ['delete', '/attendance/schedule-templates/{id}', 'Delete a schedule template'],
@@ -124,6 +125,7 @@ const routes: Route[] = [
     ['post', '/terminal/devices/{id}/sync-employees', 'Push employees to a terminal device'],
     ['post', '/terminal/commands', 'Queue biometric terminal commands'],
     ['patch', '/terminal/employees/{id}/biometric-pin', 'Set an employee biometric PIN'],
+    ['patch', '/terminal/employees/{id}/device-user-id', 'Set an employee device user ID'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Terminal administration', body: method === 'post' || method === 'patch' })),
   { method: 'get' as Method, path: '/missions', tag: 'Missions', summary: 'List missions' },
   { method: 'post' as Method, path: '/missions', tag: 'Missions', summary: 'Create a mission', body: true },
@@ -182,6 +184,7 @@ const requestSchemas: Record<string, unknown> = {
   'post /terminal/devices/{id}/sync-employees': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
   'post /terminal/commands': objectBody({ commands: { type: 'array', minItems: 1, maxItems: 1000, items: objectBody({ device_serial: string, command: string }, ['device_serial', 'command']) } }, ['commands']),
   'patch /terminal/employees/{id}/biometric-pin': objectBody({ biometric_user_id: { type: 'string', pattern: '^\\d{1,14}$', nullable: true } }, ['biometric_user_id']),
+  'patch /terminal/employees/{id}/device-user-id': objectBody({ biometric_user_id: { type: 'string', pattern: '^\\d{1,14}$', nullable: true } }, ['biometric_user_id']),
   'post /missions': objectBody({ assigned_to: { type: 'string', description: 'Employee code (e.g. EMP-001) or UUID' }, assigned_by: { type: 'string', description: 'Employee code or UUID (optional)', nullable: true }, title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' } }, ['assigned_to', 'title']),
   'patch /missions/{id}': objectBody({ title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, completed_at: { type: 'string', format: 'date-time', nullable: true }, is_outside_work: { type: 'boolean' } }),
   'post /working-outside/check-in': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check in directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
@@ -189,6 +192,12 @@ const requestSchemas: Record<string, unknown> = {
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'get /attendance/employees-with-records': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID. Global users can select a branch.', schema: uuid },
+    { name: 'startDate', in: 'query', description: 'Optional inclusive start date (YYYY-MM-DD).', schema: date },
+    { name: 'endDate', in: 'query', description: 'Optional inclusive end date (YYYY-MM-DD).', schema: date },
+    { name: 'limit', in: 'query', description: 'Maximum records returned; defaults to 5000 and supports up to 10000.', schema: { type: 'integer', minimum: 1, maximum: 10000, default: 5000 } },
+  ],
   'get /attendance/time-log': [
     { name: 'employeeId', in: 'query', required: true, schema: string },
     { name: 'date', in: 'query', required: true, schema: date },

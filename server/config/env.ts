@@ -1,8 +1,7 @@
 import dotenv from 'dotenv';
 
-// Local development secrets live in the ignored `.env.local` file. Load it
-// before `.env`, while preserving any values already supplied by the runtime.
-dotenv.config({ path: '.env.local' });
+// Runtime-provided variables take precedence; local development configuration
+// is read only from this service's `.env` file.
 dotenv.config();
 
 // Explicit environment configuration works in containers and detached checkouts.
@@ -14,13 +13,10 @@ function required(name: string, value = process.env[name]): string {
 
 const databaseUrl = required('DATABASE_URL');
 const directUrl = process.env.DIRECT_URL || databaseUrl;
-const supabaseUrl = required('SUPABASE_URL', process.env.SUPABASE_URL || process.env.VITE_PUBLIC_SUPABASE_URL);
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_PUBLIC_SUPABASE_URL || '';
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
 const anonKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_PUBLIC_SUPABASE_ANON_KEY || '';
-if (!serviceRoleKey && !anonKey) {
-  throw new Error('Set SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY');
-}
-const jwksUrl = process.env.SUPABASE_JWKS_URL || `${supabaseUrl.replace(/\/$/, '')}/auth/v1/.well-known/jwks.json`;
+const jwksUrl = process.env.SUPABASE_JWKS_URL || (supabaseUrl ? `${supabaseUrl.replace(/\/$/, '')}/auth/v1/.well-known/jwks.json` : '');
 
 // Normalize aliases for integrations that read process.env directly.
 process.env.SUPABASE_URL = supabaseUrl;

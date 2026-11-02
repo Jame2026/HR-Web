@@ -70,7 +70,8 @@ function mediaKeyForTask(value: string, taskId: string, mode: 'check_in' | 'chec
     const url = new URL(value);
     const basePath = base.pathname.replace(/\/+$/, '');
     if (url.origin !== base.origin || !url.pathname.startsWith(`${basePath}/`)) return false;
-    const key = decodeURIComponent(url.pathname.slice(basePath.length + 1));
+    const rawKey = decodeURIComponent(url.pathname.slice(basePath.length + 1));
+    const key = rawKey.replace(/^(avatars|documents)\//, '');
     const prefix = `outside-work/${taskId}/${mode === 'check_in' ? 'in' : 'out'}/`;
     return key.startsWith(prefix) && /^[^/]{1,180}$/.test(key.slice(prefix.length));
   } catch { return false; }
