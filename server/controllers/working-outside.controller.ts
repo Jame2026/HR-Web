@@ -28,6 +28,13 @@ export class WorkingOutsideController extends BaseController {
       return this.ok(res, data);
     } catch (e) { next(e); }
   };
+
+  delete = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.delete(req, req.params.id);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
 }
 
 export const workingOutsideController = new WorkingOutsideController();

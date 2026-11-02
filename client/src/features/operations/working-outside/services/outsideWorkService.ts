@@ -37,3 +37,7 @@ export async function checkOutOutsideWork(payload: {
 }): Promise<any> {
   return await api.post("/working-outside/check-out", payload);
 }
+
+export async function deleteOutsideWork(id: string): Promise<any> {
+  return await api.delete(`/working-outside/${encodeURIComponent(id)}`);
+}

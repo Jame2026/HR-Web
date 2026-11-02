@@ -12,6 +12,20 @@ export class MissionsController extends BaseController {
     super();
   }
 
+  getTypes = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.getMissionTypes();
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  saveTypes = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.saveMissionTypes(req.body);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.service.listMissions(req, req.query as ListMissionsQuery);

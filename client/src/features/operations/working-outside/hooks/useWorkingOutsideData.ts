@@ -10,7 +10,7 @@ import type { DatePreset } from "@/features/time-attendance/attendance/types";
 import { computeDateRangeBounds } from "@/features/time-attendance/attendance/hooks/attendanceDateRangeUtils";
 import { toYMD } from "@/lib/date";
 import { fetchAllOutsideWork } from "../services/outsideWorkService";
-import { deleteMission } from "../../missions/services/missionService";
+import { deleteOutsideWork } from "../services/outsideWorkService";
 
 export function useWorkingOutsideData() {
   const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
@@ -114,7 +114,7 @@ export function useWorkingOutsideData() {
   const handleDelete = async (m: MissionRecord) => {
     if (!window.confirm(`Are you sure you want to delete "${m.title}"?`)) return;
     try {
-      await deleteMission(m.id);
+      await deleteOutsideWork(m.id);
       toast("Deleted", "Record deleted successfully.", "success");
       await loadData();
     } catch (err: any) {

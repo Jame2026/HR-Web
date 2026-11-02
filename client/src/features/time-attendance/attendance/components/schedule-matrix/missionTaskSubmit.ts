@@ -1,26 +1,29 @@
 import { supabase } from "@/lib/supabase";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import type { FullEmployee } from "./CellLeaveEmployeeCard";
+import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { notifyMissionInvitation } from "@/features/operations/tasks/services/missionNotificationService";
+import type { FullEmployee } from "@/features/operations/missions/CreateMissionPage";
 
-interface MissionSubmitParams {
+export interface SubmitMissionTaskParams {
   userEmail?: string | null;
   selectedEmpId: string;
   primaryEmployee?: FullEmployee | null;
   selectedOthers: FullEmployee[];
   missionType: string;
-  missionFor: string;
+  missionFor: "daily" | "hourly" | "half_day";
   subject: string;
   detail: string;
   remark: string;
   fromDate: string;
   toDate: string;
-  totalDays?: number;
-  attachmentFile: File | null;
+  totalDays: number;
+  attachmentFile?: File | null;
+  fromTime?: string;
+  toTime?: string;
+  isOutsideWork?: boolean;
 }
 
-export async function submitMissionTask(params: MissionSubmitParams) {
+export async function submitMissionTask(params: SubmitMissionTaskParams) {
   const {
     userEmail,
     selectedEmpId,
@@ -35,13 +38,16 @@ export async function submitMissionTask(params: MissionSubmitParams) {
     toDate,
     totalDays,
     attachmentFile,
+    fromTime,
+    toTime,
+    isOutsideWork,
   } = params;
 
   let uploadedUrl: string | null = null;
   if (attachmentFile) {
     try {
-      const s3Item = await uploadFileToS3(attachmentFile, "missions/attachments");
-      uploadedUrl = s3Item.url;
+      const up = await uploadFileToS3(attachmentFile, "missions/attachments");
+      if (up?.url) uploadedUrl = up.url;
     } catch (uploadErr) {
       console.warn("Failed to upload mission attachment to AWS S3:", uploadErr);
     }
@@ -57,7 +63,11 @@ export async function submitMissionTask(params: MissionSubmitParams) {
   const assigneeIds = Array.from(new Set([selectedEmpId, ...selectedOthers.map((o) => o.id)]));
 
   let taskDesc = detail.trim();
-  if (missionType) taskDesc = `Type: ${missionType} (${missionFor.toUpperCase()})\n\n${taskDesc}`;
+  const timeInfo =
+    (missionFor === "hourly" || missionFor === "half_day") && fromTime && toTime
+      ? `\nTime: ${fromTime} - ${toTime}`
+      : "";
+  if (missionType) taskDesc = `Type: ${missionType} (${missionFor.toUpperCase()})${timeInfo}\n\n${taskDesc}`;
   if (remark.trim()) taskDesc += `\n\nRemark: ${remark.trim()}`;
   if (selectedOthers.length > 0) {
     taskDesc += `\n\nTeam: ${selectedOthers.map((o) => `${o.last_name} ${o.first_name}`).join(", ")}`;
@@ -65,31 +75,47 @@ export async function submitMissionTask(params: MissionSubmitParams) {
   if (uploadedUrl) taskDesc += `\n\nAttachment: ${uploadedUrl}`;
   else if (attachmentFile) taskDesc += `\n\nAttachment: ${attachmentFile.name}`;
 
-  const taskRows = assigneeIds.map((empId) => ({
-    title: subject.trim(),
-    description: taskDesc,
-    assigned_to: empId,
-    assigned_by: creatorId,
-    status: "todo" as const,
-    priority: "high" as const,
-    due_date: toDate || fromDate || null,
-    is_outside_work: true,
-    work_status: null,
-  }));
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const startDate = fromDate || toDate || todayStr;
+  const endDate = toDate || fromDate || todayStr;
 
-  const { data: insertedTasks, error: taskError } = await supabase.from("tasks").insert(taskRows).select("id");
-  if (taskError) throw taskError;
-
-  if (insertedTasks && insertedTasks.length > 0) {
-    for (const t of insertedTasks) {
-      await supabase.from("task_activities").insert({
-        task_id: t.id,
-        actor_id: creatorId,
-        action: "created",
-        field: "task",
-        new_value: `Mission: ${subject.trim()}`,
-      });
-    }
+  if (isOutsideWork) {
+    const outsideRows = assigneeIds.map((empId) => ({
+      title: subject.trim(),
+      description: taskDesc,
+      employee_id: empId,
+      assigned_by: creatorId,
+      branch_id: primaryEmployee?.branch_id || null,
+      work_type: "Outside Work",
+      work_date: startDate,
+      status: "in_progress",
+      work_status: null,
+    }));
+    const { error } = await supabase.from("working_outside").insert(outsideRows);
+    if (error) throw error;
+  } else {
+    const missionRows = assigneeIds.map((empId) => ({
+      title: subject.trim(),
+      description: taskDesc,
+      employee_id: empId,
+      assigned_by: creatorId,
+      branch_id: primaryEmployee?.branch_id || null,
+      mission_type: missionType || "Official Mission",
+      mission_for: missionFor || "daily",
+      from_date: startDate,
+      to_date: endDate,
+      from_time: (missionFor === "hourly" || missionFor === "half_day") ? fromTime || null : null,
+      to_time: (missionFor === "hourly" || missionFor === "half_day") ? toTime || null : null,
+      total_days: totalDays || 1,
+      remark: remark.trim() || null,
+      attachment_url: uploadedUrl || null,
+      attachment_name: attachmentFile ? attachmentFile.name : null,
+      team_employee_ids: selectedOthers.map((o) => o.id),
+      status: "todo",
+      priority: "high",
+    }));
+    const { error } = await supabase.from("missions").insert(missionRows);
+    if (error) throw error;
   }
 
   // Send notifications: Telegram group + in-app system notifications for employees with accounts
@@ -98,37 +124,25 @@ export async function submitMissionTask(params: MissionSubmitParams) {
     ({
       id: selectedEmpId,
       first_name: "Staff",
-      last_name: "Member",
-    } as FullEmployee);
+      last_name: "",
+      department: "General",
+      email: "",
+    } as any);
 
-  notifyMissionInvitation({
-    missionTitle: subject.trim(),
-    missionType,
-    missionFor,
-    priority: "high",
-    fromDate,
-    toDate,
-    totalDays,
-    detail,
-    remark,
-    primaryEmployee: {
-      id: leadEmp.id,
-      first_name: leadEmp.first_name,
-      last_name: leadEmp.last_name,
-      role: leadEmp.role,
-      department: leadEmp.department,
-      email: (leadEmp as any).email,
-      phone: (leadEmp as any).phone,
-    },
-    teamMembers: selectedOthers.map((o) => ({
-      id: o.id,
-      first_name: o.first_name,
-      last_name: o.last_name,
-      role: o.role,
-      department: o.department,
-      email: (o as any).email,
-      phone: (o as any).phone,
-    })),
-    taskId: insertedTasks?.[0]?.id || null,
-  }).catch((err) => console.warn("Failed to send mission invitation notifications:", err));
+  try {
+    await notifyMissionInvitation({
+      subject: subject.trim(),
+      missionType,
+      missionFor,
+      fromDate: startDate,
+      toDate: endDate,
+      totalDays,
+      primaryEmployee: leadEmp,
+      selectedOthers,
+      detail: detail.trim(),
+      remark: remark.trim() || undefined,
+    });
+  } catch (notifErr) {
+    console.warn("Failed to send mission notification (non-blocking):", notifErr);
+  }
 }

@@ -1,4 +1,5 @@
 import { memo, useState, useEffect, useRef, useCallback } from "react";
+import { supabase } from "@/lib/supabase";
 import type { Employee } from "../types";
 import {
   exportSelfPayslipsPDF,
@@ -22,7 +23,7 @@ import {
 } from "../exportUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
-import { ownAttendance, ownOutsideWorkTasks } from "@/features/self-service/self-service/services/selfServiceApi";
+import { ownAttendance } from "@/features/self-service/self-service/services/selfServiceApi";
 import { leavesFor } from "@/features/self-service/self-service/services/selfServiceApi";
 
 interface SelfServiceExportMenuProps {
@@ -102,9 +103,13 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           else if (fmt === "xlsx") await exportSelfAttendanceXLSX(list, employee);
           else if (fmt === "csv") exportSelfAttendanceCSV(list, employee);
         } else if (activeTab === "work-outside") {
-          const { data } = await asResult(ownOutsideWorkTasks(employee.id));
-          // Newest first, as before
-          const list = ((data as any[]) || []).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+          const { data } = await supabase
+            .from("working_outside")
+            .select("id, title, work_date, work_status, work_checked_in_at, work_checked_out_at, work_address")
+            .eq("employee_id", employee.id)
+            .is("deleted_at", null)
+            .order("created_at", { ascending: false });
+          const list = ((data as any[]) || []).map((record) => ({ ...record, due_date: record.work_date }));
           if (fmt === "pdf") exportSelfWorkOutsidePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfWorkOutsideXLSX(list, employee);
           else if (fmt === "csv") exportSelfWorkOutsideCSV(list, employee);

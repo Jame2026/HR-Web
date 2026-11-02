@@ -11,6 +11,16 @@ import { submitMissionTask } from "@/features/time-attendance/attendance/compone
 import type { FullEmployee } from "@/features/time-attendance/attendance/components/schedule-matrix/CellLeaveEmployeeCard";
 import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { TimeSegmentInput } from "@/components/common/TimeSegmentInput";
+import { fetchMissionTypes } from "./services/missionService";
+import { api } from "@/shared/lib/apiClient";
+
+function getApproverInitials(name?: string) {
+  if (!name || name === "—") return "AP";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return (name[0] || "A").toUpperCase();
+}
 
 const STORAGE_KEY = "hrm_custom_mission_types";
 
@@ -64,6 +74,22 @@ export default function CreateMissionPage() {
   const [missionType, setMissionType] = useState("Official Mission");
   const [missionFor, setMissionFor] = useState<"daily" | "hourly" | "half_day">("daily");
   const [subject, setSubject] = useState("");
+  const [fromTime, setFromTime] = useState("08:00 AM");
+  const [toTime, setToTime] = useState("05:00 PM");
+
+  useEffect(() => {
+    let active = true;
+    fetchMissionTypes().then((types) => {
+      if (active && types && types.length > 0) {
+        setMissionTypes(types);
+      }
+    }).catch(() => { /* ignore */ });
+    return () => { active = false; };
+  }, []);
+
+  const activeMissionTypes = useMemo(() => {
+    return missionTypes.filter((t) => (t.status || "").toLowerCase() === "active");
+  }, [missionTypes]);
 
   const todayStr = useMemo(() => formatDateToInput(new Date()), []);
   const [fromDate, setFromDate] = useState(todayStr);
@@ -205,6 +231,82 @@ export default function CreateMissionPage() {
     return "—";
   }, [selectedEmployee, supervisorsMap]);
 
+  const [extraApproverPhotos, setExtraApproverPhotos] = useState<Record<string, { avatarUrl?: string; position?: string }>>({});
+
+  const supervisorEmp = useMemo(() => {
+    if (!selectedEmployee) return null;
+    const rep = (selectedEmployee as any).reports_to || (selectedEmployee as any).line_manager;
+    if (!rep) return null;
+    const repStr = String(rep).toLowerCase().trim();
+    return employees.find((e: any) =>
+      e.id === rep ||
+      e.employee_code === rep ||
+      e.biometric_user_id === rep ||
+      (e.display_name && e.display_name.toLowerCase().trim() === repStr) ||
+      (e.full_name && e.full_name.toLowerCase().trim() === repStr) ||
+      (`${e.last_name || ""} ${e.first_name || ""}`.trim().toLowerCase() === repStr) ||
+      (`${e.first_name || ""} ${e.last_name || ""}`.trim().toLowerCase() === repStr)
+    ) || null;
+  }, [selectedEmployee, employees]);
+
+  const hodEmp = useMemo(() => {
+    if (!selectedEmployee) return null;
+    const hod = (selectedEmployee as any).head_of_department_id || (selectedEmployee as any).head_of_department;
+    if (!hod) return null;
+    const hodStr = String(hod).toLowerCase().trim();
+    return employees.find((e: any) =>
+      e.id === hod ||
+      e.employee_code === hod ||
+      (e.display_name && e.display_name.toLowerCase().trim() === hodStr) ||
+      (e.full_name && e.full_name.toLowerCase().trim() === hodStr) ||
+      (`${e.last_name || ""} ${e.first_name || ""}`.trim().toLowerCase() === hodStr) ||
+      (`${e.first_name || ""} ${e.last_name || ""}`.trim().toLowerCase() === hodStr)
+    ) || null;
+  }, [selectedEmployee, employees]);
+
+  useEffect(() => {
+    if (!selectedEmployee) return;
+    const rep = (selectedEmployee as any).reports_to;
+    const name = supervisorName;
+    const lookupKey = rep || name;
+    if (!lookupKey || lookupKey === "—" || lookupKey === "Unknown") return;
+
+    if (supervisorEmp?.avatar_url || extraApproverPhotos[lookupKey]) return;
+
+    let active = true;
+    const fetchPromise = rep && rep.length > 20
+      ? api.get<any>(`/employees/${encodeURIComponent(rep)}`)
+      : api.get<any[]>(`/employees/directory?search=${encodeURIComponent(name || rep)}`).then((res) => Array.isArray(res) && res.length > 0 ? res[0] : null);
+
+    fetchPromise
+      .then((data) => {
+        if (active && data) {
+          setExtraApproverPhotos((prev) => ({
+            ...prev,
+            [lookupKey]: {
+              avatarUrl: data.avatar_url || undefined,
+              position: data.position || data.role || undefined,
+            },
+          }));
+        }
+      })
+      .catch(() => {
+        /* ignore */
+      });
+
+    return () => { active = false; };
+  }, [selectedEmployee, supervisorName, supervisorEmp, extraApproverPhotos]);
+
+  const supervisorAvatarUrl = supervisorEmp?.avatar_url || extraApproverPhotos[(selectedEmployee as any)?.reports_to || supervisorName]?.avatarUrl;
+  const supervisorPosition = supervisorEmp?.position || supervisorEmp?.role || extraApproverPhotos[(selectedEmployee as any)?.reports_to || supervisorName]?.position;
+
+  const hodAvatarUrl = hodEmp?.avatar_url || extraApproverPhotos[(selectedEmployee as any)?.head_of_department_id || headOfDepartmentName]?.avatarUrl;
+  const hodPosition = hodEmp?.position || hodEmp?.role || extraApproverPhotos[(selectedEmployee as any)?.head_of_department_id || headOfDepartmentName]?.position;
+
+  const displayedSupervisorName = supervisorName !== "Unknown" && supervisorName !== "—" ? supervisorName : "Direct Line Manager / Supervisor";
+  const isSpecificHod = Boolean(headOfDepartmentName && headOfDepartmentName !== "—" && headOfDepartmentName.toLowerCase() !== "none");
+  const displayedHodName = isSpecificHod ? headOfDepartmentName : "Human Resources / Business Unit Head";
+
   const empCode =
     selectedEmployee?.employee_code ||
     selectedEmployee?.biometric_user_id ||
@@ -303,6 +405,9 @@ export default function CreateMissionPage() {
         toDate,
         totalDays,
         attachmentFile,
+        fromTime,
+        toTime,
+        isOutsideWork: isWorkingOutside,
       });
 
       const msg = isSelfMode
@@ -311,7 +416,7 @@ export default function CreateMissionPage() {
           ? `Working outside record created for ${selectedEmpName}`
           : `Mission created successfully for ${selectedEmpName}`;
       toast("Success", msg, "success");
-      navigate(isWorkingOutside ? "/missions?tab=working-outside" : "/missions");
+      navigate(isWorkingOutside ? "/working-outside" : "/missions");
     } catch (err: any) {
       console.error("Create mission failed:", err);
       toast("Error", err.message || "Failed to create mission", "error");
@@ -329,7 +434,7 @@ export default function CreateMissionPage() {
         </h1>
         <button
           type="button"
-          onClick={() => navigate(isWorkingOutside ? "/missions?tab=working-outside" : "/missions")}
+          onClick={() => navigate(isWorkingOutside ? "/working-outside" : "/missions")}
           className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded transition-colors cursor-pointer border border-slate-300/80 dark:border-slate-700 shadow-2xs"
         >
           <i className="ri-arrow-left-line text-sm" />
@@ -483,7 +588,7 @@ export default function CreateMissionPage() {
                 className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 cursor-pointer shadow-2xs"
               >
                 <option value="">Search...</option>
-                {missionTypes.map((t) => (
+                {activeMissionTypes.map((t) => (
                   <option key={t.id} value={t.name}>
                     {t.name}
                   </option>
@@ -504,7 +609,7 @@ export default function CreateMissionPage() {
                   name="missionFor"
                   value="daily"
                   checked={missionFor === "daily"}
-                  onChange={() => setMissionFor("daily")}
+                  onChange={() => { setMissionFor("daily"); setTotalDays(1); }}
                   className="text-sky-600 focus:ring-sky-500"
                 />
                 <span>Daily</span>
@@ -516,7 +621,7 @@ export default function CreateMissionPage() {
                   name="missionFor"
                   value="hourly"
                   checked={missionFor === "hourly"}
-                  onChange={() => setMissionFor("hourly")}
+                  onChange={() => { setMissionFor("hourly"); setTotalDays(1); }}
                   className="text-sky-600 focus:ring-sky-500"
                 />
                 <span>Hourly</span>
@@ -528,7 +633,7 @@ export default function CreateMissionPage() {
                   name="missionFor"
                   value="half_day"
                   checked={missionFor === "half_day"}
-                  onChange={() => setMissionFor("half_day")}
+                  onChange={() => { setMissionFor("half_day"); setTotalDays(0.5); }}
                   className="text-sky-600 focus:ring-sky-500"
                 />
                 <span>Half Day</span>
@@ -585,33 +690,66 @@ export default function CreateMissionPage() {
             </div>
           </div>
 
-          {/* Total Days */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-              Total Days <span className="text-rose-500">*</span>
-            </label>
-            <div className="sm:col-span-10">
-              <div className="inline-flex items-center border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800 overflow-hidden shadow-2xs w-full max-w-[260px]">
-                <button
-                  type="button"
-                  onClick={() => setTotalDays((d) => Math.max(0.5, d - 1))}
-                  className="px-3.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold cursor-pointer transition-colors border-r border-slate-200 dark:border-slate-700"
-                >
-                  ‹
-                </button>
-                <div className="flex-1 text-center font-medium text-xs text-slate-800 dark:text-slate-100 py-1.5">
-                  {totalDays}
+          {/* From Time & To Time (Hourly or Half Day) */}
+          {(missionFor === "hourly" || missionFor === "half_day") && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
+                  From Time <span className="text-rose-500">*</span>
+                </label>
+                <div className="sm:col-span-10">
+                  <TimeSegmentInput
+                    value={fromTime}
+                    onChange={setFromTime}
+                    defaultTime="08:00 AM"
+                  />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setTotalDays((d) => d + 1)}
-                  className="px-3.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold cursor-pointer transition-colors border-l border-slate-200 dark:border-slate-700"
-                >
-                  ›
-                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
+                  To Time <span className="text-rose-500">*</span>
+                </label>
+                <div className="sm:col-span-10">
+                  <TimeSegmentInput
+                    value={toTime}
+                    onChange={setToTime}
+                    defaultTime="05:00 PM"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Total Days (only shown for Daily) */}
+          {missionFor === "daily" && (
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
+                Total Days <span className="text-rose-500">*</span>
+              </label>
+              <div className="sm:col-span-10">
+                <div className="inline-flex items-center border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800 overflow-hidden shadow-2xs w-full max-w-[260px]">
+                  <button
+                    type="button"
+                    onClick={() => setTotalDays((d) => Math.max(0.5, d - 1))}
+                    className="px-3.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold cursor-pointer transition-colors border-r border-slate-200 dark:border-slate-700"
+                  >
+                    ‹
+                  </button>
+                  <div className="flex-1 text-center font-medium text-xs text-slate-800 dark:text-slate-100 py-1.5">
+                    {totalDays}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTotalDays((d) => d + 1)}
+                    className="px-3.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold cursor-pointer transition-colors border-l border-slate-200 dark:border-slate-700"
+                  >
+                    ›
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Mission Detail */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
@@ -789,8 +927,30 @@ export default function CreateMissionPage() {
                           Supervisor
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
-                        {supervisorName !== "Unknown" ? supervisorName : "Direct Line Manager / Supervisor"}
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {supervisorAvatarUrl ? (
+                            <img
+                              src={supervisorAvatarUrl}
+                              alt={displayedSupervisorName}
+                              className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-slate-700 dark:text-slate-200 font-bold text-xs">
+                              {getApproverInitials(displayedSupervisorName)}
+                            </div>
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-semibold text-xs text-slate-900 dark:text-white truncate leading-tight">
+                              {displayedSupervisorName}
+                            </span>
+                            {supervisorPosition && (
+                              <span className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
+                                {supervisorPosition}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
                     </tr>
                     <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
@@ -802,8 +962,34 @@ export default function CreateMissionPage() {
                           HR Admin
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
-                        Human Resources / Business Unit Head
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {hodAvatarUrl ? (
+                            <img
+                              src={hodAvatarUrl}
+                              alt={displayedHodName}
+                              className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                            />
+                          ) : isSpecificHod ? (
+                            <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-slate-700 dark:text-slate-200 font-bold text-xs">
+                              {getApproverInitials(displayedHodName)}
+                            </div>
+                          ) : (
+                            <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-400 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs font-bold text-xs">
+                              <i className="ri-user-star-line text-sm" />
+                            </div>
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-semibold text-xs text-slate-900 dark:text-white truncate leading-tight">
+                              {displayedHodName}
+                            </span>
+                            {hodPosition && (
+                              <span className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
+                                {hodPosition}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   </tbody>

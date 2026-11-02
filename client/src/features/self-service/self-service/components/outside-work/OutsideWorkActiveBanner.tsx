@@ -59,7 +59,7 @@ export function OutsideWorkActiveBanner({ activeRecord }: OutsideWorkActiveBanne
             Active
           </span>
           <Link
-            to="/tasks"
+            to="/working-outside"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#253C7D] dark:bg-blue-600 hover:bg-[#1f3268] dark:hover:bg-blue-500 px-3 py-1.5 rounded-lg transition-colors"
           >
             <i className="ri-task-line" />

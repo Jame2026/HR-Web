@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import type { MissionRecord } from "../types";
+import { DEFAULT_MISSION_TYPES, type MissionRecord, type MissionTypeOption } from "../types";
 
 export function parseMissionRecord(t: any): MissionRecord {
   const desc = t.description || "";
@@ -34,8 +34,13 @@ export function parseMissionRecord(t: any): MissionRecord {
 
 export async function fetchAllMissions(): Promise<MissionRecord[]> {
   try {
-    const list = await api.get<any[]>("/missions?is_outside_work=false");
-    return (list || []).map(parseMissionRecord);
+    const list = await api.get<any[]>("/missions?is_outside_work=any");
+    return (list || [])
+      .map(parseMissionRecord)
+      .filter((m) => {
+        const type = (m.mission_type || "").trim().toLowerCase();
+        return type !== "outside work / mission" && type !== "outside work" && type !== "working outside";
+      });
   } catch (err) {
     console.error("Failed to fetch missions via backend API:", err);
     return [];
@@ -94,4 +99,19 @@ export async function checkOutOutsideWork(payload: {
   media_urls?: string[] | null;
 }): Promise<any> {
   return await api.post("/working-outside/check-out", payload);
+}
+
+export async function fetchMissionTypes(): Promise<MissionTypeOption[]> {
+  try {
+    const list = await api.get<MissionTypeOption[]>("/missions/types");
+    if (Array.isArray(list) && list.length > 0) return list;
+    return DEFAULT_MISSION_TYPES;
+  } catch {
+    return DEFAULT_MISSION_TYPES;
+  }
+}
+
+export async function saveMissionTypes(types: MissionTypeOption[]): Promise<MissionTypeOption[]> {
+  const updated = await api.put<MissionTypeOption[]>("/missions/types", types);
+  return updated;
 }

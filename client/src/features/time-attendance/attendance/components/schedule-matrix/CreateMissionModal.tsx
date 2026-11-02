@@ -18,6 +18,13 @@ interface CreateMissionModalProps {
 }
 
 const formatDateInput = (d: string) => (!d ? new Date().toISOString().split("T")[0] : d.includes("/") ? `${d.split("/")[2]}-${d.split("/")[1]?.padStart(2, "0")}-${d.split("/")[0]?.padStart(2, "0")}` : d);
+function getApproverInitials(name?: string) {
+  if (!name || name === "—") return "AP";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return (name[0] || "A").toUpperCase();
+}
+
 const formatDMY = (ymd: string) => (!ymd ? "—" : `${ymd.split("-")[2]?.padStart(2, "0")}/${ymd.split("-")[1]?.padStart(2, "0")}/${ymd.split("-")[0]}`);
 
 export const CreateMissionModal = memo(function CreateMissionModal({
@@ -38,6 +45,8 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   const [totalDays, setTotalDays] = useState(1);
   const [detail, setDetail] = useState("");
   const [remark, setRemark] = useState("");
+  const [fromTime, setFromTime] = useState("08:00 AM");
+  const [toTime, setToTime] = useState("05:00 PM");
   const [selectedOthers, setSelectedOthers] = useState<FullEmployee[]>([]);
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -101,6 +110,82 @@ export const CreateMissionModal = memo(function CreateMissionModal({
     if (hodId) return supervisorsMap[hodId] || hodId || "—";
     return "—";
   }, [selectedEmployee, supervisorsMap]);
+
+  const [extraApproverPhotos, setExtraApproverPhotos] = useState<Record<string, { avatarUrl?: string; position?: string }>>({});
+
+  const supervisorEmp = useMemo(() => {
+    if (!selectedEmployee) return null;
+    const rep = (selectedEmployee as any).reports_to || (selectedEmployee as any).line_manager;
+    if (!rep) return null;
+    const repStr = String(rep).toLowerCase().trim();
+    return employees.find((e: any) =>
+      e.id === rep ||
+      e.employee_code === rep ||
+      e.biometric_user_id === rep ||
+      (e.display_name && e.display_name.toLowerCase().trim() === repStr) ||
+      (e.full_name && e.full_name.toLowerCase().trim() === repStr) ||
+      (`${e.last_name || ""} ${e.first_name || ""}`.trim().toLowerCase() === repStr) ||
+      (`${e.first_name || ""} ${e.last_name || ""}`.trim().toLowerCase() === repStr)
+    ) || null;
+  }, [selectedEmployee, employees]);
+
+  const hodEmp = useMemo(() => {
+    if (!selectedEmployee) return null;
+    const hod = (selectedEmployee as any).head_of_department_id || (selectedEmployee as any).head_of_department;
+    if (!hod) return null;
+    const hodStr = String(hod).toLowerCase().trim();
+    return employees.find((e: any) =>
+      e.id === hod ||
+      e.employee_code === hod ||
+      (e.display_name && e.display_name.toLowerCase().trim() === hodStr) ||
+      (e.full_name && e.full_name.toLowerCase().trim() === hodStr) ||
+      (`${e.last_name || ""} ${e.first_name || ""}`.trim().toLowerCase() === hodStr) ||
+      (`${e.first_name || ""} ${e.last_name || ""}`.trim().toLowerCase() === hodStr)
+    ) || null;
+  }, [selectedEmployee, employees]);
+
+  useEffect(() => {
+    if (!selectedEmployee) return;
+    const rep = (selectedEmployee as any).reports_to;
+    const name = supervisorName;
+    const lookupKey = rep || name;
+    if (!lookupKey || lookupKey === "—" || lookupKey === "Unknown") return;
+
+    if (supervisorEmp?.avatar_url || extraApproverPhotos[lookupKey]) return;
+
+    let active = true;
+    const fetchPromise = rep && rep.length > 20
+      ? api.get<any>(`/employees/${encodeURIComponent(rep)}`)
+      : api.get<any[]>(`/employees/directory?search=${encodeURIComponent(name || rep)}`).then((res) => Array.isArray(res) && res.length > 0 ? res[0] : null);
+
+    fetchPromise
+      .then((data) => {
+        if (active && data) {
+          setExtraApproverPhotos((prev) => ({
+            ...prev,
+            [lookupKey]: {
+              avatarUrl: data.avatar_url || undefined,
+              position: data.position || data.role || undefined,
+            },
+          }));
+        }
+      })
+      .catch(() => {
+        /* ignore */
+      });
+
+    return () => { active = false; };
+  }, [selectedEmployee, supervisorName, supervisorEmp, extraApproverPhotos]);
+
+  const supervisorAvatarUrl = supervisorEmp?.avatar_url || extraApproverPhotos[(selectedEmployee as any)?.reports_to || supervisorName]?.avatarUrl;
+  const supervisorPosition = supervisorEmp?.position || supervisorEmp?.role || extraApproverPhotos[(selectedEmployee as any)?.reports_to || supervisorName]?.position;
+
+  const hodAvatarUrl = hodEmp?.avatar_url || extraApproverPhotos[(selectedEmployee as any)?.head_of_department_id || headOfDepartmentName]?.avatarUrl;
+  const hodPosition = hodEmp?.position || hodEmp?.role || extraApproverPhotos[(selectedEmployee as any)?.head_of_department_id || headOfDepartmentName]?.position;
+
+  const displayedSupervisorName = supervisorName !== "Unknown" && supervisorName !== "—" ? supervisorName : "Direct Line Manager / Supervisor";
+  const isSpecificHod = Boolean(headOfDepartmentName && headOfDepartmentName !== "—" && headOfDepartmentName.toLowerCase() !== "none");
+  const displayedHodName = isSpecificHod ? headOfDepartmentName : "Human Resources / Business Unit Head";
   const empCode = selectedEmployee?.employee_code || selectedEmployee?.biometric_user_id || (target?.employeeCode ? target.employeeCode.replace(/\D/g, "") : "—") || "—";
   const siteName = selectedEmployee?.site || selectedEmployee?.work_locations?.name || selectedEmployee?.branches?.name || "—";
   const joinDateDisplay = selectedEmployee?.join_date ? formatDMY(selectedEmployee.join_date) : "—";
@@ -129,6 +214,8 @@ export const CreateMissionModal = memo(function CreateMissionModal({
         toDate,
         totalDays,
         attachmentFile,
+        fromTime,
+        toTime,
       });
 
       const empLabel = selectedEmployee?.display_name || selectedEmployee?.full_name || selectedEmployee?.first_name || target.empName;
@@ -182,7 +269,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
           </div>
 
           {/* Section 2: MISSION INFO */}
-          <MissionInfoFields missionType={missionType} setMissionType={setMissionType} missionFor={missionFor} setMissionFor={setMissionFor} subject={subject} setSubject={setSubject} fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate} totalDays={totalDays} setTotalDays={setTotalDays} detail={detail} setDetail={setDetail} remark={remark} setRemark={setRemark} />
+          <MissionInfoFields missionType={missionType} setMissionType={setMissionType} missionFor={missionFor} setMissionFor={setMissionFor} subject={subject} setSubject={setSubject} fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate} totalDays={totalDays} setTotalDays={setTotalDays} fromTime={fromTime} setFromTime={setFromTime} toTime={toTime} setToTime={setToTime} detail={detail} setDetail={setDetail} remark={remark} setRemark={setRemark} />
 
           {/* Section 3: TABS (Employee on Mission / Approver Information) */}
           <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-slate-800">
@@ -245,8 +332,30 @@ export const CreateMissionModal = memo(function CreateMissionModal({
                             Supervisor
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
-                          {supervisorName !== "Unknown" ? supervisorName : "Direct Line Manager / Supervisor"}
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {supervisorAvatarUrl ? (
+                              <img
+                                src={supervisorAvatarUrl}
+                                alt={displayedSupervisorName}
+                                className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-slate-700 dark:text-slate-200 font-bold text-xs">
+                                {getApproverInitials(displayedSupervisorName)}
+                              </div>
+                            )}
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-semibold text-xs text-slate-900 dark:text-white truncate leading-tight">
+                                {displayedSupervisorName}
+                              </span>
+                              {supervisorPosition && (
+                                <span className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
+                                  {supervisorPosition}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </td>
                       </tr>
                       <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
@@ -258,8 +367,34 @@ export const CreateMissionModal = memo(function CreateMissionModal({
                             HR Admin
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
-                          Human Resources / Business Unit Head
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {hodAvatarUrl ? (
+                              <img
+                                src={hodAvatarUrl}
+                                alt={displayedHodName}
+                                className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                              />
+                            ) : isSpecificHod ? (
+                              <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-slate-700 dark:text-slate-200 font-bold text-xs">
+                                {getApproverInitials(displayedHodName)}
+                              </div>
+                            ) : (
+                              <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-400 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs font-bold text-xs">
+                                <i className="ri-user-star-line text-sm" />
+                              </div>
+                            )}
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-semibold text-xs text-slate-900 dark:text-white truncate leading-tight">
+                                {displayedHodName}
+                              </span>
+                              {hodPosition && (
+                                <span className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
+                                  {hodPosition}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </td>
                       </tr>
                     </tbody>

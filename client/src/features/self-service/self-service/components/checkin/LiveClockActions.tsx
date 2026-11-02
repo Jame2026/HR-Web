@@ -44,7 +44,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
           </div>
           <p className="text-[11.5px] text-amber-900/80 dark:text-slate-300 leading-snug line-clamp-2">{currentOutsideTask.title}</p>
           <Link
-            to="/tasks"
+            to="/working-outside"
             className="w-full flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-3 rounded-lg text-xs transition-colors cursor-pointer shadow-xs"
           >
             <i className="ri-task-line text-xs" />

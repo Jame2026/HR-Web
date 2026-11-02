@@ -2,7 +2,7 @@ import { Request } from 'express';
 import { prisma } from '../config/database.js';
 import { getModuleAccess, assertRecordAccess, employeeScopeWhere } from '../middleware/guards/module-access.middleware.js';
 import { ValidationError, NotFoundError } from '../utils/http-error.js';
-import { uuidSchema, EMPLOYEE_SELECT, serializeTask, loadTask } from '../validators/missions.validator.js';
+import { uuidSchema, EMPLOYEE_SELECT } from '../validators/missions.validator.js';
 import type { ListOutsideQuery, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
 
 async function resolveEmployeeId(value: string): Promise<string> {
@@ -15,32 +15,62 @@ async function resolveEmployeeId(value: string): Promise<string> {
   return emp.id;
 }
 
+export function serializeWorkingOutside(row: any) {
+  const {
+    employees_working_outside_employee_idToemployees: emp,
+    employees_working_outside_assigned_byToemployees: by,
+    ...rest
+  } = row;
+  return {
+    ...rest,
+    assigned_to: rest.employee_id,
+    from_date: rest.work_date ? (typeof rest.work_date === 'string' ? rest.work_date.slice(0, 10) : rest.work_date.toISOString().slice(0, 10)) : '',
+    to_date: rest.work_date ? (typeof rest.work_date === 'string' ? rest.work_date.slice(0, 10) : rest.work_date.toISOString().slice(0, 10)) : '',
+    work_status: rest.work_status ?? 'pending',
+    work_lat: rest.work_lat != null ? Number(rest.work_lat) : null,
+    work_lng: rest.work_lng != null ? Number(rest.work_lng) : null,
+    work_check_out_lat: rest.work_check_out_lat != null ? Number(rest.work_check_out_lat) : null,
+    work_check_out_lng: rest.work_check_out_lng != null ? Number(rest.work_check_out_lng) : null,
+    employees: emp ?? undefined,
+    assigned_by_employee: by ?? undefined,
+  };
+}
+
 async function loadOutsideRecord(dto: { record_id?: string; employee_code?: string }, forStatus?: 'checked_in') {
-  if (dto.record_id) return loadTask(dto.record_id);
+  if (dto.record_id) {
+    if (!uuidSchema.safeParse(dto.record_id).success) throw new ValidationError('Invalid record ID');
+    const record = await prisma.working_outside.findFirst({
+      where: { id: dto.record_id, deleted_at: null },
+      include: { employees_working_outside_employee_idToemployees: { select: { id: true, branch_id: true } } },
+    });
+    if (!record) throw new NotFoundError('Working outside record not found');
+    const emp = record.employees_working_outside_employee_idToemployees;
+    return { record, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+  }
   const emp = await prisma.employees.findFirst({
     where: { employee_code: dto.employee_code, deleted_at: null },
     select: { id: true, branch_id: true },
   });
   if (!emp) throw new NotFoundError(`Employee with code '${dto.employee_code}' not found`);
-  const task = await prisma.tasks.findFirst({
+  const record = await prisma.working_outside.findFirst({
     where: {
-      assigned_to: emp.id, is_outside_work: true, deleted_at: null,
+      employee_id: emp.id, deleted_at: null,
       ...(forStatus ? { work_status: forStatus } : { work_status: null }),
     },
     orderBy: { created_at: 'desc' },
   });
-  if (task) return { task, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+  if (record) return { record, owner: { employeeId: emp.id, branchId: emp.branch_id } };
   if (forStatus === 'checked_in') {
     throw new NotFoundError(`No checked-in outside work record found for '${dto.employee_code}'. Please check in first.`);
   }
-  const created = await prisma.tasks.create({
+  const created = await prisma.working_outside.create({
     data: {
-      assigned_to: emp.id, assigned_by: emp.id, title: 'Working Outside',
-      is_outside_work: true, work_status: null, status: 'in_progress',
+      employee_id: emp.id, assigned_by: emp.id, title: 'Working Outside',
+      work_type: 'Outside Work', work_status: null, status: 'in_progress',
       created_at: new Date(), updated_at: new Date(),
     },
   });
-  return { task: created, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+  return { record: created, owner: { employeeId: emp.id, branchId: emp.branch_id } };
 }
 
 export class WorkingOutsideService {
@@ -52,27 +82,29 @@ export class WorkingOutsideService {
       : query.work_status
       ? { work_status: query.work_status }
       : {};
-    const rows = await prisma.tasks.findMany({
+    const rows = await prisma.working_outside.findMany({
       where: {
-        deleted_at: null, is_outside_work: true,
-        ...(resolvedId ? { assigned_to: resolvedId } : {}),
+        deleted_at: null,
+        ...(resolvedId ? { employee_id: resolvedId } : {}),
         ...statusFilter,
-        employees_tasks_assigned_toToemployees: employeeScopeWhere(access),
+        employees_working_outside_employee_idToemployees: employeeScopeWhere(access),
       },
       orderBy: { created_at: 'desc' }, take: 500,
-      include: { employees_tasks_assigned_toToemployees: { select: EMPLOYEE_SELECT } },
+      include: {
+        employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
+        employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+      },
     });
-    return rows.map(serializeTask);
+    return rows.map(serializeWorkingOutside);
   }
 
   async checkIn(req: Request, dto: CheckInDTO) {
-    const { task, owner } = await loadOutsideRecord(dto);
-    if (!task.is_outside_work) throw new ValidationError('Not a working outside record');
-    if (task.work_status === 'checked_in') throw new ValidationError('Already checked in');
+    const { record, owner } = await loadOutsideRecord(dto);
+    if (record.work_status === 'checked_in') throw new ValidationError('Already checked in');
     const access = await getModuleAccess(req, 'working-outside');
     assertRecordAccess(access, owner);
-    const updated = await prisma.tasks.update({
-      where: { id: task.id },
+    const updated = await prisma.working_outside.update({
+      where: { id: record.id },
       data: {
         work_status: 'checked_in', work_checked_in_at: new Date(),
         work_lat: dto.latitude, work_lng: dto.longitude,
@@ -81,28 +113,46 @@ export class WorkingOutsideService {
         ...(dto.media_urls ? { work_media_urls: dto.media_urls } : {}),
         updated_at: new Date(),
       },
+      include: {
+        employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
+        employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+      },
     });
-    return serializeTask({ ...updated, employees_tasks_assigned_toToemployees: undefined, employees_tasks_assigned_byToemployees: undefined });
+    return serializeWorkingOutside(updated);
   }
 
   async checkOut(req: Request, dto: CheckOutDTO) {
-    const { task, owner } = await loadOutsideRecord(dto, 'checked_in');
-    if (!task.is_outside_work) throw new ValidationError('Not a working outside record');
-    if (task.work_status !== 'checked_in') throw new ValidationError('Must check in first');
+    const { record, owner } = await loadOutsideRecord(dto, 'checked_in');
+    if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
     const access = await getModuleAccess(req, 'working-outside');
     assertRecordAccess(access, owner);
-    const updated = await prisma.tasks.update({
-      where: { id: task.id },
+    const updated = await prisma.working_outside.update({
+      where: { id: record.id },
       data: {
         work_status: 'checked_out', work_checked_out_at: new Date(),
         work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
         work_check_out_accuracy_m: dto.accuracy_m ?? null, work_check_out_address: dto.address ?? null,
         work_check_out_image_url: dto.image_url ?? null,
         ...(dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
-        status: 'done', completed_at: new Date(), updated_at: new Date(),
+        status: 'done', updated_at: new Date(),
+      },
+      include: {
+        employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
+        employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
-    return serializeTask({ ...updated, employees_tasks_assigned_toToemployees: undefined, employees_tasks_assigned_byToemployees: undefined });
+    return serializeWorkingOutside(updated);
+  }
+
+  async delete(req: Request, id: string) {
+    const { record, owner } = await loadOutsideRecord({ record_id: id });
+    const access = await getModuleAccess(req, 'working-outside');
+    assertRecordAccess(access, owner, { allowOwn: false });
+    await prisma.working_outside.update({
+      where: { id: record.id },
+      data: { deleted_at: new Date(), deleted_by: req.user?.email ?? req.user?.id ?? null, updated_at: new Date() },
+    });
+    return { id: record.id };
   }
 }
 

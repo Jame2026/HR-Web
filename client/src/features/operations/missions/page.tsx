@@ -13,6 +13,7 @@ import { MissionsFilterBar } from "./components/MissionsFilterBar";
 import { MissionsTableView } from "./components/MissionsTableView";
 import { MissionDetailModal } from "./components/MissionDetailModal";
 import { MissionModal } from "./components/MissionModal";
+import { RecordsTableSkeleton } from "./components/RecordsTableSkeleton";
 import CheckInOutModal from "@/features/operations/tasks/CheckInOutModal";
 
 export default function MissionsPage() {
@@ -56,9 +57,12 @@ export default function MissionsPage() {
   }, [searchParams]);
 
   const scopedMissions = useMemo(() => {
-    let list = missions;
+    let list = missions.filter((m) => {
+      const type = (m.mission_type || "").trim().toLowerCase();
+      return !m.is_outside_work && type !== "outside work / mission" && type !== "outside work" && type !== "working outside";
+    });
     if (isSupervisorOnly && myEmployee) {
-      const allEmps = missions.map((m) => m.employees).filter(Boolean) as any[];
+      const allEmps = list.map((m) => m.employees).filter(Boolean) as any[];
       const subIds = getSubordinateEmployeeIds(allEmps, myEmployee, true);
       list = list.filter((m) => m.assigned_to && subIds.has(m.assigned_to));
     }
@@ -75,7 +79,7 @@ export default function MissionsPage() {
   const missionTypes = useMemo(() => {
     const set = new Set<string>();
     scopedMissions.forEach((m) => m.mission_type && set.add(m.mission_type));
-    ["Official Mission", "Working Outside", "Training Mission", "Client Visit", "Field Survey"].forEach((t) => set.add(t));
+    ["Official Mission", "Training Mission", "Client Visit", "Field Survey"].forEach((t) => set.add(t));
     return Array.from(set).sort();
   }, [scopedMissions]);
 
@@ -140,12 +144,7 @@ export default function MissionsPage() {
       />
 
       <div className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 overflow-hidden">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
-            <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-medium text-slate-500">Loading missions...</p>
-          </div>
-        ) : (
+        {loading ? <RecordsTableSkeleton columns={8} /> : (
           <MissionsTableView
             missions={filteredMissions}
             onSelectMission={(m) => setSelectedMission(m)}
@@ -187,20 +186,9 @@ export default function MissionsPage() {
       {checkInOutData && (
         <CheckInOutModal
           task={checkInOutData.task}
-          taskId={checkInOutData.task.id}
-          employeeId={checkInOutData.task.assigned_to}
-          showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type === "error" ? "error" : "success")}
           mode={checkInOutData.mode}
           onClose={() => setCheckInOutTask(null)}
           onDone={handleCheckInOutComplete}
-        />
-      )}
-
-      {lightbox && (
-        <MediaLightboxModal
-          url={lightbox.url}
-          type={lightbox.type}
-          onClose={() => setLightbox(null)}
         />
       )}
     </div>

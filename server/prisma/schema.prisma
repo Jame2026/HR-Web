@@ -999,6 +999,8 @@ model branches {
   positions                                                           positions[]
   shifts                                                              shifts[]
   time_requests                                                       time_requests[]
+  missions                                                            missions[]
+  working_outside                                                     working_outside[]
   tools                                                               tools[]
   training_courses                                                    training_courses[]
   work_locations                                                      work_locations[]
@@ -1661,6 +1663,10 @@ model employees {
   time_requests_time_requests_approved_byToemployees               time_requests[]                 @relation("time_requests_approved_byToemployees")
   time_requests_time_requests_approver_idToemployees               time_requests[]                 @relation("time_requests_approver_idToemployees")
   time_requests_time_requests_employee_idToemployees               time_requests[]                 @relation("time_requests_employee_idToemployees")
+  missions_missions_assigned_byToemployees                         missions[]                      @relation("missions_assigned_byToemployees")
+  missions_missions_employee_idToemployees                         missions[]                      @relation("missions_employee_idToemployees")
+  working_outside_working_outside_assigned_byToemployees           working_outside[]               @relation("working_outside_assigned_byToemployees")
+  working_outside_working_outside_employee_idToemployees           working_outside[]               @relation("working_outside_employee_idToemployees")
   tool_assignments                                                 tool_assignments[]
   tool_usages                                                      tool_usages[]
   training_enrollments                                             training_enrollments[]
@@ -3145,4 +3151,87 @@ enum one_time_token_type {
   phone_change_token
 
   @@schema("auth")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model missions {
+  id                                       String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                              String     @db.Uuid
+  assigned_by                              String?    @db.Uuid
+  branch_id                                String?    @db.Uuid
+  mission_type                             String     @default("Official Mission")
+  mission_for                              String     @default("daily")
+  title                                    String
+  description                              String?
+  remark                                   String?
+  from_date                                DateTime   @db.Date
+  to_date                                  DateTime   @db.Date
+  from_time                                String?
+  to_time                                  String?
+  total_days                               Decimal?   @default(1) @db.Decimal(5, 2)
+  attachment_url                           String?
+  attachment_name                          String?
+  team_employee_ids                        Json?      @default("[]")
+  status                                   String     @default("todo")
+  priority                                 String     @default("medium")
+  created_by                               String?    @db.Uuid
+  created_at                               DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at                               DateTime   @default(now()) @db.Timestamptz(6)
+  deleted_at                               DateTime?  @db.Timestamptz(6)
+  deleted_by                               String?
+  employees_missions_assigned_byToemployees employees? @relation("missions_assigned_byToemployees", fields: [assigned_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  employees_missions_employee_idToemployees employees  @relation("missions_employee_idToemployees", fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  branches                                 branches?  @relation(fields: [branch_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([employee_id])
+  @@index([assigned_by])
+  @@index([branch_id])
+  @@index([from_date])
+  @@index([to_date])
+  @@index([status])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model working_outside {
+  id                                              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                                     String     @db.Uuid
+  assigned_by                                     String?    @db.Uuid
+  branch_id                                       String?    @db.Uuid
+  work_type                                       String     @default("Outside Work")
+  title                                           String
+  description                                     String?
+  work_date                                       DateTime   @default(now()) @db.Date
+  status                                          String     @default("in_progress")
+  work_status                                     String?
+  work_checked_in_at                            DateTime?  @db.Timestamptz(6)
+  work_checked_out_at                           DateTime?  @db.Timestamptz(6)
+  work_lat                                        Decimal?   @db.Decimal(9, 6)
+  work_lng                                        Decimal?   @db.Decimal(9, 6)
+  work_accuracy_m                                 Int?
+  work_address                                    String?
+  work_image_url                                  String?
+  work_check_out_lat                              Decimal?   @db.Decimal(9, 6)
+  work_check_out_lng                              Decimal?   @db.Decimal(9, 6)
+  work_check_out_accuracy_m                       Int?
+  work_check_out_address                          String?
+  work_check_out_image_url                        String?
+  work_media_urls                                 Json?
+  work_check_out_media_urls                       Json?
+  created_by                                      String?    @db.Uuid
+  created_at                                      DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at                                      DateTime   @default(now()) @db.Timestamptz(6)
+  deleted_at                                      DateTime?  @db.Timestamptz(6)
+  deleted_by                                      String?
+  employees_working_outside_assigned_byToemployees employees? @relation("working_outside_assigned_byToemployees", fields: [assigned_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  employees_working_outside_employee_idToemployees employees  @relation("working_outside_employee_idToemployees", fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  branches                                        branches?  @relation(fields: [branch_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([employee_id])
+  @@index([assigned_by])
+  @@index([branch_id])
+  @@index([work_date])
+  @@index([status])
+  @@index([work_status])
+  @@schema("public")
 }

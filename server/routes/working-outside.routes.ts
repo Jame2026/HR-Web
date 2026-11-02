@@ -10,5 +10,6 @@ router.use(authenticate);
 router.get('/',           validateQuery(ListOutsideSchema), workingOutsideController.list);
 router.post('/check-in',  validateBody(CheckInSchema),      workingOutsideController.checkIn);
 router.post('/check-out', validateBody(CheckOutSchema),     workingOutsideController.checkOut);
+router.delete('/:id',                                       workingOutsideController.delete);
 
 export const workingOutsideRoutes = router;

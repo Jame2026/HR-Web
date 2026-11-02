@@ -10,6 +10,7 @@ import CheckInOutModal from "@/features/operations/tasks/CheckInOutModal";
 import { OutsideWorkActiveBanner } from "@/features/self-service/self-service/components/outside-work/OutsideWorkActiveBanner";
 import { MediaLightboxModal } from "@/features/self-service/self-service/components/outside-work/MediaLightboxModal";
 import { AttendanceDateRangePicker } from "@/features/time-attendance/attendance/components/AttendanceDateRangePicker";
+import { RecordsTableSkeleton } from "../missions/components/RecordsTableSkeleton";
 
 export default function WorkingOutsidePage() {
   const navigate = useNavigate();
@@ -68,10 +69,14 @@ export default function WorkingOutsidePage() {
 
         {checkInOutData && (
           <CheckInOutModal
+            taskId={checkInOutData.task.id}
+            employeeId={checkInOutData.task.assigned_to}
             task={checkInOutData.task}
             mode={checkInOutData.mode}
+            recordTable="working-outside"
             onClose={() => setCheckInOutTask(null)}
             onDone={handleCheckInOutComplete}
+            showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type as any)}
           />
         )}
 
@@ -132,12 +137,7 @@ export default function WorkingOutsidePage() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-16 text-slate-400">
-          <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-xs font-medium text-slate-500">Loading working outside records...</p>
-        </div>
-      ) : (
+      {loading ? <RecordsTableSkeleton columns={10} /> : (
         <OutsideWorkTableView
           records={filteredRecords}
           onSelectRecord={(r) => setSelectedRecord(r)}
@@ -149,10 +149,14 @@ export default function WorkingOutsidePage() {
 
       {checkInOutData && (
         <CheckInOutModal
+          taskId={checkInOutData.task.id}
+          employeeId={checkInOutData.task.assigned_to}
           task={checkInOutData.task}
           mode={checkInOutData.mode}
+          recordTable="working-outside"
           onClose={() => setCheckInOutTask(null)}
           onDone={handleCheckInOutComplete}
+          showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type as any)}
         />
       )}
 

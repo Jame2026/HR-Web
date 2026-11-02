@@ -1,4 +1,6 @@
-import { memo } from "react";
+import { memo, useState, useEffect, useMemo } from "react";
+import { fetchMissionTypes } from "@/features/operations/missions/services/missionService";
+import type { MissionTypeOption } from "@/features/operations/missions/types";
 import type { Task } from "../../types";
 import type { LocationData } from "./TaskOutsideWorkMissionForm";
 import { TaskMissionScheduleLocation } from "./TaskMissionScheduleLocation";
@@ -48,6 +50,19 @@ export const TaskMissionWorkFields = memo(function TaskMissionWorkFields({
   remark,
   setRemark,
 }: TaskMissionWorkFieldsProps) {
+  const [types, setTypes] = useState<MissionTypeOption[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchMissionTypes().then((data) => {
+      if (active && data) setTypes(data);
+    }).catch(() => { /* ignore */ });
+    return () => { active = false; };
+  }, []);
+
+  const activeTypes = useMemo(() => {
+    return types.filter((t) => (t.status || "").toLowerCase() === "active");
+  }, [types]);
   return (
     <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-slate-800">
       <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
@@ -67,16 +82,11 @@ export const TaskMissionWorkFields = memo(function TaskMissionWorkFields({
             className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
           >
             <option value="">Search...</option>
-            <option value="Official Mission">Official Mission</option>
-            <option value="Client Visit">Client Visit</option>
-            <option value="Branch Audit">Branch Audit</option>
-            <option value="Site Inspection">Site Inspection</option>
-            <option value="Project Deployment">Project Deployment</option>
-            <option value="Technical Support">Technical Support</option>
-            <option value="Training Mission">Training Mission</option>
-            <option value="Conference">Conference / Seminar</option>
-            <option value="Delivery / Fieldwork">Delivery / Fieldwork</option>
-            <option value="Other">Other</option>
+            {activeTypes.map((t) => (
+              <option key={t.id} value={t.name}>
+                {t.code ? `${t.code} - ${t.name}` : t.name}
+              </option>
+            ))}
           </select>
         </div>
       </div>

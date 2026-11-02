@@ -16,23 +16,43 @@ export const ListMissionsSchema = z.object({
 
 // ── Body schemas ──────────────────────────────────────────────────────────────
 export const MissionCreateSchema = z.object({
-  assigned_to:    z.string().trim().min(1),
-  assigned_by:    z.string().trim().min(1).optional(),
-  title:          z.string().trim().min(1).max(255),
-  description:    z.string().trim().max(5000).nullable().optional(),
-  status:         statusEnum.default('todo'),
-  priority:       priorityEnum.default('medium'),
-  due_date:       z.string().optional().nullable(),
-  is_outside_work: z.boolean().default(false),
+  assigned_to:     z.string().trim().min(1),
+  assigned_by:     z.string().trim().min(1).optional(),
+  title:           z.string().trim().min(1).max(255),
+  description:     z.string().trim().max(5000).nullable().optional(),
+  mission_type:    z.string().trim().optional(),
+  mission_for:     z.enum(['daily', 'hourly', 'half_day']).optional(),
+  from_date:       z.string().optional().nullable(),
+  to_date:         z.string().optional().nullable(),
+  from_time:       z.string().optional().nullable(),
+  to_time:         z.string().optional().nullable(),
+  total_days:      z.number().optional().nullable(),
+  remark:          z.string().trim().optional().nullable(),
+  attachment_url:  z.string().optional().nullable(),
+  attachment_name: z.string().optional().nullable(),
+  status:          statusEnum.default('todo'),
+  priority:        priorityEnum.default('medium'),
+  due_date:        z.string().optional().nullable(),
+  is_outside_work: z.boolean().default(false).optional(),
 }).strict();
 
 export const MissionUpdateSchema = z.object({
-  title:          z.string().trim().min(1).max(255).optional(),
-  description:    z.string().trim().max(5000).nullable().optional(),
-  status:         statusEnum.optional(),
-  priority:       priorityEnum.optional(),
-  due_date:       z.string().nullable().optional(),
-  completed_at:   z.string().nullable().optional(),
+  title:           z.string().trim().min(1).max(255).optional(),
+  description:     z.string().trim().max(5000).nullable().optional(),
+  mission_type:    z.string().trim().optional(),
+  mission_for:     z.enum(['daily', 'hourly', 'half_day']).optional(),
+  from_date:       z.string().optional().nullable(),
+  to_date:         z.string().optional().nullable(),
+  from_time:       z.string().optional().nullable(),
+  to_time:         z.string().optional().nullable(),
+  total_days:      z.number().optional().nullable(),
+  remark:          z.string().trim().optional().nullable(),
+  attachment_url:  z.string().optional().nullable(),
+  attachment_name: z.string().optional().nullable(),
+  status:          statusEnum.optional(),
+  priority:        priorityEnum.optional(),
+  due_date:        z.string().nullable().optional(),
+  completed_at:    z.string().nullable().optional(),
   is_outside_work: z.boolean().optional(),
 }).strict();
 
@@ -56,31 +76,30 @@ export function parseDate(value: unknown): Date {
   return d;
 }
 
-export function serializeTask(task: any) {
+export function serializeMission(m: any) {
   const {
-    employees_tasks_assigned_toToemployees: emp,
-    employees_tasks_assigned_byToemployees: by,
+    employees_missions_employee_idToemployees: emp,
+    employees_missions_assigned_byToemployees: by,
     ...rest
-  } = task;
+  } = m;
   return {
     ...rest,
-    work_status:        rest.work_status        ?? 'pending',
-    work_lat:           rest.work_lat           != null ? Number(rest.work_lat)           : null,
-    work_lng:           rest.work_lng           != null ? Number(rest.work_lng)           : null,
-    work_check_out_lat: rest.work_check_out_lat != null ? Number(rest.work_check_out_lat) : null,
-    work_check_out_lng: rest.work_check_out_lng != null ? Number(rest.work_check_out_lng) : null,
-    employees:             emp ?? undefined,
-    assigned_by_employee:  by  ?? undefined,
+    assigned_to: rest.employee_id,
+    from_date: rest.from_date ? (typeof rest.from_date === 'string' ? rest.from_date.slice(0, 10) : rest.from_date.toISOString().slice(0, 10)) : '',
+    to_date: rest.to_date ? (typeof rest.to_date === 'string' ? rest.to_date.slice(0, 10) : rest.to_date.toISOString().slice(0, 10)) : '',
+    total_days: rest.total_days != null ? Number(rest.total_days) : 1,
+    employees: emp ?? undefined,
+    assigned_by_employee: by ?? undefined,
   };
 }
 
-export async function loadTask(id: string) {
-  if (!uuidSchema.safeParse(id).success) throw new ValidationError('Invalid task ID');
-  const task = await prisma.tasks.findFirst({
+export async function loadMission(id: string) {
+  if (!uuidSchema.safeParse(id).success) throw new ValidationError('Invalid mission ID');
+  const mission = await prisma.missions.findFirst({
     where: { id, deleted_at: null },
-    include: { employees_tasks_assigned_toToemployees: { select: { id: true, branch_id: true } } },
+    include: { employees_missions_employee_idToemployees: { select: { id: true, branch_id: true } } },
   });
-  if (!task) throw new NotFoundError('Mission not found');
-  const emp = task.employees_tasks_assigned_toToemployees;
-  return { task, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+  if (!mission) throw new NotFoundError('Mission not found');
+  const emp = mission.employees_missions_employee_idToemployees;
+  return { mission, owner: { employeeId: emp.id, branchId: emp.branch_id } };
 }

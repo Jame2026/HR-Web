@@ -225,16 +225,16 @@ export default function CreateWorkingOutsidePage() {
       // useMyEmployee already resolves the signed-in employee; avoid a second lookup.
       const assignedBy = myEmployee?.id || assigneeId;
       const { data: createdTask, error } = await supabase
-        .from("tasks")
+        .from("working_outside")
         .insert({
           title: title.trim(),
           description: taskDescription || null,
-          assigned_to: assigneeId,
+          employee_id: assigneeId,
           assigned_by: assignedBy,
-          status: isRequest ? "blocked" : "todo",
-          priority,
-          due_date: dueDate || null,
-          is_outside_work: true,
+          branch_id: ((lockRequestAssignee ? myEmployee : selectedEmployee) as any)?.branch_id || null,
+          work_type: "Outside Work",
+          work_date: startDate || today(),
+          status: isRequest ? "blocked" : "in_progress",
           work_status: null,
           work_address: location?.address || null,
           work_lat: location?.lat || null,
@@ -253,7 +253,7 @@ export default function CreateWorkingOutsidePage() {
           recipients.map((recipientUserId) =>
             notify({
               recipientUserId,
-              source: "tasks",
+              source: "working-outside",
               type: "warning",
               title: "Working Outside Request — Approval Required",
               message: `${requesterName} submitted "${title.trim()}" for working outside on ${startDate}. Please review the request.`,
@@ -264,7 +264,7 @@ export default function CreateWorkingOutsidePage() {
         );
       }
       toast("Success", isRequest ? "Working outside request submitted for approval." : "Working outside task created successfully.", "success");
-      navigate("/missions?tab=working-outside");
+      navigate("/working-outside");
     } catch (error: any) {
       console.error(error);
       toast("Error", error?.message || "Unable to create the working outside task.", "error");
@@ -286,7 +286,7 @@ export default function CreateWorkingOutsidePage() {
         </h1>
         <button
           type="button"
-          onClick={() => navigate("/missions?tab=working-outside")}
+          onClick={() => navigate("/working-outside")}
           className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium rounded border border-slate-300/80 cursor-pointer"
         >
           <i className="ri-arrow-left-line text-sm" /> Back
@@ -519,7 +519,7 @@ export default function CreateWorkingOutsidePage() {
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
           <button
             type="button"
-            onClick={() => navigate("/missions?tab=working-outside")}
+            onClick={() => navigate("/working-outside")}
             className="px-5 py-2 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
           >
             Cancel

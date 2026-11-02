@@ -7,7 +7,10 @@ import { useTaskCheckInOutMutation } from "./hooks/useTaskCheckInOutMutation";
 
 interface Props {
   taskId: string;
+  employeeId: string;
   mode: "check_in" | "check_out";
+  /** The dedicated Working Outside flow must never write punch data to tasks. */
+  recordTable?: "tasks" | "working-outside";
   onDone: () => void;
   onClose: () => void;
   showToast: (type: string, message: string) => void;
@@ -16,7 +19,9 @@ interface Props {
 
 export default memo(function CheckInOutModal({
   taskId,
+  employeeId,
   mode,
+  recordTable,
   onDone,
   onClose,
   showToast,
@@ -34,14 +39,21 @@ export default memo(function CheckInOutModal({
 
   const { saving, uploadProgress, isCheckIn, submitCheckInOut } = useTaskCheckInOutMutation({
     taskId,
+    employeeId,
     mode,
+    recordTable,
+    task,
     onDone,
     onClose,
     showToast,
   });
 
   const hasPredefinedLocation = !!task?.work_address || (task?.work_lat != null && task?.work_lng != null);
-  const canSubmit = isCheckIn ? (hasPredefinedLocation || !!location) && !saving : files.length > 0 && !saving;
+  // The dedicated API validates GPS coordinates for both actions.  Check-out
+  // must capture a fresh location rather than reusing the check-in address.
+  const canSubmit = isCheckIn
+    ? (hasPredefinedLocation || !!location) && !saving
+    : !!location && files.length > 0 && !saving;
 
   return (
     <div

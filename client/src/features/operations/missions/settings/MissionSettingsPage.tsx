@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/hooks/usePermissions";
 import { DEFAULT_MISSION_TYPES, type MissionTypeOption } from "../types";
+import { fetchMissionTypes, saveMissionTypes } from "../services/missionService";
 import { toast } from "@/components/Toast";
 
 const STORAGE_KEY = "hrm_custom_mission_types";
@@ -41,7 +42,7 @@ export default function MissionSettingsPage() {
   const [remark, setRemark] = useState("");
   const [status, setStatus] = useState<"Active" | "Disabled">("Active");
 
-  // Save to localStorage & state
+  // Save to database & state
   const saveTypes = (newTypes: MissionTypeOption[]) => {
     setTypes(newTypes);
     try {
@@ -49,7 +50,29 @@ export default function MissionSettingsPage() {
     } catch {
       /* ignore */
     }
+    saveMissionTypes(newTypes).catch((err) => {
+      console.warn("Failed to persist mission types to database:", err);
+    });
   };
+
+  useEffect(() => {
+    let active = true;
+    fetchMissionTypes().then((data) => {
+      if (active && data && data.length > 0) {
+        setTypes(data);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch {
+          /* ignore */
+        }
+      }
+    }).catch(() => {
+      /* ignore */
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Close menus on outside click
   useEffect(() => {
@@ -123,7 +146,7 @@ export default function MissionSettingsPage() {
 
   const handleToggleStatus = (t: MissionTypeOption) => {
     const isCurrentlyActive = (t.status || "").toLowerCase() === "active";
-    const nextStatus: MissionTypeOption["status"] = isCurrentlyActive ? "Disabled" : "Active";
+    const nextStatus = isCurrentlyActive ? "Disabled" : "Active";
     const updated = types.map((item) =>
       item.id === t.id ? { ...item, status: nextStatus } : item
     );
