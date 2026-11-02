@@ -141,8 +141,6 @@ export default function CreateWorkingOutsidePage() {
             selectedEmployee={selectedEmployee}
             supervisorName={supervisorName}
             headOfDepartmentName={headOfDepartmentName}
-            showSalary={showSalary}
-            onToggleSalary={() => setShowSalary((prev) => !prev)}
           />
 
           <div className={row}>

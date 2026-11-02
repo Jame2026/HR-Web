@@ -128,13 +128,9 @@ export const WorkingOutsideFormFields: React.FC<WorkingOutsideFormFieldsProps> =
         </div>
 
         <TaskOutsideWorkSection
-          taskType="Outside Work / Mission"
+          isOutsideWork
           location={location}
-          onLocationChange={setLocation}
-          subtasks={subtasks}
-          onSubtasksChange={setSubtasks}
-          attachment={attachment}
-          onAttachmentChange={setAttachment}
+          setLocation={setLocation}
         />
       </section>
 

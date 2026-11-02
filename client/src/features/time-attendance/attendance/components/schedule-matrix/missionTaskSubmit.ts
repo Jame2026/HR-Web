@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { notifyMissionInvitation } from "@/features/operations/tasks/services/missionNotificationService";
-import type { FullEmployee } from "@/features/operations/missions/CreateMissionPage";
+import type { FullEmployee } from "./CellLeaveEmployeeCard";
 
 export interface SubmitMissionTaskParams {
   userEmail?: string | null;
@@ -131,7 +131,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
 
   try {
     await notifyMissionInvitation({
-      subject: subject.trim(),
+      missionTitle: subject.trim(),
       missionType,
       missionFor,
       fromDate: startDate,

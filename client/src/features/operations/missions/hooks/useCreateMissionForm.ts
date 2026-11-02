@@ -19,6 +19,7 @@ export function useCreateMissionForm() {
 
   const mode = searchParams.get("mode") || "create"; // "self" | "for_employee" | "create"
   const isSelfMode = mode === "self";
+  const isMissionRequest = mode === "self" || mode === "for_employee";
   const isWorkingOutside = searchParams.get("type") === "working-outside";
 
   const pageTitle = useMemo(() => {
@@ -363,6 +364,7 @@ export function useCreateMissionForm() {
   return {
     navigate,
     isSelfMode,
+    isMissionRequest,
     isWorkingOutside,
     pageTitle,
     employees,

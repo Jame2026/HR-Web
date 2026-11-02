@@ -54,9 +54,10 @@ export function useWorkingOutsideData() {
     return records.filter((m) => {
       if (targetBranch && m.employees?.branch_id && m.employees.branch_id !== targetBranch) return false;
       if (isSupervisorOnly && myEmployee) {
-        const subordinateIds = getSubordinateEmployeeIds(myEmployee.id);
+        const allEmployees = records.map((record) => record.employees).filter(Boolean) as any[];
+        const subordinateIds = getSubordinateEmployeeIds(allEmployees, myEmployee, true);
         const isSelf = m.assigned_to === myEmployee.id;
-        const isSubordinate = subordinateIds.includes(m.assigned_to);
+        const isSubordinate = subordinateIds.has(m.assigned_to);
         if (!isSelf && !isSubordinate) return false;
       }
       return true;

@@ -11,6 +11,11 @@ interface MissionsHeaderProps {
   hideMissionMenu?: boolean;
   onOpenSettings?: () => void;
   canManageSettings?: boolean;
+  onCreateForEmployee?: () => void;
+  onCreateSelf?: () => void;
+  onGoToSettings?: () => void;
+  showCreateForEmployee?: boolean;
+  showCreateSelf?: boolean;
 }
 
 export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
@@ -23,7 +28,13 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   hideMissionMenu = false,
   onOpenSettings,
   canManageSettings = true,
+  onCreateForEmployee,
+  onCreateSelf,
+  onGoToSettings,
 }) => {
+  onCreateMissionRequestFor = onCreateForEmployee ?? onCreateMissionRequestFor;
+  onCreateMissionRequest = onCreateSelf ?? onCreateMissionRequest;
+  onOpenSettings = onGoToSettings ?? onOpenSettings;
   const [showDropdown, setShowDropdown] = useState(false);
   const [showOutsideDropdown, setShowOutsideDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);

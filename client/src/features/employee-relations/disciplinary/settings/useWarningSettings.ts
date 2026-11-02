@@ -118,7 +118,7 @@ export function useWarningSettings() {
   const toggleStatus = useCallback(
     async (id: string, current: "active" | "inactive") => {
       const next = current === "active" ? "inactive" : "active";
-      const updated = warningTypes.map((item) => (item.id === id ? { ...item, status: next } : item));
+      const updated: WarningTypeSetting[] = warningTypes.map((item) => (item.id === id ? { ...item, status: next } : item));
       setWarningTypes(updated);
       localStorage.setItem(WARNING_TYPES_STORAGE_KEY, JSON.stringify(updated));
 

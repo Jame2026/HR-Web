@@ -167,11 +167,9 @@ export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSection
       {selectedEmployee && (
         <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs">
           <LeaveEmployeeDetailsCard
-            employee={selectedEmployee as any}
+            selectedEmployee={selectedEmployee as any}
             supervisorName={supervisorName}
             headOfDepartmentName={headOfDepartmentName}
-            showSalary={showSalary}
-            onToggleSalary={() => setShowSalary((prev) => !prev)}
           />
         </div>
       )}

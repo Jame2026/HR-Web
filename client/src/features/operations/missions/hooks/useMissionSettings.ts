@@ -112,7 +112,7 @@ export function useMissionSettings() {
 
   const handleToggleStatus = (t: MissionTypeOption) => {
     const isCurrentlyActive = (t.status || "").toLowerCase() === "active";
-    const nextStatus = isCurrentlyActive ? "Disabled" : "Active";
+    const nextStatus: MissionTypeOption["status"] = isCurrentlyActive ? "Disabled" : "Active";
     const updated = types.map((item) =>
       item.id === t.id ? { ...item, status: nextStatus } : item
     );

@@ -11,6 +11,7 @@ export default function CreateMissionPage() {
   const {
     navigate,
     isSelfMode,
+    isMissionRequest,
     isWorkingOutside,
     pageTitle,
     employees,
@@ -150,17 +151,18 @@ export default function CreateMissionPage() {
           onRemoveEmployee={(id) => setSelectedOthers((prev) => prev.filter((o) => o.id !== id))}
         />
 
-        {/* Section 4: APPROVER INFORMATION */}
-        <CreateMissionApproverSection
-          supervisorAvatarUrl={supervisorAvatarUrl}
-          displayedSupervisorName={displayedSupervisorName}
-          supervisorPosition={supervisorPosition}
-          hodAvatarUrl={hodAvatarUrl}
-          displayedHodName={displayedHodName}
-          hodPosition={hodPosition}
-          isSpecificHod={isSpecificHod}
-          getApproverInitials={getApproverInitials}
-        />
+        {isMissionRequest && (
+          <CreateMissionApproverSection
+            supervisorAvatarUrl={supervisorAvatarUrl}
+            displayedSupervisorName={displayedSupervisorName}
+            supervisorPosition={supervisorPosition}
+            hodAvatarUrl={hodAvatarUrl}
+            displayedHodName={displayedHodName}
+            hodPosition={hodPosition}
+            isSpecificHod={isSpecificHod}
+            getApproverInitials={getApproverInitials}
+          />
+        )}
 
         {/* Section 5: ATTACHMENT INFO */}
         <CreateMissionAttachmentSection

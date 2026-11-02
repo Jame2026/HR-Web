@@ -41,11 +41,11 @@ export default function MissionsPage() {
     <div className="p-4 sm:p-6 space-y-4 max-w-[1600px] mx-auto min-h-screen">
       {/* 1. Header with Missions Dropdown */}
       <MissionsHeader
-        onCreateForEmployee={() => navigate("/missions/create?mode=for_employee")}
-        onCreateSelf={() => navigate("/missions/create?mode=self")}
-        onGoToSettings={() => navigate("/missions/settings")}
-        showCreateForEmployee={true}
-        showCreateSelf={isLineManager}
+        onCreateNewMission={() => navigate("/missions/create")}
+        onCreateMissionRequestFor={() => navigate("/missions/create?mode=for_employee")}
+        onCreateMissionRequest={() => navigate("/missions/create?mode=self")}
+        onOpenSettings={() => navigate("/missions/settings")}
+        canManageSettings={!isLineManager}
       />
 
       {/* 2. Filter Bar with Search, Cloud Sync, and Dropdowns */}
@@ -87,7 +87,8 @@ export default function MissionsPage() {
       {/* 5. Create Modal */}
       {showCreateModal && (
         <MissionModal
-          mode={createMode}
+          isOpen
+          formMode={createMode}
           onClose={() => setShowCreateModal(false)}
           onSuccess={() => {
             setShowCreateModal(false);

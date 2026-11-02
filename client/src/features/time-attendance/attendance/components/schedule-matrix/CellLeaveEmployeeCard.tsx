@@ -9,6 +9,7 @@ export interface FullEmployee {
   employee_code?: string | null;
   biometric_user_id?: string | null;
   role?: string | null;
+  position?: string | null;
   department?: string | null;
   avatar_url?: string | null;
   join_date?: string | null;

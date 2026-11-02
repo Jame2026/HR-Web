@@ -24,8 +24,8 @@ export interface MissionEmployee {
   contract_type?: string | null;
   employment_type?: string | null;
   site?: string | null;
-  branches?: { name: string } | null;
-  work_locations?: { name: string } | null;
+  branches?: { name: string; location?: string | null } | { name: string; location?: string | null }[] | null;
+  work_locations?: { name: string } | { name: string }[] | null;
   email?: string | null;
   phone?: string | null;
   head_of_department_id?: string | null;
