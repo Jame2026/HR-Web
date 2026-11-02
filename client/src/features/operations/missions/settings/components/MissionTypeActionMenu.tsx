@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { MissionTypeOption } from "../../types";
+import { calculateFlexibleMenuPosition } from "../../utils/menuPositionUtils";
 
 interface MissionTypeActionMenuProps {
   typeItem: MissionTypeOption;
@@ -26,13 +27,8 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
 
   const updatePosition = React.useCallback(() => {
     if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const menuWidth = 144;
-      const left = Math.max(8, rect.right - menuWidth);
-      setCoords({
-        top: rect.bottom + 4,
-        left,
-      });
+      const pos = calculateFlexibleMenuPosition(buttonRef.current, 150, 110, 8);
+      setCoords(pos);
     }
   }, []);
 

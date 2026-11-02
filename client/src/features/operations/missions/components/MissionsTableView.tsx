@@ -56,7 +56,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                   <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
                 </div>
               </th>
-              <th className="py-3 px-4 text-right pr-6 w-24">Actions</th>
+              <th className="py-3 px-4 text-right pr-6 w-24 sticky right-0 bg-slate-50/95 dark:bg-slate-800/95 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10 select-none">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -182,7 +182,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     </td>
 
                     {/* 7. Action Menu */}
-                    <td className="py-3 px-4 text-right pr-6">
+                    <td className="py-3 px-4 text-right pr-6 sticky right-0 bg-white dark:bg-slate-900 group-hover:bg-slate-50/90 dark:group-hover:bg-slate-800/90 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
                       <MissionActionMenu
                         mission={mission}
                         isOpen={activeActionId === mission.id}

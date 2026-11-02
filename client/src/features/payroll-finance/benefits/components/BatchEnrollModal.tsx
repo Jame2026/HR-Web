@@ -105,7 +105,6 @@ export const BatchEnrollModal = memo(function BatchEnrollModal({
         <form onSubmit={onSubmit} className="flex flex-col overflow-hidden flex-1">
           <div className="overflow-y-auto flex-1 px-8 py-6 space-y-5">
 
-            {/* Plan Select */}
             <div>
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest block mb-2">
                 Benefit Plan <span className="text-rose-500">*</span>
@@ -166,7 +165,6 @@ export const BatchEnrollModal = memo(function BatchEnrollModal({
                 </div>
               </div>
 
-              {/* Search */}
               <div className="relative mb-2.5">
                 <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
                 <input
@@ -194,7 +192,6 @@ export const BatchEnrollModal = memo(function BatchEnrollModal({
                             sel ? "bg-[#253C7D]/5" : "hover:bg-gray-50"
                           }`}
                         >
-                          {/* Avatar */}
                           <div
                             className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden"
                             style={{ background: sel ? "#253C7D" : "#e5e7eb", color: sel ? "#fff" : "#374151" }}
@@ -214,7 +211,6 @@ export const BatchEnrollModal = memo(function BatchEnrollModal({
                             </p>
                           </div>
 
-                          {/* Checkbox */}
                           <div className={`w-5 h-5 rounded-md flex items-center justify-center border-2 flex-shrink-0 transition-all ${
                             sel ? "bg-[#253C7D] border-[#253C7D]" : "border-gray-300 bg-white"
                           }`}>

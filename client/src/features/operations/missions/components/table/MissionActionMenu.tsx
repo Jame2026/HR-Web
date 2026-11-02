@@ -1,5 +1,7 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import type { MissionRecord } from "../../types";
+import { calculateFlexibleMenuPosition } from "../../utils/menuPositionUtils";
 
 interface MissionActionMenuProps {
   mission: MissionRecord;
@@ -18,22 +20,42 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
   onSelectMission,
   onVoidMission,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+
+  const updatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+    const menuHeight = onVoidMission ? 85 : 45;
+    const pos = calculateFlexibleMenuPosition(buttonRef.current, 176, menuHeight, 8);
+    setCoords(pos);
+  }, [onVoidMission]);
 
   useEffect(() => {
     if (!isOpen) return;
+    updatePosition();
+    const handleScrollOrResize = () => updatePosition();
     const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        onClose();
+      if (buttonRef.current && !buttonRef.current.contains(e.target as Node)) {
+        const menuEl = document.getElementById(`mission-menu-${mission.id}`);
+        if (menuEl && !menuEl.contains(e.target as Node)) {
+          onClose();
+        }
       }
     };
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [isOpen, onClose]);
+    return () => {
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+      document.removeEventListener("mousedown", handleOutside);
+    };
+  }, [isOpen, onClose, updatePosition, mission.id]);
 
   return (
-    <div className="relative inline-block text-left" ref={containerRef}>
+    <div className="relative inline-block text-left">
       <button
+        ref={buttonRef}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
@@ -46,37 +68,47 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
         <i className="ri-arrow-down-s-fill text-[10px]" />
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 mt-1 w-44 rounded-md shadow-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 py-1 z-20 animate-in fade-in-50">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose();
-              onSelectMission(mission);
+      {isOpen &&
+        coords &&
+        createPortal(
+          <div
+            id={`mission-menu-${mission.id}`}
+            style={{
+              position: "fixed",
+              top: `${coords.top}px`,
+              left: `${coords.left}px`,
             }}
-            className="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer transition-colors"
+            className="w-44 rounded-md shadow-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 py-1 z-50 animate-in fade-in-50 text-xs"
           >
-            <i className="ri-eye-line text-sm text-slate-400" />
-            <span>View this mission</span>
-          </button>
-          {onVoidMission && (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onClose();
-                onVoidMission(mission);
+                onSelectMission(mission);
               }}
-              className="w-full text-left px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
+              className="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <i className="ri-file-close-line text-sm text-rose-500" />
-              <span>Void this mission</span>
+              <i className="ri-eye-line text-sm text-slate-400" />
+              <span>View this mission</span>
             </button>
-          )}
-        </div>
-      )}
+            {onVoidMission && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose();
+                  onVoidMission(mission);
+                }}
+                className="w-full text-left px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <i className="ri-file-close-line text-sm text-rose-500" />
+                <span>Void this mission</span>
+              </button>
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
-

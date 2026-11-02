@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "type": "tsc --noEmit --project tsconfig.app.json",
-    "type-check": "tsc --noEmit --project tsconfig.app.json"
+    "type-check": "tsc --noEmit --project tsconfig.app.json",
+    "lines": "node ../scripts/count-lines.mjs"
   },
   "dependencies": {
     "@grpc/grpc-js": "1.14.5",

@@ -34,21 +34,21 @@ export function OutsideWorkTableView({
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto min-h-[240px]">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/75 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              <th className="py-3 px-5">Date</th>
-              <th className="py-3 px-5">Employee</th>
-              <th className="py-3 px-5">Position</th>
-              <th className="py-3 px-5">Division</th>
-              <th className="py-3 px-5">Department</th>
-              <th className="py-3 px-5">Work Type</th>
-              <th className="py-3 px-5">Check-in</th>
-              <th className="py-3 px-5">Check-out</th>
-              <th className="py-3 px-5">Duration</th>
-              <th className="py-3 px-5">Status</th>
-              <th className="py-3 px-5 text-right">Action</th>
+              <th className="py-3 px-3.5">Date</th>
+              <th className="py-3 px-3.5">Employee</th>
+              <th className="py-3 px-3.5">Position</th>
+              <th className="py-3 px-3.5">Division</th>
+              <th className="py-3 px-3.5">Department</th>
+              <th className="py-3 px-3.5">Work Type</th>
+              <th className="py-3 px-3.5">Check-in</th>
+              <th className="py-3 px-3.5">Check-out</th>
+              <th className="py-3 px-3.5">Duration</th>
+              <th className="py-3 px-3.5">Status</th>
+              <th className="py-3 px-4 text-right sticky right-0 bg-slate-50/95 dark:bg-slate-800/95 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs text-slate-700 dark:text-slate-300">
@@ -102,10 +102,10 @@ export function OutsideWorkTableView({
                 key={page}
                 type="button"
                 onClick={() => setCurrentPage(page)}
-                className={`min-w-7 h-7 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
                   safePage === page
-                    ? "bg-blue-600 text-white shadow-2xs"
-                    : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    ? "bg-[#0284c7] text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
                 {page}

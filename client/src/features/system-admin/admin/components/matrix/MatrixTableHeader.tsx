@@ -37,7 +37,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
   return (
     <thead className="bg-white dark:bg-slate-900 sticky top-0 z-20 shadow-2xs border-b border-gray-200 dark:border-slate-800">
       <tr>
-        {/* Sticky First Column: Permission Search Input + Total Modules Count */}
         <th className="p-3.5 w-80 min-w-[280px] bg-white dark:bg-slate-900 sticky left-0 z-30 border-r border-gray-200/80 dark:border-slate-800">
           <div className="space-y-1.5">
             <div className="relative">
@@ -66,7 +65,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
           </div>
         </th>
 
-        {/* Default Category Role Columns */}
         {displayedColumns.map((col) => {
           const { role, meta, customPositions, categoryUsers, totalPositions, isCategoryDefaultView } = col;
           const isMenuOpen = activeMenuKey === role.id;
@@ -83,7 +81,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
               className="p-3 text-center w-52 min-w-[185px] border-r border-gray-100 dark:border-slate-800/80 align-top relative hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
             >
               <div className="flex flex-col items-center justify-between min-h-[70px]">
-                {/* Sub-label & 3-dots Action Menu */}
                 <div className="w-full flex items-center justify-between text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1">
                   <span className="flex items-center gap-1 truncate">
                     <span
@@ -93,7 +90,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
                     {isCategoryDefaultView ? "CATEGORY" : "ROLE"}
                   </span>
 
-                  {/* 3-dots Menu Button */}
                   <div className="relative">
                     <button
                       type="button"
@@ -104,7 +100,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
                       <i className="ri-more-2-fill text-xs" />
                     </button>
 
-                    {/* Dropdown Menu */}
                     {isMenuOpen && (
                       <div className="absolute right-0 top-6 z-50 w-52 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl shadow-lg p-1.5 text-left text-xs font-medium space-y-1">
                         {canManageRoles && (
@@ -149,7 +144,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
                           </button>
                         )}
 
-                        {/* List of positions created under this category */}
                         {customPositions.length > 0 && (
                           <div className="pt-1.5 mt-1 border-t border-gray-100 dark:border-slate-700">
                             <span className="text-[10px] uppercase font-bold text-gray-400 px-2 block mb-1">
@@ -226,12 +220,10 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
                   </div>
                 </div>
 
-                {/* Category / Role Name */}
                 <span className="font-bold text-gray-900 dark:text-slate-100 text-xs truncate max-w-[160px] block">
                   {isCategoryDefaultView ? meta.name : role.name}
                 </span>
 
-                {/* Count of Roles in Category & Count of Checked Modules */}
                 <div className="flex flex-col items-center gap-1 mt-1 w-full">
                   <div className="flex items-center gap-1 text-[10px] text-gray-500 dark:text-slate-400 font-semibold">
                     <span>{totalPositions} Role{totalPositions !== 1 ? "s" : ""}</span>
@@ -242,7 +234,6 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
                     )}
                   </div>
 
-                  {/* Checked Modules Count Pill */}
                   <div
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shadow-2xs ${
                       checkedCount === totalSystemModules

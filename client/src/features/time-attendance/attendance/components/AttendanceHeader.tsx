@@ -1,8 +1,6 @@
 import { memo, useState, useRef, useEffect, useCallback } from "react";
-import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types";
-import type { ManagedShift } from "./shifts-manager/types";
-import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils";
-import { toast } from "@/components/Toast";
+import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
+import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
 
 interface AttendanceHeaderProps {
   currentTime: Date;
@@ -145,7 +143,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
 
           {canManageTimeRequests && (
             <div className="relative inline-block" ref={timeRequestMenuRef}>
-              {/* Primary Action Button - Matches Corarl HR Screenshot 1 & 2 */}
               <button
                 type="button"
                 onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
@@ -155,14 +152,11 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
               </button>
 
-              {/* Dropdown Menu - Exactly as shown in Corarl HR Screenshots */}
               {timeRequestMenuOpen && (
                 <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-xl py-1 z-50 divide-y divide-gray-100 dark:divide-slate-800">
                   {activeSubView === "records" ? (
                     <>
-                      {/* Corarl HR Items */}
                       <div className="py-1">
-                        {/* 1. Time Request (Navigates to Time Request List) */}
                         <button
                           type="button"
                           onClick={() => {
@@ -177,7 +171,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           </div>
                         </button>
 
-                        {/* 3. Schedule Request */}
                         <button
                           type="button"
                           onClick={() => {
@@ -191,7 +184,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                         </button>
                       </div>
 
-                      {/* 4. Export to Excel */}
                       <div className="py-1">
                         <button
                           type="button"
@@ -208,9 +200,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                     </>
                   ) : (
                     <>
-                      {/* Corarl HR Screenshot 2 Items */}
                       <div className="py-1">
-                        {/* 1. Create Time Request */}
                         <button
                           type="button"
                           onClick={() => {
@@ -223,7 +213,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           <span>Create Time Request</span>
                         </button>
 
-                        {/* 2. Create Time Request For */}
                         <button
                           type="button"
                           onClick={() => {
@@ -236,10 +225,8 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           <span>Create Time Request For</span>
                         </button>
 
-
                       </div>
 
-                      {/* 4. Attendance Logs & Export */}
                       <div className="py-1">
                         <button
                           type="button"

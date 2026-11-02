@@ -44,14 +44,8 @@ export function SearchableSelect({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Normalize options to { value, label, sublabel, badge }
   const normalizedOptions = useMemo<SearchableSelectOption[]>(() => {
-    return options.map((opt) => {
-      if (typeof opt === "string") {
-        return { value: opt, label: opt };
-      }
-      return opt;
-    });
+    return options.map((opt) => typeof opt === "string" ? { value: opt, label: opt } : opt);
   }, [options]);
 
   const selectedOption = useMemo(() => {
@@ -62,15 +56,10 @@ export function SearchableSelect({
     const q = searchQuery.trim().toLowerCase();
     if (!q) return normalizedOptions;
     return normalizedOptions.filter((opt) => {
-      const matchLabel = (opt.label || "").toLowerCase().includes(q);
-      const matchValue = (opt.value || "").toLowerCase().includes(q);
-      const matchSub = (opt.sublabel || "").toLowerCase().includes(q);
-      const matchBadge = (opt.badge || "").toLowerCase().includes(q);
-      return matchLabel || matchValue || matchSub || matchBadge;
+      return [opt.label, opt.value, opt.sublabel, opt.badge].some((field) => (field || "").toLowerCase().includes(q));
     });
   }, [normalizedOptions, searchQuery]);
 
-  // Handle outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -83,7 +72,6 @@ export function SearchableSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
-  // Focus search input on open
   useEffect(() => {
     if (isOpen) {
       setSearchQuery("");
@@ -92,7 +80,6 @@ export function SearchableSelect({
     }
   }, [isOpen]);
 
-  // Scroll active item into view
   useEffect(() => {
     if (isOpen && listRef.current) {
       const activeEl = listRef.current.children[highlightIndex] as HTMLElement;
@@ -140,21 +127,10 @@ export function SearchableSelect({
 
   return (
     <div className={`relative ${className}`} ref={containerRef} onKeyDown={handleKeyDown}>
-      {/* Hidden input to support standard HTML form required validation */}
       {required && (
-        <input
-          type="text"
-          id={id}
-          name={name}
-          value={value}
-          required={required}
-          readOnly
-          className="sr-only"
-          tabIndex={-1}
-        />
+        <input type="text" id={id} name={name} value={value} required readOnly className="sr-only" tabIndex={-1} />
       )}
 
-      {/* Main Trigger Button */}
       <button
         type="button"
         disabled={disabled}
@@ -195,10 +171,8 @@ export function SearchableSelect({
         </div>
       </button>
 
-      {/* Floating Dropdown */}
       {isOpen && (
         <div className="absolute left-0 top-full mt-1 w-full min-w-[200px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 py-1.5 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
-          {/* Search Box */}
           <div className="px-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
             <div className="relative">
               <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
@@ -229,7 +203,6 @@ export function SearchableSelect({
             </div>
           </div>
 
-          {/* Options List */}
           <div ref={listRef} role="listbox" className="max-h-56 overflow-y-auto py-1">
             {filteredOptions.length === 0 ? (
               <div className="px-3 py-4 text-center text-slate-400 dark:text-slate-500">

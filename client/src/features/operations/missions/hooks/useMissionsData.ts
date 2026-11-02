@@ -136,11 +136,16 @@ export function useMissionsData() {
         }
       }
 
-      if (dateRange.start && dateRange.end) {
-        const mDate = m.from_date || m.due_date || m.created_at;
-        if (mDate) {
-          const dStr = mDate.includes("T") ? mDate.split("T")[0] : mDate;
-          if (dStr < dateRange.start || dStr > dateRange.end) {
+      if (dateRange.start || dateRange.end) {
+        const from = m.from_date || m.due_date || m.created_at;
+        const to = m.to_date || from;
+        if (from) {
+          const fromStr = from.includes("T") ? from.split("T")[0] : from;
+          const toStr = to ? (to.includes("T") ? to.split("T")[0] : to) : fromStr;
+          if (dateRange.start && toStr < dateRange.start) {
+            return false;
+          }
+          if (dateRange.end && fromStr > dateRange.end) {
             return false;
           }
         }
@@ -214,10 +219,14 @@ export function useMissionsData() {
           label: "All Time",
         });
       } else if (customStart && customEnd) {
+        let s = customStart;
+        let e = customEnd;
+        if (s > e) [s, e] = [e, s];
+        const label = customLabel || (s === e ? formatDMY(s) : `${formatDMY(s)} - ${formatDMY(e)}`);
         setDateRange({
-          start: customStart,
-          end: customEnd,
-          label: customLabel || `${formatDMY(customStart)} - ${formatDMY(customEnd)}`,
+          start: s,
+          end: e,
+          label,
         });
       }
     },
@@ -326,4 +335,3 @@ export function useMissionsData() {
     handleExportExcel,
   };
 }
-
