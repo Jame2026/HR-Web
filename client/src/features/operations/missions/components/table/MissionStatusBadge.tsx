@@ -1,0 +1,33 @@
+import React from "react";
+import type { MissionRecord } from "../../types";
+
+interface MissionStatusBadgeProps {
+  status?: MissionRecord["status"] | string;
+}
+
+export const MissionStatusBadge: React.FC<MissionStatusBadgeProps> = ({ status }) => {
+  const normStatus = (status || "").toLowerCase();
+
+  if (normStatus === "completed" || normStatus === "approved" || normStatus === "done") {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#26b5b5] text-white shadow-2xs">
+        Approved
+      </span>
+    );
+  }
+
+  if (normStatus === "rejected" || normStatus === "cancelled" || normStatus === "voided") {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500 text-white shadow-2xs">
+        {normStatus === "voided" ? "Voided" : "Rejected"}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500 text-white shadow-2xs">
+      Pending
+    </span>
+  );
+};
+

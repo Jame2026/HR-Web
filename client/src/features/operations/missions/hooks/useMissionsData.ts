@@ -1,0 +1,329 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useMyEmployee } from "@/hooks/useMyEmployee";
+import { useBranchScope } from "@/context/BranchContext";
+import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
+import { toast } from "@/components/Toast";
+import type { MissionRecord, MissionDateRange } from "../types";
+import { fetchAllMissions, updateMissionStatus } from "../services/missionService";
+import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatDMY } from "../utils/missionDateUtils";
+
+export function useMissionsData() {
+  const [searchParams] = useSearchParams();
+  const { isAdmin, isSuperAdmin, isLineManager } = usePermissions();
+  const { employee: myEmployee } = useMyEmployee();
+  const { targetBranch } = useBranchScope();
+
+  const [missions, setMissions] = useState<MissionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [selectedType, setSelectedType] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState("all");
+
+  const currentYear = new Date().getFullYear();
+  const [dateRange, setDateRange] = useState<MissionDateRange>({
+    start: `${currentYear}-01-01`,
+    end: `${currentYear}-12-31`,
+    label: `01/01/${currentYear} - 31/12/${currentYear}`,
+  });
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createMode, setCreateMode] = useState<"self" | "for_employee">("for_employee");
+  const [selectedMission, setSelectedMission] = useState<MissionRecord | null>(null);
+
+  const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const all = await fetchAllMissions();
+      setMissions(all);
+    } catch (err) {
+      console.error("Failed to load missions:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const modalParam = searchParams.get("modal") || searchParams.get("create");
+    if (modalParam) {
+      setCreateMode(modalParam === "self" ? "self" : "for_employee");
+      setShowCreateModal(true);
+    }
+  }, [searchParams]);
+
+  // Scope to branch & line-manager subordinates; exclude outside work
+  const scopedMissions = useMemo(() => {
+    let list = missions.filter((m) => {
+      const type = (m.mission_type || "").trim().toLowerCase();
+      return (
+        !m.is_outside_work &&
+        type !== "outside work / mission" &&
+        type !== "outside work" &&
+        type !== "working outside"
+      );
+    });
+
+    if (isSupervisorOnly && myEmployee) {
+      const allEmps = list.map((m) => m.employees).filter(Boolean) as any[];
+      const subIds = getSubordinateEmployeeIds(allEmps, myEmployee, true);
+      list = list.filter((m) => m.assigned_to && subIds.has(m.assigned_to));
+    }
+
+    if (targetBranch) {
+      list = list.filter(
+        (m) =>
+          (m.employees as any)?.branch_id === targetBranch ||
+          (m.employees as any)?.default_branch_id === targetBranch
+      );
+    }
+
+    return list;
+  }, [missions, isSupervisorOnly, myEmployee, targetBranch]);
+
+  // Unique mission types
+  const missionTypes = useMemo(() => {
+    const set = new Set<string>();
+    scopedMissions.forEach((m) => {
+      if (m.mission_type && m.mission_type.trim()) {
+        set.add(m.mission_type.trim());
+      }
+    });
+    return Array.from(set).sort();
+  }, [scopedMissions]);
+
+  // Multi-facet filtering
+  const filteredMissions = useMemo(() => {
+    return scopedMissions.filter((m) => {
+      if (selectedType && (m.mission_type || "").trim() !== selectedType) {
+        return false;
+      }
+
+      if (selectedFilter !== "all") {
+        if (selectedFilter === "daily") {
+          const isDaily =
+            m.mission_for === "daily" ||
+            (!m.mission_for && (!m.from_date || !m.from_date.includes("T")));
+          if (!isDaily) return false;
+        } else if (selectedFilter === "hourly") {
+          if (m.mission_for !== "hourly") return false;
+        } else if (selectedFilter === "half_day") {
+          if (m.mission_for !== "half_day") return false;
+        }
+      }
+
+      if (selectedStatus !== "all") {
+        const normStatus = (m.status || "").toLowerCase();
+        if (selectedStatus === "approved" && normStatus !== "approved" && normStatus !== "completed" && normStatus !== "done") {
+          return false;
+        }
+        if (selectedStatus === "pending" && normStatus !== "pending" && normStatus !== "in_progress") {
+          return false;
+        }
+        if (selectedStatus === "rejected" && normStatus !== "rejected" && normStatus !== "cancelled") {
+          return false;
+        }
+        if (selectedStatus === "voided" && normStatus !== "voided") {
+          return false;
+        }
+      }
+
+      if (dateRange.start && dateRange.end) {
+        const mDate = m.from_date || m.due_date || m.created_at;
+        if (mDate) {
+          const dStr = mDate.includes("T") ? mDate.split("T")[0] : mDate;
+          if (dStr < dateRange.start || dStr > dateRange.end) {
+            return false;
+          }
+        }
+      }
+
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const emp = m.employees as any;
+        const empName = emp ? formatKhmerFullName(emp).toLowerCase() : "";
+        const empCode = (emp?.employee_code || emp?.biometric_user_id || "").toLowerCase();
+        const title = (m.title || "").toLowerCase();
+        const desc = (m.description || "").toLowerCase();
+        const mType = (m.mission_type || "").toLowerCase();
+
+        return (
+          empName.includes(q) ||
+          empCode.includes(q) ||
+          title.includes(q) ||
+          desc.includes(q) ||
+          mType.includes(q)
+        );
+      }
+
+      return true;
+    });
+  }, [scopedMissions, selectedType, selectedFilter, selectedStatus, dateRange, search]);
+
+  const handleDateRangePreset = useCallback(
+    (preset: string, customStart?: string, customEnd?: string, customLabel?: string) => {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+
+      if (preset === "this_year") {
+        setDateRange({
+          start: `${y}-01-01`,
+          end: `${y}-12-31`,
+          label: `01/01/${y} - 31/12/${y}`,
+        });
+      } else if (preset === "this_month") {
+        const lastDay = new Date(y, m + 1, 0).getDate();
+        const mStr = String(m + 1).padStart(2, "0");
+        setDateRange({
+          start: `${y}-${mStr}-01`,
+          end: `${y}-${mStr}-${String(lastDay).padStart(2, "0")}`,
+          label: `01/${mStr}/${y} - ${String(lastDay).padStart(2, "0")}/${mStr}/${y}`,
+        });
+      } else if (preset === "last_month") {
+        const prevMonthDate = new Date(y, m - 1, 1);
+        const py = prevMonthDate.getFullYear();
+        const pm = prevMonthDate.getMonth();
+        const lastDay = new Date(py, pm + 1, 0).getDate();
+        const pmStr = String(pm + 1).padStart(2, "0");
+        setDateRange({
+          start: `${py}-${pmStr}-01`,
+          end: `${py}-${pmStr}-${String(lastDay).padStart(2, "0")}`,
+          label: `01/${pmStr}/${py} - ${String(lastDay).padStart(2, "0")}/${pmStr}/${py}`,
+        });
+      } else if (preset === "today") {
+        const mStr = String(m + 1).padStart(2, "0");
+        const dStr = String(now.getDate()).padStart(2, "0");
+        setDateRange({
+          start: `${y}-${mStr}-${dStr}`,
+          end: `${y}-${mStr}-${dStr}`,
+          label: `${dStr}/${mStr}/${y}`,
+        });
+      } else if (preset === "all") {
+        setDateRange({
+          start: "",
+          end: "",
+          label: "All Time",
+        });
+      } else if (customStart && customEnd) {
+        setDateRange({
+          start: customStart,
+          end: customEnd,
+          label: customLabel || `${formatDMY(customStart)} - ${formatDMY(customEnd)}`,
+        });
+      }
+    },
+    []
+  );
+
+  const handleVoidMission = useCallback(
+    async (mission: MissionRecord) => {
+      const confirmed = window.confirm(
+        `Are you sure you want to void this mission for ${
+          (mission.employees as any)?.first_name || "this employee"
+        }?`
+      );
+      if (!confirmed) return;
+
+      try {
+        await updateMissionStatus(mission.id, "cancelled");
+        toast.success("Mission has been voided successfully");
+        loadData();
+      } catch (err: any) {
+        console.error("Failed to void mission:", err);
+        toast.error(err?.message || "Failed to void mission");
+      }
+    },
+    [loadData]
+  );
+
+  const handleExportExcel = useCallback(() => {
+    if (filteredMissions.length === 0) {
+      toast.info("No records to export");
+      return;
+    }
+
+    const headers = [
+      "No",
+      "Mission Type",
+      "Employee Name",
+      "Employee Code",
+      "Department",
+      "From Date",
+      "To Date",
+      "Duration",
+      "Mission Subject",
+      "Status",
+    ];
+
+    const rows = filteredMissions.map((m, idx) => {
+      const emp = m.employees as any;
+      const empName = emp ? formatKhmerFullName(emp) : "";
+      const empCode = emp?.employee_code || emp?.biometric_user_id || "";
+      const dept = emp?.department || "";
+      const from = m.from_date || m.due_date || "";
+      const to = m.to_date || m.due_date || "";
+      const dur = m.mission_for || "daily";
+      const subject = m.description || m.title || "";
+      const status = m.status || "";
+
+      return [
+        idx + 1,
+        `"${(m.mission_type || "Official Mission").replace(/"/g, '""')}"`,
+        `"${empName.replace(/"/g, '""')}"`,
+        `"${empCode.replace(/"/g, '""')}"`,
+        `"${dept.replace(/"/g, '""')}"`,
+        `"${from}"`,
+        `"${to}"`,
+        `"${dur}"`,
+        `"${subject.replace(/"/g, '""')}"`,
+        `"${status}"`,
+      ].join(",");
+    });
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `missions_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Missions list exported successfully");
+  }, [filteredMissions]);
+
+  return {
+    loading,
+    search,
+    setSearch,
+    selectedType,
+    setSelectedType,
+    selectedFilter,
+    setSelectedFilter,
+    selectedStatus,
+    setSelectedStatus,
+    dateRange,
+    missionTypes,
+    filteredMissions,
+    showCreateModal,
+    setShowCreateModal,
+    createMode,
+    selectedMission,
+    setSelectedMission,
+    loadData,
+    handleDateRangePreset,
+    handleVoidMission,
+    handleExportExcel,
+  };
+}
+
