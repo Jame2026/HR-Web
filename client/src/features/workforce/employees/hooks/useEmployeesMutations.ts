@@ -290,6 +290,8 @@ export function useEmployeesMutations({
         return;
       }
       setSubmitting(true);
+      let resolvedBiometricId: string | null = null;
+      let candidateEmpCode: string | null = null;
       try {
         let resolvedBranch = form.branch_id || targetBranch || null;
         let resolvedLocation = form.default_work_location_id || null;
@@ -382,7 +384,7 @@ export function useEmployeesMutations({
         }
 
         // Ensure sequential 3-digit padded ID from 001 for each BU
-        let resolvedBiometricId: string | null = null;
+        resolvedBiometricId = null;
         if (form.biometric_user_id?.trim()) {
           resolvedBiometricId = formatPaddedPin(form.biometric_user_id.trim());
         } else if (!editingEmployeeId && resolvedBranch) {
@@ -400,7 +402,7 @@ export function useEmployeesMutations({
         }
 
         // Check for duplicate employee code
-        const candidateEmpCode = form.employee_code?.trim() || resolvedBiometricId;
+        candidateEmpCode = form.employee_code?.trim() || resolvedBiometricId;
         if (candidateEmpCode) {
           let codeQuery = supabase
             .from("employees")
@@ -677,9 +679,9 @@ export function useEmployeesMutations({
         } else if (errMsg.includes("employees_email_unique_idx") || errMsg.includes("(email)") || errMsg.includes("lower(trim(both from email))")) {
           toast("Email Already Registered", `An employee with the email "${form.email}" already exists in the system. Please use a different email address.`, "error");
         } else if (errMsg.includes("employees_biometric_user_id_unique") || errMsg.includes("(biometric_user_id)")) {
-          toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id || ""}" already belongs to another employee. Please assign a different ID.`, "error");
+          toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id || resolvedBiometricId}" already belongs to another employee. Please assign a different ID.`, "error");
         } else if (errMsg.includes("employee_code")) {
-          toast("Employee Code Already Exists", `Employee code "${form.employee_code || ""}" is already taken. Please assign a unique employee code.`, "error");
+          toast("Employee Code Already Exists", `Employee code "${candidateEmpCode}" is already taken. Please assign a unique employee code.`, "error");
         } else {
           toast("Error", err.message || (editingEmployeeId ? "Failed to update employee." : "Failed to add employee."), "error");
         }

@@ -6,10 +6,11 @@ import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "../types";
 import type { OutsideWorkRecord } from "@/features/self-service/self-service/components/outside-work/OutsideWorkCard";
+import type { DatePreset } from "@/features/time-attendance/attendance/types";
+import { computeDateRangeBounds } from "@/features/time-attendance/attendance/hooks/attendanceDateRangeUtils";
+import { toYMD } from "@/lib/date";
 import { fetchAllOutsideWork } from "../services/outsideWorkService";
 import { deleteMission } from "../../missions/services/missionService";
-
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function useWorkingOutsideData() {
   const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
@@ -20,10 +21,12 @@ export function useWorkingOutsideData() {
   const [loading, setLoading] = useState(true);
   const [activeOutsideRecord, setActiveOutsideRecord] = useState<OutsideWorkRecord | null>(null);
 
-  const [filterMonth, setFilterMonth] = useState<string>(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  });
+  const todayYMD = useMemo(() => toYMD(new Date()), []);
+  const [filterDatePreset, setFilterDatePreset] = useState<DatePreset>("today");
+  const [singleDate, setSingleDate] = useState(() => toYMD(new Date()));
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
 
@@ -60,15 +63,45 @@ export function useWorkingOutsideData() {
     });
   }, [records, targetBranch, isSupervisorOnly, myEmployee]);
 
-  const filteredByMonth = useMemo(() => {
+  const dateRangeBounds = useMemo(
+    () => computeDateRangeBounds(filterDatePreset, todayYMD, singleDate, fromDate, toDate),
+    [filterDatePreset, todayYMD, singleDate, fromDate, toDate]
+  );
+
+  const filteredRecords = useMemo(() => {
     return scopedRecords.filter((m) => {
       const checkInDate = m.work_checked_in_at || m.from_date || m.created_at;
       if (!checkInDate) return false;
-      return checkInDate.slice(0, 7) === filterMonth;
+      const d = checkInDate.slice(0, 10);
+      if (dateRangeBounds && (d < dateRangeBounds.start || d > dateRangeBounds.end)) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        const empName = `${m.employees?.first_name || ""} ${m.employees?.last_name || ""} ${m.employees?.display_name || ""}`.toLowerCase();
+        const empCode = (m.employees?.employee_code || "").toLowerCase();
+        const pos = (m.employees?.position || m.employees?.role || "").toLowerCase();
+        const div = (m.employees?.division || "").toLowerCase();
+        const dept = (m.employees?.department || "").toLowerCase();
+        const title = (m.title || "").toLowerCase();
+        const address = (m.work_address || m.work_check_out_address || "").toLowerCase();
+        if (
+          !empName.includes(q) &&
+          !empCode.includes(q) &&
+          !pos.includes(q) &&
+          !div.includes(q) &&
+          !dept.includes(q) &&
+          !title.includes(q) &&
+          !address.includes(q)
+        ) {
+          return false;
+        }
+      }
+      return true;
     });
-  }, [scopedRecords, filterMonth]);
+  }, [scopedRecords, dateRangeBounds, searchQuery]);
 
-  const totalDuration = filteredByMonth.reduce((sum, r) => {
+  const totalDuration = filteredRecords.reduce((sum, r) => {
     if (r.work_checked_in_at && r.work_checked_out_at) {
       return sum + (new Date(r.work_checked_out_at).getTime() - new Date(r.work_checked_in_at).getTime());
     }
@@ -76,18 +109,7 @@ export function useWorkingOutsideData() {
   }, 0);
 
   const totalHours = totalDuration / 3600000;
-  const completedCount = filteredByMonth.filter((r) => r.work_status === "checked_out").length;
-
-  const monthOptions = useMemo(() => {
-    const options: { value: string; label: string }[] = [];
-    const now = new Date();
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      options.push({ value: val, label: `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}` });
-    }
-    return options;
-  }, []);
+  const completedCount = filteredRecords.filter((r) => r.work_status === "checked_out").length;
 
   const handleDelete = async (m: MissionRecord) => {
     if (!window.confirm(`Are you sure you want to delete "${m.title}"?`)) return;
@@ -105,10 +127,20 @@ export function useWorkingOutsideData() {
     setRecords,
     loading,
     activeOutsideRecord,
-    filterMonth,
-    setFilterMonth,
-    monthOptions,
-    filteredByMonth,
+    filterDatePreset,
+    setFilterDatePreset,
+    singleDate,
+    setSingleDate,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    todayYMD,
+    dateRangeBounds,
+    searchQuery,
+    setSearchQuery,
+    filteredRecords,
+    filteredByMonth: filteredRecords,
     totalHours,
     completedCount,
     isSupervisorOnly,
@@ -120,4 +152,3 @@ export function useWorkingOutsideData() {
     handleDelete,
   };
 }
-

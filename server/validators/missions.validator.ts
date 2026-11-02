@@ -45,7 +45,7 @@ export type MissionUpdateDTO  = z.infer<typeof MissionUpdateSchema>;
 export const EMPLOYEE_SELECT = {
   id: true, first_name: true, last_name: true, display_name: true,
   full_name: true, employee_code: true, avatar_url: true,
-  department: true, branch_id: true, reports_to: true, line_manager: true,
+  department: true, division: true, position: true, role: true, branch_id: true, reports_to: true, line_manager: true,
   branches: { select: { id: true, name: true } },
 } as const;
 

@@ -31,11 +31,66 @@ export function OutsideWorkTableRow({
   const isCheckedOut = r.work_status === "checked_out" || r.status === "done";
   const isCheckedIn = r.work_status === "checked_in";
 
+  const emp = r.employees;
+  const empName =
+    emp?.display_name?.trim() ||
+    (emp?.first_name || emp?.last_name ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
+    emp?.full_name?.trim() ||
+    "—";
+  const initials = (
+    emp?.first_name && emp?.last_name
+      ? `${emp.first_name[0]}${emp.last_name[0]}`
+      : empName.slice(0, 2)
+  ).toUpperCase();
+  const empCode = emp?.employee_code || "";
+
   return (
     <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group">
       <td className="py-3.5 px-5 whitespace-nowrap">
         <div className="font-medium text-slate-800 dark:text-slate-100">{date}</div>
         {weekday && <div className="text-[11px] text-slate-400 font-normal">{weekday}</div>}
+      </td>
+
+      <td className="py-3.5 px-5 whitespace-nowrap">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
+            {emp?.avatar_url ? (
+              <img src={emp.avatar_url} alt={empName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+            ) : (
+              <span>{initials}</span>
+            )}
+          </div>
+          <div className="min-w-0 flex flex-col justify-center">
+            <span className="font-semibold text-slate-900 dark:text-slate-100 text-xs leading-snug truncate max-w-[180px]">
+              {empName}
+            </span>
+            {empCode ? (
+              <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">
+                {empCode}
+              </span>
+            ) : (
+              <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">—</span>
+            )}
+          </div>
+        </div>
+      </td>
+
+      <td className="py-3.5 px-5 whitespace-nowrap">
+        <span className="font-medium text-slate-700 dark:text-slate-300 text-xs truncate max-w-[150px] block" title={emp?.position || emp?.role || "—"}>
+          {emp?.position || emp?.role || "—"}
+        </span>
+      </td>
+
+      <td className="py-3.5 px-5 whitespace-nowrap">
+        <span className="font-medium text-slate-700 dark:text-slate-300 text-xs truncate max-w-[140px] block" title={emp?.division || "—"}>
+          {emp?.division || "—"}
+        </span>
+      </td>
+
+      <td className="py-3.5 px-5 whitespace-nowrap">
+        <span className="font-medium text-slate-700 dark:text-slate-300 text-xs truncate max-w-[140px] block" title={emp?.department || "—"}>
+          {emp?.department || "—"}
+        </span>
       </td>
 
       <td className="py-3.5 px-5 font-medium text-slate-800 dark:text-slate-200">

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import type { OutsideWorkDetailViewProps } from "../types";
 import { parseDateSegments, formatTime, formatDuration, getWorkType, extractAllMedia } from "../utils";
+import { OutsideWorkEmployeeCard } from "./OutsideWorkEmployeeCard";
 import { DetailOverviewCard } from "./DetailOverviewCard";
 import { DetailTimeCard } from "./DetailTimeCard";
 import { DetailLocationCard } from "./DetailLocationCard";
@@ -86,6 +87,8 @@ export function OutsideWorkDetailView({
           )}
         </div>
       </div>
+
+      <OutsideWorkEmployeeCard record={record} />
 
       <DetailOverviewCard
         dateSegments={dateSegments}

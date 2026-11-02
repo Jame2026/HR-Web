@@ -31,7 +31,9 @@ export function useDeviceIdentities(_employees: TerminalEmployee[]) {
     setDeviceList(newList);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
-    } catch { /* best effort: ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   // Fetch real database webauthn credentials if available
@@ -73,7 +75,9 @@ export function useDeviceIdentities(_employees: TerminalEmployee[]) {
             const merged = [...fromDb, ...prev.filter((d) => !existingIds.has(d.id))];
             try {
               localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-            } catch { /* best effort: ignore */ }
+            } catch {
+      /* ignore */
+    }
             return merged;
           });
         }

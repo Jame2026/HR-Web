@@ -83,6 +83,7 @@ export default function AttendancePage() {
     holidays, holidaysState,
     handleSaveNewRecord, handleUpdateRecord,
   } = useAttendance();
+  const { fetchData, myEmployee } = data;
 
   const loadTimeRequests = useCallback(async () => {
     setTimeRequestsLoading(true);
@@ -136,20 +137,20 @@ export default function AttendancePage() {
   const handleSyncFromDevice = useCallback(async () => {
     toast("Syncing Device Logs", "Fetching latest attendance entries and biometric records...", "info");
     try {
-      await data.fetchData();
+      await fetchData();
       await loadTimeRequests();
       toast("Sync Complete", "Attendance records and time requests are up to date.", "success");
     } catch (err: any) {
       toast("Sync Failed", err.message || "Failed to sync device records.", "error");
     }
-  }, [data.fetchData, loadTimeRequests]);
+  }, [fetchData, loadTimeRequests]);
 
   const pendingTimeRequestsCount = useMemo(() => {
     return timeRequests.filter((r) => r.status === "pending").length;
   }, [timeRequests]);
 
   const handleApproveTimeRequest = useCallback(async (req: TimeRequest) => {
-    const approver = data.myEmployee;
+    const approver = myEmployee;
     const approverName = approver ? (approver.display_name || `${approver.first_name} ${approver.last_name}`) : "Administrator";
     const approverId = approver?.id || "system-admin";
     const actorRole = isSuperAdmin ? "super_admin" : isAdmin ? "admin" : isLineManager ? "line_manager" : "supervisor";
@@ -162,11 +163,11 @@ export default function AttendancePage() {
     });
 
     await loadTimeRequests();
-    await data.fetchData();
-  }, [data.myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, data.fetchData]);
+    await fetchData();
+  }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData]);
 
   const handleRejectTimeRequest = useCallback(async (requestId: string, reason: string) => {
-    const approver = data.myEmployee;
+    const approver = myEmployee;
     const approverName = approver ? (approver.display_name || `${approver.first_name} ${approver.last_name}`) : "Administrator";
     const approverId = approver?.id || "system-admin";
     const actorRole = isSuperAdmin ? "super_admin" : isAdmin ? "admin" : isLineManager ? "line_manager" : "supervisor";
@@ -180,11 +181,11 @@ export default function AttendancePage() {
     });
 
     await loadTimeRequests();
-  }, [data.myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests]);
+  }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests]);
 
   const handleDeleteTimeRequest = useCallback(async (requestId: string) => {
     setTimeRequests((prev) => (prev ? prev.filter((r) => r.id !== requestId) : []));
-    const actor = data.myEmployee;
+    const actor = myEmployee;
     const actorName = actor ? (actor.display_name || `${actor.first_name} ${actor.last_name}`) : "Administrator";
     const actorRole = isSuperAdmin ? "super_admin" : "admin";
 
@@ -193,12 +194,12 @@ export default function AttendancePage() {
       actorName,
       actorRole,
     });
-  }, [data.myEmployee, isSuperAdmin]);
+  }, [myEmployee, isSuperAdmin]);
 
   const handleOpenTimeLog = useCallback((empId?: string) => {
-    setTimeLogInitialEmployeeId(empId || (canViewAll ? undefined : data.myEmployee?.id));
+    setTimeLogInitialEmployeeId(empId || (canViewAll ? undefined : myEmployee?.id));
     setShowTimeLogForm(true);
-  }, [canViewAll, data.myEmployee?.id]);
+  }, [canViewAll, myEmployee?.id]);
 
   useEffect(() => {
     if (searchParams.get("action") === "new-log") handleOpenTimeLog();

@@ -10,7 +10,6 @@ export interface Employee {
   role?: string;
   reports_to?: string | null;
   branch_id?: string | null;
-  status?: string;
 }
 
 export interface Task {
@@ -40,7 +39,21 @@ export interface Task {
   work_check_out_image_url: string | null;
   work_media_urls: MediaItem[] | null;
   work_check_out_media_urls: MediaItem[] | null;
-  employees?: { first_name: string; last_name: string; department: string; avatar_url?: string; branch_id?: string | null } | null;
+  employees?: {
+    id?: string;
+    first_name: string;
+    last_name: string;
+    display_name?: string;
+    full_name?: string;
+    employee_code?: string;
+    department?: string | null;
+    division?: string | null;
+    position?: string | null;
+    role?: string | null;
+    avatar_url?: string;
+    branch_id?: string | null;
+    branches?: { id?: string; name?: string } | null;
+  } | null;
 }
 
 export type QuickTabType = "all" | "team" | "my" | "urgent" | "outside";

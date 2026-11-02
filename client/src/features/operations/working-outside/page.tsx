@@ -8,18 +8,26 @@ import { OutsideWorkTableView } from "../missions/components/OutsideWorkTableVie
 import { OutsideWorkDetailView } from "./components/OutsideWorkDetailView";
 import CheckInOutModal from "@/features/operations/tasks/CheckInOutModal";
 import { OutsideWorkActiveBanner } from "@/features/self-service/self-service/components/outside-work/OutsideWorkActiveBanner";
-import { OutsideWorkCard, type OutsideWorkRecord } from "@/features/self-service/self-service/components/outside-work/OutsideWorkCard";
 import { MediaLightboxModal } from "@/features/self-service/self-service/components/outside-work/MediaLightboxModal";
+import { AttendanceDateRangePicker } from "@/features/time-attendance/attendance/components/AttendanceDateRangePicker";
 
 export default function WorkingOutsidePage() {
   const navigate = useNavigate();
   const {
     loading,
     activeOutsideRecord,
-    filterMonth,
-    setFilterMonth,
-    monthOptions,
-    filteredByMonth,
+    filterDatePreset,
+    setFilterDatePreset,
+    singleDate,
+    setSingleDate,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    todayYMD,
+    searchQuery,
+    setSearchQuery,
+    filteredRecords,
     isSupervisorOnly,
     isAdmin,
     isSuperAdmin,
@@ -30,7 +38,6 @@ export default function WorkingOutsidePage() {
     handleDelete,
   } = useWorkingOutsideData();
 
-  const [outsideSubView, setOutsideSubView] = useState<"table" | "cards">("table");
   const [lightbox, setLightbox] = useState<{ url: string; type: "image" | "video" } | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<MissionRecord | null>(null);
   const [checkInOutData, setCheckInOutTask] = useState<{ task: any; mode: "check_in" | "check_out" } | null>(null);
@@ -89,38 +96,39 @@ export default function WorkingOutsidePage() {
         canManageSettings={!isSupervisorOnly}
       />
 
-      <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
-        <select
-          value={filterMonth}
-          onChange={(e) => setFilterMonth(e.target.value)}
-          className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-2xs focus:outline-hidden focus:ring-1 focus:ring-[#253C7D]"
-        >
-          {monthOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
+      <div className="flex items-center justify-between pb-1 flex-wrap gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <AttendanceDateRangePicker
+            filterDatePreset={filterDatePreset}
+            setFilterDatePreset={setFilterDatePreset}
+            singleDate={singleDate}
+            setSingleDate={setSingleDate}
+            fromDate={fromDate}
+            setFromDate={setFromDate}
+            toDate={toDate}
+            setToDate={setToDate}
+            todayYMD={todayYMD}
+          />
 
-        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
-          <button
-            type="button"
-            onClick={() => setOutsideSubView("table")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-              outsideSubView === "table" ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-800"
-            }`}
-          >
-            <i className="ri-table-line text-xs" />
-            Table
-          </button>
-          <button
-            type="button"
-            onClick={() => setOutsideSubView("cards")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-              outsideSubView === "cards" ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-800"
-            }`}
-          >
-            <i className="ri-grid-line text-xs" />
-            Cards
-          </button>
+          <div className="flex items-center rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 h-8 w-56 md:w-64 focus-within:border-[#253C7D] shadow-2xs">
+            <i className="ri-search-line text-slate-400 text-xs mr-2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search..."
+              className="flex-1 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 bg-transparent focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <i className="ri-close-line text-xs" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -129,30 +137,14 @@ export default function WorkingOutsidePage() {
           <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-xs font-medium text-slate-500">Loading working outside records...</p>
         </div>
-      ) : outsideSubView === "table" ? (
+      ) : (
         <OutsideWorkTableView
-          records={filteredByMonth}
+          records={filteredRecords}
           onSelectRecord={(r) => setSelectedRecord(r)}
           onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
           onDeleteRecord={handleDelete}
           canManage={!isSupervisorOnly || Boolean(myEmployee)}
         />
-      ) : filteredByMonth.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 bg-slate-50/80 dark:bg-slate-900/40 rounded-2xl text-slate-400 dark:text-slate-500 border border-slate-100 dark:border-slate-800">
-          <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No working outside records</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">No punch logs found for this period</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredByMonth.map((r) => (
-            <OutsideWorkCard
-              key={r.id}
-              record={r as unknown as OutsideWorkRecord}
-              onOpenLightbox={(url, type) => setLightbox({ url, type })}
-            />
-          ))}
-        </div>
       )}
 
       {checkInOutData && (

@@ -39,6 +39,10 @@ export function OutsideWorkTableView({
           <thead>
             <tr className="bg-slate-50/75 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <th className="py-3 px-5">Date</th>
+              <th className="py-3 px-5">Employee</th>
+              <th className="py-3 px-5">Position</th>
+              <th className="py-3 px-5">Division</th>
+              <th className="py-3 px-5">Department</th>
               <th className="py-3 px-5">Work Type</th>
               <th className="py-3 px-5">Check-in</th>
               <th className="py-3 px-5">Check-out</th>
@@ -50,7 +54,7 @@ export function OutsideWorkTableView({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs text-slate-700 dark:text-slate-300">
             {records.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-slate-400">
+                <td colSpan={11} className="py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center justify-center">
                     <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-slate-600" />
                     <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No working outside records</p>

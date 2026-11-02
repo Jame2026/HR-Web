@@ -31,7 +31,7 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
   const {
     requests, loading, currentEmployee, isSuperAdmin, onApprove, onReject, onDelete,
     onRefresh, onCreateNewRequest, canCreateTimeRequest, shifts = [], scheduleTemplates = [],
-    onDetailViewChange,
+    onDetailViewChange, onFilteredRequestsChange,
   } = props;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,7 +51,7 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
   };
 
   const filtered = useMemo(() => filterTimeRequests(requests, listFilters, searchQuery), [requests, listFilters, searchQuery]);
-  useEffect(() => { props.onFilteredRequestsChange?.(filtered); }, [filtered, props.onFilteredRequestsChange]);
+  useEffect(() => { onFilteredRequestsChange?.(filtered); }, [filtered, onFilteredRequestsChange]);
 
   const sorted = useMemo(() => {
     const list = [...filtered];

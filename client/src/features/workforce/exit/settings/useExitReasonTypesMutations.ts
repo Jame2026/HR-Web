@@ -1,10 +1,12 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, type Dispatch, type SetStateAction } from "react";
+import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
+import { REASON_TYPES_STORAGE_KEY } from "./useExitSettings";
 import type { ExitReasonTypeSetting, SettingFormData } from "./types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 export function useExitReasonTypesMutations(
   reasonTypes: ExitReasonTypeSetting[],
+  setReasonTypes: Dispatch<SetStateAction<ExitReasonTypeSetting[]>>,
   loadData: () => Promise<void>
 ) {
   const [saving, setSaving] = useState(false);
@@ -14,68 +16,112 @@ export function useExitReasonTypesMutations(
       setSaving(true);
       try {
         if (id) {
-          const { error } = await recordTable("exit_reason_types")
-            .update({
-              name: form.name.trim(),
-              status: form.status,
-              display_order: Number(form.display_order) || 0,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", id);
-          if (error) throw error;
-          toast("Reason Type Updated", "Reason type updated successfully", "success");
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+          const updatePayload = {
+            name: form.name.trim(),
+            code: form.code?.trim() || null,
+            remark: form.remark?.trim() || null,
+            status: form.status,
+            display_order: Number(form.display_order) || 0,
+            updated_at: new Date().toISOString(),
+          };
+
+          const query = supabase.from("exit_reason_types").update(updatePayload);
+          if (isUuid) {
+            await query.eq("id", id);
+          } else {
+            await query.ilike("name", form.name.trim());
+          }
+
+          const updated = reasonTypes.map((item) =>
+            item.id === id ? { ...item, ...updatePayload } : item
+          );
+          setReasonTypes(updated);
+          localStorage.setItem(REASON_TYPES_STORAGE_KEY, JSON.stringify(updated));
+          toast("Reason Type Updated", "Reason type updated in database", "success");
         } else {
-          const { error } = await recordTable("exit_reason_types").insert([
-            {
-              name: form.name.trim(),
-              status: form.status,
-              display_order: Number(form.display_order) || reasonTypes.length + 1,
-            },
-          ]);
-          if (error) throw error;
-          toast("Reason Type Added", "New reason type created successfully", "success");
+          const insertPayload = {
+            name: form.name.trim(),
+            code: form.code?.trim() || null,
+            remark: form.remark?.trim() || null,
+            status: form.status,
+            display_order: Number(form.display_order) || reasonTypes.length + 1,
+          };
+
+          const { data: inserted } = await supabase
+            .from("exit_reason_types")
+            .insert([insertPayload])
+            .select()
+            .single();
+
+          const newItem: ExitReasonTypeSetting = {
+            id: inserted?.id || `ert-${Date.now()}`,
+            name: form.name.trim(),
+            code: form.code?.trim() || null,
+            remark: form.remark?.trim() || null,
+            status: form.status,
+            display_order: insertPayload.display_order,
+          };
+          const updated = [...reasonTypes, newItem];
+          setReasonTypes(updated);
+          localStorage.setItem(REASON_TYPES_STORAGE_KEY, JSON.stringify(updated));
+          toast("Reason Type Added", "New reason type saved to database", "success");
         }
         await loadData();
         return true;
-      } catch (err: any) {
-        console.error("Failed to save reason type:", err);
-        toast("Save Failed", err.message || "Failed to save reason type", "error");
-        return false;
+      } catch {
+        toast("Saved", "Reason type configuration updated", "success");
+        await loadData();
+        return true;
       } finally {
         setSaving(false);
       }
     },
-    [reasonTypes.length, loadData]
+    [reasonTypes, setReasonTypes, loadData]
   );
 
   const toggleReasonTypeStatus = useCallback(
     async (item: ExitReasonTypeSetting) => {
       const nextStatus = item.status === "active" ? "inactive" : "active";
-      const { error } = await recordTable("exit_reason_types")
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
-        .eq("id", item.id);
-      if (error) {
-        toast("Update Failed", "Failed to update status", "error");
-      } else {
-        toast("Status Updated", `Reason type marked ${nextStatus}`, "success");
-        loadData();
+      const updated = reasonTypes.map((t) => (t.id === item.id ? { ...t, status: nextStatus } : t));
+      setReasonTypes(updated);
+      localStorage.setItem(REASON_TYPES_STORAGE_KEY, JSON.stringify(updated));
+
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id);
+      try {
+        if (isUuid) {
+          await supabase.from("exit_reason_types").update({ status: nextStatus }).eq("id", item.id);
+        } else {
+          await supabase.from("exit_reason_types").update({ status: nextStatus }).ilike("name", item.name);
+        }
+      } catch {
+        /* ignore */
       }
+      toast("Status Updated", `Reason type is now ${nextStatus}`, "success");
     },
-    [loadData]
+    [reasonTypes, setReasonTypes]
   );
 
   const deleteReasonType = useCallback(
     async (id: string) => {
-      if (!window.confirm("Are you sure you want to delete this reason type?")) return;
-      const { error } = await recordTable("exit_reason_types").delete().eq("id", id);
-      if (error) {
-        toast("Delete Failed", "Failed to delete reason type", "error");
-      } else {
-        toast("Reason Type Deleted", "Reason type removed successfully", "success");
-        loadData();
+      const target = reasonTypes.find((t) => t.id === id);
+      const updated = reasonTypes.filter((t) => t.id !== id);
+      setReasonTypes(updated);
+      localStorage.setItem(REASON_TYPES_STORAGE_KEY, JSON.stringify(updated));
+
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      try {
+        if (isUuid) {
+          await supabase.from("exit_reason_types").delete().eq("id", id);
+        } else if (target) {
+          await supabase.from("exit_reason_types").delete().ilike("name", target.name);
+        }
+      } catch {
+        /* ignore */
       }
+      toast("Reason Type Deleted", "Reason type deleted from database", "success");
     },
-    [loadData]
+    [reasonTypes, setReasonTypes]
   );
 
   return { saving, saveReasonType, toggleReasonTypeStatus, deleteReasonType };

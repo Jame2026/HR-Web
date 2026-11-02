@@ -156,7 +156,7 @@ export function DevicesTab({
         if (valA > valB) return sortOrder === "asc" ? 1 : -1;
         return 0;
       });
-  }, [devices, selectedBranchId, activeSearch, connectionType, statusFilter, sortField, sortOrder]);
+  }, [devices, activeSearch, connectionType, statusFilter, sortField, sortOrder, selectedBranchId]);
 
   // Paginated devices
   const totalPages = Math.max(1, Math.ceil(filteredDevices.length / pageSize));
