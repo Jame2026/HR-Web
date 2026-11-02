@@ -32,6 +32,23 @@ export function formatDMY(dateStr?: string | null): string {
   }
 }
 
+export function formatWeekdayDMY(dateStr?: string | null): string {
+  if (!dateStr) return "—";
+  try {
+    const clean = dateStr.includes("T") ? dateStr.split("T")[0] : dateStr;
+    const d = new Date(clean.length === 10 ? `${clean}T00:00:00` : clean);
+    if (isNaN(d.getTime())) return dateStr;
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const dayName = weekdays[d.getDay()];
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${dayName} ${day}/${month}/${year}`;
+  } catch {
+    return dateStr;
+  }
+}
+
 export function formatRequestedOn(dateStr?: string | null): string {
   if (!dateStr) return "—";
   try {
@@ -86,4 +103,3 @@ export function getApproverInitials(name: string): string {
   }
   return name.slice(0, 2).toUpperCase();
 }
-

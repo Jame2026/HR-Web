@@ -7,7 +7,34 @@ export interface MissionRecord extends Task {
   from_date?: string;
   to_date?: string;
   team_members?: string[];
+  team_employee_ids?: string[];
   total_days?: number;
+  work_type?: string;
+  work_date?: string;
+  comments?: MissionComment[];
+  team_employees?: Employee[];
+  approvers?: {
+    supervisor?: {
+      name: string;
+      avatar_url?: string;
+      position?: string;
+    };
+    headOfDepartment?: {
+      name: string;
+      avatar_url?: string;
+      position?: string;
+    };
+  };
+}
+
+export interface MissionComment {
+  id: string;
+  mission_id: string;
+  user_id?: string;
+  user_name: string;
+  user_avatar?: string;
+  content: string;
+  created_at: string;
 }
 
 export interface MissionTypeOption {

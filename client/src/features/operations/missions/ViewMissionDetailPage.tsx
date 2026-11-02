@@ -1,0 +1,148 @@
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import type { MissionRecord } from "./types";
+import { fetchMissionById } from "./services/missionService";
+import { ViewMissionHeader } from "./components/view-detail/ViewMissionHeader";
+import { ViewMissionEmployeeInfo } from "./components/view-detail/ViewMissionEmployeeInfo";
+import { ViewMissionBasicInfo } from "./components/view-detail/ViewMissionBasicInfo";
+import { ViewMissionTabs } from "./components/view-detail/ViewMissionTabs";
+import { ViewMissionAttachmentInfo } from "./components/view-detail/ViewMissionAttachmentInfo";
+import { ViewMissionComments } from "./components/view-detail/ViewMissionComments";
+import { ViewMissionScrollTop } from "./components/view-detail/ViewMissionScrollTop";
+
+export interface ViewMissionDetailPageProps {
+  missionId?: string;
+  initialMission?: MissionRecord | null;
+  onBack?: () => void;
+}
+
+export default function ViewMissionDetailPage({
+  missionId: propId,
+  initialMission,
+  onBack: propOnBack,
+}: ViewMissionDetailPageProps) {
+  const params = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const id = propId || params.id;
+  const [mission, setMission] = useState<MissionRecord | null>(initialMission || null);
+  const [loading, setLoading] = useState<boolean>(!initialMission);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (!id) return;
+
+    async function load() {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await fetchMissionById(id!);
+        if (!isMounted) return;
+        if (!data) {
+          setError("Mission not found.");
+        } else {
+          setMission(data);
+        }
+      } catch (err: any) {
+        if (!isMounted) return;
+        setError(err?.message || "Failed to load mission details.");
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  const handleBack = () => {
+    if (propOnBack) {
+      propOnBack();
+    } else {
+      navigate("/missions");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen animate-pulse space-y-6">
+        <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded w-48" />
+        <div className="h-44 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
+        <div className="h-64 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
+      </div>
+    );
+  }
+
+  if (error || !mission) {
+    return (
+      <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen text-center py-20 space-y-4">
+        <i className="ri-error-warning-line text-4xl text-rose-500" />
+        <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+          {error || "Mission not found"}
+        </h2>
+        <div>
+          <button
+            type="button"
+            onClick={handleBack}
+            className="px-4 py-2 bg-[#0284c7] text-white rounded text-xs font-medium hover:bg-[#0369a1] transition-colors cursor-pointer"
+          >
+            Back to Missions
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const employee = mission.employees as any;
+  const supervisorName = mission.approvers?.supervisor?.name;
+
+  return (
+    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen space-y-6 relative pb-16">
+      {/* 1. View Header */}
+      <ViewMissionHeader onBack={handleBack} />
+
+      {/* 2. Employee Info */}
+      <ViewMissionEmployeeInfo
+        employee={employee}
+        supervisorName={supervisorName}
+      />
+
+      {/* 3. Mission Info */}
+      <ViewMissionBasicInfo mission={mission} />
+
+      {/* 4. Tabs: Other Employee on Mission / Approvers Information */}
+      <ViewMissionTabs
+        teamEmployees={mission.team_employees}
+        approvers={mission.approvers}
+      />
+
+      {/* 5. Attachment Info */}
+      <ViewMissionAttachmentInfo
+        missionId={mission.id}
+        attachmentUrl={mission.attachment_url}
+        attachmentName={mission.attachment_name}
+        onAttachmentUpdated={(url, name) => {
+          setMission((prev) =>
+            prev ? { ...prev, attachment_url: url || undefined, attachment_name: name || undefined } : null
+          );
+        }}
+      />
+
+      {/* 6. Comments */}
+      <ViewMissionComments
+        missionId={mission.id}
+        initialComments={mission.comments}
+        currentUserAvatar={user?.avatar_url}
+      />
+
+      {/* 7. Scroll To Top Button */}
+      <ViewMissionScrollTop />
+    </div>
+  );
+}
+

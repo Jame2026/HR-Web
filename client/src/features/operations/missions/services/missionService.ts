@@ -60,11 +60,35 @@ export async function fetchAllOutsideWork(): Promise<MissionRecord[]> {
 export async function fetchMissionById(id: string): Promise<MissionRecord | null> {
   try {
     const item = await api.get<any>(`/missions/${id}`);
-    return item ? parseMissionRecord(item) : null;
+    if (!item) return null;
+    const parsed = parseMissionRecord(item);
+    return {
+      ...parsed,
+      team_employees: item.team_employees ?? [],
+      approvers: item.approvers ?? undefined,
+      comments: item.comments ?? [],
+    };
   } catch (err) {
     console.error(`Failed to fetch mission #${id} via backend API:`, err);
     return null;
   }
+}
+
+export async function fetchMissionComments(id: string) {
+  try {
+    return await api.get<any[]>(`/missions/${id}/comments`);
+  } catch (err) {
+    console.error(`Failed to fetch comments for mission #${id}:`, err);
+    return [];
+  }
+}
+
+export async function addMissionComment(id: string, content: string) {
+  return await api.post<any[]>(`/missions/${id}/comments`, { content });
+}
+
+export async function updateMissionAttachment(id: string, payload: { attachment_url: string; attachment_name?: string }): Promise<void> {
+  await api.patch(`/missions/${id}`, payload);
 }
 
 export async function deleteMission(id: string): Promise<void> {

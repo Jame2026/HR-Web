@@ -71,7 +71,7 @@ export default function MissionsPage() {
       ) : (
         <MissionsTableView
           missions={filteredMissions}
-          onSelectMission={setSelectedMission}
+          onSelectMission={(m) => navigate(`/missions/view/${m.id}`)}
           onVoidMission={handleVoidMission}
         />
       )}
