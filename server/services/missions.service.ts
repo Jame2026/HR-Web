@@ -269,7 +269,24 @@ export class MissionsService {
       select: { branch_id: true, id: true },
     });
     assertRecordAccess(access, { employeeId: targetOwner?.id, branchId: targetOwner?.branch_id });
-    const assignedBy = dto.assigned_by ? await resolveEmployeeId(dto.assigned_by) : req.user?.id;
+    let assignedBy: string | undefined = undefined;
+    if (dto.assigned_by) {
+      assignedBy = await resolveEmployeeId(dto.assigned_by);
+    } else if (req.user?.id) {
+      const match = await prisma.employees.findFirst({
+        where: {
+          OR: [
+            { id: req.user.id },
+            ...(req.user.email ? [{ email: req.user.email }] : []),
+          ],
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      assignedBy = match?.id || assignedTo;
+    } else {
+      assignedBy = assignedTo;
+    }
     if (!assignedBy) throw new ValidationError('assigned_by is required');
 
     const created = await prisma.missions.create({
@@ -337,7 +354,7 @@ export class MissionsService {
   async deleteMission(req: Request, id: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
-    assertRecordAccess(access, owner, { allowOwn: false });
+    assertRecordAccess(access, owner);
     await prisma.missions.update({
       where: { id: mission.id },
       data: { deleted_at: new Date(), deleted_by: req.user?.email ?? req.user?.id ?? null, updated_at: new Date() },

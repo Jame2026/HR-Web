@@ -76,7 +76,7 @@ router.get('/positions', async (_req, res, next) => {
 });
 router.get('/employee-types', async (_req, res, next) => {
   try {
-    const rows = await prisma.employee_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+    const rows = await prisma.employee_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
     return res.json({ success: true, data: rows });
   } catch (error) { next(error); }
 });

@@ -23,7 +23,11 @@ async function callerRole(req: Request): Promise<GrantRole | null> {
     where: { deleted_at: null, OR: [{ user_id: req.user.id }, ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
     include: { app_roles: true }, orderBy: { updated_at: 'desc' },
   });
-  return (assignment?.app_roles as unknown as GrantRole) ?? null;
+  if (assignment?.app_roles) return assignment.app_roles as unknown as GrantRole;
+  if (req.user?.role && /super\s*admin|admin/i.test(req.user.role)) {
+    return { name: req.user.role, is_admin: true, branch_id: null, allowed_modules: ['*'] };
+  }
+  return null;
 }
 async function requireManager(req: Request) {
   const role = await callerRole(req);

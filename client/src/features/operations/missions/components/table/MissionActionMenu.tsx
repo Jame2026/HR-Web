@@ -10,6 +10,7 @@ interface MissionActionMenuProps {
   onClose: () => void;
   onSelectMission: (m: MissionRecord) => void;
   onVoidMission?: (m: MissionRecord) => void;
+  onDeleteMission?: (m: MissionRecord) => void;
 }
 
 export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
@@ -19,16 +20,20 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
   onClose,
   onSelectMission,
   onVoidMission,
+  onDeleteMission,
 }) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
-    const menuHeight = onVoidMission ? 85 : 45;
+    let itemsCount = 1;
+    if (onVoidMission) itemsCount++;
+    if (onDeleteMission) itemsCount++;
+    const menuHeight = itemsCount * 36 + 10;
     const pos = calculateFlexibleMenuPosition(buttonRef.current, 176, menuHeight, 8);
     setCoords(pos);
-  }, [onVoidMission]);
+  }, [onVoidMission, onDeleteMission]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -104,6 +109,20 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
               >
                 <i className="ri-file-close-line text-sm text-rose-500" />
                 <span>Void this mission</span>
+              </button>
+            )}
+            {onDeleteMission && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose();
+                  onDeleteMission(mission);
+                }}
+                className="w-full text-left px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <i className="ri-delete-bin-line text-sm text-rose-500" />
+                <span>Delete this mission</span>
               </button>
             )}
           </div>,

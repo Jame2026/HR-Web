@@ -14,7 +14,7 @@ const routers: Record<string, string> = {
   'attendance.routes.ts': '/attendance', 'leave.routes.ts': '/leaves',
   'holidays.routes.ts': '/holidays', 'storage.routes.ts': '/storage',
   'telegram.routes.ts': '/notifications/telegram', 'notifications.routes.ts': '/notifications',
-  'dashboard.routes.ts': '/dashboard', 'recruitment.routes.ts': '/recruitment', 'shifts.routes.ts': '/reference/managed-shifts', 'schedule-templates.routes.ts': '/attendance', 'leave-requests.routes.ts': '/leaves', 'leave-settings.routes.ts': '/reference', 'employee-mutations.routes.ts': '/employees', 'admin-roles.routes.ts': '/auth/admin', 'audit.routes.ts': '/audit-logs', 'recycle-bin.routes.ts': '/recycle-bin', 'terminal.routes.ts': '/terminal', 'system-settings.routes.ts': '/settings/system', 'onboarding.routes.ts': '/onboarding', 'biometric.routes.ts': '/iclock', 'settings.routes.ts': '/settings',
+  'dashboard.routes.ts': '/dashboard', 'recruitment.routes.ts': '/recruitment', 'shifts.routes.ts': '/reference/managed-shifts', 'schedule-templates.routes.ts': '/attendance', 'leave-requests.routes.ts': '/leaves', 'leave-settings.routes.ts': '/reference', 'employee-mutations.routes.ts': '/employees', 'admin-roles.routes.ts': '/auth/admin', 'audit.routes.ts': '/audit-logs', 'recycle-bin.routes.ts': '/recycle-bin', 'terminal.routes.ts': '/terminal', 'missions.routes.ts': '/missions', 'working-outside.routes.ts': '/working-outside', 'training-room.routes.ts': '/hr', 'system-settings.routes.ts': '/settings/system', 'onboarding.routes.ts': '/onboarding', 'biometric.routes.ts': '/iclock', 'settings.routes.ts': '/settings',
 };
 
 test('OpenAPI includes each explicitly registered API route and method', () => {

@@ -34,6 +34,7 @@ export default function MissionsPage() {
     loadData,
     handleDateRangePreset,
     handleVoidMission,
+    handleDeleteMission,
     handleExportExcel,
   } = useMissionsData();
 
@@ -73,6 +74,7 @@ export default function MissionsPage() {
           missions={filteredMissions}
           onSelectMission={(m) => navigate(`/missions/view/${m.id}`)}
           onVoidMission={handleVoidMission}
+          onDeleteMission={handleDeleteMission}
         />
       )}
 

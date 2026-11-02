@@ -23,6 +23,10 @@ import { systemSettingsRoutes } from './system-settings.routes.js';
 import { recruitmentRoutes } from './recruitment.routes.js';
 import { organizationRoutes } from './organization.routes.js';
 import { terminalRoutes } from './terminal.routes.js';
+import { missionsRoutes } from './missions.routes.js';
+import { workingOutsideRoutes } from './working-outside.routes.js';
+import { taskRoutes } from './tasks.routes.js';
+import { trainingRoomRoutes } from './training-room.routes.js';
 
 const apiRouter = Router();
 
@@ -62,6 +66,10 @@ apiRouter.use('/recycle-bin', recycleBinRoutes);
 apiRouter.use('/recruitment', recruitmentRoutes);
 apiRouter.use('/organization', organizationRoutes);
 apiRouter.use('/terminal', terminalRoutes);
+apiRouter.use('/missions', missionsRoutes);
+apiRouter.use('/working-outside', workingOutsideRoutes);
+apiRouter.use('/tasks', taskRoutes);
+apiRouter.use(trainingRoomRoutes);
 
 // Hardware device routes
 apiRouter.use('/iclock', biometricRoutes);

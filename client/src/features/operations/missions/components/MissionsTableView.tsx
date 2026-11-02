@@ -10,12 +10,14 @@ export interface MissionsTableViewProps {
   missions: MissionRecord[];
   onSelectMission: (m: MissionRecord) => void;
   onVoidMission?: (m: MissionRecord) => void;
+  onDeleteMission?: (m: MissionRecord) => void;
 }
 
 export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
   missions,
   onSelectMission,
   onVoidMission,
+  onDeleteMission,
 }) => {
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
 
@@ -192,6 +194,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                         onClose={() => setActiveActionId(null)}
                         onSelectMission={onSelectMission}
                         onVoidMission={onVoidMission}
+                        onDeleteMission={onDeleteMission}
                       />
                     </td>
                   </tr>

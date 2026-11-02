@@ -6,9 +6,11 @@ import { prisma } from '../config/database.js';
 import { assertRecordAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { projectEmployee } from '../services/employee-projection.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 // Mounted under /hr inside the authenticated employee-relations router.
 const router = Router();
+router.use(authenticate);
 const uuid = z.string().uuid();
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00.000Z`);

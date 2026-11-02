@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authController } from '../controllers/auth.controller.js';
 import { adminAuthController } from '../controllers/admin-auth.controller.js';
+import { adminRolesRoutes } from './admin-roles.routes.js';
 import { validate } from '../middleware/validation.middleware.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import {
@@ -60,5 +61,6 @@ router.post('/admin/phone-user', authenticate, validate(CreatePhoneUserSchema), 
 router.post('/admin/roles', authenticate, validate(ManageRoleSchema), adminAuthController.manageRole);
 router.get('/admin/my-role', authenticate, adminAuthController.myRole);
 router.post('/admin/password-reset-requests', authenticate, validate(ApprovePasswordResetSchema), adminAuthController.approvePasswordReset);
+router.use('/admin', adminRolesRoutes);
 
 export const authRoutes = router;

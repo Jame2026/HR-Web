@@ -50,7 +50,7 @@ async function requireCompanyOrganizationAccess(req: Request) {
     select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true } } }, orderBy: { updated_at: 'desc' },
   });
   const role = assignment?.app_roles;
-  if (!role || role.branch_id || !(role.is_admin || role.allowed_modules.includes('*') || role.allowed_modules.includes('branches'))) {
+  if (!role || role.branch_id || !(role.is_admin || role.allowed_modules.includes('*') || role.allowed_modules.includes('branches') || role.allowed_modules.includes('organization'))) {
     throw new ForbiddenError('Company-wide organization access is required');
   }
 }
@@ -255,8 +255,9 @@ router.delete('/divisions/:id', async (req, res, next) => {
 
 const employeeTypeSchema = z.object({
   name: z.string().trim().min(1).max(200),
-  status: z.enum(['active', 'disabled']),
-  sort_order: z.number().int().min(0).max(100000),
+  remark: z.string().trim().max(2000).nullable().optional(),
+  status: z.enum(['active', 'disabled']).default('active'),
+  sort_order: z.number().int().min(0).max(100000).optional().default(0),
 }).strict();
 const createEmployeeTypeSchema = employeeTypeSchema;
 const updateEmployeeTypeSchema = employeeTypeSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
@@ -265,11 +266,22 @@ function invalidateEmployeeTypes() {
   cacheService.invalidatePrefix('http:');
 }
 
+router.get('/employee-types', async (_req, res, next) => {
+  try {
+    const rows = await prisma.employee_types.findMany({
+      where: { deleted_at: null },
+      select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true, created_at: true, updated_at: true },
+      orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+    });
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
+
 router.post('/employee-types', validateBody(createEmployeeTypeSchema), async (req, res, next) => {
   try {
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
-      const item = await tx.employee_types.create({ data: { name: req.body.name, status: req.body.status, sort_order: req.body.sort_order, branch_id: null } });
+      const item = await tx.employee_types.create({ data: { name: req.body.name, remark: req.body.remark, status: req.body.status ?? 'active', sort_order: req.body.sort_order ?? 0, branch_id: null } });
       await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'employee_type', entity_id: item.id,
         actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created employee type' } });
       return item;
@@ -285,7 +297,16 @@ router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), asyn
     const id = validId(req.params.id);
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
-      const result = await tx.employee_types.updateMany({ where: { id, deleted_at: null }, data: { name: req.body.name, status: req.body.status, sort_order: req.body.sort_order, updated_at: new Date() } });
+      const result = await tx.employee_types.updateMany({
+        where: { id, deleted_at: null },
+        data: {
+          ...(req.body.name !== undefined ? { name: req.body.name } : {}),
+          ...(req.body.remark !== undefined ? { remark: req.body.remark } : {}),
+          ...(req.body.status !== undefined ? { status: req.body.status } : {}),
+          ...(req.body.sort_order !== undefined ? { sort_order: req.body.sort_order } : {}),
+          updated_at: new Date(),
+        },
+      });
       if (!result.count) throw new NotFoundError('Employee type not found');
       await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'employee_type', entity_id: id,
         actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated employee type' } });
@@ -315,9 +336,9 @@ router.delete('/employee-types/:id', async (req, res, next) => {
 
 const employeeLevelSchema = z.object({
   name: z.string().trim().min(1).max(200),
-  remark: z.string().trim().max(2000).nullable(),
-  status: z.enum(['active', 'disabled']),
-  sort_order: z.number().int().min(0).max(100000),
+  remark: z.string().trim().max(2000).nullable().optional(),
+  status: z.enum(['active', 'disabled']).default('active'),
+  sort_order: z.number().int().min(0).max(100000).optional().default(0),
 }).strict();
 const createEmployeeLevelSchema = employeeLevelSchema;
 const updateEmployeeLevelSchema = employeeLevelSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
@@ -326,11 +347,22 @@ function invalidateEmployeeLevels() {
   cacheService.invalidatePrefix('http:');
 }
 
+router.get('/employee-levels', async (_req, res, next) => {
+  try {
+    const rows = await prisma.employee_levels.findMany({
+      where: { deleted_at: null },
+      select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true, created_at: true, updated_at: true },
+      orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+    });
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
+
 router.post('/employee-levels', validateBody(createEmployeeLevelSchema), async (req, res, next) => {
   try {
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
-      const item = await tx.employee_levels.create({ data: { name: req.body.name, remark: req.body.remark, status: req.body.status, sort_order: req.body.sort_order, branch_id: null } });
+      const item = await tx.employee_levels.create({ data: { name: req.body.name, remark: req.body.remark, status: req.body.status ?? 'active', sort_order: req.body.sort_order ?? 0, branch_id: null } });
       await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'employee_level', entity_id: item.id,
         actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created employee level' } });
       return item;
@@ -346,7 +378,16 @@ router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), as
     const id = validId(req.params.id);
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
-      const result = await tx.employee_levels.updateMany({ where: { id, deleted_at: null }, data: { name: req.body.name, remark: req.body.remark, status: req.body.status, sort_order: req.body.sort_order, updated_at: new Date() } });
+      const result = await tx.employee_levels.updateMany({
+        where: { id, deleted_at: null },
+        data: {
+          ...(req.body.name !== undefined ? { name: req.body.name } : {}),
+          ...(req.body.remark !== undefined ? { remark: req.body.remark } : {}),
+          ...(req.body.status !== undefined ? { status: req.body.status } : {}),
+          ...(req.body.sort_order !== undefined ? { sort_order: req.body.sort_order } : {}),
+          updated_at: new Date(),
+        },
+      });
       if (!result.count) throw new NotFoundError('Employee level not found');
       await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'employee_level', entity_id: id,
         actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated employee level' } });
@@ -376,11 +417,11 @@ router.delete('/employee-levels/:id', async (req, res, next) => {
 
 const contractTypeSchema = z.object({
   name: z.string().trim().min(1).max(200),
-  term: z.enum(['None', 'Probation', 'FDC', 'UDC']),
-  period_months: z.number().int().min(0).max(2147483647).nullable(),
-  alert_days_before: z.number().int().min(0).max(2147483647),
-  status: z.enum(['active', 'disabled']),
-  sort_order: z.number().int().min(0).max(100000),
+  term: z.enum(['None', 'Probation', 'FDC', 'UDC']).default('None'),
+  period_months: z.number().int().min(0).max(2147483647).nullable().optional(),
+  alert_days_before: z.number().int().min(0).max(2147483647).optional().default(30),
+  status: z.enum(['active', 'disabled']).default('active'),
+  sort_order: z.number().int().min(0).max(100000).optional().default(0),
 }).strict();
 const createContractTypeSchema = contractTypeSchema;
 const updateContractTypeSchema = contractTypeSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
@@ -389,11 +430,32 @@ function invalidateContractTypes() {
   cacheService.invalidatePrefix('http:');
 }
 
+router.get('/contract-types', async (_req, res, next) => {
+  try {
+    const rows = await prisma.contract_types.findMany({
+      where: { deleted_at: null },
+      select: { id: true, name: true, status: true, sort_order: true, term: true, period_months: true, alert_days_before: true, branch_id: true, created_at: true, updated_at: true },
+      orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+    });
+    return res.json({ success: true, data: rows });
+  } catch (error) { next(error); }
+});
+
 router.post('/contract-types', validateBody(createContractTypeSchema), async (req, res, next) => {
   try {
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
-      const item = await tx.contract_types.create({ data: { name: req.body.name, term: req.body.term, period_months: req.body.period_months, alert_days_before: req.body.alert_days_before, status: req.body.status, sort_order: req.body.sort_order, branch_id: null } });
+      const item = await tx.contract_types.create({
+        data: {
+          name: req.body.name,
+          term: req.body.term ?? 'None',
+          period_months: req.body.period_months,
+          alert_days_before: req.body.alert_days_before ?? 30,
+          status: req.body.status ?? 'active',
+          sort_order: req.body.sort_order ?? 0,
+          branch_id: null,
+        },
+      });
       await tx.audit_logs.create({ data: { module: 'branches', action: 'created', entity_type: 'contract_type', entity_id: item.id,
         actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Created contract type' } });
       return item;
@@ -409,7 +471,18 @@ router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), asyn
     const id = validId(req.params.id);
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
-      const result = await tx.contract_types.updateMany({ where: { id, deleted_at: null }, data: { name: req.body.name, term: req.body.term, period_months: req.body.period_months, alert_days_before: req.body.alert_days_before, status: req.body.status, sort_order: req.body.sort_order, updated_at: new Date() } });
+      const result = await tx.contract_types.updateMany({
+        where: { id, deleted_at: null },
+        data: {
+          ...(req.body.name !== undefined ? { name: req.body.name } : {}),
+          ...(req.body.term !== undefined ? { term: req.body.term } : {}),
+          ...(req.body.period_months !== undefined ? { period_months: req.body.period_months } : {}),
+          ...(req.body.alert_days_before !== undefined ? { alert_days_before: req.body.alert_days_before } : {}),
+          ...(req.body.status !== undefined ? { status: req.body.status } : {}),
+          ...(req.body.sort_order !== undefined ? { sort_order: req.body.sort_order } : {}),
+          updated_at: new Date(),
+        },
+      });
       if (!result.count) throw new NotFoundError('Contract type not found');
       await tx.audit_logs.create({ data: { module: 'branches', action: 'updated', entity_type: 'contract_type', entity_id: id,
         actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: 'Updated contract type' } });

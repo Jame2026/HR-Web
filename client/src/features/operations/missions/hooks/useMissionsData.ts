@@ -6,7 +6,7 @@ import { useBranchScope } from "@/context/BranchContext";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord, MissionDateRange } from "../types";
-import { fetchAllMissions, updateMissionStatus } from "../services/missionService";
+import { fetchAllMissions, updateMissionStatus, deleteMission } from "../services/missionService";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import { formatDMY } from "../utils/missionDateUtils";
 
@@ -254,6 +254,26 @@ export function useMissionsData() {
     [loadData]
   );
 
+  const handleDeleteMission = useCallback(
+    async (mission: MissionRecord) => {
+      const empName = (mission.employees as any)?.first_name || "this employee";
+      const confirmed = window.confirm(
+        `Are you sure you want to delete this mission for ${empName}? This action cannot be undone.`
+      );
+      if (!confirmed) return;
+
+      try {
+        await deleteMission(mission.id);
+        toast.success("Mission has been deleted successfully");
+        loadData();
+      } catch (err: any) {
+        console.error("Failed to delete mission:", err);
+        toast.error(err?.message || "Failed to delete mission");
+      }
+    },
+    [loadData]
+  );
+
   const handleExportExcel = useCallback(() => {
     if (filteredMissions.length === 0) {
       toast.info("No records to export");
@@ -332,6 +352,7 @@ export function useMissionsData() {
     loadData,
     handleDateRangePreset,
     handleVoidMission,
+    handleDeleteMission,
     handleExportExcel,
   };
 }
