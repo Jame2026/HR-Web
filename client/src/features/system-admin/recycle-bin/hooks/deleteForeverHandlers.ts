@@ -1,5 +1,4 @@
 import { api } from "@/shared/lib/apiClient";
-import { extractR2Key, deleteDocument, isCloudflareR2Url } from "@/lib/r2-storage";
 import { getS3KeyFromUrl, deleteS3File } from "@/lib/s3-storage";
 import type { BinItem } from "../types";
 
@@ -24,13 +23,6 @@ export async function deleteForeverSingleItem(item: BinItem): Promise<any> {
   if (item.table === "documents" && item.raw?.file_url) {
     const s3Key = getS3KeyFromUrl(item.raw.file_url);
     if (s3Key) deleteS3File(s3Key).catch(() => {});
-    else if (isCloudflareR2Url(item.raw.file_url)) {
-      const key = extractR2Key(item.raw.file_url);
-      if (key) deleteDocument(key).catch(() => {});
-    } else if (item.raw.file_url.includes("/storage/v1/")) {
-      const filePath = item.raw.file_url.split("/documents/")[1];
-      if (filePath) deleteDocument(filePath).catch(() => {});
-    }
   }
   return null;
 }

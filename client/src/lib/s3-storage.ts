@@ -16,6 +16,19 @@ export interface S3FileItem {
   key: string;
 }
 
+/**
+ * Keep the bucket organized by what is stored, while retaining the feature
+ * path below the category for traceability and server-side access checks.
+ *
+ * Images always live below `avatars/`; every other file type lives below
+ * `documents/` (including videos and binary attachments).
+ */
+export function getStorageFolder(file: File, folder: string): string {
+  const category = file.type.toLowerCase().startsWith("image/") ? "avatars" : "documents";
+  const scopedFolder = folder.replace(/^\/+|\/+$/g, "");
+  return scopedFolder ? `${category}/${scopedFolder}` : category;
+}
+
 export function createStorageId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -65,7 +78,7 @@ export async function uploadFileToS3(
 
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, "_");
   const storedName = uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
-  const key = `${folder}/${createStorageId()}_${storedName}`;
+  const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}_${storedName}`;
 
   onProgress?.(15);
   const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
@@ -127,7 +140,7 @@ export async function uploadMediaToS3(
 
   const originalExt = file.name.split(".").pop() || "";
   const ext = isVideo ? (originalExt || "mp4") : isImage ? (originalExt || "jpg") : (originalExt || "bin");
-  const key = `${folder}/${createStorageId()}.${isImage ? "jpg" : ext}`;
+  const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}.${isImage ? "jpg" : ext}`;
 
   onProgress?.(10);
   const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
