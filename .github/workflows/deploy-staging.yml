@@ -127,7 +127,6 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ secrets.STAGING_VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_VAPID_KEY: ${{ vars.STAGING_VITE_FIREBASE_VAPID_KEY }}
           VITE_S3_PUBLIC_URL: ${{ vars.STAGING_VITE_S3_PUBLIC_URL }}
-          VITE_R2_PUBLIC_URL: ${{ vars.STAGING_VITE_R2_PUBLIC_URL }}
         run: bash scripts/ci/build-release.sh
       - name: Record release manifest digest
         id: manifest

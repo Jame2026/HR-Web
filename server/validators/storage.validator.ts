@@ -13,6 +13,16 @@ const objectKey = z
 export const StorageUploadUrlSchema = z.object({
   key: objectKey,
   contentType: z.string().max(255).optional(),
+}).superRefine(({ key, contentType }, ctx) => {
+  const category = key.split('/')[0];
+  const expectedCategory = contentType?.toLowerCase().startsWith('image/') ? 'avatars' : 'documents';
+  if (category !== expectedCategory) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['key'],
+      message: `Uploads with this content type must be stored under ${expectedCategory}/`,
+    });
+  }
 });
 
 export type StorageUploadUrlDTO = z.infer<typeof StorageUploadUrlSchema>;

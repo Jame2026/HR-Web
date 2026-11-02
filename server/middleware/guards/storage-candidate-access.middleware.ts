@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { assertRecordAccess, getModuleAccess } from './module-access.middleware.js';
 import { NotFoundError } from '../../utils/http-error.js';
+import { getStorageScopeSegments } from '../../utils/storage-key.js';
 
 /** Candidate-specific portal and CV-bank paths; unrelated shared prefixes remain legacy. */
 export const storageCandidateAccess: RequestHandler = async (req, _res, next) => {
   try {
-    const segments = (req.body.key as string).split('/');
+    const segments = getStorageScopeSegments(req.body.key as string);
     if (!['candidates', 'resumes'].includes(segments[0]) || !z.string().uuid().safeParse(segments[1]).success) return next();
     const candidate = await prisma.candidates.findFirst({
       where: { id: segments[1], deleted_at: null },

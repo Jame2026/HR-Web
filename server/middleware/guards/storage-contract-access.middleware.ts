@@ -2,11 +2,12 @@ import type { RequestHandler } from 'express';
 import { prisma } from '../../config/database.js';
 import { assertRecordAccess, getModuleAccess } from './module-access.middleware.js';
 import { NotFoundError, ValidationError } from '../../utils/http-error.js';
+import { getStorageScopeSegments } from '../../utils/storage-key.js';
 
 /** Signed contract files require a persisted contract and access to its branch. */
 export const storageContractAccess: RequestHandler = async (req, _res, next) => {
   try {
-    const segments = (req.body.key as string).split('/');
+    const segments = getStorageScopeSegments(req.body.key as string);
     if (segments[0] !== 'contracts') return next();
     if (!segments[1] || segments[2] !== 'signed' || !segments[3]) throw new ValidationError('Invalid contract object key');
     const contract = await prisma.employment_contracts.findFirst({

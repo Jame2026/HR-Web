@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { assertRecordAccess, getModuleAccess } from './module-access.middleware.js';
 import { NotFoundError } from '../../utils/http-error.js';
+import { getStorageScopeSegments } from '../../utils/storage-key.js';
 
 /** Scope new onboarding document paths to the request's employee and branch. */
 export const storageOnboardingAccess: RequestHandler = async (req, _res, next) => {
   try {
-    const segments = (req.body.key as string).split('/');
+    const segments = getStorageScopeSegments(req.body.key as string);
     // Existing objects have no request ID; their migration remains outstanding.
     if (segments[0] !== 'onboarding-documents' || !z.string().uuid().safeParse(segments[1]).success) return next();
     const request = await prisma.onboarding_requests.findFirst({

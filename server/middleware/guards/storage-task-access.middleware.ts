@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { assertRecordAccess, getModuleAccess } from './module-access.middleware.js';
 import { NotFoundError, ValidationError } from '../../utils/http-error.js';
+import { getStorageScopeSegments } from '../../utils/storage-key.js';
 
 /** Outside-work media is tied to a task and its assigned employee. */
 export const storageTaskAccess: RequestHandler = async (req, _res, next) => {
   try {
-    const segments = (req.body.key as string).split('/');
+    const segments = getStorageScopeSegments(req.body.key as string);
     if (segments[0] !== 'outside-work') return next();
     if (!z.string().uuid().safeParse(segments[1]).success || !['in', 'out'].includes(segments[2]) || !segments[3]) {
       throw new ValidationError('Invalid outside-work object key');
