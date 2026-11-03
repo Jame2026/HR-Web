@@ -4,10 +4,10 @@ import { tasksDataService } from '../services/tasks-data.service.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { getModuleAccess, requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { projectEmployee } from '../services/employee-projection.js';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { env } from '../config/env.js';
 import { cacheService } from '../services/cache.service.js';
-import { dayTimes, hoursWorked, toMin } from '../services/web-attendance-rules.js';
+import { dayTimes } from '../services/web-attendance-rules.js';
 import { loadDay } from '../services/self-attendance.service.js';
 import { sendTelegramNotification } from '../services/telegram.service.js';
 import { syncOutsideWorkAttendance } from '../services/outside-work-attendance.service.js';
@@ -148,8 +148,8 @@ router.post('/', async (req, res, next) => {
     const assignee = await tasksDataService.findFirst('employees', { where: { id: parsed.data.assigned_to, deleted_at: null }, select: { id: true, branch_id: true } });
     if (!assignee) throw new NotFoundError('Assignee not found');
     assertAssigneeScope(access, flags, assignee.branch_id, assignee.id, actorId);
-    const row = await tasksDataService.transaction(async (tx) => {
-      const task = await tx.tasks.create({ data: {
+    const row = await tasksDataService.createTask({
+      actorId, branchId: assignee.branch_id, actorName: req.user?.email || actorId, actorRole: req.user?.role || 'Staff', data: {
         title: parsed.data.title, description: parsed.data.description ?? null, assigned_to: assignee.id, assigned_by: actorId,
         status: parsed.data.status ?? 'todo', priority: parsed.data.priority ?? 'medium',
         due_date: parsed.data.due_date ? new Date(`${parsed.data.due_date}T00:00:00.000Z`) : null,
@@ -159,13 +159,7 @@ router.post('/', async (req, res, next) => {
         work_lng: parsed.data.is_outside_work ? parsed.data.work_lng ?? null : null,
         work_accuracy_m: parsed.data.is_outside_work ? parsed.data.work_accuracy_m ?? null : null,
         completed_at: parsed.data.status === 'done' ? new Date() : null,
-      } });
-      await tx.task_activities.create({ data: { task_id: task.id, actor_id: actorId, action: 'created', field: 'task' } });
-      await tx.audit_logs.create({ data: {
-        module: 'tasks', action: 'created', entity_type: 'task', entity_id: task.id, branch_id: assignee.branch_id,
-        actor_name: req.user?.email || actorId, actor_role: req.user?.role || 'Staff', description: `Created task: ${task.title}`,
-      } });
-      return task;
+      },
     });
     const result = await tasksDataService.findFirstOrThrow('tasks', { where: { id: row.id }, select: taskSelect });
     return res.status(201).json({ success: true, data: serializeTask(result) });
@@ -241,88 +235,11 @@ router.post('/:taskId/outside-work', async (req, res, next) => {
     const schedule = dayTimes(ctx);
     const attendanceDate = new Date(`${clock.ymd}T00:00:00.000Z`);
     const clockValue = new Date(`1970-01-01T${clock.time}Z`);
-    const result = await tasksDataService.transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM public.tasks WHERE id = ${id.data}::uuid FOR UPDATE`;
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`outside-work-attendance:${actorId}`}))`;
-      const current = await tx.tasks.findFirst({ where: { id: id.data, deleted_at: null }, select: taskSelect });
-      if (!current || current.assigned_to !== actorId || !current.is_outside_work) throw new NotFoundError('Outside-work task not found');
-      const mode = parsed.data.mode;
-      if (current.work_status === (mode === 'check_in' ? 'checked_in' : 'checked_out')) {
-        return { task: current, date: clock.ymd, time: clock.time, replayed: true };
-      }
-      if (mode === 'check_in' && current.work_status === 'checked_out') throw new ConflictError('This outside-work task has already been checked out');
-      if (mode === 'check_out' && current.work_status !== 'checked_in') throw new ConflictError('Check in to this outside-work task before checking out');
-
-      const location = parsed.data.location;
-      const mediaItems = parsed.data.mediaItems;
-      const updateData = mode === 'check_in' ? {
-        work_status: 'checked_in', work_checked_in_at: now,
-        ...(location ? { work_lat: location.lat, work_lng: location.lng, work_accuracy_m: location.accuracy == null ? null : Math.round(location.accuracy), work_address: location.address ?? current.work_address } : {}),
-        ...(mediaItems.length ? { work_image_url: current.work_image_url || mediaItems[0].url, work_media_urls: [...(Array.isArray(current.work_media_urls) ? current.work_media_urls : []), ...mediaItems] } : {}),
-        updated_at: now,
-      } : {
-        work_status: 'checked_out', work_checked_out_at: now,
-        ...(location ? { work_check_out_lat: location.lat, work_check_out_lng: location.lng, work_check_out_accuracy_m: location.accuracy == null ? null : Math.round(location.accuracy), work_check_out_address: location.address ?? null } : {}),
-        ...(mediaItems.length ? { work_check_out_image_url: current.work_check_out_image_url || mediaItems[0].url, work_check_out_media_urls: [...(Array.isArray(current.work_check_out_media_urls) ? current.work_check_out_media_urls : []), ...mediaItems] } : {}),
-        updated_at: now,
-      };
-      const updated = await tx.tasks.update({ where: { id: id.data }, data: updateData });
-      const actionText = mode === 'check_in' ? 'checked in' : 'checked out';
-      const activityLocation = location?.address ? ` (${location.address})` : '';
-      await tx.task_activities.create({ data: {
-        task_id: id.data, actor_id: actorId, action: 'status_changed', field: 'work_status',
-        old_value: current.work_status, new_value: `${updated.work_status}: ${actionText}${activityLocation}`,
-      } });
-      await tx.audit_logs.create({ data: {
-        module: 'tasks', action: mode, entity_type: 'task', entity_id: id.data,
-        branch_id: current.employees_tasks_assigned_toToemployees.branch_id, actor_name: req.user?.email || actorId,
-        actor_role: req.user?.role || 'Staff', description: `Employee ${actionText} outside-work task: ${current.title}`,
-      } });
-
-      const existingAttendance = await tx.attendance_records.findUnique({ where: { employee_id_date: { employee_id: actorId, date: attendanceDate } } });
-      let attendance = existingAttendance;
-      if (mode === 'check_in') {
-        const lateMinutes = Math.max(0, clock.minutesOfDay - toMin(schedule.startTime));
-        const missionNote = `Mission: "${current.title}" - Check-in at ${location?.address || current.work_address || 'field location'}`;
-        if (existingAttendance) {
-          attendance = await tx.attendance_records.update({
-            where: { id: existingAttendance.id },
-            data: {
-              clock_in: existingAttendance.clock_in || clockValue,
-              notes: existingAttendance.notes ? `${existingAttendance.notes}\n${missionNote}` : missionNote,
-              ...(locationId ? { work_location_id: locationId } : {}),
-            },
-          });
-        } else {
-          attendance = await tx.attendance_records.create({
-            data: {
-              employee_id: actorId, date: attendanceDate, clock_in: clockValue,
-              status: lateMinutes > 0 ? 'late' : 'ontime', late_minutes: lateMinutes, notes: missionNote,
-              work_location_id: locationId,
-            },
-          });
-        }
-      } else if (existingAttendance) {
-        const clockIn = existingAttendance.clock_in ? existingAttendance.clock_in.toISOString().slice(11, 19) : '08:00:00';
-        const [hour, minute, second] = clockIn.split(':').map(Number);
-        const worked = hoursWorked(hour * 3600 + minute * 60 + second, clock.minutesOfDay * 60 + clock.ss, schedule.breakStart, schedule.breakEnd);
-        attendance = await tx.attendance_records.update({ where: { id: existingAttendance.id }, data: { clock_out: clockValue, hours_worked: worked > 0 ? worked : null } });
-      }
-      if (mode === 'check_in' && current.employees_tasks_assigned_toToemployees.reports_to) {
-        const supervisor = await tx.employees.findFirst({ where: { id: current.employees_tasks_assigned_toToemployees.reports_to, deleted_at: null }, select: { email: true } });
-        if (supervisor?.email) {
-          const account = await tx.user_role_assignments.findFirst({ where: {
-            deleted_at: null, user_id: { not: null }, OR: [{ user_id: current.employees_tasks_assigned_toToemployees.reports_to }, { email: { equals: supervisor.email, mode: 'insensitive' } }],
-          }, select: { user_id: true }, orderBy: { updated_at: 'desc' } });
-          if (account?.user_id) await tx.notifications.create({ data: {
-            recipient_user_id: account.user_id, branch_id: current.employees_tasks_assigned_toToemployees.branch_id,
-            entity_id: id.data, source: 'attendance', type: 'info', title: 'Mission Check-in Recorded',
-            message: `${req.user?.email || 'An employee'} checked in to outside mission "${current.title}" at ${clock.time}.`,
-          } });
-        }
-      }
-      const fullTask = await tx.tasks.findFirstOrThrow({ where: { id: id.data }, select: taskSelect });
-      return { task: fullTask, attendance, date: clock.ymd, time: clock.time, replayed: false };
+    const result = await tasksDataService.outsideWorkAttendance({
+      taskId: id.data, actorId, mode: parsed.data.mode, location: parsed.data.location, mediaItems: parsed.data.mediaItems,
+      now, attendanceDate, clockValue, date: clock.ymd, time: clock.time, minutesOfDay: clock.minutesOfDay, seconds: clock.ss,
+      startTime: schedule.startTime, breakStart: schedule.breakStart, breakEnd: schedule.breakEnd, locationId,
+      actorName: req.user?.email || actorId, actorRole: req.user?.role || 'Staff', select: taskSelect,
     });
 
     if (!result.replayed) {
@@ -360,19 +277,10 @@ router.patch('/:taskId/status', async (req, res, next) => {
     if (existing.assigned_to !== actorId && !(access.hasModule && (access.global || flags.task_view_all_employees || flags.task_view_own_branch))) {
       throw new ForbiddenError('Only the assignee or an authorized task manager can change status');
     }
-    const row = await tasksDataService.transaction(async (tx) => {
-      const updated = await tx.tasks.updateMany({
-        where: { id: id.data, deleted_at: null, status: existing.status },
-        data: { status: parsed.data.status, completed_at: parsed.data.status === 'done' ? new Date() : null, updated_at: new Date() },
-      });
-      if (updated.count !== 1) throw new ValidationError('Task changed while the request was in progress; reload and retry');
-      await tx.task_activities.create({ data: { task_id: id.data, actor_id: actorId, action: 'status_changed', field: 'status', old_value: existing.status, new_value: parsed.data.status } });
-      await tx.audit_logs.create({ data: {
-        module: 'tasks', action: 'updated', entity_type: 'task', entity_id: id.data,
-        branch_id: existing.employees_tasks_assigned_toToemployees.branch_id, actor_name: req.user?.email || actorId || 'Unknown',
-        actor_role: req.user?.role || 'Staff', description: `Changed task status from ${existing.status} to ${parsed.data.status}`,
-      } });
-      return tx.tasks.findFirstOrThrow({ where: { id: id.data }, select: taskSelect });
+    const row = await tasksDataService.updateTaskStatus({
+      id: id.data, previousStatus: existing.status, status: parsed.data.status, actorId: actorId!,
+      branchId: existing.employees_tasks_assigned_toToemployees.branch_id,
+      actorName: req.user?.email || actorId || 'Unknown', actorRole: req.user?.role || 'Staff', select: taskSelect,
     });
     return res.json({ success: true, data: serializeTask(row) });
   } catch (error) { next(error); }
@@ -397,10 +305,13 @@ router.patch('/:taskId', async (req, res, next) => {
       auditBranchId = assignee.branch_id;
     }
     const data = parsed.data;
-    const updated = await tasksDataService.transaction(async (tx) => {
-      const result = await tx.tasks.updateMany({
-        where: { id: id.data, deleted_at: null, updated_at: existing.updated_at },
-        data: {
+    const reassigned = data.assigned_to !== undefined && data.assigned_to !== existing.assigned_to;
+    const updated = await tasksDataService.updateTask({
+      id: id.data, expectedUpdatedAt: existing.updated_at, actorId, branchId: auditBranchId,
+      actorName: req.user?.email || actorId || 'Unknown', actorRole: req.user?.role || 'Staff',
+      description: `Updated task: ${existing.title}`, select: taskSelect,
+      activity: { action: reassigned ? 'assigned' : 'updated', field: reassigned ? 'assigned_to' : 'task_details', ...(reassigned ? { old_value: existing.assigned_to, new_value: data.assigned_to! } : {}) },
+      data: {
           ...(data.title !== undefined ? { title: data.title } : {}), ...(data.description !== undefined ? { description: data.description } : {}),
           ...(data.assigned_to !== undefined ? { assigned_to: data.assigned_to } : {}), ...(data.status !== undefined ? { status: data.status, completed_at: data.status === 'done' ? new Date() : null } : {}),
           ...(data.priority !== undefined ? { priority: data.priority } : {}), ...(data.due_date !== undefined ? { due_date: data.due_date ? new Date(`${data.due_date}T00:00:00.000Z`) : null } : {}),
@@ -408,19 +319,6 @@ router.patch('/:taskId', async (req, res, next) => {
           ...(data.work_address !== undefined ? { work_address: data.work_address } : {}), ...(data.work_lat !== undefined ? { work_lat: data.work_lat } : {}),
           ...(data.work_lng !== undefined ? { work_lng: data.work_lng } : {}), ...(data.work_accuracy_m !== undefined ? { work_accuracy_m: data.work_accuracy_m } : {}), updated_at: new Date(),
         },
-      });
-      if (result.count !== 1) throw new ValidationError('Task changed while the request was in progress; reload and retry');
-      const reassigned = data.assigned_to !== undefined && data.assigned_to !== existing.assigned_to;
-      await tx.task_activities.create({ data: {
-        task_id: id.data, actor_id: actorId, action: reassigned ? 'assigned' : 'updated',
-        field: reassigned ? 'assigned_to' : 'task_details', ...(reassigned ? { old_value: existing.assigned_to, new_value: data.assigned_to! } : {}),
-      } });
-      await tx.audit_logs.create({ data: {
-        module: 'tasks', action: 'updated', entity_type: 'task', entity_id: id.data,
-        branch_id: auditBranchId, actor_name: req.user?.email || actorId || 'Unknown',
-        actor_role: req.user?.role || 'Staff', description: `Updated task: ${existing.title}`,
-      } });
-      return tx.tasks.findFirstOrThrow({ where: { id: id.data }, select: taskSelect });
     });
     return res.json({ success: true, data: serializeTask(updated) });
   } catch (error) { next(error); }
@@ -435,15 +333,8 @@ router.delete('/:taskId', async (req, res, next) => {
     const flags = await taskRoleFlags(req);
     const existing = await loadTask(id.data, access, actorId, flags);
     if (existing.assigned_by !== actorId && !(access.global || (access.hasModule && (flags.task_view_all_employees || flags.task_view_own_branch)))) throw new ForbiddenError('Only the creator or an authorized task manager can delete this task');
-    await tasksDataService.transaction(async (tx) => {
-      const deleted = await tx.tasks.updateMany({ where: { id: id.data, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: actorId, updated_at: new Date() } });
-      if (deleted.count !== 1) throw new NotFoundError('Task not found');
-      await tx.audit_logs.create({ data: {
-        module: 'tasks', action: 'deleted', entity_type: 'task', entity_id: id.data,
-        branch_id: existing.employees_tasks_assigned_toToemployees.branch_id, actor_name: req.user?.email || actorId || 'Unknown',
-        actor_role: req.user?.role || 'Staff', description: `Moved task to recycle bin: ${existing.title}`,
-      } });
-    });
+    const deleted = await tasksDataService.deleteTask({ id: id.data, actorId, branchId: existing.employees_tasks_assigned_toToemployees.branch_id, actorName: req.user?.email || actorId || 'Unknown', actorRole: req.user?.role || 'Staff', title: existing.title });
+    if (!deleted) throw new NotFoundError('Task not found');
     return res.json({ success: true, data: { id: id.data } });
   } catch (error) { next(error); }
 });

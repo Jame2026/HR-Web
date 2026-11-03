@@ -48,11 +48,11 @@ function bookingAudit(req: Request, id: string, action: string, description: str
     actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff',
   };
 }
-async function bookingActor(req: Request, tx?: Prisma.TransactionClient) {
+async function bookingActor(req: Request) {
   const query: any = req.user?.employeeId
     ? { where: { id: req.user.employeeId, deleted_at: null }, select: { id: true } }
     : { where: { deleted_at: null, OR: [{ id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] }, select: { id: true } };
-  const employee = tx ? await tx.employees.findFirst(query) : await trainingRoomDataService.findFirst('employees', query);
+  const employee = await trainingRoomDataService.findFirst('employees', query);
   if (!employee) throw new ValidationError('A linked employee account is required');
   return employee;
 }
@@ -156,13 +156,8 @@ router.post('/meeting-rooms/rooms', async (req, res, next) => {
     if (!parsed.success) throw new ValidationError('Invalid meeting room', parsed.error.flatten());
     const access = await requireModuleAccess(req, 'meeting-rooms');
     if (parsed.data.branch_id) assertRecordAccess(access, { branchId: parsed.data.branch_id }, { allowOwn: false });
-    const room = await trainingRoomDataService.transaction(async (tx) => {
-      const { image_url, ...roomData } = parsed.data;
-      const created = await tx.meeting_rooms.create({ data: roomData });
-      if (image_url) await tx.$executeRaw`UPDATE public.meeting_rooms SET image_url = ${image_url} WHERE id = ${created.id}::uuid`;
-      await tx.audit_logs.create({ data: bookingAudit(req, created.id, 'created', `Created meeting room ${created.name}`, created.branch_id) });
-      return created;
-    });
+    const { image_url, ...roomData } = parsed.data;
+    const room = await trainingRoomDataService.createRoom({ data: roomData, imageUrl: image_url, audit: bookingAudit(req, '', 'created', `Created meeting room ${parsed.data.name}`, parsed.data.branch_id) });
     return res.status(201).json({ success: true, data: room });
   } catch (error) { next(error); }
 });
@@ -177,13 +172,8 @@ router.patch('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
     if (!existing) throw new NotFoundError('Meeting room not found');
     assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
     if (parsed.data.branch_id !== undefined) assertRecordAccess(access, { branchId: parsed.data.branch_id }, { allowOwn: false });
-    const room = await trainingRoomDataService.transaction(async (tx) => {
-      const { image_url, ...roomData } = parsed.data;
-      const updated = await tx.meeting_rooms.update({ where: { id: existing.id }, data: roomData });
-      if (image_url !== undefined) await tx.$executeRaw`UPDATE public.meeting_rooms SET image_url = ${image_url} WHERE id = ${existing.id}::uuid`;
-      await tx.audit_logs.create({ data: bookingAudit(req, updated.id, 'updated', `Updated meeting room ${updated.name}`, updated.branch_id) });
-      return updated;
-    });
+    const { image_url, ...roomData } = parsed.data;
+    const room = await trainingRoomDataService.updateRoom({ id: existing.id, data: roomData, imageUrl: image_url, updateImage: image_url !== undefined, audit: bookingAudit(req, existing.id, 'updated', `Updated meeting room ${existing.id}`, existing.branch_id) });
     return res.json({ success: true, data: room });
   } catch (error) { next(error); }
 });
@@ -195,10 +185,7 @@ router.delete('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
     const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, name: true, branch_id: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
     assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
-    await trainingRoomDataService.transaction(async (tx) => {
-      await tx.meeting_rooms.update({ where: { id: room.id }, data: { deleted_at: new Date() } });
-      await tx.audit_logs.create({ data: bookingAudit(req, room.id, 'deleted', `Removed meeting room ${room.name}`, room.branch_id) });
-    });
+    await trainingRoomDataService.deleteRoom({ id: room.id, audit: bookingAudit(req, room.id, 'deleted', `Removed meeting room ${room.name}`, room.branch_id) });
     return res.json({ success: true, data: { id: room.id } });
   } catch (error) { next(error); }
 });
@@ -218,29 +205,11 @@ router.post('/meeting-rooms/bookings', async (req, res, next) => {
     if (room.capacity && parsed.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
     const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
     const requestHash = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
-    const booking = await trainingRoomDataService.transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${actor.id}:${key.data}`}, 0))`;
-      const previous = await tx.$queryRaw<Array<{ request_hash: string; booking_id: string }>>`
-        SELECT request_hash, booking_id FROM public.room_booking_idempotency
-        WHERE actor_employee_id = ${actor.id}::uuid AND idempotency_key = ${key.data}::uuid
-      `;
-      if (previous.length) {
-        if (previous[0].request_hash !== requestHash) throw new ConflictError('Idempotency key was already used with a different booking request');
-        const existing = await tx.room_bookings.findFirst({ where: { id: previous[0].booking_id, deleted_at: null } });
-        if (existing) return existing;
-        throw new ConflictError('The original booking request is no longer available');
-      }
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${parsed.data.date}`}, 0))`;
-      const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
-      if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(parsed.data.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(parsed.data.start_time))) {
-        throw new ConflictError('Room is already booked during this time');
-      }
-      const created = await tx.room_bookings.create({ data: { ...parsed.data, start_time: timeDate(parsed.data.start_time), end_time: timeDate(parsed.data.end_time), date, booked_by: actor.id, status: 'pending' } });
-      await tx.audit_logs.create({ data: bookingAudit(req, created.id, 'created', `Requested room booking: ${created.title}`, room.branch_id) });
-      await tx.$executeRaw`INSERT INTO public.room_booking_idempotency (actor_employee_id, idempotency_key, request_hash, booking_id)
-        VALUES (${actor.id}::uuid, ${key.data}::uuid, ${requestHash}, ${created.id}::uuid)`;
-      return created;
-    }, { timeout: 10000 });
+    const booking = await trainingRoomDataService.createBooking({
+      actorId: actor.id, idempotencyKey: key.data, requestHash, roomId: room.id, dateText: parsed.data.date, date,
+      startTime: parsed.data.start_time, endTime: parsed.data.end_time, data: parsed.data, branchId: room.branch_id,
+      auditBase: bookingAudit(req, '', 'created', '', room.branch_id),
+    });
     return res.status(201).json({ success: true, data: booking });
   } catch (error) { next(error); }
 });
@@ -262,16 +231,10 @@ router.patch('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
     assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
     if (room.capacity && parsed.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
     const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
-    const updated = await trainingRoomDataService.transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${parsed.data.date}`}, 0))`;
-      const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date, id: { not: existing.id }, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
-      if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(parsed.data.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(parsed.data.start_time))) {
-        throw new ConflictError('Room is already booked during this time');
-      }
-      const saved = await tx.room_bookings.update({ where: { id: existing.id }, data: { ...parsed.data, date, start_time: timeDate(parsed.data.start_time), end_time: timeDate(parsed.data.end_time) } });
-      await tx.audit_logs.create({ data: bookingAudit(req, saved.id, 'updated', `Updated room booking: ${saved.title}`, room.branch_id) });
-      return saved;
-    }, { timeout: 10000 });
+    const updated = await trainingRoomDataService.editBooking({
+      id: existing.id, roomId: room.id, dateText: parsed.data.date, date, startTime: parsed.data.start_time,
+      endTime: parsed.data.end_time, data: parsed.data, auditBase: bookingAudit(req, existing.id, 'updated', '', room.branch_id),
+    });
     return res.json({ success: true, data: updated });
   } catch (error) { next(error); }
 });
@@ -287,12 +250,7 @@ router.post('/meeting-rooms/bookings/:bookingId/cancel', async (req, res, next) 
     if (!booking) throw new NotFoundError('Room booking not found');
     if (booking.booked_by !== actor.id || ['cancelled', 'rejected'].includes(booking.status)) throw new ForbiddenError('Only your active bookings can be cancelled');
     assertRecordAccess(access, { branchId: booking.meeting_rooms.branch_id }, { allowOwn: false });
-    const updated = await trainingRoomDataService.transaction(async (tx) => {
-      const result = await tx.room_bookings.updateMany({ where: { id: booking.id, status: booking.status, deleted_at: null }, data: { status: 'cancelled', cancelled_by: actor.id, cancelled_at: new Date(), rejection_reason: parsed.data.reason || 'Cancelled by employee' } });
-      if (!result.count) throw new ConflictError('Booking changed; reload and try again');
-      await tx.audit_logs.create({ data: bookingAudit(req, booking.id, 'cancelled', `Cancelled room booking: ${booking.title}`, booking.meeting_rooms.branch_id) });
-      return tx.room_bookings.findUnique({ where: { id: booking.id } });
-    });
+    const updated = await trainingRoomDataService.cancelBooking({ id: booking.id, status: booking.status, actorId: actor.id, reason: parsed.data.reason || 'Cancelled by employee', audit: bookingAudit(req, booking.id, 'cancelled', `Cancelled room booking: ${booking.title}`, booking.meeting_rooms.branch_id) });
     return res.json({ success: true, data: updated });
   } catch (error) { next(error); }
 });
