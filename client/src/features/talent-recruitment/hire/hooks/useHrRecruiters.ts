@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
 import type { Branch } from "../types";
 
@@ -69,25 +69,17 @@ export function useHrRecruiters(branches: Branch[] = [], fallbackEmployees: Sear
         );
 
         // Fetch enterprise employees to identify HR and Admin division & HR role staff
-        const { data, error } = await supabase
-          .from("employees")
-          .select("id, first_name, last_name, department, role, avatar_url, branch_id, branches(id, name)")
-          .is("deleted_at", null)
-          .order("first_name");
+        const { employees, branches: apiBranches } = await api.get<{
+          employees: SearchableEmployee[];
+          branches: Branch[];
+        }>("/recruitment/hire-data");
 
-        if (error) {
-          console.error("useHrRecruiters query error:", error);
-          if (fallbackEmployees.length > 0 && !cancelled) {
-            const eligible = fallbackEmployees
-              .filter((emp) => isEmployeeHrRecruiter(emp, branches, hrBranchIds))
-              .sort((a, b) => (a.first_name || "").localeCompare(b.first_name || ""));
-            setRecruiters(eligible);
-          }
-          return;
-        }
-
-        if (data && !cancelled) {
-          const allPool: SearchableEmployee[] = [...(data as any[])];
+        if (employees && !cancelled) {
+          const branchNames = new Map(apiBranches.map((branch) => [branch.id, branch.name]));
+          const allPool: SearchableEmployee[] = employees.map((employee) => ({
+            ...employee,
+            branch_name: employee.branch_id ? branchNames.get(employee.branch_id) : undefined,
+          }));
           for (const fe of fallbackEmployees) {
             if (!allPool.some((p) => p.id === fe.id)) {
               allPool.push(fe);

@@ -1,50 +1,21 @@
 import { api } from "@/shared/lib/apiClient";
 import {
   type LeaveApprovalFlowGroup,
-  STORAGE_KEY,
-  DEFAULT_LEAVE_APPROVAL_GROUPS,
-  DEFAULT_FIRST_FLOW_GROUP,
 } from "./leaveApprovalGroupTypes";
 
 export * from "./leaveApprovalGroupTypes";
 export * from "./leaveApprovalTableStepService";
 
+let groupsCache: LeaveApprovalFlowGroup[] = [];
+
 export function getLeaveApprovalGroups(): LeaveApprovalFlowGroup[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        const cleaned = parsed.filter(
-          (g: any) => g.id !== "group-ckop-area-2" && g.flowName?.toLowerCase() !== "ckop_area 2"
-        );
-        if (cleaned.length !== parsed.length) {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
-          } catch {
-            // ignore
-          }
-        }
-        return cleaned;
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return DEFAULT_LEAVE_APPROVAL_GROUPS;
+  return groupsCache;
 }
 
 export function saveLeaveApprovalGroups(groups: LeaveApprovalFlowGroup[]): boolean {
-  try {
-    const cleaned = groups.filter(
-      (g) => g.id !== "group-ckop-area-2" && g.flowName?.toLowerCase() !== "ckop_area 2"
-    );
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
-    window.dispatchEvent(new CustomEvent("leave_approval_groups_updated", { detail: cleaned }));
-    return true;
-  } catch {
-    return false;
-  }
+  groupsCache = groups.filter((group) => group.id !== "group-ckop-area-2" && group.flowName?.toLowerCase() !== "ckop_area 2");
+  window.dispatchEvent(new CustomEvent("leave_approval_groups_updated", { detail: groupsCache }));
+  return true;
 }
 
 export async function saveLeaveApprovalGroup(group: LeaveApprovalFlowGroup): Promise<boolean> {
@@ -86,28 +57,18 @@ export async function fetchLeaveApprovalGroupsFromDb(): Promise<LeaveApprovalFlo
           position: d.positions || [],
           designation: d.positions || [],
           employeeType: d.employee_types || [],
-          steps:
-            Array.isArray(d.steps) && d.steps.length > 0
-              ? d.steps
-              : d.flow_name?.toLowerCase() === "first flow" || d.id === "group-1792143481976"
-              ? DEFAULT_FIRST_FLOW_GROUP.steps
-              : [],
+          steps: Array.isArray(d.steps) ? d.steps : [],
           createdAt: d.created_at,
           updatedAt: d.updated_at,
         }));
 
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(groups));
-      } catch {
-        // ignore
-      }
-
+      saveLeaveApprovalGroups(groups);
       return groups;
     }
   } catch (err) {
     console.warn("Failed to fetch leave approval groups from database:", err);
   }
-  return getLeaveApprovalGroups();
+  return [];
 }
 
 export async function saveLeaveApprovalGroupToDb(group: LeaveApprovalFlowGroup): Promise<boolean> {

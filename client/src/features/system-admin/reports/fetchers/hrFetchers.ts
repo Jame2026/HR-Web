@@ -1,17 +1,19 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ReportConfig } from "../types";
 import { matchesEmployeeFilters, formatDateTime } from "../reportsUtils";
 import type { ReportResult } from "./reportTypes";
 
-export const fetchLeaveReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("leave_requests")
-    .select("id, leave_type, start_date, end_date, days, status, deleted_at, deleted_by, employees(first_name, last_name, department, branches(name))")
-    .order("created_at", { ascending: false });
+const reportParams = (config: ReportConfig) => {
+  const params = new URLSearchParams();
+  if (config.branchId) params.set("branchId", config.branchId);
+  if (config.dateFrom) params.set("dateFrom", config.dateFrom);
+  if (config.dateTo) params.set("dateTo", config.dateTo);
+  params.set("recordStatus", config.recordStatus || "all");
+  return params.toString();
+};
 
-  if (config.dateFrom) q = q.gte("end_date", config.dateFrom);
-  if (config.dateTo) q = q.lte("start_date", config.dateTo);
-  const { data } = await q;
+export const fetchLeaveReport = async (config: ReportConfig): Promise<ReportResult> => {
+  const data = await api.get<any[]>(`/analytics/report-leaves?${reportParams(config)}`);
 
   const mapped = (data || [])
     .map((r: any) => {
@@ -52,14 +54,7 @@ export const fetchLeaveReport = async (config: ReportConfig): Promise<ReportResu
 };
 
 export const fetchPayrollReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("payroll_records")
-    .select("id, month, base_salary, bonus, deductions, net_pay, status, deleted_at, deleted_by, employees(first_name, last_name, department, branches(name))")
-    .order("month", { ascending: false });
-
-  if (config.dateFrom) q = q.gte("month", config.dateFrom.substring(0, 7));
-  if (config.dateTo) q = q.lte("month", config.dateTo.substring(0, 7));
-  const { data } = await q;
+  const data = await api.get<any[]>(`/analytics/report-payroll?${reportParams(config)}`);
 
   const mapped = (data || [])
     .map((r: any) => {
@@ -101,12 +96,12 @@ export const fetchPayrollReport = async (config: ReportConfig): Promise<ReportRe
 };
 
 export const fetchHeadcountReport = async (config: ReportConfig): Promise<ReportResult> => {
-  const { data: emps } = await supabase
-    .from("employees")
-    .select("id, department, status, deleted_at, deleted_by, branches(name)");
+  const params = new URLSearchParams();
+  if (config.branchId) params.set("branchId", config.branchId);
+  const emps = await api.get<any[]>(`/analytics/report-headcount?${params.toString()}`);
 
   const map: Record<string, any> = {};
-  (emps || []).forEach((e: any) => {
+  emps.forEach((e: any) => {
     const key = `${e.branches?.name || "Unassigned"}||${e.department || "General"}`;
     if (!map[key]) map[key] = {
       branch: e.branches?.name || "Unassigned",

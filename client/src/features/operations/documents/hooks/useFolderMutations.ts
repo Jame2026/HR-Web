@@ -6,8 +6,6 @@ import type { DocumentFolder, FolderFormState } from "../types";
 import { INITIAL_FOLDER_FORM, FOLDER_COLOR_PRESETS } from "../constants";
 
 interface UseFolderMutationsProps {
-  actorName: string;
-  roleName: string;
   targetBranch: string | null;
   loadData: () => Promise<void>;
   folders: DocumentFolder[];
@@ -17,8 +15,6 @@ interface UseFolderMutationsProps {
 }
 
 export function useFolderMutations({
-  actorName,
-  roleName,
   targetBranch,
   loadData,
   folders,
@@ -115,7 +111,7 @@ export function useFolderMutations({
         setFolderSubmitting(false);
       }
     },
-    [folderForm, editingFolder, actorName, targetBranch, loadData, setExpandedFolderIds, setActiveCategory]
+    [folderForm, editingFolder, targetBranch, loadData, setExpandedFolderIds, setActiveCategory]
   );
 
   const handleDeleteFolder = useCallback(

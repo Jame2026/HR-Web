@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { logActivity } from "@/lib/audit";
 import type { EmploymentContract, ContractWorkflowStage } from "../types/contractTypes";
 import {
@@ -6,80 +6,46 @@ import {
   notifyContractApproved,
 } from "@/services/notifications/recruitmentNotificationTriggers";
 
-const LOCAL_STORAGE_KEY = "hrm_employment_contracts_store";
+let contractCache: EmploymentContract[] = [];
 
 export function getLocalContracts(): EmploymentContract[] {
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+  return contractCache;
 }
 
 export function setLocalContracts(contracts: EmploymentContract[]) {
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(contracts));
-  } catch (_e) { /* localStorage unavailable – silently skip */ }
+  contractCache = contracts;
 }
 
 export async function fetchContracts(): Promise<EmploymentContract[]> {
-  try {
-    const { data, error } = await supabase
-      .from("employment_contracts")
-      .select("*")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false });
-
-    if (!error && Array.isArray(data)) {
-      setLocalContracts(data as EmploymentContract[]);
-      return data as EmploymentContract[];
-    }
-  } catch (_e) { /* Supabase unavailable – fall through to local cache */ }
-  return getLocalContracts().filter((c) => !c.deleted_at);
+  const contracts = await api.get<EmploymentContract[]>("/recruitment/contracts");
+  setLocalContracts(contracts);
+  return contracts;
 }
 
 export async function fetchCandidateContract(candidateId: string): Promise<EmploymentContract | null> {
-  try {
-    const { data, error } = await supabase
-      .from("employment_contracts")
-      .select("*")
-      .eq("candidate_id", candidateId)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (!error && data) {
-      return data as EmploymentContract;
-    }
-  } catch (_e) { /* Supabase unavailable – fall through to local cache */ }
-  const contracts = getLocalContracts();
-  return contracts.find((c) => c.candidate_id === candidateId && !c.deleted_at) || null;
+  const contracts = await api.get<EmploymentContract[]>(
+    `/recruitment/contracts?candidateId=${encodeURIComponent(candidateId)}`
+  );
+  setLocalContracts([...contracts, ...contractCache.filter((item) => !contracts.some((row) => row.id === item.id))]);
+  return contracts[0] || null;
 }
 
 export async function saveContract(contract: EmploymentContract): Promise<EmploymentContract> {
-  const now = new Date().toISOString();
-  const updated: EmploymentContract = { ...contract, updated_at: now };
-
-  try {
-    const { data, error } = await supabase
-      .from("employment_contracts")
-      .upsert(updated, { onConflict: "id" })
-      .select()
-      .single();
-
-    if (!error && data) {
-      const current = getLocalContracts().filter((c) => c.id !== data.id);
-      setLocalContracts([data as EmploymentContract, ...current]);
-      return data as EmploymentContract;
-    }
-  } catch (err) {
-    console.warn("Failed to persist contract to Supabase, falling back to localStorage", err);
-  }
-
-  const current = getLocalContracts().filter((c) => c.id !== updated.id);
-  setLocalContracts([updated, ...current]);
+  const updated = await api.patch<EmploymentContract>(`/recruitment/contracts/${encodeURIComponent(contract.id)}`, {
+    position_title: contract.position_title,
+    department: contract.department,
+    business_unit_name: contract.business_unit_name,
+    contract_type: contract.contract_type,
+    start_date: contract.start_date,
+    end_date: contract.end_date || null,
+    probation_months: contract.probation_months,
+    monthly_salary: contract.monthly_salary,
+    currency: contract.currency,
+    work_schedule: contract.work_schedule || null,
+    work_location: contract.work_location || null,
+    contract_url: contract.contract_url || null,
+  });
+  setLocalContracts([updated, ...contractCache.filter((item) => item.id !== updated.id)]);
   return updated;
 }
 
@@ -102,35 +68,38 @@ export async function createContractDraft(payload: {
   currency: string;
   created_by_name: string;
 }): Promise<EmploymentContract> {
-  const id = `cnt-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-  const contractNumber = `CNT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-  const now = new Date().toISOString();
-
-  const newContract: EmploymentContract = {
-    id,
-    contract_number: contractNumber,
-    status: "draft",
-    created_at: now,
-    updated_at: now,
-    ...payload,
-  };
-
-  const saved = await saveContract(newContract);
+  const saved = await api.post<EmploymentContract>("/recruitment/contracts", {
+    candidate_id: payload.candidate_id,
+    job_posting_id: payload.job_posting_id || null,
+    branch_id: payload.branch_id || null,
+    offer_id: payload.offer_id || null,
+    offer_reference: payload.offer_reference || null,
+    position_title: payload.position_title,
+    department: payload.department,
+    business_unit_name: payload.business_unit_name,
+    contract_type: payload.contract_type,
+    start_date: payload.start_date,
+    end_date: payload.end_date || null,
+    probation_months: payload.probation_months,
+    monthly_salary: payload.monthly_salary,
+    currency: payload.currency,
+  });
+  setLocalContracts([saved, ...contractCache.filter((item) => item.id !== saved.id)]);
 
   void logActivity({
     module: "hire",
     action: "contract_created",
     entityType: "employment_contract",
-    entityId: newContract.id,
+    entityId: saved.id,
     actorName: payload.created_by_name || "HR Officer",
     actorRole: "HR Specialist",
     businessUnit: "HR Division",
     targetBusinessUnit: payload.business_unit_name,
     isCrossBu: true,
     branchId: payload.branch_id || null,
-    description: `${payload.created_by_name || "HR Officer"} created contract draft ${contractNumber} for ${payload.candidate_name}. Business Unit: ${payload.business_unit_name}.`,
+    description: `${payload.created_by_name || "HR Officer"} created contract draft ${saved.contract_number} for ${payload.candidate_name}. Business Unit: ${payload.business_unit_name}.`,
     metadata: {
-      contract_number: contractNumber,
+      contract_number: saved.contract_number,
       candidate_name: payload.candidate_name,
       monthly_salary: payload.monthly_salary,
       currency: payload.currency,
@@ -154,17 +123,13 @@ export async function advanceContractStage(
   newStage: ContractWorkflowStage,
   extraFields: Partial<EmploymentContract> = {}
 ): Promise<EmploymentContract> {
-  const contracts = await fetchContracts();
-  const contract = contracts.find((c) => c.id === contractId);
-  if (!contract) throw new Error("Contract not found");
-
-  const updated: EmploymentContract = {
-    ...contract,
-    ...extraFields,
-    status: newStage,
-  };
-
-  return saveContract(updated);
+  const notes = extraFields.hr_review_notes || extraFields.hr_director_notes || extraFields.chairwoman_notes;
+  const updated = await api.post<EmploymentContract>(
+    `/recruitment/contracts/${encodeURIComponent(contractId)}/advance`,
+    { stage: newStage, ...(notes ? { notes } : {}), ...(extraFields.signed_contract_url ? { signed_contract_url: extraFields.signed_contract_url } : {}) }
+  );
+  setLocalContracts([updated, ...contractCache.filter((item) => item.id !== updated.id)]);
+  return updated;
 }
 
 export async function endorseHrReview(contractId: string, reviewerName: string, notes?: string) {

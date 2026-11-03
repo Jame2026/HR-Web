@@ -74,7 +74,7 @@ function skillsOverlapScore(skills1?: string[], skills2?: string[] | null): numb
   return union > 0 ? overlap / union : 0;
 }
 
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 /**
  * Evaluates duplicate probability of an uploaded CV against existing candidates.
@@ -367,8 +367,7 @@ export function findDuplicateCandidate(
 }
 
 /**
- * Queries all candidates directly from database to compare against the newly uploaded CV.
- * Ensures cross-branch and cross-job candidates with identical CVs/resumes are never missed.
+ * Queries candidates visible to the authenticated user through the hiring API.
  */
 export async function queryCandidateDuplicates(
   file: File | null,
@@ -377,14 +376,10 @@ export async function queryCandidateDuplicates(
   excludeCandidateId?: string | null
 ): Promise<DuplicateMatchResult> {
   try {
-    const { data: dbCandidates } = await supabase
-      .from("candidates")
-      .select("*, job_postings(id, title, department, branch_id)")
-      .is("deleted_at", null)
-      .order("applied_at", { ascending: false });
+    const dbCandidates = await api.get<Candidate[]>("/recruitment/candidates");
 
-    const pool = dbCandidates && dbCandidates.length > 0
-      ? (dbCandidates as unknown as Candidate[])
+    const pool = dbCandidates.length > 0
+      ? dbCandidates
       : fallbackCandidates;
 
     return findDuplicateCandidate(extracted, pool, excludeCandidateId, file);

@@ -115,7 +115,7 @@ router.get('/', async (req, res, next) => {
     });
     const assignments = await prisma.shift_assignments.findMany({
       where: { ...(includeDeleted ? {} : { deleted_at: null }), shift_id: { in: shifts.map((shift) => shift.id) } },
-      include: { employees: { select: { first_name: true, last_name: true, display_name: true, full_name: true, role: true, department: true, avatar_url: true, branch_id: true } } },
+      include: { employees: { select: { first_name: true, last_name: true, display_name: true, full_name: true, role: true, department: true, avatar_url: true, branch_id: true, branches: { select: { name: true } } } } },
     });
     res.json({ success: true, data: { shifts: shifts.map(serialize), assignments } });
   } catch (error) { next(error); }

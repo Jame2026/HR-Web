@@ -79,11 +79,21 @@ export class CandidateController extends BaseController {
   recordEvaluation = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
-      const body = z.object({ interviewId: z.string().uuid().optional(), interviewerId: z.string().uuid().nullable(), date: z.string().datetime(), score: z.number().min(0).max(5), feedback: z.string(), notes: z.string().max(4000), documents: z.array(z.record(z.string(), z.unknown())).max(200) }).strict().safeParse(req.body);
+      const body = z.object({ interviewId: z.string().uuid().optional(), interviewerId: z.string().uuid().nullable(), date: z.string().datetime(), score: z.number().min(0).max(5), feedback: z.string(), notes: z.string().max(4000), documents: z.array(z.record(z.string(), z.unknown())).max(200).optional(), evidence: z.record(z.string(), z.unknown()).optional() }).strict().refine((value) => Boolean(value.documents || value.evidence), 'Provide candidate documents or evaluation evidence').safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid candidate evaluation');
       const branchId = await this.service.getBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
-      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      let authorizedByHiringRole = false;
+      if (access.global || access.hasModule) {
+        try {
+          assertRecordAccess(access, { branchId }, { allowOwn: false });
+          authorizedByHiringRole = true;
+        } catch { /* An assigned panel interviewer may submit feedback outside the recruiter's branch role. */ }
+      }
+      const isInvitedInterviewer = body.data.interviewId
+        ? await this.service.isAssignedInterviewPanelMember(id.data, body.data.interviewId, req.user?.employeeId)
+        : false;
+      if (!authorizedByHiringRole && !isInvitedInterviewer) throw new ForbiddenError('Hiring or assigned interviewer access is required');
       return this.ok(res, await this.service.recordEvaluation(id.data, { ...body.data, date: new Date(body.data.date) }));
     } catch (error) { next(error); }
   };
@@ -132,7 +142,16 @@ export class CandidateController extends BaseController {
       if (!id.success || !body.success) throw new ValidationError('Invalid interview feedback');
       const branchId = await this.service.getInterviewBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
-      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      let authorizedByHiringRole = false;
+      if (access.global || access.hasModule) {
+        try {
+          assertRecordAccess(access, { branchId }, { allowOwn: false });
+          authorizedByHiringRole = true;
+        } catch { /* Assigned panel interviewers may submit feedback outside the recruiter's branch role. */ }
+      }
+      if (!authorizedByHiringRole && !await this.service.isAssignedInterviewer(id.data, req.user?.employeeId)) {
+        throw new ForbiddenError('Hiring or assigned interviewer access is required');
+      }
       return this.ok(res, await this.service.saveInterviewFeedback(id.data, body.data.score, body.data.feedback));
     } catch (error) { next(error); }
   };
@@ -152,12 +171,16 @@ export class CandidateController extends BaseController {
   updateDocuments = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
-      const body = z.object({ documents: z.array(z.record(z.string(), z.unknown())).max(200) }).strict().safeParse(req.body);
+      const body = z.object({
+        documents: z.array(z.record(z.string(), z.unknown())).max(200),
+        resume_url: z.string().max(4000).nullable().optional(),
+        resume_name: z.string().trim().max(500).nullable().optional(),
+      }).strict().safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid candidate documents');
       const branchId = await this.service.getBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
       assertRecordAccess(access, { branchId }, { allowOwn: false });
-      return this.ok(res, await this.service.updateDocuments(id.data, body.data.documents as any));
+      return this.ok(res, await this.service.updateDocuments(id.data, body.data.documents as any, body.data.resume_url, body.data.resume_name));
     } catch (error) { next(error); }
   };
 

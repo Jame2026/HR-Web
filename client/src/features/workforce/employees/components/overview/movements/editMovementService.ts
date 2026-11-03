@@ -1,8 +1,7 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement, MovementType } from "@/features/workforce/movements/types";
-import { saveLocalMovement } from "@/features/workforce/movements/services/movementStorage";
 import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 export interface MovementEditPayload {
@@ -84,60 +83,30 @@ export async function saveMovementInfo(
   };
 
   const isUuid = Boolean(movement?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(movement.id));
-  let savedId = movement?.id || "";
-
-  try {
-    if (isUuid && movement?.id) {
-      const { data, error } = await supabase
-        .from("employee_movements")
-        .update({
-          movement_type: movement?.movement_type || inferMovementType(payload.title),
-          title: payload.title,
-          effective_date: payload.effectiveDate,
-          new_values: newValues,
-          remarks: payload.remarks,
-          document_url: docUrl,
-          document_name: docName,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", movement.id)
-        .select("id")
-        .single();
-      if (!error && data?.id) savedId = data.id;
-    } else {
-      const { data, error } = await supabase
-        .from("employee_movements")
-        .insert({
-          employee_id: employee.id,
-          movement_type: movement?.movement_type || inferMovementType(payload.title),
-          title: payload.title,
-          effective_date: payload.effectiveDate,
-          previous_values: movement?.previous_values || {},
-          new_values: newValues,
-          remarks: payload.remarks,
-          document_url: docUrl,
-          document_name: docName,
-        })
-        .select("id")
-        .single();
-      if (!error && data?.id) savedId = data.id;
-    }
-  } catch (err) {
-    console.warn("Could not save to employee_movements table:", err);
-  }
-
-  const movementRecord: EmployeeMovement = {
-    id: savedId || movement?.id || `mov-${Date.now()}`,
-    employee_id: employee.id,
+  const movementPayload = {
     movement_type: movement?.movement_type || inferMovementType(payload.title),
     title: payload.title,
     effective_date: payload.effectiveDate,
-    previous_values: movement?.previous_values || {},
     new_values: newValues,
     remarks: payload.remarks,
     document_url: docUrl,
     document_name: docName,
-    created_at: movement?.created_at || new Date().toISOString(),
+  };
+  const saved = isUuid && movement?.id
+    ? await api.patch<EmployeeMovement>(`/hr/movements/${encodeURIComponent(movement.id)}`, movementPayload)
+    : await api.post<EmployeeMovement>("/hr/movements", {
+        ...movementPayload,
+        employee_id: employee.id,
+        previous_values: movement?.previous_values || {},
+      });
+
+  const movementRecord: EmployeeMovement = {
+    ...saved,
+    id: saved.id,
+    employee_id: employee.id,
+    document_url: docUrl,
+    document_name: docName,
+    created_at: saved.created_at || movement?.created_at || new Date().toISOString(),
   };
 
   try {
@@ -205,7 +174,6 @@ export async function applyNewMovement(
     payload
   );
 
-  saveLocalMovement(newMovement);
   window.dispatchEvent(new CustomEvent("employee-movement-created", { detail: newMovement }));
   return newMovement;
 }

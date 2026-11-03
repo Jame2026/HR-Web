@@ -43,6 +43,8 @@ router.get('/:id/profile-relations', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 router.get('/directory-metadata', cacheResponse(120), employeeController.directoryMetadata);
+router.get('/assets/catalog', employeeController.assetCatalog);
+router.get('/:id/assets', employeeController.assets);
 router.get('/approval-options', async (req, res, next) => {
   try {
     const assignment = await prisma.user_role_assignments.findFirst({

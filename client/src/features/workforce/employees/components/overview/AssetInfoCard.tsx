@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee, EmployeeAssetBookingItem } from "../../types";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
 
@@ -54,20 +54,10 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     const fetchAssets = async () => {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from("it_assets")
-          .select("id, name, asset_tag, type, serial_number, status, created_at, remark")
-          .eq("employee_id", employee.id)
-          .is("deleted_at", null)
-          .order("created_at", { ascending: false });
+        const data = await api.get<DBAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`);
 
         if (isCancelled) return;
-
-        if (!error && data) {
-          setDbAssets(data as DBAssetRecord[]);
-        } else {
-          setDbAssets([]);
-        }
+        setDbAssets(data);
       } catch (err) {
         console.warn("Could not load assigned assets:", err);
       } finally {

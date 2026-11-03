@@ -120,7 +120,7 @@ router.get('/meeting-rooms/bookings', async (req, res, next) => {
       ...(query.data.to ? { lte: new Date(`${query.data.to}T00:00:00.000Z`) } : {}),
     } : undefined;
     const [rooms, bookings, courses] = await Promise.all([
-      prisma.meeting_rooms.findMany({ where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, branch_id: true } }),
+      prisma.meeting_rooms.findMany({ where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, floor: true, branch_id: true } }),
       prisma.room_bookings.findMany({
         where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(dateRange ? { date: dateRange } : {}),
           meeting_rooms: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) } },
@@ -128,14 +128,23 @@ router.get('/meeting-rooms/bookings', async (req, res, next) => {
           attendees_count: true, special_requirements: true, refreshments: true, approved_requirements: true, declined_requirements: true,
           approved_refreshments: true, declined_refreshments: true, approval_notes: true, approved_by: true, approved_at: true,
           rejection_reason: true, cancelled_by: true, cancelled_at: true, created_at: true, deleted_at: true, deleted_by: true,
-          employees_room_bookings_booked_byToemployees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, email: true, branch_id: true } } },
+          meeting_rooms: { select: { name: true, floor: true } },
+          employees_room_bookings_booked_byToemployees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, email: true, branch_id: true, branches: { select: { name: true } } } } },
         orderBy: [{ date: 'asc' }, { start_time: 'asc' }],
       }),
       prisma.training_courses.findMany({ where: { deleted_at: null, ...(dateRange ? { scheduled_date: dateRange } : {}),
         ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) },
         select: { id: true, title: true, description: true, category: true, instructor: true, scheduled_date: true, start_time: true, end_time: true, location: true, created_by_name: true, branch_id: true } }),
     ]);
-    const data = bookings.map(({ employees_room_bookings_booked_byToemployees, ...booking }) => ({ ...booking, employees: employees_room_bookings_booked_byToemployees }));
+    const data = bookings.map(({ employees_room_bookings_booked_byToemployees, ...booking }) => ({
+      ...booking,
+      date: booking.date.toISOString().slice(0, 10),
+      start_time: booking.start_time.toISOString().slice(11, 19),
+      end_time: booking.end_time.toISOString().slice(11, 19),
+      created_at: booking.created_at.toISOString(),
+      deleted_at: booking.deleted_at?.toISOString() ?? null,
+      employees: employees_room_bookings_booked_byToemployees,
+    }));
     return res.json({ success: true, data: { rooms, bookings: data, training_courses: courses } });
   } catch (error) { next(error); }
 });

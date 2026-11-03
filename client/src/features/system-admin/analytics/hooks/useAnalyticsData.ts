@@ -80,7 +80,7 @@ export function useAnalyticsData() {
     if (isPartnerBranchBlocked || !targetBranch) return;
     const refreshTimer = window.setInterval(loadData, 60_000);
     return () => window.clearInterval(refreshTimer);
-  }, [loadData]);
+  }, [loadData, isPartnerBranchBlocked, targetBranch]);
 
   return {
     isSuperAdmin,

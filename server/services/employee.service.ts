@@ -6,6 +6,22 @@ import { cacheService } from './cache.service.js';
 import { prisma } from '../config/database.js';
 
 export class EmployeeService {
+  listAssetCatalog(branchId?: string | null) {
+    return prisma.it_assets.findMany({
+      where: { deleted_at: null, ...(branchId ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : {}) },
+      select: { id: true, name: true, asset_tag: true, type: true, category: true, status: true, serial_number: true, branch_id: true, branches: { select: { id: true, name: true } } },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  listEmployeeAssets(employeeId: string) {
+    return prisma.it_assets.findMany({
+      where: { employee_id: employeeId, deleted_at: null },
+      select: { id: true, name: true, asset_tag: true, type: true, serial_number: true, status: true, created_at: true, description: true },
+      orderBy: { created_at: 'desc' },
+    }).then((rows) => rows.map(({ description, ...row }) => ({ ...row, remark: description })));
+  }
+
   async importEmployees(rows: any[]) {
     return prisma.$transaction(async (tx) => {
       const inserted = [];

@@ -1,6 +1,5 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { OfferLetter } from "../../types";
-import { saveOfferLetter } from "./offerStorage";
 import { sendDualRecruitmentNotification } from "../notifications/recruitmentNotifyEngine";
 import { escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import {
@@ -13,51 +12,13 @@ export async function issueOffer(
   issuerName: string,
   expiryDate?: string
 ): Promise<OfferLetter> {
-  const now = new Date().toISOString();
   const defaultExpiry = new Date();
   defaultExpiry.setDate(defaultExpiry.getDate() + 7);
   const formattedExpiry = expiryDate || defaultExpiry.toISOString().split("T")[0];
-
-  const updated: OfferLetter = {
-    ...offer,
-    status: "issued",
-    issued_by: issuerName,
-    issued_at: now,
-    expiry_date: formattedExpiry,
-    updated_at: now,
-  };
-
-  // Sync candidate recruitment stage to 'offer' and attach document evidence
-  try {
-    const { data: candData } = await supabase
-      .from("candidates")
-      .select("documents")
-      .eq("id", offer.candidate_id)
-      .single();
-
-    const existingDocs = (candData?.documents || []).filter(
-      (d: any) => d.stage_key !== "offer" && !d.name.includes(offer.offer_number)
-    );
-    const offerDoc = {
-      name: `Official Offer Letter - ${offer.offer_number}`,
-      url: `#offer-letter-${offer.offer_number}`,
-      size: 2048,
-      type: "application/pdf",
-      uploaded_at: now,
-      stage_key: "offer",
-      notes: `Issued by ${issuerName}. Base: $${offer.base_salary.toLocaleString()} • Valid until: ${formattedExpiry}`,
-    };
-
-    await supabase
-      .from("candidates")
-      .update({
-        stage: "offer",
-        documents: [...existingDocs, offerDoc],
-      })
-      .eq("id", offer.candidate_id);
-  } catch (err) {
-    console.warn("Could not sync candidate stage to 'offer':", err);
-  }
+  const updated = await api.post<OfferLetter>(
+    `/recruitment/offers/${encodeURIComponent(offer.id)}/decision`,
+    { action: "issue", expiryDate: formattedExpiry }
+  );
 
   try {
     const targetBu = offer.business_unit || "OPS Solutions Co ., Ltd";
@@ -87,7 +48,7 @@ export async function issueOffer(
     });
   } catch (_e) { /* notification errors are non-fatal; offer issuance continues */ }
 
-  return await saveOfferLetter(updated);
+  return updated;
 }
 
 export async function recordCandidateDecision(
@@ -97,55 +58,15 @@ export async function recordCandidateDecision(
   rejectionReason?: string,
   signedDoc?: { name: string; url: string; size?: number; type?: string }
 ): Promise<OfferLetter> {
-  const now = new Date().toISOString();
-  const updated: OfferLetter = {
-    ...offer,
-    status: decision,
-    decision_at: now,
-    decision_notes: notes || null,
-    rejection_reason: decision === "rejected" ? rejectionReason || null : null,
-    updated_at: now,
-  };
-
-  // Sync candidate recruitment stage to 'accepted' or 'rejected' and attach document evidence
-  try {
-    const { data: candData } = await supabase
-      .from("candidates")
-      .select("documents")
-      .eq("id", offer.candidate_id)
-      .single();
-
-    const existingDocs = (candData?.documents || []).filter(
-      (d: any) => d.stage_key !== decision && !d.name.includes(offer.offer_number)
-    );
-    const decisionDoc = {
-      name:
-        decision === "accepted"
-          ? signedDoc?.name
-            ? `Signed Offer Acceptance - ${offer.offer_number} (${signedDoc.name})`
-            : `Signed Offer Acceptance - ${offer.offer_number}`
-          : `Offer Decline Record - ${offer.offer_number}`,
-      url: signedDoc?.url || `#offer-decision-${offer.offer_number}`,
-      size: signedDoc?.size || 0,
-      type: signedDoc?.type || "application/pdf",
-      uploaded_at: now,
-      stage_key: decision,
-      notes:
-        decision === "accepted"
-          ? `Candidate accepted offer. Confirmed start: ${offer.target_start_date}`
-          : `Decline reason: ${rejectionReason || "None specified"}`,
-    };
-
-    await supabase
-      .from("candidates")
-      .update({
-        stage: decision,
-        documents: [...existingDocs, decisionDoc],
-      })
-      .eq("id", offer.candidate_id);
-  } catch (err) {
-    console.warn("Could not sync candidate stage to decision:", decision, err);
-  }
+  const updated = await api.post<OfferLetter>(
+    `/recruitment/offers/${encodeURIComponent(offer.id)}/decision`,
+    {
+      action: decision === "accepted" ? "accept" : "reject",
+      notes,
+      rejectionReason,
+      signedDoc,
+    }
+  );
 
   try {
     const buName = offer.business_unit || "OPS Solutions Co ., Ltd";
@@ -214,5 +135,5 @@ export async function recordCandidateDecision(
     }
   } catch (_e) { /* notification errors are non-fatal; decision recording continues */ }
 
-  return await saveOfferLetter(updated);
+  return updated;
 }

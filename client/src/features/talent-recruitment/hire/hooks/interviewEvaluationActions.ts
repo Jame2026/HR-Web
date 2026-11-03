@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job, CandidateDocument } from "../types";
 import { notifyInterviewScheduledOrCompleted } from "../services/notifications/recruitmentEventTriggers";
@@ -34,14 +34,12 @@ export async function executeSaveInterviewEvaluation(params: {
 
   // Match candidate to check authorization and attach audit evidence document
   const candidateId = interview?.candidate_id;
+  if (!candidateId) throw new Error("The interview is not linked to a candidate.");
   let matchedCand = candidates.find((c) => c.id === candidateId);
   if (!matchedCand && candidateId) {
-    const { data: cData } = await supabase
-      .from("candidates")
-      .select("*, job_postings(*, branches(*))")
-      .eq("id", candidateId)
-      .maybeSingle();
-    if (cData) matchedCand = cData as Candidate;
+    try {
+      matchedCand = await api.get<Candidate>(`/recruitment/candidates/${candidateId}`);
+    } catch { /* Candidate details may be hidden from interview-only users. */ }
   }
 
   // Enforce: Interviewer can feedback ONLY candidates that the recruiter invited them to interview
@@ -128,36 +126,32 @@ export async function executeSaveInterviewEvaluation(params: {
     }
   }
 
-  const { error } = await supabase
-    .from("interviews")
-    .update({
-      score: finalScore,
-      feedback: finalFeedback,
-      status: "completed",
-    })
-    .eq("id", targetInterviewId);
-
-  if (error) throw error;
-
+  let updatedDocs = matchedCand?.documents || [];
+  const newEvidenceDoc: CandidateDocument = {
+    name: `${stageMeta} - Evaluation Form`,
+    url: `#evaluation-${payload.stageKey}`,
+    size: 1024,
+    type: "application/pdf",
+    uploaded_at: new Date().toISOString(),
+    stage_key: payload.stageKey,
+    notes: `Score: ${payload.overallScore}/5 • Rec: ${recLabel} • Evaluator: ${payload.evaluatorName}`,
+  };
   if (matchedCand) {
-    const newEvidenceDoc: CandidateDocument = {
-      name: `${stageMeta} - Evaluation Form`,
-      url: `#evaluation-${payload.stageKey}`,
-      size: 1024,
-      type: "application/pdf",
-      uploaded_at: new Date().toISOString(),
-      stage_key: payload.stageKey,
-      notes: `Score: ${payload.overallScore}/5 • Rec: ${recLabel} • Evaluator: ${payload.evaluatorName}`,
-    };
-
-    const existingDocs = (matchedCand.documents || []).filter((d) => d.stage_key !== payload.stageKey);
-    const updatedDocs = [...existingDocs, newEvidenceDoc];
-
-    await supabase
-      .from("candidates")
-      .update({ documents: updatedDocs })
-      .eq("id", matchedCand.id);
+    const existingDocs = updatedDocs.filter((d) => d.stage_key !== payload.stageKey);
+    updatedDocs = [...existingDocs, newEvidenceDoc];
   }
+
+  await api.post(`/recruitment/candidates/${candidateId}/evaluations`, {
+    interviewId: targetInterviewId,
+    interviewerId: interview?.interviewer_id || myEmployeeId || null,
+    date: new Date(payload.date).toISOString(),
+    score: finalScore,
+    feedback: finalFeedback,
+    notes: payload.notes,
+    ...(matchedCand ? { documents: updatedDocs } : {}),
+    evidence: newEvidenceDoc,
+  });
+  if (matchedCand) matchedCand.documents = updatedDocs;
 
   toast("Evaluation Form Recorded", `${stageMeta} verified and audit evidence attached.`, "success");
 

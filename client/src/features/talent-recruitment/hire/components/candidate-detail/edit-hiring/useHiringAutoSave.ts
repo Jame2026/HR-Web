@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { Candidate } from "../../../types";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { HIRING_STEPS, type HiringStepId, type EditHiringFormData } from "./types";
 import { createHiringUpdatePayload } from "./hiringFormDefaults";
@@ -78,12 +78,7 @@ export function useHiringAutoSave({
 
       try {
         const updatePayload = createHiringUpdatePayload(currentForm);
-        const { error } = await supabase
-          .from("candidates")
-          .update(updatePayload)
-          .eq("id", currentCand.id);
-
-        if (error) throw error;
+        await api.patch(`/recruitment/candidates/${currentCand.id}/profile`, updatePayload);
 
         isDirtyRef.current = false;
         onSavedRef.current(updatePayload);

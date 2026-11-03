@@ -1,17 +1,19 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ReportConfig } from "../types";
 import { matchesEmployeeFilters, formatDateTime } from "../reportsUtils";
 import type { ReportResult } from "./reportTypes";
 
-export const fetchDailyLogsReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("work_logs")
-    .select("id, log_date, start_time, end_time, activity, notes, deleted_at, deleted_by, employees(first_name, last_name, department, branches(name))")
-    .order("log_date", { ascending: false });
+const reportParams = (config: ReportConfig) => {
+  const params = new URLSearchParams();
+  if (config.branchId) params.set("branchId", config.branchId);
+  if (config.dateFrom) params.set("dateFrom", config.dateFrom);
+  if (config.dateTo) params.set("dateTo", config.dateTo);
+  params.set("recordStatus", config.recordStatus || "all");
+  return params.toString();
+};
 
-  if (config.dateFrom) q = q.gte("log_date", config.dateFrom);
-  if (config.dateTo) q = q.lte("log_date", config.dateTo);
-  const { data } = await q;
+export const fetchDailyLogsReport = async (config: ReportConfig): Promise<ReportResult> => {
+  const data = await api.get<any[]>(`/analytics/report-work-logs?${reportParams(config)}`);
 
   const fmt = (t: string | null) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
   const mapped = (data || [])
@@ -48,18 +50,11 @@ export const fetchDailyLogsReport = async (config: ReportConfig): Promise<Report
 };
 
 export const fetchMeetingRoomsReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("room_bookings")
-    .select("id, title, date, start_time, end_time, attendees_count, status, deleted_at, deleted_by, meeting_rooms(name, floor), employees:booked_by(first_name, last_name, department, branches(name))")
-    .order("date", { ascending: false })
-    .order("start_time", { ascending: false });
-
-  if (config.dateFrom) q = q.gte("date", config.dateFrom);
-  if (config.dateTo) q = q.lte("date", config.dateTo);
-  const { data, error } = await q;
-  if (error) {
-    console.error("fetchRoomBookings error:", error);
-  }
+  const params = new URLSearchParams(reportParams(config));
+  params.set("scope", "report");
+  if (config.recordStatus !== "active") params.set("includeDeleted", "true");
+  const { bookings } = await api.get<{ bookings: any[] }>(`/meeting-rooms/bookings?${params.toString()}`);
+  const data = bookings;
 
   const fmtTime = (t: string | null) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
   const mapped = (data || [])

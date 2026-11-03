@@ -54,8 +54,6 @@ export function useDocuments() {
   });
 
   const folderMutations = useFolderMutations({
-    actorName,
-    roleName,
     targetBranch,
     loadData: data.loadData,
     folders: data.folders,

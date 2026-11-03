@@ -39,7 +39,7 @@ import { exportOfferLetterWord } from "./exports/exportOfferLetterWord";
 import { useCandidateDetail } from "./hooks/useCandidateDetail";
 import { resolveInterviewStageKey, isUserInvitedToInterview } from "./utils/interviewPanelHelper";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import { isHrDivisionScope } from "@/services/formLogoService";
 import type { WorkflowModalType } from "./hooks/useOfferLetters";
@@ -249,13 +249,11 @@ export default function CandidateDetail() {
   }, [loadCandidateOffer]);
 
   useEffect(() => {
-    supabase
-      .from("hiring_requests")
-      .select("*, branches(name)")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if (data) setHiringRequests(data as unknown as HiringRequest[]);
-      });
+    let cancelled = false;
+    api.get<HiringRequest[]>("/recruitment/hiring-requests")
+      .then((data) => { if (!cancelled) setHiringRequests(data); })
+      .catch((error) => console.error("Failed to load hiring requests", error));
+    return () => { cancelled = true; };
   }, []);
 
   const handleCreateSalaryProposal = useCallback(
@@ -279,13 +277,10 @@ export default function CandidateDetail() {
           const existingDocs = (candidate.documents || []).filter((d) => d.stage_key !== "salary_negotiation");
           const updatedDocs = [...existingDocs, newDoc];
 
-          await supabase
-            .from("candidates")
-            .update({
-              documents: updatedDocs,
-              expected_salary: Number(payload.base_salary),
-            })
-            .eq("id", candidate.id);
+          await api.patch(`/recruitment/candidates/${candidate.id}/profile`, {
+            documents: updatedDocs,
+            expected_salary: Number(payload.base_salary),
+          });
 
           candidate.documents = updatedDocs;
           candidate.expected_salary = Number(payload.base_salary);

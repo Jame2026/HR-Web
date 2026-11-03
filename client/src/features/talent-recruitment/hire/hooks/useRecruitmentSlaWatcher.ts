@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { HiringRequest, Candidate } from "../types";
 import { evaluateStageSla, StageSlaEvaluation } from "../constants/slaConfig";
 import { todayYMD } from "@/lib/date";
@@ -60,12 +60,9 @@ export function useRecruitmentSlaWatcher({
           if (hasAlertedToday(alertKey)) continue;
 
           // Check DB deduplication so other clients or tabs don't re-dispatch today
-          const { data: dbNotif } = await supabase
-            .from("notifications")
-            .select("id")
-            .eq("entity_id", req.id)
-            .gte("created_at", `${today}T00:00:00Z`)
-            .limit(1);
+          const dbNotif = await api.get<Array<{ id: string }>>(
+            `/notifications?entityId=${encodeURIComponent(req.id)}&since=${encodeURIComponent(`${today}T00:00:00Z`)}&limit=1`
+          );
 
           if (dbNotif && dbNotif.length > 0) {
             markAlertedToday(alertKey);
@@ -103,12 +100,9 @@ export function useRecruitmentSlaWatcher({
           if (hasAlertedToday(alertKey)) continue;
 
           // Check DB deduplication
-          const { data: dbNotif } = await supabase
-            .from("notifications")
-            .select("id")
-            .eq("entity_id", cand.id)
-            .gte("created_at", `${today}T00:00:00Z`)
-            .limit(1);
+          const dbNotif = await api.get<Array<{ id: string }>>(
+            `/notifications?entityId=${encodeURIComponent(cand.id)}&since=${encodeURIComponent(`${today}T00:00:00Z`)}&limit=1`
+          );
 
           if (dbNotif && dbNotif.length > 0) {
             markAlertedToday(alertKey);

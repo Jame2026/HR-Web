@@ -1,19 +1,19 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ReportConfig } from "../types";
 import { matchesEmployeeFilters, formatDateTime } from "../reportsUtils";
 import type { ReportResult } from "./reportTypes";
 
+const reportParams = (config: ReportConfig) => {
+  const params = new URLSearchParams();
+  if (config.branchId) params.set("branchId", config.branchId);
+  if (config.dateFrom) params.set("dateFrom", config.dateFrom);
+  if (config.dateTo) params.set("dateTo", config.dateTo);
+  params.set("recordStatus", config.recordStatus || "all");
+  return params.toString();
+};
+
 export const fetchOnboardingReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("onboarding_requests")
-    .select("id, stage, status, day_count, requested_by, created_at, deleted_at, deleted_by, employees(id, first_name, last_name, role, department, branches(name)), onboarding_documents(id, status)")
-    .order("created_at", { ascending: false });
-
-  if (config.dateFrom) q = q.gte("created_at", config.dateFrom);
-  if (config.dateTo) q = q.lte("created_at", config.dateTo + "T23:59:59");
-
-  const { data, error } = await q;
-  if (error) console.error("fetchOnboarding error:", error);
+  const data = await api.get<any[]>(`/analytics/report-onboarding?${reportParams(config)}`);
 
   const STAGE_LABELS: Record<string, string> = {
     document: "Document Collection",
@@ -67,16 +67,7 @@ export const fetchOnboardingReport = async (config: ReportConfig): Promise<Repor
 };
 
 export const fetchOnboardingTasksReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("onboarding_checklist_tasks")
-    .select("id, task_name, description, category, priority, assigned_to, assigned_to_role, due_date, completed, completed_by, completed_at, deleted_at, deleted_by, sort_order, onboarding_requests(id, stage, status, employees(id, first_name, last_name, department, branches(name)))")
-    .order("sort_order", { ascending: true });
-
-  if (config.dateFrom) q = q.gte("due_date", config.dateFrom);
-  if (config.dateTo) q = q.lte("due_date", config.dateTo);
-
-  const { data, error } = await q;
-  if (error) console.error("fetchOnboardingTasks error:", error);
+  const data = await api.get<any[]>(`/analytics/report-onboarding-tasks?${reportParams(config)}`);
 
   const CATEGORY_LABELS: Record<string, string> = {
     documents: "Documents",

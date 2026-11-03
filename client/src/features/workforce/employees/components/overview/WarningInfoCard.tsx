@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../types";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
 
@@ -36,16 +36,13 @@ export const WarningInfoCard: React.FC<WarningInfoCardProps> = ({ employee, onCo
     const fetchWarnings = async () => {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from("disciplinary_records")
-          .select("*")
-          .eq("employee_id", employee.id)
-          .is("deleted_at", null)
-          .order("incident_date", { ascending: false });
+        const data = await api.get<DisciplinaryItem[]>(
+          `/hr/disciplinary/records?employee_id=${encodeURIComponent(employee.id)}`
+        );
 
         if (isCancelled) return;
 
-        if (!error && data) {
+        if (data) {
           setWarnings(data as DisciplinaryItem[]);
           onCountLoadedRef.current?.(data.length);
         } else {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../types";
 import { formatDMY } from "../../dateUtils";
 
@@ -38,22 +38,15 @@ export const TrainingInfoCard: React.FC<TrainingInfoCardProps> = ({ employee, on
     const fetchEnrollments = async () => {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from("training_enrollments")
-          .select("id, status, enrolled_at, completed_at, training_courses(id, title, category, instructor, duration_hours)")
-          .eq("employee_id", employee.id)
-          .is("deleted_at", null)
-          .order("enrolled_at", { ascending: false });
+        const data = await api.get<EnrollmentItem[]>(
+          `/hr/training/enrollments?employee_id=${encodeURIComponent(employee.id)}&include=training_courses`
+        );
 
         if (isCancelled) return;
 
-        if (!error && data) {
-          const formatted = (data || []).map((x: any) => ({
-            ...x,
-            training_courses: Array.isArray(x.training_courses) ? x.training_courses[0] : x.training_courses,
-          }));
-          setEnrollments(formatted);
-          onCountLoadedRef.current?.(formatted.length);
+        if (data) {
+          setEnrollments(data);
+          onCountLoadedRef.current?.(data.length);
         } else {
           setEnrollments([]);
           onCountLoadedRef.current?.(0);

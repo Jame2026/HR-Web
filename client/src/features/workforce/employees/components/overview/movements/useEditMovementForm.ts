@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/workforce/movements/types";
 import { saveMovementInfo } from "./editMovementService";
@@ -44,14 +44,9 @@ export function useEditMovementForm({
   const [allEmployees, setAllEmployees] = useState<any[]>([]);
 
   const reloadEmployees = useCallback(() => {
-    supabase
-      .from("employees")
-      .select("id, first_name, last_name, role, department, avatar_url, employee_level, level")
-      .is("deleted_at", null)
-      .order("first_name")
-      .then(({ data }) => {
-        if (data) setAllEmployees(data);
-      });
+    api.get<any[]>("/employees/approval-options")
+      .then(setAllEmployees)
+      .catch((error) => console.error("Could not load employees for movement editor:", error));
   }, []);
 
   const masterData = useChangeStatusMasterData({

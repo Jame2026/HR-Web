@@ -1,17 +1,19 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ReportConfig } from "../types";
 import { matchesEmployeeFilters, formatDateTime } from "../reportsUtils";
 import type { ReportResult } from "./reportTypes";
 
-export const fetchExpensesReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("expense_records")
-    .select("id, description, category, amount, submitted_by, status, created_at, deleted_at, deleted_by")
-    .order("created_at", { ascending: false });
+const reportParams = (config: ReportConfig) => {
+  const params = new URLSearchParams();
+  if (config.branchId) params.set("branchId", config.branchId);
+  if (config.dateFrom) params.set("dateFrom", config.dateFrom);
+  if (config.dateTo) params.set("dateTo", config.dateTo);
+  params.set("recordStatus", config.recordStatus || "all");
+  return params.toString();
+};
 
-  if (config.dateFrom) q = q.gte("created_at", config.dateFrom);
-  if (config.dateTo) q = q.lte("created_at", config.dateTo + "T23:59:59");
-  const { data } = await q;
+export const fetchExpensesReport = async (config: ReportConfig): Promise<ReportResult> => {
+  const data = await api.get<any[]>(`/analytics/report-expenses?${reportParams(config)}`);
 
   const mapped = (data || [])
     .map((r: any) => {
@@ -50,14 +52,7 @@ export const fetchExpensesReport = async (config: ReportConfig): Promise<ReportR
 };
 
 export const fetchHireReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let q = supabase
-    .from("candidates")
-    .select("id, full_name, stage, applied_at, deleted_at, deleted_by, job_postings(title)")
-    .order("applied_at", { ascending: false });
-
-  if (config.dateFrom) q = q.gte("applied_at", config.dateFrom);
-  if (config.dateTo) q = q.lte("applied_at", config.dateTo + "T23:59:59");
-  const { data } = await q;
+  const data = await api.get<any[]>(`/analytics/report-candidates?${reportParams(config)}`);
 
   const mapped = (data || [])
     .map((r: any) => {

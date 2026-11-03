@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job } from "../types";
 import { notifyInterviewScheduledOrCompleted } from "../services/notifications/recruitmentEventTriggers";
@@ -31,11 +31,7 @@ export async function executeSaveFeedback(params: {
     throw new Error("Access Restricted: You can only submit feedback for candidates you were invited to interview by the recruiter.");
   }
 
-  const { error } = await supabase
-    .from("interviews")
-    .update({ score, feedback: notes || null, status: "completed" })
-    .eq("id", interview.id);
-  if (error) throw error;
+  await api.patch(`/recruitment/interviews/${interview.id}/feedback`, { score, feedback: notes || null });
 
   toast("Feedback Submitted", "Interview feedback recorded.", "success");
 

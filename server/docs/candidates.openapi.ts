@@ -16,8 +16,25 @@ const profileFields = {
   job_posting_id: uuid, phone: { type: 'string', maxLength: 100, nullable: true },
   location: text, education: text, work_experience: text, skills: list, languages: list,
   expected_salary: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+  kh_name: { type: 'string', maxLength: 500, nullable: true }, gender: { type: 'string', maxLength: 100, nullable: true },
+  date_of_birth: { type: 'string', format: 'date', nullable: true }, marital_status: { type: 'string', maxLength: 100, nullable: true },
+  national_id_number: { type: 'string', maxLength: 200, nullable: true }, code_bu: { type: 'string', maxLength: 200, nullable: true },
+  bu_full_name: { type: 'string', maxLength: 500, nullable: true }, handle_bu: { type: 'string', maxLength: 200, nullable: true },
+  division: { type: 'string', maxLength: 500, nullable: true }, department: { type: 'string', maxLength: 500, nullable: true },
+  position: { type: 'string', maxLength: 500, nullable: true }, site: { type: 'string', maxLength: 500, nullable: true },
+  working_location: { type: 'string', maxLength: 500, nullable: true }, working_hour: { type: 'string', maxLength: 200, nullable: true },
+  total_working_days: { type: 'string', maxLength: 200, nullable: true }, employment_type: { type: 'string', maxLength: 200, nullable: true },
+  start_date: { type: 'string', format: 'date', nullable: true }, line_manager: { type: 'string', maxLength: 500, nullable: true },
+  contract_type: { type: 'string', maxLength: 200, nullable: true }, fdc_end_date: { type: 'string', format: 'date', nullable: true },
+  hiring_status: { type: 'string', maxLength: 200, nullable: true },
+  basic_salary: { type: 'number', minimum: 0, maximum: 9999999999.99, nullable: true },
+  tax_method: { type: 'string', maxLength: 200, nullable: true }, allowance: text,
+  bank_account_number: { type: 'string', maxLength: 200, nullable: true }, nssf_number: { type: 'string', maxLength: 200, nullable: true },
+  current_address: text, emergency_contact_name: { type: 'string', maxLength: 500, nullable: true },
+  emergency_phone_number: { type: 'string', maxLength: 100, nullable: true },
   notice_period: text, assigned_recruiter_id: { ...uuid, nullable: true }, tags: list,
   source: { type: 'string', maxLength: 200, nullable: true }, notes: text,
+  documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } },
 };
 const createProfile = { type: 'object', additionalProperties: false, required: ['full_name', 'email', 'job_posting_id'], properties: profileFields };
 const patchProfile = { type: 'object', additionalProperties: false, minProperties: 1, properties: profileFields };
@@ -107,7 +124,7 @@ export const candidateOpenApiPaths = {
     post: operation('Schedule a candidate interview', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewer_id', 'scheduled_at', 'duration_minutes', 'type', 'notes'], properties: { interviewer_id: { ...uuid, nullable: true }, scheduled_at: { type: 'string', format: 'date-time' }, duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 }, type: { type: 'string', enum: ['video', 'in-person', 'phone'] }, notes: { type: 'string', nullable: true } } }, true),
   },
   '/recruitment/candidates/{id}/evaluations': {
-    post: operation('Save a stage evaluation and its candidate evidence atomically', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewerId', 'date', 'score', 'feedback', 'notes', 'documents'], properties: { interviewId: uuid, interviewerId: { ...uuid, nullable: true }, date: { type: 'string', format: 'date-time' }, score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string' }, notes: { type: 'string', maxLength: 4000 }, documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } } } }),
+    post: operation('Save a stage evaluation and append candidate evidence atomically', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewerId', 'date', 'score', 'feedback', 'notes'], properties: { interviewId: uuid, interviewerId: { ...uuid, nullable: true }, date: { type: 'string', format: 'date-time' }, score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string' }, notes: { type: 'string', maxLength: 4000 }, documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } }, evidence: { type: 'object', additionalProperties: true } } }),
   },
   '/recruitment/interviews/{id}/feedback': {
     patch: operation('Submit interview scorecard feedback', [idParameter], { type: 'object', additionalProperties: false, required: ['score', 'feedback'], properties: { score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string', nullable: true } } }),
@@ -129,6 +146,6 @@ export const candidateOpenApiPaths = {
   },
   '/recruitment/candidates/{id}/documents': {
     post: operation('Append a document without losing concurrent uploads', [idParameter], document, true),
-    patch: operation('Replace candidate document metadata and verification status', [idParameter], { type: 'object', additionalProperties: false, required: ['documents'], properties: { documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } } } }),
+    patch: operation('Replace candidate document metadata and optional primary resume fields', [idParameter], { type: 'object', additionalProperties: false, required: ['documents'], properties: { documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } }, resume_url: { type: 'string', maxLength: 4000, nullable: true }, resume_name: { type: 'string', maxLength: 500, nullable: true } } }),
   },
 };

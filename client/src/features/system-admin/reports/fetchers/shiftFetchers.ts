@@ -1,27 +1,15 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ReportConfig } from "../types";
 import { matchesEmployeeFilters, formatDateTime } from "../reportsUtils";
 import type { ReportResult } from "./reportTypes";
 
 export const fetchShiftsReport = async (config: ReportConfig): Promise<ReportResult> => {
-  let shiftQuery = supabase
-    .from("shifts")
-    .select("id, name, branch_id, department, start_time, end_time, shift_date, capacity, color, notes, deleted_at, deleted_by, branches(name)")
-    .order("shift_date", { ascending: false })
-    .order("start_time", { ascending: true });
-
-  if (config.dateFrom) shiftQuery = shiftQuery.gte("shift_date", config.dateFrom);
-  if (config.dateTo) shiftQuery = shiftQuery.lte("shift_date", config.dateTo);
-
-  const [{ data: shiftData, error: sErr }, { data: assignData, error: aErr }] = await Promise.all([
-    shiftQuery,
-    supabase
-      .from("shift_assignments")
-      .select("id, shift_id, employee_id, status, deleted_at, deleted_by, employees(first_name, last_name, department, role, branches(name))"),
-  ]);
-
-  if (sErr) console.error("fetchShifts shifts error:", sErr);
-  if (aErr) console.error("fetchShifts assignments error:", aErr);
+  const params = new URLSearchParams({ scope: "report" });
+  if (config.branchId) params.set("branchId", config.branchId);
+  if (config.dateFrom) params.set("from", config.dateFrom);
+  if (config.dateTo) params.set("to", config.dateTo);
+  if (config.recordStatus !== "active") params.set("includeDeleted", "true");
+  const { shifts: shiftData, assignments: assignData } = await api.get<{ shifts: any[]; assignments: any[] }>(`/reference/managed-shifts?${params.toString()}`);
 
   const calcHours = (start?: string, end?: string): number => {
     if (!start || !end) return 0;
@@ -34,8 +22,8 @@ export const fetchShiftsReport = async (config: ReportConfig): Promise<ReportRes
   };
 
   const mapped: any[] = [];
-  const shiftsList = shiftData || [];
-  const assignsList = assignData || [];
+  const shiftsList = shiftData;
+  const assignsList = assignData;
 
   shiftsList.forEach((s: any) => {
     const shiftAssigns = assignsList.filter((a: any) => a.shift_id === s.id);

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Candidate, CandidateDocument, OfferLetter } from "../types";
 import { previewOfferLetterHtml, exportOfferLetterPdf } from "../exports/exportOfferLetterPdf";
 import { exportOfferLetterWord } from "../exports/exportOfferLetterWord";
@@ -63,78 +63,20 @@ export async function resolveOfferForDocument(
     }
   }
 
-  // 2. Check Local Storage store (contains all client-generated offers)
-  try {
-    const raw = localStorage.getItem("hrm_offer_letters_store");
-    if (raw) {
-      const list: OfferLetter[] = JSON.parse(raw);
-      if (Array.isArray(list)) {
-        if (offerNumber) {
-          const matchOffer = list.find((o) => o.offer_number?.toUpperCase() === offerNumber && !o.deleted_at);
-          if (matchOffer) return matchOffer;
-        }
-        if (candidate?.id) {
-          const matchCand = list.find((o) => (o.candidate_id === candidate.id || o.id === candidate.id) && !o.deleted_at);
-          if (matchCand) return matchCand;
-        }
-      }
-    }
-  } catch (err) {
-    console.warn("Could not read local offers store:", err);
-  }
-
-  // 3. Lookup by offer number in Supabase
+  // Resolve persisted offers through the authenticated API.
   if (offerNumber) {
     try {
-      const { data } = await supabase
-        .from("offer_letters")
-        .select("*")
-        .eq("offer_number", offerNumber)
-        .maybeSingle();
-
-      if (data) return data as OfferLetter;
-    } catch (_e) { /* Supabase unavailable – try next fallback */ }
+      const offers = await api.get<OfferLetter[]>(`/recruitment/offers?offerNumber=${encodeURIComponent(offerNumber)}`);
+      if (offers[0]) return offers[0];
+    } catch { /* Continue with candidate scoped lookup. */ }
   }
 
-  // 4. Fallback to candidate's latest offer in Supabase
+  // Otherwise resolve the candidate's latest persisted offer.
   if (candidate?.id) {
     try {
-      const { data } = await supabase
-        .from("offer_letters")
-        .select("*")
-        .eq("candidate_id", candidate.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (data) return data as OfferLetter;
-    } catch (_e) { /* Supabase unavailable – use synthetic offer */ }
-  }
-
-  // 5. Fallback synthetic offer with safe defaults
-  if (candidate) {
-    return {
-      id: `synth-${candidate.id}`,
-      candidate_id: candidate.id,
-      candidate_name: candidate.full_name,
-      candidate_email: candidate.email || "",
-      candidate_phone: candidate.phone || "",
-      job_title: candidate.job_title || candidate.position || "Designated Role",
-      department: candidate.department || "",
-      division: candidate.division || "",
-      business_unit: candidate.division || "",
-      employment_type: "Full-Time",
-      base_salary: candidate.expected_salary || 0,
-      currency: "USD",
-      probation_months: 3,
-      allowances: [],
-      benefits_summary: "Standard comprehensive healthcare, paid annual leave, and public holidays.",
-      status: (doc.stage_key as any) || "accepted",
-      offer_number: offerNumber || "OFF-RECORD",
-      created_at: candidate.created_at || new Date().toISOString(),
-      target_start_date: candidate.created_at || new Date().toISOString(),
-      decision_at: doc.uploaded_at || new Date().toISOString(),
-    } as OfferLetter;
+      const offers = await api.get<OfferLetter[]>(`/recruitment/offers?candidateId=${encodeURIComponent(candidate.id)}`);
+      return offers[0] || null;
+    } catch { /* No persisted offer is available. */ }
   }
 
   return null;

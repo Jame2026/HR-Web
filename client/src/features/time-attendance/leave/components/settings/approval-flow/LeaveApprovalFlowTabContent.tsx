@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Employee } from "@/features/time-attendance/leave/types";
@@ -21,14 +21,6 @@ interface UnitOption {
   is_site?: boolean;
   branch_id?: string;
 }
-
-const FALLBACK_DEFAULT_UNITS: UnitOption[] = [
-  { id: "cf4826f4-c8ee-4e58-a27d-1b4481eb91f7", name: "UNI Holding", company_name: "UNI Holding", is_site: false },
-  { id: "e2c082b8-7b47-4210-81ab-c3ac183c4a44", name: "UNIQUE NOBLE INVESTMENT CO., LTD", company_name: "UNIQUE NOBLE INVESTMENT CO., LTD", is_site: false },
-  { id: "39db8ecc-67f0-45d5-933a-6c8f17d8f030", name: "OPS SOLUTIONS CO., LTD", company_name: "OPS SOLUTIONS CO., LTD", is_site: false },
-  { id: "086ffacf-abe1-47aa-87d9-a5cc80a85853", name: "PINEX AGRO CO., LTD", company_name: "PINEX AGRO CO., LTD", is_site: false },
-  { id: "bf59e1cb-febb-4f35-8d5d-87124729f09f", name: "KampongThom", company_name: "KampongThom Site", is_site: true },
-];
 
 interface LeaveApprovalFlowTabContentProps {
   canModify?: boolean;
@@ -103,11 +95,6 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
       }
     }
 
-    // 4. If still empty, use fallback defaults
-    if (list.length === 0) {
-      return FALLBACK_DEFAULT_UNITS;
-    }
-
     return list;
   }, [scopeBranches, fetchedBranches, fetchedSites]);
 
@@ -137,7 +124,7 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
         (u.company_name && /uni/i.test(u.company_name)) ||
         /noble/i.test(u.name)
     );
-    return uni ? uni.id : availableUnits[0]?.id || FALLBACK_DEFAULT_UNITS[0].id;
+    return uni ? uni.id : availableUnits[0]?.id || "";
   }, [availableUnits]);
 
   const [selectedUnitId, setSelectedUnitIdState] = useState<string>(defaultUnitId);
@@ -160,70 +147,41 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
     }
   }, [selectedUnitId, defaultUnitId]);
 
-  const currentUnit = useMemo(() => {
-    return (
-      availableUnits.find((u) => u.id === selectedUnitId) ||
-      availableUnits[0] ||
-      FALLBACK_DEFAULT_UNITS[0]
-    );
-  }, [availableUnits, selectedUnitId]);
-
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
   // 3. Employees list
   const [dbEmployees, setDbEmployees] = useState<Employee[]>([]);
 
   useEffect(() => {
-    // Fetch branches
-    supabase
-      .from("branches")
-      .select("id, name, company_name")
-      .is("deleted_at", null)
-      .order("name")
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          setFetchedBranches(
-            data.map((b) => ({
-              id: b.id,
-              name: b.name,
-              company_name: b.company_name || b.name,
-              is_site: false,
-            }))
-          );
-        }
-      });
-
-    // Fetch work_locations / sites
-    supabase
-      .from("work_locations")
-      .select("id, name, branch_id")
-      .is("deleted_at", null)
-      .order("name")
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          setFetchedSites(
-            data.map((s) => ({
-              id: `site:${s.id}`,
-              name: s.name,
-              company_name: s.name,
-              is_site: true,
-              branch_id: s.branch_id,
-            }))
-          );
-        }
-      });
-
-    // Fetch full employees with position
-    supabase
-      .from("employees")
-      .select("id, first_name, last_name, role, department, avatar_url, email, branch_id, position, site, bu_full_name")
-      .is("deleted_at", null)
-      .order("first_name")
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          setDbEmployees(data as Employee[]);
-        }
-      });
+    let cancelled = false;
+    const loadReferences = async () => {
+      try {
+        const [branches, locations, employees] = await Promise.all([
+          api.get<Array<{ id: string; name: string; company_name?: string | null }>>("/reference/branches"),
+          api.get<Array<{ id: string; name: string; branch_id?: string | null }>>("/reference/work-locations"),
+          api.get<Employee[]>("/employees/approval-options"),
+        ]);
+        if (cancelled) return;
+        setFetchedBranches(branches.map((branch) => ({
+          id: branch.id,
+          name: branch.name,
+          company_name: branch.company_name || branch.name,
+          is_site: false,
+        })));
+        setFetchedSites(locations.map((location) => ({
+          id: `site:${location.id}`,
+          name: location.name,
+          company_name: location.name,
+          is_site: true,
+          branch_id: location.branch_id || undefined,
+        })));
+        setDbEmployees(employees);
+      } catch (error) {
+        console.error("Failed to load leave approval references:", error);
+      }
+    };
+    void loadReferences();
+    return () => { cancelled = true; };
   }, []);
 
   const allEmployees = useMemo<Employee[]>(() => {

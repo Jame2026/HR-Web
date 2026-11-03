@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../types";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
 
@@ -35,14 +35,14 @@ export const ComplaintSuggestionCard: React.FC<ComplaintSuggestionCardProps> = (
     if (!employee?.id) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("complaints_suggestions")
-        .select("*")
-        .eq("employee_id", employee.id)
-        .order("entry_date", { ascending: false });
+      const data = await api.get<Array<{
+        id: string; employee_id?: string | null; type: FeedbackItem["type"]; subject: string;
+        details: string; entry_date: string; status: FeedbackItem["status"]; target_to?: string | null;
+        direction?: FeedbackItem["direction"];
+      }>>("/hr/complaints");
 
-      if (!error && data) {
-        const mapped: FeedbackItem[] = data.map((d: any) => ({
+      if (data) {
+        const mapped: FeedbackItem[] = data.filter((item) => item.employee_id === employee.id).map((d) => ({
           id: d.id,
           type: d.type,
           subject: d.subject,

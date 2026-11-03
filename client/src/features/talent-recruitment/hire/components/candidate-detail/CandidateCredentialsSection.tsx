@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useMemo } from "react";
 import type { Candidate } from "../../types";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { parseCredentialList } from "./candidateInfoUtils";
 import { CredentialColumn } from "./CredentialColumn";
@@ -32,14 +32,10 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
   const handleSaveCredentials = async () => {
     setSavingCredentials(true);
     try {
-      const { error } = await supabase
-        .from("candidates")
-        .update({
-          education: eduValue.trim() || null,
-          work_experience: expValue.trim() || null,
-        })
-        .eq("id", candidate.id);
-      if (error) throw error;
+      await api.patch(`/recruitment/candidates/${candidate.id}/profile`, {
+        education: eduValue.trim() || null,
+        work_experience: expValue.trim() || null,
+      });
       candidate.education = eduValue.trim() || null;
       candidate.work_experience = expValue.trim() || null;
       setIsEditingCredentials(false);

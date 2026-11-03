@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { HiringRequest } from "../types";
 import { executeApprovalStep, executeRejectionStep } from "./hiringDecisionExecutors";
@@ -37,16 +37,10 @@ export function useHiringRequestDecision({
   const handleAssignHrOfficer = useCallback(
     async (requestId: string, hrId: string | null, hrName: string | null) => {
       try {
-        const { error } = await supabase
-          .from("hiring_requests")
-          .update({
-            hr_assigned_to_id: hrId,
-            hr_assigned_to_name: hrName,
-            assigned_recruiter_id: hrId,
-            assigned_recruiter_name: hrName,
-          })
-          .eq("id", requestId);
-        if (error) throw error;
+        await api.patch(
+          `/recruitment/hiring-requests/${encodeURIComponent(requestId)}/assignment`,
+          { employeeId: hrId }
+        );
         toast("Recruiter Updated", hrName ? `Assigned to ${hrName}.` : "Recruiter unassigned.", "success");
         await loadData();
       } catch (err: any) {

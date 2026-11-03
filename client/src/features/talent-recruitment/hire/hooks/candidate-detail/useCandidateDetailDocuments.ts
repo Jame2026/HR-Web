@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
 import type { Candidate, CandidateDocument } from "../../types";
@@ -41,16 +41,11 @@ export function useCandidateDetailDocuments({
         const allDocs = [...existingDocs, ...newDocs];
         const primaryDoc = allDocs[0] || null;
 
-        const { error } = await supabase
-          .from("candidates")
-          .update({
+        await api.patch(`/recruitment/candidates/${id}/documents`, {
             documents: allDocs,
             resume_url: primaryDoc?.url || null,
             resume_name: primaryDoc?.name || null,
-          })
-          .eq("id", id);
-
-        if (error) throw error;
+        });
 
         setCandidate((prev) =>
           prev
@@ -107,12 +102,7 @@ export function useCandidateDetailDocuments({
 
         const allDocs = [...existingDocs, newDoc];
 
-        const { error } = await supabase
-          .from("candidates")
-          .update({ documents: allDocs })
-          .eq("id", id);
-
-        if (error) throw error;
+        await api.patch(`/recruitment/candidates/${id}/documents`, { documents: allDocs });
 
         setCandidate((prev) => (prev ? { ...prev, documents: allDocs } : prev));
         toast("Evidence Uploaded", `Document attached to "${stageKey}" stage.`, "success");
@@ -136,16 +126,11 @@ export function useCandidateDetailDocuments({
       const primaryDoc = remaining[0] || null;
 
       try {
-        const { error } = await supabase
-          .from("candidates")
-          .update({
+        await api.patch(`/recruitment/candidates/${id}/documents`, {
             documents: remaining,
             resume_url: primaryDoc?.url || null,
             resume_name: primaryDoc?.name || null,
-          })
-          .eq("id", id);
-
-        if (error) throw error;
+        });
 
         setCandidate((prev) =>
           prev

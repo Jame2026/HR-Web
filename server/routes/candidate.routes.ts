@@ -36,8 +36,24 @@ const profileSchema = z.object({
   phone: z.string().trim().max(100).nullable().optional(), location: optionalText,
   education: optionalText, work_experience: optionalText, skills: stringList, languages: stringList,
   expected_salary: z.number().min(0).max(9999999999.99).nullable().optional(),
+  kh_name: z.string().trim().max(500).nullable().optional(), gender: z.string().trim().max(100).nullable().optional(),
+  date_of_birth: z.iso.date().nullable().optional(), marital_status: z.string().trim().max(100).nullable().optional(),
+  national_id_number: z.string().trim().max(200).nullable().optional(), code_bu: z.string().trim().max(200).nullable().optional(),
+  bu_full_name: z.string().trim().max(500).nullable().optional(), handle_bu: z.string().trim().max(200).nullable().optional(),
+  division: z.string().trim().max(500).nullable().optional(), department: z.string().trim().max(500).nullable().optional(),
+  position: z.string().trim().max(500).nullable().optional(), site: z.string().trim().max(500).nullable().optional(),
+  working_location: z.string().trim().max(500).nullable().optional(), working_hour: z.string().trim().max(200).nullable().optional(),
+  total_working_days: z.string().trim().max(200).nullable().optional(), employment_type: z.string().trim().max(200).nullable().optional(),
+  start_date: z.iso.date().nullable().optional(), line_manager: z.string().trim().max(500).nullable().optional(),
+  contract_type: z.string().trim().max(200).nullable().optional(), fdc_end_date: z.iso.date().nullable().optional(),
+  hiring_status: z.string().trim().max(200).nullable().optional(), basic_salary: z.number().min(0).max(9999999999.99).nullable().optional(),
+  tax_method: z.string().trim().max(200).nullable().optional(), allowance: optionalText,
+  bank_account_number: z.string().trim().max(200).nullable().optional(), nssf_number: z.string().trim().max(200).nullable().optional(),
+  current_address: optionalText, emergency_contact_name: z.string().trim().max(500).nullable().optional(),
+  emergency_phone_number: z.string().trim().max(100).nullable().optional(),
   notice_period: optionalText, assigned_recruiter_id: uuid.nullable().optional(),
   resume_url: z.string().max(4000).nullable().optional(), resume_name: z.string().max(500).nullable().optional(),
+  documents: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
   tags: stringList, source: z.string().trim().max(200).nullable().optional(), notes: optionalText,
 }).strict();
 const profilePatchSchema = profileSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a profile field to update');
@@ -45,9 +61,21 @@ type ProfileInput = z.infer<typeof profilePatchSchema>;
 function profileData(input: ProfileInput) {
   return { full_name: input.full_name, email: input.email, phone: input.phone, location: input.location,
     education: input.education, work_experience: input.work_experience, skills: input.skills,
-    languages: input.languages, expected_salary: input.expected_salary, notice_period: input.notice_period,
+    languages: input.languages, expected_salary: input.expected_salary, kh_name: input.kh_name, gender: input.gender,
+    date_of_birth: input.date_of_birth === undefined ? undefined : input.date_of_birth ? new Date(`${input.date_of_birth}T00:00:00.000Z`) : null,
+    marital_status: input.marital_status, national_id_number: input.national_id_number, code_bu: input.code_bu,
+    bu_full_name: input.bu_full_name, handle_bu: input.handle_bu, division: input.division, department: input.department,
+    position: input.position, site: input.site, working_location: input.working_location, working_hour: input.working_hour,
+    total_working_days: input.total_working_days, employment_type: input.employment_type,
+    start_date: input.start_date === undefined ? undefined : input.start_date ? new Date(`${input.start_date}T00:00:00.000Z`) : null,
+    line_manager: input.line_manager, contract_type: input.contract_type,
+    fdc_end_date: input.fdc_end_date === undefined ? undefined : input.fdc_end_date ? new Date(`${input.fdc_end_date}T00:00:00.000Z`) : null,
+    hiring_status: input.hiring_status, basic_salary: input.basic_salary, tax_method: input.tax_method,
+    allowance: input.allowance, bank_account_number: input.bank_account_number, nssf_number: input.nssf_number,
+    current_address: input.current_address, emergency_contact_name: input.emergency_contact_name,
+    emergency_phone_number: input.emergency_phone_number, notice_period: input.notice_period,
     assigned_recruiter_id: input.assigned_recruiter_id, tags: input.tags, source: input.source, notes: input.notes,
-    resume_url: input.resume_url, resume_name: input.resume_name };
+    resume_url: input.resume_url, resume_name: input.resume_name, documents: input.documents as Prisma.InputJsonValue | undefined };
 }
 const ratingSchema = z.object({ rating: z.number().int().min(0).max(5).nullable() }).strict();
 const applicationSchema = z.object({
@@ -152,7 +180,7 @@ router.post('/candidates', async (req, res, next) => {
       if (input.assigned_recruiter_id && !await tx.employees.findFirst({ where: { id: input.assigned_recruiter_id, deleted_at: null }, select: { id: true } })) {
         throw new ValidationError('Recruiter not found');
       }
-      const item = await tx.candidates.create({ data: { ...profileData(input), id, full_name: input.full_name, email: input.email, job_posting_id: input.job_posting_id, stage: 'cv_received' }, include: relations });
+      const item = await tx.candidates.create({ data: { ...profileData(input), id, full_name: input.full_name, email: input.email, job_posting_id: input.job_posting_id, stage: 'cv_received' } as Prisma.candidatesUncheckedCreateInput, include: relations });
       await tx.candidate_applications.create({ data: { candidate_id: id, job_posting_id: input.job_posting_id, stage: 'cv_received', source: input.source, notes: input.notes, outcome: 'in_progress' } });
       await tx.audit_logs.create({ data: { ...audit(req, id, 'created', 'Created candidate and initial application', job.branch_id), metadata: { request_hash: hash, actor_id: req.user!.id } } });
       return { item, created: true };
@@ -174,7 +202,7 @@ router.patch('/candidates/:id/profile', async (req, res, next) => {
       if (!item) throw new NotFoundError('Candidate not found');
       if (input.job_posting_id && input.job_posting_id !== item.job_posting_id) throw new ConflictError('Use the candidate application workflow to change jobs');
       if (input.assigned_recruiter_id && !await tx.employees.findFirst({ where: { id: input.assigned_recruiter_id, deleted_at: null }, select: { id: true } })) throw new ValidationError('Recruiter not found');
-      const updated = await tx.candidates.updateMany({ where, data: profileData(input) });
+      const updated = await tx.candidates.updateMany({ where, data: profileData(input) as Prisma.candidatesUncheckedUpdateManyInput });
       if (!updated.count) throw new NotFoundError('Candidate not found');
       await tx.audit_logs.create({ data: audit(req, id, 'updated', 'Updated candidate profile', item.job_postings?.branch_id ?? null) });
       return tx.candidates.findUniqueOrThrow({ where: { id }, include: relations });

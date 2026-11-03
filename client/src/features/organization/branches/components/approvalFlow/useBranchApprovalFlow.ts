@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "@/features/time-attendance/leave/types";
 import {
   type LeaveApprovalFlowStep,
@@ -11,7 +11,7 @@ import {
 } from "@/features/time-attendance/leave/services/leaveApprovalGroupService";
 
 export function useBranchApprovalFlow(branchId: string, branchName: string = "Business Unit") {
-  // Synchronously initialize steps from storage so table displays immediately
+  // Use only the transient cache; persisted flow data is fetched from the API below.
   const [steps, setSteps] = useState<LeaveApprovalFlowStep[]>(() =>
     getStoredTableSteps(branchId, branchName)
   );
@@ -27,7 +27,7 @@ export function useBranchApprovalFlow(branchId: string, branchName: string = "Bu
     setSteps(getStoredTableSteps(branchId, branchName));
     let active = true;
     fetchLeaveApprovalFlowFromDb(branchId, branchName).then((dbSteps) => {
-      if (active && dbSteps && dbSteps.length > 0) {
+      if (active && dbSteps) {
         setSteps(dbSteps);
       }
     });
@@ -39,34 +39,13 @@ export function useBranchApprovalFlow(branchId: string, branchName: string = "Bu
   // Load employee list in background for modal auto-completion
   useEffect(() => {
     let isMounted = true;
-    let query = supabase
-      .from("employees")
-      .select("id, first_name, last_name, role, department, avatar_url, email, branch_id, position")
-      .is("deleted_at", null)
-      .order("first_name");
-
-    if (branchId) {
-      query = query.eq("branch_id", branchId);
-    }
-
-    query.then(({ data }) => {
-      if (!isMounted) return;
-      const buEmps = (data as Employee[]) || [];
-      if (buEmps.length > 0) {
-        setEmployees(buEmps);
-      } else {
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, role, department, avatar_url, email, branch_id, position")
-          .is("deleted_at", null)
-          .order("first_name")
-          .then(({ data: all }) => {
-            if (isMounted) {
-              setEmployees((all as Employee[]) || []);
-            }
-          });
-      }
-    });
+    const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : "";
+    api.get<Employee[]>(`/employees/directory${query}`)
+      .then((data) => { if (isMounted) setEmployees(data); })
+      .catch((error) => {
+        console.error("Could not load employees for branch approval flow:", error);
+        if (isMounted) setEmployees([]);
+      });
 
     return () => {
       isMounted = false;

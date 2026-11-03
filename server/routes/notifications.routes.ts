@@ -17,15 +17,23 @@ router.put('/fcm-token', notificationController.registerFcmToken);
 
 router.get('/', async (req, res, next) => {
   try {
+    const query = z.object({
+      unread: z.enum(['true', 'false']).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+      entityId: z.string().trim().min(1).max(200).optional(),
+      since: z.string().datetime({ offset: true }).optional(),
+    }).strict().safeParse(req.query);
+    if (!query.success) throw new ValidationError('Invalid notification filters', query.error.flatten());
     const user = req.user;
     const userId = user?.id;
     if (!userId) throw new ForbiddenError('Authenticated user is required');
     const branchId = user.branchId;
-    const unread = req.query.unread === 'true';
-    const limit = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);
+    const limit = query.data.limit || 40;
     const rows = await prisma.notifications.findMany({
       where: {
-        ...(unread ? { is_read: false } : {}),
+        ...(query.data.unread === 'true' ? { is_read: false } : {}),
+        ...(query.data.entityId ? { entity_id: query.data.entityId } : {}),
+        ...(query.data.since ? { created_at: { gte: new Date(query.data.since) } } : {}),
         OR: branchId ? [
           { recipient_user_id: null, branch_id: null },
           { recipient_user_id: userId },

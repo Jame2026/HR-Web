@@ -42,10 +42,18 @@ export class CandidateService {
     ]);
     return { branches, workLocations, employees, assignments };
   }
-  async recordEvaluation(candidateId: string, input: { interviewId?: string; interviewerId: string | null; date: Date; score: number; feedback: string; notes: string; documents: unknown[] }) {
+  async recordEvaluation(candidateId: string, input: { interviewId?: string; interviewerId: string | null; date: Date; score: number; feedback: string; notes: string; documents?: unknown[]; evidence?: Record<string, unknown> }) {
     return prisma.$transaction(async (tx) => {
-      const candidate = await tx.candidates.findFirst({ where: { id: candidateId, deleted_at: null }, select: { id: true } });
+      await tx.$queryRaw`SELECT id FROM public.candidates WHERE id = ${candidateId}::uuid FOR UPDATE`;
+      const candidate = await tx.candidates.findFirst({ where: { id: candidateId, deleted_at: null }, select: { id: true, documents: true } });
       if (!candidate) throw new Error('Candidate not found');
+      let documents: Prisma.InputJsonValue[] = Array.isArray(candidate.documents) ? [...candidate.documents] as Prisma.InputJsonValue[] : [];
+      if (input.documents) documents = input.documents as Prisma.InputJsonValue[];
+      if (input.evidence) {
+        const stageKey = input.evidence.stage_key;
+        documents = documents.filter((item) => !item || typeof item !== 'object' || Array.isArray(item) || (item as Record<string, unknown>).stage_key !== stageKey);
+        documents.push(input.evidence as Prisma.InputJsonObject);
+      }
       const interview = input.interviewId
         ? await (async () => {
             const exists = await tx.interviews.findFirst({ where: { id: input.interviewId, candidate_id: candidateId, deleted_at: null }, select: { id: true } });
@@ -53,9 +61,27 @@ export class CandidateService {
             return tx.interviews.update({ where: { id: exists.id }, data: { score: input.score, feedback: input.feedback, status: 'completed' } });
           })()
         : await tx.interviews.create({ data: { candidate_id: candidateId, interviewer_id: input.interviewerId, scheduled_at: input.date, duration_minutes: 60, type: 'video', score: input.score, feedback: input.feedback, status: 'completed', notes: input.notes } });
-      await tx.candidates.update({ where: { id: candidateId }, data: { documents: input.documents as any } });
-      return { interview, documents: input.documents };
+      await tx.candidates.update({ where: { id: candidateId }, data: { documents } });
+      return { interview, documents };
     });
+  }
+
+  async isAssignedInterviewPanelMember(candidateId: string, interviewId: string, employeeId?: string | null) {
+    if (!employeeId) return false;
+    const interview = await prisma.interviews.findFirst({
+      where: { id: interviewId, candidate_id: candidateId, deleted_at: null },
+      select: { interviewer_id: true, notes: true },
+    });
+    if (!interview) return false;
+    if (interview.interviewer_id === employeeId) return true;
+    const panelIds = interview.notes?.match(/\[PanelIds:\s*(.*?)\]/i)?.[1]
+      .split(',').map((id) => id.trim()).filter(Boolean) || [];
+    return panelIds.includes(employeeId);
+  }
+  async isAssignedInterviewer(interviewId: string, employeeId?: string | null) {
+    if (!employeeId) return false;
+    const interview = await prisma.interviews.findFirst({ where: { id: interviewId, deleted_at: null }, select: { candidate_id: true } });
+    return interview ? this.isAssignedInterviewPanelMember(interview.candidate_id, interviewId, employeeId) : false;
   }
 
   async createInterview(candidateId: string, input: { interviewer_id: string | null; scheduled_at: Date; duration_minutes: number; type: string; notes: string | null }) {
@@ -111,10 +137,13 @@ export class CandidateService {
     return prisma.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, resume_url: true, resume_name: true } });
   }
 
-  async updateDocuments(id: string, documents: Prisma.InputJsonValue) {
-    const result = await prisma.candidates.updateMany({ where: { id, deleted_at: null }, data: { documents } });
+  async updateDocuments(id: string, documents: Prisma.InputJsonValue, resumeUrl?: string | null, resumeName?: string | null) {
+    const result = await prisma.candidates.updateMany({
+      where: { id, deleted_at: null },
+      data: { documents, ...(resumeUrl !== undefined ? { resume_url: resumeUrl } : {}), ...(resumeName !== undefined ? { resume_name: resumeName } : {}) },
+    });
     if (!result.count) throw new NotFoundError('Candidate not found');
-    return prisma.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, documents: true } });
+    return prisma.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, documents: true, resume_url: true, resume_name: true } });
   }
 
   async updateStage(id: string, stage: string, actorName: string, actorRole: string) {

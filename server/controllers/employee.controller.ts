@@ -77,6 +77,29 @@ export class EmployeeController extends BaseController {
     } catch (err) { next(err); }
   };
 
+  assetCatalog = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid asset catalog filters', query.error.flatten());
+      const access = await getModuleAccess(req, 'employees');
+      if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
+      if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
+      const branchId = query.data.branchId || (access.global ? null : access.branchId);
+      return this.ok(res, await this.service.listAssetCatalog(branchId));
+    } catch (error) { next(error); }
+  };
+
+  assets = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid employee ID');
+      const employee = await this.service.getEmployeeById(id.data);
+      const access = await getModuleAccess(req, 'employees');
+      assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });
+      return this.ok(res, await this.service.listEmployeeAssets(id.data));
+    } catch (error) { next(error); }
+  };
+
   getById = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const [result, access] = await Promise.all([this.service.getEmployeeById(req.params.id), getModuleAccess(req, 'employees')]);

@@ -4,13 +4,6 @@ import { sendDualRecruitmentNotification } from "../notifications/recruitmentNot
 import { escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import { notifySalaryApprovalRequired } from "@/services/notifications/recruitmentNotificationTriggers";
 
-export function generateOfferNumber(): string {
-  const prefix = "OFF";
-  const year = new Date().getFullYear();
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}-${year}-${rand}`;
-}
-
 export interface CreateProposalPayload {
   candidate: Candidate;
   requisition?: HiringRequest | null;
@@ -31,7 +24,6 @@ export interface CreateProposalPayload {
 export async function createSalaryProposal(payload: CreateProposalPayload): Promise<OfferLetter> {
   const { candidate, requisition, proposed_by_name, proposed_by_id } = payload;
   const now = new Date().toISOString();
-  const offerNumber = generateOfferNumber();
 
   const businessUnit =
     requisition?.business_unit ||
@@ -56,7 +48,7 @@ export async function createSalaryProposal(payload: CreateProposalPayload): Prom
 
   const newOffer: OfferLetter = {
     id: crypto.randomUUID(),
-    offer_number: offerNumber,
+    offer_number: "",
     candidate_id: candidate.id,
     candidate_name: candidate.full_name,
     candidate_email: candidate.email || null,
@@ -135,7 +127,7 @@ export async function createSalaryProposal(payload: CreateProposalPayload): Prom
 
     const auditDescription = hasSalaryChange
       ? `${proposed_by_name || "Manager"} changed salary from $${prevSalary} to $${payload.base_salary}. Reason: ${reasonText}.`
-      : `${proposed_by_name || "Manager"} proposed salary of $${payload.base_salary}/mo for ${candidate.full_name} (${offerNumber}). Business Unit: ${businessUnit}.`;
+      : `${proposed_by_name || "Manager"} proposed salary of $${payload.base_salary}/mo for ${candidate.full_name} (${saved.offer_number}). Business Unit: ${businessUnit}.`;
 
     // Canonical Notification Engine Dispatch (Event 10: Salary approval required)
     void notifySalaryApprovalRequired({

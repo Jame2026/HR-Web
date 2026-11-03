@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { FormRow } from "./FormRow";
 
 export interface SelectedSiteData {
@@ -30,16 +30,20 @@ export function SiteSearchSelector({ onSelectSite, selectedSiteName, onClearSite
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let active = true;
     (async () => {
       setLoading(true);
-      const { data } = await supabase
-        .from("work_locations")
-        .select("id, name, site_type, address, city, province, postal_code, country, latitude, longitude, geofence_radius_m")
-        .is("deleted_at", null)
-        .order("name");
-      if (data) setSites(data as SelectedSiteData[]);
-      setLoading(false);
+      try {
+        const data = await api.get<SelectedSiteData[]>("/reference/work-locations");
+        if (active) setSites(data);
+      } catch (error) {
+        console.error("Could not load work locations:", error);
+        if (active) setSites([]);
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
