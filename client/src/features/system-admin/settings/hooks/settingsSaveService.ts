@@ -35,7 +35,7 @@ export async function saveBranchSingleSetting(branchId: string, key: string, val
 }
 
 export async function saveSystemSingleSetting(key: string, val: string) {
-  return saveSystemSettings([{ key, value: val, updated_at: new Date().toISOString() }]);
+  return saveSystemSettings([{ key, value: val }]);
 }
 
 export async function saveSiteBatch(
@@ -63,7 +63,7 @@ export async function saveSiteBatch(
   }
 
   for (const key of systemKeys) {
-    const { error } = await saveSystemSettings([{ key: key, ...{ value: edited[key], updated_at: new Date().toISOString() } }]);
+    const { error } = await saveSystemSettings([{ key, value: edited[key] }]);
     if (error) throw error;
   }
 }
@@ -91,7 +91,7 @@ export async function saveBranchBatch(
   }
 
   for (const key of systemKeys) {
-    const { error } = await saveSystemSettings([{ key: key, ...{ value: edited[key], updated_at: new Date().toISOString() } }]);
+    const { error } = await saveSystemSettings([{ key, value: edited[key] }]);
     if (error) throw error;
   }
 }
@@ -101,7 +101,7 @@ export async function saveSystemBatch(
   edited: Record<string, string>
 ) {
   for (const key of changedKeys) {
-    const { error } = await saveSystemSettings([{ key, value: edited[key], updated_at: new Date().toISOString() }]);
+    const { error } = await saveSystemSettings([{ key, value: edited[key] }]);
     if (error) throw error;
   }
 }

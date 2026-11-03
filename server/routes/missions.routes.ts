@@ -15,6 +15,7 @@ router.get('/types', missionsController.getTypes);
 router.put('/types', missionsController.saveTypes);
 router.get('/', validateQuery(ListMissionsSchema), missionsController.list);
 router.post('/', validateBody(MissionCreateSchema), missionsController.create);
+router.post('/scheduled-task', missionsController.submitScheduledTask);
 router.get('/:id', missionsController.getOne);
 router.get('/:id/comments', missionsController.getComments);
 router.post('/:id/comments', missionsController.addComment);

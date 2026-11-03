@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job } from "../types";
 import { notifyInterviewScheduledOrCompleted } from "../services/notifications/recruitmentEventTriggers";
@@ -42,15 +42,10 @@ export async function executeSaveInterview(params: {
   };
 
   if (editingInterview) {
-    const { error } = await supabase.from("interviews").update(payload).eq("id", editingInterview.id);
-    if (error) throw error;
+    await api.patch(`/recruitment/interviews/${encodeURIComponent(editingInterview.id)}`, payload);
     toast("Interview Updated", "Interview details saved.", "success");
   } else {
-    const { error } = await supabase.from("interviews").insert({
-      ...payload,
-      status: "scheduled",
-    });
-    if (error) throw error;
+    await api.post(`/recruitment/candidates/${encodeURIComponent(payload.candidate_id)}/interviews`, payload);
     toast("Interview Scheduled", "Interview scheduled successfully.", "success");
   }
 

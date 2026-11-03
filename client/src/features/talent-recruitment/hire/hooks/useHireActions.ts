@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -97,8 +96,7 @@ export function useHireActions({
 
   const updateCandidateStage = useCallback(async (candidateId: string, stage: string) => {
     try {
-      const { error } = await supabase.from("candidates").update({ stage }).eq("id", candidateId);
-      if (error) throw error;
+      await api.patch(`/recruitment/candidates/${encodeURIComponent(candidateId)}/stage`, { stage });
       if (stage === "hired") {
         await startOnboardingForCandidate(candidateId, actorName);
         toast("Enrolled in Onboarding", "Candidate moved to Hired and enrolled in Onboarding pipeline.", "success");
@@ -147,8 +145,7 @@ export function useHireActions({
   const deleteInterview = useCallback(async (iv: Interview) => {
     if (!confirm("Are you sure you want to cancel and delete this interview?")) return;
     try {
-      const { error } = await supabase.from("interviews").update({ deleted_at: new Date().toISOString() }).eq("id", iv.id);
-      if (error) throw error;
+      await api.delete(`/recruitment/interviews/${encodeURIComponent(iv.id)}`);
       toast("Interview Cancelled", "Interview removed.", "success");
       await loadData();
     } catch (err: any) {

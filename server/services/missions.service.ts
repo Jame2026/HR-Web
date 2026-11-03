@@ -33,6 +33,23 @@ async function resolveEmployeeId(value: string): Promise<string> {
 }
 
 export class MissionsService {
+  async submitScheduledTask(input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null }) {
+    return prisma.$transaction(async (tx) => {
+      if (input.outsideWork) {
+        return Promise.all(input.employeeIds.map((employeeId) => tx.working_outside.create({ data: {
+          title: input.title, description: input.description, employee_id: employeeId, assigned_by: input.assignedBy, branch_id: input.branchId,
+          work_type: 'Outside Work', work_date: new Date(`${input.fromDate}T00:00:00.000Z`), status: 'in_progress', work_status: null,
+        } })));
+      }
+      return Promise.all(input.employeeIds.map((employeeId) => tx.missions.create({ data: {
+        employee_id: employeeId, assigned_by: input.assignedBy, branch_id: input.branchId, mission_type: input.missionType || 'Official Mission',
+        mission_for: input.missionFor, title: input.title, description: input.description, remark: input.remark,
+        from_date: new Date(`${input.fromDate}T00:00:00.000Z`), to_date: new Date(`${input.toDate}T00:00:00.000Z`),
+        from_time: input.fromTime, to_time: input.toTime, total_days: input.totalDays, attachment_url: input.attachmentUrl,
+        attachment_name: input.attachmentName, team_employee_ids: input.employeeIds, status: 'todo', priority: 'high',
+      } })));
+    });
+  }
   async getMissionTypes() {
     const row = await prisma.system_settings.findUnique({
       where: { key: 'mission_types' },

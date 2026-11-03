@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBranchScope } from "@/context/BranchContext";
@@ -42,10 +42,12 @@ export function useAnnouncementMutations({
   const openAnnouncement = useCallback(
     async (a: Announcement) => {
       setSelectedId(a.id);
-      await supabase.from("announcements").update({ view_count: (a.view_count || 0) + 1 }).eq("id", a.id);
-      setAnnouncements((prev) =>
-        prev.map((item) => (item.id === a.id ? { ...item, view_count: item.view_count + 1 } : item))
-      );
+      try {
+        const updated = await api.post<{ view_count: number }>(`/announcements/${encodeURIComponent(a.id)}/view`);
+        setAnnouncements((prev) => prev.map((item) => item.id === a.id ? { ...item, view_count: updated.view_count } : item));
+      } catch (error) {
+        console.error('Failed to record announcement view:', error);
+      }
     },
     [setAnnouncements, setSelectedId]
   );
@@ -83,8 +85,8 @@ export function useAnnouncementMutations({
       if (!canManage) return;
 
       const newPinned = !a.pinned;
-      const { error } = await supabase.from("announcements").update({ pinned: newPinned }).eq("id", a.id);
-      if (!error) {
+      try {
+        await api.patch(`/announcements/${encodeURIComponent(a.id)}/pin`, { pinned: newPinned });
         setAnnouncements((prev) =>
           prev.map((item) => (item.id === a.id ? { ...item, pinned: newPinned } : item))
         );
@@ -98,7 +100,7 @@ export function useAnnouncementMutations({
           actorRole: role?.name || "Unknown",
           description: `${newPinned ? "Pinned" : "Unpinned"} announcement "${a.title}"`,
         });
-      }
+      } catch (error) { toast("Error", "Could not update announcement pin", "error"); }
     },
     [canManage, authorName, role?.name, setAnnouncements]
   );

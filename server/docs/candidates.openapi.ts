@@ -36,6 +36,9 @@ function operation(summary: string, parameters: object[], body?: object, created
 }
 
 export const candidateOpenApiPaths = {
+  '/recruitment/hiring-modal-data': {
+    get: operation('Get branches, work locations, employees, and role assignments for the hiring modal', [{ name: 'branchId', in: 'query', schema: uuid }]),
+  },
   '/recruitment/jobs': {
     get: operation('List job postings in recruitment scope', [
       { name: 'branchId', in: 'query', schema: uuid, description: 'Optional branch filter; caller permissions still apply.' },
@@ -86,6 +89,24 @@ export const candidateOpenApiPaths = {
   '/recruitment/candidates/{id}/profile': {
     patch: operation('Update candidate profile fields; job and approval stage changes use dedicated workflows', [idParameter], patchProfile),
   },
+  '/recruitment/candidates/{id}/stage': {
+    patch: operation('Move a candidate to a recruitment stage and synchronize their application stage', [idParameter], {
+      type: 'object', additionalProperties: false, required: ['stage'], properties: { stage: { type: 'string', minLength: 1, maxLength: 80 } },
+    }),
+  },
+  '/recruitment/candidates/{id}/interviews': {
+    post: operation('Schedule a candidate interview', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewer_id', 'scheduled_at', 'duration_minutes', 'type', 'notes'], properties: { interviewer_id: { ...uuid, nullable: true }, scheduled_at: { type: 'string', format: 'date-time' }, duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 }, type: { type: 'string', enum: ['video', 'in-person', 'phone'] }, notes: { type: 'string', nullable: true } } }, true),
+  },
+  '/recruitment/candidates/{id}/evaluations': {
+    post: operation('Save a stage evaluation and its candidate evidence atomically', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewerId', 'date', 'score', 'feedback', 'notes', 'documents'], properties: { interviewId: uuid, interviewerId: { ...uuid, nullable: true }, date: { type: 'string', format: 'date-time' }, score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string' }, notes: { type: 'string', maxLength: 4000 }, documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } } } }),
+  },
+  '/recruitment/interviews/{id}/feedback': {
+    patch: operation('Submit interview scorecard feedback', [idParameter], { type: 'object', additionalProperties: false, required: ['score', 'feedback'], properties: { score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string', nullable: true } } }),
+  },
+  '/recruitment/interviews/{id}': {
+    patch: operation('Update a scheduled candidate interview', [idParameter], { type: 'object', additionalProperties: false, required: ['candidate_id', 'interviewer_id', 'scheduled_at', 'duration_minutes', 'type', 'notes'], properties: { candidate_id: uuid, interviewer_id: { ...uuid, nullable: true }, scheduled_at: { type: 'string', format: 'date-time' }, duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 }, type: { type: 'string', enum: ['video', 'in-person', 'phone'] }, notes: { type: 'string', nullable: true } } }),
+    delete: operation('Cancel and soft-delete a candidate interview', [idParameter]),
+  },
   '/recruitment/candidates/{id}/rating': {
     patch: operation('Rate a candidate', [idParameter], rating),
   },
@@ -99,5 +120,6 @@ export const candidateOpenApiPaths = {
   },
   '/recruitment/candidates/{id}/documents': {
     post: operation('Append a document without losing concurrent uploads', [idParameter], document, true),
+    patch: operation('Replace candidate document metadata and verification status', [idParameter], { type: 'object', additionalProperties: false, required: ['documents'], properties: { documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } } } }),
   },
 };

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, NewInterviewFormState } from "../types";
 import { notifyInterviewScheduledOrCompleted } from "../services/notifications/recruitmentEventTriggers";
@@ -76,8 +76,7 @@ export function useCandidateDetailFeedback({
           ? myEmployeeId
           : null;
 
-        const { error } = await supabase.from("interviews").insert({
-          candidate_id: targetCandidateId,
+        const result = await api.post<{ candidate: { full_name: string; assigned_recruiter_id: string | null; job_postings: { title: string } | null } | null }>(`/recruitment/candidates/${encodeURIComponent(targetCandidateId)}/interviews`, {
           interviewer_id: selectedInterviewerId,
           scheduled_at: new Date(newInterview.scheduled_at).toISOString(),
           duration_minutes: Number(newInterview.duration_minutes) || 60,
@@ -86,14 +85,8 @@ export function useCandidateDetailFeedback({
           status: "scheduled",
         });
 
-        if (error) throw error;
-
         // Standing notification: Interviewer / Hiring Manager + Assigned Recruiter
-        const { data: candInfo } = await supabase
-          .from("candidates")
-          .select("full_name, assigned_recruiter_id, job_postings(title)")
-          .eq("id", targetCandidateId)
-          .maybeSingle();
+        const candInfo = result.candidate;
 
         if (candInfo) {
           const panelIds = newInterview.interviewer_ids || (selectedInterviewerId ? [selectedInterviewerId] : []);
@@ -133,23 +126,14 @@ export function useCandidateDetailFeedback({
       if (!feedbackInterview || !candidateId) return;
       setSavingFeedback(true);
       try {
-        const { error } = await supabase
-          .from("interviews")
-          .update({
+        const result = await api.patch<{ candidates: { id: string; full_name: string; assigned_recruiter_id: string | null; job_postings: { title: string } | null }; employees: { first_name: string; last_name: string } | null }>(`/recruitment/interviews/${encodeURIComponent(feedbackInterview.id)}/feedback`, {
             score: feedbackScore,
             feedback: feedbackText.trim() || null,
             status: "completed",
-          })
-          .eq("id", feedbackInterview.id);
-
-        if (error) throw error;
+          });
 
         // Standing notification: Interview feedback submitted
-        const { data: candInfo } = await supabase
-          .from("candidates")
-          .select("full_name, assigned_recruiter_id, job_postings(title)")
-          .eq("id", candidateId)
-          .maybeSingle();
+        const candInfo = result.candidates;
 
         if (candInfo) {
           const panelMatch = (feedbackInterview.notes || "").match(/\[Panel:\s*(.*?)\]/i);
@@ -168,7 +152,7 @@ export function useCandidateDetailFeedback({
           await notifyInterviewScheduledOrCompleted({
             isCompleted: true,
             candidateName: candInfo.full_name,
-            candidateId,
+            candidateId: candInfo.id,
             jobTitle: (candInfo.job_postings as any)?.title || "Role",
             interviewType: feedbackInterview.type || "Interview",
             actorName,

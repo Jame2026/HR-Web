@@ -8,6 +8,78 @@ import { ValidationError } from '../utils/http-error.js';
 export class CandidateController extends BaseController {
   constructor(private service: CandidateService = candidateService) { super(); }
 
+  getHiringModalData = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ branchId: z.string().uuid().optional() }).safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid hiring modal scope');
+      const access = await getModuleAccess(req, 'hire');
+      if (!access.global && !access.hasModule) throw new ValidationError('Hiring access is required');
+      const branchId = access.global ? query.data.branchId : access.branchId;
+      return this.ok(res, await this.service.getHiringModalData(branchId));
+    } catch (error) { next(error); }
+  };
+
+  recordEvaluation = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.object({ interviewId: z.string().uuid().optional(), interviewerId: z.string().uuid().nullable(), date: z.string().datetime(), score: z.number().min(0).max(5), feedback: z.string(), notes: z.string().max(4000), documents: z.array(z.record(z.string(), z.unknown())).max(200) }).strict().safeParse(req.body);
+      if (!id.success || !body.success) throw new ValidationError('Invalid candidate evaluation');
+      const branchId = await this.service.getBranchId(id.data);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.recordEvaluation(id.data, { ...body.data, date: new Date(body.data.date) }));
+    } catch (error) { next(error); }
+  };
+
+  createInterview = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.object({ interviewer_id: z.string().uuid().nullable(), scheduled_at: z.string().datetime(), duration_minutes: z.number().int().min(1).max(1440), type: z.enum(['video', 'in-person', 'phone']), notes: z.string().nullable() }).strict().safeParse(req.body);
+      if (!id.success || !body.success) throw new ValidationError('Invalid interview details');
+      const branchId = await this.service.getBranchId(id.data);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.created(res, await this.service.createInterview(id.data, { ...body.data, scheduled_at: new Date(body.data.scheduled_at) }));
+    } catch (error) { next(error); }
+  };
+
+  updateInterview = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.object({ candidate_id: z.string().uuid(), interviewer_id: z.string().uuid().nullable(), scheduled_at: z.string().datetime(), duration_minutes: z.number().int().min(1).max(1440), type: z.enum(['video', 'in-person', 'phone']), notes: z.string().nullable() }).strict().safeParse(req.body);
+      if (!id.success || !body.success) throw new ValidationError('Invalid interview details');
+      const currentBranchId = await this.service.getInterviewBranchId(id.data);
+      const targetBranchId = await this.service.getBranchId(body.data.candidate_id);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId: currentBranchId }, { allowOwn: false });
+      assertRecordAccess(access, { branchId: targetBranchId }, { allowOwn: false });
+      return this.ok(res, await this.service.updateInterview(id.data, { candidate_id: body.data.candidate_id, interviewer_id: body.data.interviewer_id, scheduled_at: new Date(body.data.scheduled_at), duration_minutes: body.data.duration_minutes, type: body.data.type, notes: body.data.notes }));
+    } catch (error) { next(error); }
+  };
+
+  deleteInterview = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid interview ID');
+      const branchId = await this.service.getInterviewBranchId(id.data);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.deleteInterview(id.data));
+    } catch (error) { next(error); }
+  };
+
+  saveInterviewFeedback = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.object({ score: z.number().min(0).max(5), feedback: z.string().nullable() }).strict().safeParse(req.body);
+      if (!id.success || !body.success) throw new ValidationError('Invalid interview feedback');
+      const branchId = await this.service.getInterviewBranchId(id.data);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.saveInterviewFeedback(id.data, body.data.score, body.data.feedback));
+    } catch (error) { next(error); }
+  };
+
   updateResume = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);

@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { Job, Candidate } from "../types";
@@ -24,10 +23,11 @@ export function useCandidateMutations({
 
   const updateCandidateStage = useCallback(
     async (id: string, stage: string) => {
-      const { error } = await supabase.from("candidates").update({ stage }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/candidates/${encodeURIComponent(id)}/stage`, { stage });
+      } catch (error) {
         console.error("Failed to update candidate stage:", error);
-        toast("Error", `Failed to update candidate stage: ${error.message || "Unknown error"}`, "error");
+        toast("Error", `Failed to update candidate stage: ${error instanceof Error ? error.message : "Unknown error"}`, "error");
         return;
       }
       toast("Stage updated", `Candidate moved to ${STAGE_CONFIG[stage]?.label || stage}.`, "success");

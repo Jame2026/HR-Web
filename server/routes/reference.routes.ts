@@ -69,7 +69,18 @@ const scheduleSettingsBody = validateBody(z.object({
   settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).refine((settings) => Object.keys(settings).length > 0, 'At least one setting is required'),
 }).strict());
 router.patch('/branches/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
+router.patch('/branches/:id/profile', requireGlobalAdmin, referenceController.updateBranchProfile);
 router.patch('/work-locations/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
+router.put('/branches/:id/working-hours', validateBody(z.object({
+  work_start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
+  work_end_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
+  break_start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
+  break_end_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
+  is_four_punch_enabled: z.boolean(), late_grace_minutes: z.number().int().min(0).max(1440), early_leave_grace_minutes: z.number().int().min(0).max(1440),
+  morning_check_in_start: z.string(), morning_check_in_end: z.string(), morning_check_out_start: z.string(), morning_check_out_end: z.string(),
+  afternoon_check_in_start: z.string(), afternoon_check_in_end: z.string(), afternoon_check_out_start: z.string(), afternoon_check_out_end: z.string(),
+  auto_checkout_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), is_auto_checkout_enabled: z.boolean(),
+}).strict()), requireGlobalAdmin, referenceController.saveBranchWorkingHours);
 
 // 2. Departments & Divisions (Cached 12h)
 router.get('/departments', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDepartments);
@@ -93,10 +104,10 @@ router.get('/contract-types', async (_req, res, next) => {
   try { return res.json({ success: true, data: await prisma.contract_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, term: true, period_months: true, alert_days_before: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
   catch (error) { next(error); }
 });
-router.get('/job-statuses', async (_req, res, next) => {
-  try { return res.json({ success: true, data: await prisma.job_statuses.findMany({ where: { deleted_at: null }, select: { name: true }, orderBy: { name: 'asc' } }) }); }
-  catch (error) { next(error); }
-});
+router.get('/job-statuses', referenceController.getJobStatuses);
+router.post('/job-statuses', referenceController.createJobStatus);
+router.patch('/job-statuses/:id', referenceController.updateJobStatus);
+router.delete('/job-statuses/:id', referenceController.deleteJobStatus);
 router.get('/divisions', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDivisions);
 
 // 3. Holidays & Leave Types (Cached 24h)

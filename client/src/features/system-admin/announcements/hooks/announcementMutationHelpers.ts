@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { logActivity } from "@/lib/audit";
 import type { Announcement, AnnouncementFormState } from "../types";
 import { alertEmployeesAboutAnnouncement } from "./announcementNotificationHelpers";
@@ -61,15 +61,10 @@ export async function saveAnnouncementRecord({
   authorRole?: string | null;
 }) {
   if (editingId) {
-    const { error } = await supabase.from("announcements").update(payload).eq("id", editingId);
-    if (error) throw error;
-
+    await api.patch(`/announcements/${encodeURIComponent(editingId)}`, payload);
     if (payload.priority === "urgent" && userId) {
       try {
-        await supabase.from("announcement_acknowledgements").upsert(
-          { announcement_id: editingId, user_id: userId, accepted_at: new Date().toISOString() },
-          { onConflict: "announcement_id,user_id" }
-        );
+        await api.post(`/announcements/${encodeURIComponent(editingId)}/acknowledge`);
       } catch {
         // non-blocking
       }
@@ -87,19 +82,11 @@ export async function saveAnnouncementRecord({
     });
     return editingId;
   } else {
-    const { data, error } = await supabase
-      .from("announcements")
-      .insert({ ...payload, published_at: new Date().toISOString(), view_count: 0 })
-      .select()
-      .single();
-    if (error) throw error;
+    const data = await api.post<Announcement>("/announcements", payload);
 
     if (payload.priority === "urgent" && userId && data?.id) {
       try {
-        await supabase.from("announcement_acknowledgements").upsert(
-          { announcement_id: data.id, user_id: userId, accepted_at: new Date().toISOString() },
-          { onConflict: "announcement_id,user_id" }
-        );
+        await api.post(`/announcements/${encodeURIComponent(data.id)}/acknowledge`);
       } catch {
         // non-blocking
       }
@@ -128,17 +115,7 @@ export async function deleteAnnouncementRecord({
   authorName: string;
   authorRole?: string | null;
 }) {
-  const { error } = await supabase
-    .from("announcements")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: authorName })
-    .eq("id", announcement.id);
-  if (error) throw error;
-
-  await supabase
-    .from("notifications")
-    .delete()
-    .eq("source", "announcements")
-    .eq("entity_id", announcement.id);
+  await api.delete(`/announcements/${encodeURIComponent(announcement.id)}`);
 
   logActivity({
     module: "announcements",
@@ -164,16 +141,7 @@ export async function acknowledgeUrgentAnnouncementRecord({
   authorName: string;
   authorRole?: string | null;
 }) {
-  const { data, error } = await supabase
-    .from("announcement_acknowledgements")
-    .upsert(
-      { announcement_id: announcementId, user_id: userId, accepted_at: new Date().toISOString() },
-      { onConflict: "announcement_id,user_id" }
-    )
-    .select("announcement_id")
-    .single();
-
-  if (error) throw error;
+  const data = await api.post<{ announcement_id: string }>(`/announcements/${encodeURIComponent(announcementId)}/acknowledge`);
 
   logActivity({
     module: "announcements",
@@ -185,5 +153,5 @@ export async function acknowledgeUrgentAnnouncementRecord({
     description: `Acknowledged urgent announcement "${title || announcementId}"`,
   });
 
-  return data?.announcement_id || announcementId;
+  return data.announcement_id || announcementId;
 }

@@ -3,8 +3,64 @@ import { BaseController } from './base.controller.js';
 import { referenceDataService } from '../services/reference-data.service.js';
 import { ValidationError } from '../utils/http-error.js';
 import { z } from 'zod';
+import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { ForbiddenError } from '../utils/http-error.js';
 
 export class ReferenceController extends BaseController {
+  private async assertBranchesAccess(req: Request) {
+    const access = await getModuleAccess(req, 'branches');
+    if (!access.hasModule) throw new ForbiddenError('Branch management access is required');
+  }
+  getJobStatuses = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); return this.ok(res, await referenceDataService.listJobStatuses()); } catch (error) { next(error); } };
+  createJobStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.assertBranchesAccess(req);
+      const body = z.object({
+        name: z.string().trim().min(1).max(200),
+        code: z.string().trim().max(100),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        status: z.enum(['active', 'disabled']),
+        sort_order: z.number().int().min(0).max(10000),
+      }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Invalid job status', body.error.flatten());
+      return this.created(res, await referenceDataService.createJobStatus(body.data));
+    } catch (error) { next(error); }
+  };
+  updateJobStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.assertBranchesAccess(req);
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.object({
+        name: z.string().trim().min(1).max(200).optional(),
+        code: z.string().trim().max(100).optional(),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+        status: z.enum(['active', 'disabled']).optional(),
+      }).strict().refine((value) => Object.keys(value).length > 0).safeParse(req.body);
+      if (!id.success || !body.success) throw new ValidationError('Invalid job status update');
+      return this.ok(res, await referenceDataService.updateJobStatus(id.data, body.data));
+    } catch (error) { next(error); }
+  };
+  deleteJobStatus = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().safeParse(req.params.id); if (!id.success) throw new ValidationError('Invalid job status ID'); return this.ok(res, await referenceDataService.deleteJobStatus(id.data)); } catch (error) { next(error); } };
+  saveBranchWorkingHours = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid branch ID');
+      const result = await referenceDataService.saveBranchWorkingHours(id.data, req.body);
+      return this.ok(res, result, 'Branch working hours saved');
+    } catch (err) { next(err); }
+  };
+
+  updateBranchProfile = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.record(z.string(), z.unknown()).safeParse(req.body);
+      if (!id.success || !body.success) throw new ValidationError('Invalid branch profile update');
+      const allowed = new Set(['name','company_name','manager_name','status','location','registration_no','vat_no','industry','currency','rounding_digit','logo_url','physical_address','physical_city','physical_province','physical_postal_code','physical_country','mailing_address','mailing_city','mailing_province','mailing_postal_code','mailing_country','phone_number','email','website','legal_tax_number','legal_name','legal_business_activity','legal_address','legal_phone_number','legal_email','latitude','longitude','geofence_radius_m','is_biometrics_enabled']);
+      if (!Object.keys(body.data).length || Object.keys(body.data).some((key) => !allowed.has(key))) throw new ValidationError('Unsupported or empty branch profile fields');
+      return this.ok(res, await referenceDataService.updateBranchProfile(id.data, body.data), 'Branch profile updated');
+    } catch (err) { next(err); }
+  };
+
   updateScheduleSettings = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);

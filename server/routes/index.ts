@@ -31,6 +31,8 @@ import { trainingRoomRoutes } from './training-room.routes.js';
 import { announcementsRoutes } from './announcements.routes.js';
 import { toolsRoutes } from './tools.routes.js';
 import { itTicketRoutes } from './it-ticket.routes.js';
+import { itAssetRoutes } from './it-asset.routes.js';
+import { documentFolderRoutes } from './document-folder.routes.js';
 
 const apiRouter = Router();
 
@@ -60,6 +62,8 @@ apiRouter.use('/notifications', notificationsRoutes);
 apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/tools', toolsRoutes);
 apiRouter.use('/it/tickets', itTicketRoutes);
+apiRouter.use('/it/assets', itAssetRoutes);
+apiRouter.use('/document-folders', documentFolderRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/analytics', analyticsRoutes);
 apiRouter.use('/onboarding', onboardingRoutes);

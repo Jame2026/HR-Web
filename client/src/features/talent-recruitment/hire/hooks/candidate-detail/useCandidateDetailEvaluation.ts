@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { Candidate, Interview, CandidateDocument } from "../../types";
@@ -8,6 +8,8 @@ import { getStageInterview } from "../../constants/evidenceConfig";
 import { notifyInterviewScheduledOrCompleted } from "../../services/notifications/recruitmentEventTriggers";
 import { parseInterviewPanelFromNotes, isUserInvitedToInterview } from "../../utils/interviewPanelHelper";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+
+const isUuid = (value?: string | null) => Boolean(value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value));
 
 interface UseCandidateDetailEvaluationProps {
   id: string | undefined;
@@ -99,32 +101,6 @@ export function useCandidateDetailEvaluation({
           return;
         }
 
-        if (existingIv) {
-          await supabase
-            .from("interviews")
-            .update({
-              score: payload.overallScore,
-              feedback: formattedFeedback,
-              status: "completed",
-            })
-            .eq("id", existingIv.id);
-        } else {
-          await supabase.from("interviews").insert({
-            candidate_id: id,
-            interviewer_id:
-              myEmployeeId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(myEmployeeId)
-                ? myEmployeeId
-                : null,
-            scheduled_at: new Date(payload.date).toISOString(),
-            duration_minutes: 60,
-            type: "video",
-            score: payload.overallScore,
-            feedback: formattedFeedback,
-            status: "completed",
-            notes: `[Stage: ${payload.stageKey}] Evaluation submitted by ${payload.evaluatorName}`,
-          });
-        }
-
         const newEvidenceDoc: CandidateDocument = {
           name: `${stageLabel} - Evaluation Form`,
           url: `#evaluation-${payload.stageKey}`,
@@ -138,7 +114,15 @@ export function useCandidateDetailEvaluation({
         const existingDocs = (candidate.documents || []).filter((d) => d.stage_key !== payload.stageKey);
         const updatedDocs = [...existingDocs, newEvidenceDoc];
 
-        await supabase.from("candidates").update({ documents: updatedDocs }).eq("id", id);
+        await api.post(`/recruitment/candidates/${encodeURIComponent(id)}/evaluations`, {
+          interviewId: existingIv?.id,
+          interviewerId: existingIv?.interviewer_id || (isUuid(myEmployeeId) ? myEmployeeId : null),
+          date: new Date(payload.date).toISOString(),
+          score: payload.overallScore,
+          feedback: formattedFeedback,
+          notes: `[Stage: ${payload.stageKey}] Evaluation submitted by ${payload.evaluatorName}`,
+          documents: updatedDocs,
+        });
 
         setCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
         toast("Evaluation Form Recorded", `${stageLabel} evaluation verified and attached to stage evidence.`, "success");

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { ITAsset, AssetFormState } from "../types";
@@ -46,8 +46,9 @@ export function useAssetMutations({
         resolvedCategory.includes("Server") ? "Server" :
         resolvedCategory.includes("Network") ? "Network" : "Other";
 
-      let { error } = await supabase.from("it_assets").insert([
-        {
+      let error: any = null;
+      try {
+        await api.post("/it/assets", {
           name: assetForm.name,
           asset_tag: resolvedTag,
           type: resolvedType,
@@ -64,25 +65,8 @@ export function useAssetMutations({
           status: assetForm.employee_id ? "active" : assetForm.status || "inventory",
           photo_url: assetForm.photo_url || null,
           attachments: assetForm.attachments || [],
-        },
-      ]);
-
-      // If database has not yet run the migration for new columns, gracefully fallback to core schema
-      if (error && (error.message?.includes("column") || error.code === "PGRST204" || error.code === "42703")) {
-        console.warn("Retrying it_assets insert with core columns:", error.message);
-        const fallbackRes = await supabase.from("it_assets").insert([
-          {
-            name: assetForm.name,
-            asset_tag: resolvedTag,
-            type: resolvedType,
-            serial_number: assetForm.serial_number || null,
-            branch_id: resolvedBranch,
-            employee_id: assetForm.employee_id || null,
-            status: assetForm.employee_id ? "active" : assetForm.status || "inventory",
-          },
-        ]);
-        error = fallbackRes.error;
-      }
+        });
+      } catch (requestError) { error = requestError; }
 
       setSavingAsset(false);
       if (error) {
@@ -152,9 +136,9 @@ export function useAssetMutations({
         resolvedCategory.includes("Server") ? "Server" :
         resolvedCategory.includes("Network") ? "Network" : "Other";
 
-      let { error } = await supabase
-        .from("it_assets")
-        .update({
+      let error: any = null;
+      try {
+        await api.patch(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
           name: assetForm.name,
           asset_tag: assetForm.asset_tag,
           type: resolvedType,
@@ -171,26 +155,8 @@ export function useAssetMutations({
           status: assetForm.status,
           photo_url: assetForm.photo_url || null,
           attachments: assetForm.attachments || [],
-        })
-        .eq("id", editingAsset.id);
-
-      // Fallback to core columns if database migration not yet run
-      if (error && (error.message?.includes("column") || error.code === "PGRST204" || error.code === "42703")) {
-        console.warn("Retrying it_assets update with core columns:", error.message);
-        const fallbackRes = await supabase
-          .from("it_assets")
-          .update({
-            name: assetForm.name,
-            asset_tag: assetForm.asset_tag,
-            type: resolvedType,
-            serial_number: assetForm.serial_number || null,
-            branch_id: resolvedBranch,
-            employee_id: assetForm.employee_id || null,
-            status: assetForm.status,
-          })
-          .eq("id", editingAsset.id);
-        error = fallbackRes.error;
-      }
+        });
+      } catch (requestError) { error = requestError; }
 
       setSavingAsset(false);
       if (error) {
@@ -226,10 +192,9 @@ export function useAssetMutations({
       )
         return;
 
-      const { error } = await supabase
-        .from("it_assets")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
-        .eq("id", asset.id);
+      let error: any = null;
+      try { await api.delete(`/it/assets/${encodeURIComponent(asset.id)}`); }
+      catch (requestError) { error = requestError; }
 
       if (error) {
         toast("Error", "Failed to delete asset", "error");

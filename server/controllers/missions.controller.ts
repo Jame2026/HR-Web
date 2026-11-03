@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { MissionsService, missionsService } from '../services/missions.service.js';
+import { z } from 'zod';
+import { getModuleAccess, assertRecordAccess } from '../middleware/guards/module-access.middleware.js';
+import { ValidationError } from '../utils/http-error.js';
 import type {
   ListMissionsQuery,
   MissionCreateDTO,
@@ -11,6 +14,17 @@ export class MissionsController extends BaseController {
   constructor(private service: MissionsService = missionsService) {
     super();
   }
+
+  submitScheduledTask = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(100), branchId: z.string().uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.string().date(), toDate: z.string().date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable() }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Invalid scheduled task', body.error.flatten());
+      const module = body.data.outsideWork ? 'attendance' : 'missions';
+      const access = await getModuleAccess(req, module);
+      assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
+      return this.created(res, await this.service.submitScheduledTask({ ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
+    } catch (error) { next(error); }
+  };
 
   getTypes = async (req: Request, res: Response, next: NextFunction) => {
     try {

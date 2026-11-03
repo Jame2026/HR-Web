@@ -1,6 +1,42 @@
 import { prisma } from '../config/database.js';
 
 export class AnnouncementService {
+  async getBranchId(id: string) {
+    return (await prisma.announcements.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true } }))?.branch_id ?? null;
+  }
+
+  async save(payload: Record<string, unknown>, id?: string, userId?: string) {
+    const saved = id
+      ? await prisma.announcements.update({ where: { id }, data: payload as any })
+      : await prisma.announcements.create({ data: { ...payload, published_at: new Date(), view_count: 0 } as any });
+    if (payload.priority === 'urgent' && userId) {
+      await prisma.announcement_acknowledgements.upsert({
+        where: { announcement_id_user_id: { announcement_id: saved.id, user_id: userId } },
+        create: { announcement_id: saved.id, user_id: userId },
+        update: { accepted_at: new Date() },
+      });
+    }
+    return saved;
+  }
+
+  async remove(id: string, actor: string) {
+    return prisma.$transaction(async (tx) => {
+      const saved = await tx.announcements.update({ where: { id }, data: { deleted_at: new Date(), deleted_by: actor } });
+      await tx.notifications.deleteMany({ where: { source: 'announcements', entity_id: id } });
+      return saved;
+    });
+  }
+
+  async incrementView(announcementId: string) {
+    const row = await prisma.announcements.findFirst({ where: { id: announcementId, deleted_at: null }, select: { id: true } });
+    if (!row) return null;
+    return prisma.announcements.update({ where: { id: announcementId }, data: { view_count: { increment: 1 } }, select: { id: true, view_count: true } });
+  }
+
+  async setPinned(announcementId: string, pinned: boolean) {
+    return prisma.announcements.update({ where: { id: announcementId }, data: { pinned }, select: { id: true, pinned: true } });
+  }
+
   async getUrgentForUser(userId: string, branchId?: string | null) {
     const [announcements, acknowledgements] = await Promise.all([
       prisma.announcements.findMany({

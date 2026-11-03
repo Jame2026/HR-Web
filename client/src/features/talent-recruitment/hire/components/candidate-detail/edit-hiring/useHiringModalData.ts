@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ModalManagerEmployee, EditHiringFormData } from "./types";
 import {
   type BranchRecord,
@@ -21,19 +21,13 @@ export function useHiringModalData(isOpen: boolean, formData: EditHiringFormData
   useEffect(() => {
     if (!isOpen) return;
 
-    Promise.all([
-      supabase.from("branches").select("id, name, location").is("deleted_at", null).order("name"),
-      supabase.from("work_locations").select("id, name, description, branch_id").is("deleted_at", null).order("name"),
-      supabase.from("employees").select("id, first_name, last_name, email, phone, department, role, position, branch_id, bu_full_name, code_bu").is("deleted_at", null).order("first_name"),
-      supabase.from("user_role_assignments").select("id, user_id, email, display_name, role_id, deleted_at, app_roles(id, name, is_admin, branch_id)").is("deleted_at", null),
-    ]).then(([bRes, wRes, eRes, uRes]) => {
-      if (bRes.data) setDbBranches(bRes.data);
-      if (wRes.data) setDbWorkLocations(wRes.data);
-
-      const rawEmployees = eRes.data || [];
-      const assignments = (uRes.data || []) as any[];
-      setDbEmployees(enrichModalEmployees(rawEmployees, assignments));
-    });
+    api.get<{ branches: BranchRecord[]; workLocations: WorkLocationRecord[]; employees: any[]; assignments: any[] }>("/recruitment/hiring-modal-data")
+      .then(({ branches, workLocations, employees, assignments }) => {
+        setDbBranches(branches || []);
+        setDbWorkLocations(workLocations || []);
+        setDbEmployees(enrichModalEmployees(employees || [], assignments || []));
+      })
+      .catch((error) => console.error("Failed to load hiring modal data:", error));
   }, [isOpen]);
 
   const cleanBranches = useMemo(() => filterCleanBranches(dbBranches), [dbBranches]);

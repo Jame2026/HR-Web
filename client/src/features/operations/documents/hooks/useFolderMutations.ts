@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { DocumentFolder, FolderFormState } from "../types";
@@ -71,20 +71,14 @@ export function useFolderMutations({
 
       try {
         if (editingFolder) {
-          const { error } = await supabase
-            .from("document_folders")
-            .update({
+          await api.patch(`/document-folders/${encodeURIComponent(editingFolder.id)}`, {
               name: folderForm.label.trim(),
               description: folderForm.description.trim() || null,
               icon: folderForm.icon,
               color: colorPresetObj.color,
               bg: colorPresetObj.bg,
-              border: colorPresetObj.border,
               parent_id: folderForm.parentId || null,
-            })
-            .eq("id", editingFolder.id);
-
-          if (error) throw error;
+            });
           toast("Folder Updated", `Folder "${folderForm.label}" updated.`, "success");
         } else {
           const slugId =
@@ -95,20 +89,16 @@ export function useFolderMutations({
             "_" +
             Math.random().toString(36).substring(2, 6);
 
-          const { error } = await supabase.from("document_folders").insert({
+          await api.post("/document-folders", {
             id: slugId,
             name: folderForm.label.trim(),
             description: folderForm.description.trim() || null,
             icon: folderForm.icon,
             color: colorPresetObj.color,
             bg: colorPresetObj.bg,
-            border: colorPresetObj.border,
             parent_id: folderForm.parentId || null,
-            created_by: actorName,
             branch_id: targetBranch,
           });
-
-          if (error) throw error;
           toast("Folder Created", `Folder "${folderForm.label}" created.`, "success");
 
           if (folderForm.parentId) {
@@ -138,8 +128,7 @@ export function useFolderMutations({
       if (!confirm(`Are you sure you want to delete folder "${folder.label}"?`)) return;
 
       try {
-        const { error } = await supabase.from("document_folders").delete().eq("id", folder.id);
-        if (error) throw error;
+        await api.delete(`/document-folders/${encodeURIComponent(folder.id)}`);
 
         toast("Folder Deleted", `Folder "${folder.label}" removed.`, "success");
         if (activeCategory === folder.id) {
