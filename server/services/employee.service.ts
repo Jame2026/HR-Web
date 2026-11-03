@@ -30,18 +30,48 @@ export class EmployeeService {
   async listDirectory(search?: string, branchId?: string, employeeCode?: string, includeDeleted = false) {
     const where: any = { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { branch_id: branchId } : {}) };
     if (employeeCode) where.employee_code = employeeCode;
-    if (search) where.OR = [
-      { first_name: { contains: search, mode: 'insensitive' } },
-      { last_name: { contains: search, mode: 'insensitive' } },
-      { employee_code: { contains: search, mode: 'insensitive' } },
-    ];
+    if (search?.trim()) {
+      const terms = search.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, 8);
+      where.AND = terms.map((term) => {
+        const digits = /^\d+$/.test(term);
+        const padded = digits ? term.padStart(3, '0') : term;
+        return { OR: digits
+          ? [
+              { biometric_user_id: { contains: term, mode: 'insensitive' as const } },
+              { biometric_user_id: { equals: padded, mode: 'insensitive' as const } },
+              { employee_code: { contains: term, mode: 'insensitive' as const } },
+              { phone: { contains: term, mode: 'insensitive' as const } },
+              { nssf_number: { contains: term, mode: 'insensitive' as const } },
+            ]
+          : [
+              { first_name: { contains: term, mode: 'insensitive' as const } },
+              { last_name: { contains: term, mode: 'insensitive' as const } },
+              { kh_name: { contains: term, mode: 'insensitive' as const } },
+              { role: { contains: term, mode: 'insensitive' as const } },
+              { department: { contains: term, mode: 'insensitive' as const } },
+              { division: { contains: term, mode: 'insensitive' as const } },
+              { biometric_user_id: { contains: term, mode: 'insensitive' as const } },
+              { employee_code: { contains: term, mode: 'insensitive' as const } },
+              { email: { contains: term, mode: 'insensitive' as const } },
+              { phone: { contains: term, mode: 'insensitive' as const } },
+            ] };
+      });
+    }
     return prisma.employees.findMany({
       where,
       orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
+      ...(search?.trim() ? { take: 40 } : {}),
       include: {
         branches: { select: { id: true, name: true } },
         work_locations: { select: { id: true, name: true } },
       },
+    });
+  }
+
+  async getManagerNames(ids: string[]) {
+    return prisma.employees.findMany({
+      where: { id: { in: ids }, deleted_at: null },
+      select: { id: true, first_name: true, last_name: true, full_name: true, branch_id: true },
     });
   }
 

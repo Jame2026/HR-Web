@@ -8,7 +8,7 @@ import {
   renderEmergencyAndFamilySection,
   renderEducationAndWorkSection,
 } from "./single-pdf/singleEmployeePdfSections";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { formatKhmerFullName } from "../nameUtils";
 
 export async function exportSingleEmployeePDF(employee: Employee): Promise<boolean> {
@@ -28,11 +28,11 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
   let managerName = "—";
   const managerTarget = employee.reports_to || (isUuid(employee.line_manager) ? employee.line_manager : null);
   if (managerTarget && isUuid(managerTarget)) {
-    const { data: mgr } = await supabase
-      .from("employees")
-      .select("first_name, last_name, full_name")
-      .eq("id", managerTarget)
-      .maybeSingle();
+    const [mgr] = await api
+      .get<Pick<Employee, "id" | "first_name" | "last_name" | "full_name">[]>(
+        `/employees/manager-names?ids=${encodeURIComponent(managerTarget)}`
+      )
+      .catch(() => []);
     if (mgr) {
       managerName = formatKhmerFullName(mgr);
     }

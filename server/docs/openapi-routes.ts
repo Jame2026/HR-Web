@@ -25,7 +25,7 @@ const routes: Route[] = [
     ['get', '/auth/admin/my-role', 'Get current account role'], ['post', '/auth/admin/password-reset-requests', 'Review a password reset request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Authentication', body: method !== 'get' })),
   ...[
-    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/directory-metadata', 'Get directory metadata'], ['get', '/employees/{id}/profile-relations', 'Get employee profile relations'], ['post', '/employees/import', 'Import employees'], ['post', '/employees/bulk-delete', 'Move selected employees and accounts to the recycle bin'], ['get', '/recruitment/candidates/{id}/approval', 'Get candidate approval'], ['put', '/recruitment/candidates/{id}/approval', 'Save candidate approval'], ['get', '/recruitment/jobs/{jobId}/approval-context', 'Get candidate approval requisition context'],
+    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/directory-metadata', 'Get directory metadata'], ['get', '/employees/manager-names', 'Resolve employee manager names'], ['get', '/employees/{id}/profile-relations', 'Get employee profile relations'], ['post', '/employees/import', 'Import employees'], ['post', '/employees/bulk-delete', 'Move selected employees and accounts to the recycle bin'], ['get', '/recruitment/candidates/search', 'Search candidates'], ['get', '/recruitment/candidates/{id}/approval', 'Get candidate approval'], ['put', '/recruitment/candidates/{id}/approval', 'Save candidate approval'], ['get', '/recruitment/jobs/{jobId}/approval-context', 'Get candidate approval requisition context'],
     ['get', '/employees/approval-options', 'List approval candidates'], ['get', '/employees/{id}', 'Get an employee'], ['post', '/employees', 'Create an employee'],
     ['post', '/employees/duplicate-check', 'Find employees using an email or phone'], ['patch', '/employees/{id}', 'Update an employee'],
     ['patch', '/employees/{id}/status', 'Update employee status'],
@@ -94,6 +94,7 @@ const routes: Route[] = [
     ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Time & Attendance — Shifts', body: method === 'post' || method === 'patch' })),
   ...[
+    ['get', '/settings/system', 'Read system settings'], ['put', '/settings/system', 'Save system settings'],
     ['post', '/settings/smtp/test', 'Send a test email'], ['post', '/settings/smtp/send-invite', 'Send an invitation email'],
     ['get', '/settings/cache/status', 'Get cache status'], ['post', '/settings/cache/toggle', 'Toggle cache'],
     ['post', '/settings/cache/clear', 'Clear cache'], ['post', '/settings/cache/benchmark', 'Benchmark cache'],
@@ -114,6 +115,10 @@ const routes: Route[] = [
   { method: 'post', path: '/it/assets/assign-by-tags', tag: 'IT assets', summary: 'Assign tagged assets to an employee', body: true },
   { method: 'patch', path: '/it/assets/{id}', tag: 'IT assets', summary: 'Update an IT asset', body: true },
   { method: 'delete', path: '/it/assets/{id}', tag: 'IT assets', summary: 'Move an IT asset to the recycle bin' },
+  { method: 'get', path: '/tools', tag: 'Tools', summary: 'List tools, branch employees, assignments, and recent usage' },
+  { method: 'post', path: '/tools/{toolId}/assignments', tag: 'Tools', summary: 'Grant tool access to employees', body: true },
+  { method: 'patch', path: '/tools/assignments/{assignmentId}/revoke', tag: 'Tools', summary: 'Revoke a tool assignment' },
+  { method: 'patch', path: '/tools/{toolId}/status', tag: 'Tools', summary: 'Update tool status', body: true },
   { method: 'post', path: '/onboarding/start', tag: 'Onboarding', summary: 'Hire a candidate or start onboarding for an employee', body: true },
   { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
   { method: 'get', path: '/onboarding/requests/{id}/requirements', tag: 'Onboarding', summary: 'Get selected onboarding requirements' },
@@ -214,6 +219,9 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /tools/{toolId}/assignments': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
+  'patch /tools/{toolId}/status': objectBody({ status: { type: 'string', enum: ['active', 'inactive'] } }, ['status']),
+  'put /settings/system': objectBody({ entries: { type: 'array', minItems: 1, maxItems: 200, items: objectBody({ key: { type: 'string', minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_.:-]+$' }, value: { oneOf: [{ type: 'string', maxLength: 100000 }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }] }, type: { type: 'string', maxLength: 50 } }, ['key', 'value']) } }, ['entries']),
   'post /organization/divisions': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'code', 'head_of_division_id', 'head_of_division_name', 'status']),
   'patch /organization/divisions/{id}': objectBody({ name: string, code: { ...string, nullable: true }, head_of_division_id: { ...uuid, nullable: true }, head_of_division_name: { ...string, nullable: true }, status: { type: 'string', enum: ['active', 'disabled'] } }),
   'post /organization/departments': objectBody({ name: string, parent_department_id: { ...uuid, nullable: true }, parent_department_name: { ...string, nullable: true }, head_of_department_id: { ...uuid, nullable: true }, head_of_department_name: { ...string, nullable: true }, sort_order: { type: 'integer', minimum: 0 }, status: { type: 'string', enum: ['active', 'disabled'] } }, ['name', 'parent_department_id', 'parent_department_name', 'head_of_department_id', 'head_of_department_name', 'sort_order', 'status']),
@@ -332,6 +340,24 @@ const requestSchemas: Record<string, unknown> = {
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'get /tools': [
+    { name: 'branchId', in: 'query', description: 'Branch UUID to scope the tool catalogue; branch users are always restricted to their own branch.', schema: uuid },
+  ],
+  'get /employees/directory': [
+    { name: 'search', in: 'query', description: 'Search employee names, identifiers, contact details, role, or department.', schema: { type: 'string', maxLength: 200 } },
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID; caller permissions still apply.', schema: uuid },
+    { name: 'employeeCode', in: 'query', schema: string },
+    { name: 'includeDeleted', in: 'query', schema: { type: 'boolean', default: false } },
+  ],
+  'get /recruitment/candidates/search': [
+    { name: 'q', in: 'query', required: true, description: 'Candidate name or email search (1–200 characters).', schema: { type: 'string', minLength: 1, maxLength: 200 } },
+  ],
+  'get /settings/system': [
+    { name: 'keys', in: 'query', description: 'Optional comma-separated setting keys, up to 200.', schema: { type: 'string', maxLength: 40199 } },
+  ],
+  'get /employees/manager-names': [
+    { name: 'ids', in: 'query', required: true, description: 'Comma-separated employee UUIDs, up to 500.', schema: { type: 'string', maxLength: 18499 } },
+  ],
   'get /analytics/branch': [
     { name: 'branchId', in: 'query', required: true, description: 'Branch UUID to aggregate analytics for; caller must have analytics access to this branch.', schema: uuid },
   ],

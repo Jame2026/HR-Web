@@ -22,6 +22,7 @@ router.use(employeeMutationRoutes);
 // Not cached: responses depend on the caller (cache keys are per branch, not per user).
 router.get('/', employeeController.list);
 router.get('/directory', employeeController.directory);
+router.get('/manager-names', employeeController.managerNames);
 router.post('/import', validateBody(z.object({ employees: z.array(z.record(z.string(), z.unknown())).min(1).max(500) }).strict()), employeeController.importEmployees);
 router.get('/:id/profile-relations', async (req, res, next) => {
   try {

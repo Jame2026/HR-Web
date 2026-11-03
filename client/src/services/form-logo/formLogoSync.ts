@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import {
   DEFAULT_FORM_LOGO,
   DEFAULT_OPS_LOGO,
@@ -28,16 +28,15 @@ export async function syncOfficialFormLogoFromDb(): Promise<{
   englishName: string;
 }> {
   try {
-    const { data } = await supabase
-      .from("system_settings")
-      .select("key, value")
-      .in("key", [
+    const data = await api.get<{ key: string; value: string | null }[]>(
+      `/settings/system?keys=${encodeURIComponent([
         "official_form_logo",
         "bu_ops_logo",
         "company_khmer_name",
         "company_english_name",
-        "company_name",
-      ]);
+        "bu_company_name",
+      ].join(","))}`
+    );
 
     let logo = DEFAULT_FORM_LOGO;
     let opsLogo = DEFAULT_OPS_LOGO;

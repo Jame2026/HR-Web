@@ -1,5 +1,5 @@
 import type { Employee } from "../types";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { formatDMY } from "../dateUtils";
 import { formatKhmerFullName } from "../nameUtils";
 import { resolveReportEmploymentStatus } from "../constants";
@@ -35,11 +35,11 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
   let managerName = "—";
   const managerTarget = e.reports_to || (isUuid(e.line_manager) ? e.line_manager : null);
   if (managerTarget && isUuid(managerTarget)) {
-    const { data: mgr } = await supabase
-      .from("employees")
-      .select("first_name, last_name, full_name")
-      .eq("id", managerTarget)
-      .maybeSingle();
+    const [mgr] = await api
+      .get<Pick<Employee, "id" | "first_name" | "last_name" | "full_name">[]>(
+        `/employees/manager-names?ids=${encodeURIComponent(managerTarget)}`
+      )
+      .catch(() => []);
     if (mgr) {
       managerName = formatKhmerFullName(mgr);
     }

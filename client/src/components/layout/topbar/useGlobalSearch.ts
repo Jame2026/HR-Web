@@ -1,10 +1,29 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { matchEmployeeSearch } from "@/features/workforce/employees/searchUtils";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 import type { SearchResult } from "./types";
 import { MODULE_SEARCH_RESULTS, pathToModule } from "./constants";
+
+interface EmployeeSearchRow {
+  id: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  kh_name?: string | null;
+  role?: string | null;
+  department?: string | null;
+  biometric_user_id?: string | null;
+  employee_code?: string | null;
+  branches?: { name?: string | null } | null;
+}
+
+interface CandidateSearchRow {
+  id: string;
+  full_name: string;
+  stage: string;
+  job_postings?: { title?: string | null } | null;
+}
 
 export function useGlobalSearch(can: (module: string) => boolean) {
   const navigate = useNavigate();
@@ -23,86 +42,57 @@ export function useGlobalSearch(can: (module: string) => boolean) {
       }
       setSearchLoading(true);
 
-      const cleanQ = query.replace(/^(id\s*[:#\-]?|#)/i, "").trim();
-      const tokens = cleanQ.split(/\s+/).filter(Boolean);
-
-      let empQuery = supabase
-        .from("employees")
-        .select("id, first_name, last_name, kh_name, role, department, status, biometric_user_id, employee_code, branches(name)")
-        .is("deleted_at", null);
-
-      if (tokens.length === 1 && !/^\d+$/.test(tokens[0])) {
-        const t = tokens[0];
-        empQuery = empQuery.or(
-          `first_name.ilike.%${t}%,last_name.ilike.%${t}%,kh_name.ilike.%${t}%,role.ilike.%${t}%,department.ilike.%${t}%,biometric_user_id.ilike.%${t}%,employee_code.ilike.%${t}%`
-        );
-      } else if (/^\d+$/.test(cleanQ)) {
-        const padded = cleanQ.padStart(3, "0");
-        const rawNum = String(parseInt(cleanQ, 10));
-        empQuery = empQuery.or(
-          `biometric_user_id.ilike.%${cleanQ}%,biometric_user_id.eq.${padded},biometric_user_id.eq.${rawNum},employee_code.ilike.%${cleanQ}%`
-        );
-      }
-      empQuery = empQuery.limit(40);
-
-      const candQuery = supabase
-        .from("candidates")
-        .select("id, full_name, email, stage, job_postings(title)")
-        .is("deleted_at", null)
-        .or(`full_name.ilike.%${query}%,email.ilike.%${query}%`)
-        .limit(4);
-
-      const [empRes, candRes] = await Promise.all([empQuery, candQuery]);
-
       const results: SearchResult[] = [];
+      try {
+        const cleanQuery = query.replace(/^(id\s*[:#\-]?|#)/i, "").trim();
+        const employeeParams = new URLSearchParams({ search: cleanQuery });
+        const candidateParams = new URLSearchParams({ q: query });
+        const [employeeResponse, candidateResponse] = await Promise.allSettled([
+          api.get<EmployeeSearchRow[]>(`/employees/directory?${employeeParams.toString()}`),
+          api.get<CandidateSearchRow[]>(`/recruitment/candidates/search?${candidateParams.toString()}`),
+        ]);
+        const employees = employeeResponse.status === "fulfilled" ? employeeResponse.value : [];
+        const candidates = candidateResponse.status === "fulfilled" ? candidateResponse.value : [];
 
-      const rawEmps = (empRes.data ?? []).map((x: any) => ({
-        ...x,
-        branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
-      }));
-
-      const matchedEmps = rawEmps.filter((e: any) => matchEmployeeSearch(e, q)).slice(0, 6);
-
-      matchedEmps.forEach((e: any) => {
-        const buName = e.branches?.name || "";
-        const staffId = e.biometric_user_id || e.employee_code || "";
-        const idPart = staffId ? `ID: ${staffId}` : "";
-        const sublabel = [idPart, buName, e.role || "Staff"].filter(Boolean).join(" · ");
-        const label = `${formatKhmerFullName(e)}${e.kh_name ? ` (${e.kh_name})` : ""}`.trim();
-
-        results.push({
-          id: `emp-${e.id}`,
-          label,
-          sublabel,
-          icon: "ri-user-line",
-          path: `/employees/${e.id}`,
-          category: "Employee",
+        employees.filter((employee) => matchEmployeeSearch(employee, q)).slice(0, 6).forEach((employee) => {
+          const branchName = employee.branches?.name || "";
+          const staffId = employee.biometric_user_id || employee.employee_code || "";
+          const idPart = staffId ? `ID: ${staffId}` : "";
+          const sublabel = [idPart, branchName, employee.role || "Staff"].filter(Boolean).join(" · ");
+          const label = `${formatKhmerFullName(employee)}${employee.kh_name ? ` (${employee.kh_name})` : ""}`.trim();
+          results.push({
+            id: `emp-${employee.id}`,
+            label,
+            sublabel,
+            icon: "ri-user-line",
+            path: `/employees/${employee.id}`,
+            category: "Employee",
+          });
         });
-      });
 
-      (candRes.data ?? []).forEach((c: any) => {
-        results.push({
-          id: `cand-${c.id}`,
-          label: c.full_name,
-          sublabel: `${c.job_postings?.title ?? "Candidate"} · ${c.stage}`,
-          icon: "ri-briefcase-line",
-          path: `/hire/candidate/${c.id}`,
-          category: "Candidate",
+        candidates.forEach((candidate) => {
+          results.push({
+            id: `cand-${candidate.id}`,
+            label: candidate.full_name,
+            sublabel: `${candidate.job_postings?.title ?? "Candidate"} · ${candidate.stage}`,
+            icon: "ri-briefcase-line",
+            path: `/hire/candidate/${candidate.id}`,
+            category: "Candidate",
+          });
         });
-      });
-
-      const matchedModules = MODULE_SEARCH_RESULTS
-        .filter(
-          (m) =>
-            can(m.module || pathToModule(m.path)) &&
-            (m.label.toLowerCase().includes(query) || m.sublabel.toLowerCase().includes(query))
-        )
-        .slice(0, 4);
-      results.push(...matchedModules);
-
-      setSearchResults(results);
-      setSearchOpen(results.length > 0 || query.length >= 1);
-      setSearchLoading(false);
+      } finally {
+        const matchedModules = MODULE_SEARCH_RESULTS
+          .filter(
+            (module) =>
+              can(module.module || pathToModule(module.path)) &&
+              (module.label.toLowerCase().includes(query) || module.sublabel.toLowerCase().includes(query))
+          )
+          .slice(0, 4);
+        results.push(...matchedModules);
+        setSearchResults(results);
+        setSearchOpen(results.length > 0 || query.length >= 1);
+        setSearchLoading(false);
+      }
     },
     [can]
   );

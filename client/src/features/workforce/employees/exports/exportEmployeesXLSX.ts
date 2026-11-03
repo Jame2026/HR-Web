@@ -1,5 +1,5 @@
 import type { Employee, AccountStatus } from "../types";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { formatDMY } from "../dateUtils";
 import { formatKhmerFullName } from "../nameUtils";
 import { resolveReportEmploymentStatus } from "../constants";
@@ -27,10 +27,12 @@ export async function exportEmployeesXLSX(
     .filter((id): id is string => Boolean(id && isUuid(id) && !empMap.has(id)));
 
   if (missingIds.length > 0) {
-    const { data: managers } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, full_name")
-      .in("id", [...new Set(missingIds)]);
+    const managerIds = [...new Set(missingIds)];
+    const managers = await api
+      .get<Pick<Employee, "id" | "first_name" | "last_name" | "full_name">[]>(
+        `/employees/manager-names?ids=${encodeURIComponent(managerIds.join(","))}`
+      )
+      .catch(() => []);
     (managers || []).forEach((m: any) => {
       const name = formatKhmerFullName(m);
       if (m.id && name !== "—") empMap.set(m.id, name);

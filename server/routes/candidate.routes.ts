@@ -12,6 +12,7 @@ import { candidateController } from '../controllers/candidate.controller.js';
 
 // Mounted inside the authenticated recruitment router.
 const router = Router();
+router.get('/candidates/search', candidateController.searchCandidates);
 router.get('/candidates/:id/approval', candidateController.getApproval);
 router.put('/candidates/:id/approval', candidateController.saveApproval);
 router.get('/jobs/:jobId/approval-context', candidateController.getApprovalContext);

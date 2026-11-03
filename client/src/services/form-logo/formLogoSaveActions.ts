@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import {
   DEFAULT_COMPANY_KHMER,
   DEFAULT_COMPANY_ENGLISH,
@@ -21,12 +21,11 @@ export async function saveOfficialFormBranding(
   khmerName?: string | null,
   englishName?: string | null
 ): Promise<void> {
-  const now = new Date().toISOString();
-  const upserts: Array<{ key: string; value: string; updated_at: string }> = [];
+  const entries: Array<{ key: string; value: string }> = [];
 
   if (logoBase64 !== undefined) {
     const val = logoBase64 && logoBase64.trim().length > 50 ? logoBase64.trim() : "";
-    upserts.push({ key: "official_form_logo", value: val, updated_at: now });
+    entries.push({ key: "official_form_logo", value: val });
     formLogoState.inMemoryLogo = val || null;
     try {
       if (val) {
@@ -39,7 +38,7 @@ export async function saveOfficialFormBranding(
 
   if (khmerName !== undefined) {
     const val = khmerName ? khmerName.trim() : DEFAULT_COMPANY_KHMER;
-    upserts.push({ key: "company_khmer_name", value: val, updated_at: now });
+    entries.push({ key: "company_khmer_name", value: val });
     formLogoState.inMemoryKhmer = val;
     try {
       localStorage.setItem(STORAGE_KEY_KHMER, val);
@@ -48,22 +47,15 @@ export async function saveOfficialFormBranding(
 
   if (englishName !== undefined) {
     const val = englishName ? englishName.trim() : DEFAULT_COMPANY_ENGLISH;
-    upserts.push({ key: "company_english_name", value: val, updated_at: now });
+    entries.push({ key: "company_english_name", value: val });
     formLogoState.inMemoryEnglish = val;
     try {
       localStorage.setItem(STORAGE_KEY_ENGLISH, val);
     } catch (_e) { /* localStorage unavailable – continue with default */ }
   }
 
-  if (upserts.length > 0) {
-    const { error } = await supabase
-      .from("system_settings")
-      .upsert(upserts, { onConflict: "key" });
-
-    if (error) {
-      console.error("Failed to upsert official form branding:", error);
-      throw error;
-    }
+  if (entries.length > 0) {
+    await api.put("/settings/system", { entries });
   }
 }
 
@@ -75,8 +67,7 @@ export async function saveOpsBuLogo(
   buCompanyName?: string | null,
   branchName?: string | null
 ): Promise<void> {
-  const now = new Date().toISOString();
-  const upserts: Array<{ key: string; value: string; updated_at: string }> = [];
+  const entries: Array<{ key: string; value: string }> = [];
 
   const buKey = branchName && !isHrDivisionScope(branchName) ? getSafeBuKey(branchName) : null;
 
@@ -96,9 +87,9 @@ export async function saveOpsBuLogo(
         }
       }
     } catch (_e) { /* localStorage unavailable – continue with default */ }
-    upserts.push({ key: "bu_ops_logo", value: val, updated_at: now });
+    entries.push({ key: "bu_ops_logo", value: val });
     if (buKey) {
-      upserts.push({ key: `bu_logo_${buKey}`, value: val, updated_at: now });
+      entries.push({ key: `bu_logo_${buKey}`, value: val });
     }
   }
 
@@ -111,21 +102,14 @@ export async function saveOpsBuLogo(
         localStorage.setItem(`hrm_bu_name_${buKey}`, nameVal);
       }
     } catch (_e) { /* localStorage unavailable – continue with default */ }
-    upserts.push({ key: "bu_company_name", value: nameVal, updated_at: now });
+    entries.push({ key: "bu_company_name", value: nameVal });
     if (buKey) {
-      upserts.push({ key: `bu_name_${buKey}`, value: nameVal, updated_at: now });
+      entries.push({ key: `bu_name_${buKey}`, value: nameVal });
     }
   }
 
-  if (upserts.length > 0) {
-    const { error } = await supabase
-      .from("system_settings")
-      .upsert(upserts, { onConflict: "key" });
-
-    if (error) {
-      console.error("Failed to upsert BU OPS logo:", error);
-      throw error;
-    }
+  if (entries.length > 0) {
+    await api.put("/settings/system", { entries });
   }
 }
 

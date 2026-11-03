@@ -36,6 +36,11 @@ function operation(summary: string, parameters: object[], body?: object, created
 }
 
 export const candidateOpenApiPaths = {
+  '/recruitment/candidates/search': {
+    get: operation('Search candidates in the caller’s recruitment scope', [
+      { name: 'q', in: 'query', required: true, schema: { type: 'string', minLength: 1, maxLength: 200 } },
+    ]),
+  },
   '/recruitment/hiring-modal-data': {
     get: operation('Get branches, work locations, employees, and role assignments for the hiring modal', [{ name: 'branchId', in: 'query', schema: uuid }]),
   },

@@ -13,6 +13,19 @@ export class ToolsController extends BaseController {
     assertRecordAccess(access, { branchId }, { allowOwn: false });
   }
 
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid tools branch filter');
+      const access = await getModuleAccess(req, 'tools');
+      if (!access.hasModule && !access.global) throw new ForbiddenError('Tools access required');
+      const branchId = access.global ? query.data.branchId : access.branchId;
+      if (!branchId) throw new ValidationError('A branch must be selected to load tools');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.getBranchData(branchId));
+    } catch (error) { next(error); }
+  };
+
   grant = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(500) }).strict().safeParse(req.body);

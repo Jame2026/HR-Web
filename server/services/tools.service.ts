@@ -4,6 +4,42 @@ import { NotFoundError } from '../utils/http-error.js';
 export class ToolsService {
   private id(value: string) { try { return BigInt(value); } catch { throw new NotFoundError('Tool record not found'); } }
 
+  async getBranchData(branchId: string) {
+    const [tools, employees] = await Promise.all([
+      prisma.tools.findMany({
+        where: { OR: [{ branch_id: null }, { branch_id: branchId }] },
+        orderBy: { id: 'asc' },
+      }),
+      prisma.employees.findMany({
+        where: { branch_id: branchId, deleted_at: null },
+        select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, branch_id: true },
+        orderBy: { first_name: 'asc' },
+      }),
+    ]);
+    const toolIds = tools.map((tool) => tool.id);
+    const [assignments, usages] = toolIds.length && employees.length
+      ? await Promise.all([
+          prisma.tool_assignments.findMany({
+            where: { tool_id: { in: toolIds }, revoked_at: null, employees: { branch_id: branchId } },
+            include: { employees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, branch_id: true } } },
+          }),
+          prisma.tool_usages.findMany({
+            where: { tool_id: { in: toolIds }, employees: { branch_id: branchId } },
+            include: { employees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, branch_id: true } } },
+            orderBy: { created_at: 'desc' },
+            take: 100,
+          }),
+        ])
+      : [[], []];
+
+    return {
+      tools: tools.map((row) => ({ ...row, id: Number(row.id) })),
+      employees,
+      assignments: assignments.map((row) => ({ ...row, id: Number(row.id), tool_id: Number(row.tool_id) })),
+      usages: usages.map((row) => ({ ...row, id: Number(row.id), tool_id: Number(row.tool_id) })),
+    };
+  }
+
   async toolBranch(id: string) {
     const tool = await prisma.tools.findUnique({ where: { id: this.id(id) }, select: { branch_id: true } });
     if (!tool) throw new NotFoundError('Tool not found');

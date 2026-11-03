@@ -1,9 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import { BaseController } from './base.controller.js';
 import { EmployeeService, employeeService } from '../services/employee.service.js';
 import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
 import { projectEmployee } from '../services/employee-projection.js';
+import { ForbiddenError, ValidationError } from '../utils/http-error.js';
 
 /** Full rows for employees the caller may manage ('employees' module + branch) or themselves; basic fields otherwise. */
 function project<T extends { id: string; branch_id?: string | null }>(access: ModuleAccess, row: T) {
@@ -35,18 +37,37 @@ export class EmployeeController extends BaseController {
   directory = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const includeDeleted = req.query.includeDeleted === 'true';
-      const [rows, access] = await Promise.all([
-        this.service.listDirectory(
-          req.query.search as string | undefined,
-          req.query.branchId as string | undefined,
-          req.query.employeeCode as string | undefined,
-          includeDeleted,
-        ),
-        getModuleAccess(req, 'employees'),
-      ]);
+      const access = await getModuleAccess(req, 'employees');
+      if (!access.global && !access.hasModule) throw new ForbiddenError('Employee directory access is required');
+      const requestedBranchId = typeof req.query.branchId === 'string' ? req.query.branchId : undefined;
+      if (requestedBranchId && !z.string().uuid().safeParse(requestedBranchId).success) throw new ValidationError('Invalid branch ID');
+      if (requestedBranchId) assertRecordAccess(access, { branchId: requestedBranchId }, { allowOwn: false });
+      const branchId = requestedBranchId || (access.global ? undefined : access.branchId || undefined);
+      const rows = await this.service.listDirectory(
+        typeof req.query.search === 'string' ? req.query.search : undefined,
+        branchId,
+        typeof req.query.employeeCode === 'string' ? req.query.employeeCode : undefined,
+        includeDeleted && access.global,
+      );
       return this.ok(res, rows.map((row) => project(access, row)));
     }
     catch (err) { next(err); }
+  };
+
+  managerNames = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const rawIds = z.string().min(36).max(18499).safeParse(req.query.ids);
+      if (!rawIds.success) throw new ValidationError('Provide between 1 and 500 employee IDs');
+      const ids = [...new Set(rawIds.data.split(',').map((id) => id.trim()))];
+      if (ids.length > 500 || ids.some((id) => !z.string().uuid().safeParse(id).success)) {
+        throw new ValidationError('Employee IDs must be valid UUIDs, up to 500 IDs');
+      }
+      const [rows, access] = await Promise.all([
+        this.service.getManagerNames(ids),
+        getModuleAccess(req, 'employees'),
+      ]);
+      return this.ok(res, rows.map((row) => project(access, row)));
+    } catch (err) { next(err); }
   };
 
   directoryMetadata = async (req: Request, res: Response, next: NextFunction) => {

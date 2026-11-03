@@ -1,0 +1,43 @@
+import { prisma } from '../config/database.js';
+
+const employeeSummary = {
+  id: true, first_name: true, last_name: true, department: true, avatar_url: true,
+} as const;
+
+export class ItManagementDataService {
+  async getData(branchId: string | null, accessibleBranchId: string | null, global: boolean) {
+    const branches = await prisma.branches.findMany({
+      where: { deleted_at: null, ...(!global ? { id: accessibleBranchId ?? '00000000-0000-0000-0000-000000000000' } : {}) },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    if (!branchId) return { branches, assets: [], tickets: [], employees: [] };
+
+    const [assets, tickets, employees] = await Promise.all([
+      prisma.it_assets.findMany({
+        where: { deleted_at: null, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
+        orderBy: { created_at: 'desc' },
+      }),
+      prisma.it_tickets.findMany({
+        where: { deleted_at: null, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        include: { branches: { select: { id: true, name: true } } },
+        orderBy: { created_at: 'desc' },
+      }),
+      prisma.employees.findMany({
+        where: { status: 'active', branch_id: branchId, deleted_at: null },
+        select: { ...employeeSummary, role: true, branch_id: true },
+        orderBy: { first_name: 'asc' },
+      }),
+    ]);
+
+    return {
+      branches,
+      assets: assets.map((asset) => ({ ...asset, price: asset.price == null ? null : Number(asset.price) })),
+      tickets,
+      employees,
+    };
+  }
+}
+
+export const itManagementDataService = new ItManagementDataService();

@@ -3,6 +3,23 @@ import { prisma } from '../config/database.js';
 import { NotFoundError } from '../utils/http-error.js';
 
 export class CandidateService {
+  async searchCandidates(query: string, branchId?: string | null) {
+    const term = query.trim().slice(0, 200);
+    if (!term) return [];
+    return prisma.candidates.findMany({
+      where: {
+        deleted_at: null,
+        ...(branchId ? { job_postings: { branch_id: branchId } } : {}),
+        OR: [
+          { full_name: { contains: term, mode: 'insensitive' } },
+          { email: { contains: term, mode: 'insensitive' } },
+        ],
+      },
+      select: { id: true, full_name: true, email: true, stage: true, job_postings: { select: { title: true } } },
+      orderBy: [{ applied_at: 'desc' }, { id: 'asc' }],
+      take: 4,
+    });
+  }
   async getApproval(candidateId: string) { return prisma.candidate_approvals.findFirst({ where: { candidate_id: candidateId, deleted_at: null }, orderBy: { updated_at: 'desc' } }); }
   async getApprovalContext(jobId: string) {
     const [request, job] = await Promise.all([

@@ -3,10 +3,19 @@ import { z } from 'zod';
 import { BaseController } from './base.controller.js';
 import { candidateService, CandidateService } from '../services/candidate.service.js';
 import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module-access.middleware.js';
-import { ValidationError } from '../utils/http-error.js';
+import { ForbiddenError, ValidationError } from '../utils/http-error.js';
 
 export class CandidateController extends BaseController {
   constructor(private service: CandidateService = candidateService) { super(); }
+  searchCandidates = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ q: z.string().trim().min(1).max(200) }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Provide a candidate search query');
+      const access = await getModuleAccess(req, 'hire');
+      if (!access.global && !access.hasModule) throw new ForbiddenError('Hiring access is required');
+      return this.ok(res, await this.service.searchCandidates(query.data.q, access.global ? null : access.branchId));
+    } catch (error) { next(error); }
+  };
   getApproval = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
