@@ -1,14 +1,8 @@
 import { Router, type Request } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
-import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '../config/database.js';
-import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
-import { canAccessRecord } from '../services/module-access-policy.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { recordRouter } from './record-router.js';
-import { cacheService } from '../services/cache.service.js';
 import { getOnboardingRequirementsController, saveOnboardingRequirementsController, startOnboardingController } from '../controllers/onboarding.controller.js';
+import { onboardingReadController } from '../controllers/onboarding-read.controller.js';
 
 /** Onboarding requests, documents and checklist tasks ('onboarding' / 'onboarding-checklist' modules). */
 const onboarding = Router();
@@ -16,59 +10,13 @@ onboarding.use(authenticate);
 onboarding.get('/requests/:id/requirements', getOnboardingRequirementsController);
 onboarding.put('/requests/:id/requirements', saveOnboardingRequirementsController);
 /** Audit trail of one onboarding request, for anyone who may see that request. */
-onboarding.get('/requests/:id/activity', async (req, res, next) => {
-  try {
-    if (!z.string().uuid().safeParse(req.params.id).success) throw new ValidationError('Invalid ID');
-    const request = await prisma.onboarding_requests.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { id: true, employees: { select: { id: true, branch_id: true } } } });
-    if (!request) throw new NotFoundError('Onboarding request not found');
-    const access = await getModuleAccess(req, 'onboarding');
-    if (!canAccessRecord(access, { employeeId: request.employees.id, branchId: request.employees.branch_id })) throw new ForbiddenError();
-    const rows = await prisma.audit_logs.findMany({
-      where: { module: { in: ['onboarding', 'onboarding-checklist', 'onboarding_requests'] }, entity_id: request.id },
-      orderBy: { created_at: 'desc' }, take: 200,
-    });
-    res.json({ success: true, data: rows });
-  } catch (error) { next(error); }
-});
+onboarding.get('/requests/:id/activity', onboardingReadController.activity);
 
 /**
  * Candidate files (documents, CV) behind each onboarding request, keyed by request id. Only requests the
  * caller may see; the employee is matched to their candidate by candidate_id, then candidate_code, then email.
  */
-onboarding.get('/requests/candidate-files', async (req, res, next) => {
-  try {
-    const ids = z.array(z.string().uuid()).max(500).safeParse(String(req.query.requestIds || '').split(',').map((v) => v.trim()).filter(Boolean));
-    if (!ids.success) throw new ValidationError('Invalid requestIds');
-    if (!ids.data.length) return res.json({ success: true, data: {} });
-    const access = await getModuleAccess(req, 'onboarding');
-    const requests = (await prisma.onboarding_requests.findMany({
-      where: { id: { in: ids.data }, deleted_at: null },
-      select: { id: true, employees: { select: { id: true, branch_id: true, candidate_id: true, candidate_code: true, email: true } } },
-    })).filter((r) => canAccessRecord(access, { employeeId: r.employees.id, branchId: r.employees.branch_id }));
-    const emps = requests.map((r) => r.employees);
-    const byIds = emps.map((e) => e.candidate_id).filter((v): v is string => Boolean(v));
-    const byCodes = emps.filter((e) => !e.candidate_id && e.candidate_code).map((e) => e.candidate_code!);
-    const byEmails = emps.filter((e) => !e.candidate_id && !e.candidate_code && e.email).map((e) => e.email!);
-    const or = [
-      ...(byIds.length ? [{ id: { in: byIds } }] : []),
-      ...(byCodes.length ? [{ candidate_code: { in: byCodes } }] : []),
-      ...(byEmails.length ? [{ email: { in: byEmails, mode: 'insensitive' as const } }] : []),
-    ];
-    const cands = or.length ? await prisma.candidates.findMany({
-      where: { OR: or },
-      select: { id: true, email: true, candidate_code: true, full_name: true, documents: true, resume_url: true, resume_name: true },
-    }) : [];
-    const data: Record<string, (typeof cands)[number]> = {};
-    for (const r of requests) {
-      const e = r.employees;
-      const cand = (e.candidate_id && cands.find((c) => c.id === e.candidate_id))
-        || (e.candidate_code && cands.find((c) => c.candidate_code === e.candidate_code))
-        || (e.email && cands.find((c) => c.email?.toLowerCase() === e.email!.toLowerCase()));
-      if (cand) data[r.id] = cand;
-    }
-    res.json({ success: true, data });
-  } catch (error) { next(error); }
-});
+onboarding.get('/requests/candidate-files', onboardingReadController.candidateFiles);
 
 onboarding.post('/start', startOnboardingController);
 
