@@ -3,7 +3,7 @@ import { attendanceController } from '../controllers/attendance.controller.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { CheckInSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
 import { authenticate } from '../middleware/auth.middleware.js';
-import { prisma } from '../config/database.js';
+import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { z } from 'zod';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { attendanceRecordAccess, authorizeAttendanceEmployee, getAttendanceScope } from '../middleware/guards/attendance-access.middleware.js';
@@ -64,17 +64,17 @@ router.get('/geofence-state', async (req, res, next) => {
     const start = new Date(`${day.data}T00:00:00.000Z`);
     const end = new Date(start); end.setUTCDate(end.getUTCDate() + 1);
     const [outsideTasks, shiftAssignments, todayRecord] = await Promise.all([
-      prisma.tasks.findMany({ where: { assigned_to: employeeId, is_outside_work: true, deleted_at: null }, select: { id: true, due_date: true, work_status: true, work_checked_in_at: true, created_at: true } }),
-      prisma.shift_assignments.findMany({ where: { employee_id: employeeId, deleted_at: null }, include: { shifts: { select: { id: true, start_time: true, end_time: true, shift_date: true, deleted_at: true } } } }),
-      prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: { gte: start, lt: end } }, select: { id: true, clock_in: true, clock_out: true, notes: true } }),
+      attendanceOperationsService.findMany('tasks', { where: { assigned_to: employeeId, is_outside_work: true, deleted_at: null }, select: { id: true, due_date: true, work_status: true, work_checked_in_at: true, created_at: true } }),
+      attendanceOperationsService.findMany('shift_assignments', { where: { employee_id: employeeId, deleted_at: null }, include: { shifts: { select: { id: true, start_time: true, end_time: true, shift_date: true, deleted_at: true } } } }),
+      attendanceOperationsService.findFirst('attendance_records', { where: { employee_id: employeeId, date: { gte: start, lt: end } }, select: { id: true, clock_in: true, clock_out: true, notes: true } }),
     ]);
-    res.json({ success: true, data: { outsideTasks, shiftAssignments: shiftAssignments.map(({ shifts, ...row }) => ({ ...row, shift: shifts })), todayRecord } });
+    res.json({ success: true, data: { outsideTasks, shiftAssignments: shiftAssignments.map((assignment: any) => { const { shifts, ...row } = assignment; return { ...row, shift: shifts }; }), todayRecord } });
   } catch (error) { next(error); }
 });
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
 router.patch('/records/:id/auto-checkout', validateBody(z.object({ clock_out: z.string().regex(/^\d{2}:\d{2}:\d{2}$/), hours_worked: z.number().min(0).max(24), notes: z.string().max(2000).nullable() }).strict()), attendanceRecordAccess('record'), async (req, res, next) => {
   try {
-    const row = await prisma.attendance_records.update({ where: { id: req.params.id }, data: req.body });
+    const row = await attendanceOperationsService.update('attendance_records', { where: { id: req.params.id }, data: req.body });
     clockedIn();
     res.json({ success: true, data: row });
   } catch (error) { next(error); }
@@ -128,16 +128,16 @@ router.get('/employees-with-records', async (req, res, next) => {
 
     // Fetch employees and exited employee IDs in parallel
     const [employees, exitRows] = await Promise.all([
-      prisma.employees.findMany({ where: empWhere, select: empSelect, orderBy: { first_name: 'asc' } }),
-      prisma.employee_exits.findMany({ select: { employee_id: true, status: true } }),
+      attendanceOperationsService.findMany('employees', { where: empWhere, select: empSelect, orderBy: { first_name: 'asc' } }),
+      attendanceOperationsService.findMany('employee_exits', { select: { employee_id: true, status: true } }),
     ]);
 
     const exitedIds = new Set(
-      exitRows.filter((e) => (e.status || '').toLowerCase().trim() !== 'cancelled').map((e) => e.employee_id).filter(Boolean)
+      exitRows.filter((e: any) => (e.status || '').toLowerCase().trim() !== 'cancelled').map((e: any) => e.employee_id).filter(Boolean)
     );
 
     const EXIT_STATUSES = new Set(['inactive', 'exited', 'terminated', 'resigned', 'suspended', 'deactivate', 'deactivated']);
-    const activeEmployees = employees.filter((e) => {
+    const activeEmployees = employees.filter((e: any) => {
       const st = (e.status || '').toLowerCase().trim();
       if (EXIT_STATUSES.has(st) || ['exit', 'black', 'terminat', 'resign', 'suspend', 'inact'].some((k) => st.includes(k))) return false;
       return !exitedIds.has(e.id);
@@ -146,7 +146,7 @@ router.get('/employees-with-records', async (req, res, next) => {
     // Attendance is historical data.  A person may have left or been made
     // inactive after checking in, but their previous check-in/out records
     // must remain visible to users who have access to this branch.
-    const recordEmployeeIds = employees.map((e) => e.id);
+    const recordEmployeeIds = employees.map((e: any) => e.id);
 
     // Build record date filter
     const recWhere: any = { deleted_at: null, employee_id: { in: recordEmployeeIds } };
@@ -157,7 +157,7 @@ router.get('/employees-with-records', async (req, res, next) => {
       };
     }
 
-    const records = recordEmployeeIds.length > 0 ? await prisma.attendance_records.findMany({
+    const records = recordEmployeeIds.length > 0 ? await attendanceOperationsService.findMany('attendance_records', {
       where: recWhere,
       select: {
         id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
@@ -178,17 +178,17 @@ router.get('/employees-with-records', async (req, res, next) => {
     return res.json({
       success: true,
       data: {
-        employees: activeEmployees.map((e) => ({
+        employees: activeEmployees.map((e: any) => ({
           ...e,
           join_date: fmtDate2((e as any).join_date),
         })),
         // Keep the active list above for schedules/forms, while supplying a
         // complete employee map for historical attendance records.
-        recordEmployees: employees.map((e) => ({
+        recordEmployees: employees.map((e: any) => ({
           ...e,
           join_date: fmtDate2((e as any).join_date),
         })),
-        records: records.map((r) => ({
+        records: records.map((r: any) => ({
           ...r,
           date: fmtDate(r.date),
           clock_in: fmtTime(r.clock_in),
@@ -214,18 +214,18 @@ router.get('/overtime', async (req, res, next) => {
       ? { branch_id: scope.branchId }
       : scope.employeeId ? { OR: [{ id: scope.employeeId }, { reports_to: scope.employeeId }, { line_manager: scope.employeeId }] }
       : { id: '00000000-0000-0000-0000-000000000000' };
-    const rows = await prisma.overtime_records.findMany({
+    const rows = await attendanceOperationsService.findMany('overtime_records', {
       where: { deleted_at: null, ...(input.employeeId ? { employee_id: input.employeeId } : {}),
         ...(scope.global && input.branchId ? { branch_id: input.branchId } : {}),
         employees_overtime_records_employee_idToemployees: employeeScope },
       orderBy: [{ from_date: 'desc' }, { created_at: 'desc' }], take: 500,
       include: { employees_overtime_records_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true, department: true, role: true, avatar_url: true, branch_id: true, branches: { select: { id: true, name: true } } } } },
     });
-    return res.json({ success: true, data: rows.map(({ employees_overtime_records_employee_idToemployees: employee, ...record }) => ({
+    return res.json({ success: true, data: rows.map((row: any) => { const { employees_overtime_records_employee_idToemployees: employee, ...record } = row; return ({
       ...record, employees: employee, overtime_hours: Number(record.overtime_hours),
       from_date: record.from_date.toISOString().slice(0, 10), to_date: record.to_date.toISOString().slice(0, 10),
       time_in: record.time_in.toISOString().slice(11, 19), time_out: record.time_out.toISOString().slice(11, 19),
-    })) });
+    }); }) });
   } catch (error) { next(error); }
 });
 
@@ -251,21 +251,15 @@ const overtimeStatusSchema = z.object({
 }).strict();
 
 async function auditOvertime(req: Request, action: string, recordId: string, branchId: string | null, details: string) {
-  try {
-    const user = (req as any).user;
-    await prisma.audit_logs.create({
-      data: {
+  const user = (req as any).user;
+  await attendanceOperationsService.auditOvertime({
         module: 'attendance', action: `overtime_${action}`, entity_type: 'overtime_records', entity_id: recordId, branch_id: branchId,
         actor_name: user?.email, description: details, metadata: { summary: details }, created_at: new Date(),
-      },
-    });
-  } catch (e) {
-    // Non-blocking
-  }
+      });
 }
 
 async function loadOvertime(id: string) {
-  const record = await prisma.overtime_records.findFirst({
+  const record = await attendanceOperationsService.findFirst('overtime_records', {
     where: { id, deleted_at: null },
     include: { employees_overtime_records_employee_idToemployees: { select: { branch_id: true } } },
   });
@@ -278,7 +272,7 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
     const input = req.body as z.infer<typeof overtimeCreateSchema>;
     const access = await getModuleAccess(req, 'attendance');
     const isOwn = input.employee_id === access.employeeId;
-    const target = await prisma.employees.findFirst({ where: { id: input.employee_id, deleted_at: null }, select: { branch_id: true } });
+    const target = await attendanceOperationsService.findFirst('employees', { where: { id: input.employee_id, deleted_at: null }, select: { branch_id: true } });
     if (!target) throw new NotFoundError('Employee not found');
     assertRecordAccess(access, { employeeId: input.employee_id, branchId: target.branch_id }, { allowOwn: true });
     if (isOwn && input.status !== 'pending') throw new ForbiddenError('Employees may only submit pending overtime requests');
@@ -287,7 +281,7 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
     const timeIn = new Date(`1970-01-01T${input.time_in.length === 5 ? `${input.time_in}:00` : input.time_in}Z`);
     const timeOut = new Date(`1970-01-01T${input.time_out.length === 5 ? `${input.time_out}:00` : input.time_out}Z`);
     const hours = calcOvertimeHours(input.from_date, input.to_date, input.time_in, input.time_out, input.break_minutes);
-    const created = await prisma.overtime_records.create({
+    const created = await attendanceOperationsService.create('overtime_records', {
       data: {
         employee_id: input.employee_id, overtime_type: input.overtime_type,
         from_date: from, to_date: to, time_in: timeIn, time_out: timeOut,
@@ -314,7 +308,7 @@ router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (
     if (record.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
     if (record.status !== 'pending') throw new ConflictError(`Overtime request is already ${record.status}`);
     // Conditional update so two approvers acting at once cannot both succeed.
-    const { count } = await prisma.overtime_records.updateMany({
+    const { count } = await attendanceOperationsService.updateMany('overtime_records', {
       where: { id: record.id, status: 'pending', deleted_at: null },
       data: input.status === 'approved'
         ? { status: 'approved', approved_by: access.employeeId, approved_at: new Date(), rejection_reason: null, updated_at: new Date() }
@@ -332,7 +326,7 @@ router.delete('/overtime/:id', async (req, res, next) => {
     const access = await getModuleAccess(req, 'attendance');
     const ownPending = record.employee_id === access.employeeId && record.status === 'pending';
     if (!ownPending) assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
-    await prisma.overtime_records.update({ where: { id: record.id }, data: { deleted_at: new Date(), updated_at: new Date() } });
+    await attendanceOperationsService.update('overtime_records', { where: { id: record.id }, data: { deleted_at: new Date(), updated_at: new Date() } });
     await auditOvertime(req, 'deleted', record.id, record.branchId, `Deleted overtime request #${record.id}`);
     return res.json({ success: true, data: { id: record.id } });
   } catch (error) { next(error); }
@@ -350,21 +344,21 @@ router.post('/time-log', validateBody(timeLogSchema), async (req, res, next) => 
   try {
     const input = req.body as z.infer<typeof timeLogSchema>;
     await authorizeAttendanceEmployee(req, input.employeeId, true);
-    const target = await prisma.employees.findFirst({ where: { id: input.employeeId, deleted_at: null }, select: { branch_id: true } });
+    const target = await attendanceOperationsService.findFirst('employees', { where: { id: input.employeeId, deleted_at: null }, select: { branch_id: true } });
     if (input.branchId && input.branchId !== target?.branch_id) return res.status(400).json({ error: { code: 'INVALID_BRANCH', message: 'Branch must match the employee' } });
     if (input.workLocationId) {
-      const location = await prisma.work_locations.findFirst({ where: { id: input.workLocationId, deleted_at: null }, select: { branch_id: true } });
+      const location = await attendanceOperationsService.findFirst('work_locations', { where: { id: input.workLocationId, deleted_at: null }, select: { branch_id: true } });
       if (!location || location.branch_id !== target?.branch_id) return res.status(400).json({ error: { code: 'INVALID_LOCATION', message: 'Work location must match the employee branch' } });
     }
     const date = new Date(`${input.date}T00:00:00.000Z`);
     const time = new Date(`1970-01-01T${input.time24h.length === 5 ? `${input.time24h}:00` : input.time24h}Z`);
-    const existing = await prisma.attendance_records.findFirst({ where: { employee_id: input.employeeId, date, deleted_at: null } });
+    const existing = await attendanceOperationsService.findFirst('attendance_records', { where: { employee_id: input.employeeId, date, deleted_at: null } });
     const data: any = input.logType === 'in'
       ? { clock_in: time, clock_in_branch_id: input.branchId ?? null, work_location_id: input.workLocationId ?? null, status: input.status ?? 'ontime', late_minutes: input.lateMinutes ?? 0, notes: input.notes ?? null }
       : { clock_out: time, clock_out_branch_id: input.branchId ?? null, work_location_id: input.workLocationId ?? null, notes: input.notes ?? null };
     const record = existing
-      ? await prisma.attendance_records.update({ where: { id: existing.id }, data })
-      : await prisma.attendance_records.create({ data: { employee_id: input.employeeId, date, ...data } });
+      ? await attendanceOperationsService.update('attendance_records', { where: { id: existing.id }, data })
+      : await attendanceOperationsService.create('attendance_records', { data: { employee_id: input.employeeId, date, ...data } });
     return res.json({ success: true, data: record });
   } catch (err) { next(err); }
 });
@@ -375,7 +369,7 @@ router.get('/time-log', async (req, res, next) => {
     const date = String(req.query.date || '');
     if (!z.string().uuid().safeParse(employeeId).success || !z.iso.date().safeParse(date).success) return res.status(400).json({ error: { code: 'INVALID_QUERY', message: 'Valid employeeId and date are required' } });
     await authorizeAttendanceEmployee(req, employeeId, false);
-    const record = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: new Date(`${date}T00:00:00.000Z`), deleted_at: null } });
+    const record = await attendanceOperationsService.findFirst('attendance_records', { where: { employee_id: employeeId, date: new Date(`${date}T00:00:00.000Z`), deleted_at: null } });
     return res.json({ success: true, data: record });
   } catch (err) { next(err); }
 });
