@@ -13,6 +13,22 @@ router.use(authenticate);
 
 const uuid = z.string().uuid();
 router.get('/employee/:employeeId', employeeShiftController.get);
+router.put('/employee/:employeeId/assignment', async (req, res, next) => {
+  try {
+    const employeeId = uuid.parse(req.params.employeeId);
+    const shiftId = req.body.shiftId == null || req.body.shiftId === '' ? null : uuid.parse(req.body.shiftId);
+    const access = await requireModuleAccess(req, 'shifts');
+    const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true } });
+    if (!employee) throw new NotFoundError('Employee not found');
+    assertBranch(access, employee.branch_id);
+    if (shiftId) await loadShifts(access, [shiftId]);
+    const assignment = await prisma.$transaction(async (tx) => {
+      await tx.shift_assignments.updateMany({ where: { employee_id: employeeId, deleted_at: null }, data: { deleted_at: new Date() } });
+      return shiftId ? tx.shift_assignments.create({ data: { employee_id: employeeId, shift_id: shiftId, status: 'scheduled' } }) : null;
+    });
+    res.json({ success: true, data: assignment });
+  } catch (error) { next(error); }
+});
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const shiftSchema = z.object({
   name: z.string().trim().min(1).max(200),

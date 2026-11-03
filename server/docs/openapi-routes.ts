@@ -87,7 +87,7 @@ const routes: Route[] = [
     ['get', '/reference/shifts', 'List shifts'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Reference', body: method === 'post' || method === 'put' || method === 'patch' })),
   ...[
-    ['get', '/reference/managed-shifts', 'List shifts'], ['get', '/reference/managed-shifts/employee/{employeeId}', 'Get an employee shift assignment'], ['post', '/reference/managed-shifts', 'Create shift'],
+    ['get', '/reference/managed-shifts', 'List shifts'], ['get', '/reference/managed-shifts/employee/{employeeId}', 'Get an employee shift assignment'], ['put', '/reference/managed-shifts/employee/{employeeId}/assignment', 'Replace an employee shift assignment'], ['post', '/reference/managed-shifts', 'Create shift'],
     ['patch', '/reference/managed-shifts/{shiftId}', 'Update shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete shift'],
     ['post', '/reference/managed-shifts/bulk-delete', 'Delete selected shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy shifts to next week'],
     ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],
@@ -110,6 +110,7 @@ const routes: Route[] = [
   { method: 'patch', path: '/document-folders/{id}', tag: 'Documents', summary: 'Update a document folder', body: true },
   { method: 'delete', path: '/document-folders/{id}', tag: 'Documents', summary: 'Delete a document folder' },
   { method: 'post', path: '/it/assets', tag: 'IT assets', summary: 'Register an IT asset', body: true },
+  { method: 'post', path: '/it/assets/assign-by-tags', tag: 'IT assets', summary: 'Assign tagged assets to an employee', body: true },
   { method: 'patch', path: '/it/assets/{id}', tag: 'IT assets', summary: 'Update an IT asset', body: true },
   { method: 'delete', path: '/it/assets/{id}', tag: 'IT assets', summary: 'Move an IT asset to the recycle bin' },
   { method: 'post', path: '/onboarding/start', tag: 'Onboarding', summary: 'Hire a candidate or start onboarding for an employee', body: true },
@@ -260,6 +261,8 @@ const requestSchemas: Record<string, unknown> = {
   'post /announcements': objectBody({ title: string, content: string, category: string, priority: { type: 'string', enum: ['urgent', 'high', 'normal'] }, urgent_alert_hours: { type: 'integer', minimum: 1, maximum: 168 }, pinned: { type: 'boolean' }, visible_to: { type: 'string', enum: ['all', 'hq', 'management'] }, author_name: string, author_role: string, branch_id: { ...uuid, nullable: true } }, ['title', 'content', 'category', 'priority', 'urgent_alert_hours', 'pinned', 'visible_to', 'author_name', 'author_role', 'branch_id']),
   'patch /announcements/{id}': objectBody({ title: string, content: string, category: string, priority: { type: 'string', enum: ['urgent', 'high', 'normal'] }, urgent_alert_hours: { type: 'integer', minimum: 1, maximum: 168 }, pinned: { type: 'boolean' }, visible_to: { type: 'string', enum: ['all', 'hq', 'management'] }, author_name: string, author_role: string, branch_id: { ...uuid, nullable: true } }, ['title', 'content', 'category', 'priority', 'urgent_alert_hours', 'pinned', 'visible_to', 'author_name', 'author_role', 'branch_id']),
   'post /it/assets': objectBody({ name: string, asset_tag: { ...string, nullable: true }, type: { ...string, nullable: true }, category: { ...string, nullable: true }, purchase_date: { ...date, nullable: true }, description: { ...string, nullable: true }, condition: { ...string, nullable: true }, price: { type: 'number', minimum: 0 }, price_currency: string, site: string, serial_number: string, branch_id: { ...uuid, nullable: true }, employee_id: { ...uuid, nullable: true }, status: string, photo_url: string, attachments: { type: 'array', items: {} } }, ['name']),
+  'post /it/assets/assign-by-tags': objectBody({ employee_id: uuid, asset_tags: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'string', minLength: 1, maxLength: 100 } } }, ['employee_id', 'asset_tags']),
+  'put /reference/managed-shifts/employee/{employeeId}/assignment': objectBody({ shiftId: { ...uuid, nullable: true } }, ['shiftId']),
   'patch /it/assets/{id}': objectBody({ name: string, asset_tag: { ...string, nullable: true }, type: { ...string, nullable: true }, category: { ...string, nullable: true }, purchase_date: { ...date, nullable: true }, description: { ...string, nullable: true }, condition: { ...string, nullable: true }, price: { type: 'number', minimum: 0 }, price_currency: string, site: string, serial_number: string, branch_id: { ...uuid, nullable: true }, employee_id: { ...uuid, nullable: true }, status: string, photo_url: string, attachments: { type: 'array', items: {} } }),
   'patch /reference/branches/{id}/schedule': {
     description: 'Global administrator only. Update branch schedule and attendance rules persisted by Prisma.',

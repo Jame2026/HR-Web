@@ -3,6 +3,9 @@ import { prisma } from '../config/database.js';
 import { NotFoundError } from '../utils/http-error.js';
 
 export class ItAssetService {
+  async assignByTags(employeeId: string, tags: string[]) {
+    return prisma.it_assets.updateMany({ where: { asset_tag: { in: tags }, deleted_at: null }, data: { employee_id: employeeId, status: 'active' } });
+  }
   private normalize(data: Record<string, unknown>) {
     return {
       ...data,

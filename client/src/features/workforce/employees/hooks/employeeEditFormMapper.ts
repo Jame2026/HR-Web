@@ -1,0 +1,115 @@
+import { INITIAL_EMPLOYEE_FORM } from "../constants";
+import { formatKhmerFullName } from "../nameUtils";
+import type { Employee, EmployeeFormState } from "../types";
+
+export function toEmployeeEditForm(emp: Employee): EmployeeFormState {
+  return {
+        ...INITIAL_EMPLOYEE_FORM,
+        first_name: emp.first_name || "",
+        last_name: emp.last_name || "",
+        kh_name: emp.kh_name || emp.foreign_name || "",
+        full_name: formatKhmerFullName(emp),
+        display_name: emp.display_name || formatKhmerFullName(emp),
+        display_name_format: (emp as any).display_name_format || "Last Name First Name",
+        foreign_name: emp.foreign_name || emp.kh_name || "",
+        foreign_name_format: (emp as any).foreign_name_format || "Last Name First Name",
+        gender: emp.gender?.toLowerCase() === "female" ? "Female" : emp.gender?.toLowerCase() === "other" ? "Other" : "Male",
+        date_of_birth: emp.date_of_birth || (emp as any).dob || "",
+        nationality: emp.nationality || "Khmer",
+        marital_status: emp.marital_status || "Single",
+        is_resident: Boolean(emp.is_resident ?? true),
+        fringe_benefit: Boolean(emp.fringe_benefit),
+        tax_method: emp.tax_method || "Resident",
+        blood_group: emp.blood_group || "None",
+        religion: emp.religion || "None",
+        employee_tax_number: emp.employee_tax_number || "",
+        national_id_number: emp.national_id_number || "",
+        employee_code: emp.employee_code || "",
+        biometric_user_id: emp.biometric_user_id || "",
+        title: emp.title || "Mr",
+        department: emp.department || "",
+        role: emp.role || "Staff",
+        position: emp.position || "",
+        branch_id: emp.branch_id || "",
+        code_bu: emp.code_bu || "",
+        bu_full_name: emp.bu_full_name || emp.branches?.name || "",
+        handle_bu: emp.handle_bu || "",
+        site: emp.site || (emp as any).work_locations?.name || "",
+        working_location: emp.working_location || "",
+        default_work_location_id: emp.default_work_location_id || "",
+        reports_to: emp.reports_to || "",
+        line_manager: emp.line_manager || "",
+        head_of_department: emp.head_of_department || "",
+        head_of_department_id: emp.head_of_department_id || "",
+        leave_approval_condition: (emp as any).leave_approval_condition || "",
+        working_shift_id: (emp as any).working_shift_id || "",
+        employment_type: emp.employment_type || "FULL-TIME",
+        employee_level: emp.employee_level || (emp as any)?.level || "",
+        start_date: emp.start_date || emp.join_date || "",
+        join_date: emp.join_date || emp.start_date || "",
+        contract_type: emp.contract_type || "PERMANENT (UDC)",
+        contract_effective_date: emp.contract_effective_date || "",
+        contract_end_date: emp.contract_end_date || "",
+        contract_rate:
+          emp.contract_rate != null && String(emp.contract_rate).trim() !== ""
+            ? String(emp.contract_rate)
+            : emp.basic_salary != null && String(emp.basic_salary).trim() !== ""
+            ? String(emp.basic_salary)
+            : "",
+        contract_rate_after:
+          emp.contract_rate_after != null && String(emp.contract_rate_after).trim() !== ""
+            ? String(emp.contract_rate_after)
+            : "",
+        contract_rate_currency: emp.contract_rate_currency || "USD",
+        contract_rate_frequency: emp.tax_salary_frequency || "Monthly",
+        contract_rate_after_currency: emp.contract_rate_after_currency || "USD",
+        contract_rate_after_frequency: emp.contract_rate_after_frequency || "Monthly",
+        contract_remark: emp.contract_remark || "",
+        basic_salary:
+          emp.basic_salary != null && String(emp.basic_salary).trim() !== ""
+            ? String(emp.basic_salary)
+            : "",
+        tax_salary:
+          emp.tax_salary != null && String(emp.tax_salary).trim() !== ""
+            ? String(emp.tax_salary)
+            : "",
+        tax_salary_currency: emp.tax_salary_currency || "USD",
+        tax_salary_frequency: emp.tax_salary_frequency || "Monthly",
+        allowance: emp.allowance || "",
+        working_hour: emp.working_hour || "",
+        total_working_days: emp.total_working_days || "",
+        fdc_end_date: emp.fdc_end_date || "",
+        nssf_info: emp.nssf_info || (emp as any)?.hiring_info?.nssf_info || null,
+        payroll_structure: emp.payroll_structure || "Standard Monthly",
+        apply_day_in_month: Boolean(emp.apply_day_in_month),
+        day_in_month_mode: emp.day_in_month_mode || (emp as any)?.hiring_info?.day_in_month_mode || "manual",
+        day_in_month_value: String(emp.day_in_month_value ?? (emp as any)?.hiring_info?.day_in_month_value ?? ""),
+        apply_working_hours_per_day: Boolean(emp.apply_working_hours_per_day),
+        working_hours_per_day_mode: emp.working_hours_per_day_mode || (emp as any)?.hiring_info?.working_hours_per_day_mode || "manual",
+        working_hours_per_day_value: String(emp.working_hours_per_day_value ?? (emp as any)?.hiring_info?.working_hours_per_day_value ?? "8"),
+        bank_name: emp.bank_name || "",
+        bank_account_number: emp.bank_account_number || "",
+        nssf_number: emp.nssf_number || "",
+        register_nssf: Boolean(emp.register_nssf),
+        email: emp.email || "",
+        phone: emp.phone || "",
+        current_address: emp.current_address || "",
+        permanent_address: emp.permanent_address || "",
+        avatar_url: emp.avatar_url || "",
+        status: emp.status || "active",
+        hiring_status: (emp as any).hiring_status || "probation",
+        rate_items: (emp.rate_items as any) || [],
+        asset_bookings: (emp.asset_bookings as any) || [],
+        documents: (emp.documents as any) || [],
+        payroll_attachments: (emp.payroll_attachments as any) || [],
+        personal_attachments: (emp.personal_attachments as any) || [],
+        bank_accounts: (emp.bank_accounts as any) || [],
+        identifications: (emp.identifications as any) || [],
+        emergency_contacts: (emp.emergency_contacts as any) || [],
+        family_members: (emp.family_members as any) || [],
+        education_history: (emp.education_history as any) || [],
+        training_history: (emp.training_history as any) || [],
+        employment_history: (emp.employment_history as any) || [],
+        achievement_history: (emp.achievement_history as any) || [],
+  };
+}

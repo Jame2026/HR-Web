@@ -14,6 +14,7 @@ const assetSchema = z.object({
   employee_id: z.string().uuid().nullable().optional(), status: z.string().max(100).optional(), photo_url: z.string().nullable().optional(), attachments: z.array(z.unknown()).optional(),
 }).strict();
 router.post('/', validateBody(assetSchema), (req, res, next) => itAssetController.create(req, res, next));
+router.post('/assign-by-tags', (req, res, next) => itAssetController.assignByTags(req, res, next));
 router.patch('/:id', validateBody(assetSchema.partial()), (req, res, next) => itAssetController.update(req, res, next));
 router.delete('/:id', (req, res, next) => itAssetController.remove(req, res, next));
 export const itAssetRoutes = router;

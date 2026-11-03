@@ -4,8 +4,20 @@ import { canAccessRecord } from '../services/module-access-policy.js';
 import { itAssetService } from '../services/it-asset.service.js';
 import { ForbiddenError } from '../utils/http-error.js';
 import { prisma } from '../config/database.js';
+import { z } from 'zod';
 
 export class ItAssetController {
+  async assignByTags(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = z.object({ employee_id: z.string().uuid(), asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100) }).strict().safeParse(req.body);
+      if (!input.success) return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
+      const employee = await prisma.employees.findFirst({ where: { id: input.data.employee_id, deleted_at: null }, select: { branch_id: true } });
+      if (!employee) return res.status(404).json({ success: false, message: 'Employee not found' });
+      const access = await getModuleAccess(req, 'it-management');
+      if (!canAccessRecord(access, { branchId: employee.branch_id })) throw new ForbiddenError();
+      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags) });
+    } catch (error) { next(error); }
+  }
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const access = await getModuleAccess(req, 'it-management');
