@@ -147,7 +147,7 @@ elif command -v pm2 >/dev/null 2>&1; then
     if [ -f "ecosystem.config.cjs" ]; then
       as_app pm2 start ecosystem.config.cjs
     else
-      as_app pm2 start serve.mjs --name "$SERVICE"
+      as_app pm2 start server/dist/server.js --name "$SERVICE"
     fi
     as_app pm2 save || true
   )

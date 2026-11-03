@@ -13,6 +13,7 @@ import {
   notFoundHandler,
   errorHandler,
 } from './middleware/index.js';
+import { webApp } from './middleware/web-app.middleware.js';
 
 export function createApp(): Express {
   const app = express();
@@ -26,6 +27,9 @@ export function createApp(): Express {
 
   // 1. Request ID Tracking & Correlation
   app.use(requestIdMiddleware);
+
+  // Built client pages, which carry their own headers. Backend paths pass through.
+  app.use(webApp());
 
   // 2. HTTP Hardening & CORS
   app.use(securityHeaders);
