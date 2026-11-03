@@ -58,6 +58,8 @@ interface MeResponse {
   id: string;
   email?: string;
   role?: string;
+  created_at?: string | null;
+  last_sign_in_at?: string | null;
   user_metadata?: Record<string, any>;
   app_metadata?: Record<string, any>;
 }
@@ -92,6 +94,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
           id: me.id,
           email: me.email,
           role: me.role,
+          created_at: me.created_at,
+          last_sign_in_at: me.last_sign_in_at,
           user_metadata: me.user_metadata,
           app_metadata: me.app_metadata,
         });

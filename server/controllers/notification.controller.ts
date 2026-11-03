@@ -15,6 +15,47 @@ const schema = z.object({
 export class NotificationController extends BaseController {
   constructor(private service: NotificationService = notificationService) { super(); }
 
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ unread: z.enum(['true', 'false']).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), entityId: z.string().trim().min(1).max(200).optional(), since: z.string().datetime({ offset: true }).optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid notification filters', query.error.flatten());
+      if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      const rows = await this.service.list(req.user.id, req.user.branchId, { unread: query.data.unread === 'true', entityId: query.data.entityId, since: query.data.since ? new Date(query.data.since) : undefined, limit: query.data.limit || 40 });
+      return this.ok(res, rows);
+    } catch (error) { next(error); }
+  };
+
+  markOneRead = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid notification ID');
+      if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      return this.ok(res, await this.service.markRead(id.data, req.user.id));
+    } catch (error) { next(error); }
+  };
+
+  markRead = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const idSchema = z.string().uuid();
+      const body = z.object({ ids: z.array(idSchema).max(1000).optional(), all: z.boolean().optional() }).strict().safeParse(req.body);
+      if (!body.success || (!body.data.all && !body.data.ids?.length)) throw new ValidationError('Provide ids or all: true');
+      if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      const result = await this.service.markVisibleRead(req.user.id, req.user.branchId, body.data.ids, body.data.all);
+      return this.ok(res, { count: result.count });
+    } catch (error) { next(error); }
+  };
+
+  removeMany = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = z.object({ ids: z.array(z.string().uuid()).min(1).max(1000) }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Provide notification ids');
+      if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      const access = await getModuleAccess(req, 'notifications');
+      const result = await this.service.deleteNotifications(body.data.ids, req.user.id, access);
+      return this.ok(res, { count: result.count });
+    } catch (error) { next(error); }
+  };
+
   registerFcmToken = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = z.object({ token: z.string().trim().min(1).max(4096), device_type: z.string().trim().max(32).default('web') }).strict().safeParse(req.body);

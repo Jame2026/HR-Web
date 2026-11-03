@@ -116,7 +116,6 @@ export default function WorkingOutsidePage() {
       {checkInOutData && (
         <CheckInOutModal
           taskId={checkInOutData.task.id}
-          employeeId={checkInOutData.task.assigned_to}
           task={checkInOutData.task}
           mode={checkInOutData.mode}
           recordTable="working-outside"

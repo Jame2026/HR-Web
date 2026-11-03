@@ -104,7 +104,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
       toDate: endDate,
       totalDays,
       primaryEmployee: leadEmp,
-      selectedOthers,
+      teamMembers: selectedOthers,
       detail: detail.trim(),
       remark: remark.trim() || undefined,
     });

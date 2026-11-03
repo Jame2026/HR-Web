@@ -2,10 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from './base.controller.js';
 import { EmployeeService, employeeService } from '../services/employee.service.js';
-import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
 import { projectEmployee } from '../services/employee-projection.js';
-import { ForbiddenError, ValidationError } from '../utils/http-error.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 
 /** Full rows for employees the caller may manage ('employees' module + branch) or themselves; basic fields otherwise. */
 function project<T extends { id: string; branch_id?: string | null }>(access: ModuleAccess, row: T) {
@@ -16,6 +16,47 @@ export class EmployeeController extends BaseController {
   constructor(private service: EmployeeService = employeeService) {
     super();
   }
+  profileRelations = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid employee ID');
+      const data = await this.service.getProfileRelations(id.data);
+      if (!data) throw new NotFoundError('Employee not found');
+      return this.ok(res, data);
+    } catch (error) { next(error); }
+  };
+  approvalOptions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      return this.ok(res, await this.service.getApprovalOptions(req.user.id, req.user.email, req.user.branchId));
+    } catch (error) { next(error); }
+  };
+  currentMe = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.id) return this.ok(res, null);
+      const employee = await this.service.findCurrentEmployee({ id: req.user.id, employeeId: req.user.employeeId, email: req.user.email });
+      if (!employee) return this.ok(res, null);
+      const date = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
+      const time = (value: Date | null) => value?.toISOString().slice(11, 19) ?? null;
+      return this.ok(res, {
+        ...employee, join_date: date(employee.join_date), start_date: date(employee.start_date), contract_effective_date: date(employee.contract_effective_date),
+        head_of_department: null, head_of_department_id: null, leave_approval_condition: null,
+        branches: employee.branches ? { ...employee.branches, latitude: employee.branches.latitude == null ? null : Number(employee.branches.latitude), longitude: employee.branches.longitude == null ? null : Number(employee.branches.longitude), work_start_time: time(employee.branches.work_start_time), work_end_time: time(employee.branches.work_end_time) } : null,
+        work_locations: employee.work_locations ? { ...employee.work_locations, work_start_time: time(employee.work_locations.work_start_time), work_end_time: time(employee.work_locations.work_end_time), break_start_time: time(employee.work_locations.break_start_time), break_end_time: time(employee.work_locations.break_end_time) } : null,
+      });
+    } catch (error) { next(error); }
+  };
+  updateStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = z.object({ status: z.enum(['active', 'inactive', 'suspended']) }).strict().safeParse(req.body);
+      if (!id.success) throw new ValidationError('Invalid employee ID');
+      if (!body.success) throw new ValidationError('Invalid employee status');
+      const access = await requireModuleAccess(req, 'employees');
+      await this.service.updateStatus(id.data, body.data.status, access, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
+      return this.ok(res, { id: id.data, status: body.data.status });
+    } catch (error) { next(error); }
+  };
   importEmployees = async (req: Request, res: Response, next: NextFunction) => {
     try { const result = await this.service.importEmployees(req.body.employees); return this.created(res, result, 'Employees imported'); }
     catch (err) { next(err); }

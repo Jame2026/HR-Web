@@ -1,8 +1,116 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { NotFoundError } from '../utils/http-error.js';
+import { ConflictError, ForbiddenError, ValidationError } from '../utils/http-error.js';
+import { assertRecordAccess } from '../middleware/guards/module-access.middleware.js';
+import type { ModuleAccess } from './module-access-policy.js';
+
+export const candidateRelations = {
+  job_postings: { select: { id: true, title: true, department: true, branch_id: true, branches: { select: { id: true, name: true, manager_name: true } } } },
+  employees_candidates_assigned_recruiter_idToemployees: { select: { id: true, first_name: true, last_name: true, email: true } },
+} satisfies Prisma.candidatesInclude;
 
 export class CandidateService {
+  async listCandidates(where: Prisma.candidatesWhereInput) {
+    return prisma.candidates.findMany({ where, include: candidateRelations, orderBy: [{ applied_at: 'desc' }, { id: 'asc' }] });
+  }
+  async getCandidate(id: string, where: Prisma.candidatesWhereInput) {
+    return prisma.candidates.findFirst({ where: { ...where, id }, include: candidateRelations });
+  }
+  async listCandidateApplications(candidateId: string, candidateWhere: Prisma.candidatesWhereInput, branchId?: string | null) {
+    const candidate = await prisma.candidates.findFirst({ where: { ...candidateWhere, id: candidateId }, select: { id: true } });
+    if (!candidate) throw new NotFoundError('Candidate not found');
+    return prisma.candidate_applications.findMany({
+      where: { candidate_id: candidateId, ...(branchId ? { job_postings: { branch_id: branchId } } : {}) },
+      include: { job_postings: { select: { id: true, title: true, department: true, location: true, branches: { select: { name: true } } } } },
+      orderBy: { applied_at: 'desc' },
+    });
+  }
+  async createCandidate(input: Prisma.candidatesUncheckedCreateInput, request: { id: string; requestHash: string; actorId: string; actorName: string; actorRole: string; access: ModuleAccess; where: Prisma.candidatesWhereInput }) {
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${request.id}, 0))`;
+      const job = await tx.job_postings.findFirst({ where: { id: input.job_posting_id!, deleted_at: null }, select: { branch_id: true } });
+      if (!job) throw new NotFoundError('Job posting not found');
+      assertRecordAccess(request.access, { branchId: job.branch_id }, { allowOwn: false });
+      const existing = await tx.candidates.findUnique({ where: { id: request.id }, select: { id: true } });
+      const entry = await tx.audit_logs.findFirst({ where: { entity_type: 'candidate', entity_id: request.id, action: 'created' }, select: { metadata: true }, orderBy: { created_at: 'asc' } });
+      if (!existing && entry) throw new ConflictError('The candidate registered with this key was removed; use a new registration request');
+      if (existing) {
+        const metadata = entry?.metadata;
+        if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) || metadata.request_hash !== request.requestHash || metadata.actor_id !== request.actorId) {
+          throw new ConflictError('This Idempotency-Key was already used for a different candidate request');
+        }
+        const item = await tx.candidates.findFirst({ where: { ...request.where, id: request.id }, include: candidateRelations });
+        if (!item) throw new ConflictError('The previously created candidate is deleted or outside your current scope');
+        return { item, created: false };
+      }
+      if (input.assigned_recruiter_id && !await tx.employees.findFirst({ where: { id: input.assigned_recruiter_id, deleted_at: null }, select: { id: true } })) throw new ValidationError('Recruiter not found');
+      const item = await tx.candidates.create({ data: { ...input, id: request.id, stage: 'cv_received' }, include: candidateRelations });
+      await tx.candidate_applications.create({ data: { candidate_id: request.id, job_posting_id: input.job_posting_id!, stage: 'cv_received', source: input.source, notes: input.notes, outcome: 'in_progress' } });
+      await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: request.id, action: 'created', description: 'Created candidate and initial application', branch_id: job.branch_id, actor_name: request.actorName, actor_role: request.actorRole, metadata: { request_hash: request.requestHash, actor_id: request.actorId } } });
+      return { item, created: true };
+    }, { timeout: 10000 });
+  }
+  async updateCandidateProfile(id: string, where: Prisma.candidatesWhereInput, data: Prisma.candidatesUncheckedUpdateManyInput, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      const item = await tx.candidates.findFirst({ where, include: candidateRelations });
+      if (!item) throw new NotFoundError('Candidate not found');
+      if (data.job_posting_id && data.job_posting_id !== item.job_posting_id) throw new ConflictError('Use the candidate application workflow to change jobs');
+      if (data.assigned_recruiter_id && typeof data.assigned_recruiter_id === 'string' && !await tx.employees.findFirst({ where: { id: data.assigned_recruiter_id, deleted_at: null }, select: { id: true } })) throw new ValidationError('Recruiter not found');
+      const updated = await tx.candidates.updateMany({ where, data });
+      if (!updated.count) throw new NotFoundError('Candidate not found');
+      await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: id, action: 'updated', description: 'Updated candidate profile', branch_id: item.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role } });
+      return tx.candidates.findUniqueOrThrow({ where: { id }, include: candidateRelations });
+    });
+  }
+  async updateCandidateRating(id: string, where: Prisma.candidatesWhereInput, rating: number | null, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.candidates.updateMany({ where, data: { rating } });
+      if (!result.count) throw new NotFoundError('Candidate not found');
+      const item = await tx.candidates.findUniqueOrThrow({ where: { id }, include: candidateRelations });
+      await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: id, action: 'updated', description: 'Updated candidate rating', branch_id: item.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role } });
+      return item;
+    });
+  }
+  async addCandidateApplication(id: string, where: Prisma.candidatesWhereInput, input: { job_posting_id: string; source?: string | null; notes?: string | null }, access: ModuleAccess, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM public.candidates WHERE id = ${id}::uuid FOR UPDATE`;
+      const candidate = await tx.candidates.findFirst({ where: { ...where, id }, select: { id: true, stage: true, source: true } });
+      if (!candidate) throw new NotFoundError('Candidate not found');
+      const job = await tx.job_postings.findFirst({ where: { id: input.job_posting_id, deleted_at: null, status: 'active' }, select: { id: true, branch_id: true } });
+      if (!job) throw new NotFoundError('Active job posting not found');
+      assertRecordAccess(access, { branchId: job.branch_id }, { allowOwn: false });
+      const existing = await tx.candidate_applications.findFirst({ where: { candidate_id: id, job_posting_id: job.id } });
+      if (existing) return { row: existing, created: false };
+      const row = await tx.candidate_applications.create({ data: { candidate_id: id, job_posting_id: job.id, stage: candidate.stage || 'cv_received', source: input.source || candidate.source || 'Direct', outcome: 'in_progress', notes: input.notes ?? null } });
+      await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: row.id, action: 'created', description: 'Added candidate to a job application pipeline', branch_id: job.branch_id, actor_name: actor.name, actor_role: actor.role } });
+      return { row, created: true };
+    }, { timeout: 10000 });
+  }
+  async appendCandidateDocument(id: string, where: Prisma.candidatesWhereInput, document: { name: string; url: string; size: number; type: string }, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM public.candidates WHERE id = ${id}::uuid FOR UPDATE`;
+      const item = await tx.candidates.findFirst({ where: { ...where, id }, include: candidateRelations });
+      if (!item) throw new NotFoundError('Candidate not found');
+      const entry = { ...document, uploaded_at: new Date().toISOString() };
+      if (item.documents !== null && !Array.isArray(item.documents)) throw new ValidationError('Existing candidate documents must be repaired before appending');
+      const existing = Array.isArray(item.documents) ? item.documents : [];
+      const documents = existing.length ? existing : item.resume_url ? [{ name: item.resume_name || 'Resume', url: item.resume_url }] : [];
+      if (documents.some((current) => current && typeof current === 'object' && !Array.isArray(current) && current.url === entry.url)) return item;
+      if (documents.length >= 100) throw new ValidationError('A candidate may have at most 100 documents');
+      const updated = await tx.candidates.update({ where: { id }, data: { documents: [...documents, entry] as Prisma.InputJsonValue, resume_url: entry.url, resume_name: entry.name }, include: candidateRelations });
+      await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: id, action: 'updated', description: 'Attached candidate document', branch_id: item.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role } });
+      return updated;
+    });
+  }
+  async deleteCandidate(id: string, where: Prisma.candidatesWhereInput, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.candidates.updateMany({ where: { ...where, id }, data: { deleted_at: new Date(), deleted_by: actor.name } });
+      if (!result.count) throw new NotFoundError('Candidate not found');
+      const item = await tx.candidates.findUniqueOrThrow({ where: { id }, select: { job_postings: { select: { branch_id: true } } } });
+      await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: id, action: 'deleted', description: 'Deleted candidate', branch_id: item.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role } });
+    });
+  }
   async searchCandidates(query: string, branchId?: string | null) {
     const term = query.trim().slice(0, 200);
     if (!term) return [];

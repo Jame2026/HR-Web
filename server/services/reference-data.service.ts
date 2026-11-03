@@ -4,6 +4,26 @@ import { ValidationError } from '../utils/http-error.js';
 import type { Prisma } from '@prisma/client';
 
 export class ReferenceDataService {
+  async listPositions() {
+    return prisma.positions.findMany({ where: { deleted_at: null }, select: { id: true, name: true, tax_position: true, status: true, branch_id: true, sort_order: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+  }
+  async listEmployeeTypes() {
+    return prisma.employee_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+  }
+  async listEmployeeLevels() {
+    return prisma.employee_levels.findMany({ where: { deleted_at: null }, select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+  }
+  async listContractTypes() {
+    return prisma.contract_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, term: true, period_months: true, alert_days_before: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+  }
+  async isGlobalAdmin(userId: string, email?: string | null) {
+    const assignment = await prisma.user_role_assignments.findFirst({
+      where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
+      include: { app_roles: true }, orderBy: { updated_at: 'desc' },
+    });
+    const role = assignment?.app_roles;
+    return Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
+  }
   async listJobStatuses() {
     return prisma.job_statuses.findMany({
       where: { deleted_at: null },

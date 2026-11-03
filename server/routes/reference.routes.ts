@@ -1,12 +1,10 @@
-import { Router, type RequestHandler } from 'express';
+import { Router } from 'express';
 import { referenceController } from '../controllers/reference.controller.js';
 import { shiftRoutes } from './shifts.routes.js';
 import { leaveSettingsRoutes } from './leave-settings.routes.js';
 import { cacheResponse } from '../middleware/cache.middleware.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
-import { prisma } from '../config/database.js';
-import { ForbiddenError } from '../utils/http-error.js';
 import { z } from 'zod';
 
 const router = Router();
@@ -35,17 +33,7 @@ const groupSchema = z.object({
   updated_at: z.string().optional(),
 }).strict();
 
-const requireGlobalAdmin: RequestHandler = async (req, _res, next) => {
-  try {
-    const assignment = await prisma.user_role_assignments.findFirst({
-      where: { deleted_at: null, OR: [{ user_id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
-      include: { app_roles: true }, orderBy: { updated_at: 'desc' },
-    });
-    const role = assignment?.app_roles;
-    if (!role || role.branch_id || !(role.is_admin || role.allowed_modules.includes('*'))) throw new ForbiddenError('Global administrator access required');
-    next();
-  } catch (error) { next(error); }
-};
+const requireGlobalAdmin = referenceController.requireGlobalAdmin;
 
 // Master data accessible across authenticated sessions
 router.use(authenticate);
@@ -88,26 +76,10 @@ router.put('/branches/:id/working-hours', validateBody(z.object({
 
 // 2. Departments & Divisions (Cached 12h)
 router.get('/departments', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDepartments);
-router.get('/positions', async (_req, res, next) => {
-  try {
-    const rows = await prisma.positions.findMany({ where: { deleted_at: null }, select: { id: true, name: true, tax_position: true, status: true, branch_id: true, sort_order: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
-    res.json({ success: true, data: rows });
-  } catch (error) { next(error); }
-});
-router.get('/employee-types', async (_req, res, next) => {
-  try {
-    const rows = await prisma.employee_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
-    return res.json({ success: true, data: rows });
-  } catch (error) { next(error); }
-});
-router.get('/employee-levels', async (_req, res, next) => {
-  try { return res.json({ success: true, data: await prisma.employee_levels.findMany({ where: { deleted_at: null }, select: { id: true, name: true, remark: true, status: true, sort_order: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
-  catch (error) { next(error); }
-});
-router.get('/contract-types', async (_req, res, next) => {
-  try { return res.json({ success: true, data: await prisma.contract_types.findMany({ where: { deleted_at: null }, select: { id: true, name: true, status: true, sort_order: true, term: true, period_months: true, alert_days_before: true, branch_id: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }) }); }
-  catch (error) { next(error); }
-});
+router.get('/positions', referenceController.getPositions);
+router.get('/employee-types', referenceController.getEmployeeTypes);
+router.get('/employee-levels', referenceController.getEmployeeLevels);
+router.get('/contract-types', referenceController.getContractTypes);
 router.get('/job-statuses', referenceController.getJobStatuses);
 router.post('/job-statuses', referenceController.createJobStatus);
 router.patch('/job-statuses/:id', referenceController.updateJobStatus);

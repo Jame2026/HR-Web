@@ -6,7 +6,6 @@ import type { PendingFile } from "../components/modals/check-in/MediaUploadDropz
 
 interface UseTaskCheckInOutMutationProps {
   taskId: string;
-  employeeId: string;
   mode: "check_in" | "check_out";
   recordTable?: "tasks" | "working-outside";
   task?: Task;
@@ -17,7 +16,6 @@ interface UseTaskCheckInOutMutationProps {
 
 export function useTaskCheckInOutMutation({
   taskId,
-  employeeId,
   mode,
   recordTable = "tasks",
   task,

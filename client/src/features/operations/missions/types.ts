@@ -2,6 +2,9 @@ import type { Task, Employee } from "@/features/operations/tasks/types";
 export { DEFAULT_MISSION_TYPES, MISSION_TYPES_STORAGE_KEY, MISSION_FILTER_LABELS, MISSION_STATUS_LABELS } from "./constants";
 
 export interface MissionRecord extends Task {
+  remark?: string | null;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
   mission_type?: string;
   mission_for?: "daily" | "hourly" | "half_day";
   from_date?: string;

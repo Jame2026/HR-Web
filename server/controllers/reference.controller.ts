@@ -186,6 +186,27 @@ export class ReferenceController extends BaseController {
       next(err);
     }
   };
+
+  requireGlobalAdmin = async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.id || !await referenceDataService.isGlobalAdmin(req.user.id, req.user.email)) {
+        throw new ForbiddenError('Global administrator access required');
+      }
+      next();
+    } catch (error) { next(error); }
+  };
+  getPositions = async (_req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.listPositions()); } catch (error) { next(error); }
+  };
+  getEmployeeTypes = async (_req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.listEmployeeTypes()); } catch (error) { next(error); }
+  };
+  getEmployeeLevels = async (_req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.listEmployeeLevels()); } catch (error) { next(error); }
+  };
+  getContractTypes = async (_req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await referenceDataService.listContractTypes()); } catch (error) { next(error); }
+  };
 }
 
 export const referenceController = new ReferenceController();

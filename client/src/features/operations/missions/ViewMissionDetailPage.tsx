@@ -137,7 +137,7 @@ export default function ViewMissionDetailPage({
       <ViewMissionComments
         missionId={mission.id}
         initialComments={mission.comments}
-        currentUserAvatar={user?.avatar_url}
+        currentUserAvatar={user?.user_metadata?.avatar_url}
       />
 
       {/* 7. Scroll To Top Button */}

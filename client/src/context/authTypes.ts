@@ -8,6 +8,8 @@ export interface AuthUser {
   id: string;
   email?: string;
   role?: string;
+  created_at?: string | null;
+  last_sign_in_at?: string | null;
   user_metadata?: Record<string, any>;
   app_metadata?: Record<string, any>;
 }

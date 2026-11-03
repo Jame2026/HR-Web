@@ -7,7 +7,6 @@ import { useTaskCheckInOutMutation } from "./hooks/useTaskCheckInOutMutation";
 
 interface Props {
   taskId: string;
-  employeeId: string;
   mode: "check_in" | "check_out";
   /** The dedicated Working Outside flow must never write punch data to tasks. */
   recordTable?: "tasks" | "working-outside";
@@ -19,7 +18,6 @@ interface Props {
 
 export default memo(function CheckInOutModal({
   taskId,
-  employeeId,
   mode,
   recordTable,
   onDone,
@@ -39,7 +37,6 @@ export default memo(function CheckInOutModal({
 
   const { saving, uploadProgress, isCheckIn, submitCheckInOut } = useTaskCheckInOutMutation({
     taskId,
-    employeeId,
     mode,
     recordTable,
     task,

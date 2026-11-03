@@ -337,6 +337,8 @@ export class AuthService {
         id: userId,
         email: email ?? account?.email,
         role: assignedRole || 'STAFF',
+        created_at: account?.created_at?.toISOString() ?? null,
+        last_sign_in_at: account?.last_sign_in_at?.toISOString() ?? null,
         user_metadata: metadata,
         app_metadata: appMetadata,
         employee: null,
@@ -347,6 +349,8 @@ export class AuthService {
       id: userId,
       email: employee.email || email,
       role: assignedRole || employee.role || 'STAFF',
+      created_at: account?.created_at?.toISOString() ?? null,
+      last_sign_in_at: account?.last_sign_in_at?.toISOString() ?? null,
       user_metadata: metadata,
       app_metadata: appMetadata,
       employee: {

@@ -1,12 +1,134 @@
 import { Request, Response, NextFunction } from 'express';
+import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { BaseController } from './base.controller.js';
-import { candidateService, CandidateService } from '../services/candidate.service.js';
-import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module-access.middleware.js';
-import { ForbiddenError, ValidationError } from '../utils/http-error.js';
+import { candidateRelations, candidateService, CandidateService } from '../services/candidate.service.js';
+import { cacheService } from '../services/cache.service.js';
+import { assertRecordAccess, getModuleAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { projectEmployee } from '../services/employee-projection.js';
+import { candidateApplicationSchema, candidateAttachmentSchema, candidateProfileData, candidateProfilePatchSchema, candidateProfileSchema, candidateRatingSchema } from '../validators/candidate.validator.js';
+
+type CandidateRow = Prisma.candidatesGetPayload<{ include: typeof candidateRelations }>;
+function presentCandidate(row: CandidateRow) {
+  const { employees_candidates_assigned_recruiter_idToemployees: recruiter, ...rest } = row;
+  return {
+    ...rest,
+    date_of_birth: row.date_of_birth?.toISOString().slice(0, 10) ?? null,
+    fdc_end_date: row.fdc_end_date?.toISOString().slice(0, 10) ?? null,
+    start_date: row.start_date?.toISOString().slice(0, 10) ?? null,
+    expected_salary: row.expected_salary == null ? null : Number(row.expected_salary),
+    basic_salary: row.basic_salary == null ? null : Number(row.basic_salary),
+    assigned_recruiter: recruiter ? projectEmployee(recruiter, false) : null,
+  };
+}
+
+async function candidateScope(req: Request, allowDeleted = false): Promise<Prisma.candidatesWhereInput> {
+  const access = await requireModuleAccess(req, 'hire');
+  const query = z.object({ branchId: z.string().uuid().optional(), includeDeleted: z.enum(['true', 'false']).optional() }).strict().safeParse(req.query);
+  if (!query.success) throw new ValidationError('Invalid candidate query', query.error.flatten());
+  if (query.data.includeDeleted === 'true' && !allowDeleted) throw new ValidationError('includeDeleted is only available on the candidate list');
+  if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
+  const branchId = query.data.branchId || (access.global ? null : access.branchId);
+  return { ...(query.data.includeDeleted === 'true' ? {} : { deleted_at: null }), ...(branchId ? { job_postings: { branch_id: branchId } } : {}) };
+}
 
 export class CandidateController extends BaseController {
   constructor(private service: CandidateService = candidateService) { super(); }
+  createCandidate = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const input = candidateProfileSchema.safeParse(req.body);
+      const key = z.string().uuid().safeParse(req.get('Idempotency-Key'));
+      if (!input.success) throw new ValidationError('Invalid candidate profile', input.error.flatten());
+      if (!key.success) throw new ValidationError('Provide a UUID Idempotency-Key header');
+      const access = await requireModuleAccess(req, 'hire');
+      const where = await candidateScope(req);
+      const digest = createHash('sha256').update(`${req.user!.id}:candidate:${key.data.toLowerCase()}`).digest('hex');
+      const id = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
+      const requestHash = createHash('sha256').update(JSON.stringify(input.data)).digest('hex');
+      const data = { ...candidateProfileData(input.data), full_name: input.data.full_name, email: input.data.email, job_posting_id: input.data.job_posting_id, stage: 'cv_received' } as Prisma.candidatesUncheckedCreateInput;
+      const result = await this.service.createCandidate(data, { id, requestHash, actorId: req.user!.id, actorName: req.user?.email || req.user!.id, actorRole: req.user?.role || 'Staff', access, where });
+      cacheService.invalidatePrefix('http:');
+      return res.status(result.created ? 201 : 200).json({ success: true, data: presentCandidate(result.item) });
+    } catch (error) { next(error); }
+  };
+  updateCandidateProfile = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const input = candidateProfilePatchSchema.safeParse(req.body);
+      if (!id.success || !input.success) throw new ValidationError('Invalid candidate profile', input.success ? undefined : input.error.flatten());
+      const where = { ...await candidateScope(req), id: id.data };
+      const row = await this.service.updateCandidateProfile(id.data, where, candidateProfileData(input.data), { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
+      cacheService.invalidatePrefix('http:');
+      return this.ok(res, presentCandidate(row));
+    } catch (error) { next(error); }
+  };
+  updateCandidateRating = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const input = candidateRatingSchema.safeParse(req.body);
+      if (!id.success || !input.success) throw new ValidationError('Invalid candidate rating');
+      const row = await this.service.updateCandidateRating(id.data, { ...await candidateScope(req), id: id.data }, input.data.rating, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
+      cacheService.invalidatePrefix('http:');
+      return this.ok(res, presentCandidate(row));
+    } catch (error) { next(error); }
+  };
+  createCandidateApplication = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const input = candidateApplicationSchema.safeParse(req.body);
+      if (!id.success || !input.success) throw new ValidationError('Invalid candidate application');
+      const where = await candidateScope(req);
+      const access = await requireModuleAccess(req, 'hire');
+      const result = await this.service.addCandidateApplication(id.data, where, input.data, access, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
+      cacheService.invalidatePrefix('http:');
+      return res.status(result.created ? 201 : 200).json({ success: true, data: result.row });
+    } catch (error) { next(error); }
+  };
+  appendCandidateDocument = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const input = candidateAttachmentSchema.safeParse(req.body);
+      if (!id.success || !input.success) throw new ValidationError('Invalid candidate document');
+      const row = await this.service.appendCandidateDocument(id.data, await candidateScope(req), input.data, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
+      cacheService.invalidatePrefix('http:');
+      return this.created(res, presentCandidate(row));
+    } catch (error) { next(error); }
+  };
+  deleteCandidate = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid candidate ID');
+      await this.service.deleteCandidate(id.data, await candidateScope(req), { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
+      cacheService.invalidatePrefix('http:');
+      return this.ok(res, { id: id.data });
+    } catch (error) { next(error); }
+  };
+  listCandidates = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const rows = await this.service.listCandidates(await candidateScope(req, true));
+      return this.ok(res, rows.map(presentCandidate));
+    } catch (error) { next(error); }
+  };
+  getCandidate = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid candidate ID');
+      const row = await this.service.getCandidate(id.data, await candidateScope(req));
+      if (!row) throw new NotFoundError('Candidate not found');
+      return this.ok(res, presentCandidate(row));
+    } catch (error) { next(error); }
+  };
+  listCandidateApplications = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid candidate ID');
+      const where = await candidateScope(req);
+      const access = await requireModuleAccess(req, 'hire');
+      return this.ok(res, await this.service.listCandidateApplications(id.data, where, access.branchId));
+    } catch (error) { next(error); }
+  };
   searchCandidates = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const query = z.object({ q: z.string().trim().min(1).max(200) }).strict().safeParse(req.query);
