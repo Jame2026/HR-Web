@@ -180,7 +180,7 @@ If `tsc` crashes with a stack overflow, or reports `Property 'x' does not exist 
 
 - **MinIO image:** use `cgr.dev/chainguard/minio@sha256:709099319add48dfb44aa596a7070d3ddd8dd04d7ae881765719aec29df9e510` for object storage. Replace the previous SILO image; verify non-root volume permissions, health probes and bucket initialization against this exact image. The local Compose file and object-store Dockerfile are currently deleted from the working tree, so runtime configuration must be restored or replaced before validation.
 - **Leave migration:** apply `20261030020000_leave_decision_history`; the leave screens depend on it.
-- **Dependencies:** redundant nested overrides have been removed and the root `bun.lock` supports `bun install --frozen-lockfile`. See `CODE_VALIDATION.md` for local checks. Docker build verification still requires the deleted stack files to be restored or replaced.
+- **Dependencies:** the current workspace uses `pnpm-lock.yaml` and `pnpm-workspace.yaml`; use `pnpm install --frozen-lockfile`. See `CODE_VALIDATION.md` for local checks. Docker build verification still requires the deleted stack files to be restored or replaced.
 - **Schema drift:** the Prisma schema cannot be pushed to an empty database (one column default references another column).
 - **Final cleanup:** when all packages are done, remove `@supabase/supabase-js`, the `SUPABASE_*` settings and `client/src/lib/supabase.ts` (Step 6).
 

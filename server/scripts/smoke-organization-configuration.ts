@@ -2,7 +2,6 @@
  * Run against a fresh, empty scratch database with SMOKE_DATABASE_URL,
  * SMOKE_ALLOW_SCHEMA_CHANGES=1 and the normal auth environment configured.
  * Creates only the tables needed for organization configuration and terminal commands.
- * Not run during implementation: no database is available.
  * The caller must drop the scratch database afterward.
  */
 import { execFileSync } from 'node:child_process';
@@ -17,6 +16,7 @@ const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
 const { organizationRoutes } = await import('../routes/organization.routes.js');
 const { terminalRoutes } = await import('../routes/terminal.routes.js');
+const { authenticate } = await import('../middleware/auth.middleware.js');
 const { employeeRoutes } = await import('../routes/employee.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../services/token.service.js');
@@ -80,7 +80,8 @@ const app = express();
 app.use(express.json());
 app.use('/organization', organizationRoutes);
 app.use('/employees', employeeRoutes);
-app.use('/attendance/terminal', terminalRoutes);
+// Production mounts this subrouter inside the authenticated attendance router.
+app.use('/attendance/terminal', authenticate, terminalRoutes);
 app.use(errorHandler);
 const listener = await new Promise<import('http').Server>((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
 const address = listener.address();
