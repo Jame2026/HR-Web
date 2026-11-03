@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
@@ -36,6 +36,10 @@ export async function syncEmployeeAndCandidate(
   const { error } = await updateEmployee(employeeId, payload);
   if (error) throw error;
   if (candidateId) {
-    await supabase.from("candidates").update(payload).eq("id", candidateId);
+    const candidateFields = ["full_name", "email", "phone", "location", "education", "work_experience", "skills", "languages", "expected_salary", "notice_period", "assigned_recruiter_id", "tags", "source", "notes"];
+    const candidatePayload = Object.fromEntries(Object.entries(payload).filter(([key]) => candidateFields.includes(key)));
+    if (Object.keys(candidatePayload).length) {
+      await api.patch(`/recruitment/candidates/${candidateId}/profile`, candidatePayload);
+    }
   }
 }

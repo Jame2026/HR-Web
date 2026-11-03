@@ -1,5 +1,4 @@
-import { supabase } from "@/lib/supabase";
-import { notify } from "@/lib/notify";
+import { api } from "@/shared/lib/apiClient";
 import { sendTelegramMessage } from "@/lib/telegramNotify";
 
 interface AttendanceNotifyInput {
@@ -50,55 +49,15 @@ function formatTimeLabel(hms?: string): string | null {
 // regardless of whether the in-app scope is set to "all". The Telegram
 // group is meant to flag problems, not mirror every routine check-in.
 export async function notifyAttendanceEvent(input: AttendanceNotifyInput) {
-  const { data: settingRows } = await supabase
-    .from("system_settings")
-    .select("key, value")
-    .in("key", ["attendance_notify_scope", "telegram_notify_enabled"]);
-  const settingsMap = Object.fromEntries((settingRows || []).map((r: any) => [r.key, r.value]));
-
-  const inAppScope = settingsMap.attendance_notify_scope === "all" ? "all" : "exceptions";
-  const wantsInApp = inAppScope === "all" || input.isException;
-  const isTelegramEnabled = settingsMap.telegram_notify_enabled === "true";
-  // Telegram is strictly reserved for exceptions (Late check-in & Early checkout), never for normal routine check-in/out
-  const wantsTelegram = isTelegramEnabled && input.isException;
-  if (!wantsInApp && !wantsTelegram) return;
-
-  const action = input.type === "in" ? "checked in" : "checked out";
-  const exceptionNote =
-    input.isException && input.exceptionMinutes
-      ? input.type === "in"
-        ? ` (${input.exceptionMinutes} min late)`
-        : ` (${input.exceptionMinutes} min early)`
-      : "";
-  const title = input.type === "in" ? "Employee checked in" : "Employee checked out";
-  const message = `${input.employeeName} ${action}${exceptionNote}.`;
-
-  if (wantsInApp) {
-    const { data: roles } = await supabase.from("app_roles").select("id").eq("attendance_notify", true);
-    const roleIds = (roles || []).map((r: any) => r.id);
-    if (roleIds.length > 0) {
-      const { data: assignments } = await supabase
-        .from("user_role_assignments")
-        .select("user_id")
-        .in("role_id", roleIds);
-      const userIds = Array.from(new Set((assignments || []).map((a: any) => a.user_id).filter(Boolean)));
-
-      await Promise.all(
-        userIds.map((uid) =>
-          notify({
-            source: "attendance",
-            type: input.isException ? "warning" : "info",
-            title,
-            message,
-            entityId: input.employeeId,
-            recipientUserId: uid,
-            skipTelegram: true, // Prevents creating duplicate Telegram messages per recipient manager
-          })
-        )
-      );
-    }
-  }
-
+  const { telegramEnabled } = await api.post<{ telegramEnabled: boolean }>("/attendance/notifications/event", {
+    employeeId: input.employeeId,
+    employeeName: input.employeeName,
+    type: input.type,
+    isException: input.isException,
+    exceptionMinutes: input.exceptionMinutes,
+  });
+  const wantsTelegram = telegramEnabled && input.isException;
+  if (!wantsTelegram) return;
   // Only post to Telegram when late or early (exceptions only)
   if (wantsTelegram && input.isException) {
     const appUrl = (import.meta.env.VITE_APP_URL || "https://hrsystem.opssolution.tech").replace(/\/$/, "");

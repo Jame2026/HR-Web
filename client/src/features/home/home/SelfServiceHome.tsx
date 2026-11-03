@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
-import { todayYMD } from "@/lib/date";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
-import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 interface MyEmployee {
   id: string;
@@ -29,10 +27,8 @@ export default function SelfServiceHome() {
   const { user } = useAuth();
   const { can } = usePermissions();
   const { unreadCount } = useUnreadNotifications();
-  const [me, setMe] = useState<MyEmployee | null>(
-    () => getSynchronousCurrentUserEmployee(user?.email) as unknown as MyEmployee | null
-  );
-  const [loading, setLoading] = useState(() => !getSynchronousCurrentUserEmployee(user?.email));
+  const [me, setMe] = useState<MyEmployee | null>(null);
+  const [loading, setLoading] = useState(true);
   const [myLeave, setMyLeave] = useState<any[]>([]);
   const [todayAttendance, setTodayAttendance] = useState<any | null>(null);
   const [announcements, setAnnouncements] = useState<any[]>([]);
@@ -45,29 +41,15 @@ export default function SelfServiceHome() {
     hasFetched.current = true;
 
     (async () => {
-      // Reuse the shared employee service cache — avoids a duplicate Supabase query
-      // when useSelfServiceData / useCheckInScheduleAndData are also mounted.
-      const cached = getSynchronousCurrentUserEmployee(user.email);
-      const emp = (cached ?? await getCurrentUserEmployee(user.email)) as unknown as MyEmployee | null;
-      setMe(emp);
-
-      const today = todayYMD();
-      const [leaveRes, attRes, annRes] = await Promise.all([
-        emp
-          ? supabase.from("leave_requests").select("id, leave_type, start_date, end_date, status").eq("employee_id", emp.id).order("created_at", { ascending: false }).limit(5)
-          : Promise.resolve({ data: [] }),
-        emp
-          ? supabase.from("attendance_records").select("status").is("deleted_at", null).eq("employee_id", emp.id).eq("date", today).maybeSingle()
-          : Promise.resolve({ data: null }),
-        can("announcements")
-          ? supabase.from("announcements").select("id, title, content").is("deleted_at", null).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(3)
-          : Promise.resolve({ data: [] }),
-      ]);
-
-      setMyLeave((leaveRes as any).data || []);
-      setTodayAttendance((attRes as any).data || null);
-      setAnnouncements((annRes as any).data || []);
-      setLoading(false);
+      try {
+        const data = await api.get<{ employee: MyEmployee | null; leaveRequests: any[]; attendance: any; announcements: any[] }>("/dashboard/me");
+        setMe(data.employee);
+        setMyLeave(data.leaveRequests || []);
+        setTodayAttendance(data.attendance || null);
+        setAnnouncements(can("announcements") ? data.announcements || [] : []);
+      } finally {
+        setLoading(false);
+      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.email]);

@@ -1,5 +1,5 @@
 import { memo, useState, useRef, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { AnnouncementFormState } from "../types";
 import { AUDIENCE_CONFIG } from "../constants";
 
@@ -19,9 +19,9 @@ export const AnnouncementAudiencePicker = memo(function AnnouncementAudiencePick
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    supabase.from("app_roles").select("id, name, color").order("name").then(({ data }) => {
-      if (data && data.length > 0) setRoles(data);
-    });
+    api.get<{ roles: { id: number; name: string; color?: string }[] }>("/employees/directory-metadata")
+      .then((data) => setRoles(data.roles || []))
+      .catch((error) => console.error("Failed to load announcement audience roles:", error));
   }, []);
 
   useEffect(() => {

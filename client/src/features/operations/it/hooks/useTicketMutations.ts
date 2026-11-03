@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -39,10 +39,9 @@ export function useTicketMutations({
 
       const resolvedBranch = targetBranch || ticketForm.branch_id || null;
 
-      const { data, error } = await supabase
-        .from("it_tickets")
-        .insert([
-          {
+      let data: ITTicket;
+      try {
+        data = await api.post<ITTicket>("/it/tickets", {
             title: ticketForm.title,
             requester_name: ticketForm.requester_name,
             priority: ticketForm.priority,
@@ -50,16 +49,13 @@ export function useTicketMutations({
             description: ticketForm.description || null,
             branch_id: resolvedBranch,
             status: "open",
-          },
-        ])
-        .select()
-        .single();
-
-      setSavingTicket(false);
-      if (error || !data) {
+        });
+      } catch {
+        setSavingTicket(false);
         toast("Error", "Failed to create ticket", "error");
         return;
       }
+      setSavingTicket(false);
 
       setTicketModal(false);
       setTicketForm({
@@ -92,13 +88,9 @@ export function useTicketMutations({
 
   const updateTicketStatus = useCallback(
     async (id: string, status: string) => {
-      const update: Record<string, unknown> = { status };
-      if (status === "resolved" || status === "closed") {
-        update.resolved_at = new Date().toISOString();
-      }
-
-      const { error } = await supabase.from("it_tickets").update(update).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/it/tickets/${id}/status`, { status });
+      } catch {
         toast("Error", "Failed to update ticket status", "error");
         return;
       }
@@ -144,12 +136,9 @@ export function useTicketMutations({
     async (ticket: ITTicket) => {
       if (!confirm(`Move ticket "${ticket.title}" to the Recycle Bin?`)) return;
 
-      const { error } = await supabase
-        .from("it_tickets")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
-        .eq("id", ticket.id);
-
-      if (error) {
+      try {
+        await api.delete(`/it/tickets/${ticket.id}`);
+      } catch {
         toast("Error", "Failed to delete ticket", "error");
         return;
       }

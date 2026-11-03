@@ -95,14 +95,14 @@ export function useExitSettings() {
     saveExitType,
     toggleExitTypeStatus,
     deleteExitType,
-  } = useExitTypesMutations(exitTypes, setExitTypes, loadData);
+  } = useExitTypesMutations(exitTypes, loadData);
 
   const {
     saving: savingReason,
     saveReasonType,
     toggleReasonTypeStatus,
     deleteReasonType,
-  } = useExitReasonTypesMutations(reasonTypes, setReasonTypes, loadData);
+  } = useExitReasonTypesMutations(reasonTypes, loadData);
 
   const saving = savingType || savingReason;
 

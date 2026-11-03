@@ -14,9 +14,17 @@ const isPreview = process.env.IS_PREVIEW ? true : false;
 
 // Public browser configuration is supplied at build time, independently of Git.
 export default defineConfig(({ mode }) => {
-  const configEnv = { ...loadEnv(mode, resolve(clientDir, ".."), "VITE_"), ...process.env };
-  const activeSupabaseUrl = configEnv.VITE_PUBLIC_SUPABASE_URL;
-  const activeSupabaseAnonKey = configEnv.VITE_PUBLIC_SUPABASE_ANON_KEY;
+  const rootDir = resolve(clientDir, "..");
+  const configEnv = {
+    ...loadEnv(mode, rootDir, ""),
+    ...loadEnv(mode, resolve(rootDir, "server"), ""),
+    ...process.env,
+  };
+  const activeSupabaseUrl = configEnv.VITE_PUBLIC_SUPABASE_URL || configEnv.SUPABASE_URL;
+  const activeSupabaseAnonKey =
+    configEnv.VITE_PUBLIC_SUPABASE_ANON_KEY ||
+    configEnv.SUPABASE_ANON_KEY ||
+    configEnv.SUPABASE_PUBLISHABLE_KEY;
   if (!activeSupabaseUrl || !activeSupabaseAnonKey) {
     throw new Error("Set VITE_PUBLIC_SUPABASE_URL and VITE_PUBLIC_SUPABASE_ANON_KEY before starting or building the client");
   }

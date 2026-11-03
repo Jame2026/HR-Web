@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { Tool, ToolAssignment } from "../types";
@@ -48,43 +48,28 @@ export function useToolsMutations({
       return;
     }
 
-    const payload = newIds.map((empId) => ({
-      tool_id: assignTargetTool.id,
-      employee_id: empId,
-      assigned_at: new Date().toISOString(),
-    }));
-
-    const { error } = await supabase.from("tool_assignments").insert(payload);
-    if (error) {
-      toast("Error", "Failed to grant tool permissions", "error");
-    } else {
+    try {
+      await api.post(`/tools/${assignTargetTool.id}/assignments`, { employeeIds: newIds });
       toast("Access Granted", `Granted access to ${newIds.length} employee(s).`, "success");
       logActivity({
-        module: "tools",
-        action: "created",
-        entityType: "tool_assignment",
-        actorName,
-        actorRole: "HR",
+        module: "tools", action: "created", entityType: "tool_assignment", actorName, actorRole: "HR",
         description: `Granted access to ${assignTargetTool.name} for ${newIds.length} employee(s)`,
       });
       setAssignModalOpen(false);
       setAssignEmployeeIds([]);
       await loadData();
+    } catch {
+      toast("Error", "Failed to grant tool permissions", "error");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }, [assignTargetTool, assignEmployeeIds, saving, canManage, assignments, actorName, loadData]);
 
   const handleRevokeAccess = useCallback(
     async (assignmentId: number, empName: string, toolName: string) => {
       if (!canManage) return;
-      const { error } = await supabase
-        .from("tool_assignments")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("id", assignmentId);
-
-      if (error) {
-        toast("Error", "Failed to revoke tool permissions", "error");
-      } else {
+      try {
+        await api.patch(`/tools/assignments/${assignmentId}/revoke`);
         toast("Access Revoked", `Revoked access from ${empName}.`, "success");
         logActivity({
           module: "tools",
@@ -95,7 +80,7 @@ export function useToolsMutations({
           description: `Revoked access to ${toolName} from ${empName}`,
         });
         await loadData();
-      }
+      } catch { toast("Error", "Failed to revoke tool permissions", "error"); }
     },
     [canManage, actorName, loadData]
   );
@@ -104,29 +89,16 @@ export function useToolsMutations({
     async (tool: Tool) => {
       if (!canManage) return;
       const newStatus = tool.status === "active" ? "inactive" : "active";
-      const { error } = await supabase
-        .from("tools")
-        .update({ status: newStatus })
-        .eq("id", tool.id);
-
-      if (error) {
-        toast("Error", "Failed to update tool status", "error");
-      } else {
-        toast(
-          "Status Updated",
-          `${tool.name} is now ${newStatus.toUpperCase()}`,
-          "success"
-        );
+      try {
+        await api.patch(`/tools/${tool.id}/status`, { status: newStatus });
+        toast("Status Updated", `${tool.name} is now ${newStatus.toUpperCase()}`, "success");
         logActivity({
-          module: "tools",
-          action: "updated",
-          entityType: "tool",
-          entityId: tool.id.toString(),
-          actorName,
-          actorRole: "HR",
+          module: "tools", action: "updated", entityType: "tool", entityId: tool.id.toString(), actorName, actorRole: "HR",
           description: `Changed status of ${tool.name} to ${newStatus}`,
         });
         await loadData();
+      } catch {
+        toast("Error", "Failed to update tool status", "error");
       }
     },
     [canManage, actorName, loadData]

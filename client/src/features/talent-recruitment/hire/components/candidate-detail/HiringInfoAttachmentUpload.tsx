@@ -1,7 +1,7 @@
 import React, { useRef, useState, memo } from "react";
 import type { Candidate, CandidateDocument } from "../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 
 interface HiringInfoAttachmentUploadProps {
@@ -39,12 +39,7 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
         const existing = candidate.documents || [];
         const allDocs = [...existing, ...newDocs];
 
-        const { error } = await supabase
-          .from("candidates")
-          .update({ documents: allDocs })
-          .eq("id", candidate.id);
-
-        if (error) throw error;
+        await api.patch(`/recruitment/candidates/${candidate.id}/documents`, { documents: allDocs });
 
         onCandidateUpdated?.({ documents: allDocs });
         toast("Files Attached", `Uploaded ${files.length} document(s) to Hiring Record.`, "success");
@@ -60,11 +55,11 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
     const handleDeleteDoc = async (docUrl: string) => {
       if (!candidate.id) return;
       const updatedDocs = (candidate.documents || []).filter((d: CandidateDocument) => d.url !== docUrl);
-      const { error } = await supabase.from("candidates").update({ documents: updatedDocs }).eq("id", candidate.id);
-      if (!error) {
+      try {
+        await api.patch(`/recruitment/candidates/${candidate.id}/documents`, { documents: updatedDocs });
         onCandidateUpdated?.({ documents: updatedDocs });
         toast("Removed", "File removed from hiring attachments", "info");
-      }
+      } catch (error) { toast("Error", error instanceof Error ? error.message : "Could not remove file", "error"); }
     };
 
     return (

@@ -38,7 +38,7 @@ export const candidateDocs = (documents: unknown): CandidateDoc[] =>
 export function employeeFromCandidate(
   cand: CandidateLike,
   job: { title: string | null; department: string | null; branch_id: string | null } | null,
-  opts: { branchId?: string | null; joinDate?: Date; now?: Date },
+  opts: { branchId?: string | null; joinDate?: Date; defaultWorkLocationId?: string | null; now?: Date },
 ): Record<string, unknown> {
   const parts = cand.full_name.trim().split(/\s+/);
   const docs = candidateDocs(cand.documents);
@@ -70,6 +70,7 @@ export function employeeFromCandidate(
     avatar_url: photo?.url || null,
   };
   if (hasModelField('employees', 'documents')) data.documents = docs;
+  if (opts.defaultWorkLocationId !== undefined) data.default_work_location_id = opts.defaultWorkLocationId;
   return data;
 }
 

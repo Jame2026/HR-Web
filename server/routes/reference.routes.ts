@@ -65,6 +65,11 @@ router.post('/resolve-user-ids', referenceController.resolveUserIds);
 // 1. Branches & Locations (Cached 24h)
 router.get('/branches', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getBranches);
 router.get('/work-locations', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getWorkLocations);
+const scheduleSettingsBody = validateBody(z.object({
+  settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).refine((settings) => Object.keys(settings).length > 0, 'At least one setting is required'),
+}).strict());
+router.patch('/branches/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
+router.patch('/work-locations/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
 
 // 2. Departments & Divisions (Cached 12h)
 router.get('/departments', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDepartments);

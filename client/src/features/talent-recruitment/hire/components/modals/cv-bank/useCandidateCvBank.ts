@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Candidate } from "../../../types";
 
@@ -62,8 +62,7 @@ export function useCandidateCvBank(
       toast("Uploading", `Uploading ${file.name} to AWS S3 storage...`, "info");
       const uploaded = await uploadFileToS3(file, `resumes/${candidateId}`);
       const publicUrl = uploaded.url;
-      const { error: dbError } = await supabase.from("candidates").update({ resume_url: publicUrl, resume_name: file.name }).eq("id", candidateId);
-      if (dbError) throw dbError;
+      await api.patch(`/recruitment/candidates/${candidateId}/resume`, { resume_url: publicUrl, resume_name: file.name });
 
       toast("CV Updated", `Updated resume for candidate.`, "success");
       if (onRefresh) await onRefresh();

@@ -71,6 +71,7 @@ const routes: Route[] = [
     ['get', '/reference/biometric-devices', 'List biometric devices'],
     ['post', '/reference/resolve-user-ids', 'Resolve user IDs'],
     ['get', '/reference/branches', 'List branches'], ['get', '/reference/work-locations', 'List work locations'],
+    ['patch', '/reference/branches/{id}/schedule', 'Update branch attendance schedule settings'], ['patch', '/reference/work-locations/{id}/schedule', 'Update work location attendance schedule settings'],
     ['get', '/reference/departments', 'List departments'], ['get', '/reference/positions', 'List positions'], ['get', '/reference/divisions', 'List divisions'],
     ['get', '/reference/employee-types', 'List employee types'], ['get', '/reference/employee-levels', 'List employee levels'], ['get', '/reference/contract-types', 'List contract types'], ['get', '/reference/job-statuses', 'List job statuses'],
     ['get', '/reference/leave-types/settings', 'List all leave type settings'], ['put', '/reference/leave-types', 'Save a leave type'],
@@ -96,7 +97,11 @@ const routes: Route[] = [
     ['post', '/settings/cache/update-config', 'Update cache configuration'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  { method: 'get', path: '/analytics/branch', tag: 'Analytics', summary: 'Get branch scoped analytics data' },
+  { method: 'post', path: '/onboarding/start', tag: 'Onboarding', summary: 'Hire a candidate or start onboarding for an employee', body: true },
   { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
+  { method: 'get', path: '/onboarding/requests/{id}/requirements', tag: 'Onboarding', summary: 'Get selected onboarding requirements' },
+  { method: 'put', path: '/onboarding/requests/{id}/requirements', tag: 'Onboarding', summary: 'Replace onboarding document and checklist requirements', body: true },
   { method: 'get', path: '/hr/movements/legacy', tag: 'HR', summary: 'List legacy movement entries' },
   { method: 'get', path: '/hr/complaints', tag: 'HR', summary: 'List complaints and suggestions' },
   { method: 'post', path: '/hr/complaints', tag: 'HR', summary: 'Submit a complaint or suggestion', body: true },
@@ -217,6 +222,29 @@ const requestSchemas: Record<string, unknown> = {
   'post /auth/admin/roles': objectBody({ action: { type: 'string', enum: ['list_deleted_users', 'update_role', 'delete_assignment', 'restore_assignment', 'delete_user_forever'] }, assignmentId: {}, roleId: {}, email: { type: 'string', nullable: true }, displayName: { type: 'string', nullable: true } }, ['action']),
   'post /auth/admin/password-reset-requests': objectBody({ requestId: string, action: { type: 'string', enum: ['approve', 'reject'] }, note: string, redirectTo: string }, ['requestId', 'action']),
   'post /employees': objectBody({ employeeCode: string, firstName: string, lastName: string, email: { type: 'string', format: 'email' }, phone: string, role: { type: 'string', enum: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'] }, branchId: uuid, departmentId: uuid }, ['employeeCode', 'firstName', 'lastName']),
+  'post /onboarding/start': {
+    ...objectBody({
+      employeeId: { ...uuid, description: 'Existing employee UUID. Supply this or candidateId.' },
+      candidateId: { ...uuid, description: 'Candidate UUID to hire and transfer into onboarding. Supply this or employeeId.' },
+      branchId: { ...uuid, description: 'Target branch for a candidate hire; defaults to the job branch.' },
+      defaultWorkLocationId: { ...uuid, nullable: true, description: 'Optional work location for the new or matched employee.' },
+      joinDate: { ...date, description: 'Join date in YYYY-MM-DD format.' },
+      selectedDocNames: { type: 'array', maxItems: 100, items: { type: 'string', minLength: 1, maxLength: 200 } },
+      requestedBy: { ...string, maxLength: 200 },
+    }),
+    description: 'Provide exactly one of employeeId or candidateId. Candidate hires, employee creation or update, onboarding request, checklist and document creation are handled transactionally.',
+  },
+  'patch /reference/branches/{id}/schedule': {
+    description: 'Global administrator only. Update branch schedule and attendance rules persisted by Prisma.',
+    ...objectBody({ settings: { type: 'object', minProperties: 1, additionalProperties: { oneOf: [string, { type: 'integer', minimum: 0, maximum: 1440 }, { type: 'boolean' }] } } }, ['settings']),
+  },
+  'patch /reference/work-locations/{id}/schedule': {
+    description: 'Global administrator only. Update work location schedule and attendance rules persisted by Prisma.',
+    ...objectBody({ settings: { type: 'object', minProperties: 1, additionalProperties: { oneOf: [string, { type: 'integer', minimum: 0, maximum: 1440 }, { type: 'boolean' }] } } }, ['settings']),
+  },
+  'put /onboarding/requests/{id}/requirements': objectBody({
+    selectedNames: { type: 'array', minItems: 0, maxItems: 100, items: { type: 'string', minLength: 1, maxLength: 200 }, description: 'Complete set of required onboarding document template names.' },
+  }, ['selectedNames']),
   'patch /employees/{id}/status': objectBody({ status: { type: 'string', enum: ['active', 'inactive', 'suspended'] } }, ['status']),
   'patch /employees/field-settings/{id}': objectBody({ is_required: { type: 'boolean' }, is_enabled: { type: 'boolean' } }),
   'post /employees/rate-items': objectBody({ name: string, default_amount: { type: 'number', minimum: 0 }, remark: string, status: { type: 'string', enum: ['active', 'inactive'] }, display_order: { type: 'integer', minimum: 0 } }, ['name', 'default_amount', 'remark', 'status', 'display_order']),
@@ -255,6 +283,9 @@ const requestSchemas: Record<string, unknown> = {
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'get /analytics/branch': [
+    { name: 'branchId', in: 'query', required: true, description: 'Branch UUID to aggregate analytics for; caller must have analytics access to this branch.', schema: uuid },
+  ],
   'get /attendance/employees-with-records': [
     { name: 'branchId', in: 'query', description: 'Optional branch UUID. Global users can select a branch.', schema: uuid },
     { name: 'startDate', in: 'query', description: 'Optional inclusive start date (YYYY-MM-DD).', schema: date },

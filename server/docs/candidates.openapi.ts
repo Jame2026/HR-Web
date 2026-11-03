@@ -77,6 +77,12 @@ export const candidateOpenApiPaths = {
     get: operation('Get a candidate in recruitment scope', [idParameter]),
     delete: operation('Soft-delete a candidate', [idParameter]),
   },
+  '/recruitment/candidates/documents/for-employee': {
+    get: operation('Get recruitment documents for an employee in the caller’s recruitment scope', [
+      { name: 'candidateId', in: 'query', schema: uuid, description: 'Candidate UUID, when linked directly to the employee.' },
+      { name: 'email', in: 'query', schema: { type: 'string', format: 'email' }, description: 'Employee email fallback when no candidate UUID is linked.' },
+    ]),
+  },
   '/recruitment/candidates/{id}/profile': {
     patch: operation('Update candidate profile fields; job and approval stage changes use dedicated workflows', [idParameter], patchProfile),
   },

@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { startOnboardingForCandidate } from "@/lib/onboardingCandidate";
@@ -55,10 +54,11 @@ export function useCandidateDetailStageActions({
         return;
       }
 
-      const { error } = await supabase.from("candidates").update({ stage }).eq("id", id);
-      if (error) {
+      try {
+        await api.patch(`/recruitment/candidates/${id}/stage`, { stage });
+      } catch (error) {
         console.error("Failed to update candidate stage:", error);
-        toast("Error", `Failed to update candidate stage: ${error.message || "Unknown error"}`, "error");
+        toast("Error", `Failed to update candidate stage: ${error instanceof Error ? error.message : "Unknown error"}`, "error");
         return;
       }
       setCandidate((prev) => (prev ? { ...prev, stage } : prev));

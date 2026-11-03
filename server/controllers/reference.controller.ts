@@ -1,8 +1,22 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { referenceDataService } from '../services/reference-data.service.js';
+import { ValidationError } from '../utils/http-error.js';
+import { z } from 'zod';
 
 export class ReferenceController extends BaseController {
+  updateScheduleSettings = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid branch or work location ID');
+      const scope = req.params.scope === 'branches' ? 'branch' : 'work-location';
+      const body = z.object({ settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Invalid schedule settings', body.error.flatten());
+      const updated = await referenceDataService.updateScheduleSettings(scope, id.data, body.data.settings);
+      return this.ok(res, updated, 'Schedule settings updated');
+    } catch (err) { next(err); }
+  };
+
   getWorkScheduleSettings = async (_req: Request, res: Response, next: NextFunction) => {
     try {
       return this.ok(res, await referenceDataService.getWorkScheduleSettings());

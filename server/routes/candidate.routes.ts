@@ -8,9 +8,13 @@ import { validateBody } from '../middleware/validation.middleware.js';
 import { projectEmployee } from '../services/employee-projection.js';
 import { cacheService } from '../services/cache.service.js';
 import { ConflictError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { candidateController } from '../controllers/candidate.controller.js';
 
 // Mounted inside the authenticated recruitment router.
 const router = Router();
+router.patch('/candidates/:id/resume', candidateController.updateResume);
+router.patch('/candidates/:id/documents', candidateController.updateDocuments);
+router.patch('/candidates/:id/stage', candidateController.updateStage);
 const uuid = z.string().uuid();
 const optionalText = z.string().trim().max(20000).nullable().optional();
 const stringList = z.array(z.string().trim().min(1).max(500)).max(100).optional();
@@ -21,6 +25,7 @@ const profileSchema = z.object({
   education: optionalText, work_experience: optionalText, skills: stringList, languages: stringList,
   expected_salary: z.number().min(0).max(9999999999.99).nullable().optional(),
   notice_period: optionalText, assigned_recruiter_id: uuid.nullable().optional(),
+  resume_url: z.string().max(4000).nullable().optional(), resume_name: z.string().max(500).nullable().optional(),
   tags: stringList, source: z.string().trim().max(200).nullable().optional(), notes: optionalText,
 }).strict();
 const profilePatchSchema = profileSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a profile field to update');
@@ -29,7 +34,8 @@ function profileData(input: ProfileInput) {
   return { full_name: input.full_name, email: input.email, phone: input.phone, location: input.location,
     education: input.education, work_experience: input.work_experience, skills: input.skills,
     languages: input.languages, expected_salary: input.expected_salary, notice_period: input.notice_period,
-    assigned_recruiter_id: input.assigned_recruiter_id, tags: input.tags, source: input.source, notes: input.notes };
+    assigned_recruiter_id: input.assigned_recruiter_id, tags: input.tags, source: input.source, notes: input.notes,
+    resume_url: input.resume_url, resume_name: input.resume_name };
 }
 const ratingSchema = z.object({ rating: z.number().int().min(0).max(5).nullable() }).strict();
 const applicationSchema = z.object({
@@ -83,6 +89,8 @@ router.get('/candidates', async (req, res, next) => {
     return res.json({ success: true, data: rows.map(present) });
   } catch (error) { next(error); }
 });
+
+router.get('/candidates/documents/for-employee', candidateController.getDocumentsForEmployee);
 
 router.get('/candidates/:id', async (req, res, next) => {
   try {

@@ -2,7 +2,7 @@ import { memo, useState, useEffect, useCallback } from "react";
 import type { Employee } from "../../types";
 import { REQUIRED_DOCUMENT_SLOTS, findSlotDocument } from "@/features/talent-recruitment/hire/constants/documentPortalConfig";
 import { DOCUMENT_STATUS_CONFIG, getDocumentVerificationStatus } from "@/features/talent-recruitment/hire/constants/documentStatusConfig";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
@@ -51,13 +51,10 @@ export const EmployeeDocumentsCard = memo(function EmployeeDocumentsCard({
     const loadCandidateDocs = async () => {
       setLoading(true);
       try {
-        let query = supabase.from("candidates").select("documents");
-        if (employee.candidate_id) query = query.eq("id", employee.candidate_id);
-        else if (employee.email) query = query.eq("email", employee.email);
-        else return;
-
-        const { data, error } = await query.maybeSingle();
-        if (!error && data?.documents && Array.isArray(data.documents)) setDocuments(data.documents);
+        if (!employee.candidate_id && !employee.email) return;
+        const params = new URLSearchParams(employee.candidate_id ? { candidateId: employee.candidate_id } : { email: employee.email! });
+        const data = await api.get<any[]>(`/recruitment/candidates/documents/for-employee?${params}`);
+        if (Array.isArray(data)) setDocuments(data);
       } catch (err) {
         console.error("Failed to load employee documents:", err);
       } finally {

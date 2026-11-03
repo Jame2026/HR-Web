@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { todayYMD, zonedParts } from "@/lib/date";
 import { getScheduleForDate } from "@/lib/workSchedule";
 import { useAuth } from "@/context/AuthContext";
@@ -69,14 +69,13 @@ export function useGeofenceAttendance() {
         const employeeName = `${employee.last_name || ""} ${employee.first_name || ""}`.trim() || user.email || "Employee";
 
         // Query outside tasks, shift assignments, and today's attendance record in parallel
-        const [outsideTasksRes, shiftAssignmentsRes, todayRecordRes] = await Promise.all([
-          supabase.from("tasks").select("id, due_date, work_status, work_checked_in_at, created_at").eq("assigned_to", employee.id).eq("is_outside_work", true).is("deleted_at", null),
-          supabase.from("shift_assignments").select("id, shift:shifts(id, start_time, end_time, shift_date, deleted_at)").eq("employee_id", employee.id).is("deleted_at", null),
-          supabase.from("attendance_records").select("id, clock_in, clock_out, notes").eq("employee_id", employee.id).eq("date", today).maybeSingle(),
-        ]);
+        const { outsideTasks, shiftAssignments, todayRecord } = await api.get<{
+          outsideTasks: { id: string; due_date: string | null; work_status: string | null; work_checked_in_at: string | null; created_at: string }[];
+          shiftAssignments: { id: string; shift: { id: string; start_time: string; end_time: string; shift_date: string; deleted_at: string | null } | null }[];
+          todayRecord: { id: string; clock_in: string | null; clock_out: string | null; notes: string | null } | null;
+        }>(`/attendance/geofence-state?date=${encodeURIComponent(today)}`);
         if (cancelled) return;
 
-        const todayRecord = todayRecordRes.data;
         const hasClockedIn = !!todayRecord?.clock_in;
         const hasClockedOut = !!todayRecord?.clock_out;
 
@@ -89,13 +88,13 @@ export function useGeofenceAttendance() {
           return;
         }
 
-        const hasShiftToday = (shiftAssignmentsRes.data || []).some((a: any) => a.shift?.shift_date === today && !a.shift.deleted_at);
+        const hasShiftToday = (shiftAssignments || []).some((a) => a.shift?.shift_date?.slice(0, 10) === today && !a.shift.deleted_at);
         if (hasShiftToday) return;
 
         const scheduleSettings = await getCachedSystemScheduleSettings();
         if (!getScheduleForDate(scheduleSettings)) return;
 
-        const hasOutsideToday = (outsideTasksRes.data || []).some((t) => t.work_status === "checked_in" || (t.due_date === today && t.work_status !== "checked_out"));
+        const hasOutsideToday = (outsideTasks || []).some((t) => t.work_status === "checked_in" || (t.due_date?.slice(0, 10) === today && t.work_status !== "checked_out"));
         if (hasOutsideToday) await syncMultiDayOutsideWorkAttendance(employee.id, scheduleSettings.timezone);
 
         const nowZ = zonedParts(new Date(), scheduleSettings.timezone);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { toast } from "@/components/Toast";
@@ -48,23 +48,16 @@ export default function UrgentAnnouncementAlert() {
 
   const loadUrgentAnnouncements = useCallback(async () => {
     if (!user?.id || !mustAcceptUrgentAnnouncements) { setAnnouncements([]); setAcceptedIds(new Set()); return; }
-    const [{ data: urgentData }, { data: ackData }] = await Promise.all([
-      supabase.from("announcements").select("id, title, content, category, published_at, urgent_alert_hours, author_name").eq("priority", "urgent").is("deleted_at", null).order("published_at", { ascending: false }),
-      supabase.from("announcement_acknowledgements").select("announcement_id").eq("user_id", user.id),
-    ]);
-    setAnnouncements((urgentData || []) as UrgentAnnouncement[]);
-    setAcceptedIds(new Set((ackData || []).map((row) => row.announcement_id)));
+    const data = await api.get<{ announcements: UrgentAnnouncement[]; acceptedIds: string[] }>("/announcements/urgent");
+    setAnnouncements(data.announcements || []);
+    setAcceptedIds(new Set(data.acceptedIds || []));
   }, [user?.id, mustAcceptUrgentAnnouncements]);
 
   useEffect(() => {
     if (!user?.id || permissionsLoading) return;
     loadUrgentAnnouncements();
-    const channel = supabase.channel("urgent-announcements-alert")
-      .on("postgres_changes", { event: "*", schema: "public", table: "announcements" }, () => loadUrgentAnnouncements())
-      .on("postgres_changes", { event: "*", schema: "public", table: "announcement_acknowledgements" }, () => loadUrgentAnnouncements())
-      .subscribe();
     const pollInterval = setInterval(() => { loadUrgentAnnouncements(); }, ALERT_INTERVAL_MS);
-    return () => { supabase.removeChannel(channel); clearInterval(pollInterval); };
+    return () => { clearInterval(pollInterval); };
   }, [user?.id, permissionsLoading, mustAcceptUrgentAnnouncements, loadUrgentAnnouncements]);
 
   const intervalSec = getStoredAlertIntervalSeconds();
@@ -92,8 +85,7 @@ export default function UrgentAnnouncementAlert() {
     setAccepting(true);
     setAcceptError("");
     try {
-      const { error } = await supabase.from("announcement_acknowledgements").insert({ announcement_id: active.id, user_id: user.id });
-      if (error) throw error;
+      await api.post(`/announcements/${active.id}/acknowledge`);
       setAcceptedIds((prev) => new Set([...prev, active.id]));
       toast("Acknowledged", `You acknowledged "${active.title}"`, "success");
     } catch (err: any) {

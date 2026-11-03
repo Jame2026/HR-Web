@@ -4,11 +4,16 @@ import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { notificationController } from '../controllers/notification.controller.js';
 
 const router = Router();
 router.use(authenticate);
 
 const idSchema = z.string().uuid();
+
+router.post('/', notificationController.create);
+
+router.put('/fcm-token', notificationController.registerFcmToken);
 
 router.get('/', async (req, res, next) => {
   try {

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { getToken, onMessage } from "firebase/messaging";
 import { getFirebaseMessaging } from "@/lib/firebase";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
@@ -41,10 +41,7 @@ export function useFCM() {
             }
             registeredTokens.add(cacheKey);
 
-            await supabase.from("fcm_tokens").upsert(
-              { user_id: user.id, token, device_type: "web" },
-              { onConflict: "user_id, token" }
-            );
+            await api.put("/notifications/fcm-token", { token, device_type: "web" });
           }
 
           unsub = onMessage(msg, (payload) => {

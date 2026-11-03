@@ -15,6 +15,7 @@ import * as selfAttendance from '../services/self-attendance.service.js';
 import { terminalRoutes } from './terminal.routes.js';
 import { timeRequestRoutes } from './time-requests.routes.js';
 import { cacheService } from '../services/cache.service.js';
+import { attendanceNotificationController } from '../controllers/attendance-notification.controller.js';
 
 const router = Router();
 
@@ -47,6 +48,7 @@ router.post('/check-out', validateBody(CheckInSchema), async (req, res, next) =>
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
 });
+router.post('/notifications/event', attendanceNotificationController.notify);
 /** The caller's site or branch (geofence, hours, grace) and default work location, for the check-in screen. */
 router.get('/my-site', async (req, res, next) => {
   try {
@@ -54,7 +56,29 @@ router.get('/my-site', async (req, res, next) => {
     res.json({ success: true, data: { site: ctx.site, defaultWorkLocationId } });
   } catch (error) { next(error); }
 });
+router.get('/geofence-state', async (req, res, next) => {
+  try {
+    const employeeId = selfEmployeeId(req);
+    const day = z.iso.date().safeParse(req.query.date);
+    if (!day.success) throw new ValidationError('A valid date is required');
+    const start = new Date(`${day.data}T00:00:00.000Z`);
+    const end = new Date(start); end.setUTCDate(end.getUTCDate() + 1);
+    const [outsideTasks, shiftAssignments, todayRecord] = await Promise.all([
+      prisma.tasks.findMany({ where: { assigned_to: employeeId, is_outside_work: true, deleted_at: null }, select: { id: true, due_date: true, work_status: true, work_checked_in_at: true, created_at: true } }),
+      prisma.shift_assignments.findMany({ where: { employee_id: employeeId, deleted_at: null }, include: { shifts: { select: { id: true, start_time: true, end_time: true, shift_date: true, deleted_at: true } } } }),
+      prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: { gte: start, lt: end } }, select: { id: true, clock_in: true, clock_out: true, notes: true } }),
+    ]);
+    res.json({ success: true, data: { outsideTasks, shiftAssignments: shiftAssignments.map(({ shifts, ...row }) => ({ ...row, shift: shifts })), todayRecord } });
+  } catch (error) { next(error); }
+});
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
+router.patch('/records/:id/auto-checkout', validateBody(z.object({ clock_out: z.string().regex(/^\d{2}:\d{2}:\d{2}$/), hours_worked: z.number().min(0).max(24), notes: z.string().max(2000).nullable() }).strict()), attendanceRecordAccess('record'), async (req, res, next) => {
+  try {
+    const row = await prisma.attendance_records.update({ where: { id: req.params.id }, data: req.body });
+    clockedIn();
+    res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
 router.patch('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);
 router.delete('/records/:id', attendanceRecordAccess('record'), attendanceController.deleteRecord);
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { FormRow } from "../profile/FormRow";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { WorkSiteFormState } from "../../types";
 
 interface BranchOption {
@@ -34,8 +34,9 @@ export function SiteInfoFields({
 
   useEffect(() => {
     if (branches.length > 0) return setBuList(branches);
-    supabase.from("branches").select("id, name, company_name").is("deleted_at", null).order("name")
-      .then(({ data }) => { if (data?.length) setBuList(data as BranchOption[]); });
+    api.get<BranchOption[]>("/reference/branches")
+      .then((data) => setBuList(data || []))
+      .catch((error) => console.error("Failed to load branch options:", error));
   }, [branches]);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { zonedTimeToInstant } from "@/lib/date";
 import { computeHoursWorked, type WorkScheduleSettings } from "@/lib/workSchedule";
 import type { BranchGeofence, GeofenceAlertState } from "./types";
@@ -37,11 +37,11 @@ export async function executeAutoCheckout({
     ? `${todayRecord.notes}\nAuto checkout at ${autoCheckoutLabel} (forgot to check out at ${shiftEndLabel})`
     : `Auto checkout at ${autoCheckoutLabel} (forgot to check out at ${shiftEndLabel})`;
 
-  await supabase.from("attendance_records").update({
+  await api.patch(`/attendance/records/${todayRecord.id}/auto-checkout`, {
     clock_out: autoCheckoutTimeStr,
     hours_worked: hoursWorked,
     notes: autoNote,
-  }).eq("id", todayRecord.id);
+  });
 
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
     new Notification("Automatic Checkout Completed", {

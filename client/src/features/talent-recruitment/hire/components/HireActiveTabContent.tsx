@@ -8,7 +8,7 @@ import { PipelineMetricsChart } from "./pipeline/PipelineMetricsChart";
 import { HiringRequestsTab } from "./requests/HiringRequestsTab";
 import { RecruitmentActionsView } from "./actions/RecruitmentActionsView";
 import { OffersTabContent } from "./offers/OffersTabContent";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 
 interface HireActiveTabContentProps {
@@ -79,7 +79,7 @@ export const HireActiveTabContent = memo(function HireActiveTabContent({
               onUploadResume={async (id: string, file: File) => {
                 const url = await h.uploadCandidateResume(file);
                 if (url) {
-                  await supabase.from("candidates").update({ resume_url: url }).eq("id", id);
+                  await api.patch(`/recruitment/candidates/${id}/resume`, { resume_url: url, resume_name: file.name });
                   h.loadData();
                   toast("Resume Uploaded", "Candidate resume updated successfully.", "success");
                 }

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { formatTimeSeconds, TIME_FIELD_KEYS } from "./settingsScheduleUtils";
 import { saveSystemSettings } from "@/features/system-admin/settings/services/systemSettingsApi";
 
@@ -12,7 +12,12 @@ export async function saveSiteSingleSetting(siteId: string, key: string, val: st
     updatePayload[key] = formatTimeSeconds(val);
   }
 
-  return supabase.from("work_locations").update(updatePayload).eq("id", siteId);
+  try {
+    await api.patch(`/reference/work-locations/${encodeURIComponent(siteId)}/schedule`, { settings: updatePayload });
+    return { error: null };
+  } catch (error) {
+    return { error };
+  }
 }
 
 export async function saveBranchSingleSetting(branchId: string, key: string, val: string) {
@@ -21,7 +26,12 @@ export async function saveBranchSingleSetting(branchId: string, key: string, val
       ? parseInt(val, 10) || 15
       : formatTimeSeconds(val);
 
-  return supabase.from("branches").update({ [key]: updateVal }).eq("id", branchId);
+  try {
+    await api.patch(`/reference/branches/${encodeURIComponent(branchId)}/schedule`, { settings: { [key]: updateVal } });
+    return { error: null };
+  } catch (error) {
+    return { error };
+  }
 }
 
 export async function saveSystemSingleSetting(key: string, val: string) {
@@ -49,8 +59,7 @@ export async function saveSiteBatch(
   }
 
   if (Object.keys(sitePayload).length > 0) {
-    const { error } = await supabase.from("work_locations").update(sitePayload).eq("id", siteId);
-    if (error) throw error;
+    await api.patch(`/reference/work-locations/${encodeURIComponent(siteId)}/schedule`, { settings: sitePayload });
   }
 
   for (const key of systemKeys) {
@@ -78,8 +87,7 @@ export async function saveBranchBatch(
   }
 
   if (Object.keys(branchPayload).length > 0) {
-    const { error } = await supabase.from("branches").update(branchPayload).eq("id", branchId);
-    if (error) throw error;
+    await api.patch(`/reference/branches/${encodeURIComponent(branchId)}/schedule`, { settings: branchPayload });
   }
 
   for (const key of systemKeys) {

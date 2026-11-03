@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { api } from "@/shared/lib/apiClient";
 
 type AuditModule =
   | "hire"
@@ -109,17 +109,13 @@ export function logActivity(entry: LogActivityInput) {
     ? String(entry.action).toLowerCase()
     : "created";
 
-  supabase.from("audit_logs").insert({
+  void api.post("/audit-logs", {
     module: entry.module,
     action: normalizedAction,
     entity_type: entry.entityType,
     entity_id: resolvedEntityId,
-    actor_name: entry.actorName,
-    actor_role: entry.actorRole,
     description: entry.description,
     metadata: enrichedMetadata,
     branch_id: resolvedBranchId,
-  }).then(({ error }) => {
-    if (error) console.error("audit log failed:", error.message);
-  });
+  }).catch((error) => console.error("audit log failed:", error));
 }
