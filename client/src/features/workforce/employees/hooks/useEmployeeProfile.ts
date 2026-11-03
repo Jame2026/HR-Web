@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -43,11 +42,16 @@ export function useEmployeeProfile(id: string | undefined) {
   const loadEmployee = useCallback(async (empId: string) => {
     setLoading(true);
     const requestId = ++loadRequestId.current;
-    const { data: emp } = await supabase
-      .from("employees")
-      .select("*, branches(name), work_locations:default_work_location_id(name)")
-      .eq("id", empId)
-      .maybeSingle();
+    let emp: any;
+    try {
+      emp = await api.get<any>(`/employees/${encodeURIComponent(empId)}`);
+    } catch {
+      if (requestId === loadRequestId.current) {
+        toast("Not found", "Employee could not be loaded", "error");
+        setLoading(false);
+      }
+      return;
+    }
 
     if (requestId !== loadRequestId.current) return;
 
@@ -71,35 +75,10 @@ export function useEmployeeProfile(id: string | undefined) {
       remark: "",
       status: "Active",
     };
-    const { data: shiftAssignment } = await supabase
-      .from("shift_assignments")
-      .select("status, shifts(name, start_time, end_time, shift_date)")
-      .eq("employee_id", empId)
-      .is("deleted_at", null)
-      .limit(1)
-      .maybeSingle();
-    let assignedShift = Array.isArray(shiftAssignment?.shifts)
-      ? shiftAssignment.shifts[0]
-      : shiftAssignment?.shifts;
-    if (!assignedShift) {
-      const { data: attendanceSchedule } = await supabase
-        .from("attendance_records")
-        .select("date, shift_id")
-        .eq("employee_id", empId)
-        .is("deleted_at", null)
-        .not("shift_id", "is", null)
-        .order("date", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (attendanceSchedule?.shift_id) {
-        const { data: attendanceShift } = await supabase
-          .from("shifts")
-          .select("name, start_time, end_time, shift_date")
-          .eq("id", attendanceSchedule.shift_id)
-          .maybeSingle();
-        assignedShift = attendanceShift;
-      }
-    }
+    const shiftAssignment = await api
+      .get<any>(`/reference/managed-shifts/employee/${encodeURIComponent(empId)}`)
+      .catch(() => null);
+    const assignedShift = shiftAssignment?.shift || null;
     const workingShiftName = assignedShift
       ? `${assignedShift.name || "Working shift"} (${String(assignedShift.start_time || "").slice(0, 5)} - ${String(assignedShift.end_time || "").slice(0, 5)})`
       : "";
@@ -108,23 +87,23 @@ export function useEmployeeProfile(id: string | undefined) {
     setForm(resolvedEmp as Employee);
 
     if (emp.branch_id) {
-      supabase
-        .from("biometric_devices")
-        .select("id, branch_id, work_location_id")
-        .eq("branch_id", emp.branch_id)
-        .then(({ data }) => {
-          if (!data || data.length === 0) {
+      api
+        .get<any[]>("/reference/biometric-devices")
+        .then((data) => {
+          const branchDevices = (data || []).filter((device) => device.branch_id === emp.branch_id);
+          if (branchDevices.length === 0) {
             setHasBiometricDevice(false);
             return;
           }
-          const matches = data.some((dev: any) => {
+          const matches = branchDevices.some((dev: any) => {
             if (emp.default_work_location_id) {
               return dev.work_location_id === emp.default_work_location_id || !dev.work_location_id;
             }
             return !dev.work_location_id;
           });
           setHasBiometricDevice(matches);
-        });
+        })
+        .catch(() => setHasBiometricDevice(false));
     } else {
       setHasBiometricDevice(false);
     }

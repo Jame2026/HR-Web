@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export interface EmployeeFieldInfoSettings {
   showAchievementInfo: boolean;
@@ -44,13 +44,7 @@ export function EmployeeFieldsTab() {
   const loadFieldSettings = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("employee_settings")
-        .select("field_info_config")
-        .eq("id", "default")
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await api.get<{ field_info_config?: unknown } | null>("/employees/settings");
       if (isFieldInfoSettings(data?.field_info_config)) {
         setFieldSettings({ ...DEFAULT_SETTINGS, ...data.field_info_config });
       }
@@ -74,13 +68,7 @@ export function EmployeeFieldsTab() {
     };
     try {
       setSaving(true);
-      const { error } = await supabase
-        .from("employee_settings")
-        .upsert(
-          { id: "default", field_info_config: updated, updated_at: new Date().toISOString() },
-          { onConflict: "id" }
-        );
-      if (error) throw error;
+      await api.patch("/employees/settings/field-info", { field_info_config: updated });
       setFieldSettings(updated);
       toast("Saved", "Field visibility setting updated", "success");
     } catch (error: any) {

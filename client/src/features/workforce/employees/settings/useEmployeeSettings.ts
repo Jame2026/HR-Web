@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { DEFAULT_EMPLOYEE_SETTINGS, type GeneralEmployeeSettings } from "./types";
 
@@ -11,15 +11,8 @@ export function useEmployeeSettings() {
   const loadSettings = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("employee_settings")
-        .select("*")
-        .eq("id", "default")
-        .maybeSingle();
-
-      if (error) {
-        console.warn("Could not load employee settings, using defaults:", error);
-      } else if (data) {
+      const data = await api.get<GeneralEmployeeSettings | null>("/employees/settings");
+      if (data) {
         setSettings({
           id: data.id,
           is_show_salary_type: data.is_show_salary_type || "show",
@@ -77,14 +70,9 @@ export function useEmployeeSettings() {
         auto_employee_code_prefix: settings.auto_employee_code_prefix || "",
         auto_employee_code_middle: settings.auto_employee_code_middle || "",
         auto_employee_code_sequence: Number(settings.auto_employee_code_sequence) || 0,
-        updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase
-        .from("employee_settings")
-        .upsert(payload, { onConflict: "id" });
-
-      if (error) throw error;
+      await api.put("/employees/settings", payload);
       toast("Success", "Employee settings applied successfully", "success");
     } catch (err: any) {
       console.error("Error applying employee settings:", err);

@@ -8,6 +8,7 @@ import { classifyFields, parseEmployeePatch } from '../services/employee-update-
 import { projectEmployee } from '../services/employee-projection.js';
 import { cacheService } from '../services/cache.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { employeeBulkDeleteController } from '../controllers/employee-bulk-delete.controller.js';
 
 /** Employee updates, mounted inside the employee router (which already authenticates). */
 const router = Router();
@@ -15,6 +16,8 @@ const uuid = z.string().uuid();
 const basicSelect = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, email: true, phone: true } as const;
 
 const digits = (value: string) => value.replace(/\D/g, '').replace(/^855/, '').replace(/^0+/, '');
+
+router.post('/bulk-delete', employeeBulkDeleteController.delete);
 
 async function findDuplicates(excludeId: string | null, email?: string | null, phone?: string | null) {
   const cleanEmail = email?.trim();

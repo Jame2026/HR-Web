@@ -4,6 +4,8 @@ import { prisma } from '../config/database.js';
 import { requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { employeeSettingsController } from '../controllers/employee-settings.controller.js';
+import { employeeFieldInfoUpdateSchema, employeeSettingsSchema } from '../validators/employee-settings.validator.js';
 
 const router = Router();
 const updateSchema = z.object({
@@ -18,6 +20,10 @@ router.get('/field-settings', async (req, res, next) => {
     return res.json({ success: true, data: rows });
   } catch (error) { next(error); }
 });
+
+router.get('/settings', employeeSettingsController.get);
+router.put('/settings', validateBody(employeeSettingsSchema), employeeSettingsController.update);
+router.patch('/settings/field-info', validateBody(employeeFieldInfoUpdateSchema), employeeSettingsController.updateFieldInfo);
 
 router.patch('/field-settings/:id', validateBody(updateSchema), async (req, res, next) => {
   try {

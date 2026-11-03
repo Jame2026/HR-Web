@@ -67,7 +67,10 @@ export class EmployeeService {
   async getEmployeeById(id: string) {
     const employee = await prisma.employees.findFirst({
       where: { id },
-      include: { branches: { select: { id: true, name: true, location: true } } },
+      include: {
+        branches: { select: { id: true, name: true, location: true } },
+        work_locations: { select: { id: true, name: true } },
+      },
     });
     if (!employee || employee.deleted_at) {
       throw new NotFoundError('Employee not found');
