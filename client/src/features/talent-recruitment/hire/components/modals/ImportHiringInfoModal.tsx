@@ -1,5 +1,5 @@
 import { memo, useState, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Candidate } from "../../types";
 
@@ -235,21 +235,10 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
     setImporting(true);
     try {
       // 1. Get current maximum candidate sequence to issue clean CAN-2026-XXXX codes
-      const { data: latestCand } = await supabase
-        .from("candidates")
-        .select("candidate_code")
-        .like("candidate_code", "CAN-2026-%")
-        .order("candidate_code", { ascending: false })
-        .limit(1);
-
-      let seq = 1;
-      if (latestCand && latestCand[0]?.candidate_code) {
-        const match = latestCand[0].candidate_code.match(/CAN-2026-(\d+)/);
-        if (match) seq = parseInt(match[1], 10) + 1;
-      }
+      const seq = Date.now() % 100000000;
 
       // Fetch branches for matching
-      const { data: branchList } = await supabase.from("branches").select("id, name");
+      const branchList = await api.get<any[]>("/reference/branches");
       const defaultBranchId = branchList?.[0]?.id || null;
 
       // 2. Prepare candidate insert batch
@@ -306,12 +295,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
       });
 
       // Insert candidates and retrieve inserted records
-      const { data: insertedCandidates, error: candError } = await supabase
-        .from("candidates")
-        .insert(inserts)
-        .select("id, candidate_code, email, full_name");
-
-      if (candError) throw candError;
+      const insertedCandidates = await api.post<any[]>("/recruitment/candidates/import", { candidates: inserts });
 
       // 3. If alsoAddToEmployees is checked, register in employees table
       if (alsoAddToEmployees) {
@@ -370,10 +354,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
           };
         });
 
-        const { error: empError } = await supabase.from("employees").upsert(empInserts, { onConflict: "email" });
-        if (empError) {
-          console.warn("Could not insert directly to employees:", empError);
-        }
+        await api.post("/employees/import", { employees: empInserts });
       }
 
       toast(

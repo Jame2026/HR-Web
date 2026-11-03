@@ -7,6 +7,28 @@ import { ValidationError } from '../utils/http-error.js';
 
 export class CandidateController extends BaseController {
   constructor(private service: CandidateService = candidateService) { super(); }
+  getApproval = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid candidate ID');
+      const branchId = await this.service.getBranchId(id.data);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.getApproval(id.data));
+    } catch (error) { next(error); }
+  };
+  getApprovalContext = async (req: Request, res: Response, next: NextFunction) => { try { const id=z.string().uuid().safeParse(req.params.jobId); if(!id.success) throw new ValidationError('Invalid job ID'); const access=await getModuleAccess(req,'hire'); const row=await this.service.getApprovalContext(id.data); assertRecordAccess(access,{branchId:row.job?.branch_id ?? null},{allowOwn:false}); return this.ok(res,row); } catch(error){next(error);} };
+  saveApproval = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const p = z.object({ id: z.string().min(1), candidate_id: z.string().uuid(), form_number: z.string(), branch_id: z.string().uuid().nullable().optional(), status: z.string(), candidate_name: z.string(), gender: z.string().nullable().optional(), position_applied: z.string(), business_unit: z.string().nullable().optional(), department: z.string().nullable().optional(), hiring_manager: z.string().nullable().optional(), current_salary: z.string().nullable().optional(), expectation_salary: z.string().nullable().optional(), current_benefit: z.string().nullable().optional(), notice_period: z.string().nullable().optional(), education_and_skill: z.string().nullable().optional(), work_experience: z.string().nullable().optional(), strengths: z.string().nullable().optional(), improvement: z.string().nullable().optional(), overall_assessment: z.string().nullable().optional(), interview_panels: z.unknown().optional(), signatories: z.unknown().optional(), created_at: z.string().optional(), updated_at: z.string().optional(), completed_at: z.string().nullable().optional() }).strict().safeParse(req.body);
+      if (!id.success || !p.success || id.data !== p.data.candidate_id) throw new ValidationError('Invalid candidate approval');
+      const branchId = await this.service.getBranchId(id.data);
+      const access = await getModuleAccess(req, 'hire');
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.saveApproval(p.data as any));
+    } catch (error) { next(error); }
+  };
 
   getHiringModalData = async (req: Request, res: Response, next: NextFunction) => {
     try {

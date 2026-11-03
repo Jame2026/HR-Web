@@ -3,6 +3,18 @@ import { prisma } from '../config/database.js';
 import { NotFoundError } from '../utils/http-error.js';
 
 export class CandidateService {
+  async getApproval(candidateId: string) { return prisma.candidate_approvals.findFirst({ where: { candidate_id: candidateId, deleted_at: null }, orderBy: { updated_at: 'desc' } }); }
+  async getApprovalContext(jobId: string) {
+    const [request, job] = await Promise.all([
+      prisma.hiring_requests.findFirst({ where: { job_posting_id: jobId, deleted_at: null }, include: { branches: { select: { id: true, name: true, manager_name: true } } } }),
+      prisma.job_postings.findUnique({ where: { id: jobId }, include: { branches: { select: { id: true, name: true, manager_name: true } } } }),
+    ]);
+    return { request, job };
+  }
+  async saveApproval(data: Prisma.candidate_approvalsUncheckedCreateInput) {
+    const saved = await prisma.candidate_approvals.upsert({ where: { id: data.id }, create: data, update: { ...data, updated_at: new Date() } });
+    return saved;
+  }
   async getHiringModalData(branchId?: string | null) {
     const branchWhere = branchId ? { branch_id: branchId } : {};
     const [branches, workLocations, employees, assignments] = await Promise.all([

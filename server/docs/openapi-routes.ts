@@ -25,7 +25,7 @@ const routes: Route[] = [
     ['get', '/auth/admin/my-role', 'Get current account role'], ['post', '/auth/admin/password-reset-requests', 'Review a password reset request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Authentication', body: method !== 'get' })),
   ...[
-    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/directory-metadata', 'Get directory metadata'], ['get', '/employees/{id}/profile-relations', 'Get employee profile relations'],
+    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/directory-metadata', 'Get directory metadata'], ['get', '/employees/{id}/profile-relations', 'Get employee profile relations'], ['post', '/employees/import', 'Import employees'], ['get', '/recruitment/candidates/{id}/approval', 'Get candidate approval'], ['put', '/recruitment/candidates/{id}/approval', 'Save candidate approval'], ['get', '/recruitment/jobs/{jobId}/approval-context', 'Get candidate approval requisition context'],
     ['get', '/employees/approval-options', 'List approval candidates'], ['get', '/employees/{id}', 'Get an employee'], ['post', '/employees', 'Create an employee'],
     ['post', '/employees/duplicate-check', 'Find employees using an email or phone'], ['patch', '/employees/{id}', 'Update an employee'],
     ['patch', '/employees/{id}/status', 'Update employee status'],
@@ -87,7 +87,7 @@ const routes: Route[] = [
     ['get', '/reference/shifts', 'List shifts'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Reference', body: method === 'post' || method === 'put' || method === 'patch' })),
   ...[
-    ['get', '/reference/managed-shifts', 'List shifts'], ['post', '/reference/managed-shifts', 'Create shift'],
+    ['get', '/reference/managed-shifts', 'List shifts'], ['get', '/reference/managed-shifts/employee/{employeeId}', 'Get an employee shift assignment'], ['post', '/reference/managed-shifts', 'Create shift'],
     ['patch', '/reference/managed-shifts/{shiftId}', 'Update shift'], ['delete', '/reference/managed-shifts/{shiftId}', 'Delete shift'],
     ['post', '/reference/managed-shifts/bulk-delete', 'Delete selected shifts'], ['post', '/reference/managed-shifts/copy-week', 'Copy shifts to next week'],
     ['post', '/reference/managed-shifts/{shiftId}/assignments', 'Assign employees to a shift'], ['delete', '/reference/managed-shifts/assignments/{assignmentId}', 'Remove a shift assignment'],

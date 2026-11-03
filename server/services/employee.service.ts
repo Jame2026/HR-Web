@@ -6,6 +6,13 @@ import { cacheService } from './cache.service.js';
 import { prisma } from '../config/database.js';
 
 export class EmployeeService {
+  async importEmployees(rows: any[]) {
+    return prisma.$transaction(async (tx) => {
+      const inserted = [];
+      for (const row of rows) inserted.push(await tx.employees.create({ data: row }));
+      return inserted.map(({ id, full_name }) => ({ id, full_name }));
+    });
+  }
   constructor(private employeeRepo: EmployeeRepository = employeeRepository) {}
 
   async listEmployees(pageReq: PageRequest, search?: string) {

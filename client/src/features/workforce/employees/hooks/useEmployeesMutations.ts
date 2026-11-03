@@ -151,18 +151,9 @@ export function useEmployeesMutations({
       });
       setShowAddModal(true);
       if (emp.id) {
-        supabase
-          .from("shift_assignments")
-          .select("shift_id")
-          .eq("employee_id", emp.id)
-          .is("deleted_at", null)
-          .limit(1)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.shift_id) {
-              setForm((prev) => ({ ...prev, working_shift_id: data.shift_id }));
-            }
-          });
+        api.get<any>(`/reference/managed-shifts/employee/${encodeURIComponent(emp.id)}`).then((data) => {
+          if (data?.shift_id) setForm((prev) => ({ ...prev, working_shift_id: data.shift_id }));
+        }).catch(() => {});
       }
     },
     [setForm, setShowAddModal]

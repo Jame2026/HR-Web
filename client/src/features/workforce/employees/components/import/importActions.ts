@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { normalizePhone } from "@/lib/phoneUtils";
@@ -23,10 +23,10 @@ export async function commitEmployeeImport({
   onClose,
 }: CommitImportParams) {
   // 1. Load existing work locations, branches, and employees for relations and duplicate checks
-  const [{ data: dbBranches }, { data: dbSites }, { data: dbEmployees }] = await Promise.all([
-    supabase.from("branches").select("id, name, location").is("deleted_at", null),
-    supabase.from("work_locations").select("id, name, branch_id").is("deleted_at", null),
-    supabase.from("employees").select("id, first_name, last_name, full_name, employee_code, phone, email").is("deleted_at", null),
+  const [dbBranches, dbSites, dbEmployees] = await Promise.all([
+    api.get<any[]>("/reference/branches"),
+    api.get<any[]>("/reference/work-locations"),
+    api.get<any[]>("/employees/directory?limit=10000"),
   ]);
 
   const defaultBranchId = dbBranches?.[0]?.id || null;
@@ -182,12 +182,7 @@ export async function commitEmployeeImport({
     };
   });
 
-  const { data: inserted, error: insertErr } = await supabase
-    .from("employees")
-    .insert(inserts)
-    .select("id, full_name");
-
-  if (insertErr) throw insertErr;
+  const inserted = await api.post<any[]>("/employees/import", { employees: inserts });
 
   await logActivity({
     module: "employees",

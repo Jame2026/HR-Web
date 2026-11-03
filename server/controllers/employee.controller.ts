@@ -14,6 +14,10 @@ export class EmployeeController extends BaseController {
   constructor(private service: EmployeeService = employeeService) {
     super();
   }
+  importEmployees = async (req: Request, res: Response, next: NextFunction) => {
+    try { const result = await this.service.importEmployees(req.body.employees); return this.created(res, result, 'Employees imported'); }
+    catch (err) { next(err); }
+  };
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {

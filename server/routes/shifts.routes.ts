@@ -5,12 +5,14 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
+import { employeeShiftController } from '../controllers/employee-shift.controller.js';
 
 /** Shift scheduling, mounted at /reference/managed-shifts. Requires the 'shifts' module (module + branch rule). */
 const router = Router();
 router.use(authenticate);
 
 const uuid = z.string().uuid();
+router.get('/employee/:employeeId', employeeShiftController.get);
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const shiftSchema = z.object({
   name: z.string().trim().min(1).max(200),
