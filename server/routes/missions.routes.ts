@@ -6,20 +6,22 @@ import {
   ListMissionsSchema,
   MissionCreateSchema,
   MissionUpdateSchema,
+  MissionCommentSchema,
+  SaveMissionTypesSchema,
 } from '../validators/missions.validator.js';
 
 const router = Router();
 router.use(authenticate);
 
 router.get('/types', missionsController.getTypes);
-router.put('/types', missionsController.saveTypes);
+router.put('/types', validateBody(SaveMissionTypesSchema), missionsController.saveTypes);
 router.get('/creation-context', missionsController.getCreationContext);
 router.get('/', validateQuery(ListMissionsSchema), missionsController.list);
 router.post('/', validateBody(MissionCreateSchema), missionsController.create);
 router.post('/scheduled-task', missionsController.submitScheduledTask);
 router.get('/:id', missionsController.getOne);
 router.get('/:id/comments', missionsController.getComments);
-router.post('/:id/comments', missionsController.addComment);
+router.post('/:id/comments', validateBody(MissionCommentSchema), missionsController.addComment);
 router.patch('/:id', validateBody(MissionUpdateSchema), missionsController.update);
 router.delete('/:id', missionsController.remove);
 

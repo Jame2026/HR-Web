@@ -1,21 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { DEFAULT_MISSION_TYPES, MISSION_TYPES_STORAGE_KEY, type MissionTypeOption } from "../types";
+import type { MissionTypeOption } from "../types";
 import { fetchMissionTypes, saveMissionTypes } from "../services/missionService";
 import { toast } from "@/components/Toast";
 
 export function useMissionSettings() {
-  const [types, setTypes] = useState<MissionTypeOption[]>(() => {
-    try {
-      const stored = localStorage.getItem(MISSION_TYPES_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      /* ignore */
-    }
-    return DEFAULT_MISSION_TYPES;
-  });
+  const [types, setTypes] = useState<MissionTypeOption[]>([]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -32,24 +21,21 @@ export function useMissionSettings() {
   const [remark, setRemark] = useState("");
   const [status, setStatus] = useState<"Active" | "Disabled">("Active");
 
-  const saveTypes = (newTypes: MissionTypeOption[]) => {
-    setTypes(newTypes);
+  const persistTypes = async (newTypes: MissionTypeOption[]) => {
     try {
-      localStorage.setItem(MISSION_TYPES_STORAGE_KEY, JSON.stringify(newTypes));
-    } catch {
-      /* ignore */
+      const saved = await saveMissionTypes(newTypes);
+      setTypes(saved);
+      return true;
+    } catch (error) {
+      toast("Save failed", error instanceof Error ? error.message : "Could not save mission types.", "error");
+      return false;
     }
-    saveMissionTypes(newTypes).catch((err) => {
-      console.warn("Failed to persist mission types to database:", err);
-    });
   };
 
   useEffect(() => {
     let active = true;
     fetchMissionTypes().then((data) => {
-      if (active && data && data.length > 0) {
-        setTypes(data);
-      }
+      if (active) setTypes(data);
     }).catch(() => { /* ignore */ });
     return () => { active = false; };
   }, []);
@@ -73,7 +59,7 @@ export function useMissionSettings() {
     setModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       toast("Validation", "Please enter Mission Type Name", "error");
@@ -93,7 +79,7 @@ export function useMissionSettings() {
             }
           : t
       );
-      saveTypes(updated);
+      if (!await persistTypes(updated)) return;
       toast("Saved", "Mission type updated successfully.", "success");
     } else {
       const newType: MissionTypeOption = {
@@ -104,27 +90,27 @@ export function useMissionSettings() {
         description: remark.trim(),
         status,
       };
-      saveTypes([...types, newType]);
+      if (!await persistTypes([...types, newType])) return;
       toast("Created", "New mission type added.", "success");
     }
     setModalOpen(false);
   };
 
-  const handleToggleStatus = (t: MissionTypeOption) => {
+  const handleToggleStatus = async (t: MissionTypeOption) => {
     const isCurrentlyActive = (t.status || "").toLowerCase() === "active";
     const nextStatus: MissionTypeOption["status"] = isCurrentlyActive ? "Disabled" : "Active";
     const updated = types.map((item) =>
       item.id === t.id ? { ...item, status: nextStatus } : item
     );
-    saveTypes(updated);
+    if (!await persistTypes(updated)) return;
     toast("Status Updated", `${t.name} set to ${nextStatus}`, "info");
     setActiveActionId(null);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this mission type?")) return;
     const filtered = types.filter((t) => t.id !== id);
-    saveTypes(filtered);
+    if (!await persistTypes(filtered)) return;
     toast("Deleted", "Mission type removed.", "success");
     setActiveActionId(null);
   };

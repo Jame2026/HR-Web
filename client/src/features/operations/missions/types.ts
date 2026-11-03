@@ -1,5 +1,5 @@
 import type { Task, Employee } from "@/features/operations/tasks/types";
-export { DEFAULT_MISSION_TYPES, MISSION_TYPES_STORAGE_KEY, MISSION_FILTER_LABELS, MISSION_STATUS_LABELS } from "./constants";
+export { MISSION_FILTER_LABELS, MISSION_STATUS_LABELS } from "./constants";
 
 export interface MissionRecord extends Task {
   remark?: string | null;

@@ -1,6 +1,6 @@
 import { Request } from 'express';
 import { prisma } from '../config/database.js';
-import { getModuleAccess, assertRecordAccess, employeeScopeWhere } from '../middleware/guards/module-access.middleware.js';
+import { getModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from './module-access-policy.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import {
@@ -33,6 +33,20 @@ async function resolveEmployeeId(value: string): Promise<string> {
 }
 
 export class MissionsService {
+  private async validateTeamMembers(access: ModuleAccess, branchId: string | null, employeeIds: string[] | null | undefined) {
+    const ids = [...new Set(employeeIds ?? [])];
+    if (!ids.length) return;
+    const employees = await prisma.employees.findMany({
+      where: { id: { in: ids }, deleted_at: null },
+      select: { id: true, branch_id: true },
+    });
+    if (employees.length !== ids.length) throw new NotFoundError('One or more mission team members were not found');
+    for (const employee of employees) {
+      if (employee.branch_id !== branchId) throw new ForbiddenError('Mission team members must belong to the mission branch');
+      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id });
+    }
+  }
+
   async getCreationEmployees(req: Request, outsideWork: boolean, branchId?: string) {
     const access = await getModuleAccess(req, outsideWork ? 'attendance' : 'missions');
     if (!access.global && !access.hasModule && !access.employeeId) throw new ForbiddenError('Mission employee access required');
@@ -73,15 +87,25 @@ export class MissionsService {
     });
   }
 
-  async submitScheduledTask(input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null }) {
+  async submitScheduledTask(access: ModuleAccess, input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null }) {
     return prisma.$transaction(async (tx) => {
+      const employeeIds = [...new Set(input.employeeIds)];
+      const employees = await tx.employees.findMany({
+        where: { id: { in: employeeIds }, deleted_at: null },
+        select: { id: true, branch_id: true },
+      });
+      if (employees.length !== employeeIds.length) throw new NotFoundError('One or more scheduled employees were not found');
+      for (const employee of employees) {
+        if (employee.branch_id !== input.branchId) throw new ForbiddenError('Scheduled employees must belong to the selected branch');
+        assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+      }
       if (input.outsideWork) {
-        return Promise.all(input.employeeIds.map((employeeId) => tx.working_outside.create({ data: {
+        return Promise.all(employeeIds.map((employeeId) => tx.working_outside.create({ data: {
           title: input.title, description: input.description, employee_id: employeeId, assigned_by: input.assignedBy, branch_id: input.branchId,
           work_type: 'Outside Work', work_date: new Date(`${input.fromDate}T00:00:00.000Z`), status: 'in_progress', work_status: null,
         } })));
       }
-      return Promise.all(input.employeeIds.map((employeeId) => tx.missions.create({ data: {
+      return Promise.all(employeeIds.map((employeeId) => tx.missions.create({ data: {
         employee_id: employeeId, assigned_by: input.assignedBy, branch_id: input.branchId, mission_type: input.missionType || 'Official Mission',
         mission_for: input.missionFor, title: input.title, description: input.description, remark: input.remark,
         from_date: new Date(`${input.fromDate}T00:00:00.000Z`), to_date: new Date(`${input.toDate}T00:00:00.000Z`),
@@ -112,7 +136,20 @@ export class MissionsService {
     return DEFAULT_MISSION_TYPES;
   }
 
-  async saveMissionTypes(types: any[]) {
+  async saveMissionTypes(req: Request, types: unknown[]) {
+    if (!req.user?.id) throw new ForbiddenError('Authentication required');
+    const assignment = await prisma.user_role_assignments.findFirst({
+      where: {
+        deleted_at: null,
+        OR: [
+          { user_id: req.user.id },
+          ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : []),
+        ],
+      },
+      select: { app_roles: { select: { is_admin: true } } },
+      orderBy: { updated_at: 'desc' },
+    });
+    if (!assignment?.app_roles?.is_admin) throw new ForbiddenError('Only administrators can change mission types');
     const val = JSON.stringify(types);
     await prisma.system_settings.upsert({
       where: { key: 'mission_types' },
@@ -321,30 +358,15 @@ export class MissionsService {
   async createMission(req: Request, dto: MissionCreateDTO) {
     const assignedTo = await resolveEmployeeId(dto.assigned_to);
     const access = await getModuleAccess(req, 'missions');
-    const targetOwner = await prisma.employees.findUnique({
-      where: { id: assignedTo },
+    const targetOwner = await prisma.employees.findFirst({
+      where: { id: assignedTo, deleted_at: null },
       select: { branch_id: true, id: true },
     });
-    assertRecordAccess(access, { employeeId: targetOwner?.id, branchId: targetOwner?.branch_id });
-    let assignedBy: string | undefined = undefined;
-    if (dto.assigned_by) {
-      assignedBy = await resolveEmployeeId(dto.assigned_by);
-    } else if (req.user?.id) {
-      const match = await prisma.employees.findFirst({
-        where: {
-          OR: [
-            { id: req.user.id },
-            ...(req.user.email ? [{ email: req.user.email }] : []),
-          ],
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
-      assignedBy = match?.id || assignedTo;
-    } else {
-      assignedBy = assignedTo;
-    }
-    if (!assignedBy) throw new ValidationError('assigned_by is required');
+    if (!targetOwner) throw new NotFoundError('Mission assignee not found');
+    assertRecordAccess(access, { employeeId: targetOwner.id, branchId: targetOwner.branch_id });
+    await this.validateTeamMembers(access, targetOwner.branch_id, dto.team_employee_ids);
+    // Actor identity comes from the authenticated session; never trust a caller-supplied assigned_by value.
+    const assignedBy = access.employeeId ?? assignedTo;
 
     const created = await prisma.missions.create({
       data: {
@@ -380,6 +402,7 @@ export class MissionsService {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
     assertRecordAccess(access, owner);
+    if (dto.team_employee_ids !== undefined) await this.validateTeamMembers(access, owner.branchId, dto.team_employee_ids);
     const updated = await prisma.missions.update({
       where: { id: mission.id },
       data: {

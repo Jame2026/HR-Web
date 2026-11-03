@@ -58,6 +58,32 @@ export const MissionUpdateSchema = z.object({
   is_outside_work:   z.boolean().optional(),
 }).strict();
 
+export const MissionTypeSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  code: z.string().trim().max(100),
+  name: z.string().trim().min(1).max(255),
+  remark: z.string().max(2000).optional(),
+  description: z.string().max(2000).optional(),
+  status: z.enum(['Active', 'Disabled', 'active', 'inactive']),
+  color: z.string().max(100).optional(),
+}).strict();
+
+export const SaveMissionTypesSchema = z.array(MissionTypeSchema).max(100).superRefine((types, ctx) => {
+  const ids = new Set<string>();
+  const codes = new Set<string>();
+  types.forEach((type, index) => {
+    const code = type.code.toLowerCase();
+    if (ids.has(type.id)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'id'], message: 'Mission type IDs must be unique' });
+    if (code && codes.has(code)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'code'], message: 'Mission type codes must be unique' });
+    ids.add(type.id);
+    if (code) codes.add(code);
+  });
+});
+
+export const MissionCommentSchema = z.object({
+  content: z.string().trim().min(1).max(5000),
+}).strict();
+
 // ── TypeScript types ──────────────────────────────────────────────────────────
 export type ListMissionsQuery = z.infer<typeof ListMissionsSchema>;
 export type MissionCreateDTO  = z.infer<typeof MissionCreateSchema>;

@@ -3,7 +3,6 @@ import { getModuleAccess } from '../middleware/guards/module-access.middleware.j
 import { canAccessRecord } from '../services/module-access-policy.js';
 import { itAssetService } from '../services/it-asset.service.js';
 import { ForbiddenError } from '../utils/http-error.js';
-import { prisma } from '../config/database.js';
 import { z } from 'zod';
 
 export class ItAssetController {
@@ -11,35 +10,44 @@ export class ItAssetController {
     try {
       const input = z.object({ employee_id: z.string().uuid(), asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100) }).strict().safeParse(req.body);
       if (!input.success) return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
-      const employee = await prisma.employees.findFirst({ where: { id: input.data.employee_id, deleted_at: null }, select: { branch_id: true } });
-      if (!employee) return res.status(404).json({ success: false, message: 'Employee not found' });
+      const employeeBranchId = await itAssetService.getEmployeeBranchId(input.data.employee_id);
       const access = await getModuleAccess(req, 'it-management');
-      if (!canAccessRecord(access, { branchId: employee.branch_id })) throw new ForbiddenError();
-      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags) });
+      if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
+      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags, employeeBranchId) });
     } catch (error) { next(error); }
   }
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: req.body.branch_id })) throw new ForbiddenError();
+      if (req.body.employee_id) {
+        const employeeBranchId = await itAssetService.getEmployeeBranchId(req.body.employee_id);
+        if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
+        itAssetService.assertAssignmentBranch(req.body.branch_id ?? null, employeeBranchId);
+      }
       res.status(201).json({ success: true, data: await itAssetService.create(req.body) });
     } catch (error) { next(error); }
   }
   async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const current = await prisma.it_assets.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { branch_id: true } });
-      if (!current) return res.status(404).json({ success: false, message: 'IT asset not found' });
+      const current = await itAssetService.getScope(req.params.id);
       const access = await getModuleAccess(req, 'it-management');
-      if (!canAccessRecord(access, { branchId: current.branch_id }) || !canAccessRecord(access, { branchId: req.body.branch_id ?? current.branch_id })) throw new ForbiddenError();
+      const nextBranchId = Object.hasOwn(req.body, 'branch_id') ? req.body.branch_id : current.branchId;
+      const nextEmployeeId = Object.hasOwn(req.body, 'employee_id') ? req.body.employee_id : current.employeeId;
+      if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessRecord(access, { branchId: nextBranchId ?? null })) throw new ForbiddenError();
+      if (nextEmployeeId) {
+        const employeeBranchId = await itAssetService.getEmployeeBranchId(nextEmployeeId);
+        if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
+        itAssetService.assertAssignmentBranch(nextBranchId ?? null, employeeBranchId);
+      }
       res.json({ success: true, data: await itAssetService.update(req.params.id, req.body) });
     } catch (error) { next(error); }
   }
   async remove(req: Request, res: Response, next: NextFunction) {
     try {
-      const current = await prisma.it_assets.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { branch_id: true } });
-      if (!current) return res.status(404).json({ success: false, message: 'IT asset not found' });
+      const current = await itAssetService.getScope(req.params.id);
       const access = await getModuleAccess(req, 'it-management');
-      if (!canAccessRecord(access, { branchId: current.branch_id })) throw new ForbiddenError();
+      if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
       res.json({ success: true, data: await itAssetService.remove(req.params.id, req.user?.email || req.user!.id) });
     } catch (error) { next(error); }
   }

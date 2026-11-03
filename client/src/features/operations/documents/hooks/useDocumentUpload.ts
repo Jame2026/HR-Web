@@ -19,13 +19,17 @@ export function useDocumentUpload() {
     async (fallbackTitle: string) => {
       let finalFileUrl = fileLink.trim() || null;
       let finalFileName = fileUpload ? fileUpload.name : fallbackTitle;
-      let finalFileSize = fileUpload ? `${(fileUpload.size / (1024 * 1024)).toFixed(2)} MB` : "—";
-      let finalFileType = fileUpload ? fileUpload.name.split(".").pop()?.toUpperCase() || "DOC" : "PDF";
+      let finalFileSize: number | null = fileUpload?.size ?? null;
+      let finalFileType = fileUpload ? fileUpload.name.split(".").pop()?.toLowerCase() || "docx" : "pdf";
 
       if (fileUpload) {
         if (fileUpload.size > MAX_FILE_SIZE_BYTES) {
           toast("File too large", `File exceeds ${MAX_FILE_SIZE_MB}MB limit`, "error");
           throw new Error(`File exceeds ${MAX_FILE_SIZE_MB}MB limit`);
+        }
+        if (!['pdf', 'docx', 'xlsx', 'pptx', 'jpg', 'png'].includes(finalFileType)) {
+          toast("Unsupported file type", "Choose a PDF, DOCX, XLSX, PPTX, JPG, or PNG file.", "error");
+          throw new Error("Unsupported document file type");
         }
         const s3Item = await uploadFileToS3(fileUpload, "company-documents");
         finalFileUrl = s3Item.url;

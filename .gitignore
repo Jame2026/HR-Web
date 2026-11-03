@@ -79,9 +79,14 @@ Desktop.ini
 .claude/
 
 # Playwright
-playwright.config.ts
+!playwright.config.ts
 .github/workflows/playwright.yml
 tests/
+!tests/
+tests/*
+!tests/frontend/
+tests/frontend/*
+!tests/frontend/api-migration.spec.ts
 playwright/
 /test-results/
 /playwright-report/

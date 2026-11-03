@@ -30,21 +30,28 @@ export class EmployeeMutationService {
   }
 
   async updateEmployee(req: Request, id: string, branchId: string | null, data: Record<string, unknown>) {
-    const row = await prisma.employees.update({ where: { id }, data });
-    if (['display_name', 'first_name', 'last_name', 'full_name'].some((key) => key in data)) {
-      const displayName = row.display_name || row.full_name || `${row.first_name || ''} ${row.last_name || ''}`.trim();
-      const raw = (row.phone || '').replace(/\D/g, '');
-      const national = raw.startsWith('855') && raw.length >= 11 ? `0${raw.slice(3)}` : raw && !raw.startsWith('0') ? `0${raw}` : raw;
-      const phoneEmails = raw ? [...new Set([`${national}@phone.hrmsystem.local`, `${raw}@phone.hrmsystem.local`])] : [];
-      await prisma.user_role_assignments.updateMany({
-        where: { deleted_at: null, OR: [
-          { user_id: row.id },
-          ...(row.email ? [{ email: { equals: row.email, mode: 'insensitive' as const } }] : []),
-          ...phoneEmails.map((email) => ({ email: { equals: email, mode: 'insensitive' as const } })),
-        ] },
-        data: { display_name: displayName },
-      }).catch(() => undefined);
-    }
+    const row = await prisma.$transaction(async (tx) => {
+      const employee = await tx.employees.update({ where: { id }, data });
+      if (['display_name', 'first_name', 'last_name', 'full_name'].some((key) => key in data)) {
+        const displayName = 'display_name' in data
+          ? employee.display_name || employee.full_name || `${employee.first_name || ''} ${employee.last_name || ''}`.trim()
+          : 'full_name' in data
+            ? employee.full_name || employee.display_name || `${employee.first_name || ''} ${employee.last_name || ''}`.trim()
+            : `${employee.last_name || ''} ${employee.first_name || ''}`.trim() || employee.display_name || employee.full_name || '';
+        const raw = (employee.phone || '').replace(/\D/g, '');
+        const national = raw.startsWith('855') && raw.length >= 11 ? `0${raw.slice(3)}` : raw && !raw.startsWith('0') ? `0${raw}` : raw;
+        const phoneEmails = raw ? [...new Set([`${national}@phone.hrmsystem.local`, `${raw}@phone.hrmsystem.local`])] : [];
+        await tx.user_role_assignments.updateMany({
+          where: { deleted_at: null, OR: [
+            { user_id: employee.id },
+            ...(employee.email ? [{ email: { equals: employee.email, mode: 'insensitive' as const } }] : []),
+            ...phoneEmails.map((email) => ({ email: { equals: email, mode: 'insensitive' as const } })),
+          ] },
+          data: { display_name: displayName },
+        });
+      }
+      return employee;
+    });
     try {
       const actor = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
       const keys = Object.keys(data);

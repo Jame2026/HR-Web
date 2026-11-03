@@ -4,6 +4,7 @@ import { MissionsService, missionsService } from '../services/missions.service.j
 import { z } from 'zod';
 import { getModuleAccess, assertRecordAccess } from '../middleware/guards/module-access.middleware.js';
 import { ValidationError } from '../utils/http-error.js';
+import { MissionCommentSchema } from '../validators/missions.validator.js';
 import type {
   ListMissionsQuery,
   MissionCreateDTO,
@@ -17,12 +18,12 @@ export class MissionsController extends BaseController {
 
   submitScheduledTask = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(100), branchId: z.string().uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.string().date(), toDate: z.string().date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable() }).strict().safeParse(req.body);
+      const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(100).superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Employee IDs must be unique' }); }), branchId: z.string().uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.string().date(), toDate: z.string().date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable() }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid scheduled task', body.error.flatten());
       const module = body.data.outsideWork ? 'attendance' : 'missions';
       const access = await getModuleAccess(req, module);
       assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
-      return this.created(res, await this.service.submitScheduledTask({ ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
+      return this.created(res, await this.service.submitScheduledTask(access, { ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
     } catch (error) { next(error); }
   };
 
@@ -44,7 +45,7 @@ export class MissionsController extends BaseController {
 
   saveTypes = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.saveMissionTypes(req.body);
+      const data = await this.service.saveMissionTypes(req, req.body);
       return this.ok(res, data);
     } catch (e) { next(e); }
   };
@@ -93,8 +94,9 @@ export class MissionsController extends BaseController {
 
   addComment = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { content } = req.body;
-      const data = await this.service.addComment(req, req.params.id, content);
+      const parsed = MissionCommentSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Invalid mission comment', parsed.error.flatten());
+      const data = await this.service.addComment(req, req.params.id, parsed.data.content);
       return this.ok(res, data);
     } catch (e) { next(e); }
   };

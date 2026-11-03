@@ -36,6 +36,7 @@
     "lint": "npm --prefix client run lint",
     "test:modules": "node scripts/test-modules.mjs",
     "test:e2e": "npm --prefix server run test:e2e",
+    "test:e2e:frontend": "playwright test",
     "type": "npm run type:all",
     "type:all": "npm --prefix client run type-check && npm --prefix server run type-check",
     "type:client": "npm --prefix client run type-check",

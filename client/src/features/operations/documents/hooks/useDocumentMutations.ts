@@ -106,8 +106,8 @@ export function useDocumentMutations({
           ...(finalFileUrl ? {
             file_url: finalFileUrl,
             file_name: finalFileName,
-            file_size: finalFileSize,
             file_type: finalFileType,
+            ...(finalFileSize !== null ? { file_size: finalFileSize } : {}),
           } : {}),
         };
 

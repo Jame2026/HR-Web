@@ -65,6 +65,7 @@ export const DocumentDropzone = memo(function DocumentDropzone({
         <input
           ref={fileInputRef}
           type="file"
+          accept=".pdf,.docx,.xlsx,.pptx,.jpg,.png"
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];

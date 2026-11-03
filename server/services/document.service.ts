@@ -1,7 +1,12 @@
 import { prisma } from '../config/database.js';
-import { NotFoundError } from '../utils/http-error.js';
+import { NotFoundError, ValidationError } from '../utils/http-error.js';
 
 export class DocumentService {
+  async getBranchId(id: string) {
+    const document = await prisma.documents.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true } });
+    return document?.branch_id ?? null;
+  }
+
   async canManageDocuments(userId: string, email?: string) {
     const assignment = await prisma.user_role_assignments.findFirst({
       where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
@@ -41,10 +46,31 @@ export class DocumentService {
     const allowed = new Set(['title','category','subcategory','description','file_name','file_type','version','status','visibility','author_name','tags','is_template','file_url','branch_id','requires_acknowledgment']);
     const clean = Object.fromEntries(Object.entries(data).filter(([key]) => allowed.has(key)));
     if (typeof data.file_size === 'number') clean.file_size_kb = Math.ceil(data.file_size / 1024);
+    if (typeof clean.file_type === 'string') clean.file_type = clean.file_type.toLowerCase();
     return clean;
   }
-  async create(data: Record<string, unknown>) { return prisma.documents.create({ data: this.normalize(data) as any }); }
+  private async assertCategoryFolder(category: unknown, branchId: unknown) {
+    if (category == null) return;
+    const branchScope = typeof branchId === 'string'
+      ? { OR: [{ branch_id: null }, { branch_id: branchId }] }
+      : { branch_id: null };
+    const folder = await prisma.document_folders.findFirst({
+      where: { id: String(category), ...branchScope },
+      select: { id: true },
+    });
+    if (!folder) throw new ValidationError('Document category must reference an available folder');
+  }
+
+  async create(data: Record<string, unknown>) {
+    await this.assertCategoryFolder(data.category, data.branch_id);
+    return prisma.documents.create({ data: this.normalize(data) as any });
+  }
   async update(id: string, data: Record<string, unknown>) {
+    if (data.category !== undefined) {
+      const existing = await prisma.documents.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true } });
+      if (!existing) throw new NotFoundError('Document not found');
+      await this.assertCategoryFolder(data.category, data.branch_id ?? existing.branch_id);
+    }
     const clean = this.normalize(data);
     if (data.deleted_at) clean.deleted_at = data.deleted_at;
     if (data.deleted_by) clean.deleted_by = data.deleted_by;

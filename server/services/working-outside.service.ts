@@ -159,11 +159,11 @@ export class WorkingOutsideService {
 
   async checkIn(req: Request, dto: CheckInDTO) {
     const { record, owner } = await loadOutsideRecord(dto);
-    if (record.work_status === 'checked_in') throw new ValidationError('Already checked in');
+    if (record.work_status && record.work_status !== 'pending') throw new ValidationError('This outside-work record can no longer be checked in');
     const access = await getModuleAccess(req, 'working-outside');
     assertRecordAccess(access, owner);
-    const updated = await prisma.working_outside.update({
-      where: { id: record.id },
+    const result = await prisma.working_outside.updateMany({
+      where: { id: record.id, deleted_at: null, OR: [{ work_status: null }, { work_status: 'pending' }] },
       data: {
         work_status: 'checked_in', work_checked_in_at: new Date(),
         work_lat: dto.latitude, work_lng: dto.longitude,
@@ -172,11 +172,16 @@ export class WorkingOutsideService {
         ...(dto.media_urls ? { work_media_urls: dto.media_urls } : {}),
         updated_at: new Date(),
       },
+    });
+    if (result.count !== 1) throw new ValidationError('Outside-work record was already checked in or completed');
+    const updated = await prisma.working_outside.findUnique({
+      where: { id: record.id },
       include: {
         employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
         employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
+    if (!updated) throw new NotFoundError('Working outside record not found');
     return serializeWorkingOutside(updated);
   }
 
@@ -185,8 +190,8 @@ export class WorkingOutsideService {
     if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
     const access = await getModuleAccess(req, 'working-outside');
     assertRecordAccess(access, owner);
-    const updated = await prisma.working_outside.update({
-      where: { id: record.id },
+    const result = await prisma.working_outside.updateMany({
+      where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
       data: {
         work_status: 'checked_out', work_checked_out_at: new Date(),
         work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
@@ -195,11 +200,16 @@ export class WorkingOutsideService {
         ...(dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
         status: 'done', updated_at: new Date(),
       },
+    });
+    if (result.count !== 1) throw new ValidationError('Outside-work record is no longer checked in');
+    const updated = await prisma.working_outside.findUnique({
+      where: { id: record.id },
       include: {
         employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
         employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
+    if (!updated) throw new NotFoundError('Working outside record not found');
     return serializeWorkingOutside(updated);
   }
 

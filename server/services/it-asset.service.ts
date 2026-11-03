@@ -1,10 +1,32 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../config/database.js';
-import { NotFoundError } from '../utils/http-error.js';
+import { ForbiddenError, NotFoundError } from '../utils/http-error.js';
 
 export class ItAssetService {
-  async assignByTags(employeeId: string, tags: string[]) {
-    return prisma.it_assets.updateMany({ where: { asset_tag: { in: tags }, deleted_at: null }, data: { employee_id: employeeId, status: 'active' } });
+  async getEmployeeBranchId(employeeId: string) {
+    const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
+    if (!employee) throw new NotFoundError('Employee not found');
+    return employee.branch_id;
+  }
+  async getScope(id: string) {
+    const asset = await prisma.it_assets.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true, employee_id: true } });
+    if (!asset) throw new NotFoundError('IT asset not found');
+    return { branchId: asset.branch_id, employeeId: asset.employee_id };
+  }
+  async assignByTags(employeeId: string, tags: string[], branchId: string | null) {
+    return prisma.it_assets.updateMany({
+      where: {
+        asset_tag: { in: tags },
+        deleted_at: null,
+        ...(branchId ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: null }),
+      },
+      data: { employee_id: employeeId, status: 'active' },
+    });
+  }
+  assertAssignmentBranch(assetBranchId: string | null, employeeBranchId: string | null) {
+    if (assetBranchId && assetBranchId !== employeeBranchId) {
+      throw new ForbiddenError('An asset can only be assigned to an employee in the same branch');
+    }
   }
   private normalize(data: Record<string, unknown>) {
     return {
