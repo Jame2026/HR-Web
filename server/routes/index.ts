@@ -33,6 +33,7 @@ import { toolsRoutes } from './tools.routes.js';
 import { itTicketRoutes } from './it-ticket.routes.js';
 import { itAssetRoutes } from './it-asset.routes.js';
 import { documentFolderRoutes } from './document-folder.routes.js';
+import { documentRoutes } from './document.routes.js';
 
 const apiRouter = Router();
 
@@ -64,6 +65,7 @@ apiRouter.use('/tools', toolsRoutes);
 apiRouter.use('/it/tickets', itTicketRoutes);
 apiRouter.use('/it/assets', itAssetRoutes);
 apiRouter.use('/document-folders', documentFolderRoutes);
+apiRouter.use('/documents', documentRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/analytics', analyticsRoutes);
 apiRouter.use('/onboarding', onboardingRoutes);

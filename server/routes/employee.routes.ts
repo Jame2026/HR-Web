@@ -22,6 +22,22 @@ router.use(employeeMutationRoutes);
 // Not cached: responses depend on the caller (cache keys are per branch, not per user).
 router.get('/', employeeController.list);
 router.get('/directory', employeeController.directory);
+router.get('/:id/profile-relations', async (req, res, next) => {
+  try {
+    const id = z.string().uuid().parse(req.params.id);
+    const [employee, reports, employees, assignments, interviews, leaveRequests, payrollRecords] = await Promise.all([
+      prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, first_name: true, last_name: true, role: true } }),
+      prisma.employees.findMany({ where: { reports_to: id, deleted_at: null }, select: { id: true, first_name: true, last_name: true, role: true } }),
+      prisma.employees.findMany({ where: { deleted_at: null }, select: { id: true, first_name: true, last_name: true, kh_name: true, role: true, position: true, department: true, branch_id: true, bu_full_name: true, code_bu: true, phone: true, biometric_user_id: true, employee_code: true, email: true, avatar_url: true, branches: { select: { id: true, name: true } } } }),
+      prisma.user_role_assignments.findMany({ where: { deleted_at: null }, select: { id: true, user_id: true, email: true, display_name: true, role_id: true, app_roles: { select: { id: true, name: true, is_admin: true, branch_id: true } } } }),
+      prisma.interviews.findMany({ where: { interviewer_id: id, deleted_at: null }, include: { candidates: { select: { full_name: true, job_postings: { select: { title: true } } } } }, orderBy: { scheduled_at: 'desc' } }),
+      prisma.leave_requests.findMany({ where: { employee_id: id }, orderBy: { created_at: 'desc' }, take: 5 }),
+      prisma.payroll_records.findMany({ where: { employee_id: id }, orderBy: { created_at: 'desc' }, take: 5 }),
+    ]);
+    if (!employee) return res.status(404).json({ success: false, message: 'Employee not found' });
+    return res.json({ success: true, data: { manager: employee, reports, allEmployees: employees, assignments, interviews, leaveRequests, payrollRecords } });
+  } catch (error) { next(error); }
+});
 router.get('/directory-metadata', cacheResponse(120), employeeController.directoryMetadata);
 router.get('/approval-options', async (req, res, next) => {
   try {

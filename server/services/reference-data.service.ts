@@ -231,6 +231,45 @@ export class ReferenceDataService {
     );
   }
 
+  async createWorkLocation(input: Record<string, unknown>) {
+    const { auto_checkout_time, is_auto_checkout_enabled, additional_branch_ids: _additional, ...data } = input;
+    const site = await prisma.$transaction(async (tx) => {
+      const created = await tx.work_locations.create({ data: data as Prisma.work_locationsUncheckedCreateInput });
+      if (typeof auto_checkout_time === 'string') await tx.system_settings.upsert({ where: { key: `site_auto_checkout_time_${created.id}` }, create: { key: `site_auto_checkout_time_${created.id}`, value: auto_checkout_time, type: 'string' }, update: { value: auto_checkout_time, updated_at: new Date() } });
+      if (typeof is_auto_checkout_enabled === 'boolean') await tx.system_settings.upsert({ where: { key: `site_auto_checkout_enabled_${created.id}` }, create: { key: `site_auto_checkout_enabled_${created.id}`, value: String(is_auto_checkout_enabled), type: 'string' }, update: { value: String(is_auto_checkout_enabled), updated_at: new Date() } });
+      return created;
+    });
+    cacheService.invalidatePrefix('ref:work_locations');
+    return site;
+  }
+  async updateWorkLocation(id: string, input: Record<string, unknown>) {
+    const { auto_checkout_time, is_auto_checkout_enabled, additional_branch_ids: _additional, ...data } = input;
+    const site = await prisma.$transaction(async (tx) => {
+      const updated = await tx.work_locations.update({ where: { id }, data: data as Prisma.work_locationsUncheckedUpdateInput });
+      for (const [key, value] of [[`site_auto_checkout_time_${id}`, auto_checkout_time], [`site_auto_checkout_enabled_${id}`, is_auto_checkout_enabled === undefined ? undefined : String(is_auto_checkout_enabled)]] as const) {
+        if (value === undefined) continue;
+        await tx.system_settings.upsert({ where: { key }, create: { key, value: String(value), type: 'string' }, update: { value: String(value), updated_at: new Date() } });
+      }
+      return updated;
+    });
+    cacheService.invalidatePrefix('ref:work_locations');
+    return site;
+  }
+  async setDefaultWorkLocation(id: string) {
+    const site = await prisma.$transaction(async (tx) => {
+      const selected = await tx.work_locations.findUniqueOrThrow({ where: { id } });
+      await tx.work_locations.updateMany({ where: { branch_id: selected.branch_id, deleted_at: null }, data: { is_default: false } });
+      return tx.work_locations.update({ where: { id }, data: { is_default: true } });
+    });
+    cacheService.invalidatePrefix('ref:work_locations');
+    return site;
+  }
+  async deleteWorkLocation(id: string) {
+    const site = await prisma.work_locations.update({ where: { id }, data: { deleted_at: new Date() } });
+    cacheService.invalidatePrefix('ref:work_locations');
+    return site;
+  }
+
   /**
    * 2. Departments & Divisions (TTL: 12 hours)
    */

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { WorkSite, WorkSiteFormState } from "../types";
 export type { WorkSite };
@@ -19,28 +19,10 @@ export function useWorkSites(branchId?: string) {
 
   const fetchSites = useCallback(async () => {
     setSitesLoading(true);
-    const { data, error } = await supabase
-      .from("work_locations")
-      .select(`
-        id, branch_id, name, description, is_default,
-        latitude, longitude, geofence_radius_m,
-        work_start_time, work_end_time, break_start_time, break_end_time,
-        late_grace_minutes, early_leave_grace_minutes,
-        morning_check_in_start, morning_check_in_end,
-        morning_check_out_start, morning_check_out_end,
-        afternoon_check_in_start, afternoon_check_in_end,
-        afternoon_check_out_start, afternoon_check_out_end,
-        is_four_punch_enabled,
-        site_type, address, city, province, postal_code, country,
-        phone_number, email, website, status
-      `)
-      .is("deleted_at", null)
-      .order("is_default", { ascending: false })
-      .order("name");
-
-    if (!error && data) setSites(data as WorkSite[]);
-    setSitesLoading(false);
-  }, []);
+    try { setSites(await api.get<WorkSite[]>(`/reference/work-locations${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ""}`)); }
+    catch (error) { console.error("Error fetching work sites:", error); }
+    finally { setSitesLoading(false); }
+  }, [branchId]);
 
   useEffect(() => { fetchSites(); }, [fetchSites]);
 
@@ -95,36 +77,26 @@ export function useWorkSites(branchId?: string) {
 
     let targetSiteId = selectedSite?.id;
     if (selectedSite && (currentView === "edit" || currentView === "create")) {
-      let res = await supabase.from("work_locations").update(fullPayload).eq("id", selectedSite.id);
-      if (res.error) res = await supabase.from("work_locations").update(basePayload).eq("id", selectedSite.id);
-      setSavingSite(false);
-      if (res.error) return toast("Error", res.error.message || "Could not update site", "error");
+      try { await api.patch(`/reference/work-locations/${encodeURIComponent(selectedSite.id)}`, fullPayload); }
+      catch (error) { setSavingSite(false); return toast("Error", error instanceof Error ? error.message : "Could not update site", "error"); }
       toast("Saved", `"${formData.name}" updated successfully`, "success");
     } else {
       const isFirst = sites.length === 0;
-      let res = await supabase.from("work_locations").insert({ ...fullPayload, is_default: isFirst }).select("id").single();
-      if (res.error) res = await supabase.from("work_locations").insert({ ...basePayload, is_default: isFirst }).select("id").single();
-      setSavingSite(false);
-      if (res.error) return toast("Error", res.error.message || "Could not create site", "error");
-      targetSiteId = res.data?.id;
+      try { const created = await api.post<WorkSite>("/reference/work-locations", { ...fullPayload, is_default: isFirst }); targetSiteId = created.id; }
+      catch (error) { setSavingSite(false); return toast("Error", error instanceof Error ? error.message : "Could not create site", "error"); }
       toast("Created", `"${formData.name}" created successfully`, "success");
     }
 
     if (formData.additional_branch_ids && formData.additional_branch_ids.length > 0) {
       for (const addBranchId of formData.additional_branch_ids) {
         if (addBranchId !== targetBranchId) {
-          const addPayload = { ...fullPayload, branch_id: addBranchId, is_default: false };
-          let r = await supabase.from("work_locations").insert(addPayload);
-          if (r.error) await supabase.from("work_locations").insert({ ...basePayload, branch_id: addBranchId, is_default: false });
+          await api.post("/reference/work-locations", { ...fullPayload, branch_id: addBranchId, is_default: false });
         }
       }
     }
 
     if (targetSiteId) {
-      await supabase.from("system_settings").upsert([
-        { key: `site_auto_checkout_time_${targetSiteId}`, value: formData.auto_checkout_time || "18:00", updated_at: new Date().toISOString() },
-        { key: `site_auto_checkout_enabled_${targetSiteId}`, value: String(formData.is_auto_checkout_enabled ?? true), updated_at: new Date().toISOString() },
-      ], { onConflict: "key" });
+      await api.patch(`/reference/work-locations/${encodeURIComponent(targetSiteId)}`, { auto_checkout_time: formData.auto_checkout_time || "18:00", is_auto_checkout_enabled: formData.is_auto_checkout_enabled ?? true });
     }
 
     closeForm();
@@ -133,24 +105,23 @@ export function useWorkSites(branchId?: string) {
 
   const handleToggleStatus = async (site: WorkSite) => {
     const nextStatus = site.status === "disabled" ? "active" : "disabled";
-    const { error } = await supabase.from("work_locations").update({ status: nextStatus }).eq("id", site.id);
-    if (error) return toast("Error", error.message || "Failed to update status", "error");
+    try { await api.patch(`/reference/work-locations/${encodeURIComponent(site.id)}`, { status: nextStatus }); }
+    catch (error) { return toast("Error", error instanceof Error ? error.message : "Failed to update status", "error"); }
     toast("Status Updated", `"${site.name}" is now ${nextStatus}`, "success");
     fetchSites();
   };
 
   const handleSetDefault = async (site: WorkSite) => {
     if (site.is_default) return;
-    await supabase.from("work_locations").update({ is_default: false }).is("deleted_at", null);
-    await supabase.from("work_locations").update({ is_default: true }).eq("id", site.id);
+    await api.patch(`/reference/work-locations/${encodeURIComponent(site.id)}/default`, {});
     toast("Updated", `"${site.name}" is now the default site`, "success");
     fetchSites();
   };
 
   const handleDeleteSite = async (site: WorkSite) => {
     if (!confirm(`Delete site "${site.name}"?`)) return;
-    const { error } = await supabase.from("work_locations").update({ deleted_at: new Date().toISOString() }).eq("id", site.id);
-    if (error) return toast("Error", error.message || "Could not delete site", "error");
+    try { await api.delete(`/reference/work-locations/${encodeURIComponent(site.id)}`); }
+    catch (error) { return toast("Error", error instanceof Error ? error.message : "Could not delete site", "error"); }
     toast("Deleted", `"${site.name}" has been deleted`, "success");
     fetchSites();
   };

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -73,50 +72,12 @@ export function useHireData() {
       const isCrossBranchHR = canViewCrossBranch;
       const shouldScopeToBranch = !isCrossBranchHR && Boolean(targetBranch && !isHrDivisionBranch);
 
-      const branchQuery = supabase.from("branches").select("id, name").is("deleted_at", null).order("name");
-
-      let reqQuery = supabase
-        .from("hiring_requests")
-        .select("*, branches(id, name)")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-
-      // Super Admin and Enterprise HR reviewers see ALL requisitions across all BUs.
-      // Only local branch managers without global HR permissions are restricted to their local targetBranch.
-      if (!isSuperAdmin && !hasEnterpriseRecruitmentPermission && shouldScopeToBranch && targetBranch) {
-        reqQuery = reqQuery.eq("branch_id", targetBranch);
-      }
-
-      let employeeQuery = supabase
-        .from("employees")
-        .select("id, first_name, last_name, department, role, avatar_url, branch_id, email")
-        .is("deleted_at", null)
-        .order("first_name");
-
-      if (shouldScopeToBranch && targetBranch) {
-        employeeQuery = employeeQuery.eq("branch_id", targetBranch);
-      }
-
-      const roleAssignmentQuery = supabase
-        .from("user_role_assignments")
-        .select("user_id, email, display_name, app_roles(name, is_admin, hiring_requests_branch_approve, employees_manage, leave_approve)")
-        .is("deleted_at", null);
-
-      const [{ data: j }, { data: c }, { data: i }, { data: b }, { data: hr }, { data: empData }, { data: roleAssignments }] = await Promise.all([
+      const [j, c, aggregate] = await Promise.all([
         api.get<Job[]>(`/recruitment/jobs${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
         api.get<Candidate[]>(`/recruitment/candidates${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
-        supabase
-          .from("interviews")
-          .select(
-            "*, candidates(id, full_name, job_posting_id, job_postings(title, department, branch_id, branches(id, name))), employees(id, first_name, last_name, avatar_url, role, department, branch_id)"
-          )
-          .is("deleted_at", null)
-          .order("scheduled_at", { ascending: false }),
-        branchQuery,
-        reqQuery,
-        employeeQuery,
-        roleAssignmentQuery,
+        api.get<any>(`/recruitment/hire-data${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`),
       ]);
+      const { interviews: i, branches: b, hiringRequests: hr, employees: empData, roleAssignments } = aggregate;
 
       const rawJobs = (j as unknown as Job[]) || [];
       const jobIds = new Set(rawJobs.map((x) => x.id));
@@ -128,7 +89,7 @@ export function useHireData() {
 
       const candIds = new Set(filteredCandidates.map((x) => x.id));
 
-      const filteredInterviews = ((i as unknown as Interview[]) || []).filter(
+      const filteredInterviews = ((i as Interview[]) || []).filter(
         (iv) => candIds.has(iv.candidate_id)
       );
 
@@ -139,7 +100,7 @@ export function useHireData() {
 
       const allBranches = visibleBranches && visibleBranches.length > 0
         ? (visibleBranches as Branch[])
-        : ((b as unknown as Branch[]) || []);
+        : ((b as Branch[]) || []);
 
       const currentBranchId = targetBranch || effectiveBranchId;
       const scopedList = currentBranchId
@@ -147,7 +108,7 @@ export function useHireData() {
         : allBranches;
 
       setBranches(!canViewCrossBranch && scopedList.length > 0 ? scopedList : allBranches);
-      setHiringRequests((hr as unknown as HiringRequest[]) || []);
+      setHiringRequests((hr as HiringRequest[]) || []);
 
       const processedEmployees = processSearchableEmployees(empData as any[], roleAssignments as any[]);
       setEmployees(processedEmployees);

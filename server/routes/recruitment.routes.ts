@@ -5,12 +5,15 @@ import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { candidateRoutes } from './candidate.routes.js';
 import { recruitmentJobRoutes } from './recruitment-job.routes.js';
+import { hireDataController } from '../controllers/hire-data.controller.js';
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../utils/http-error.js';
 
 const router = Router();
 router.use(authenticate);
 router.use(candidateRoutes);
 router.use(recruitmentJobRoutes);
+
+router.get('/hire-data', hireDataController.get);
 
 const uuidSchema = z.string().uuid();
 const templateSchema = z.object({

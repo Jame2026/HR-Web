@@ -65,6 +65,10 @@ router.post('/resolve-user-ids', referenceController.resolveUserIds);
 // 1. Branches & Locations (Cached 24h)
 router.get('/branches', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getBranches);
 router.get('/work-locations', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getWorkLocations);
+router.post('/work-locations', referenceController.createWorkLocation);
+router.patch('/work-locations/:id', referenceController.updateWorkLocation);
+router.patch('/work-locations/:id/default', referenceController.setDefaultWorkLocation);
+router.delete('/work-locations/:id', referenceController.deleteWorkLocation);
 const scheduleSettingsBody = validateBody(z.object({
   settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).refine((settings) => Object.keys(settings).length > 0, 'At least one setting is required'),
 }).strict());

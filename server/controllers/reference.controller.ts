@@ -124,6 +124,10 @@ export class ReferenceController extends BaseController {
       next(err);
     }
   };
+  createWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); return this.created(res, await referenceDataService.createWorkLocation(req.body)); } catch (error) { next(error); } };
+  updateWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().parse(req.params.id); return this.ok(res, await referenceDataService.updateWorkLocation(id, req.body)); } catch (error) { next(error); } };
+  setDefaultWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().parse(req.params.id); return this.ok(res, await referenceDataService.setDefaultWorkLocation(id)); } catch (error) { next(error); } };
+  deleteWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().parse(req.params.id); return this.ok(res, await referenceDataService.deleteWorkLocation(id)); } catch (error) { next(error); } };
 
   getDepartments = async (req: Request, res: Response, next: NextFunction) => {
     try {

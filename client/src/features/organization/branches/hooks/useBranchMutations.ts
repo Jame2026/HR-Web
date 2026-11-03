@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { Branch, BranchFormState } from "../types";
@@ -144,66 +144,18 @@ export function useBranchMutations({
 
       if (editingBranchId) {
         // Try updating full payload with company profile columns
-        let updateRes = await supabase
-          .from("branches")
-          .update({
-            ...basePayload,
-            ...companyProfilePayload,
-          })
-          .eq("id", editingBranchId);
-
-        // Fallback to base columns if new columns do not exist yet in schema
-        if (updateRes.error) {
-          updateRes = await supabase
-            .from("branches")
-            .update(basePayload)
-            .eq("id", editingBranchId);
-        }
-
-        if (updateRes.error) {
-          toast("Error", updateRes.error.message || "Failed to update BU", "error");
-          setSubmitting(false);
-          return;
-        }
+        try { await api.patch(`/reference/branches/${encodeURIComponent(editingBranchId)}/profile`, { ...basePayload, company_name: buName, ...companyProfilePayload }); }
+        catch (error) { toast("Error", error instanceof Error ? error.message : "Failed to update BU", "error"); setSubmitting(false); return; }
       } else {
         // Try inserting full payload
-        let insertRes = await supabase
-          .from("branches")
-          .insert({
-            ...basePayload,
-            ...companyProfilePayload,
-          })
-          .select("id")
-          .single();
-
-        // Fallback to base columns if columns not migrated yet
-        if (insertRes.error) {
-          insertRes = await supabase
-            .from("branches")
-            .insert(basePayload)
-            .select("id")
-            .single();
-        }
-
-        if (insertRes.error) {
-          toast("Error", insertRes.error.message || "Failed to create BU", "error");
-          setSubmitting(false);
-          return;
-        }
-        entityId = insertRes.data?.id || null;
+        try { const created = await api.post<{id:string}>("/reference/branches", { ...basePayload, company_name: buName, ...companyProfilePayload }); entityId = created.id; }
+        catch (error) { toast("Error", error instanceof Error ? error.message : "Failed to create BU", "error"); setSubmitting(false); return; }
       }
 
       // Sync company profile in system_settings for rock-solid persistence
       if (entityId) {
         try {
-          await supabase.from("system_settings").upsert(
-            {
-              key: `bu_profile_${entityId}`,
-              value: JSON.stringify(companyProfilePayload),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "key" }
-          );
+          await api.patch(`/reference/branches/${encodeURIComponent(entityId)}/profile`, companyProfilePayload);
         } catch (_err) {
           // ignore background sync errors
         }
@@ -231,9 +183,9 @@ export function useBranchMutations({
   const toggleBranchStatus = useCallback(
     async (branch: Branch) => {
       const nextStatus = branch.status === "active" ? "inactive" : "active";
-      const { error } = await supabase.from("branches").update({ status: nextStatus }).eq("id", branch.id);
-      if (error) {
-        toast("Error", error.message || "Failed to update BU status", "error");
+      try { await api.patch(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, { status: nextStatus }); }
+      catch (error) {
+        toast("Error", error instanceof Error ? error.message : "Failed to update BU status", "error");
         return;
       }
       await logActivity({
@@ -257,12 +209,9 @@ export function useBranchMutations({
   const handleDeleteBranch = useCallback(
     async (branch: Branch) => {
       if (!confirm(`Are you sure you want to move BU "${branch.name}" to Recycle Bin?`)) return;
-      const { error } = await supabase
-        .from("branches")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
-        .eq("id", branch.id);
-      if (error) {
-        toast("Error", error.message || "Failed to delete BU", "error");
+      try { await api.delete(`/reference/branches/${encodeURIComponent(branch.id)}`); }
+      catch (error) {
+        toast("Error", error instanceof Error ? error.message : "Failed to delete BU", "error");
         return;
       }
       await logActivity({

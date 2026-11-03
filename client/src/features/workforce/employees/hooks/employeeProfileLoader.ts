@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export function isManagerOrBuCeoRole(roleName: string) {
   if (!roleName) return false;
@@ -94,35 +94,14 @@ export function filterBuManagers(
 }
 
 export async function loadEmployeeRelations(empId: string, emp: any) {
-  const [mgrRes, repsRes, allEmpsRes, rolesRes, ivsRes, leavesRes, payRes] = await Promise.all([
-    emp.reports_to
-      ? supabase.from("employees").select("id, first_name, last_name, role").eq("id", emp.reports_to).maybeSingle()
-      : Promise.resolve({ data: null }),
-    supabase.from("employees").select("id, first_name, last_name, role").eq("reports_to", empId),
-    supabase
-      .from("employees")
-      .select("id, first_name, last_name, kh_name, role, position, department, branch_id, bu_full_name, code_bu, phone, biometric_user_id, employee_code, email, avatar_url, branches(id, name)")
-      .is("deleted_at", null),
-    supabase
-      .from("user_role_assignments")
-      .select("id, user_id, email, display_name, role_id, app_roles(id, name, is_admin, branch_id)")
-      .is("deleted_at", null),
-    supabase
-      .from("interviews")
-      .select("*, candidates(full_name, job_postings(title))")
-      .eq("interviewer_id", empId)
-      .is("deleted_at", null)
-      .order("scheduled_at", { ascending: false }),
-    supabase.from("leave_requests").select("*").eq("employee_id", empId).order("created_at", { ascending: false }).limit(5),
-    supabase.from("payroll_records").select("*").eq("employee_id", empId).order("created_at", { ascending: false }).limit(5),
-  ]);
+  const relations = await api.get<any>(`/employees/${encodeURIComponent(empId)}/profile-relations`);
 
-  const allEmps = (allEmpsRes.data || []).map((x: any) => ({
+  const allEmps = (relations.allEmployees || []).map((x: any) => ({
     ...x,
     branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
   }));
 
-  const assignments = (rolesRes.data || []) as any[];
+  const assignments = (relations.assignments || []) as any[];
 
   // Match active users from User Management with Manager or BU CEO Admin roles to employees
   const seenEmpIds = new Set<string>();
@@ -158,14 +137,14 @@ export async function loadEmployeeRelations(empId: string, emp: any) {
   );
 
   return {
-    manager: mgrRes.data,
-    reports: repsRes.data || [],
+    manager: relations.manager,
+    reports: relations.reports || [],
     allEmployees: allEmps,
     userManagementUsers,
     managersList: initialBuManagers,
-    interviews: ivsRes.data || [],
-    leaveRequests: leavesRes.data || [],
-    payrollRecords: payRes.data || [],
+    interviews: relations.interviews || [],
+    leaveRequests: relations.leaveRequests || [],
+    payrollRecords: relations.payrollRecords || [],
   };
 }
 

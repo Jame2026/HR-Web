@@ -128,27 +128,37 @@ router.post('/devices/:id/ping', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post('/devices/:id/sync-employees', validateBody(z.object({ employeeIds: z.array(uuid).min(1).max(500) }).strict()), async (req, res, next) => {
+router.post('/devices/:id/sync-employees', validateBody(z.object({ employeeIds: z.array(uuid).max(500).optional() }).strict()), async (req, res, next) => {
   try {
     const device = await prisma.biometric_devices.findUnique({ where: { id: req.params.id } });
     if (!device) throw new NotFoundError('Terminal not found');
-    const employeeIds = [...new Set(req.body.employeeIds as string[])];
+    const employeeIds = [...new Set((req.body.employeeIds || []) as string[])];
+    const where = {
+      deleted_at: null,
+      status: { in: ['active', 'onboarding', 'probation'] },
+      ...(employeeIds.length ? { id: { in: employeeIds } } : { branch_id: device.branch_id }),
+      ...(device.work_location_id ? { default_work_location_id: device.work_location_id } : {}),
+    };
     const employees = await prisma.employees.findMany({
-      where: { id: { in: employeeIds }, deleted_at: null, status: { in: ['active', 'onboarding', 'probation'] } },
+      where,
       select: { id: true, first_name: true, last_name: true, biometric_user_id: true },
     });
-    if (employees.length !== employeeIds.length) throw new NotFoundError('One or more active employees were not found');
-    const invalid = employees.find((employee) => !employee.biometric_user_id || !/^\d{1,14}$/.test(employee.biometric_user_id));
-    if (invalid) throw new ValidationError(`Employee ${invalid.first_name} ${invalid.last_name} needs a valid Device User ID before syncing`);
-    const commands = employees.map((employee) => {
+    if (!employees.length) throw new NotFoundError('No active employees were found for this device');
+    let maxPin = employees.reduce((max, employee) => Math.max(max, Number(employee.biometric_user_id) || 0), 0);
+    const withPins = await Promise.all(employees.map(async (employee) => {
+      let pin = employee.biometric_user_id;
+      if (!pin || !/^\d{1,14}$/.test(pin)) {
+        pin = String(++maxPin);
+        await prisma.employees.update({ where: { id: employee.id }, data: { biometric_user_id: pin } });
+      }
       const name = `${employee.last_name || ''} ${employee.first_name || ''}`.trim().replace(/[\t\r\n]/g, ' ').slice(0, 24);
-      return { device_serial: device.device_serial, command: `DATA UPDATE USERINFO PIN=${employee.biometric_user_id}\tName=${name}\tPri=0\tPasswd=\tCard=\tGrp=1`, status: 'pending' };
-    });
+      return { device_serial: device.device_serial, command: `DATA UPDATE USERINFO PIN=${pin}\tName=${name}\tPri=0\tPasswd=\tCard=\tGrp=1`, status: 'pending' };
+    }));
     await prisma.$transaction([
-      prisma.biometric_device_commands.createMany({ data: commands }),
+      prisma.biometric_device_commands.createMany({ data: withPins }),
       prisma.biometric_devices.update({ where: { id: device.id }, data: { user_count: employees.length, last_sync_at: new Date() } }),
     ]);
-    res.status(201).json({ success: true, data: { queued: commands.length } });
+    res.status(201).json({ success: true, data: { queued: withPins.length } });
   } catch (error) { next(error); }
 });
 

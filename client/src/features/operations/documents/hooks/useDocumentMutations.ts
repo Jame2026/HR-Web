@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Document, DocFormState } from "../types";
 import { INITIAL_DOC_FORM } from "../constants";
@@ -69,8 +69,7 @@ export function useDocumentMutations({
   const handleQuickMoveFolder = useCallback(
     async (doc: Document, newCategoryId: string) => {
       try {
-        const { error } = await supabase.from("documents").update({ category: newCategoryId }).eq("id", doc.id);
-        if (error) throw error;
+        await api.patch(`/documents/${encodeURIComponent(doc.id)}`, { category: newCategoryId });
         toast("Moved", "Document moved successfully.", "success");
         if (selectedDoc?.id === doc.id) {
           setSelectedDoc((prev) => (prev ? { ...prev, category: newCategoryId } : null));
@@ -113,16 +112,14 @@ export function useDocumentMutations({
         };
 
         if (editingDoc) {
-          const { error } = await supabase.from("documents").update(basePayload).eq("id", editingDoc.id);
-          if (error) throw error;
+          await api.patch(`/documents/${encodeURIComponent(editingDoc.id)}`, basePayload);
           toast("Document Updated", `"${form.title}" saved.`, "success");
         } else {
-          const { error } = await supabase.from("documents").insert({
+          await api.post("/documents", {
             ...basePayload,
             created_by: actorName,
             branch_id: targetBranch,
           });
-          if (error) throw error;
           toast("Document Created", `"${form.title}" published.`, "success");
         }
         setShowUploadModal(false);
@@ -139,9 +136,9 @@ export function useDocumentMutations({
   const handleArchive = useCallback(
     async (doc: Document) => {
       const nextStatus = doc.status === "archived" ? "active" : "archived";
-      const { error } = await supabase.from("documents").update({ status: nextStatus }).eq("id", doc.id);
-      if (error) {
-        toast("Error", error.message, "error");
+      try { await api.patch(`/documents/${encodeURIComponent(doc.id)}`, { status: nextStatus }); }
+      catch (error) {
+        toast("Error", error instanceof Error ? error.message : "Failed to update status", "error");
         return;
       }
       toast("Status Updated", `Document marked as ${nextStatus}.`, "success");
@@ -156,9 +153,9 @@ export function useDocumentMutations({
   const handleDelete = useCallback(
     async (doc: Document) => {
       if (!confirm(`Are you sure you want to delete "${doc.title}"?`)) return;
-      const { error } = await supabase.from("documents").update({ deleted_at: new Date().toISOString() }).eq("id", doc.id);
-      if (error) {
-        toast("Error", error.message, "error");
+      try { await api.delete(`/documents/${encodeURIComponent(doc.id)}`); }
+      catch (error) {
+        toast("Error", error instanceof Error ? error.message : "Failed to delete document", "error");
         return;
       }
       toast("Deleted", `Document "${doc.title}" moved to trash.`, "success");
