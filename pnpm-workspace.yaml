@@ -5,6 +5,8 @@ packages:
 # Install scripts stay off. prisma generate runs explicitly in the build.
 strictDepBuilds: false
 
+# esbuild's install script only selects the native binary for the current
+# platform (no code generation) - without it there is no esbuild binary at all.
 overrides:
   braces: ^3.0.3
   micromatch: ^4.0.8
@@ -15,3 +17,6 @@ overrides:
   shell-quote: ^1.11.0
   postcss-selector-parser: '>=7.1.6'
   jiti: ^2.7.0
+
+allowBuilds:
+  esbuild: true

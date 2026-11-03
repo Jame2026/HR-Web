@@ -439,11 +439,7 @@ export class AdminAuthService {
    */
   async manageRole(callerUserId: string, callerEmail: string | undefined, input: {
     action: string;
-<<<<<<< HEAD
     assignmentId?: number | string | null;
-=======
-    assignmentId?: string | number | null;
->>>>>>> c1e7d4fb (fix code)
     roleId?: number | string | null;
     email?: string | null;
     displayName?: string | null;

@@ -87,12 +87,7 @@ function check(label: string, condition: unknown) { assert.ok(condition, label);
 type Summary = { branches: Array<{ id: string; latitude: number; work_start_time: string; employee_count: number }>; employeeCounts: Array<{ branch_id: string; count: number }>; profiles: Array<{ key: string }>; deviceBranchIds: string[] };
 async function get(token?: string, path = '/organization/branches') {
   const response = await fetch(`${base}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-<<<<<<< HEAD
   return { status: response.status, data: ((await response.json()) as any).data as Summary };
-=======
-  const body = await response.json() as { data: Summary };
-  return { status: response.status, data: body.data };
->>>>>>> c1e7d4fb (fix code)
 }
 try {
   check('branch summaries require authentication', (await get()).status === 401);
@@ -111,12 +106,7 @@ try {
   check('company-wide module role sees all live branches', (await get(tokens.company)).data.branches.length === 3);
   check('a global response cannot populate a branch response', (await get(tokens.branch)).data.branches.length === 1);
   const directoryResponse = await fetch(`${base}/employees/directory?branchId=${branchA}`, { headers: { Authorization: `Bearer ${tokens.branch}` } });
-<<<<<<< HEAD
   const directory = ((await directoryResponse.json()) as any).data as Array<Record<string, unknown>>;
-=======
-  const directoryBody = await directoryResponse.json() as { data: Array<Record<string, unknown>> };
-  const directory = directoryBody.data;
->>>>>>> c1e7d4fb (fix code)
   check('projected branch employee directory excludes deleted and other-branch employees', directoryResponse.status === 200 && directory.length === 3 && directory.every((employee) => employee.branch_id === branchA));
   const colleague = directory.find((employee) => employee.id === users.staff);
   check('branch-only access does not expose colleague personal fields', colleague && !('basic_salary' in colleague) && !('phone' in colleague) && !('national_id_number' in colleague));
