@@ -114,6 +114,10 @@ async function main() {
       const spec = (await res.json()) as any;
       if (!spec.paths['/terminal/dashboard']) throw new Error('Missing /terminal/dashboard in OpenAPI spec');
       if (!spec.paths['/missions']) throw new Error('Missing /missions in OpenAPI spec');
+      const missionCommentSchema = spec.paths['/missions/{id}/comments']?.post?.requestBody?.content?.['application/json']?.schema;
+      if (missionCommentSchema?.properties?.content?.minLength !== 1 || missionCommentSchema?.properties?.content?.maxLength !== 5000) {
+        throw new Error('Mission comment request validation is missing from the OpenAPI spec');
+      }
       if (!spec.paths['/working-outside']) throw new Error('Missing /working-outside in OpenAPI spec');
       if (!spec.paths['/hr/meeting-rooms/rooms']) throw new Error('Missing /hr/meeting-rooms/rooms in OpenAPI spec');
       if (!spec.paths['/auth/admin/app-roles']) throw new Error('Missing /auth/admin/app-roles in OpenAPI spec');
@@ -249,6 +253,43 @@ async function main() {
         if (employeeId) await prisma.audit_logs.deleteMany({ where: { entity_id: employeeId } });
         if (assignmentId) await prisma.user_role_assignments.deleteMany({ where: { id: assignmentId } });
         if (employeeId) await prisma.employees.deleteMany({ where: { id: employeeId } });
+      }
+    });
+
+    await step('Profile', 'PATCH /api/v1/employees/:id rejects duplicate email and normalized phone without changing the target', async () => {
+      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const duplicateEmail = `e2e_duplicate_${suffix}@example.test`;
+      const createdIds: string[] = [];
+      try {
+        const duplicate = await prisma.employees.create({
+          data: { first_name: 'E2E', last_name: 'Duplicate', email: duplicateEmail, phone: '+855123456789', branch_id: adminAssignment?.app_roles?.branch_id ?? null },
+          select: { id: true },
+        });
+        createdIds.push(duplicate.id);
+        const target = await prisma.employees.create({
+          data: { first_name: 'E2E', last_name: 'Target', email: `e2e_target_${suffix}@example.test`, phone: '+855987654321', branch_id: adminAssignment?.app_roles?.branch_id ?? null },
+          select: { id: true, email: true, phone: true },
+        });
+        createdIds.push(target.id);
+
+        const duplicateEmailResponse = await fetch(`${baseUrl}/api/v1/employees/${target.id}`, {
+          method: 'PATCH', headers: authHeaders, body: JSON.stringify({ email: duplicateEmail }),
+        });
+        if (duplicateEmailResponse.status !== 409) throw new Error(`Duplicate email should return 409; got ${duplicateEmailResponse.status}`);
+        const duplicatePhoneResponse = await fetch(`${baseUrl}/api/v1/employees/${target.id}`, {
+          method: 'PATCH', headers: authHeaders, body: JSON.stringify({ phone: '0123456789' }),
+        });
+        if (duplicatePhoneResponse.status !== 409) throw new Error(`Normalized duplicate phone should return 409; got ${duplicatePhoneResponse.status}`);
+        const unchanged = await prisma.employees.findUnique({ where: { id: target.id }, select: { email: true, phone: true } });
+        if (unchanged?.email !== target.email || unchanged.phone !== target.phone) {
+          throw new Error('Rejected duplicate profile updates changed the employee record');
+        }
+      } finally {
+        if (createdIds.length) {
+          await prisma.audit_logs.deleteMany({ where: { entity_id: { in: createdIds } } });
+          await prisma.user_role_assignments.deleteMany({ where: { email: { in: [duplicateEmail, `e2e_target_${suffix}@example.test`] } } });
+          await prisma.employees.deleteMany({ where: { id: { in: createdIds } } });
+        }
       }
     });
 
