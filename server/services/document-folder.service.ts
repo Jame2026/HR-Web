@@ -25,6 +25,7 @@ export class DocumentFolderService {
     const exists = await prisma.document_folders.findUnique({ where: { id }, select: { id: true } });
     if (!exists) throw new NotFoundError('Document folder not found');
     if (await prisma.document_folders.count({ where: { parent_id: id } })) throw new ConflictError('Folder contains subfolders');
+    if (await prisma.documents.count({ where: { category: id } })) throw new ConflictError('Folder contains documents');
     return prisma.document_folders.delete({ where: { id } });
   }
 

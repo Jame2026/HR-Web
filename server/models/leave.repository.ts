@@ -23,7 +23,7 @@ export class LeaveRepository extends BaseRepository<
     return this.getDelegate(tx).findMany({
       where: {
         employee_id: employeeId,
-        status: { in: ['PENDING', 'APPROVED'] },
+        status: { in: ['pending', 'approved', 'PENDING', 'APPROVED'] },
         deleted_at: null,
         OR: [
           { start_date: { lte: endDate }, end_date: { gte: startDate } },

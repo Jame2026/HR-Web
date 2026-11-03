@@ -24,7 +24,7 @@ export async function fetchLeaveApprovalFlowFromDb(
   try {
     if (!unitId && !unitName) return null;
 
-    const rows = await api.get<any[]>("/reference/leave-approval-flows");
+    const rows = await api.get<any[]>(`/reference/leave-approval-flows?unitId=${encodeURIComponent(unitId)}`);
     const data = rows.find((row) => (unitId ? row.unit_id === unitId : row.unit_name === unitName));
     if (data && Array.isArray(data.steps)) {
       const steps = data.steps as LeaveApprovalFlowStep[];

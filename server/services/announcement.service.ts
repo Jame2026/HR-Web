@@ -38,17 +38,19 @@ export class AnnouncementService {
   }
 
   async save(payload: Record<string, unknown>, id?: string, userId?: string) {
-    const saved = id
-      ? await prisma.announcements.update({ where: { id }, data: payload as any })
-      : await prisma.announcements.create({ data: { ...payload, published_at: new Date(), view_count: 0 } as any });
-    if (payload.priority === 'urgent' && userId) {
-      await prisma.announcement_acknowledgements.upsert({
-        where: { announcement_id_user_id: { announcement_id: saved.id, user_id: userId } },
-        create: { announcement_id: saved.id, user_id: userId },
-        update: { accepted_at: new Date() },
-      });
-    }
-    return saved;
+    return prisma.$transaction(async (tx) => {
+      const saved = id
+        ? await tx.announcements.update({ where: { id }, data: payload as any })
+        : await tx.announcements.create({ data: { ...payload, published_at: new Date(), view_count: 0 } as any });
+      if (payload.priority === 'urgent' && userId) {
+        await tx.announcement_acknowledgements.upsert({
+          where: { announcement_id_user_id: { announcement_id: saved.id, user_id: userId } },
+          create: { announcement_id: saved.id, user_id: userId },
+          update: { accepted_at: new Date() },
+        });
+      }
+      return saved;
+    });
   }
 
   async remove(id: string, actor: string) {

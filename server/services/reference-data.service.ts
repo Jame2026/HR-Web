@@ -250,6 +250,9 @@ export class ReferenceDataService {
       86400
     );
   }
+  getWorkLocationScope(id: string) {
+    return prisma.work_locations.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true } });
+  }
 
   async createWorkLocation(input: Record<string, unknown>) {
     const { auto_checkout_time, is_auto_checkout_enabled, additional_branch_ids: _additional, ...data } = input;
@@ -343,7 +346,10 @@ export class ReferenceDataService {
     );
   }
   async deleteLeaveType(id: string) { return prisma.leave_types.update({ where: { id }, data: { is_active: false } }); }
-  async getLeaveApprovalFlows() { return prisma.$queryRawUnsafe('SELECT * FROM public.leave_approval_flows ORDER BY unit_name'); }
+  async getLeaveApprovalFlows(unitId?: string) {
+    if (unitId) return prisma.$queryRaw`SELECT * FROM public.leave_approval_flows WHERE unit_id = ${unitId} ORDER BY unit_name`;
+    return prisma.$queryRaw`SELECT * FROM public.leave_approval_flows ORDER BY unit_name`;
+  }
   async upsertLeaveApprovalFlow(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_flows (id,unit_id,unit_name,is_site,flow_name,steps,apply_to,updated_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,now()) ON CONFLICT (unit_id) DO UPDATE SET unit_name=EXCLUDED.unit_name,is_site=EXCLUDED.is_site,flow_name=EXCLUDED.flow_name,steps=EXCLUDED.steps,apply_to=EXCLUDED.apply_to,updated_at=now() RETURNING *', data.id, data.unit_id, data.unit_name, data.is_site ?? false, data.flow_name ?? '', JSON.stringify(data.steps || []), JSON.stringify(data.apply_to || {})); }
   async getLeaveApprovalGroups() { return prisma.$queryRawUnsafe('SELECT * FROM public.leave_approval_groups ORDER BY sort_order'); }
   async upsertLeaveApprovalGroup(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_groups (id,flow_name,sort_order,business_units,sites,departments,positions,employee_types,steps,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,now()) ON CONFLICT (id) DO UPDATE SET flow_name=EXCLUDED.flow_name,sort_order=EXCLUDED.sort_order,business_units=EXCLUDED.business_units,sites=EXCLUDED.sites,departments=EXCLUDED.departments,positions=EXCLUDED.positions,employee_types=EXCLUDED.employee_types,steps=EXCLUDED.steps,updated_at=now() RETURNING *', data.id, data.flow_name, data.sort_order ?? 15, data.business_units || [], data.sites || [], data.departments || [], data.positions || [], data.employee_types || [], JSON.stringify(data.steps || [])); }

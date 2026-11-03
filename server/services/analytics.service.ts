@@ -115,9 +115,13 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, base_salary: Number(row.base_salary), bonus: Number(row.bonus), deductions: Number(row.deductions), net_pay: Number(row.net_pay), deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getHeadcountReportRows(branchId?: string | null) {
+  async getHeadcountReportRows(filters: ReportRowFilters) {
+    const { branchId, recordStatus = 'all' } = filters;
     const rows = await prisma.employees.findMany({
-      where: branchId ? { branch_id: branchId } : {},
+      where: {
+        ...(branchId ? { branch_id: branchId } : {}),
+        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+      },
       select: { id: true, department: true, status: true, deleted_at: true, deleted_by: true, branches: { select: { name: true } } },
       orderBy: [{ branch_id: 'asc' }, { department: 'asc' }, { id: 'asc' }], take: 10000,
     });

@@ -23,6 +23,10 @@
 import { createApp } from '../app.js';
 import { prisma } from '../config/database.js';
 import { tokenService } from '../services/token.service.js';
+import { analyticsService } from '../services/analytics.service.js';
+import { candidateService } from '../services/candidate.service.js';
+import { leaveService } from '../services/leave.service.js';
+import bcrypt from 'bcryptjs';
 import type { Server } from 'http';
 
 interface TestResult {
@@ -208,6 +212,160 @@ async function main() {
       'Content-Type': 'application/json',
     };
 
+    await step('Leave', 'applyLeave resolves persisted leave type and rejects overlapping requests atomically', async () => {
+      const employee = await prisma.employees.findFirst({ where: { deleted_at: null }, select: { id: true } });
+      const leaveType = await prisma.leave_types.findFirst({ where: { is_active: true }, select: { id: true } });
+      if (!employee || !leaveType) throw new Error('An active employee and leave type are required for the leave application check');
+      const start = new Date();
+      start.setUTCFullYear(start.getUTCFullYear() + 2, 0, 15);
+      const date = start.toISOString().slice(0, 10);
+      let leaveId: string | null = null;
+      try {
+        const created = await leaveService.applyLeave(employee.id, { leaveTypeId: leaveType.id, startDate: date, endDate: date, days: 1.2, reason: 'E2E leave service check' });
+        leaveId = created.id;
+        const persisted = await prisma.leave_requests.findUnique({ where: { id: created.id }, select: { leave_type: true, days: true, status: true } });
+        if (!persisted || persisted.days !== 1 || !persisted.leave_type || persisted.status !== 'pending') throw new Error('Leave request did not persist the resolved type, rounded days, and pending status');
+        let rejected = false;
+        try {
+          await leaveService.applyLeave(employee.id, { leaveTypeId: leaveType.id, startDate: date, endDate: date, days: 1, reason: 'E2E overlap check' });
+        } catch (error) { rejected = error instanceof Error && error.message.includes('already have a pending or approved leave'); }
+        if (!rejected) throw new Error('Overlapping pending leave request was not rejected');
+      } finally {
+        if (leaveId) await prisma.leave_requests.deleteMany({ where: { id: leaveId } });
+      }
+    });
+
+    await step('Reports', 'headcount report honors active/deleted and branch filters in Prisma', async () => {
+      const branch = await prisma.branches.findFirst({ select: { id: true } });
+      if (!branch) throw new Error('A branch is required for the report filter check');
+      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      let employeeId: string | null = null;
+      try {
+        const employee = await prisma.employees.create({ data: {
+          first_name: 'E2E', last_name: `Headcount ${suffix}`, email: `e2e_headcount_${suffix}@example.test`, branch_id: branch.id,
+        } });
+        employeeId = employee.id;
+        await prisma.employees.update({ where: { id: employee.id }, data: { deleted_at: new Date(), deleted_by: 'e2e' } });
+        const filters = { branchId: branch.id, recordStatus: 'deleted' as const };
+        const deleted = await analyticsService.getHeadcountReportRows(filters);
+        if (!deleted.some((row) => row.id === employee.id)) throw new Error('Deleted headcount filter omitted the soft-deleted employee');
+        const active = await analyticsService.getHeadcountReportRows({ branchId: branch.id, recordStatus: 'active' });
+        if (active.some((row) => row.id === employee.id)) throw new Error('Active headcount filter included the soft-deleted employee');
+      } finally {
+        if (employeeId) await prisma.employees.deleteMany({ where: { id: employeeId } });
+      }
+    });
+
+    await step('Hiring', 'candidate profile update rejects recruiter assignment from a different job branch', async () => {
+      const branches = await prisma.branches.findMany({ select: { id: true }, take: 2, orderBy: { id: 'asc' } });
+      if (branches.length < 2) throw new Error('Two branches are required for the recruiter-scope check');
+      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      let jobId: string | null = null;
+      let recruiterId: string | null = null;
+      let candidateId: string | null = null;
+      try {
+        const job = await prisma.job_postings.create({ data: { title: `E2E Hiring ${suffix}`, branch_id: branches[0].id, status: 'active' } });
+        jobId = job.id;
+        const recruiter = await prisma.employees.create({ data: { first_name: 'E2E', last_name: 'Recruiter', email: `e2e_recruiter_${suffix}@example.test`, branch_id: branches[1].id } });
+        recruiterId = recruiter.id;
+        const candidate = await prisma.candidates.create({ data: { full_name: `E2E Candidate ${suffix}`, email: `e2e_candidate_${suffix}@example.test`, candidate_code: `E2E_HIRE_${suffix}`, job_posting_id: job.id } });
+        candidateId = candidate.id;
+        let rejected = false;
+        try {
+          await candidateService.updateCandidateProfile(candidate.id, { id: candidate.id, deleted_at: null }, { assigned_recruiter_id: recruiter.id }, { name: 'E2E', role: 'Admin' });
+        } catch (error) {
+          rejected = error instanceof Error && error.message.includes('Recruiter must belong to the job branch');
+        }
+        if (!rejected) throw new Error('Cross-branch recruiter assignment was not rejected');
+        const unchanged = await prisma.candidates.findUnique({ where: { id: candidate.id }, select: { assigned_recruiter_id: true } });
+        if (unchanged?.assigned_recruiter_id) throw new Error('Candidate recruiter assignment changed despite rejection');
+      } finally {
+        if (candidateId) await prisma.audit_logs.deleteMany({ where: { entity_id: candidateId } });
+        if (candidateId) await prisma.candidates.deleteMany({ where: { id: candidateId } });
+        if (jobId) await prisma.job_postings.deleteMany({ where: { id: jobId } });
+        if (recruiterId) await prisma.employees.deleteMany({ where: { id: recruiterId } });
+      }
+    });
+
+    await step('Self-Service', 'outside-work task list applies assignee and task-type filters in the database', async () => {
+      const employee = await prisma.employees.findFirst({ where: { deleted_at: null }, select: { id: true } });
+      if (!employee) throw new Error('An active employee is required for task filter verification');
+      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const outside = await prisma.tasks.create({ data: { title: `E2E outside ${suffix}`, assigned_to: employee.id, assigned_by: employee.id, is_outside_work: true } });
+      const normal = await prisma.tasks.create({ data: { title: `E2E normal ${suffix}`, assigned_to: employee.id, assigned_by: employee.id, is_outside_work: false } });
+      try {
+        const response = await fetch(`${baseUrl}/api/v1/tasks?assignedTo=${employee.id}&outsideWork=true`, { headers: authHeaders });
+        if (!response.ok) throw new Error(`Filtered task list returned HTTP ${response.status}: ${(await response.text()).slice(0, 150)}`);
+        const body = await response.json() as any;
+        const ids = (body.data || []).map((row: any) => row.id);
+        if (!ids.includes(outside.id) || ids.includes(normal.id)) throw new Error('Task list did not filter by assignee and outside-work type');
+      } finally {
+        await prisma.tasks.deleteMany({ where: { id: { in: [outside.id, normal.id] } } });
+      }
+    });
+
+    await step('Branches', 'branch-scoped users cannot change a work location in another branch', async () => {
+      const branchRows = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true }, take: 2, orderBy: { id: 'asc' } });
+      if (branchRows.length < 2) throw new Error('Two branches are required for work-location scope verification');
+      const scopedUser = await prisma.user_role_assignments.findFirst({ where: { deleted_at: null, user_id: { not: null } }, select: { id: true, user_id: true, email: true, role_id: true } });
+      if (!scopedUser?.user_id) throw new Error('A user assignment is required for work-location scope verification');
+      const scopedRole = await prisma.app_roles.create({ data: { name: `E2E branch scope ${Date.now()}`, branch_id: branchRows[1].id, allowed_modules: ['branches'], is_admin: false } });
+      await prisma.user_role_assignments.update({ where: { id: scopedUser.id }, data: { role_id: scopedRole.id, updated_at: new Date() } });
+      const location = await prisma.work_locations.create({ data: { name: `E2E scoped location ${Date.now()}`, branch_id: branchRows[0].id } });
+      const session = await tokenService.createSession({ id: scopedUser.user_id, email: scopedUser.email }, 'E2E-Branch-Location-Scope', '127.0.0.1');
+      try {
+        const response = await fetch(`${baseUrl}/api/v1/reference/work-locations/${location.id}/default`, {
+          method: 'PATCH', headers: { ...authHeaders, Authorization: `Bearer ${session.accessToken}` },
+        });
+        if (response.status !== 403) throw new Error(`Cross-branch location update should return 403; got ${response.status}`);
+        const unchanged = await prisma.work_locations.findUnique({ where: { id: location.id }, select: { is_default: true } });
+        if (unchanged?.is_default) throw new Error('Cross-branch location was mutated despite denial');
+      } finally {
+        await prisma.user_sessions.deleteMany({ where: { id: session.sessionId } });
+        await prisma.work_locations.deleteMany({ where: { id: location.id } });
+        await prisma.user_role_assignments.update({ where: { id: scopedUser.id }, data: { role_id: scopedUser.role_id, updated_at: new Date() } });
+        await prisma.app_roles.deleteMany({ where: { id: scopedRole.id } });
+      }
+    });
+
+    await step('Employee Management', 'self-submitted complaint cannot be assigned to another branch', async () => {
+      const branchRows = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true }, take: 2, orderBy: { id: 'asc' } });
+      if (branchRows.length < 2) throw new Error('Two branches are required for complaint branch-scope verification');
+      const account = await prisma.user_role_assignments.findFirst({ where: { deleted_at: null, user_id: { not: null } }, select: { id: true, user_id: true, email: true, role_id: true } });
+      if (!account?.user_id) throw new Error('A user assignment is required for complaint branch-scope verification');
+      const existingEmployee = await prisma.employees.findFirst({ where: { email: { equals: account.email, mode: 'insensitive' }, deleted_at: null }, select: { id: true, branch_id: true } });
+      let employeeId = existingEmployee?.id;
+      const homeBranchId = existingEmployee?.branch_id || branchRows[0].id;
+      const foreignBranchId = branchRows.find((row) => row.id !== homeBranchId)?.id;
+      if (!foreignBranchId) throw new Error('A foreign branch is required for complaint branch-scope verification');
+      let createdEmployeeId: string | null = null;
+      const role = await prisma.app_roles.create({ data: { name: `E2E complaint scope ${Date.now()}`, branch_id: homeBranchId, allowed_modules: ['complaints'], is_admin: false } });
+      await prisma.user_role_assignments.update({ where: { id: account.id }, data: { role_id: role.id, updated_at: new Date() } });
+      const session = await tokenService.createSession({ id: account.user_id, email: account.email }, 'E2E-Complaint-Branch-Scope', '127.0.0.1');
+      try {
+        if (!employeeId) {
+          const employee = await prisma.employees.create({ data: { first_name: 'E2E', last_name: 'Complaint Owner', email: account.email, branch_id: homeBranchId } });
+          employeeId = employee.id;
+          createdEmployeeId = employee.id;
+        }
+        const profileResponse = await fetch(`${baseUrl}/api/v1/employees/me/profile-data`, { headers: { ...authHeaders, Authorization: `Bearer ${session.accessToken}` } });
+        if (!profileResponse.ok) throw new Error(`Could not resolve test caller employee profile: HTTP ${profileResponse.status}`);
+        const profileBody = await profileResponse.json() as any;
+        const callerEmployeeId = profileBody.data?.employee?.id;
+        if (!callerEmployeeId) throw new Error('Test account has no linked employee profile for self-complaint check');
+        const response = await fetch(`${baseUrl}/api/v1/hr/complaints`, {
+          method: 'POST', headers: { ...authHeaders, Authorization: `Bearer ${session.accessToken}` },
+          body: JSON.stringify({ type: 'suggestion', entry_date: new Date().toISOString().slice(0, 10), target_to: 'HR', subject: `E2E complaint ${Date.now()}`, details: 'Branch scope check', employee_id: callerEmployeeId, branch_id: foreignBranchId }),
+        });
+        if (response.status !== 403) throw new Error(`Self-submitted cross-branch complaint should return 403; got ${response.status}: ${(await response.text()).slice(0, 120)}`);
+      } finally {
+        await prisma.user_sessions.deleteMany({ where: { id: session.sessionId } });
+        await prisma.user_role_assignments.update({ where: { id: account.id }, data: { role_id: account.role_id, updated_at: new Date() } });
+        await prisma.app_roles.deleteMany({ where: { id: role.id } });
+        if (createdEmployeeId) await prisma.employees.deleteMany({ where: { id: createdEmployeeId } });
+      }
+    });
+
     await step('Profile', 'GET /api/v1/employees/me/profile-data returns the authenticated profile from Prisma', async () => {
       const res = await fetch(`${baseUrl}/api/v1/employees/me/profile-data`, { headers: authHeaders });
       if (!res.ok) throw new Error(`Profile request returned HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
@@ -217,6 +375,63 @@ async function main() {
       }
       if (body.data.employee && typeof body.data.employee.id !== 'string') {
         throw new Error('Profile employee record is missing its database ID');
+      }
+    });
+
+    await step('Profile', 'auth profile metadata and password changes persist atomically with session revocation', async () => {
+      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const userId = crypto.randomUUID();
+      const email = `e2e_auth_profile_${suffix}@example.test`;
+      const initialPassword = `Initial-${suffix}-pw`;
+      const changedPassword = `Changed-${suffix}-pw`;
+      const finalPassword = `Final-${suffix}-pw`;
+      const originalMetadata = { e2e_original: 'preserve-me' };
+      try {
+        await prisma.users.create({
+          data: {
+            id: userId, aud: 'authenticated', role: 'authenticated', email,
+            encrypted_password: await bcrypt.hash(initialPassword, 10),
+            email_confirmed_at: new Date(), raw_user_meta_data: originalMetadata,
+          },
+        });
+        const currentSession = await tokenService.createSession({ id: userId, email }, 'E2E-Profile-Current-Session', '127.0.0.1');
+        const otherSession = await tokenService.createSession({ id: userId, email }, 'E2E-Profile-Other-Session', '127.0.0.1');
+        const headers = { ...authHeaders, Authorization: `Bearer ${currentSession.accessToken}` };
+
+        const metadataResponse = await fetch(`${baseUrl}/api/v1/auth/me`, {
+          method: 'PATCH', headers,
+          body: JSON.stringify({ metadata: { display_name: 'E2E Profile User', e2e_marker: suffix } }),
+        });
+        if (!metadataResponse.ok) throw new Error(`Profile metadata update returned HTTP ${metadataResponse.status}`);
+        const metadata = await prisma.users.findUnique({ where: { id: userId }, select: { raw_user_meta_data: true } });
+        const savedMetadata = metadata?.raw_user_meta_data as Record<string, unknown> | null;
+        if (savedMetadata?.e2e_original !== 'preserve-me' || savedMetadata.e2e_marker !== suffix) {
+          throw new Error('Profile metadata update did not merge the submitted values with existing metadata');
+        }
+
+        const changed = await fetch(`${baseUrl}/api/v1/auth/change-password`, {
+          method: 'POST', headers,
+          body: JSON.stringify({ currentPassword: initialPassword, newPassword: changedPassword }),
+        });
+        if (!changed.ok) throw new Error(`Password change returned HTTP ${changed.status}: ${(await changed.text()).slice(0, 180)}`);
+        const [changedUser, revokedOtherSession, activeCurrentSession] = await Promise.all([
+          prisma.users.findUnique({ where: { id: userId }, select: { encrypted_password: true } }),
+          prisma.user_sessions.findUnique({ where: { id: otherSession.sessionId }, select: { revoked_at: true } }),
+          prisma.user_sessions.findUnique({ where: { id: currentSession.sessionId }, select: { revoked_at: true } }),
+        ]);
+        if (!changedUser?.encrypted_password || !await bcrypt.compare(changedPassword, changedUser.encrypted_password)) throw new Error('Changed password hash was not persisted');
+        if (!revokedOtherSession?.revoked_at || activeCurrentSession?.revoked_at) throw new Error('Password change did not revoke only the other active session');
+
+        const updated = await fetch(`${baseUrl}/api/v1/auth/update-password`, {
+          method: 'POST', headers,
+          body: JSON.stringify({ currentPassword: changedPassword, newPassword: finalPassword }),
+        });
+        if (!updated.ok) throw new Error(`Password update returned HTTP ${updated.status}: ${(await updated.text()).slice(0, 180)}`);
+        const finalUser = await prisma.users.findUnique({ where: { id: userId }, select: { encrypted_password: true } });
+        if (!finalUser?.encrypted_password || !await bcrypt.compare(finalPassword, finalUser.encrypted_password)) throw new Error('Self-service password update did not persist the final hash');
+      } finally {
+        await prisma.user_sessions.deleteMany({ where: { user_id: userId } });
+        await prisma.users.deleteMany({ where: { id: userId } });
       }
     });
 
@@ -256,6 +471,56 @@ async function main() {
       }
     });
 
+    await step('Profile', 'professional profile edits synchronize linked candidates atomically', async () => {
+      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const candidateCode = `E2E_CANDIDATE_${suffix}`;
+      let candidateId: string | null = null;
+      let employeeId: string | null = null;
+      let orphanEmployeeId: string | null = null;
+      try {
+        const candidate = await prisma.candidates.create({
+          data: { full_name: 'E2E Candidate Before', email: `e2e_candidate_${suffix}@example.test`, stage: 'cv_received', candidate_code: candidateCode },
+          select: { id: true },
+        });
+        candidateId = candidate.id;
+        const employee = await prisma.employees.create({
+          data: { first_name: 'E2E', last_name: 'Profile Sync', email: `e2e_sync_${suffix}@example.test`, candidate_id: candidate.id, candidate_code: candidateCode, branch_id: adminAssignment?.app_roles?.branch_id ?? null },
+          select: { id: true },
+        });
+        employeeId = employee.id;
+        const synced = await fetch(`${baseUrl}/api/v1/employees/${employee.id}`, {
+          method: 'PATCH', headers: authHeaders,
+          body: JSON.stringify({ education: 'Updated education', candidateProfile: { education: 'Updated education', skills: ['SQL', 'Testing'] } }),
+        });
+        if (!synced.ok) throw new Error(`Atomic profile sync returned HTTP ${synced.status}: ${(await synced.text()).slice(0, 180)}`);
+        const [savedEmployee, savedCandidate] = await Promise.all([
+          prisma.employees.findUnique({ where: { id: employee.id }, select: { education: true } }),
+          prisma.candidates.findUnique({ where: { id: candidate.id }, select: { education: true, skills: true } }),
+        ]);
+        if (savedEmployee?.education !== 'Updated education' || savedCandidate?.education !== 'Updated education'
+          || !savedCandidate.skills.includes('SQL')) throw new Error('Employee and candidate profiles did not both persist the update');
+
+        const orphan = await prisma.employees.create({
+          data: { first_name: 'E2E', last_name: 'Orphan Profile', email: `e2e_orphan_${suffix}@example.test`, candidate_code: `MISSING_${suffix}`, branch_id: adminAssignment?.app_roles?.branch_id ?? null },
+          select: { id: true },
+        });
+        orphanEmployeeId = orphan.id;
+        const rejected = await fetch(`${baseUrl}/api/v1/employees/${orphan.id}`, {
+          method: 'PATCH', headers: authHeaders,
+          body: JSON.stringify({ education: 'Must rollback', candidateProfile: { education: 'Must rollback' } }),
+        });
+        if (rejected.status !== 404) throw new Error(`Missing linked candidate should return 404; got ${rejected.status}`);
+        const unchanged = await prisma.employees.findUnique({ where: { id: orphan.id }, select: { education: true } });
+        if (unchanged?.education === 'Must rollback') throw new Error('Employee update was not rolled back after linked candidate failure');
+      } finally {
+        const employeeIds = [employeeId, orphanEmployeeId].filter((id): id is string => Boolean(id));
+        if (employeeIds.length) await prisma.audit_logs.deleteMany({ where: { entity_id: { in: employeeIds } } });
+        if (candidateId) await prisma.audit_logs.deleteMany({ where: { entity_id: candidateId } });
+        if (employeeIds.length) await prisma.employees.deleteMany({ where: { id: { in: employeeIds } } });
+        if (candidateId) await prisma.candidates.deleteMany({ where: { id: candidateId } });
+      }
+    });
+
     await step('Profile', 'PATCH /api/v1/employees/:id rejects duplicate email and normalized phone without changing the target', async () => {
       const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const duplicateEmail = `e2e_duplicate_${suffix}@example.test`;
@@ -271,6 +536,30 @@ async function main() {
           select: { id: true, email: true, phone: true },
         });
         createdIds.push(target.id);
+
+        const limitedAssignments = await prisma.user_role_assignments.findMany({
+          where: { deleted_at: null, user_id: { not: null }, app_roles: { is_admin: false } },
+          select: { user_id: true, email: true, app_roles: { select: { allowed_modules: true } } },
+          take: 50,
+        });
+        const limitedAssignment = limitedAssignments.find((assignment) => !assignment.app_roles?.allowed_modules.includes('employees'));
+        if (limitedAssignment?.user_id) {
+          const limitedSession = await tokenService.createSession({ id: limitedAssignment.user_id, email: limitedAssignment.email }, 'E2E-Employee-Privacy', '127.0.0.1');
+          try {
+            const duplicateLookup = await fetch(`${baseUrl}/api/v1/employees/duplicate-check`, {
+              method: 'POST',
+              headers: { ...authHeaders, Authorization: `Bearer ${limitedSession.accessToken}` },
+              body: JSON.stringify({ email: duplicateEmail }),
+            });
+            if (!duplicateLookup.ok) throw new Error(`Duplicate lookup returned HTTP ${duplicateLookup.status}`);
+            const result = await duplicateLookup.json() as any;
+            if (result.data?.email?.display_name !== 'Another employee' || result.data.email.id !== '') {
+              throw new Error('Duplicate lookup exposed a name or ID outside the caller\'s employee scope');
+            }
+          } finally {
+            await prisma.user_sessions.deleteMany({ where: { id: limitedSession.sessionId } });
+          }
+        }
 
         const duplicateEmailResponse = await fetch(`${baseUrl}/api/v1/employees/${target.id}`, {
           method: 'PATCH', headers: authHeaders, body: JSON.stringify({ email: duplicateEmail }),
@@ -399,6 +688,88 @@ async function main() {
       }
     });
 
+    await step('Announcements', 'urgent announcement CRUD, acknowledgement, view count, and pin state persist through Prisma', async () => {
+      const branch = adminAssignment?.app_roles?.branch_id
+        ? { id: adminAssignment.app_roles.branch_id }
+        : await prisma.branches.findFirst({ where: { deleted_at: null }, select: { id: true } });
+      if (!branch) throw new Error('A branch is required for announcement persistence verification');
+      const title = `E2E Announcement ${Date.now()}`;
+      let announcementId: string | null = null;
+      try {
+        const created = await fetch(`${baseUrl}/api/v1/announcements`, {
+          method: 'POST', headers: authHeaders,
+          body: JSON.stringify({ title, content: 'Temporary database-backed announcement', category: 'event', priority: 'urgent', urgent_alert_hours: 24, pinned: false, visible_to: 'all', author_name: 'E2E', author_role: 'HR Manager', branch_id: branch.id }),
+        });
+        if (!created.ok) throw new Error(`Announcement create returned HTTP ${created.status}: ${(await created.text()).slice(0, 180)}`);
+        const createdBody = await created.json() as any;
+        announcementId = createdBody.data?.id;
+        if (!announcementId) throw new Error('Announcement create did not return an ID');
+        const initialAcknowledgement = await prisma.announcement_acknowledgements.findUnique({
+          where: { announcement_id_user_id: { announcement_id: announcementId, user_id: adminUserId! } },
+        });
+        if (!initialAcknowledgement) throw new Error('Urgent announcement was not acknowledged atomically on save');
+
+        const listed = await fetch(`${baseUrl}/api/v1/announcements?branchId=${branch.id}`, { headers: authHeaders });
+        const listBody = await listed.json() as any;
+        if (!listed.ok || !listBody.data?.some((row: any) => row.id === announcementId)) throw new Error('Announcement list did not return the created branch announcement');
+
+        const view = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}/view`, { method: 'POST', headers: authHeaders });
+        const viewBody = await view.json() as any;
+        if (!view.ok || viewBody.data?.view_count !== 1) throw new Error('Announcement view count was not incremented');
+        const pin = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}/pin`, { method: 'PATCH', headers: authHeaders, body: JSON.stringify({ pinned: true }) });
+        if (!pin.ok) throw new Error(`Announcement pin update returned HTTP ${pin.status}`);
+        const persisted = await prisma.announcements.findUnique({ where: { id: announcementId }, select: { pinned: true, view_count: true } });
+        if (!persisted?.pinned || persisted.view_count !== 1) throw new Error('Announcement pin or view count did not persist');
+
+        const acknowledged = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}/acknowledge`, { method: 'POST', headers: authHeaders });
+        if (!acknowledged.ok) throw new Error(`Announcement acknowledgement returned HTTP ${acknowledged.status}`);
+        const remove = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}`, { method: 'DELETE', headers: authHeaders });
+        if (!remove.ok) throw new Error(`Announcement delete returned HTTP ${remove.status}`);
+        const deleted = await prisma.announcements.findUnique({ where: { id: announcementId }, select: { deleted_at: true } });
+        if (!deleted?.deleted_at) throw new Error('Announcement delete did not soft-delete the record');
+      } finally {
+        if (announcementId) {
+          await prisma.announcement_acknowledgements.deleteMany({ where: { announcement_id: announcementId } });
+          await prisma.notifications.deleteMany({ where: { source: 'announcements', entity_id: announcementId } });
+          await prisma.announcements.deleteMany({ where: { id: announcementId } });
+        }
+      }
+    });
+
+    await step('Branches', 'branch approval-flow reads and writes are scoped and persist through Prisma', async () => {
+      const branch = adminAssignment?.app_roles?.branch_id
+        ? { id: adminAssignment.app_roles.branch_id, name: 'E2E Branch' }
+        : await prisma.branches.findFirst({ where: { deleted_at: null }, select: { id: true, name: true } });
+      if (!branch) throw new Error('A branch is required for approval-flow persistence verification');
+      const original = await prisma.$queryRaw<Array<any>>`SELECT * FROM public.leave_approval_flows WHERE unit_id = ${branch.id}`;
+      const payload = {
+        id: `flow-${branch.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+        unit_id: branch.id,
+        unit_name: branch.name,
+        is_site: false,
+        flow_name: 'E2E Branch Approval Flow',
+        steps: [{ id: 'step-e2e', flowType: 'Role', description: 'E2E Approver', step: 1, condition: '', flowTitle: 'E2E Approval', displayInPrint: false }],
+        apply_to: {},
+      };
+      try {
+        const saved = await fetch(`${baseUrl}/api/v1/reference/leave-approval-flows`, {
+          method: 'PUT', headers: authHeaders, body: JSON.stringify(payload),
+        });
+        if (!saved.ok) throw new Error(`Approval-flow save returned HTTP ${saved.status}: ${(await saved.text()).slice(0, 180)}`);
+        const persisted = await prisma.$queryRaw<Array<any>>`SELECT unit_id, unit_name, steps FROM public.leave_approval_flows WHERE unit_id = ${branch.id}`;
+        if (persisted[0]?.unit_name !== branch.name || persisted[0]?.steps?.[0]?.id !== 'step-e2e') throw new Error('Approval-flow write did not persist to PostgreSQL');
+        const read = await fetch(`${baseUrl}/api/v1/reference/leave-approval-flows?unitId=${branch.id}`, { headers: authHeaders });
+        const readBody = await read.json() as any;
+        if (!read.ok || readBody.data?.length !== 1 || readBody.data[0].unit_id !== branch.id) throw new Error('Branch-scoped approval-flow read returned the wrong data');
+      } finally {
+        if (original[0]) {
+          await prisma.$executeRaw`UPDATE public.leave_approval_flows SET id = ${original[0].id}, unit_name = ${original[0].unit_name}, is_site = ${original[0].is_site}, flow_name = ${original[0].flow_name}, steps = ${JSON.stringify(original[0].steps)}::jsonb, apply_to = ${JSON.stringify(original[0].apply_to)}::jsonb, updated_at = ${original[0].updated_at} WHERE unit_id = ${branch.id}`;
+        } else {
+          await prisma.$executeRaw`DELETE FROM public.leave_approval_flows WHERE unit_id = ${branch.id}`;
+        }
+      }
+    });
+
     // -------------------------------------------------------------------------
     // 5. Documents: branch-scoped Prisma persistence and CRUD
     // -------------------------------------------------------------------------
@@ -408,6 +779,7 @@ async function main() {
       const childId = `${folderId}_child`;
       const branchId = adminAssignment?.app_roles?.branch_id ?? null;
       let created = false;
+      let referencedDocumentId: string | null = null;
 
       try {
         const create = await fetch(`${baseUrl}/api/v1/document-folders`, {
@@ -459,6 +831,23 @@ async function main() {
         const deleteChild = await fetch(`${baseUrl}/api/v1/document-folders/${childId}`, { method: 'DELETE', headers: authHeaders });
         if (!deleteChild.ok) throw new Error(`Child folder cleanup returned HTTP ${deleteChild.status}`);
 
+        const folderDocument = await fetch(`${baseUrl}/api/v1/documents`, {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ title: 'E2E Folder Document', category: folderId, file_type: 'pdf', visibility: 'all', branch_id: branchId }),
+        });
+        if (folderDocument.status !== 201) throw new Error(`Custom-folder document create returned HTTP ${folderDocument.status}: ${(await folderDocument.text()).slice(0, 180)}`);
+        const folderDocumentBody = await folderDocument.json() as any;
+        referencedDocumentId = folderDocumentBody.data?.id;
+        if (!referencedDocumentId) throw new Error('Custom-folder document did not return a persisted document ID');
+        const persistedDocument = await prisma.documents.findUnique({ where: { id: referencedDocumentId }, select: { category: true } });
+        if (persistedDocument?.category !== folderId) throw new Error('Custom folder ID did not persist as the document category');
+
+        const blockedDelete = await fetch(`${baseUrl}/api/v1/document-folders/${folderId}`, { method: 'DELETE', headers: authHeaders });
+        if (blockedDelete.status !== 409) throw new Error(`Folder with a document should return 409; got ${blockedDelete.status}`);
+        await prisma.documents.deleteMany({ where: { id: referencedDocumentId } });
+        referencedDocumentId = null;
+
         const remove = await fetch(`${baseUrl}/api/v1/document-folders/${folderId}`, { method: 'DELETE', headers: authHeaders });
         if (!remove.ok) throw new Error(`Folder delete returned HTTP ${remove.status}: ${(await remove.text()).slice(0, 180)}`);
         created = false;
@@ -467,6 +856,7 @@ async function main() {
         if (remaining.data?.folders?.some((folder: any) => folder.id === folderId)) throw new Error('Deleted folder remained in the library list');
       } finally {
         if (created) {
+          if (referencedDocumentId) await prisma.documents.deleteMany({ where: { id: referencedDocumentId } });
           await fetch(`${baseUrl}/api/v1/document-folders/${childId}`, { method: 'DELETE', headers: authHeaders }).catch(() => undefined);
           await fetch(`${baseUrl}/api/v1/document-folders/${folderId}`, { method: 'DELETE', headers: authHeaders }).catch(() => undefined);
         }
@@ -717,22 +1107,24 @@ async function main() {
       });
       if (invalid.status !== 400) throw new Error(`Blank mission comment should return 400; got ${invalid.status}`);
 
-      const content = `E2E comment ${Date.now()}`;
-      const added = await fetch(`${baseUrl}/api/v1/missions/${createdMissionId}/comments`, {
+      const contents = [`E2E comment A ${Date.now()}`, `E2E comment B ${Date.now()}`];
+      const added = await Promise.all(contents.map((content) => fetch(`${baseUrl}/api/v1/missions/${createdMissionId}/comments`, {
         method: 'POST', headers: authHeaders, body: JSON.stringify({ content }),
-      });
-      if (!added.ok) throw new Error(`Adding mission comment returned HTTP ${added.status}: ${(await added.text()).slice(0, 180)}`);
+      })));
+      for (const response of added) {
+        if (!response.ok) throw new Error(`Adding mission comment returned HTTP ${response.status}: ${(await response.text()).slice(0, 180)}`);
+      }
       const comments = await prisma.system_settings.findUnique({
         where: { key: `mission_comments:${createdMissionId}` }, select: { value: true },
       });
       const saved = comments?.value ? JSON.parse(comments.value) : [];
-      if (!Array.isArray(saved) || !saved.some((comment: any) => comment.content === content)) {
-        throw new Error('Mission comment was not persisted in Prisma');
+      if (!Array.isArray(saved) || !contents.every((content) => saved.some((comment: any) => comment.content === content))) {
+        throw new Error('Concurrent mission comments were lost or were not persisted in Prisma');
       }
       const listed = await fetch(`${baseUrl}/api/v1/missions/${createdMissionId}/comments`, { headers: authHeaders });
       const listedJson = await listed.json() as any;
-      if (!listed.ok || !listedJson.data?.some((comment: any) => comment.content === content)) {
-        throw new Error('Mission comments GET did not return the persisted comment');
+      if (!listed.ok || !contents.every((content) => listedJson.data?.some((comment: any) => comment.content === content))) {
+        throw new Error('Mission comments GET did not return both concurrent persisted comments');
       }
     });
 
@@ -815,7 +1207,7 @@ async function main() {
     await step('WorkingOutside', 'non-admin users cannot submit outside-work requests for another employee', async () => {
       const nonAdmin = await prisma.user_role_assignments.findFirst({
         where: { deleted_at: null, user_id: { not: null }, app_roles: { is_admin: false } },
-        select: { user_id: true, email: true },
+        select: { user_id: true, email: true, app_roles: { select: { branch_id: true, allowed_modules: true } } },
       });
       if (!nonAdmin?.user_id) throw new Error('A non-admin account is required to verify outside-work request authorization');
       const employee = await prisma.employees.findFirst({
@@ -837,6 +1229,30 @@ async function main() {
         if (denied.status !== 403) throw new Error(`Non-admin request for another employee should return 403; got ${denied.status}`);
         const persisted = await prisma.working_outside.count({ where: { title: `E2E Impersonation ${suffix}` } });
         if (persisted !== 0) throw new Error('Denied outside-work request unexpectedly persisted a database row');
+
+        const otherBranch = nonAdmin.app_roles?.branch_id
+          ? await prisma.branches.findFirst({ where: { deleted_at: null, id: { not: nonAdmin.app_roles.branch_id } }, select: { id: true } })
+          : null;
+        if (otherBranch) {
+          const employeeCode = `E2E${Date.now()}`;
+          const foreignEmployee = await prisma.employees.create({
+            data: { first_name: 'E2E', last_name: 'Denied Check-In', employee_code: employeeCode, branch_id: otherBranch.id },
+            select: { id: true },
+          });
+          try {
+            const deniedCheckIn = await fetch(`${baseUrl}/api/v1/working-outside/check-in`, {
+              method: 'POST',
+              headers: { ...authHeaders, Authorization: `Bearer ${session.accessToken}` },
+              body: JSON.stringify({ employee_code: employeeCode, latitude: 11.5564, longitude: 104.9282 }),
+            });
+            if (deniedCheckIn.status !== 403) throw new Error(`Cross-branch check-in should return 403; got ${deniedCheckIn.status}`);
+            const unexpectedRows = await prisma.working_outside.count({ where: { employee_id: foreignEmployee.id } });
+            if (unexpectedRows) throw new Error('Denied cross-branch check-in unexpectedly created an outside-work row');
+          } finally {
+            await prisma.working_outside.deleteMany({ where: { employee_id: foreignEmployee.id } });
+            await prisma.employees.deleteMany({ where: { id: foreignEmployee.id } });
+          }
+        }
       } finally {
         await prisma.user_sessions.deleteMany({ where: { id: session.sessionId } });
       }

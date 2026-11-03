@@ -18,20 +18,24 @@ export class LeaveService {
       throw new AppError('Start date cannot be after end date', 400);
     }
 
-    const overlaps = await this.leaveRepo.findOverlapping(employeeId, startDate, endDate);
-    if (overlaps.length > 0) {
-      throw new AppError('You already have a pending or approved leave in this date range', 409);
-    }
-
     return this.uow.execute(async (tx) => {
+      // Serialize requests per employee before checking overlap so simultaneous
+      // submissions cannot both pass the check and create duplicate leave.
+      await tx.$queryRaw`SELECT id FROM public.employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
+      const overlaps = await this.leaveRepo.findOverlapping(employeeId, startDate, endDate, tx);
+      if (overlaps.length > 0) {
+        throw new AppError('You already have a pending or approved leave in this date range', 409);
+      }
+      const leaveType = await tx.leave_types.findFirst({ where: { id: dto.leaveTypeId, is_active: true }, select: { name: true } });
+      if (!leaveType) throw new NotFoundError('Leave type not found');
       return this.leaveRepo.create({
         employee_id: employeeId,
-        leave_type_id: dto.leaveTypeId,
+        leave_type: leaveType.name,
         start_date: startDate,
         end_date: endDate,
-        days: dto.days,
+        days: Math.max(1, Math.round(dto.days)),
         reason: dto.reason,
-        status: 'PENDING',
+        status: 'pending',
       } as any, tx);
     });
   }

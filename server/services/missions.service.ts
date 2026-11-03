@@ -300,59 +300,57 @@ export class MissionsService {
     if (!content || !content.trim()) throw new ValidationError('Comment cannot be empty');
 
     const settingKey = `mission_comments:${id}`;
-    let comments: any[] = [];
-    const row = await prisma.system_settings.findUnique({
-      where: { key: settingKey },
-      select: { value: true },
-    });
-    if (row?.value) {
-      try {
-        const parsed = JSON.parse(row.value);
-        if (Array.isArray(parsed)) comments = parsed;
-      } catch {
-        // ignore
-      }
-    }
-
-    let authorName = req.user?.email || 'User';
-    let authorAvatar = '';
-    if (req.user?.id) {
-      const userEmp = await prisma.employees.findFirst({
-        where: {
-          OR: [
-            { id: req.user.id },
-            ...(req.user.email ? [{ email: req.user.email }] : []),
-          ],
-          deleted_at: null,
-        },
-        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true },
+    return prisma.$transaction(async (tx) => {
+      // Ensure a row exists, then serialize concurrent append operations on it.
+      await tx.system_settings.upsert({
+        where: { key: settingKey },
+        create: { key: settingKey, value: '[]', type: 'json' },
+        update: { updated_at: new Date() },
       });
-      if (userEmp) {
-        authorName = userEmp.full_name || userEmp.display_name || `${userEmp.first_name} ${userEmp.last_name}`.trim();
-        authorAvatar = userEmp.avatar_url || '';
+      await tx.$queryRaw`SELECT key FROM public.system_settings WHERE key = ${settingKey} FOR UPDATE`;
+
+      const row = await tx.system_settings.findUnique({ where: { key: settingKey }, select: { value: true } });
+      let comments: any[] = [];
+      if (row?.value) {
+        try {
+          const parsed = JSON.parse(row.value);
+          if (Array.isArray(parsed)) comments = parsed;
+        } catch {
+          // Ignore invalid legacy values; the next write repairs them as an array.
+        }
       }
-    }
 
-    const newComment = {
-      id: crypto.randomUUID(),
-      mission_id: id,
-      user_id: req.user?.id,
-      user_name: authorName,
-      user_avatar: authorAvatar,
-      content: content.trim(),
-      created_at: new Date().toISOString(),
-    };
+      let authorName = req.user?.email || 'User';
+      let authorAvatar = '';
+      if (req.user?.id) {
+        const userEmp = await tx.employees.findFirst({
+          where: {
+            OR: [
+              { id: req.user.id },
+              ...(req.user.email ? [{ email: req.user.email }] : []),
+            ],
+            deleted_at: null,
+          },
+          select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true },
+        });
+        if (userEmp) {
+          authorName = userEmp.full_name || userEmp.display_name || `${userEmp.first_name} ${userEmp.last_name}`.trim();
+          authorAvatar = userEmp.avatar_url || '';
+        }
+      }
 
-    comments.push(newComment);
-    const jsonVal = JSON.stringify(comments);
-
-    await prisma.system_settings.upsert({
-      where: { key: settingKey },
-      create: { key: settingKey, value: jsonVal, type: 'json' },
-      update: { value: jsonVal, updated_at: new Date() },
+      comments.push({
+        id: crypto.randomUUID(),
+        mission_id: id,
+        user_id: req.user?.id,
+        user_name: authorName,
+        user_avatar: authorAvatar,
+        content: content.trim(),
+        created_at: new Date().toISOString(),
+      });
+      await tx.system_settings.update({ where: { key: settingKey }, data: { value: JSON.stringify(comments), updated_at: new Date() } });
+      return comments;
     });
-
-    return comments;
   }
 
   async createMission(req: Request, dto: MissionCreateDTO) {

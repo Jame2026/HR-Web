@@ -30,6 +30,9 @@ export class EmployeeRelationsService {
   listComplaints(scope: Record<string, unknown>) {
     return prisma.complaints_suggestions.findMany({ where: scope as never, orderBy: [{ entry_date: 'desc' }, { created_at: 'desc' }], take: 2000, include: { employees: true, branches: { select: { id: true, name: true } } } });
   }
+  complaintEmployee(id: string) {
+    return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true } });
+  }
   createComplaint(data: Record<string, unknown>) {
     return prisma.complaints_suggestions.create({ data: data as never });
   }

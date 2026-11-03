@@ -1,6 +1,6 @@
 import { Request } from 'express';
 import { prisma } from '../config/database.js';
-import { getModuleAccess, requireModuleAccess, assertRecordAccess, employeeScopeWhere } from '../middleware/guards/module-access.middleware.js';
+import { getModuleAccess, requireModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ValidationError, NotFoundError, ForbiddenError } from '../utils/http-error.js';
 import { uuidSchema, EMPLOYEE_SELECT } from '../validators/missions.validator.js';
 import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
@@ -36,7 +36,7 @@ export function serializeWorkingOutside(row: any) {
   };
 }
 
-async function loadOutsideRecord(dto: { record_id?: string; employee_code?: string }, forStatus?: 'checked_in') {
+async function loadOutsideRecord(dto: { record_id?: string; employee_code?: string }, access: ModuleAccess, forStatus?: 'checked_in') {
   if (dto.record_id) {
     if (!uuidSchema.safeParse(dto.record_id).success) throw new ValidationError('Invalid record ID');
     const record = await prisma.working_outside.findFirst({
@@ -45,13 +45,18 @@ async function loadOutsideRecord(dto: { record_id?: string; employee_code?: stri
     });
     if (!record) throw new NotFoundError('Working outside record not found');
     const emp = record.employees_working_outside_employee_idToemployees;
-    return { record, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+    const owner = { employeeId: emp.id, branchId: emp.branch_id };
+    assertRecordAccess(access, owner);
+    return { record, owner };
   }
   const emp = await prisma.employees.findFirst({
     where: { employee_code: dto.employee_code, deleted_at: null },
     select: { id: true, branch_id: true },
   });
   if (!emp) throw new NotFoundError(`Employee with code '${dto.employee_code}' not found`);
+  const owner = { employeeId: emp.id, branchId: emp.branch_id };
+  // Check branch/module scope before the legacy check-in flow can create a record.
+  assertRecordAccess(access, owner);
   const record = await prisma.working_outside.findFirst({
     where: {
       employee_id: emp.id, deleted_at: null,
@@ -59,7 +64,7 @@ async function loadOutsideRecord(dto: { record_id?: string; employee_code?: stri
     },
     orderBy: { created_at: 'desc' },
   });
-  if (record) return { record, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+  if (record) return { record, owner };
   if (forStatus === 'checked_in') {
     throw new NotFoundError(`No checked-in outside work record found for '${dto.employee_code}'. Please check in first.`);
   }
@@ -70,7 +75,7 @@ async function loadOutsideRecord(dto: { record_id?: string; employee_code?: stri
       created_at: new Date(), updated_at: new Date(),
     },
   });
-  return { record: created, owner: { employeeId: emp.id, branchId: emp.branch_id } };
+  return { record: created, owner };
 }
 
 export class WorkingOutsideService {
@@ -158,9 +163,9 @@ export class WorkingOutsideService {
   }
 
   async checkIn(req: Request, dto: CheckInDTO) {
-    const { record, owner } = await loadOutsideRecord(dto);
-    if (record.work_status && record.work_status !== 'pending') throw new ValidationError('This outside-work record can no longer be checked in');
     const access = await getModuleAccess(req, 'working-outside');
+    const { record, owner } = await loadOutsideRecord(dto, access);
+    if (record.work_status && record.work_status !== 'pending') throw new ValidationError('This outside-work record can no longer be checked in');
     assertRecordAccess(access, owner);
     const result = await prisma.working_outside.updateMany({
       where: { id: record.id, deleted_at: null, OR: [{ work_status: null }, { work_status: 'pending' }] },
@@ -186,9 +191,9 @@ export class WorkingOutsideService {
   }
 
   async checkOut(req: Request, dto: CheckOutDTO) {
-    const { record, owner } = await loadOutsideRecord(dto, 'checked_in');
-    if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
     const access = await getModuleAccess(req, 'working-outside');
+    const { record, owner } = await loadOutsideRecord(dto, access, 'checked_in');
+    if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
     assertRecordAccess(access, owner);
     const result = await prisma.working_outside.updateMany({
       where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
@@ -214,8 +219,8 @@ export class WorkingOutsideService {
   }
 
   async delete(req: Request, id: string) {
-    const { record, owner } = await loadOutsideRecord({ record_id: id });
     const access = await getModuleAccess(req, 'working-outside');
+    const { record, owner } = await loadOutsideRecord({ record_id: id }, access);
     assertRecordAccess(access, owner, { allowOwn: false });
     await prisma.working_outside.update({
       where: { id: record.id },

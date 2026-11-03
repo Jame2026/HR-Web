@@ -89,7 +89,7 @@ export class AnalyticsController {
   async getHeadcountReportRows(req: Request, res: Response, next: NextFunction) {
     try {
       const filters = await this.reportRowFilters(req);
-      return res.json({ success: true, data: await analyticsService.getHeadcountReportRows(filters.branchId) });
+      return res.json({ success: true, data: await analyticsService.getHeadcountReportRows(filters) });
     } catch (error) { next(error); }
   }
 

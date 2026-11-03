@@ -115,12 +115,17 @@ function assertAssigneeScope(access: ModuleAccess, flags: Awaited<ReturnType<typ
 
 router.get('/', async (req, res, next) => {
   try {
-    const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
+    const query = z.object({ branchId: uuid.optional(), assignedTo: uuid.optional(), outsideWork: z.enum(['true', 'false']).optional() }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid task filters', query.error.flatten());
     const access = await getModuleAccess(req, 'tasks');
     const actorId = await actorEmployeeId(req, access);
     const flags = await taskRoleFlags(req);
     const branchId = query.data.branchId;
+    if (query.data.assignedTo && query.data.assignedTo !== actorId) {
+      const assignee = await tasksDataService.findFirst('employees', { where: { id: query.data.assignedTo, deleted_at: null }, select: { id: true, branch_id: true } });
+      if (!assignee) throw new NotFoundError('Assignee not found');
+      assertAssigneeScope(access, flags, assignee.branch_id, assignee.id, actorId || '');
+    }
     if (branchId && access.hasModule && !access.global && access.branchId && branchId !== access.branchId && !flags.task_view_all_employees) {
       throw new ForbiddenError('Task access to another branch is not permitted');
     }
@@ -131,7 +136,12 @@ router.get('/', async (req, res, next) => {
       scopeOr.push({ employees_tasks_assigned_toToemployees: { branch_id: visibleBranch } });
     }
     if (actorId) scopeOr.push({ assigned_to: actorId }, { assigned_by: actorId });
-    const where = { deleted_at: null, ...(canSeeAll && !branchId ? {} : scopeOr.length ? { OR: scopeOr } : { id: '00000000-0000-0000-0000-000000000000' }) };
+    const where = {
+      deleted_at: null,
+      ...(query.data.assignedTo ? { assigned_to: query.data.assignedTo } : {}),
+      ...(query.data.outsideWork === undefined ? {} : { is_outside_work: query.data.outsideWork === 'true' }),
+      ...(canSeeAll && !branchId ? {} : scopeOr.length ? { OR: scopeOr } : { id: '00000000-0000-0000-0000-000000000000' }),
+    };
     const rows = await tasksDataService.findMany('tasks', { where, select: taskSelect, orderBy: { created_at: 'desc' }, take: 2000 });
     return res.json({ success: true, data: rows.map(serializeTask) });
   } catch (error) { next(error); }

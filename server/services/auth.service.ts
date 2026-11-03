@@ -264,23 +264,20 @@ export class AuthService {
     }
 
     const newHash = await bcrypt.hash(dto.newPassword, 10);
-    await prisma.users.update({
-      where: { id: userId },
-      data: {
-        encrypted_password: newHash,
-        recovery_token: '',
-        recovery_sent_at: null,
-      },
-    });
-
-    if (currentSessionId) {
-      await prisma.user_sessions.updateMany({
-        where: { user_id: userId, revoked_at: null, id: { not: currentSessionId } },
+    await prisma.$transaction(async (tx) => {
+      await tx.users.update({
+        where: { id: userId },
+        data: {
+          encrypted_password: newHash,
+          recovery_token: '',
+          recovery_sent_at: null,
+        },
+      });
+      await tx.user_sessions.updateMany({
+        where: { user_id: userId, revoked_at: null, ...(currentSessionId ? { id: { not: currentSessionId } } : {}) },
         data: { revoked_at: new Date() },
       });
-    } else {
-      await tokenService.revokeAllUserSessions(userId);
-    }
+    });
 
     return {
       success: true,
@@ -297,24 +294,21 @@ export class AuthService {
     if (!account) throw new UnauthorizedError('Account not found');
 
     const newHash = await bcrypt.hash(newPassword, 10);
-    await prisma.users.update({
-      where: { id: userId },
-      data: {
-        encrypted_password: newHash,
-        email_confirmed_at: account.email_confirmed_at ?? new Date(),
-        recovery_token: '',
-        recovery_sent_at: null,
-      },
-    });
-
-    if (currentSessionId) {
-      await prisma.user_sessions.updateMany({
-        where: { user_id: userId, revoked_at: null, id: { not: currentSessionId } },
+    await prisma.$transaction(async (tx) => {
+      await tx.users.update({
+        where: { id: userId },
+        data: {
+          encrypted_password: newHash,
+          email_confirmed_at: account.email_confirmed_at ?? new Date(),
+          recovery_token: '',
+          recovery_sent_at: null,
+        },
+      });
+      await tx.user_sessions.updateMany({
+        where: { user_id: userId, revoked_at: null, ...(currentSessionId ? { id: { not: currentSessionId } } : {}) },
         data: { revoked_at: new Date() },
       });
-    } else {
-      await tokenService.revokeAllUserSessions(userId);
-    }
+    });
 
     return { success: true, message: 'Password updated successfully.' };
   }
@@ -374,17 +368,18 @@ export class AuthService {
    * supabase.auth.updateUser({ data }) behavior).
    */
   async updateProfileMetadata(userId: string, updates: Record<string, unknown>) {
-    // (uses module-level prisma)
-    const account = await prisma.users.findUnique({ where: { id: userId } });
-    if (!account) throw new UnauthorizedError('Account not found');
+    return prisma.$transaction(async (tx) => {
+      const account = await tx.users.findUnique({ where: { id: userId } });
+      if (!account) throw new UnauthorizedError('Account not found');
 
-    const current = (account.raw_user_meta_data as Record<string, unknown>) || {};
-    const next = { ...current, ...updates };
-    await prisma.users.update({
-      where: { id: userId },
-      data: { raw_user_meta_data: next as any },
+      const current = (account.raw_user_meta_data as Record<string, unknown>) || {};
+      const next = { ...current, ...updates };
+      await tx.users.update({
+        where: { id: userId },
+        data: { raw_user_meta_data: next as any },
+      });
+      return { id: userId, user_metadata: next };
     });
-    return { id: userId, user_metadata: next };
   }
 }
 

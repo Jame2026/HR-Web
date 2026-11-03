@@ -16,7 +16,7 @@ const changeStatusItemSchema = z.object({
   display_order: z.number().int().min(0).max(10000),
 }).strict();
 const changeStatusItemsSchema = z.array(changeStatusItemSchema).max(200);
-const canManage = (access: ModuleAccess, branchId: string | null) => access.global || (access.hasModule && (!access.branchId || branchId === access.branchId));
+const canManage = (access: ModuleAccess, branchId: string | null) => access.global || (access.hasModule && Boolean(access.branchId && branchId === access.branchId));
 function redact(row: Record<string, any>) {
   const out = serializeModelRow('complaints_suggestions', row);
   if (row.show_identity === false) {
@@ -91,10 +91,17 @@ export class EmployeeRelationsController extends BaseController {
       const { data, errors } = parseModelData('complaints_suggestions', req.body, { mode: 'create', protected: blocked });
       if (errors.length) throw new ValidationError('Invalid entry', { errors });
       const access = await getModuleAccess(req, 'complaints');
-      const branchId = (data.branch_id as string | null) ?? null;
-      const own = !data.employee_id || data.employee_id === access.employeeId;
-      if (!own && !canManage(access, branchId)) throw new ForbiddenError('Complaints access is required to record for someone else');
-      const row = await this.service.createComplaint({ ...data, employee_id: data.employee_id ?? access.employeeId ?? null });
+      const employeeId = (data.employee_id as string | null) ?? access.employeeId ?? null;
+      const employee = employeeId ? await this.service.complaintEmployee(employeeId) : null;
+      if (employeeId && !employee) throw new NotFoundError('Employee not found');
+      const branchId = employee?.branch_id ?? (data.branch_id as string | null) ?? null;
+      const own = Boolean(employeeId && employeeId === access.employeeId);
+      if (own) {
+        if ('branch_id' in data && (data.branch_id as string | null) !== branchId) throw new ForbiddenError('A self-submitted complaint must use the employee branch');
+      } else if (!canManage(access, branchId)) {
+        throw new ForbiddenError('Complaints access is required to record for someone else');
+      }
+      const row = await this.service.createComplaint({ ...data, employee_id: employeeId, branch_id: branchId });
       return this.created(res, redact(row as unknown as Record<string, any>));
     } catch (error) { next(error); }
   };

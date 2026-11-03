@@ -3,13 +3,14 @@ import { BaseController } from './base.controller.js';
 import { referenceDataService } from '../services/reference-data.service.js';
 import { ValidationError } from '../utils/http-error.js';
 import { z } from 'zod';
-import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ForbiddenError } from '../utils/http-error.js';
 
 export class ReferenceController extends BaseController {
   private async assertBranchesAccess(req: Request) {
     const access = await getModuleAccess(req, 'branches');
     if (!access.hasModule) throw new ForbiddenError('Branch management access is required');
+    return access;
   }
   getJobStatuses = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); return this.ok(res, await referenceDataService.listJobStatuses()); } catch (error) { next(error); } };
   createJobStatus = async (req: Request, res: Response, next: NextFunction) => {
@@ -124,10 +125,42 @@ export class ReferenceController extends BaseController {
       next(err);
     }
   };
-  createWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); return this.created(res, await referenceDataService.createWorkLocation(req.body)); } catch (error) { next(error); } };
-  updateWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().parse(req.params.id); return this.ok(res, await referenceDataService.updateWorkLocation(id, req.body)); } catch (error) { next(error); } };
-  setDefaultWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().parse(req.params.id); return this.ok(res, await referenceDataService.setDefaultWorkLocation(id)); } catch (error) { next(error); } };
-  deleteWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().parse(req.params.id); return this.ok(res, await referenceDataService.deleteWorkLocation(id)); } catch (error) { next(error); } };
+  createWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
+    const access = await this.assertBranchesAccess(req);
+    const body = z.object({ branch_id: z.string().uuid() }).passthrough().safeParse(req.body);
+    if (!body.success) throw new ValidationError('A valid branch_id is required for a work location');
+    assertRecordAccess(access, { branchId: body.data.branch_id }, { allowOwn: false });
+    return this.created(res, await referenceDataService.createWorkLocation(req.body));
+  } catch (error) { next(error); } };
+  updateWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
+    const access = await this.assertBranchesAccess(req);
+    const id = z.string().uuid().parse(req.params.id);
+    const existing = await referenceDataService.getWorkLocationScope(id);
+    if (!existing) throw new ValidationError('Work location not found');
+    assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
+    if (req.body?.branch_id !== undefined) {
+      const branchId = z.string().uuid().safeParse(req.body.branch_id);
+      if (!branchId.success) throw new ValidationError('Invalid branch_id');
+      assertRecordAccess(access, { branchId: branchId.data }, { allowOwn: false });
+    }
+    return this.ok(res, await referenceDataService.updateWorkLocation(id, req.body));
+  } catch (error) { next(error); } };
+  setDefaultWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
+    const access = await this.assertBranchesAccess(req);
+    const id = z.string().uuid().parse(req.params.id);
+    const existing = await referenceDataService.getWorkLocationScope(id);
+    if (!existing) throw new ValidationError('Work location not found');
+    assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
+    return this.ok(res, await referenceDataService.setDefaultWorkLocation(id));
+  } catch (error) { next(error); } };
+  deleteWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
+    const access = await this.assertBranchesAccess(req);
+    const id = z.string().uuid().parse(req.params.id);
+    const existing = await referenceDataService.getWorkLocationScope(id);
+    if (!existing) throw new ValidationError('Work location not found');
+    assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
+    return this.ok(res, await referenceDataService.deleteWorkLocation(id));
+  } catch (error) { next(error); } };
 
   getDepartments = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -160,8 +193,27 @@ export class ReferenceController extends BaseController {
   deleteLeaveType = async (req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await referenceDataService.deleteLeaveType(req.params.id)); } catch (err) { next(err); }
   };
-  getLeaveApprovalFlows = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveApprovalFlows()); } catch (err) { next(err); } };
-  upsertLeaveApprovalFlow = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.upsertLeaveApprovalFlow(req.body)); } catch (err) { next(err); } };
+  getLeaveApprovalFlows = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ unitId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid approval flow scope', query.error.flatten());
+      const access = await getModuleAccess(req, 'branches');
+      if (!access.hasModule) throw new ForbiddenError('Branch management access is required');
+      if (query.data.unitId) assertRecordAccess(access, { branchId: query.data.unitId }, { allowOwn: false });
+      else if (!access.global) throw new ForbiddenError('A branch ID is required to read approval flows');
+      return this.ok(res, await referenceDataService.getLeaveApprovalFlows(query.data.unitId));
+    } catch (err) { next(err); }
+  };
+  upsertLeaveApprovalFlow = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const access = await getModuleAccess(req, 'branches');
+      if (!access.hasModule) throw new ForbiddenError('Branch management access is required');
+      const unitId = z.string().uuid().safeParse(req.body?.unit_id);
+      if (!unitId.success) throw new ValidationError('Approval flow must reference a valid branch ID');
+      assertRecordAccess(access, { branchId: unitId.data }, { allowOwn: false });
+      return this.ok(res, await referenceDataService.upsertLeaveApprovalFlow(req.body));
+    } catch (err) { next(err); }
+  };
   getLeaveApprovalGroups = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveApprovalGroups()); } catch (err) { next(err); } };
   upsertLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.upsertLeaveApprovalGroup(req.body)); } catch (err) { next(err); } };
   deleteLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.deleteLeaveApprovalGroup(req.params.id)); } catch (err) { next(err); } };

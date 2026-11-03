@@ -1,7 +1,9 @@
 import type { Request } from 'express';
 import { prisma } from '../config/database.js';
+import { canAccessRecord, type ModuleAccess } from './module-access-policy.js';
+import { NotFoundError } from '../utils/http-error.js';
 
-const basicSelect = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, email: true, phone: true } as const;
+const basicSelect = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, email: true, phone: true, branch_id: true } as const;
 const digits = (value: string) => value.replace(/\D/g, '').replace(/^855/, '').replace(/^0+/, '');
 
 export class EmployeeMutationService {
@@ -9,19 +11,25 @@ export class EmployeeMutationService {
     return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, email: true } });
   }
 
-  async findDuplicates(excludeId: string | null, email?: string | null, phone?: string | null) {
+  async findDuplicates(excludeId: string | null, email: string | null | undefined, phone: string | null | undefined, access: ModuleAccess) {
     const cleanEmail = email?.trim();
     const phoneDigits = phone ? digits(phone) : '';
     const [emailMatch, phoneCandidates] = await Promise.all([
       cleanEmail ? prisma.employees.findFirst({ where: { deleted_at: null, email: { equals: cleanEmail, mode: 'insensitive' }, ...(excludeId ? { id: { not: excludeId } } : {}) }, select: basicSelect }) : null,
-      phoneDigits.length >= 6 ? prisma.$queryRaw<Array<{ id: string; first_name: string; last_name: string; display_name: string | null; full_name: string | null; email: string | null; phone: string | null }>>`
-        SELECT id, first_name, last_name, display_name, full_name, email, phone FROM public.employees
+      phoneDigits.length >= 6 ? prisma.$queryRaw<Array<{ id: string; first_name: string; last_name: string; display_name: string | null; full_name: string | null; email: string | null; phone: string | null; branch_id: string | null }>>`
+        SELECT id, first_name, last_name, display_name, full_name, email, phone, branch_id FROM public.employees
         WHERE deleted_at IS NULL AND regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') LIKE ${'%' + phoneDigits}
           AND (${excludeId}::uuid IS NULL OR id <> ${excludeId}::uuid)
         LIMIT 20` : [],
     ]);
     const phoneMatch = phoneCandidates.find((row) => row.phone && digits(row.phone) === phoneDigits) || null;
-    const strip = (row: typeof emailMatch) => row ? { id: row.id, first_name: row.first_name, last_name: row.last_name, display_name: row.display_name, full_name: row.full_name } : null;
+    const strip = (row: typeof emailMatch) => {
+      if (!row) return null;
+      if (!canAccessRecord(access, { employeeId: row.id, branchId: row.branch_id }, { allowOwn: false })) {
+        return { id: '', first_name: '', last_name: '', display_name: 'Another employee', full_name: 'Another employee' };
+      }
+      return { id: row.id, first_name: row.first_name, last_name: row.last_name, display_name: row.display_name, full_name: row.full_name };
+    };
     return { email: strip(emailMatch), phone: strip(phoneMatch) };
   }
 
@@ -29,7 +37,7 @@ export class EmployeeMutationService {
     return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true } });
   }
 
-  async updateEmployee(req: Request, id: string, branchId: string | null, data: Record<string, unknown>) {
+  async updateEmployee(req: Request, id: string, branchId: string | null, data: Record<string, unknown>, candidateProfile?: Record<string, unknown>) {
     const row = await prisma.$transaction(async (tx) => {
       const employee = await tx.employees.update({ where: { id }, data });
       if (['display_name', 'first_name', 'last_name', 'full_name'].some((key) => key in data)) {
@@ -49,6 +57,22 @@ export class EmployeeMutationService {
           ] },
           data: { display_name: displayName },
         });
+      }
+      if (candidateProfile) {
+        const linkedCandidate = employee.candidate_id
+          ? await tx.candidates.findFirst({ where: { id: employee.candidate_id, deleted_at: null }, select: { id: true, job_postings: { select: { branch_id: true } } } })
+          : employee.candidate_code
+            ? await tx.candidates.findFirst({ where: { candidate_code: employee.candidate_code, deleted_at: null }, select: { id: true, job_postings: { select: { branch_id: true } } } })
+            : null;
+        if (!linkedCandidate) throw new NotFoundError('Linked candidate profile not found');
+        const updatedCandidate = await tx.candidates.updateMany({ where: { id: linkedCandidate.id, deleted_at: null }, data: candidateProfile as any });
+        if (updatedCandidate.count !== 1) throw new NotFoundError('Linked candidate profile not found');
+        await tx.audit_logs.create({ data: {
+          module: 'employees', action: 'updated', entity_type: 'candidate', entity_id: linkedCandidate.id,
+          branch_id: linkedCandidate.job_postings?.branch_id ?? branchId,
+          actor_name: req.user?.email || req.user?.id || 'Unknown', actor_role: req.user?.role || 'Staff',
+          description: 'Updated linked candidate professional profile',
+        } });
       }
       return employee;
     });

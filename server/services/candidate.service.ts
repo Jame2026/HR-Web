@@ -44,7 +44,11 @@ export class CandidateService {
         if (!item) throw new ConflictError('The previously created candidate is deleted or outside your current scope');
         return { item, created: false };
       }
-      if (input.assigned_recruiter_id && !await tx.employees.findFirst({ where: { id: input.assigned_recruiter_id, deleted_at: null }, select: { id: true } })) throw new ValidationError('Recruiter not found');
+      if (input.assigned_recruiter_id) {
+        const recruiter = await tx.employees.findFirst({ where: { id: input.assigned_recruiter_id, deleted_at: null }, select: { id: true, branch_id: true } });
+        if (!recruiter) throw new ValidationError('Recruiter not found');
+        if (recruiter.branch_id !== job.branch_id) throw new ValidationError('Recruiter must belong to the job branch');
+      }
       const item = await tx.candidates.create({ data: { ...input, id: request.id, stage: 'cv_received' }, include: candidateRelations });
       await tx.candidate_applications.create({ data: { candidate_id: request.id, job_posting_id: input.job_posting_id!, stage: 'cv_received', source: input.source, notes: input.notes, outcome: 'in_progress' } });
       await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: request.id, action: 'created', description: 'Created candidate and initial application', branch_id: job.branch_id, actor_name: request.actorName, actor_role: request.actorRole, metadata: { request_hash: request.requestHash, actor_id: request.actorId } } });
@@ -56,7 +60,11 @@ export class CandidateService {
       const item = await tx.candidates.findFirst({ where, include: candidateRelations });
       if (!item) throw new NotFoundError('Candidate not found');
       if (data.job_posting_id && data.job_posting_id !== item.job_posting_id) throw new ConflictError('Use the candidate application workflow to change jobs');
-      if (data.assigned_recruiter_id && typeof data.assigned_recruiter_id === 'string' && !await tx.employees.findFirst({ where: { id: data.assigned_recruiter_id, deleted_at: null }, select: { id: true } })) throw new ValidationError('Recruiter not found');
+      if (data.assigned_recruiter_id && typeof data.assigned_recruiter_id === 'string') {
+        const recruiter = await tx.employees.findFirst({ where: { id: data.assigned_recruiter_id, deleted_at: null }, select: { id: true, branch_id: true } });
+        if (!recruiter) throw new ValidationError('Recruiter not found');
+        if (recruiter.branch_id !== item.job_postings?.branch_id) throw new ValidationError('Recruiter must belong to the job branch');
+      }
       const updated = await tx.candidates.updateMany({ where, data });
       if (!updated.count) throw new NotFoundError('Candidate not found');
       await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: id, action: 'updated', description: 'Updated candidate profile', branch_id: item.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role } });

@@ -6,6 +6,7 @@ import type { ReportResult } from "./reportTypes";
 const reportParams = (config: ReportConfig) => {
   const params = new URLSearchParams();
   if (config.branchId) params.set("branchId", config.branchId);
+  params.set("recordStatus", config.recordStatus || "all");
   if (config.dateFrom) params.set("dateFrom", config.dateFrom);
   if (config.dateTo) params.set("dateTo", config.dateTo);
   params.set("recordStatus", config.recordStatus || "all");

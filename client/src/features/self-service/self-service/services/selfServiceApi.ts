@@ -24,6 +24,4 @@ export const leavesFor = (employeeIds: string[]) =>
  * (managers also see their team's), so this keeps only tasks assigned to `employeeId`.
  */
 export const ownOutsideWorkTasks = (employeeId: string) =>
-  api.get<any[]>("/tasks").then((rows) =>
-    (rows || []).filter((t) => t.assigned_to === employeeId && t.is_outside_work && !t.deleted_at),
-  );
+  api.get<any[]>(`/tasks?assignedTo=${encodeURIComponent(employeeId)}&outsideWork=true`);

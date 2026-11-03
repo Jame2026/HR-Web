@@ -90,7 +90,7 @@ router.get('/divisions', cacheResponse({ ttlSeconds: 43200, isPrivate: false }),
 router.get('/leave-types', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getLeaveTypes);
 router.delete('/leave-types/:id', requireGlobalAdmin, referenceController.deleteLeaveType);
 router.get('/leave-approval-flows', referenceController.getLeaveApprovalFlows);
-router.put('/leave-approval-flows', requireGlobalAdmin, validateBody(flowSchema), referenceController.upsertLeaveApprovalFlow);
+router.put('/leave-approval-flows', validateBody(flowSchema), referenceController.upsertLeaveApprovalFlow);
 router.get('/leave-approval-groups', referenceController.getLeaveApprovalGroups);
 router.put('/leave-approval-groups', requireGlobalAdmin, validateBody(groupSchema), referenceController.upsertLeaveApprovalGroup);
 router.delete('/leave-approval-groups/:id', requireGlobalAdmin, referenceController.deleteLeaveApprovalGroup);

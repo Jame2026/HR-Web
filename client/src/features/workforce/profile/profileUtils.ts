@@ -1,4 +1,3 @@
-import { api } from "@/shared/lib/apiClient";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
@@ -33,13 +32,14 @@ export async function syncEmployeeAndCandidate(
   candidateId: string | null | undefined,
   payload: Record<string, any>
 ) {
-  const { error } = await updateEmployee(employeeId, payload);
-  if (error) throw error;
+  let candidatePayload: Record<string, any> = {};
   if (candidateId) {
-    const candidateFields = ["full_name", "email", "phone", "location", "education", "work_experience", "skills", "languages", "expected_salary", "notice_period", "assigned_recruiter_id", "tags", "source", "notes"];
-    const candidatePayload = Object.fromEntries(Object.entries(payload).filter(([key]) => candidateFields.includes(key)));
-    if (Object.keys(candidatePayload).length) {
-      await api.patch(`/recruitment/candidates/${candidateId}/profile`, candidatePayload);
-    }
+    const candidateFields = ["location", "education", "work_experience", "skills", "languages", "expected_salary", "notice_period", "resume_url", "resume_name"];
+    candidatePayload = Object.fromEntries(Object.entries(payload).filter(([key]) => candidateFields.includes(key)));
   }
+  const { error } = await updateEmployee(employeeId, {
+    ...payload,
+    ...(candidateId && Object.keys(candidatePayload).length ? { candidateProfile: candidatePayload } : {}),
+  });
+  if (error) throw error;
 }
