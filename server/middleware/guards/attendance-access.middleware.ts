@@ -1,3 +1,4 @@
+import { routeParam } from '../../utils/route-param.js';
 import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
@@ -49,8 +50,8 @@ export function attendanceRecordAccess(source: 'body' | 'record'): RequestHandle
     try {
       let employeeId = typeof req.body?.employee_id === 'string' ? req.body.employee_id : '';
       if (source === 'record') {
-        if (!z.string().uuid().safeParse(req.params.id).success) throw new ValidationError('Invalid attendance record ID');
-        const record = await prisma.attendance_records.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { employee_id: true } });
+        if (!z.string().uuid().safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid attendance record ID');
+        const record = await prisma.attendance_records.findFirst({ where: { id: routeParam(req.params.id), deleted_at: null }, select: { employee_id: true } });
         if (!record) throw new NotFoundError('Attendance record not found');
         employeeId = record.employee_id;
       }

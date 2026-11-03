@@ -27,7 +27,7 @@ export function createClockLocationForm(
       longitude: editingLocation.longitude != null ? String(editingLocation.longitude) : "",
       geofence_radius_m: String(editingLocation.geofence_radius_m || 100),
       site_type: editingLocation.site_type || "Office",
-      status: editingLocation.status || "active",
+      status: editingLocation.status === "inactive" ? "disabled" : editingLocation.status || "active",
     };
   }
 

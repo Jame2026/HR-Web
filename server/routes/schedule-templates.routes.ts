@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
@@ -33,7 +34,7 @@ function assertCompanyWide(access: ModuleAccess) {
 // Settings are read by every schedule and overtime screen, so any signed-in user may read them.
 router.get('/settings/:key', async (req, res, next) => {
   try {
-    const key = settingKey(req.params.key);
+    const key = settingKey(routeParam(req.params.key));
     const row = await prisma.system_settings.findUnique({ where: { key }, select: { value: true, updated_at: true } });
     res.json({ success: true, data: { key, value: row?.value ?? null, updated_at: row?.updated_at ?? null } });
   } catch (error) { next(error); }
@@ -41,7 +42,7 @@ router.get('/settings/:key', async (req, res, next) => {
 
 router.put('/settings/:key', validateBody(z.object({ value: z.array(z.unknown()).max(5000) }).strict()), async (req, res, next) => {
   try {
-    const key = settingKey(req.params.key);
+    const key = settingKey(routeParam(req.params.key));
     assertCompanyWide(await requireModuleAccess(req, SETTINGS[key]));
     const value = JSON.stringify(req.body.value);
     if (Buffer.byteLength(value) > MAX_SETTING_BYTES) throw new ValidationError('Setting is too large');
@@ -77,7 +78,7 @@ async function loadTemplate(id: string) {
 router.put('/schedule-templates/:id/assignments', validateBody(z.object({ employeeIds: z.array(uuid).max(5000) }).strict()), async (req, res, next) => {
   try {
     const access = await requireModuleAccess(req, 'shifts');
-    const template = await loadTemplate(req.params.id);
+    const template = await loadTemplate(routeParam(req.params.id));
     const employeeIds = [...new Set(req.body.employeeIds as string[])];
     const employees = await prisma.employees.findMany({ where: { id: { in: employeeIds }, deleted_at: null }, select: { branch_id: true } });
     if (employees.length !== employeeIds.length) throw new ValidationError('An assigned employee does not exist');
@@ -102,7 +103,7 @@ router.put('/schedule-templates/:id/assignments', validateBody(z.object({ employ
 router.delete('/schedule-templates/:id', async (req, res, next) => {
   try {
     assertCompanyWide(await requireModuleAccess(req, 'shifts'));
-    const template = await loadTemplate(req.params.id);
+    const template = await loadTemplate(routeParam(req.params.id));
     await prisma.$transaction([
       prisma.schedule_templates.update({ where: { id: template.id }, data: { deleted_at: new Date() } }),
       prisma.schedule_template_assignments.deleteMany({ where: { template_id: template.id } }),

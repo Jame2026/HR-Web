@@ -23,12 +23,12 @@ async function callAuthn(body: Record<string, unknown>) {
 
 export async function registerDeviceFingerprint(deviceLabel: string): Promise<void> {
   const { options } = await callAuth({ step: "options" });
-  const response = await startRegistration({ optionsJSON: options });
+  const response = await startRegistration(options);
   await callAuth({ step: "verify", response, deviceLabel });
 }
 
 export async function verifyDeviceFingerprint(): Promise<void> {
   const { options } = await callAuthn({ step: "options" });
-  const response = await startAuthentication({ optionsJSON: options });
+  const response = await startAuthentication(options);
   await callAuthn({ step: "verify", response });
 }

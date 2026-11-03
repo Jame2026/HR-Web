@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { BiometricDevice, BiometricDeviceFormState } from "../types";
 
@@ -11,24 +11,32 @@ export function useBiometricDevices(branchId: string) {
   const [saving, setSaving] = useState(false);
   const [testingPing, setTestingPing] = useState<string | null>(null);
 
+  const fetchVersion = useRef(0);
   const fetchDevices = useCallback(async () => {
-    if (!branchId) return;
+    const version = ++fetchVersion.current;
+    if (!branchId) { setDevices([]); setLoading(false); return; }
     setLoading(true);
-    const { data, error } = await supabase
-      .from("biometric_devices")
-      .select("*")
-      .eq("branch_id", branchId)
-      .order("created_at", { ascending: false });
-
-    if (!error && data) {
-      setDevices(data as BiometricDevice[]);
+    try {
+      const data = await api.get<{ devices: BiometricDevice[] }>(`/attendance/terminal/overview?branchId=${encodeURIComponent(branchId)}`, { signal: AbortSignal.timeout(20000) });
+      if (version === fetchVersion.current) setDevices(data.devices);
+    } catch (error) {
+      if (version !== fetchVersion.current) return;
+      setDevices([]);
+      toast("Load Failed", error instanceof Error ? error.message : "Could not load devices", "error");
+    } finally {
+      if (version === fetchVersion.current) setLoading(false);
     }
-    setLoading(false);
   }, [branchId]);
 
+  const invalidateRequests = useCallback(() => { fetchVersion.current += 1; }, []);
   useEffect(() => {
-    fetchDevices();
-  }, [fetchDevices]);
+    setDevices([]);
+    void fetchDevices();
+    const refresh = () => { if (document.visibilityState === "visible") void fetchDevices(); };
+    const timer = window.setInterval(refresh, 45000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { invalidateRequests(); window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [fetchDevices, invalidateRequests]);
 
   const openAddModal = useCallback(() => {
     setEditingDevice(null);
@@ -55,44 +63,33 @@ export function useBiometricDevices(branchId: string) {
       device_ip: form.device_ip.trim() || null,
       device_port: parseInt(form.device_port || "4370", 10) || 4370,
       device_model: form.device_model.trim() || "ZKTeco Biometric",
-      status: "online" as const,
     };
 
-    if (editingDevice) {
-      const { error } = await supabase
-        .from("biometric_devices")
-        .update(payload)
-        .eq("id", editingDevice.id);
-
-      setSaving(false);
-      if (error) {
-        toast("Error", error.message || "Failed to update device", "error");
-        return;
+    try {
+      if (editingDevice) {
+        await api.patch(`/attendance/terminal/devices/${editingDevice.id}`, payload, { signal: AbortSignal.timeout(20000) });
+      } else {
+        await api.post("/attendance/terminal/devices", payload, { signal: AbortSignal.timeout(20000) });
       }
-      toast("Saved", `"${form.device_name}" updated`, "success");
-    } else {
-      const { error } = await supabase.from("biometric_devices").insert(payload);
+      toast("Saved", `"${form.device_name}" saved`, "success");
+      closeModal();
+      await fetchDevices();
+    } catch (error) {
+      toast("Save Failed", error instanceof Error ? error.message : "Could not save device", "error");
+    } finally {
       setSaving(false);
-      if (error) {
-        toast("Error", error.message || "Failed to register device", "error");
-        return;
-      }
-      toast("Registered", `"${form.device_name}" added to branch`, "success");
     }
-
-    closeModal();
-    fetchDevices();
   };
 
   const handleDeleteDevice = async (dev: BiometricDevice) => {
     if (!confirm(`Delete device "${dev.device_name}" (${dev.device_serial})?`)) return;
-    const { error } = await supabase.from("biometric_devices").delete().eq("id", dev.id);
-    if (error) {
-      toast("Error", error.message || "Could not delete device", "error");
-      return;
+    try {
+      await api.delete(`/attendance/terminal/devices/${dev.id}`, { signal: AbortSignal.timeout(20000) });
+      toast("Deleted", `"${dev.device_name}" removed`, "success");
+      await fetchDevices();
+    } catch (error) {
+      toast("Delete Failed", error instanceof Error ? error.message : "Could not delete device", "error");
     }
-    toast("Deleted", `"${dev.device_name}" removed`, "success");
-    fetchDevices();
   };
 
   const [syncingDevice, setSyncingDevice] = useState<string | null>(null);
@@ -105,89 +102,9 @@ export function useBiometricDevices(branchId: string) {
 
     setSyncingDevice(dev.id);
     try {
-      // 1. Fetch employees in THIS branch ONLY (excluding deleted & terminated employees)
-      let query = supabase
-        .from("employees")
-        .select("id, first_name, last_name, biometric_user_id, status, default_work_location_id")
-        .eq("branch_id", branchId)
-        .in("status", ["active", "onboarding", "probation"])
-        .is("deleted_at", null);
-
-      // If this specific machine is assigned to a specific work site in this branch,
-      // sync only employees assigned to that work site
-      if (dev.work_location_id) {
-        query = query.eq("default_work_location_id", dev.work_location_id);
-      }
-
-      const { data: emps, error: empErr } = await query;
-
-      if (empErr || !emps || emps.length === 0) {
-        toast("No Employees", "No active employees found in this branch/site to sync.", "warning");
-        return;
-      }
-
-      // 2. Find highest existing numeric biometric_user_id
-      let maxPin = 0;
-      emps.forEach((e) => {
-        const pin = parseInt(e.biometric_user_id || "0", 10);
-        if (!isNaN(pin) && pin > maxPin) maxPin = pin;
-      });
-
-      // 3. Prepare commands & auto-assign pins if missing
-      const commandsToInsert: { device_serial: string; command: string }[] = [];
-
-      // Automatically delete any removed/inactive employees from the machine
-      const { data: deletedEmps } = await supabase
-        .from("employees")
-        .select("biometric_user_id")
-        .eq("branch_id", branchId)
-        .not("deleted_at", "is", null)
-        .not("biometric_user_id", "is", null);
-
-      if (deletedEmps && deletedEmps.length > 0) {
-        for (const de of deletedEmps) {
-          if (de.biometric_user_id) {
-            commandsToInsert.push({
-              device_serial: dev.device_serial,
-              command: `DATA DELETE USERINFO PIN=${de.biometric_user_id}`,
-            });
-          }
-        }
-      }
-
-      for (const emp of emps) {
-        let pin = emp.biometric_user_id;
-        if (!pin || isNaN(parseInt(pin, 10))) {
-          maxPin += 1;
-          pin = maxPin < 1000 ? String(maxPin).padStart(3, "0") : String(maxPin);
-          await supabase.from("employees").update({ biometric_user_id: pin }).eq("id", emp.id);
-        }
-
-        const numericPin = parseInt(pin, 10) || pin;
-        const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim() || `User ${pin}`;
-        // Clean special characters for ZKTeco ASCII / UTF-8
-        const cleanName = fullName.replace(/[\t\r\n]/g, " ").slice(0, 24);
-
-        commandsToInsert.push({
-          device_serial: dev.device_serial,
-          command: `DATA UPDATE USERINFO PIN=${numericPin}\tName=${cleanName}\tPri=0\tPasswd=\tCard=\tGrp=1`,
-        });
-      }
-
-      // 4. Insert commands into queue
-      if (commandsToInsert.length > 0) {
-        const { error: cmdErr } = await supabase
-          .from("biometric_device_commands")
-          .insert(commandsToInsert);
-
-        if (cmdErr) throw cmdErr;
-
-        toast(
-          "Sync Queued!",
-          `Queued ${emps.length} employees for ${dev.device_name}. Machine will download them automatically.`,
-          "success"
-        );
-      }
+      const result = await api.post<{ employees: number }>(`/attendance/terminal/devices/${dev.id}/sync-users`, {}, { signal: AbortSignal.timeout(20000) });
+      toast("Sync Queued", `Queued ${result.employees} employees for ${dev.device_name}.`, "success");
+      await fetchDevices();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Sync failed";
       toast("Sync Failed", msg, "error");

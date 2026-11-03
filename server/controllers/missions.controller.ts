@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { MissionsService, missionsService } from '../services/missions.service.js';
@@ -35,7 +36,7 @@ export class MissionsController extends BaseController {
 
   getOne = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.getMission(req, req.params.id);
+      const data = await this.service.getMission(req, routeParam(req.params.id));
       return this.ok(res, data);
     } catch (e) { next(e); }
   };
@@ -49,14 +50,14 @@ export class MissionsController extends BaseController {
 
   update = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.updateMission(req, req.params.id, req.body as MissionUpdateDTO);
+      const data = await this.service.updateMission(req, routeParam(req.params.id), req.body as MissionUpdateDTO);
       return this.ok(res, data);
     } catch (e) { next(e); }
   };
 
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.deleteMission(req, req.params.id);
+      const data = await this.service.deleteMission(req, routeParam(req.params.id));
       return this.ok(res, data);
     } catch (e) { next(e); }
   };

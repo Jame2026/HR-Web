@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { LeaveService, leaveService } from '../services/leave.service.js';
@@ -61,12 +62,12 @@ export class LeaveController extends BaseController {
       const key = req.get('Idempotency-Key');
       if (!key || !z.string().uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
       const result = await recordLeaveDecision(prisma, {
-        leaveId: req.params.id, actorEmployeeId: req.user.employeeId, idempotencyKey: key,
+        leaveId: routeParam(req.params.id), actorEmployeeId: req.user.employeeId, idempotencyKey: key,
         stepId: req.body.stepId, action: req.body.action, note: req.body.note ?? '',
       }, resolveLeavePolicy);
       if (!result.replayed) {
         await recordLeaveDecisionSideEffects({
-          leaveId: req.params.id, action: result.action as 'endorse' | 'approve' | 'reject',
+          leaveId: routeParam(req.params.id), action: result.action as 'endorse' | 'approve' | 'reject',
           actorEmployeeId: req.user.employeeId, note: req.body.note ?? '',
         });
       }
@@ -81,7 +82,7 @@ export class LeaveController extends BaseController {
       if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
       const actorId = req.user.employeeId;
       const leave = await prisma.leave_requests.findFirst({
-        where: { id: req.params.id, deleted_at: null },
+        where: { id: routeParam(req.params.id), deleted_at: null },
         select: {
           id: true, employee_id: true, status: true, days: true, reason: true,
           employees: { select: { branch_id: true, reports_to: true, line_manager: true } },

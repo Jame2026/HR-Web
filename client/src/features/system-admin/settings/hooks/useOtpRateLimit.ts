@@ -75,7 +75,6 @@ export function useOtpRateLimit(actorName: string) {
             key: "telegram_otp_enabled",
             value: val,
             type: "boolean",
-            updated_at: new Date().toISOString(),
           }]);
 
       if (error) throw error;
@@ -112,7 +111,6 @@ export function useOtpRateLimit(actorName: string) {
         key: k,
         value: config[k] !== undefined ? config[k] : DEFAULTS[k],
         type: k === "telegram_otp_enabled" ? "boolean" : "integer",
-        updated_at: new Date().toISOString(),
       }));
 
       const { error } = await saveSystemSettings(upserts);

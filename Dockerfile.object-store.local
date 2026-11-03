@@ -1,8 +1,0 @@
-# syntax=docker/dockerfile:1
-FROM pgsty/silo:RELEASE.2026-10-26T00-00-00Z@sha256:7bb2aff6b89efe1cb1303c10fc21d579447434ed06649ac9ec05a5e2dbf30ad7 AS base
-
-FROM base AS runtime
-RUN mkdir -p /data && chown -R 10001:10001 /data
-USER 10001:10001
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=4 \
-    CMD ["curl", "--fail", "--silent", "http://127.0.0.1:9000/minio/health/ready"]

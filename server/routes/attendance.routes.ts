@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router, type Request } from 'express';
 import { attendanceController } from '../controllers/attendance.controller.js';
 import { validateBody } from '../middleware/validation.middleware.js';
@@ -15,6 +16,7 @@ import * as selfAttendance from '../services/self-attendance.service.js';
 import { terminalRoutes } from './terminal.routes.js';
 import { timeRequestRoutes } from './time-requests.routes.js';
 import { cacheService } from '../services/cache.service.js';
+import { canAccessRecord } from '../services/module-access-policy.js';
 
 const router = Router();
 
@@ -151,11 +153,19 @@ router.get('/employees-with-records', async (req, res, next) => {
     const fmtTime = (d: Date | null) => d?.toISOString().slice(11, 19) ?? null;
     const fmtDate2 = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
+    // Pay fields need payroll access to that employee's branch, or the employee's own record.
+    const payAccess = await getModuleAccess(req, 'payroll');
+    const withPayScope = (e: typeof activeEmployees[number]) => {
+      if (canAccessRecord(payAccess, { employeeId: e.id, branchId: e.branch_id })) return e;
+      const { basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, ...rest } = e;
+      return rest;
+    };
+
     return res.json({
       success: true,
       data: {
         employees: activeEmployees.map((e) => ({
-          ...e,
+          ...withPayScope(e),
           join_date: fmtDate2((e as any).join_date),
         })),
         // Keep the active list above for schedules/forms, while supplying a
@@ -284,7 +294,7 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
 router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (req, res, next) => {
   try {
     const input = req.body as z.infer<typeof overtimeStatusSchema>;
-    const record = await loadOvertime(req.params.id);
+    const record = await loadOvertime(routeParam(req.params.id));
     const access = await getModuleAccess(req, 'attendance');
     assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
     if (record.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
@@ -304,7 +314,7 @@ router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (
 
 router.delete('/overtime/:id', async (req, res, next) => {
   try {
-    const record = await loadOvertime(req.params.id);
+    const record = await loadOvertime(routeParam(req.params.id));
     const access = await getModuleAccess(req, 'attendance');
     const ownPending = record.employee_id === access.employeeId && record.status === 'pending';
     if (!ownPending) assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { FormRow } from "../profile/FormRow";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { toast } from "@/components/Toast";
 import type { WorkSiteFormState } from "../../types";
 
 interface BranchOption {
@@ -34,8 +35,16 @@ export function SiteInfoFields({
 
   useEffect(() => {
     if (branches.length > 0) return setBuList(branches);
-    supabase.from("branches").select("id, name, company_name").is("deleted_at", null).order("name")
-      .then(({ data }) => { if (data?.length) setBuList(data as BranchOption[]); });
+    const controller = new AbortController();
+    api.get<{ branches: BranchOption[] }>("/organization/branches", { signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setBuList(data.branches); })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setBuList([]);
+          toast("Load Failed", error instanceof Error ? error.message : "Could not load business units", "error");
+        }
+      });
+    return () => controller.abort();
   }, [branches]);
 
   useEffect(() => {

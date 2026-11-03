@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router } from 'express';
 import { employeeController } from '../controllers/employee.controller.js';
 import { validateBody } from '../middleware/validation.middleware.js';
@@ -113,10 +114,10 @@ router.get('/me', async (req, res, next) => {
 router.get('/:id', employeeController.getById);
 router.patch('/:id/status', validateBody(z.object({ status: z.enum(['active', 'inactive', 'suspended']) }).strict()), async (req, res, next) => {
   try {
-    if (!z.string().uuid().safeParse(req.params.id).success) throw new ValidationError('Invalid employee ID');
+    if (!z.string().uuid().safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid employee ID');
     const access = await requireModuleAccess(req, 'employees');
     await prisma.$transaction(async (tx) => {
-      const employee = await tx.employees.findFirst({ where: { id: req.params.id, deleted_at: null }, select: { id: true, branch_id: true, status: true } });
+      const employee = await tx.employees.findFirst({ where: { id: routeParam(req.params.id), deleted_at: null }, select: { id: true, branch_id: true, status: true } });
       if (!employee) throw new NotFoundError('Employee not found');
       assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
       const updated = await tx.employees.updateMany({
@@ -130,7 +131,7 @@ router.patch('/:id/status', validateBody(z.object({ status: z.enum(['active', 'i
         actor_role: req.user?.role || 'Staff', description: `Changed employee status from ${employee.status} to ${req.body.status}`,
       } });
     });
-    return res.json({ success: true, data: { id: req.params.id, status: req.body.status } });
+    return res.json({ success: true, data: { id: routeParam(req.params.id), status: req.body.status } });
   } catch (error) { next(error); }
 });
 router.post('/', validateBody(CreateEmployeeSchema), employeeController.create);

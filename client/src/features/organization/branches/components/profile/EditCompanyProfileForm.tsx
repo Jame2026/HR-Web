@@ -7,7 +7,7 @@ import { LegalInfoSection } from "./LegalInfoSection";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { optimizeLogoImage } from "@/features/system-admin/settings/components/brandingImageUtils";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { organizationMutation } from "../../services/organizationApi";
 import { branchToFormState } from "../../utils/branchFormMapper";
 
 interface EditCompanyProfileFormProps {
@@ -88,31 +88,7 @@ export function EditCompanyProfileForm({
         is_biometrics_enabled: Boolean(form.is_biometrics_enabled),
       };
 
-      let { data, error } = await supabase
-        .from("branches")
-        .update(payload)
-        .eq("id", branch.id)
-        .select()
-        .single();
-
-      if (error) {
-        // Fallback if column is missing from raw table
-        const { is_biometrics_enabled: _, ...fallbackPayload } = payload;
-        const res = await supabase.from("branches").update(fallbackPayload).eq("id", branch.id).select().single();
-        if (res.error) throw res.error;
-        data = res.data;
-      }
-
-      // Sync backup to system_settings
-      try {
-        await supabase.from("system_settings").upsert({
-          key: `bu_profile_${branch.id}`,
-          value: JSON.stringify(payload),
-          updated_at: new Date().toISOString(),
-        }, { onConflict: "key" });
-      } catch (_e) {
-        // ignore background sync error
-      }
+      const data = await organizationMutation<Branch>("patch", `/organization/branches/${branch.id}`, payload);
 
       toast("Saved", "Company Profile updated successfully.", "success");
       onSaveSuccess({ ...(data as Branch), is_biometrics_enabled: Boolean(form.is_biometrics_enabled) });

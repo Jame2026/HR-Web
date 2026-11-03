@@ -42,7 +42,8 @@ export function useDeviceIdentities(_employees: TerminalEmployee[]) {
     async function loadDbCredentials() {
       setLoading(true);
       try {
-        const data = await api.get<any[]>("/terminal/device-identifications");
+        // Passkeys of employees in the caller's terminal scope; a failed read keeps the local list.
+        const data = await api.get<any[]>("/attendance/terminal/device-identities").catch(() => null);
 
         if (data && data.length > 0 && !cancelled) {
           const fromDb: DeviceIdentification[] = data.map((item: any) => {

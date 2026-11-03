@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
@@ -54,7 +55,7 @@ router.post('/rate-items', validateBody(createSchema), async (req, res, next) =>
 
 router.patch('/rate-items/:id', validateBody(updateSchema), async (req, res, next) => {
   try {
-    const id = parseId(req.params.id);
+    const id = parseId(routeParam(req.params.id));
     await authorize(req, true);
     const row = await prisma.$transaction(async (tx) => {
       if (!await tx.employee_rate_items.findUnique({ where: { id }, select: { id: true } })) throw new NotFoundError('Rate item not found');
@@ -72,7 +73,7 @@ router.patch('/rate-items/:id', validateBody(updateSchema), async (req, res, nex
 
 router.delete('/rate-items/:id', async (req, res, next) => {
   try {
-    const id = parseId(req.params.id);
+    const id = parseId(routeParam(req.params.id));
     await authorize(req, true);
     await prisma.$transaction(async (tx) => {
       const deleted = await tx.employee_rate_items.deleteMany({ where: { id } });

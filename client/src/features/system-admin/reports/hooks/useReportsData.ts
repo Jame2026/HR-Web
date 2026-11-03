@@ -71,7 +71,7 @@ export function useReportsData() {
       .eq("status", "active")
       .then(({ data }) => {
         setDepartments(
-          [...new Set((data || []).map((r) => r.department).filter(Boolean))].sort()
+          [...new Set<string>((data || []).map((r: { department?: string }) => r.department).filter((department): department is string => typeof department === "string" && department.length > 0))].sort()
         );
       });
 

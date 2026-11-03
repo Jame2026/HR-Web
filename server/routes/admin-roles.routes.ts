@@ -17,6 +17,7 @@ router.use(authenticate);
 /** BigInt ids cannot be JSON-serialized. */
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, v) => (typeof v === 'bigint' ? Number(v) : v)));
 
+
 async function callerRole(req: Request): Promise<GrantRole | null> {
   if (!req.user?.id) throw new UnauthorizedError();
   const assignment = await prisma.user_role_assignments.findFirst({

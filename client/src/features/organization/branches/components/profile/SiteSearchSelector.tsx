@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
+import { toast } from "@/components/Toast";
 import { FormRow } from "./FormRow";
 
 export interface SelectedSiteData {
@@ -30,16 +31,22 @@ export function SiteSearchSelector({ onSelectSite, selectedSiteName, onClearSite
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     (async () => {
       setLoading(true);
-      const { data } = await supabase
-        .from("work_locations")
-        .select("id, name, site_type, address, city, province, postal_code, country, latitude, longitude, geofence_radius_m")
-        .is("deleted_at", null)
-        .order("name");
-      if (data) setSites(data as SelectedSiteData[]);
-      setLoading(false);
+      try {
+        const data = await api.get<SelectedSiteData[]>("/organization/work-sites", { signal: controller.signal });
+        if (!controller.signal.aborted) setSites(data);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSites([]);
+          toast("Load Failed", error instanceof Error ? error.message : "Could not load sites", "error");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     })();
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {

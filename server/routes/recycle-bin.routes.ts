@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router, type Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -47,7 +48,8 @@ const accessFor = (req: Request, role: CallerRole | null, table: BinTable) =>
 const actor = (req: Request) => req.user?.email || req.user?.id || 'Unknown';
 
 function parseTarget(req: Request) {
-  const { table, id } = req.params;
+  const table = routeParam(req.params.table);
+  const id = routeParam(req.params.id);
   if (!isBinTable(table)) throw new NotFoundError('Unknown recycle bin table');
   const config = BIN_TABLES[table];
   if (config.bigintId) {

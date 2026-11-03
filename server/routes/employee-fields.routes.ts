@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
@@ -21,11 +22,11 @@ router.get('/field-settings', async (req, res, next) => {
 
 router.patch('/field-settings/:id', validateBody(updateSchema), async (req, res, next) => {
   try {
-    if (!z.string().uuid().safeParse(req.params.id).success) throw new ValidationError('Invalid field setting ID');
+    if (!z.string().uuid().safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid field setting ID');
     const access = await requireModuleAccess(req, 'employees');
     if (!access.global && access.branchId) throw new ForbiddenError('Company-wide employee access is required');
     const result = await prisma.$transaction(async (tx) => {
-      const existing = await tx.employee_field_settings.findUnique({ where: { id: req.params.id }, select: { id: true, field_key: true } });
+      const existing = await tx.employee_field_settings.findUnique({ where: { id: routeParam(req.params.id) }, select: { id: true, field_key: true } });
       if (!existing) throw new NotFoundError('Employee field setting not found');
       const row = await tx.employee_field_settings.update({ where: { id: existing.id }, data: {
         is_required: req.body.is_required, is_enabled: req.body.is_enabled, updated_at: new Date(),

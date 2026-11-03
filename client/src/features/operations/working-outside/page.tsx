@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "./types";
+import { toast } from "@/components/Toast";
 import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
 import { fetchAllOutsideWork } from "./services/outsideWorkService";
 import { MissionsHeader } from "../missions/components/MissionsHeader";
@@ -59,6 +60,35 @@ export default function WorkingOutsidePage() {
     }
   };
 
+<<<<<<< HEAD
+=======
+  if (selectedRecord) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-slate-950 p-4 sm:p-6 font-sans">
+        <OutsideWorkDetailView
+          record={selectedRecord}
+          onBack={() => setSelectedRecord(null)}
+          onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
+          onOpenLightbox={(url, type) => setLightbox({ url, type })}
+        />
+
+        {checkInOutData && (
+          <CheckInOutModal
+            task={checkInOutData.task}
+            taskId={checkInOutData.task.id}
+            showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type === "error" ? "error" : "success")}
+            mode={checkInOutData.mode}
+            onClose={() => setCheckInOutTask(null)}
+            onDone={handleCheckInOutComplete}
+          />
+        )}
+
+        {lightbox && <MediaLightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />}
+      </div>
+    );
+  }
+
+>>>>>>> c1e7d4fb (fix code)
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
@@ -118,6 +148,8 @@ export default function WorkingOutsidePage() {
           taskId={checkInOutData.task.id}
           employeeId={checkInOutData.task.assigned_to}
           task={checkInOutData.task}
+          taskId={checkInOutData.task.id}
+          showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type === "error" ? "error" : "success")}
           mode={checkInOutData.mode}
           recordTable="working-outside"
           onClose={() => setCheckInOutTask(null)}

@@ -1,7 +1,6 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { organizationMutation } from "../services/organizationApi";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
 import type { Branch, BranchFormState } from "../types";
 
 interface UseBranchMutationsProps {
@@ -22,8 +21,6 @@ export function useBranchMutations({
   canCreateBranch,
   isBranchAdmin,
   userBranchId,
-  actorName,
-  roleName,
   editingBranchId,
   loadBranches,
   setShowAddModal,
@@ -79,9 +76,9 @@ export function useBranchMutations({
       const afternoon_check_in_end = form.afternoon_check_in_end?.trim() ? form.afternoon_check_in_end.trim() + ":00" : "14:00:00";
       const afternoon_check_out_start = form.afternoon_check_out_start?.trim() ? form.afternoon_check_out_start.trim() + ":00" : "16:00:00";
       const afternoon_check_out_end = form.afternoon_check_out_end?.trim() ? form.afternoon_check_out_end.trim() + ":00" : "18:00:00";
-      let entityId: string | null = editingBranchId;
 
-      const basePayload: Record<string, any> = {
+
+      const basePayload = {
         name: buName,
         location: buLocation,
         manager_name: buManager,
@@ -142,82 +139,18 @@ export function useBranchMutations({
         legal_email: form.legal_email?.trim() || null,
       };
 
-      if (editingBranchId) {
-        // Try updating full payload with company profile columns
-        let updateRes = await supabase
-          .from("branches")
-          .update({
-            ...basePayload,
-            ...companyProfilePayload,
-          })
-          .eq("id", editingBranchId);
-
-        // Fallback to base columns if new columns do not exist yet in schema
-        if (updateRes.error) {
-          updateRes = await supabase
-            .from("branches")
-            .update(basePayload)
-            .eq("id", editingBranchId);
+      try {
+        if (editingBranchId) {
+          await organizationMutation("patch", `/organization/branches/${editingBranchId}`, { ...basePayload, ...companyProfilePayload });
+        } else {
+          await organizationMutation("post", "/organization/branches", { ...basePayload, ...companyProfilePayload });
         }
-
-        if (updateRes.error) {
-          toast("Error", updateRes.error.message || "Failed to update BU", "error");
-          setSubmitting(false);
-          return;
-        }
-      } else {
-        // Try inserting full payload
-        let insertRes = await supabase
-          .from("branches")
-          .insert({
-            ...basePayload,
-            ...companyProfilePayload,
-          })
-          .select("id")
-          .single();
-
-        // Fallback to base columns if columns not migrated yet
-        if (insertRes.error) {
-          insertRes = await supabase
-            .from("branches")
-            .insert(basePayload)
-            .select("id")
-            .single();
-        }
-
-        if (insertRes.error) {
-          toast("Error", insertRes.error.message || "Failed to create BU", "error");
-          setSubmitting(false);
-          return;
-        }
-        entityId = insertRes.data?.id || null;
+      } catch (error) {
+        toast("Save Failed", error instanceof Error ? error.message : "Could not save business unit", "error");
+        return;
+      } finally {
+        setSubmitting(false);
       }
-
-      // Sync company profile in system_settings for rock-solid persistence
-      if (entityId) {
-        try {
-          await supabase.from("system_settings").upsert(
-            {
-              key: `bu_profile_${entityId}`,
-              value: JSON.stringify(companyProfilePayload),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "key" }
-          );
-        } catch (_err) {
-          // ignore background sync errors
-        }
-      }
-
-      await logActivity({
-        module: "branches",
-        action: editingBranchId ? "updated" : "created",
-        entityType: "branch",
-        entityId: entityId || undefined,
-        actorName,
-        actorRole: roleName,
-        description: `${editingBranchId ? "Updated" : "Created"} BU "${form.name}" in ${form.location}`,
-      });
 
       setSubmitting(false);
       setShowAddModal(false);
@@ -225,60 +158,41 @@ export function useBranchMutations({
       await loadBranches();
       toast("Success", editingBranchId ? "BU updated successfully" : "BU created successfully", "success");
     },
-    [canCreateBranch, editingBranchId, isBranchAdmin, userBranchId, actorName, roleName, loadBranches, setShowAddModal, setEditingBranchId]
+    [canCreateBranch, editingBranchId, isBranchAdmin, userBranchId, loadBranches, setShowAddModal, setEditingBranchId]
   );
 
   const toggleBranchStatus = useCallback(
     async (branch: Branch) => {
       const nextStatus = branch.status === "active" ? "inactive" : "active";
-      const { error } = await supabase.from("branches").update({ status: nextStatus }).eq("id", branch.id);
-      if (error) {
-        toast("Error", error.message || "Failed to update BU status", "error");
+      try {
+        await organizationMutation("patch", `/organization/branches/${branch.id}`, { status: nextStatus });
+      } catch (error) {
+        toast("Update Failed", error instanceof Error ? error.message : "Could not update business unit", "error");
         return;
       }
-      await logActivity({
-        module: "branches",
-        action: "updated",
-        entityType: "branch",
-        entityId: branch.id,
-        actorName,
-        actorRole: roleName,
-        description: `Changed BU "${branch.name}" status from ${branch.status} to ${nextStatus}`,
-      });
       if (selectedBranch?.id === branch.id) {
         setSelectedBranch({ ...selectedBranch, status: nextStatus });
       }
       await loadBranches();
       toast("Status updated", `BU "${branch.name}" is now ${nextStatus}`, "success");
     },
-    [actorName, roleName, selectedBranch, setSelectedBranch, loadBranches]
+    [selectedBranch, setSelectedBranch, loadBranches]
   );
 
   const handleDeleteBranch = useCallback(
     async (branch: Branch) => {
       if (!confirm(`Are you sure you want to move BU "${branch.name}" to Recycle Bin?`)) return;
-      const { error } = await supabase
-        .from("branches")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
-        .eq("id", branch.id);
-      if (error) {
-        toast("Error", error.message || "Failed to delete BU", "error");
+      try {
+        await organizationMutation("delete", `/organization/branches/${branch.id}`);
+      } catch (error) {
+        toast("Delete Failed", error instanceof Error ? error.message : "Could not delete business unit", "error");
         return;
       }
-      await logActivity({
-        module: "branches",
-        action: "deleted",
-        entityType: "branch",
-        entityId: branch.id,
-        actorName,
-        actorRole: roleName,
-        description: `Moved branch "${branch.name}" to Recycle Bin`,
-      });
       setSelectedBranch(null);
       await loadBranches();
       toast("Success", `Branch "${branch.name}" moved to Recycle Bin`, "success");
     },
-    [actorName, roleName, setSelectedBranch, loadBranches]
+    [setSelectedBranch, loadBranches]
   );
 
   return {

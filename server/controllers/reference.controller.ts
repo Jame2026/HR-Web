@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { referenceDataService } from '../services/reference-data.service.js';
@@ -84,13 +85,13 @@ export class ReferenceController extends BaseController {
     }
   };
   deleteLeaveType = async (req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.deleteLeaveType(req.params.id)); } catch (err) { next(err); }
+    try { return this.ok(res, await referenceDataService.deleteLeaveType(routeParam(req.params.id))); } catch (err) { next(err); }
   };
   getLeaveApprovalFlows = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveApprovalFlows()); } catch (err) { next(err); } };
   upsertLeaveApprovalFlow = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.upsertLeaveApprovalFlow(req.body)); } catch (err) { next(err); } };
   getLeaveApprovalGroups = async (_req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.getLeaveApprovalGroups()); } catch (err) { next(err); } };
   upsertLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.upsertLeaveApprovalGroup(req.body)); } catch (err) { next(err); } };
-  deleteLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.deleteLeaveApprovalGroup(req.params.id)); } catch (err) { next(err); } };
+  deleteLeaveApprovalGroup = async (req: Request, res: Response, next: NextFunction) => { try { return this.ok(res, await referenceDataService.deleteLeaveApprovalGroup(routeParam(req.params.id))); } catch (err) { next(err); } };
 
   getHolidays = async (req: Request, res: Response, next: NextFunction) => {
     try {

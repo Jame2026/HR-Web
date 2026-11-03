@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
@@ -6,12 +7,16 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { employeeScopeWhere, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { projectEmployee } from '../services/employee-projection.js';
 import { serializeModelRow } from '../services/model-fields.js';
+import { organizationConfigurationRoutes } from './organization-configuration.routes.js';
+import { organizationWorkSiteRoutes } from './organization-work-sites.routes.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { cacheService } from '../services/cache.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 
 const router = Router();
 router.use(authenticate);
+router.use(organizationWorkSiteRoutes);
+router.use(organizationConfigurationRoutes);
 const fields = {
   name: z.string().trim().min(1).max(200),
   code: z.string().trim().max(100).nullable(),
@@ -108,7 +113,7 @@ router.post('/positions/bulk', validateBody(importPositionsSchema), async (req, 
 
 router.patch('/positions/:id', validateBody(updatePositionSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
       const result = await tx.positions.updateMany({ where: { id, deleted_at: null }, data: { ...req.body, updated_at: new Date() } });
@@ -142,7 +147,7 @@ router.post('/positions/bulk-delete', validateBody(bulkDeletePositionsSchema), a
 
 router.delete('/positions/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     await prisma.$transaction(async (tx) => {
       const result = await tx.positions.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
@@ -172,7 +177,7 @@ router.post('/departments', validateBody(createDepartmentSchema), async (req, re
 
 router.patch('/departments/:id', validateBody(updateDepartmentSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     validateDepartmentParent(req.body.parent_department_id, id);
     const row = await prisma.$transaction(async (tx) => {
@@ -189,7 +194,7 @@ router.patch('/departments/:id', validateBody(updateDepartmentSchema), async (re
 
 router.delete('/departments/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     await prisma.$transaction(async (tx) => {
       const result = await tx.departments.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
@@ -221,7 +226,7 @@ router.post('/divisions', validateBody(createSchema), async (req, res, next) => 
 
 router.patch('/divisions/:id', validateBody(updateSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
       const result = await tx.divisions.updateMany({ where: { id, deleted_at: null }, data: {
@@ -240,7 +245,7 @@ router.patch('/divisions/:id', validateBody(updateSchema), async (req, res, next
 
 router.delete('/divisions/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     await prisma.$transaction(async (tx) => {
       const result = await tx.divisions.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
@@ -294,7 +299,7 @@ router.post('/employee-types', validateBody(createEmployeeTypeSchema), async (re
 
 router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
       const result = await tx.employee_types.updateMany({
@@ -320,7 +325,7 @@ router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), asyn
 
 router.delete('/employee-types/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     await prisma.$transaction(async (tx) => {
       const result = await tx.employee_types.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
@@ -375,7 +380,7 @@ router.post('/employee-levels', validateBody(createEmployeeLevelSchema), async (
 
 router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
       const result = await tx.employee_levels.updateMany({
@@ -401,7 +406,7 @@ router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), as
 
 router.delete('/employee-levels/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     await prisma.$transaction(async (tx) => {
       const result = await tx.employee_levels.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
@@ -468,7 +473,7 @@ router.post('/contract-types', validateBody(createContractTypeSchema), async (re
 
 router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     const row = await prisma.$transaction(async (tx) => {
       const result = await tx.contract_types.updateMany({
@@ -496,7 +501,7 @@ router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), asyn
 
 router.delete('/contract-types/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId(routeParam(req.params.id));
     await requireCompanyOrganizationAccess(req);
     await prisma.$transaction(async (tx) => {
       const result = await tx.contract_types.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
@@ -591,7 +596,7 @@ function unityReceipt(req: Request, input: object) {
 
 router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), async (req, res, next) => {
   try {
-    const appId = validUnityId(req.params.appId);
+    const appId = validUnityId(routeParam(req.params.appId));
     const access = await requireModuleAccess(req, 'unity-apps');
     const input = unityGrantSchema.parse(req.body);
     const employeeIds = [...new Set(input.employee_ids)].sort();
@@ -626,8 +631,8 @@ router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), async (r
 
 router.delete('/unity-apps/:appId/access/:accessId', async (req, res, next) => {
   try {
-    const appId = validUnityId(req.params.appId);
-    const accessId = validUnityId(req.params.accessId);
+    const appId = validUnityId(routeParam(req.params.appId));
+    const accessId = validUnityId(routeParam(req.params.accessId));
     const access = await requireModuleAccess(req, 'unity-apps');
     const receipt = unityReceipt(req, { action: 'revoke', app_id: String(appId), access_id: String(accessId) });
     await prisma.$transaction(async (tx) => {

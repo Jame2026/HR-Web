@@ -81,7 +81,7 @@ export async function notifyAttendanceEvent(input: AttendanceNotifyInput) {
         .from("user_role_assignments")
         .select("user_id")
         .in("role_id", roleIds);
-      const userIds = Array.from(new Set((assignments || []).map((a: any) => a.user_id).filter(Boolean)));
+      const userIds = Array.from(new Set((assignments || []).map((a: { user_id?: string }) => a.user_id).filter((id): id is string => typeof id === "string" && id.length > 0)));
 
       await Promise.all(
         userIds.map((uid) =>

@@ -35,7 +35,6 @@ export const TelegramRoutingSettingsCard: React.FC<TelegramRoutingSettingsCardPr
             key: "telegram_otp_enabled",
             value: val,
             type: "boolean",
-            updated_at: new Date().toISOString(),
           }]);
 
       if (error) throw error;

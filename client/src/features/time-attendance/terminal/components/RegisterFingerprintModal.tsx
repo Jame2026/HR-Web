@@ -97,23 +97,13 @@ export function RegisterFingerprintModal({
         ([, status]) => status === "scanning" || status === "registered"
       );
 
-      const targetPin = employee.biometric_user_id ? String(employee.biometric_user_id) : employee.employee_code || "1";
       const fidToEnroll = activeFingerId ?? (selectedFingers[0] ? Number(selectedFingers[0][0]) : 6);
 
-      // Queue command to biometric_device_commands if device serial exists
-      if (targetDev.device_serial) {
-        const cleanName = empName.replace(/[\t\r\n]/g, " ").trim();
-        await api.post("/terminal/commands", { commands: [
-          {
-            device_serial: targetDev.device_serial,
-            command: `DATA UPDATE USERINFO PIN=${targetPin}\tName=${cleanName}\tPri=0\tPasswd=\tCard=\tGrp=1`,
-          },
-          {
-            device_serial: targetDev.device_serial,
-            command: `ENROLL_FP PIN=${targetPin}&FID=${fidToEnroll}&RETRY=3`,
-          },
-        ] });
-      }
+      // The server builds the user-info and enrollment commands from the employee's Device User ID.
+      const { pin: targetPin } = await api.post<{ pin: string }>(
+        `/attendance/terminal/devices/${targetDev.id}/enroll-fingerprint`,
+        { employeeId: employee.id, fingerId: fidToEnroll }
+      );
 
       toast(
         "Fingerprint Registered",

@@ -83,7 +83,11 @@ export default function AttendancePage() {
     holidays, holidaysState,
     handleSaveNewRecord, handleUpdateRecord,
   } = useAttendance();
+<<<<<<< HEAD
   const { fetchData, myEmployee } = data;
+=======
+  const { fetchData: refreshAttendance } = data;
+>>>>>>> c1e7d4fb (fix code)
 
   const loadTimeRequests = useCallback(async () => {
     setTimeRequestsLoading(true);
@@ -137,13 +141,21 @@ export default function AttendancePage() {
   const handleSyncFromDevice = useCallback(async () => {
     toast("Syncing Device Logs", "Fetching latest attendance entries and biometric records...", "info");
     try {
+<<<<<<< HEAD
       await fetchData();
+=======
+      await refreshAttendance();
+>>>>>>> c1e7d4fb (fix code)
       await loadTimeRequests();
       toast("Sync Complete", "Attendance records and time requests are up to date.", "success");
     } catch (err: any) {
       toast("Sync Failed", err.message || "Failed to sync device records.", "error");
     }
+<<<<<<< HEAD
   }, [fetchData, loadTimeRequests]);
+=======
+  }, [refreshAttendance, loadTimeRequests]);
+>>>>>>> c1e7d4fb (fix code)
 
   const pendingTimeRequestsCount = useMemo(() => {
     return timeRequests.filter((r) => r.status === "pending").length;
@@ -163,8 +175,13 @@ export default function AttendancePage() {
     });
 
     await loadTimeRequests();
+<<<<<<< HEAD
     await fetchData();
   }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData]);
+=======
+    await refreshAttendance();
+  }, [data.myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, refreshAttendance]);
+>>>>>>> c1e7d4fb (fix code)
 
   const handleRejectTimeRequest = useCallback(async (requestId: string, reason: string) => {
     const approver = myEmployee;
@@ -244,7 +261,7 @@ export default function AttendancePage() {
       timeLogInitialEmployeeId={timeLogInitialEmployeeId}
       canViewAll={canViewAll}
       myEmployee={data.myEmployee}
-      onRefreshData={data.fetchData}
+      onRefreshData={refreshAttendance}
       scheduleTemplates={scheduleTemplates}
       shiftsManager={shiftsManager}
       selectedRecord={selectedRecord}

@@ -42,7 +42,7 @@ export function useAttendanceData(
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
-  const realtimeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const realtimeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;

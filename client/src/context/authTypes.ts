@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 export interface AuthUser {
   id: string;
   email?: string;
+  created_at?: string;
+  last_sign_in_at?: string;
   role?: string;
   user_metadata?: Record<string, any>;
   app_metadata?: Record<string, any>;

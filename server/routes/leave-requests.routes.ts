@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
@@ -121,8 +122,8 @@ router.post('/bulk-approve', validateBody(z.object({ ids: z.array(uuid).min(1).m
 
 router.post('/:id/cancel', validateBody(z.object({ reason: z.string().trim().max(2000).default('') }).strict()), async (req, res, next) => {
   try {
-    if (!uuid.safeParse(req.params.id).success) throw new ValidationError('Invalid leave request ID');
-    const [leave] = await loadLeaves([req.params.id]);
+    if (!uuid.safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid leave request ID');
+    const [leave] = await loadLeaves([routeParam(req.params.id)]);
     const access = await getModuleAccess(req, 'leave');
     if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
     if (!['pending', 'approved'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
@@ -138,8 +139,8 @@ router.post('/:id/cancel', validateBody(z.object({ reason: z.string().trim().max
 
 router.delete('/:id', async (req, res, next) => {
   try {
-    if (!uuid.safeParse(req.params.id).success) throw new ValidationError('Invalid leave request ID');
-    const [leave] = await loadLeaves([req.params.id]);
+    if (!uuid.safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid leave request ID');
+    const [leave] = await loadLeaves([routeParam(req.params.id)]);
     const access = await getModuleAccess(req, 'leave');
     assertCanDelete(access, leave);
     await prisma.leave_requests.update({ where: { id: leave.id }, data: { deleted_at: new Date(), deleted_by: await actorName(req) } });

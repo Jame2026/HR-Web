@@ -57,6 +57,8 @@ export function useAuth() {
 interface MeResponse {
   id: string;
   email?: string;
+  created_at?: string;
+  last_sign_in_at?: string;
   role?: string;
   user_metadata?: Record<string, any>;
   app_metadata?: Record<string, any>;
@@ -91,6 +93,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser({
           id: me.id,
           email: me.email,
+          created_at: me.created_at,
+          last_sign_in_at: me.last_sign_in_at,
           role: me.role,
           user_metadata: me.user_metadata,
           app_metadata: me.app_metadata,
