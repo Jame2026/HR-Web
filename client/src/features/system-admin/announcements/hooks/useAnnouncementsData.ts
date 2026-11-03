@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Announcement } from "../types";
@@ -22,50 +22,38 @@ export function useAnnouncementsData(canManage: boolean) {
     }
 
     setLoading(true);
-    let query = supabase
-      .from("announcements")
-      .select("id, title, content, category, priority, author_name, author_role, pinned, visible_to, published_at, urgent_alert_hours, view_count, created_at, branch_id")
-      .is("deleted_at", null)
-      .or(`branch_id.is.null,branch_id.eq.${targetBranch}`)
-      .order("pinned", { ascending: false })
-      .order("published_at", { ascending: false });
-
-    if (!canManage) {
-      query = query.or("visible_to.eq.all,visible_to.eq.hq");
-    }
-
-    const { data, error } = await query;
-    if (!error && data) {
+    try {
+      const data = await api.get<Announcement[]>(`/announcements?branchId=${encodeURIComponent(targetBranch)}`);
       setAnnouncements(data);
+    } catch (error) {
+      console.error("Failed to load announcements", error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, [isPartnerBranchBlocked, targetBranch, canManage]);
+  }, [isPartnerBranchBlocked, targetBranch]);
 
   const loadAcceptedUrgent = useCallback(async () => {
     if (!user?.id || !mustAcceptUrgentAnnouncements) {
       setAcceptedUrgentIds(new Set());
       return;
     }
-    const { data } = await supabase
-      .from("announcement_acknowledgements")
-      .select("announcement_id")
-      .eq("user_id", user.id);
-    setAcceptedUrgentIds(new Set((data || []).map((row) => row.announcement_id)));
+    try {
+      const ids = await api.get<string[]>("/announcements/acknowledgements");
+      setAcceptedUrgentIds(new Set(ids));
+    } catch (error) {
+      console.error("Failed to load announcement acknowledgements", error);
+    }
   }, [user?.id, mustAcceptUrgentAnnouncements]);
 
   useEffect(() => {
     loadAnnouncements();
     loadAcceptedUrgent();
 
-    const channel = supabase
-      .channel("announcements-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "announcements" }, () =>
-        loadAnnouncements()
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const refresh = window.setInterval(() => {
+      void loadAnnouncements();
+      void loadAcceptedUrgent();
+    }, 30_000);
+    return () => window.clearInterval(refresh);
   }, [loadAnnouncements, loadAcceptedUrgent]);
 
   // Aggregate Metrics

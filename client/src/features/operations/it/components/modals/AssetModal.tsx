@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, memo } from "react";
 import { createPortal } from "react-dom";
 import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "./AssetModalFormFields";
@@ -42,18 +42,13 @@ export const AssetModal = memo(function AssetModal({
   const fetchWorkSites = useCallback(async (branchId?: string | null) => {
     setRefreshingSites(true);
     try {
-      let query = supabase
-        .from("work_locations")
-        .select("id, name, branch_id")
-        .is("deleted_at", null)
-        .order("name");
-
-      if (branchId && branchId !== "all") {
-        query = query.eq("branch_id", branchId);
-      }
-
-      const { data } = await query;
-      setWorkSites(data || []);
+      const params = new URLSearchParams();
+      if (branchId && branchId !== "all") params.set("branchId", branchId);
+      const query = params.toString();
+      const data = await api.get<Array<{ id: string; name: string; branch_id: string | null }>>(
+        `/reference/work-locations${query ? `?${query}` : ""}`
+      );
+      setWorkSites(data);
     } catch (err) {
       console.error("Failed to load work sites:", err);
     } finally {

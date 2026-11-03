@@ -24,8 +24,10 @@ const routes: Route[] = [
     ['post', '/auth/admin/phone-user', 'Create a phone user'], ['post', '/auth/admin/roles', 'Manage role assignments'],
     ['get', '/auth/admin/my-role', 'Get current account role'], ['post', '/auth/admin/password-reset-requests', 'Review a password reset request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Authentication', body: method !== 'get' })),
+  { method: 'get', path: '/announcements', tag: 'Announcements', summary: 'List announcements visible to the authenticated user' },
+  { method: 'get', path: '/announcements/acknowledgements', tag: 'Announcements', summary: 'List the authenticated user\'s announcement acknowledgements' },
   ...[
-    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/directory-metadata', 'Get directory metadata'], ['get', '/employees/manager-names', 'Resolve employee manager names'], ['get', '/employees/{id}/profile-relations', 'Get employee profile relations'], ['post', '/employees/import', 'Import employees'], ['post', '/employees/bulk-delete', 'Move selected employees and accounts to the recycle bin'], ['get', '/recruitment/candidates/search', 'Search candidates'], ['get', '/recruitment/candidates/{id}/approval', 'Get candidate approval'], ['put', '/recruitment/candidates/{id}/approval', 'Save candidate approval'], ['get', '/recruitment/jobs/{jobId}/approval-context', 'Get candidate approval requisition context'],
+    ['get', '/employees/directory', 'List employee directory'], ['get', '/employees/me/profile-data', 'Get the authenticated employee profile, candidate details, manager, and direct reports'], ['get', '/employees/directory-metadata', 'Get directory metadata'], ['get', '/employees/manager-names', 'Resolve employee manager names'], ['get', '/employees/{id}/profile-relations', 'Get employee profile relations'], ['post', '/employees/import', 'Import employees'], ['post', '/employees/bulk-delete', 'Move selected employees and accounts to the recycle bin'], ['get', '/recruitment/candidates/search', 'Search candidates'], ['get', '/recruitment/candidates/{id}/approval', 'Get candidate approval'], ['put', '/recruitment/candidates/{id}/approval', 'Save candidate approval'], ['get', '/recruitment/jobs/{jobId}/approval-context', 'Get candidate approval requisition context'],
     ['get', '/employees/approval-options', 'List approval candidates'], ['get', '/employees/{id}', 'Get an employee'], ['post', '/employees', 'Create an employee'],
     ['post', '/employees/duplicate-check', 'Find employees using an email or phone'], ['patch', '/employees/{id}', 'Update an employee'],
     ['patch', '/employees/{id}/status', 'Update employee status'],
@@ -34,6 +36,30 @@ const routes: Route[] = [
     ['get', '/employees/rate-items', 'List employee rate items'], ['post', '/employees/rate-items', 'Create an employee rate item'],
     ['patch', '/employees/rate-items/{id}', 'Update an employee rate item'], ['delete', '/employees/rate-items/{id}', 'Delete an employee rate item'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Employees', body: method === 'post' || method === 'patch' })),
+  ...[
+    ['get', '/recruitment/hire-data', 'Get aggregated hiring screen data in the caller branch scope'],
+    ['get', '/recruitment/candidates/resolve/{id}', 'Resolve an offer, approval, or interview ID to its candidate'],
+    ['get', '/recruitment/candidates/{id}/interviews', 'List interviews for an authorized candidate'],
+    ['get', '/recruitment/hiring-requests', 'List branch-scoped hiring requisitions'],
+    ['post', '/recruitment/hiring-requests', 'Submit a hiring requisition'],
+    ['get', '/recruitment/hiring-requests/{id}', 'Get a hiring requisition'],
+    ['patch', '/recruitment/hiring-requests/{id}', 'Update an editable hiring requisition'],
+    ['patch', '/recruitment/hiring-requests/{id}/assignment', 'Assign or unassign a recruiter'],
+    ['post', '/recruitment/hiring-requests/{id}/decision', 'Approve the current requisition stage or reject it'],
+    ['delete', '/recruitment/hiring-requests/{id}', 'Soft-delete a requisition owned by the requester'],
+    ['get', '/recruitment/offers', 'List offer letters in the authorized recruitment scope'],
+    ['post', '/recruitment/offers', 'Create a salary proposal for a candidate'],
+    ['get', '/recruitment/offers/{id}', 'Get an offer letter'],
+    ['patch', '/recruitment/offers/{id}', 'Update an offer before it is issued'],
+    ['post', '/recruitment/offers/{id}/decision', 'Approve an offer stage, issue an offer, or record the candidate decision'],
+    ['post', '/recruitment/offers/{id}/restore', 'Restore a soft-deleted offer letter'],
+    ['delete', '/recruitment/offers/{id}', 'Soft-delete an offer letter'],
+    ['get', '/recruitment/contracts', 'List employment contracts in the authorized recruitment scope'],
+    ['post', '/recruitment/contracts', 'Create a draft employment contract'],
+    ['get', '/recruitment/contracts/{id}', 'Get an employment contract'],
+    ['patch', '/recruitment/contracts/{id}', 'Update a draft employment contract'],
+    ['post', '/recruitment/contracts/{id}/advance', 'Advance the contract to the next authorized workflow stage'],
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Recruitment', body: method === 'post' || method === 'patch' })),
   ...[
     ['post', '/attendance/check-in', 'Check in'], ['post', '/attendance/check-out', 'Check out'],
     ['post', '/attendance/records', 'Create an attendance record'], ['patch', '/attendance/records/{id}', 'Update an attendance record'],
@@ -102,6 +128,8 @@ const routes: Route[] = [
     ['post', '/settings/cache/update-config', 'Update cache configuration'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Settings', body: method === 'post' })),
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  { method: 'get', path: '/analytics/report-filters', tag: 'Analytics', summary: 'Get branch-scoped report department filters' },
+  { method: 'get', path: '/analytics/attendance-records', tag: 'Analytics', summary: 'List branch-scoped attendance records for reports, including optional recycle-bin records' },
   { method: 'get', path: '/analytics/branch', tag: 'Analytics', summary: 'Get branch scoped analytics data' },
   { method: 'post', path: '/announcements/{id}/view', tag: 'Announcements', summary: 'Increment announcement view count' },
   { method: 'patch', path: '/announcements/{id}/pin', tag: 'Announcements', summary: 'Pin or unpin an announcement', body: true },
@@ -119,6 +147,7 @@ const routes: Route[] = [
   { method: 'post', path: '/tools/{toolId}/assignments', tag: 'Tools', summary: 'Grant tool access to employees', body: true },
   { method: 'patch', path: '/tools/assignments/{assignmentId}/revoke', tag: 'Tools', summary: 'Revoke a tool assignment' },
   { method: 'patch', path: '/tools/{toolId}/status', tag: 'Tools', summary: 'Update tool status', body: true },
+  { method: 'get', path: '/it/management-data', tag: 'IT assets', summary: 'List IT assets, tickets, employees, and accessible branches' },
   { method: 'post', path: '/onboarding/start', tag: 'Onboarding', summary: 'Hire a candidate or start onboarding for an employee', body: true },
   { method: 'get', path: '/onboarding/requests/{id}/activity', tag: 'Onboarding', summary: 'Get onboarding request activity' },
   { method: 'get', path: '/onboarding/requests/{id}/requirements', tag: 'Onboarding', summary: 'Get selected onboarding requirements' },
@@ -167,12 +196,15 @@ const routes: Route[] = [
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Auth admin', body: method === 'post' || method === 'patch' })),
   { method: 'get' as Method, path: '/missions/types', tag: 'Missions', summary: 'Get mission types' },
   { method: 'put' as Method, path: '/missions/types', tag: 'Missions', summary: 'Save mission types', body: true },
+  { method: 'get' as Method, path: '/missions/creation-context', tag: 'Missions', summary: 'List employees available for mission creation' },
   { method: 'get' as Method, path: '/missions', tag: 'Missions', summary: 'List missions' },
   { method: 'post' as Method, path: '/missions', tag: 'Missions', summary: 'Create a mission', body: true },
   { method: 'post' as Method, path: '/missions/scheduled-task', tag: 'Missions', summary: 'Create a multi-employee mission or outside-work task', body: true },
   { method: 'post' as Method, path: '/tasks/outside-work/sync-attendance', tag: 'Tasks', summary: 'Synchronize attendance from active outside-work tasks', body: true },
   { method: 'get', path: '/recruitment/hire-data', tag: 'Recruitment', summary: 'Get aggregated hiring screen data' },
   { method: 'post', path: '/documents', tag: 'Documents', summary: 'Create a document', body: true },
+  { method: 'get', path: '/documents', tag: 'Documents', summary: 'List branch-scoped documents and folders' },
+  { method: 'post', path: '/documents/{id}/download', tag: 'Documents', summary: 'Increment the download count for a visible document' },
   { method: 'patch', path: '/documents/{id}', tag: 'Documents', summary: 'Update a document', body: true },
   { method: 'delete', path: '/documents/{id}', tag: 'Documents', summary: 'Move a document to the recycle bin' },
   { method: 'get' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Get a mission' },
@@ -181,6 +213,7 @@ const routes: Route[] = [
   { method: 'patch' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Update a mission', body: true },
   { method: 'delete' as Method, path: '/missions/{id}', tag: 'Missions', summary: 'Delete a mission' },
   { method: 'get' as Method, path: '/working-outside', tag: 'Working Outside', summary: 'List working outside records' },
+  { method: 'post' as Method, path: '/working-outside', tag: 'Working Outside', summary: 'Create an outside-work task or submit an own request', body: true },
   { method: 'post' as Method, path: '/working-outside/check-in', tag: 'Working Outside', summary: 'GPS check-in for working outside', body: true },
   { method: 'post' as Method, path: '/working-outside/check-out', tag: 'Working Outside', summary: 'GPS check-out for working outside', body: true },
   { method: 'delete' as Method, path: '/working-outside/{id}', tag: 'Working Outside', summary: 'Delete working outside record' },
@@ -219,6 +252,17 @@ const objectBody = (properties: Record<string, unknown>, required: string[] = []
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
 const requestSchemas: Record<string, unknown> = {
+  'post /recruitment/hiring-requests': objectBody({ title: string, department: string, division: { ...string, nullable: true }, company: { ...string, nullable: true }, business_unit: { ...string, nullable: true }, site: { ...string, nullable: true }, branch_id: { ...uuid, nullable: true }, position_type: { type: 'string', enum: ['new', 'replacement'] }, replacement_for_id: { ...uuid, nullable: true }, replacement_for_name: { ...string, nullable: true }, location: { ...string, nullable: true }, target_joining_date: { ...date, nullable: true }, job_description: { ...string, nullable: true }, jd_summary: { ...string, nullable: true }, jd_responsibilities: { ...string, nullable: true }, jd_requirements: { ...string, nullable: true }, jd_qualifications: { ...string, nullable: true }, jd_reporting_line: { ...string, nullable: true }, jd_template_id: { ...uuid, nullable: true }, hiring_manager_id: { ...uuid, nullable: true }, hiring_manager_name: { ...string, nullable: true }, assigned_recruiter_id: { ...uuid, nullable: true }, headcount: { type: 'integer', minimum: 1, maximum: 1000 }, employment_type: string, employee_level: { ...string, nullable: true }, contract_type: { ...string, nullable: true }, employee_type: { ...string, nullable: true }, salary_min: { type: 'number', minimum: 0, nullable: true }, salary_max: { type: 'number', minimum: 0, nullable: true }, justification: { ...string, nullable: true }, urgency: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] } }, ['title', 'department']),
+  'patch /recruitment/hiring-requests/{id}': objectBody({ title: string, department: string, division: { ...string, nullable: true }, company: { ...string, nullable: true }, business_unit: { ...string, nullable: true }, site: { ...string, nullable: true }, branch_id: { ...uuid, nullable: true }, position_type: { type: 'string', enum: ['new', 'replacement'] }, replacement_for_id: { ...uuid, nullable: true }, replacement_for_name: { ...string, nullable: true }, location: { ...string, nullable: true }, target_joining_date: { ...date, nullable: true }, job_description: { ...string, nullable: true }, jd_summary: { ...string, nullable: true }, jd_responsibilities: { ...string, nullable: true }, jd_requirements: { ...string, nullable: true }, jd_qualifications: { ...string, nullable: true }, jd_reporting_line: { ...string, nullable: true }, jd_template_id: { ...uuid, nullable: true }, hiring_manager_id: { ...uuid, nullable: true }, hiring_manager_name: { ...string, nullable: true }, assigned_recruiter_id: { ...uuid, nullable: true }, headcount: { type: 'integer', minimum: 1, maximum: 1000 }, employment_type: string, employee_level: { ...string, nullable: true }, contract_type: { ...string, nullable: true }, employee_type: { ...string, nullable: true }, salary_min: { type: 'number', minimum: 0, nullable: true }, salary_max: { type: 'number', minimum: 0, nullable: true }, justification: { ...string, nullable: true }, urgency: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] } }),
+  'patch /recruitment/hiring-requests/{id}/assignment': objectBody({ employeeId: { ...uuid, nullable: true } }, ['employeeId']),
+  'post /recruitment/hiring-requests/{id}/decision': objectBody({ action: { type: 'string', enum: ['approve', 'reject'] }, reason: { type: 'string', maxLength: 2000 } }, ['action']),
+  'post /recruitment/offers': objectBody({ candidate_id: uuid, hiring_request_id: { ...uuid, nullable: true }, job_posting_id: { ...uuid, nullable: true }, base_salary: { type: 'number', minimum: 0 }, probation_salary: { type: 'number', minimum: 0, nullable: true }, probation_months: { type: 'integer', minimum: 0, maximum: 60 }, target_start_date: date, allowances: { type: 'array', maxItems: 100, items: {} }, benefits_summary: { ...string, nullable: true }, special_terms: { ...string, nullable: true }, proposal_notes: { ...string, nullable: true }, employment_type: string, working_days: { ...string, nullable: true }, working_time: { ...string, nullable: true }, reporting_to: { ...string, nullable: true } }, ['candidate_id', 'base_salary', 'target_start_date']),
+  'patch /recruitment/offers/{id}': objectBody({ base_salary: { type: 'number', minimum: 0 }, probation_salary: { type: 'number', minimum: 0, nullable: true }, probation_months: { type: 'integer', minimum: 0, maximum: 60 }, target_start_date: date, allowances: { type: 'array', maxItems: 100, items: {} }, benefits_summary: { ...string, nullable: true }, special_terms: { ...string, nullable: true }, proposal_notes: { ...string, nullable: true }, salary_approval_notes: { ...string, nullable: true }, hr_review_notes: { ...string, nullable: true }, management_approval_notes: { ...string, nullable: true }, job_title: string, department: string, division: { ...string, nullable: true }, business_unit: { ...string, nullable: true }, reporting_to: { ...string, nullable: true }, employment_type: string, working_days: { ...string, nullable: true }, working_time: { ...string, nullable: true } }),
+  'post /recruitment/offers/{id}/decision': objectBody({ action: { type: 'string', enum: ['approve', 'issue', 'accept', 'reject'] }, notes: { type: 'string', maxLength: 2000 }, rejectionReason: { type: 'string', maxLength: 2000 }, expiryDate: date, signedDoc: objectBody({ name: string, url: { type: 'string', format: 'uri' }, size: { type: 'integer', minimum: 0 }, type: string }, ['name', 'url']) }, ['action']),
+  'post /recruitment/contracts': objectBody({ candidate_id: uuid, job_posting_id: { ...uuid, nullable: true }, branch_id: { ...uuid, nullable: true }, offer_id: { ...uuid, nullable: true }, offer_reference: { ...string, nullable: true }, position_title: string, department: string, business_unit_name: string, contract_type: { type: 'string', enum: ['probationary', 'fixed_term', 'permanent'] }, start_date: date, end_date: { ...date, nullable: true }, probation_months: { type: 'integer', minimum: 0, maximum: 60 }, monthly_salary: { type: 'number', minimum: 0 }, currency: { type: 'string', maxLength: 10 }, work_schedule: { ...string, nullable: true }, work_location: { ...string, nullable: true }, contract_url: { type: 'string', format: 'uri', nullable: true } }, ['candidate_id', 'position_title', 'department', 'business_unit_name', 'contract_type', 'start_date', 'probation_months', 'monthly_salary', 'currency']),
+  'patch /recruitment/contracts/{id}': objectBody({ position_title: string, department: string, business_unit_name: string, contract_type: { type: 'string', enum: ['probationary', 'fixed_term', 'permanent'] }, start_date: date, end_date: { ...date, nullable: true }, probation_months: { type: 'integer', minimum: 0, maximum: 60 }, monthly_salary: { type: 'number', minimum: 0 }, currency: { type: 'string', maxLength: 10 }, work_schedule: { ...string, nullable: true }, work_location: { ...string, nullable: true }, contract_url: { type: 'string', format: 'uri', nullable: true } }),
+  'post /recruitment/contracts/{id}/advance': objectBody({ stage: { type: 'string', enum: ['hr_director_approval', 'chairwoman_approval', 'issued', 'signed', 'completed'] }, notes: { type: 'string', maxLength: 2000 }, signed_contract_url: { type: 'string', format: 'uri' } }, ['stage']),
+  'post /working-outside': objectBody({ employeeId: uuid, title: { type: 'string', minLength: 1, maxLength: 200 }, description: { ...string, maxLength: 20000, nullable: true }, workDate: date, address: { ...string, maxLength: 500, nullable: true }, latitude: { type: 'number', minimum: -90, maximum: 90, nullable: true }, longitude: { type: 'number', minimum: -180, maximum: 180, nullable: true }, accuracyM: { type: 'integer', minimum: 0, nullable: true }, requestApproval: { type: 'boolean', default: false } }, ['employeeId', 'title', 'workDate']),
   'post /tools/{toolId}/assignments': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
   'patch /tools/{toolId}/status': objectBody({ status: { type: 'string', enum: ['active', 'inactive'] } }, ['status']),
   'put /settings/system': objectBody({ entries: { type: 'array', minItems: 1, maxItems: 200, items: objectBody({ key: { type: 'string', minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_.:-]+$' }, value: { oneOf: [{ type: 'string', maxLength: 100000 }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }] }, type: { type: 'string', maxLength: 50 } }, ['key', 'value']) } }, ['entries']),
@@ -252,6 +296,7 @@ const requestSchemas: Record<string, unknown> = {
   'post /auth/admin/roles': objectBody({ action: { type: 'string', enum: ['list_deleted_users', 'update_role', 'delete_assignment', 'restore_assignment', 'delete_user_forever'] }, assignmentId: {}, roleId: {}, email: { type: 'string', nullable: true }, displayName: { type: 'string', nullable: true } }, ['action']),
   'post /auth/admin/password-reset-requests': objectBody({ requestId: string, action: { type: 'string', enum: ['approve', 'reject'] }, note: string, redirectTo: string }, ['requestId', 'action']),
   'post /employees': objectBody({ employeeCode: string, firstName: string, lastName: string, email: { type: 'string', format: 'email' }, phone: string, role: { type: 'string', enum: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'] }, branchId: uuid, departmentId: uuid }, ['employeeCode', 'firstName', 'lastName']),
+  'post /employees/duplicate-check': objectBody({ excludeId: { ...uuid, nullable: true }, email: { type: 'string', maxLength: 320, nullable: true }, phone: { type: 'string', maxLength: 64, nullable: true }, employeeCode: { type: 'string', maxLength: 64, nullable: true } }),
   'post /employees/bulk-delete': objectBody({ ids: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['ids']),
   'post /onboarding/start': {
     ...objectBody({
@@ -340,8 +385,72 @@ const requestSchemas: Record<string, unknown> = {
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'get /reference/managed-shifts': [
+    { name: 'branchId', in: 'query', description: 'Branch UUID. Required except for scope=master.', schema: uuid },
+    { name: 'scope', in: 'query', schema: { type: 'string', enum: ['master', 'report'] } },
+    { name: 'from', in: 'query', description: 'Optional inclusive shift date lower bound.', schema: date },
+    { name: 'to', in: 'query', description: 'Optional inclusive shift date upper bound.', schema: date },
+    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted shifts and assignments; requires reports access.', schema: { type: 'boolean', default: false } },
+  ],
+  'get /analytics/report-filters': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID; the server enforces analytics or reports access and branch scope.', schema: uuid },
+  ],
+  'get /leaves': [
+    { name: 'branchId', in: 'query', schema: uuid },
+    { name: 'employeeId', in: 'query', description: 'Optional comma-separated employee UUID filter.', schema: { type: 'string', maxLength: 18499 } },
+    { name: 'includeDeleted', in: 'query', description: 'Include deleted leave rows for global or branch leave managers.', schema: { type: 'boolean', default: false } },
+  ],
+  'get /analytics/attendance-records': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID; the server enforces analytics access and branch scope.', schema: uuid },
+    { name: 'dateFrom', in: 'query', schema: date },
+    { name: 'dateTo', in: 'query', schema: date },
+    { name: 'recordStatus', in: 'query', schema: { type: 'string', enum: ['all', 'active', 'deleted'], default: 'all' } },
+  ],
+  'get /hr/meeting-rooms/bookings': [
+    { name: 'scope', in: 'query', description: 'Use report access rules for unbounded or recycle-bin queries.', schema: { type: 'string', enum: ['report'] } },
+    { name: 'from', in: 'query', description: 'Optional inclusive booking date lower bound.', schema: date },
+    { name: 'to', in: 'query', description: 'Optional inclusive booking date upper bound.', schema: date },
+    { name: 'branchId', in: 'query', schema: uuid },
+    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted bookings and rooms; requires reports access.', schema: { type: 'boolean', default: false } },
+  ],
+  'get /meeting-rooms/bookings': [
+    { name: 'scope', in: 'query', description: 'Use report access rules for unbounded or recycle-bin queries.', schema: { type: 'string', enum: ['report'] } },
+    { name: 'from', in: 'query', description: 'Optional inclusive booking date lower bound.', schema: date },
+    { name: 'to', in: 'query', description: 'Optional inclusive booking date upper bound.', schema: date },
+    { name: 'branchId', in: 'query', schema: uuid },
+    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted bookings and rooms; requires reports access.', schema: { type: 'boolean', default: false } },
+  ],
+  'get /recruitment/hire-data': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID. The server enforces caller branch access.', schema: uuid },
+  ],
+  'get /recruitment/contracts': [
+    { name: 'candidateId', in: 'query', schema: uuid },
+  ],
+  'get /recruitment/offers': [
+    { name: 'candidateId', in: 'query', schema: uuid },
+    { name: 'offerNumber', in: 'query', schema: { type: 'string', maxLength: 100 } },
+  ],
+  'get /recruitment/hiring-requests': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID. Caller access is enforced by the server.', schema: uuid },
+  ],
+  'get /announcements': [
+    { name: 'branchId', in: 'query', required: true, description: 'Branch UUID. Non-global users can only query their assigned branch.', schema: uuid },
+  ],
+  'get /missions/creation-context': [
+    { name: 'outsideWork', in: 'query', description: 'Use attendance permissions when true; otherwise mission permissions apply.', schema: { type: 'boolean', default: false } },
+    { name: 'branchId', in: 'query', description: 'Optional branch filter; caller access is still enforced.', schema: uuid },
+  ],
+  'get /documents': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID; non-global users are restricted to their assigned branch.', schema: uuid },
+  ],
+  'get /it/management-data': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID. Non-global users may only select their assigned branch.', schema: uuid },
+  ],
   'get /tools': [
     { name: 'branchId', in: 'query', description: 'Branch UUID to scope the tool catalogue; branch users are always restricted to their own branch.', schema: uuid },
+  ],
+  'get /reference/work-locations': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID filter.', schema: uuid },
   ],
   'get /employees/directory': [
     { name: 'search', in: 'query', description: 'Search employee names, identifiers, contact details, role, or department.', schema: { type: 'string', maxLength: 200 } },
@@ -371,10 +480,6 @@ const queryParameters: Record<string, Array<Record<string, unknown>>> = {
     { name: 'employeeId', in: 'query', required: true, schema: string },
     { name: 'date', in: 'query', required: true, schema: date },
   ],
-  'get /leaves': [
-    { name: 'branchId', in: 'query', schema: uuid },
-    { name: 'employeeId', in: 'query', description: 'Employee UUID or employee_code', schema: string },
-  ],
   'get /leaves/team': [{ name: 'branchId', in: 'query', schema: uuid }],
   'get /missions': [
     { name: 'employeeId', in: 'query', description: 'Employee UUID or employee_code', schema: string },
@@ -389,6 +494,11 @@ const queryParameters: Record<string, Array<Record<string, unknown>>> = {
 
 export function addMissingOperations(existing: Record<string, unknown>) {
   const paths: Record<string, Record<string, unknown>> = { ...existing } as Record<string, Record<string, unknown>>;
+  const includeDeletedListPaths = new Set([
+    '/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks',
+    '/payroll/records', '/finance/expenses', '/work-logs', '/hr/movements',
+    '/hr/training/courses', '/hr/training/enrollments', '/hr/disciplinary/records',
+  ]);
   for (const route of routes) {
     const current = paths[route.path] || {};
     if (current[route.method]) continue;
@@ -397,6 +507,9 @@ export function addMissingOperations(existing: Record<string, unknown>) {
     }));
     const key = `${route.method} ${route.path}`;
     parameters.push(...(queryParameters[key] || []));
+    if (route.method === 'get' && includeDeletedListPaths.has(route.path)) {
+      parameters.push({ name: 'includeDeleted', in: 'query', description: 'Include soft-deleted records within the caller’s authorized module and branch scope.', schema: { type: 'boolean', default: false } });
+    }
     const schema = requestSchemas[key];
     paths[route.path] = {
       ...current,

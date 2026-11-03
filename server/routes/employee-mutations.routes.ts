@@ -1,7 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
-import { validateBody } from '../middleware/validation.middleware.js';
 import { assertRecordAccess, getModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
 import { classifyFields, parseEmployeePatch } from '../services/employee-update-policy.js';
@@ -9,6 +8,7 @@ import { projectEmployee } from '../services/employee-projection.js';
 import { cacheService } from '../services/cache.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { employeeBulkDeleteController } from '../controllers/employee-bulk-delete.controller.js';
+import { employeeDuplicateController } from '../controllers/employee-duplicate.controller.js';
 
 /** Employee updates, mounted inside the employee router (which already authenticates). */
 const router = Router();
@@ -50,15 +50,7 @@ async function audit(req: Request, id: string, branchId: string | null, descript
 }
 
 /** Returns the names of other employees already using an email or phone; used by forms before saving. */
-router.post('/duplicate-check', validateBody(z.object({
-  excludeId: uuid.nullable().optional(),
-  email: z.string().max(320).nullable().optional(),
-  phone: z.string().max(64).nullable().optional(),
-}).strict()), async (req, res, next) => {
-  try {
-    res.json({ success: true, data: await findDuplicates(req.body.excludeId ?? null, req.body.email, req.body.phone) });
-  } catch (error) { next(error); }
-});
+router.post('/duplicate-check', employeeDuplicateController.check);
 
 router.patch('/:id', async (req, res, next) => {
   try {

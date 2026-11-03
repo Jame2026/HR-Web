@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import { DEFAULT_MISSION_TYPES, type MissionRecord, type MissionTypeOption } from "../types";
+import type { MissionRecord, MissionTypeOption } from "../types";
 
 export function parseMissionRecord(t: any): MissionRecord {
   const desc = t.description || "";
@@ -128,10 +128,9 @@ export async function checkOutOutsideWork(payload: {
 export async function fetchMissionTypes(): Promise<MissionTypeOption[]> {
   try {
     const list = await api.get<MissionTypeOption[]>("/missions/types");
-    if (Array.isArray(list) && list.length > 0) return list;
-    return DEFAULT_MISSION_TYPES;
+    return Array.isArray(list) ? list : [];
   } catch {
-    return DEFAULT_MISSION_TYPES;
+    return [];
   }
 }
 

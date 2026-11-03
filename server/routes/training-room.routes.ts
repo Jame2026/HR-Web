@@ -106,25 +106,32 @@ router.get('/meeting-rooms/rooms', async (req, res, next) => {
 
 router.get('/meeting-rooms/bookings', async (req, res, next) => {
   try {
-    const query = z.object({ from: dateOnly, to: dateOnly, branchId: uuid.optional() }).strict().safeParse(req.query);
+    const query = z.object({ from: dateOnly.optional(), to: dateOnly.optional(), branchId: uuid.optional(), includeDeleted: z.enum(['true', 'false']).optional(), scope: z.enum(['report']).optional() }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid booking query', query.error.flatten());
-    if (query.data.from > query.data.to) throw new ValidationError('Booking range is invalid');
-    const access = await requireModuleAccess(req, 'meeting-rooms');
+    if (query.data.from && query.data.to && query.data.from > query.data.to) throw new ValidationError('Booking range is invalid');
+    const reportScope = query.data.scope === 'report';
+    const includeDeleted = query.data.includeDeleted === 'true';
+    if ((includeDeleted || (!query.data.from && !query.data.to)) && !reportScope) throw new ValidationError('Unbounded or deleted booking queries require scope=report');
+    const access = await requireModuleAccess(req, reportScope ? 'reports' : 'meeting-rooms');
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
+    const dateRange = query.data.from || query.data.to ? {
+      ...(query.data.from ? { gte: new Date(`${query.data.from}T00:00:00.000Z`) } : {}),
+      ...(query.data.to ? { lte: new Date(`${query.data.to}T00:00:00.000Z`) } : {}),
+    } : undefined;
     const [rooms, bookings, courses] = await Promise.all([
-      prisma.meeting_rooms.findMany({ where: { deleted_at: null, ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, branch_id: true } }),
+      prisma.meeting_rooms.findMany({ where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, branch_id: true } }),
       prisma.room_bookings.findMany({
-        where: { deleted_at: null, date: { gte: new Date(`${query.data.from}T00:00:00.000Z`), lte: new Date(`${query.data.to}T00:00:00.000Z`) },
-          meeting_rooms: { deleted_at: null, ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) } },
+        where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(dateRange ? { date: dateRange } : {}),
+          meeting_rooms: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) } },
         select: { id: true, room_id: true, title: true, booked_by: true, date: true, start_time: true, end_time: true, status: true,
           attendees_count: true, special_requirements: true, refreshments: true, approved_requirements: true, declined_requirements: true,
           approved_refreshments: true, declined_refreshments: true, approval_notes: true, approved_by: true, approved_at: true,
-          rejection_reason: true, cancelled_by: true, cancelled_at: true, created_at: true,
+          rejection_reason: true, cancelled_by: true, cancelled_at: true, created_at: true, deleted_at: true, deleted_by: true,
           employees_room_bookings_booked_byToemployees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, email: true, branch_id: true } } },
         orderBy: [{ date: 'asc' }, { start_time: 'asc' }],
       }),
-      prisma.training_courses.findMany({ where: { deleted_at: null, scheduled_date: { gte: new Date(`${query.data.from}T00:00:00.000Z`), lte: new Date(`${query.data.to}T00:00:00.000Z`) },
+      prisma.training_courses.findMany({ where: { deleted_at: null, ...(dateRange ? { scheduled_date: dateRange } : {}),
         ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) },
         select: { id: true, title: true, description: true, category: true, instructor: true, scheduled_date: true, start_time: true, end_time: true, location: true, created_by_name: true, branch_id: true } }),
     ]);

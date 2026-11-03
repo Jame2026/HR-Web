@@ -32,6 +32,7 @@ import { announcementsRoutes } from './announcements.routes.js';
 import { toolsRoutes } from './tools.routes.js';
 import { itTicketRoutes } from './it-ticket.routes.js';
 import { itAssetRoutes } from './it-asset.routes.js';
+import { itManagementDataRoutes } from './it-management-data.routes.js';
 import { documentFolderRoutes } from './document-folder.routes.js';
 import { documentRoutes } from './document.routes.js';
 
@@ -64,6 +65,7 @@ apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/tools', toolsRoutes);
 apiRouter.use('/it/tickets', itTicketRoutes);
 apiRouter.use('/it/assets', itAssetRoutes);
+apiRouter.use('/it/management-data', itManagementDataRoutes);
 apiRouter.use('/document-folders', documentFolderRoutes);
 apiRouter.use('/documents', documentRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);

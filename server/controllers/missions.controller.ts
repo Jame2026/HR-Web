@@ -33,6 +33,15 @@ export class MissionsController extends BaseController {
     } catch (e) { next(e); }
   };
 
+  getCreationContext = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ outsideWork: z.enum(['true', 'false']).optional(), branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid mission creation context', query.error.flatten());
+      const data = await this.service.getCreationEmployees(req, query.data.outsideWork === 'true', query.data.branchId);
+      return this.ok(res, data);
+    } catch (error) { next(error); }
+  };
+
   saveTypes = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.service.saveMissionTypes(req.body);

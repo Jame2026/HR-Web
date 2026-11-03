@@ -1,6 +1,38 @@
 import { prisma } from '../config/database.js';
 
 export class AnnouncementService {
+  async getAccessMetadata(id: string) {
+    return prisma.announcements.findFirst({
+      where: { id, deleted_at: null },
+      select: { id: true, branch_id: true, visible_to: true },
+    });
+  }
+
+  async listForBranch(branchId: string, canManage: boolean) {
+    return prisma.announcements.findMany({
+      where: {
+        deleted_at: null,
+        OR: [{ branch_id: null }, { branch_id: branchId }],
+        ...(!canManage ? { visible_to: { in: ['all', 'hq'] } } : {}),
+      },
+      select: {
+        id: true, title: true, content: true, category: true, priority: true,
+        author_name: true, author_role: true, pinned: true, visible_to: true,
+        published_at: true, urgent_alert_hours: true, view_count: true,
+        created_at: true, branch_id: true,
+      },
+      orderBy: [{ pinned: 'desc' }, { published_at: 'desc' }],
+    });
+  }
+
+  async getAcknowledgedIds(userId: string) {
+    const rows = await prisma.announcement_acknowledgements.findMany({
+      where: { user_id: userId },
+      select: { announcement_id: true },
+    });
+    return rows.map((row) => row.announcement_id);
+  }
+
   async getBranchId(id: string) {
     return (await prisma.announcements.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true } }))?.branch_id ?? null;
   }

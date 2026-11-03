@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { OutsideWorkCard, type OutsideWorkRecord } from "./outside-work/OutsideWorkCard";
 import { OutsideWorkActiveBanner } from "./outside-work/OutsideWorkActiveBanner";
 import { OutsideWorkStats } from "./outside-work/OutsideWorkStats";
@@ -24,34 +24,30 @@ export default function WorkOutsideTab({ employeeId }: Props) {
   useEffect(() => {
     if (!employeeId) return;
     setLoading(true);
-
-    // Fetch any currently active (checked-in) outside work record
-    supabase
-      .from("working_outside")
-      .select("id, title, work_status, work_checked_in_at, work_checked_out_at, work_address, work_lat, work_lng, work_image_url, work_media_urls, work_check_out_address, work_check_out_lat, work_check_out_lng, work_check_out_image_url, work_check_out_media_urls")
-      .eq("employee_id", employeeId)
-      .eq("work_status", "checked_in")
-      .is("deleted_at", null)
-      .maybeSingle()
-      .then(({ data }) => setActiveRecord(data as OutsideWorkRecord | null));
-
-    supabase
-      .from("working_outside")
-      .select("id, title, work_status, work_checked_in_at, work_checked_out_at, work_address, work_lat, work_lng, work_image_url, work_media_urls, work_check_out_address, work_check_out_lat, work_check_out_lng, work_check_out_image_url, work_check_out_media_urls")
-      .eq("employee_id", employeeId)
-      .is("deleted_at", null)
-      .not("work_checked_in_at", "is", null)
-      .order("work_checked_in_at", { ascending: false })
-      .then(({ data }) => {
-        const filtered = (data || []).filter((r: OutsideWorkRecord) => {
-          if (!r.work_checked_in_at) return false;
-          const d = new Date(r.work_checked_in_at);
-          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-          return ym === filterMonth;
-        });
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await api.get<OutsideWorkRecord[]>(`/working-outside?employeeId=${encodeURIComponent(employeeId)}`);
+        if (cancelled) return;
+        setActiveRecord(data.find((record) => record.work_status === "checked_in") || null);
+        const filtered = data.filter((record) => {
+          if (!record.work_checked_in_at) return false;
+          const date = new Date(record.work_checked_in_at);
+          const yearMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+          return yearMonth === filterMonth;
+        }).sort((a, b) => new Date(b.work_checked_in_at || 0).getTime() - new Date(a.work_checked_in_at || 0).getTime());
         setRecords(filtered);
-        setLoading(false);
-      });
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Failed to load outside-work history", error);
+          setActiveRecord(null);
+          setRecords([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [employeeId, filterMonth]);
 
   const totalDuration = records.reduce((sum, r) => {

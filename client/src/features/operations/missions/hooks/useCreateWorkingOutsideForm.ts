@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { usePermissions } from "@/hooks/usePermissions";
 import { toast } from "@/components/Toast";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { formatSubtasksToDescription, getAvatarColor } from "@/features/operations/tasks/taskUtils";
@@ -75,15 +75,8 @@ export function useCreateWorkingOutsideForm() {
     setLoading(true);
     const request = (async () => {
       try {
-        const { data, error } = await supabase
-          .from("employees")
-          .select(
-            "id, first_name, last_name, display_name, full_name, employee_code, biometric_user_id, role, position, division, bu_full_name, code_bu, department, avatar_url, join_date, start_date, reports_to, line_manager, head_of_department, head_of_department_id, branch_id, status, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, branches(name, location), work_locations:default_work_location_id(name)"
-          )
-          .is("deleted_at", null)
-          .order("first_name");
-        if (error) throw error;
-        const list = (data || []) as FullEmployee[];
+        const data = await api.get<FullEmployee[]>("/missions/creation-context?outsideWork=true");
+        const list = Array.isArray(data) ? data : [];
         setEmployees(list);
         setLoaded(true);
 
@@ -149,27 +142,17 @@ export function useCreateWorkingOutsideForm() {
       if (isRequest) taskDescription = `[Outside Work Request — Pending Supervisor & Head of Department Approval]\n\n${taskDescription}`;
       if (attachmentUrl) taskDescription += `\n\nAttachment: ${attachmentUrl}`;
 
-      const assignedBy = myEmployee?.id || assigneeId;
-      const { data: createdTask, error } = await supabase
-        .from("working_outside")
-        .insert({
-          title: title.trim(),
-          description: taskDescription || null,
-          employee_id: assigneeId,
-          assigned_by: assignedBy,
-          branch_id: ((lockRequestAssignee ? myEmployee : selectedEmployee) as any)?.branch_id || null,
-          work_type: "Outside Work",
-          work_date: startDate || today(),
-          status: isRequest ? "blocked" : "in_progress",
-          work_status: null,
-          work_address: location?.address || null,
-          work_lat: location?.lat || null,
-          work_lng: location?.lng || null,
-          work_accuracy_m: location?.accuracy || null,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
+      const createdTask = await api.post<{ id: string }>("/working-outside", {
+        employeeId: assigneeId,
+        title: title.trim(),
+        description: taskDescription || null,
+        workDate: startDate || today(),
+        address: location?.address || null,
+        latitude: location?.lat ?? null,
+        longitude: location?.lng ?? null,
+        accuracyM: location?.accuracy ?? null,
+        requestApproval: isRequest,
+      });
 
       const requester = lockRequestAssignee ? myEmployee : selectedEmployee;
       if (isRequest && requester && createdTask?.id) {

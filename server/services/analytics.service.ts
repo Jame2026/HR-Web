@@ -1,6 +1,49 @@
 import { prisma } from '../config/database.js';
 
+type AttendanceReportFilters = {
+  branchId?: string | null;
+  dateFrom?: string;
+  dateTo?: string;
+  recordStatus?: 'all' | 'active' | 'deleted';
+};
+
 export class AnalyticsService {
+  async getReportFilters(branchId?: string | null) {
+    const departments = await prisma.employees.findMany({
+      where: { deleted_at: null, status: 'active', ...(branchId ? { branch_id: branchId } : {}) },
+      distinct: ['department'], select: { department: true }, orderBy: { department: 'asc' },
+    });
+    return { departments: departments.map((row) => row.department).filter((value): value is string => Boolean(value)) };
+  }
+
+  async getAttendanceReportRows(filters: AttendanceReportFilters) {
+    const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
+    const rows = await prisma.attendance_records.findMany({
+      where: {
+        ...(branchId ? { employees: { branch_id: branchId } } : {}),
+        ...(dateFrom || dateTo ? { date: {
+          ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
+          ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
+        } } : {}),
+        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+      },
+      select: {
+        id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
+        status: true, late_minutes: true, notes: true, deleted_at: true, deleted_by: true,
+        employees: { select: { first_name: true, last_name: true, department: true, role: true, branches: { select: { name: true } } } },
+      },
+      orderBy: [{ date: 'desc' }, { id: 'asc' }],
+      take: 10000,
+    });
+    return rows.map((row) => ({
+      ...row,
+      date: row.date.toISOString().slice(0, 10),
+      clock_in: row.clock_in?.toISOString().slice(11, 19) ?? null,
+      clock_out: row.clock_out?.toISOString().slice(11, 19) ?? null,
+      deleted_at: row.deleted_at?.toISOString() ?? null,
+    }));
+  }
+
   async getBranchAnalytics(branchId: string) {
     const [employees, leaveRequests, payroll, jobs, candidates, offboarding, expenses, assets, tickets, enrollments, plans] = await Promise.all([
       prisma.employees.findMany({

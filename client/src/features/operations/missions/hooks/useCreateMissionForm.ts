@@ -2,9 +2,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
-import { DEFAULT_MISSION_TYPES, MISSION_TYPES_STORAGE_KEY, type MissionTypeOption } from "../types";
+import type { MissionTypeOption } from "../types";
 import { submitMissionTask } from "@/features/time-attendance/attendance/components/schedule-matrix/missionTaskSubmit";
 import type { FullEmployee } from "@/features/time-attendance/attendance/components/schedule-matrix/CellLeaveEmployeeCard";
 import { fetchMissionTypes } from "../services/missionService";
@@ -40,7 +39,7 @@ export function useCreateMissionForm() {
   const [isEmpDropdownOpen, setIsEmpDropdownOpen] = useState(false);
   const empDropdownRef = useRef<HTMLDivElement>(null);
 
-  const [missionTypes, setMissionTypes] = useState<MissionTypeOption[]>(DEFAULT_MISSION_TYPES);
+  const [missionTypes, setMissionTypes] = useState<MissionTypeOption[]>([]);
   const [missionType, setMissionType] = useState("Official Mission");
   const [missionFor, setMissionFor] = useState<"daily" | "hourly" | "half_day">("daily");
   const [subject, setSubject] = useState("");
@@ -52,6 +51,7 @@ export function useCreateMissionForm() {
     fetchMissionTypes().then((types) => {
       if (active && types && types.length > 0) {
         setMissionTypes(types);
+        setMissionType((current) => types.some((type) => type.name === current) ? current : types[0].name);
       }
     }).catch(() => { /* ignore */ });
     return () => { active = false; };
@@ -93,22 +93,6 @@ export function useCreateMissionForm() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Load custom mission types from local storage if available
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(MISSION_TYPES_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMissionTypes(parsed);
-          setMissionType(parsed[0].name);
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   // Fetch employees directory
   useEffect(() => {
     if (!shouldLoadEmployees) return;
@@ -117,19 +101,14 @@ export function useCreateMissionForm() {
     async function load() {
       setLoadingEmployees(true);
       try {
-        const { data, error } = await supabase
-          .from("employees")
-          .select(
-            "id, first_name, last_name, display_name, full_name, employee_code, biometric_user_id, role, position, division, bu_full_name, code_bu, department, avatar_url, join_date, start_date, reports_to, line_manager, head_of_department, head_of_department_id, branch_id, status, basic_salary, contract_rate, contract_rate_currency, contract_rate_frequency, tax_method, contract_type, employment_type, site, branches(name, location), work_locations:default_work_location_id(name)"
-          )
-          .is("deleted_at", null)
-          .order("first_name");
-
-        if (error) throw error;
+        const params = new URLSearchParams();
+        if (isWorkingOutside) params.set("outsideWork", "true");
+        const query = params.toString();
+        const data = await api.get<FullEmployee[]>(`/missions/creation-context${query ? `?${query}` : ""}`);
         if (data && active) {
-          setEmployees(data as any[]);
+          setEmployees(data);
           const sm: Record<string, string> = {};
-          data.forEach((e: any) => {
+          data.forEach((e) => {
             const name = (
               e.display_name?.trim() ||
               e.full_name?.trim() ||

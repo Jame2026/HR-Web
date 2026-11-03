@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 
 export interface RecipientInfo {
   userId: string | null;
@@ -6,6 +6,16 @@ export interface RecipientInfo {
   name: string;
   email?: string | null;
   role?: string | null;
+}
+
+interface RecruitmentRecipientContext {
+  employees: Array<{ id: string; first_name: string; last_name: string; email: string | null; phone?: string | null; role: string | null; department: string | null; branch_id: string | null }>;
+  branches: Array<{ id: string; name: string }>;
+  roleAssignments: Array<{ user_id: string | null; email: string | null; display_name: string | null }>;
+}
+
+async function loadRecipientContext() {
+  return api.get<RecruitmentRecipientContext>("/recruitment/hire-data");
 }
 
 /**
@@ -18,49 +28,22 @@ export async function resolveUserIdForEmployee(empIdentifier: {
   name?: string | null;
 }): Promise<string | null> {
   try {
-    const searchConditions: string[] = [];
-    if (empIdentifier.email?.trim()) {
-      searchConditions.push(`email.ilike.${empIdentifier.email.trim()}`);
-    }
-    if (empIdentifier.phone?.trim()) {
-      const cleanPhone = empIdentifier.phone.replace(/[^0-9]/g, "");
-      if (cleanPhone) {
-        searchConditions.push(`email.ilike.${cleanPhone}@phone.hrmsystem.local`);
-      }
-    }
-    if (empIdentifier.name?.trim()) {
-      searchConditions.push(`display_name.ilike.%${empIdentifier.name.trim()}%`);
-    }
-
-    if (searchConditions.length > 0) {
-      const { data: uraList } = await supabase
-        .from("user_role_assignments")
-        .select("user_id")
-        .or(searchConditions.join(","))
-        .limit(1);
-
-      if (uraList && uraList.length > 0 && uraList[0].user_id) {
-        return uraList[0].user_id;
-      }
-    }
-
-    if (empIdentifier.employeeId) {
-      const { data: emp } = await supabase
-        .from("employees")
-        .select("email, phone")
-        .eq("id", empIdentifier.employeeId)
-        .maybeSingle();
-
-      if (emp?.email) {
-        const { data: ura } = await supabase
-          .from("user_role_assignments")
-          .select("user_id")
-          .ilike("email", emp.email.trim())
-          .limit(1)
-          .maybeSingle();
-        if (ura?.user_id) return ura.user_id;
-      }
-    }
+    const context = await loadRecipientContext();
+    const email = empIdentifier.email?.trim().toLowerCase();
+    const phone = empIdentifier.phone?.replace(/[^0-9]/g, "");
+    const name = empIdentifier.name?.trim().toLowerCase();
+    const employee = context.employees.find((item) =>
+      (empIdentifier.employeeId && item.id === empIdentifier.employeeId) ||
+      (email && item.email?.toLowerCase() === email) ||
+      (phone && item.phone?.replace(/[^0-9]/g, "") === phone) ||
+      (name && `${item.first_name} ${item.last_name}`.toLowerCase().includes(name))
+    );
+    const targetEmail = employee?.email?.trim().toLowerCase() || email || (phone ? `${phone}@phone.hrmsystem.local` : null);
+    const assignment = context.roleAssignments.find((item) =>
+      (targetEmail && item.email?.trim().toLowerCase() === targetEmail) ||
+      (name && item.display_name?.toLowerCase().includes(name))
+    );
+    if (assignment?.user_id) return assignment.user_id;
     return null;
   } catch (err) {
     console.error("resolveUserIdForEmployee error:", err);
@@ -73,22 +56,13 @@ export async function resolveUserIdForEmployee(empIdentifier: {
  */
 export async function getDefaultRecruiter(): Promise<{ id: string; name: string; email?: string } | null> {
   try {
-    const { data: branches } = await supabase
-      .from("branches")
-      .select("id, name")
-      .is("deleted_at", null);
+    const { employees, branches } = await loadRecipientContext();
 
     const hrBranchIds = new Set(
       (branches || [])
         .filter((b) => /(^|\b)(hr|human\s*resources?|people|talent)(\b|$)|hr\s*(&|and|\/|\+)\s*admin/i.test(b.name))
         .map((b) => b.id)
     );
-
-    const { data: employees } = await supabase
-      .from("employees")
-      .select("id, first_name, last_name, email, role, department, branch_id")
-      .is("deleted_at", null)
-      .order("first_name");
 
     if (!employees || employees.length === 0) return null;
 

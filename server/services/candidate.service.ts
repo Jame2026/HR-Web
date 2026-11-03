@@ -72,6 +72,21 @@ export class CandidateService {
   async getInterviewBranchId(interviewId: string) {
     return (await prisma.interviews.findFirst({ where: { id: interviewId, deleted_at: null }, select: { candidates: { select: { job_postings: { select: { branch_id: true } } } } } }))?.candidates.job_postings?.branch_id ?? null;
   }
+  async getCandidateInterviews(candidateId: string) {
+    return prisma.interviews.findMany({
+      where: { candidate_id: candidateId, deleted_at: null },
+      include: { employees: { select: { id: true, first_name: true, last_name: true, avatar_url: true, role: true, department: true, branch_id: true } } },
+      orderBy: [{ scheduled_at: 'desc' }, { id: 'asc' }],
+    });
+  }
+  async resolveCandidateReference(referenceId: string): Promise<string | null> {
+    const [offer, approval, interview] = await Promise.all([
+      prisma.offer_letters.findFirst({ where: { id: referenceId, deleted_at: null }, select: { candidate_id: true } }),
+      prisma.candidate_approvals.findFirst({ where: { id: referenceId, deleted_at: null }, select: { candidate_id: true } }),
+      prisma.interviews.findFirst({ where: { id: referenceId, deleted_at: null }, select: { candidate_id: true } }),
+    ]);
+    return offer?.candidate_id ?? approval?.candidate_id ?? interview?.candidate_id ?? null;
+  }
   async deleteInterview(interviewId: string) {
     return prisma.interviews.update({ where: { id: interviewId }, data: { deleted_at: new Date() } });
   }

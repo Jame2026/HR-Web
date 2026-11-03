@@ -1,13 +1,44 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { announcementService, AnnouncementService } from '../services/announcement.service.js';
-import { ForbiddenError, ValidationError } from '../utils/http-error.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { z } from 'zod';
 import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
 
 export class AnnouncementController extends BaseController {
   constructor(private service: AnnouncementService = announcementService) { super(); }
+
+  private async requireVisibleAnnouncement(req: Request, id: string) {
+    const announcement = await this.service.getAccessMetadata(id);
+    if (!announcement) throw new NotFoundError('Announcement not found');
+    const access = await getModuleAccess(req, 'announcements');
+    const allowedBranch = access.branchId ?? req.user?.branchId ?? null;
+    const inBranch = announcement.branch_id === null || access.global || announcement.branch_id === allowedBranch;
+    const visibleToRole = access.hasModule || announcement.visible_to === 'all' || announcement.visible_to === 'hq';
+    if (!inBranch || !visibleToRole) throw new ForbiddenError('You cannot access this announcement');
+    return { announcement, access };
+  }
+
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ branchId: z.string().uuid() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('A valid branch ID is required', query.error.flatten());
+      const access = await getModuleAccess(req, 'announcements');
+      const allowedBranch = access.branchId ?? req.user?.branchId ?? null;
+      if (!access.global && (!allowedBranch || query.data.branchId !== allowedBranch)) {
+        throw new ForbiddenError('You cannot access announcements for this branch');
+      }
+      return this.ok(res, await this.service.listForBranch(query.data.branchId, access.hasModule));
+    } catch (error) { next(error); }
+  };
+
+  acknowledgements = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      return this.ok(res, await this.service.getAcknowledgedIds(req.user.id));
+    } catch (error) { next(error); }
+  };
 
   save = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -47,6 +78,7 @@ export class AnnouncementController extends BaseController {
       const id = req.params.id;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new ValidationError('Invalid announcement ID');
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      await this.requireVisibleAnnouncement(req, id);
       await this.service.acknowledge(id, req.user.id);
       return this.ok(res, { announcement_id: id });
     } catch (error) { next(error); }
@@ -56,6 +88,7 @@ export class AnnouncementController extends BaseController {
     try {
       const id = req.params.id;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new ValidationError('Invalid announcement ID');
+      await this.requireVisibleAnnouncement(req, id);
       const result = await this.service.incrementView(id);
       if (!result) return res.status(404).json({ success: false, message: 'Announcement not found' });
       return this.ok(res, result);
@@ -67,6 +100,10 @@ export class AnnouncementController extends BaseController {
       const id = req.params.id;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new ValidationError('Invalid announcement ID');
       if (typeof req.body?.pinned !== 'boolean') throw new ValidationError('pinned must be a boolean');
+      const { announcement, access } = await this.requireVisibleAnnouncement(req, id);
+      if (!access.hasModule || !canAccessRecord(access, { branchId: announcement.branch_id }, { allowOwn: false })) {
+        throw new ForbiddenError('Announcement management access is required');
+      }
       return this.ok(res, await this.service.setPinned(id, req.body.pinned));
     } catch (error) { next(error); }
   };

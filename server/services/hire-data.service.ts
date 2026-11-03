@@ -1,12 +1,12 @@
 import { prisma } from '../config/database.js';
 export class HireDataService {
-  async getHireData(branchId?: string) {
+  async getHireData(branchId?: string | null) {
     const [interviews, branches, hiringRequests, employees, roleAssignments] = await Promise.all([
-      prisma.interviews.findMany({ where: { deleted_at: null }, include: { candidates: { select: { id: true, full_name: true, job_posting_id: true, job_postings: { select: { title: true, department: true, branch_id: true, branches: { select: { id: true, name: true } } } } } }, employees: { select: { id: true, first_name: true, last_name: true, avatar_url: true, role: true, department: true, branch_id: true } } }, orderBy: { scheduled_at: 'desc' } }),
-      prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      prisma.interviews.findMany({ where: { deleted_at: null, ...(branchId ? { candidates: { job_postings: { branch_id: branchId } } } : {}) }, include: { candidates: { select: { id: true, full_name: true, job_posting_id: true, job_postings: { select: { title: true, department: true, branch_id: true, branches: { select: { id: true, name: true } } } } } }, employees: { select: { id: true, first_name: true, last_name: true, avatar_url: true, role: true, department: true, branch_id: true } } }, orderBy: { scheduled_at: 'desc' } }),
+      prisma.branches.findMany({ where: { deleted_at: null, ...(branchId ? { id: branchId } : {}) }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.hiring_requests.findMany({ where: { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) }, include: { branches: { select: { id: true, name: true } } }, orderBy: { created_at: 'desc' } }),
-      prisma.employees.findMany({ where: { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) }, select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, branch_id: true, email: true }, orderBy: { first_name: 'asc' } }),
-      prisma.user_role_assignments.findMany({ where: { deleted_at: null }, select: { user_id: true, email: true, display_name: true, role_id: true, app_roles: { select: { name: true, is_admin: true, hiring_requests_branch_approve: true, employees_manage: true, leave_approve: true } } } }),
+      prisma.employees.findMany({ where: { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) }, select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, branch_id: true, email: true, phone: true }, orderBy: { first_name: 'asc' } }),
+      prisma.user_role_assignments.findMany({ where: { deleted_at: null, ...(branchId ? { app_roles: { branch_id: branchId } } : {}) }, select: { user_id: true, email: true, display_name: true, role_id: true, app_roles: { select: { name: true, is_admin: true, hiring_requests_branch_approve: true, employees_manage: true, leave_approve: true } } } }),
     ]);
     return { interviews, branches, hiringRequests, employees, roleAssignments };
   }

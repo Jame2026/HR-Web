@@ -2,6 +2,41 @@ import { prisma } from '../config/database.js';
 import { NotFoundError } from '../utils/http-error.js';
 
 export class DocumentService {
+  async canManageDocuments(userId: string, email?: string) {
+    const assignment = await prisma.user_role_assignments.findFirst({
+      where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
+      select: { app_roles: { select: { name: true, is_admin: true } } },
+      orderBy: { updated_at: 'desc' },
+    });
+    const name = assignment?.app_roles?.name || 'Staff';
+    return Boolean(assignment?.app_roles?.is_admin || /branch\s*admin/i.test(name) || !/^(employee|staff|chairman)$/i.test(name));
+  }
+
+  async listLibrary(branchId: string | null, canManage: boolean) {
+    const branchFilter = branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {};
+    const [documents, folders] = await Promise.all([
+      prisma.documents.findMany({
+        where: { deleted_at: null, ...branchFilter, ...(canManage ? {} : { visibility: 'all' }) },
+        orderBy: { created_at: 'desc' },
+      }),
+      prisma.document_folders.findMany({ where: branchFilter, orderBy: [{ sort_order: 'asc' }, { created_at: 'asc' }] }),
+    ]);
+    return { documents, folders };
+  }
+
+  async incrementDownload(id: string, branchId: string | null, canManage: boolean) {
+    const where = {
+      id,
+      deleted_at: null,
+      ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}),
+      ...(canManage ? {} : { visibility: 'all' }),
+    };
+    const updated = await prisma.documents.updateMany({ where, data: { download_count: { increment: 1 } } });
+    if (!updated.count) throw new NotFoundError('Document not found');
+    const document = await prisma.documents.findUniqueOrThrow({ where: { id }, select: { id: true, download_count: true } });
+    return document;
+  }
+
   private normalize(data: Record<string, unknown>) {
     const allowed = new Set(['title','category','subcategory','description','file_name','file_type','version','status','visibility','author_name','tags','is_template','file_url','branch_id','requires_acknowledgment']);
     const clean = Object.fromEntries(Object.entries(data).filter(([key]) => allowed.has(key)));

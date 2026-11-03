@@ -8,6 +8,20 @@ export const ListOutsideSchema = z.object({
   work_status: workStatusEnum.optional(),
 }).strict();
 
+export const CreateOutsideSchema = z.object({
+  employeeId: uuidSchema,
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(20000).nullable().optional(),
+  workDate: z.string().date(),
+  address: z.string().trim().max(500).nullable().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  accuracyM: z.number().int().min(0).nullable().optional(),
+  requestApproval: z.boolean().default(false),
+}).strict().refine((value) => (value.latitude == null) === (value.longitude == null), {
+  message: 'Latitude and longitude must be provided together', path: ['latitude'],
+});
+
 const gpsFields = {
   record_id:     uuidSchema.optional(),
   employee_code: z.string().trim().min(1).optional(),
@@ -29,5 +43,6 @@ export const CheckOutSchema = z.object(gpsFields).strict().refine(
 );
 
 export type ListOutsideQuery = z.infer<typeof ListOutsideSchema>;
+export type CreateOutsideDTO = z.infer<typeof CreateOutsideSchema>;
 export type CheckInDTO       = z.infer<typeof CheckInSchema>;
 export type CheckOutDTO      = z.infer<typeof CheckOutSchema>;

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { ReportConfig } from "../types";
 import {
   matchesEmployeeFilters,
@@ -10,17 +10,19 @@ import { ATTENDANCE_STATUS_LABEL } from "../constants";
 import type { ReportResult } from "./reportTypes";
 
 const loadAttendanceRows = async (config: ReportConfig) => {
-  let q = supabase
-    .from("attendance_records")
-    .select("id, employee_id, date, clock_in, clock_out, status, late_minutes, notes, deleted_at, deleted_by, employees(first_name, last_name, department, role, branches(name))")
-    .order("date", { ascending: false });
+  const params = new URLSearchParams();
+  if (config.branchId) params.set("branchId", config.branchId);
+  if (config.dateFrom) params.set("dateFrom", config.dateFrom);
+  if (config.dateTo) params.set("dateTo", config.dateTo);
+  params.set("recordStatus", config.recordStatus || "all");
+  let data: any[] = [];
+  try {
+    data = await api.get<any[]>(`/analytics/attendance-records?${params.toString()}`);
+  } catch (error) {
+    console.error("loadAttendanceRows error:", error);
+  }
 
-  if (config.dateFrom) q = q.gte("date", config.dateFrom);
-  if (config.dateTo) q = q.lte("date", config.dateTo);
-  const { data, error } = await q;
-  if (error) console.error("loadAttendanceRows error:", error);
-
-  return (data || [])
+  return data
     .map((r: any) => ({
       id: r.id,
       employee_id: r.employee_id,

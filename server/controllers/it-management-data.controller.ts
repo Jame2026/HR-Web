@@ -13,7 +13,7 @@ export class ItManagementDataController extends BaseController {
       if (!query.success) throw new ValidationError('Invalid IT management data query');
       const access = await getModuleAccess(req, 'it-management');
       if (!access.global && !access.hasModule) throw new ForbiddenError('IT management access required');
-      const branchId = query.data.branchId || (access.global ? null : access.branchId);
+      const branchId = query.data.branchId ?? null;
       if (query.data.branchId && !canAccessRecord(access, { branchId: query.data.branchId }, { allowOwn: false })) {
         throw new ForbiddenError('You cannot access IT data for this branch');
       }

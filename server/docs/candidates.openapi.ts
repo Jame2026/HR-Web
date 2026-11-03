@@ -79,7 +79,10 @@ export const candidateOpenApiPaths = {
   },
   '/recruitment/candidates': {
     post: operation('Register a candidate and initial application atomically', [{ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid, description: 'Reuse the same UUID for retries of the same registration.' }], createProfile, true),
-    get: operation('List candidates in recruitment scope', [{ name: 'branchId', in: 'query', schema: uuid, description: 'Optional job branch filter; server permissions still apply.' }]),
+    get: operation('List candidates in recruitment scope', [
+      { name: 'branchId', in: 'query', schema: uuid, description: 'Optional job branch filter; server permissions still apply.' },
+      { name: 'includeDeleted', in: 'query', schema: { type: 'boolean', default: false }, description: 'Include soft-deleted candidates within the caller hiring scope.' },
+    ]),
   },
   '/recruitment/candidates/{id}': {
     get: operation('Get a candidate in recruitment scope', [idParameter]),
@@ -100,6 +103,7 @@ export const candidateOpenApiPaths = {
     }),
   },
   '/recruitment/candidates/{id}/interviews': {
+    get: operation('List interviews for a candidate in the caller branch scope', [idParameter]),
     post: operation('Schedule a candidate interview', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewer_id', 'scheduled_at', 'duration_minutes', 'type', 'notes'], properties: { interviewer_id: { ...uuid, nullable: true }, scheduled_at: { type: 'string', format: 'date-time' }, duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 }, type: { type: 'string', enum: ['video', 'in-person', 'phone'] }, notes: { type: 'string', nullable: true } } }, true),
   },
   '/recruitment/candidates/{id}/evaluations': {

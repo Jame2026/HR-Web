@@ -1,5 +1,5 @@
 import { memo, useState, useEffect, useRef, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../types";
 import {
   exportSelfPayslipsPDF,
@@ -103,13 +103,8 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           else if (fmt === "xlsx") await exportSelfAttendanceXLSX(list, employee);
           else if (fmt === "csv") exportSelfAttendanceCSV(list, employee);
         } else if (activeTab === "work-outside") {
-          const { data } = await supabase
-            .from("working_outside")
-            .select("id, title, work_date, work_status, work_checked_in_at, work_checked_out_at, work_address")
-            .eq("employee_id", employee.id)
-            .is("deleted_at", null)
-            .order("created_at", { ascending: false });
-          const list = ((data as any[]) || []).map((record) => ({ ...record, due_date: record.work_date }));
+          const records = await api.get<any[]>(`/working-outside?employeeId=${encodeURIComponent(employee.id)}`);
+          const list = records.map((record) => ({ ...record, due_date: record.work_date }));
           if (fmt === "pdf") exportSelfWorkOutsidePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfWorkOutsideXLSX(list, employee);
           else if (fmt === "csv") exportSelfWorkOutsideCSV(list, employee);
@@ -132,6 +127,8 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           else if (fmt === "xlsx") await exportSelfBenefitsXLSX(list, employee);
           else if (fmt === "csv") exportSelfBenefitsCSV(list, employee);
         }
+      } catch (error) {
+        console.error("Failed to export self-service records", error);
       } finally {
         setTimeout(() => setExporting(null), 700);
       }

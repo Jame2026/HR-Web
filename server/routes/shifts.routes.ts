@@ -87,20 +87,34 @@ async function loadShifts(access: ModuleAccess, ids: string[]) {
 
 router.get('/', async (req, res, next) => {
   try {
-    const access = await requireModuleAccess(req, 'shifts');
-    const query = z.object({ branchId: uuid.optional(), scope: z.literal('master').optional() }).strict().safeParse(req.query);
+    const query = z.object({
+      branchId: uuid.optional(), scope: z.enum(['master', 'report']).optional(),
+      from: z.iso.date().optional(), to: z.iso.date().optional(), includeDeleted: z.enum(['true', 'false']).optional(),
+    }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid shift filters');
+    if (query.data.from && query.data.to && query.data.from > query.data.to) throw new ValidationError('Shift date range is invalid');
+    const reportScope = query.data.scope === 'report';
+    const includeDeleted = query.data.includeDeleted === 'true';
+    if ((query.data.from || query.data.to || includeDeleted) && !reportScope) throw new ValidationError('Report filters require scope=report');
+    if (includeDeleted && !reportScope) throw new ValidationError('Deleted shifts require report scope');
+    const access = await requireModuleAccess(req, reportScope ? 'reports' : 'shifts');
     // scope=master lists company-wide shift definitions (no branch), used by the attendance shift manager.
-    const branchId = query.data.scope === 'master' ? null : query.data.branchId;
-    if (query.data.scope !== 'master' && !branchId) throw new ValidationError('branchId is required');
+    const branchId = query.data.scope === 'master' ? null : (query.data.branchId || access.branchId);
+    if (!reportScope && query.data.scope !== 'master' && !branchId) throw new ValidationError('branchId is required');
     if (branchId) assertBranch(access, branchId);
+    const dateFilter = query.data.from || query.data.to ? {
+      shift_date: {
+        ...(query.data.from ? { gte: asDate(query.data.from) } : {}),
+        ...(query.data.to ? { lte: asDate(query.data.to) } : {}),
+      },
+    } : {};
     const shifts = await prisma.shifts.findMany({
-      where: { deleted_at: null, branch_id: branchId },
+      where: { ...(includeDeleted ? {} : { deleted_at: null }), branch_id: branchId, ...dateFilter },
       orderBy: query.data.scope === 'master' ? [{ name: 'asc' }] : [{ shift_date: 'asc' }, { start_time: 'asc' }],
       include: { branches: { select: { name: true, location: true } } },
     });
     const assignments = await prisma.shift_assignments.findMany({
-      where: { deleted_at: null, shift_id: { in: shifts.map((shift) => shift.id) } },
+      where: { ...(includeDeleted ? {} : { deleted_at: null }), shift_id: { in: shifts.map((shift) => shift.id) } },
       include: { employees: { select: { first_name: true, last_name: true, display_name: true, full_name: true, role: true, department: true, avatar_url: true, branch_id: true } } },
     });
     res.json({ success: true, data: { shifts: shifts.map(serialize), assignments } });

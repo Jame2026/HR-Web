@@ -33,6 +33,46 @@ async function resolveEmployeeId(value: string): Promise<string> {
 }
 
 export class MissionsService {
+  async getCreationEmployees(req: Request, outsideWork: boolean, branchId?: string) {
+    const access = await getModuleAccess(req, outsideWork ? 'attendance' : 'missions');
+    if (!access.global && !access.hasModule && !access.employeeId) throw new ForbiddenError('Mission employee access required');
+    if (branchId) assertRecordAccess(access, { branchId }, { allowOwn: false });
+    const where = {
+      deleted_at: null,
+      ...employeeScopeWhere(access),
+      ...(branchId ? { branch_id: branchId } : {}),
+    };
+    const [rows, payrollAccess] = await Promise.all([
+      prisma.employees.findMany({
+        where,
+        select: {
+          id: true, first_name: true, last_name: true, display_name: true, full_name: true,
+          employee_code: true, biometric_user_id: true, role: true, position: true, division: true,
+          bu_full_name: true, code_bu: true, department: true, avatar_url: true, join_date: true,
+          start_date: true, reports_to: true, line_manager: true, head_of_department: true,
+          head_of_department_id: true, branch_id: true, status: true, basic_salary: true,
+          contract_rate: true, contract_rate_currency: true, contract_rate_frequency: true,
+          tax_method: true, contract_type: true, employment_type: true, site: true,
+          branches: { select: { name: true, location: true } },
+          work_locations: { select: { name: true } },
+        },
+        orderBy: { first_name: 'asc' },
+      }),
+      getModuleAccess(req, 'payroll'),
+    ]);
+    return rows.map((employee) => {
+      const canReadPay = canAccessRecord(payrollAccess, { employeeId: employee.id, branchId: employee.branch_id });
+      return {
+        ...employee,
+        join_date: employee.join_date?.toISOString().slice(0, 10) ?? null,
+        start_date: employee.start_date?.toISOString().slice(0, 10) ?? null,
+        basic_salary: canReadPay && employee.basic_salary != null ? Number(employee.basic_salary) : null,
+        contract_rate: canReadPay && employee.contract_rate != null ? Number(employee.contract_rate) : null,
+        ...(canReadPay ? {} : { tax_method: null }),
+      };
+    });
+  }
+
   async submitScheduledTask(input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null }) {
     return prisma.$transaction(async (tx) => {
       if (input.outsideWork) {

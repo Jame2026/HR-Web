@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import { sendDualRecruitmentNotification } from "../services/notifications/recruitmentNotifyEngine";
 import { notifyRequisitionSubmitted } from "@/services/notifications/recruitmentNotificationTriggers";
@@ -32,12 +32,13 @@ export async function notifyHiringRequestCreated(params: NotifyHiringRequestCrea
   } = params;
 
   // Find HR Branch for routing notifications to HR Division
-  const { data: hrBranch } = await supabase
-    .from("branches")
-    .select("id, name")
-    .ilike("name", "%HR%")
-    .is("deleted_at", null)
-    .maybeSingle();
+  let hrBranch: { id: string; name: string } | undefined;
+  try {
+    const branches = await api.get<Array<{ id: string; name: string }>>("/reference/branches");
+    hrBranch = branches.find((branch) => /hr/i.test(branch.name));
+  } catch {
+    // Notification routing is best-effort; the requisition is already persisted by the API.
+  }
 
   if (isBuCeoAdmin) {
     // Stage 1 is auto-endorsed by the BU CEO creator. Route directly to HR Manager at HR Division.

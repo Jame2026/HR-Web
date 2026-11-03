@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import type { HiringRequest, NewHiringRequestFormState, Branch, Job } from "../types";
+import type { HiringRequest, NewHiringRequestFormState, Branch } from "../types";
 import { INITIAL_HIRING_REQUEST_FORM } from "../constants";
 import { useHiringRequestDecision } from "./useHiringRequestDecision";
 import { submitHiringRequest } from "./hiringRequestCreation";
@@ -17,13 +17,10 @@ interface UseHiringRequestsProps {
   targetBranch?: string | null;
   isAdmin?: boolean;
   isSuperAdmin?: boolean;
-  isBranchAdmin?: boolean;
-  canBranchApprove?: boolean;
   canChairmanApprove?: boolean;
   canRequest?: boolean;
   loadData: () => Promise<void>;
   branches?: Branch[];
-  jobs?: Job[];
 }
 
 export function useHiringRequests({
@@ -36,13 +33,10 @@ export function useHiringRequests({
   targetBranch,
   isAdmin = false,
   isSuperAdmin = false,
-  isBranchAdmin = false,
-  canBranchApprove = false,
   canChairmanApprove = false,
   canRequest = true,
   loadData,
   branches = [],
-  jobs = [],
 }: UseHiringRequestsProps) {
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [requestForm, setRequestForm] = useState<NewHiringRequestFormState>(INITIAL_HIRING_REQUEST_FORM);
@@ -144,11 +138,8 @@ export function useHiringRequests({
       if (editingRequest) {
         setSubmittingRequest(true);
         try {
-          const { error } = await supabase
-            .from("hiring_requests")
-            .update({
+          await api.patch(`/recruitment/hiring-requests/${encodeURIComponent(editingRequest.id)}`, {
               title: requestForm.title.trim(),
-              position: requestForm.title.trim(),
               department: requestForm.department.trim(),
               division: requestForm.division || null,
               company: requestForm.company || "UNI",
@@ -178,29 +169,7 @@ export function useHiringRequests({
               justification: requestForm.justification || null,
               urgency: requestForm.urgency || "medium",
               assigned_recruiter_id: requestForm.assigned_recruiter_id || null,
-              assigned_recruiter_name: requestForm.assigned_recruiter_name || null,
-              hr_assigned_to_id: requestForm.assigned_recruiter_id || null,
-              hr_assigned_to_name: requestForm.assigned_recruiter_name || null,
-            })
-            .eq("id", editingRequest.id);
-
-          if (error) throw error;
-
-          // Update linked job posting if present
-          if (editingRequest.job_posting_id) {
-            await supabase
-              .from("job_postings")
-              .update({
-                title: requestForm.title.trim(),
-                department: requestForm.department.trim(),
-                description: requestForm.job_description || requestForm.jd_summary || "",
-                headcount: Number(requestForm.headcount) || 1,
-                salary_min: requestForm.salary_min ? Number(requestForm.salary_min) : null,
-                salary_max: requestForm.salary_max ? Number(requestForm.salary_max) : null,
-                employment_type: requestForm.employment_type || "FULL-TIME",
-              })
-              .eq("id", editingRequest.job_posting_id);
-          }
+          });
 
           toast("Requisition Updated", `Hiring requisition ${editingRequest.requisition_id || ""} updated successfully.`, "success");
           setShowRequestModal(false);
@@ -220,13 +189,9 @@ export function useHiringRequests({
           requestForm,
           actorName,
           actorRole,
-          actorEmail,
-          myEmployeeId,
           userBranchId,
           userBranchName,
           branches,
-          isBranchAdmin,
-          canBranchApprove,
         });
 
         const msg = isBuCeoAdmin
@@ -241,7 +206,7 @@ export function useHiringRequests({
         setSubmittingRequest(false);
       }
     },
-    [canRequest, editingRequest, requestForm, myEmployeeId, actorName, actorRole, actorEmail, loadData, branches, userBranchId, userBranchName, isBranchAdmin, canBranchApprove]
+    [canRequest, editingRequest, requestForm, actorName, actorRole, loadData, branches, userBranchId, userBranchName]
   );
 
   const handleDeleteRequest = useCallback(
@@ -261,94 +226,13 @@ export function useHiringRequests({
       }
 
       const reqTitle = target?.requisition_id ? `${target.requisition_id} (${target.title || "Requisition"})` : target?.title || "this hiring requisition";
-      if (!confirm(`Are you sure you want to delete ${reqTitle}?\n\nThis will also automatically remove any opening job and associated approvals linked to this requisition.`)) return;
+      if (!confirm(`Are you sure you want to move ${reqTitle} to the recycle bin?`)) return;
 
       try {
-        const nowIso = new Date().toISOString();
-        const relatedJobIds = new Set<string>();
-        if (target?.job_posting_id) {
-          relatedJobIds.add(target.job_posting_id);
-        }
-
-        const targetTitle = (target?.title || "").trim().toLowerCase();
-        const targetDept = (target?.department || "").trim().toLowerCase();
-        const targetBranchId = target?.branch_id;
-
-        if (targetTitle) {
-          jobs.forEach((j) => {
-            const jTitle = (j.title || "").trim().toLowerCase();
-            const jDept = (j.department || "").trim().toLowerCase();
-            if (jTitle === targetTitle) {
-              if (!targetDept || !jDept || jDept === targetDept) {
-                if (!targetBranchId || !j.branch_id || j.branch_id === targetBranchId) {
-                  relatedJobIds.add(j.id);
-                }
-              }
-            }
-          });
-        }
-
-        const allJobIds = Array.from(relatedJobIds);
-
-        // 1. Find all candidates linked to this requisition or any matched opening job
-        let candidateQuery = supabase.from("candidates").select("id").is("deleted_at", null);
-        if (allJobIds.length > 0) {
-          candidateQuery = candidateQuery.or(`job_posting_id.in.(${allJobIds.join(",")}),hiring_request_id.eq.${id}`);
-        } else {
-          candidateQuery = candidateQuery.eq("hiring_request_id", id);
-        }
-        const { data: linkedCandidates } = await candidateQuery;
-        const candIds = (linkedCandidates || []).map((c: any) => c.id).filter(Boolean);
-
-        // 2. Cascade delete candidate approvals, applications, interviews, contracts, offers & candidates
-        if (candIds.length > 0) {
-          await supabase.from("candidate_approvals").delete().in("candidate_id", candIds);
-          await supabase.from("candidate_applications").delete().in("candidate_id", candIds);
-
-          try {
-            const raw = localStorage.getItem("hrm_candidate_approvals_store");
-            if (raw) {
-              const list = JSON.parse(raw);
-              const remaining = list.filter((a: any) => !candIds.includes(a.candidate_id));
-              localStorage.setItem("hrm_candidate_approvals_store", JSON.stringify(remaining));
-            }
-          } catch {
-            // Ignore localStorage errors
-          }
-
-          await supabase.from("interviews").update({ deleted_at: nowIso }).in("candidate_id", candIds);
-          await supabase.from("candidate_contracts").update({ deleted_at: nowIso }).in("candidate_id", candIds);
-          await supabase.from("candidate_offers").update({ deleted_at: nowIso }).in("candidate_id", candIds);
-          await supabase.from("candidates").update({ deleted_at: nowIso }).in("id", candIds);
-        }
-
-        // 3. Auto-delete all related opening jobs
-        if (allJobIds.length > 0) {
-          await supabase.from("job_postings").update({
-            deleted_at: nowIso,
-            status: "closed",
-          }).in("id", allJobIds);
-          await supabase.from("job_postings").delete().in("id", allJobIds);
-        }
-
-        // 4. Clean up approval requests and notifications for this requisition
-        await supabase.from("approval_requests").delete().eq("entity_id", id);
-        await supabase.from("notifications").delete().or(`hiring_request_id.eq.${id},reference_id.eq.${id}`);
-
-        // 5. Delete the hiring requisition itself
-        const { error } = await supabase.from("hiring_requests").update({
-          deleted_at: nowIso,
-          deleted_by: actorName || actorEmail || "Unknown",
-          status: "cancelled",
-        }).eq("id", id);
-
-        if (error) {
-          const delRes = await supabase.from("hiring_requests").delete().eq("id", id);
-          if (delRes.error) throw delRes.error;
-        }
+        await api.delete(`/recruitment/hiring-requests/${encodeURIComponent(id)}`);
 
         setHiringRequests((prev) => prev.filter((r) => r.id !== id));
-        toast("Deleted", "Hiring requisition, opening job, and associated approvals have been deleted.", "info");
+        toast("Moved to Recycle Bin", "Hiring requisition moved to the recycle bin.", "info");
 
         logActivity({
           module: "hire",
@@ -357,7 +241,7 @@ export function useHiringRequests({
           entityId: id,
           actorName: actorName || "User",
           actorRole: actorRole || "Unknown",
-          description: `Deleted hiring requisition ${target?.requisition_id || id} (${target?.title || "Role"}) and associated opening job & approvals`,
+          description: `Moved hiring requisition ${target?.requisition_id || id} (${target?.title || "Role"}) to the recycle bin`,
         });
 
         await loadData();
@@ -365,7 +249,7 @@ export function useHiringRequests({
         toast("Error", err.message || "Failed to delete request", "error");
       }
     },
-    [hiringRequests, jobs, myEmployeeId, actorEmail, actorName, actorRole, isSuperAdmin, loadData, setHiringRequests]
+    [hiringRequests, myEmployeeId, actorEmail, actorName, actorRole, isSuperAdmin, loadData, setHiringRequests]
   );
 
   return {

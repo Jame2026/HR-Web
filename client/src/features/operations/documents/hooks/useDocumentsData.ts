@@ -1,8 +1,12 @@
 import { useState, useCallback, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Document, DocumentFolder } from "../types";
-import { DEFAULT_FOLDERS } from "../constants";
+
+interface DocumentLibraryResponse {
+  documents: Document[];
+  folders: DocumentFolder[];
+}
 
 interface UseDocumentsDataProps {
   isPartnerBranchBlocked: boolean;
@@ -15,50 +19,35 @@ interface UseDocumentsDataProps {
 export function useDocumentsData({
   isPartnerBranchBlocked,
   targetBranch,
-  canManageDocs,
   selectedDocId,
   setSelectedDoc,
 }: UseDocumentsDataProps) {
   const [documents, setDocuments] = useState<Document[]>([]);
-  const [folders, setFolders] = useState<DocumentFolder[]>(DEFAULT_FOLDERS);
+  const [folders, setFolders] = useState<DocumentFolder[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     if (isPartnerBranchBlocked || !targetBranch) {
       setDocuments([]);
+      setFolders([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    let docQuery = supabase
-      .from("documents")
-      .select("*")
-      .is("deleted_at", null)
-      .or(`branch_id.is.null,branch_id.eq.${targetBranch}`)
-      .order("created_at", { ascending: false });
-
-    if (!canManageDocs) {
-      docQuery = docQuery.eq("visibility", "all");
+    try {
+      const params = new URLSearchParams({ branchId: targetBranch });
+      const data = await api.get<DocumentLibraryResponse>(`/documents?${params.toString()}`);
+      setDocuments(data.documents);
+      setFolders(data.folders);
+    } catch (error) {
+      console.error("Failed to load document library:", error);
+      setDocuments([]);
+      setFolders([]);
+    } finally {
+      setLoading(false);
     }
-
-    const folderQuery = supabase
-      .from("document_folders")
-      .select("*")
-      .or(`branch_id.is.null,branch_id.eq.${targetBranch}`)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-
-    const [docRes, folderRes] = await Promise.all([docQuery, folderQuery]);
-
-    setDocuments((docRes.data as Document[]) || []);
-    if (folderRes.data && folderRes.data.length > 0) {
-      setFolders(folderRes.data as DocumentFolder[]);
-    } else {
-      setFolders(DEFAULT_FOLDERS);
-    }
-    setLoading(false);
-  }, [isPartnerBranchBlocked, targetBranch, canManageDocs]);
+  }, [isPartnerBranchBlocked, targetBranch]);
 
   useEffect(() => {
     loadData();
@@ -72,15 +61,18 @@ export function useDocumentsData({
         toast("Download", "No attached file or external URL found for this document.", "error");
         return;
       }
-      await supabase
-        .from("documents")
-        .update({ download_count: (doc.download_count || 0) + 1 })
-        .eq("id", doc.id);
+      let downloadCount = (doc.download_count || 0) + 1;
+      try {
+        const result = await api.post<{ id: string; download_count: number }>(`/documents/${encodeURIComponent(doc.id)}/download`);
+        downloadCount = result.download_count;
+      } catch (error) {
+        console.error("Failed to record document download:", error);
+      }
       setDocuments((prev) =>
-        prev.map((d) => (d.id === doc.id ? { ...d, download_count: d.download_count + 1 } : d))
+        prev.map((d) => (d.id === doc.id ? { ...d, download_count: downloadCount } : d))
       );
       if (selectedDocId === doc.id) {
-        setSelectedDoc((prev) => (prev ? { ...prev, download_count: prev.download_count + 1 } : null));
+        setSelectedDoc((prev) => (prev ? { ...prev, download_count: downloadCount } : null));
       }
     },
     [selectedDocId, setSelectedDoc]

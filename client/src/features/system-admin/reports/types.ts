@@ -2,6 +2,7 @@ export * from "./types/reportRowTypes";
 
 export interface ReportConfig {
   module: string;
+  branchId?: string | null;
   dateFrom: string;
   dateTo: string;
   employeeSearch?: string;

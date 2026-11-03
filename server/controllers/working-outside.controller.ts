@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { WorkingOutsideService, workingOutsideService } from '../services/working-outside.service.js';
-import type { ListOutsideQuery, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
+import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
 
 export class WorkingOutsideController extends BaseController {
   constructor(private service: WorkingOutsideService = workingOutsideService) {
@@ -12,6 +12,13 @@ export class WorkingOutsideController extends BaseController {
     try {
       const data = await this.service.list(req, req.query as ListOutsideQuery);
       return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  create = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.create(req, req.body as CreateOutsideDTO);
+      return this.created(res, data);
     } catch (e) { next(e); }
   };
 

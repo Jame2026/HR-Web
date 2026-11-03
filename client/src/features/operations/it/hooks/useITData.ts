@@ -1,10 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import type { ITAsset, ITTicket, Employee, Branch } from "../types";
 
+interface ITManagementDataResponse {
+  assets: ITAsset[];
+  tickets: ITTicket[];
+  employees: Employee[];
+  branches: Branch[];
+}
+
 export function useITData() {
-  const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { isSuperAdmin, isBranchAdmin, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [assets, setAssets] = useState<ITAsset[]>([]);
   const [tickets, setTickets] = useState<ITTicket[]>([]);
@@ -15,62 +22,19 @@ export function useITData() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      // 1. Fetch active, non-deleted branches
-      const { data: b } = await supabase
-        .from("branches")
-        .select("id, name")
-        .is("deleted_at", null)
-        .order("name");
-      setBranches((b as Branch[]) || []);
-
-      // 2. Strict Partner Branch Isolation: If user does not belong to this branch, block IT access
+      const params = new URLSearchParams();
+      if (targetBranch && !isPartnerBranchBlocked) params.set("branchId", targetBranch);
+      const data = await api.get<ITManagementDataResponse>(`/it/management-data${params.size ? `?${params}` : ""}`);
+      setBranches(data.branches);
       if (isPartnerBranchBlocked || !targetBranch) {
         setAssets([]);
         setTickets([]);
         setEmployees([]);
-        setLoading(false);
-        return;
+      } else {
+        setAssets(data.assets);
+        setTickets(data.tickets);
+        setEmployees(data.employees);
       }
-
-      // 3. Fetch branch-scoped assets, tickets, and employee roster
-      const [{ data: a }, { data: t }, { data: e }] = await Promise.all([
-        supabase
-          .from("it_assets")
-          .select(
-            "id, name, asset_tag, type, category, purchase_date, description, condition, price, price_currency, site, photo_url, attachments, employee_id, branch_id, status, serial_number, created_at, employees(id, first_name, last_name, department, avatar_url), branches(id, name)"
-          )
-          .is("deleted_at", null)
-          .or(`branch_id.eq.${targetBranch},branch_id.is.null`)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("it_tickets")
-          .select("id, title, requester_name, priority, status, category, description, branch_id, created_at, resolved_at, branches(id, name)")
-          .is("deleted_at", null)
-          .or(`branch_id.eq.${targetBranch},branch_id.is.null`)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("employees")
-          .select("id, first_name, last_name, department, role, avatar_url, branch_id")
-          .eq("status", "active")
-          .eq("branch_id", targetBranch)
-          .is("deleted_at", null)
-          .order("first_name"),
-      ]);
-
-      const formattedAssets = (a || []).map((x: any) => ({
-        ...x,
-        employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
-        branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
-      })) as ITAsset[];
-
-      const formattedTickets = (t || []).map((x: any) => ({
-        ...x,
-        branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
-      })) as ITTicket[];
-
-      setAssets(formattedAssets);
-      setTickets(formattedTickets);
-      setEmployees((e as Employee[]) || []);
     } catch (err) {
       console.error("Failed to load IT data:", err);
     } finally {
@@ -80,14 +44,8 @@ export function useITData() {
 
   useEffect(() => {
     loadData();
-    const ch = supabase
-      .channel("it-management-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "it_assets" }, () => loadData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "it_tickets" }, () => loadData())
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
-    };
+    const refreshTimer = window.setInterval(() => void loadData(), 30_000);
+    return () => window.clearInterval(refreshTimer);
   }, [loadData]);
 
   return {

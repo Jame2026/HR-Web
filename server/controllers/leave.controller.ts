@@ -141,10 +141,20 @@ export class LeaveController extends BaseController {
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { employee, global, branchId, branchAccess } = await leaveScope(req);
-      const requestedBranch = typeof req.query.branchId === 'string' ? req.query.branchId : undefined;
-      const requestedEmployees = typeof req.query.employeeId === 'string' ? req.query.employeeId : undefined;
-      if (global) return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees));
-      if (branchAccess && branchId) return this.ok(res, await this.service.listLeaves(branchId, requestedEmployees));
+      const query = z.object({
+        branchId: z.string().uuid().optional(), employeeId: z.string().max(18499).optional(),
+        includeDeleted: z.enum(['true', 'false']).optional(),
+      }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid leave list filters', query.error.flatten());
+      const requestedBranch = query.data.branchId;
+      const requestedEmployees = query.data.employeeId;
+      const includeDeleted = query.data.includeDeleted === 'true';
+      if (includeDeleted && !global && !branchAccess) throw new ForbiddenError('Branch leave management access is required to view deleted leave records');
+      if (global) return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees, includeDeleted));
+      if (branchAccess && branchId) {
+        if (requestedBranch && requestedBranch !== branchId) throw new ForbiddenError('You cannot access leave requests for this branch');
+        return this.ok(res, await this.service.listLeaves(branchId, requestedEmployees, includeDeleted));
+      }
       const ownId = employee?.id;
       if (!ownId) return this.ok(res, []);
       const reports = await prisma.employees.findMany({ where: { deleted_at: null, OR: [{ reports_to: ownId }, { line_manager: ownId }] }, select: { id: true } });

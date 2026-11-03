@@ -1,14 +1,4 @@
-import type { DocumentFolder, FolderColorPreset, DocFormState, FolderFormState } from "./types";
-
-export const DEFAULT_FOLDERS: DocumentFolder[] = [
-  { id: "policy", label: "Policies", icon: "ri-file-text-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", is_system: true, sort_order: 1, parent_id: null },
-  { id: "contract", label: "Contracts", icon: "ri-draft-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", is_system: true, sort_order: 2, parent_id: null },
-  { id: "template", label: "Templates", icon: "ri-file-copy-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", is_system: true, sort_order: 3, parent_id: null },
-  { id: "compliance", label: "Compliance", icon: "ri-shield-check-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", is_system: true, sort_order: 4, parent_id: null },
-  { id: "benefits", label: "Benefits", icon: "ri-heart-pulse-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", is_system: true, sort_order: 5, parent_id: null },
-  { id: "training", label: "Training", icon: "ri-graduation-cap-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", is_system: true, sort_order: 6, parent_id: null },
-  { id: "org", label: "Org Docs", icon: "ri-organization-chart", color: "text-slate-600", bg: "bg-slate-100", is_system: true, sort_order: 7, parent_id: null },
-];
+import type { FolderColorPreset, DocFormState, FolderFormState } from "./types";
 
 export const FOLDER_COLOR_PRESETS: FolderColorPreset[] = [
   { id: "navy", label: "Navy", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10", border: "border-[#253C7D]/20" },

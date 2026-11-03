@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import type { OutsideWorkTask } from "../../types";
 import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/tasks/hooks/taskAttendanceSync";
 
@@ -24,13 +24,14 @@ export function useEmployeeOutsideWork(
     }
     lastTaskFetchRef.current = { empId: employeeId, date: today };
 
-    supabase
-      .from("working_outside")
-      .select("id, title, work_date, work_status, work_checked_in_at, work_checked_out_at, work_address, created_at")
-      .eq("employee_id", employeeId)
-      .is("deleted_at", null)
-      .then(async ({ data }) => {
-        const list = ((data as any[]) || []).map((record) => ({ ...record, due_date: record.work_date }));
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await api.get<Array<OutsideWorkTask & { work_date?: string | null; created_at?: string | null }>>(
+          `/working-outside?employeeId=${encodeURIComponent(employeeId)}`
+        );
+        if (cancelled) return;
+        const list = data.map((record) => ({ ...record, due_date: record.work_date }));
         const task =
           list.find((t) => t.work_status === "checked_in") ||
           list.find((t) => t.due_date === today || (t.work_checked_in_at && t.work_checked_in_at.startsWith(today))) ||
@@ -42,11 +43,15 @@ export function useEmployeeOutsideWork(
 
         if (task?.work_checked_in_at && task.work_status === "checked_in") {
           const hasChanges = await syncMultiDayOutsideWorkAttendance(employeeId, timezoneRef.current);
-          if (hasChanges && onSyncNeededRef.current) {
+          if (!cancelled && hasChanges && onSyncNeededRef.current) {
             onSyncNeededRef.current();
           }
         }
-      });
+      } catch (error) {
+        if (!cancelled) console.error("Failed to load outside-work status", error);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [employeeId, today]);
 
   return { activeOutsideWork, todayOutsideWork };

@@ -13,6 +13,7 @@ import { candidateController } from '../controllers/candidate.controller.js';
 // Mounted inside the authenticated recruitment router.
 const router = Router();
 router.get('/candidates/search', candidateController.searchCandidates);
+router.get('/candidates/resolve/:id', candidateController.resolveCandidateReference);
 router.get('/candidates/:id/approval', candidateController.getApproval);
 router.put('/candidates/:id/approval', candidateController.saveApproval);
 router.get('/jobs/:jobId/approval-context', candidateController.getApprovalContext);
@@ -22,6 +23,7 @@ router.patch('/candidates/:id/stage', candidateController.updateStage);
 router.get('/hiring-modal-data', candidateController.getHiringModalData);
 router.post('/candidates/:id/evaluations', candidateController.recordEvaluation);
 router.post('/candidates/:id/interviews', candidateController.createInterview);
+router.get('/candidates/:id/interviews', candidateController.getCandidateInterviews);
 router.patch('/interviews/:id/feedback', candidateController.saveInterviewFeedback);
 router.patch('/interviews/:id', candidateController.updateInterview);
 router.delete('/interviews/:id', candidateController.deleteInterview);
@@ -70,13 +72,14 @@ function candidateId(req: Request) {
   return parsed.data;
 }
 
-async function scope(req: Request): Promise<Prisma.candidatesWhereInput> {
+async function scope(req: Request, allowDeleted = false): Promise<Prisma.candidatesWhereInput> {
   const access = await requireModuleAccess(req, 'hire');
-  const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
+  const query = z.object({ branchId: uuid.optional(), includeDeleted: z.enum(['true', 'false']).optional() }).strict().safeParse(req.query);
   if (!query.success) throw new ValidationError('Invalid candidate query', query.error.flatten());
+  if (query.data.includeDeleted === 'true' && !allowDeleted) throw new ValidationError('includeDeleted is only available on the candidate list');
   if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
   const branchId = query.data.branchId || (access.global ? null : access.branchId);
-  return { deleted_at: null, ...(branchId ? { job_postings: { branch_id: branchId } } : {}) };
+  return { ...(query.data.includeDeleted === 'true' ? {} : { deleted_at: null }), ...(branchId ? { job_postings: { branch_id: branchId } } : {}) };
 }
 
 type CandidateRow = Prisma.candidatesGetPayload<{ include: typeof relations }>;
@@ -95,7 +98,7 @@ function present(row: CandidateRow) {
 
 router.get('/candidates', async (req, res, next) => {
   try {
-    const rows = await prisma.candidates.findMany({ where: await scope(req), include: relations, orderBy: [{ applied_at: 'desc' }, { id: 'asc' }] });
+    const rows = await prisma.candidates.findMany({ where: await scope(req, true), include: relations, orderBy: [{ applied_at: 'desc' }, { id: 'asc' }] });
     return res.json({ success: true, data: rows.map(present) });
   } catch (error) { next(error); }
 });

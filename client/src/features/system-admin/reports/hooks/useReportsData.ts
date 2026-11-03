@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import { MODULES, EMPLOYEE_SCOPED_MODULES } from "../constants";
 import type { ReportConfig, ReportRow } from "../types";
@@ -64,20 +64,22 @@ export function useReportsData() {
       return;
     }
 
-    supabase
-      .from("employees")
-      .select("department")
-      .eq("branch_id", targetBranch)
-      .eq("status", "active")
-      .then(({ data }) => {
-        setDepartments(
-          [...new Set((data || []).map((r) => r.department).filter(Boolean))].sort()
-        );
+    let cancelled = false;
+    void api.get<{ departments: string[] }>(`/analytics/report-filters?branchId=${encodeURIComponent(targetBranch)}`)
+      .then(({ departments }) => {
+        if (!cancelled) setDepartments(departments);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error("Failed to load report filters", error);
+          setDepartments([]);
+        }
       });
 
     if (userBranchName) {
       setBranches([userBranchName]);
     }
+    return () => { cancelled = true; };
   }, [isPartnerBranchBlocked, targetBranch, userBranchName]);
 
   const isEmployeeScoped = EMPLOYEE_SCOPED_MODULES.has(activeModule);
@@ -87,6 +89,7 @@ export function useReportsData() {
   const reportConfig: ReportConfig = useMemo(
     () => ({
       module: activeModule,
+      branchId: targetBranch,
       dateFrom,
       dateTo,
       employeeSearch,
@@ -96,6 +99,7 @@ export function useReportsData() {
     }),
     [
       activeModule,
+      targetBranch,
       dateFrom,
       dateTo,
       employeeSearch,

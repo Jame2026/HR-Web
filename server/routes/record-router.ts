@@ -142,8 +142,11 @@ export function recordRouter(config: RecordConfig): Router {
 
   router.get('/', async (req, res, next) => {
     try {
-      const where: Record<string, unknown> = { ...notDeleted };
-      const { include, ...filters } = req.query;
+      const includeDeleted = req.query.includeDeleted;
+      if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') throw new ValidationError('includeDeleted must be true or false');
+      if (includeDeleted === 'true' && !config.softDelete) throw new ValidationError('This record type does not support deleted rows');
+      const where: Record<string, unknown> = includeDeleted === 'true' ? {} : { ...notDeleted };
+      const { include, includeDeleted: _includeDeleted, ...filters } = req.query;
       for (const [key, value] of Object.entries(filters)) {
         if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
         // Type-check each value against its column (UUIDs, booleans, numbers) so bad input is a 400, not a database error.
@@ -286,8 +289,11 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
 
   router.get('/', async (req, res, next) => {
     try {
-      const where: Record<string, unknown> = { ...notDeleted };
-      const { include: includeParam, ...filters } = req.query;
+      const includeDeleted = req.query.includeDeleted;
+      if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') throw new ValidationError('includeDeleted must be true or false');
+      if (includeDeleted === 'true' && !config.softDelete) throw new ValidationError('This record type does not support deleted rows');
+      const where: Record<string, unknown> = includeDeleted === 'true' ? {} : { ...notDeleted };
+      const { include: includeParam, includeDeleted: _includeDeleted, ...filters } = req.query;
       for (const [key, value] of Object.entries(filters)) {
         if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
         const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));

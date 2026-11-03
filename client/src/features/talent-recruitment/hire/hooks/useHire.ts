@@ -89,9 +89,8 @@ export function useHire() {
   const filters = useHireFilters(data.jobs, data.candidates, data.interviews, data.branches);
   const requests = useHiringRequests({
     actorName, actorRole, actorEmail: user?.email, myEmployeeId: myEmployee?.id,
-    userBranchId, userBranchName, targetBranch, isAdmin, isSuperAdmin, isBranchAdmin,
-    canBranchApprove, canChairmanApprove, canRequest, loadData: data.loadData, branches: data.branches,
-    jobs: data.jobs,
+    userBranchId, userBranchName, targetBranch, isAdmin, isSuperAdmin,
+    canChairmanApprove, canRequest, loadData: data.loadData, branches: data.branches,
   });
 
   const modals = useHireModals({

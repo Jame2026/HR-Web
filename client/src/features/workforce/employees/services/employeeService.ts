@@ -19,5 +19,5 @@ export async function updateEmployee<T = any>(id: string, patch: Record<string, 
 
 export interface DuplicateMatch { id: string; first_name: string; last_name: string; display_name: string | null; full_name: string | null }
 
-export const checkEmployeeDuplicates = (input: { excludeId?: string | null; email?: string | null; phone?: string | null }) =>
-  api.post<{ email: DuplicateMatch | null; phone: DuplicateMatch | null }>("/employees/duplicate-check", input);
+export const checkEmployeeDuplicates = (input: { excludeId?: string | null; email?: string | null; phone?: string | null; employeeCode?: string | null }) =>
+  api.post<{ email: DuplicateMatch | null; phone: DuplicateMatch | null; employeeCode: boolean }>("/employees/duplicate-check", input);

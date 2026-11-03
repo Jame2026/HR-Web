@@ -1,10 +1,9 @@
 import { useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { invalidateMyEmployeeCache } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import type { MyEmployee } from "../types";
-import { updateEmployee } from "@/features/workforce/employees/services/employeeService";
+import { checkEmployeeDuplicates, updateEmployee } from "@/features/workforce/employees/services/employeeService";
 
 interface UseProfileAccountMutationsProps {
   employee: MyEmployee | null;
@@ -77,15 +76,8 @@ export function useProfileAccountMutations({
           last_name: lName,
         };
         if (empCode && empCode !== employee.employee_code) {
-          const { data: existingCode } = await supabase
-            .from("employees")
-            .select("id, first_name, last_name, employee_code")
-            .is("deleted_at", null)
-            .ilike("employee_code", empCode)
-            .neq("id", employee.id)
-            .limit(1);
-
-          if (existingCode && existingCode.length > 0) {
+          const duplicates = await checkEmployeeDuplicates({ excludeId: employee.id, employeeCode: empCode });
+          if (duplicates.employeeCode) {
             toast(
               "Employee Code Already Exists",
               `Employee code "${empCode}" is already in use by another employee. Employee code must be unique.`,

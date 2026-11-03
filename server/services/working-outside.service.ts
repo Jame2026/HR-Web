@@ -1,9 +1,9 @@
 import { Request } from 'express';
 import { prisma } from '../config/database.js';
-import { getModuleAccess, assertRecordAccess, employeeScopeWhere } from '../middleware/guards/module-access.middleware.js';
-import { ValidationError, NotFoundError } from '../utils/http-error.js';
+import { getModuleAccess, requireModuleAccess, assertRecordAccess, employeeScopeWhere } from '../middleware/guards/module-access.middleware.js';
+import { ValidationError, NotFoundError, ForbiddenError } from '../utils/http-error.js';
 import { uuidSchema, EMPLOYEE_SELECT } from '../validators/missions.validator.js';
-import type { ListOutsideQuery, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
+import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
 
 async function resolveEmployeeId(value: string): Promise<string> {
   if (uuidSchema.safeParse(value).success) return value;
@@ -74,6 +74,65 @@ async function loadOutsideRecord(dto: { record_id?: string; employee_code?: stri
 }
 
 export class WorkingOutsideService {
+  async create(req: Request, dto: CreateOutsideDTO) {
+    const requestApproval = dto.requestApproval === true;
+    const access = requestApproval
+      ? await getModuleAccess(req, 'attendance')
+      : await requireModuleAccess(req, 'working-outside');
+    let mayAssignRequestForAnotherEmployee = false;
+    if (requestApproval) {
+      const assignment = await prisma.user_role_assignments.findFirst({
+        where: {
+          deleted_at: null,
+          OR: [
+            { user_id: req.user!.id },
+            ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : []),
+          ],
+        },
+        select: { app_roles: { select: { is_admin: true } } },
+        orderBy: { updated_at: 'desc' },
+      });
+      mayAssignRequestForAnotherEmployee = access.global || Boolean(assignment?.app_roles?.is_admin);
+    }
+    const employeeId = requestApproval && !mayAssignRequestForAnotherEmployee
+      ? req.user?.employeeId
+      : dto.employeeId;
+    if (!employeeId) throw new ForbiddenError('Your employee profile is required to submit an outside-work request');
+    if (requestApproval && !mayAssignRequestForAnotherEmployee && dto.employeeId !== employeeId) {
+      throw new ForbiddenError('Outside-work requests can only be submitted for your own employee profile');
+    }
+
+    const employee = await prisma.employees.findFirst({
+      where: { id: employeeId, deleted_at: null },
+      select: { id: true, branch_id: true },
+    });
+    if (!employee) throw new NotFoundError('Employee not found');
+    assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, {
+      allowOwn: requestApproval && !mayAssignRequestForAnotherEmployee,
+    });
+
+    const row = await prisma.working_outside.create({
+      data: {
+        employee_id: employee.id,
+        assigned_by: req.user?.employeeId ?? employee.id,
+        branch_id: employee.branch_id,
+        work_type: 'Outside Work',
+        title: dto.title,
+        description: dto.description ?? null,
+        work_date: new Date(`${dto.workDate}T00:00:00.000Z`),
+        status: requestApproval ? 'blocked' : 'in_progress',
+        work_status: null,
+        work_address: dto.address ?? null,
+        work_lat: dto.latitude ?? null,
+        work_lng: dto.longitude ?? null,
+        work_accuracy_m: dto.accuracyM ?? null,
+        created_by: req.user?.id ?? null,
+      },
+      select: { id: true },
+    });
+    return row;
+  }
+
   async list(req: Request, query: ListOutsideQuery) {
     const access = await getModuleAccess(req, 'working-outside');
     const resolvedId = query.employeeId ? await resolveEmployeeId(query.employeeId) : undefined;

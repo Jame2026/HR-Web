@@ -50,6 +50,32 @@ export class CandidateController extends BaseController {
     } catch (error) { next(error); }
   };
 
+  getCandidateInterviews = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid candidate ID');
+      const access = await getModuleAccess(req, 'hire');
+      const branchId = await this.service.getBranchId(id.data);
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, await this.service.getCandidateInterviews(id.data));
+    } catch (error) { next(error); }
+  };
+
+  resolveCandidateReference = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      // Approval IDs are application-defined strings; offer and interview IDs are UUIDs.
+      const id = z.string().trim().min(1).max(200).safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid recruitment record ID');
+      const access = await getModuleAccess(req, 'hire');
+      if (!access.global && !access.hasModule) throw new ForbiddenError('Hiring access is required');
+      const candidateId = await this.service.resolveCandidateReference(id.data);
+      if (!candidateId) return this.ok(res, null);
+      const branchId = await this.service.getBranchId(candidateId);
+      assertRecordAccess(access, { branchId }, { allowOwn: false });
+      return this.ok(res, { candidateId });
+    } catch (error) { next(error); }
+  };
+
   recordEvaluation = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
