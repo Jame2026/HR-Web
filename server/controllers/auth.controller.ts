@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { AuthService, authService } from '../services/auth.service.js';
@@ -72,14 +73,14 @@ export class AuthController extends BaseController {
 
   passwordResetStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.passwordReset.checkStatus(req.params.requestId);
+      const result = await this.passwordReset.checkStatus(routeParam(req.params.requestId));
       return this.ok(res, result);
     } catch (err) { next(err); }
   };
 
   previewResetToken = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.passwordReset.previewToken(req.params.token);
+      const result = await this.passwordReset.previewToken(routeParam(req.params.token));
       return this.ok(res, result ? { valid: true, email: result.email } : { valid: false, email: null });
     } catch (err) { next(err); }
   };

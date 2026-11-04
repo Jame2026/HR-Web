@@ -31,7 +31,7 @@ export const ScheduleMatrixContextMenu = memo(function ScheduleMatrixContextMenu
 }: ScheduleMatrixContextMenuProps) {
   const [activeSubmenu, setActiveSubmenu] = useState<"leave" | "mission" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const leaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {

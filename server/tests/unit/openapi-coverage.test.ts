@@ -11,6 +11,15 @@ const routers: Record<string, string> = {
   'employee-fields.routes.ts': '/employees',
   'employee-rate-items.routes.ts': '/employees',
   'organization.routes.ts': '/organization',
+  'organization/positions.routes.ts': '/organization',
+  'organization/departments.routes.ts': '/organization',
+  'organization/divisions.routes.ts': '/organization',
+  'organization/employee-types.routes.ts': '/organization',
+  'organization/employee-levels.routes.ts': '/organization',
+  'organization/contract-types.routes.ts': '/organization',
+  'organization/unity-apps.routes.ts': '/organization',
+  'organization/branches.routes.ts': '/organization',
+  'organization-work-sites.routes.ts': '/organization',
   'attendance.routes.ts': '/attendance', 'leave.routes.ts': '/leaves',
   'holidays.routes.ts': '/holidays', 'storage.routes.ts': '/storage',
   'telegram.routes.ts': '/notifications/telegram', 'notifications.routes.ts': '/notifications',
@@ -30,3 +39,6 @@ test('OpenAPI includes each explicitly registered API route and method', () => {
   }
   assert.deepEqual(missing, []);
 });
+
+// Included at module initialization before the test callback executes.
+routers['organization-configuration.routes.ts'] = '/organization';

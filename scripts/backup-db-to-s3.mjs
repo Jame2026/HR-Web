@@ -6,7 +6,7 @@
  *   2. Native pg_dump (if pg_dump and SUPABASE_DB_URL are configured)
  *
  * Usage:
- *   npm run backup:s3
+ *   pnpm run backup:s3
  */
 
 import fs from "fs";

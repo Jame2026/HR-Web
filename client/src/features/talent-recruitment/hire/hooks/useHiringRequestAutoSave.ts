@@ -49,8 +49,8 @@ export function useHiringRequestAutoSave(
 
   const isHydratingRef = useRef<boolean>(false);
   const lastSavedPayloadRef = useRef<string>("");
-  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const statusTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setAutoSaveEnabled = useCallback((enabled: boolean) => {
     setAutoSaveEnabledState(enabled);

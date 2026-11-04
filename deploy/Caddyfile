@@ -1,0 +1,19 @@
+# Front proxy for the Node app on port 3002. Caddy obtains certificates itself.
+# Set DOMAIN in the Caddy service environment.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:3002
+}
+
+# ZKTeco terminals post ADMS data over plain HTTP, so /iclock must not redirect.
+http://{$DOMAIN} {
+	handle /iclock/* {
+		reverse_proxy 127.0.0.1:3002
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}

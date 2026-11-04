@@ -63,13 +63,15 @@ systemctl restart hrmsystem
    GitHub deploy key on this repo, then `git clone` into `/opt/hrmsystem/app`.
 3. Write `/etc/hrmsystem.env` with the Supabase, Google Maps, R2/S3 and
    Firebase settings the app needs (see `import.meta.env.VITE_*` and
-   `process.env.*` usages in `src/`, `serve.mjs`, `zkteco-adms-handler.mjs`).
+   `process.env.*` usages in `client/src/` and `server/`).
 4. Install `deploy/hrmsystem.service` to `/etc/systemd/system/`, then
    `systemctl daemon-reload && systemctl enable --now hrmsystem`.
-5. Install `deploy/nginx-site.conf` (with `__DOMAIN__` replaced) to
-   `/etc/nginx/sites-available/hrmsystem`, symlink into `sites-enabled`,
-   `nginx -t && systemctl reload nginx`.
-6. `certbot --nginx -d <domain> --non-interactive --agree-tos --redirect`.
+5. Install Caddy, copy `deploy/Caddyfile` to `/etc/caddy/Caddyfile`, set `DOMAIN`
+   in the Caddy service environment, then `caddy validate` and reload. Caddy gets
+   certificates itself and needs ports 80 and 443, so it cannot run beside nginx.
+   On a shared server, move the other sites to Caddy first.
+6. Run `docker compose --env-file /etc/hrmsystem.env up --detach` for PostgreSQL,
+   MinIO and Redis. Install Node 24 and run `corepack enable`.
 7. Generate a separate ed25519 keypair for CI, restrict it in
    `/root/.ssh/authorized_keys` with
    `command="/opt/hrmsystem/app/deploy/deploy.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty`,
