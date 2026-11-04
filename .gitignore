@@ -87,6 +87,8 @@ tests/*
 !tests/frontend/
 tests/frontend/*
 !tests/frontend/api-migration.spec.ts
+!tests/frontend/database-backed.spec.ts
+!tests/frontend/database-backed.global-setup.mjs
 playwright/
 /test-results/
 /playwright-report/
