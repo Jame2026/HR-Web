@@ -165,7 +165,11 @@ export function useAttendanceMutations({
     try {
       const { daysRebuilt, punchesReplayed } = await api.post<{ daysRebuilt: number; punchesReplayed: number }>(
         "/attendance/rebuild-biometric",
+<<<<<<< HEAD
         { employeeId, month },
+=======
+        { employeeId, month }
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
       );
       if (!punchesReplayed) {
         toast("No Punches Found", `No stored biometric punches were found for ${month}. If the device just started syncing, wait a moment and try again.`, "info");

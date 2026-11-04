@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from './base.controller.js';
 import { AttendanceService, attendanceService } from '../services/attendance.service.js';
@@ -77,7 +78,7 @@ export class AttendanceController extends BaseController {
 
   updateRecord = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const existing = await prisma.attendance_records.findFirst({ where: { id: req.params.id, deleted_at: null } });
+      const existing = await prisma.attendance_records.findFirst({ where: { id: routeParam(req.params.id), deleted_at: null } });
       if (!existing) throw new NotFoundError('Attendance record not found');
       const input = req.body;
       const record = await prisma.attendance_records.update({
@@ -104,7 +105,7 @@ export class AttendanceController extends BaseController {
 
   deleteRecord = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const existing = await prisma.attendance_records.findFirst({ where: { id: req.params.id, deleted_at: null } });
+      const existing = await prisma.attendance_records.findFirst({ where: { id: routeParam(req.params.id), deleted_at: null } });
       if (!existing) throw new NotFoundError('Attendance record not found');
 
       const recordDate = new Date(`${existing.date.toISOString().slice(0, 10)}T00:00:00`);

@@ -7,7 +7,11 @@ import { LegalInfoSection } from "./LegalInfoSection";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { optimizeLogoImage } from "@/features/system-admin/settings/components/brandingImageUtils";
 import { toast } from "@/components/Toast";
+<<<<<<< HEAD
 import { api } from "@/shared/lib/apiClient";
+=======
+import { organizationMutation } from "../../services/organizationApi";
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
 import { branchToFormState } from "../../utils/branchFormMapper";
 
 interface EditCompanyProfileFormProps {
@@ -88,7 +92,11 @@ export function EditCompanyProfileForm({
         is_biometrics_enabled: Boolean(form.is_biometrics_enabled),
       };
 
+<<<<<<< HEAD
       const data = await api.patch<Branch>(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, payload);
+=======
+      const data = await organizationMutation<Branch>("patch", `/organization/branches/${branch.id}`, payload);
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
 
       toast("Saved", "Company Profile updated successfully.", "success");
       onSaveSuccess({ ...(data as Branch), is_biometrics_enabled: Boolean(form.is_biometrics_enabled) });

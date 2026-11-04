@@ -1,6 +1,6 @@
 [Unit]
 Description=hrmsystem (HR OPS website)
-After=network-online.target
+After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
@@ -10,7 +10,8 @@ WorkingDirectory=/opt/hrmsystem/app
 EnvironmentFile=/etc/hrmsystem.env
 Environment=NODE_ENV=production
 Environment=PORT=3002
-ExecStart=/usr/bin/node serve.mjs
+Environment=DISABLE_EMBEDDED_REDIS=true
+ExecStart=/usr/bin/node server/dist/server.js
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

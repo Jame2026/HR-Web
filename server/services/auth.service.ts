@@ -335,6 +335,8 @@ export class AuthService {
         last_sign_in_at: account?.last_sign_in_at?.toISOString() ?? null,
         user_metadata: metadata,
         app_metadata: appMetadata,
+        created_at: account?.created_at?.toISOString(),
+        last_sign_in_at: account?.last_sign_in_at?.toISOString(),
         employee: null,
       };
     }
@@ -347,6 +349,8 @@ export class AuthService {
       last_sign_in_at: account?.last_sign_in_at?.toISOString() ?? null,
       user_metadata: metadata,
       app_metadata: appMetadata,
+      created_at: account?.created_at?.toISOString(),
+      last_sign_in_at: account?.last_sign_in_at?.toISOString(),
       employee: {
         id: employee.id,
         employeeCode: employee.employee_code,

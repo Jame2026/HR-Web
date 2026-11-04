@@ -114,11 +114,12 @@ echo "$BEFORE -> $(as_app git rev-parse --short HEAD)"
 ensure_build_swap
 
 log "Installing libraries"
-as_app env REDISMS_DISABLE_POSTINSTALL=1 npm ci --no-audit --no-fund
+corepack enable
+as_app env REDISMS_DISABLE_POSTINSTALL=1 pnpm install --frozen-lockfile
 
 log "Refreshing settings and building the website"
 install -o "$APP_USER" -g "$APP_USER" -m 600 "$ENV_FILE" "$APP_DIR/.env"
-as_app env NODE_OPTIONS=--max-old-space-size=2048 npm run build
+as_app env NODE_OPTIONS=--max-old-space-size=2048 pnpm run build
 
 # Synchronize frontend build artifacts between out and client/dist for complete reliability
 if [ -f "$APP_DIR/client/dist/index.html" ] && [ ! -f "$APP_DIR/out/index.html" ]; then
@@ -147,7 +148,7 @@ elif command -v pm2 >/dev/null 2>&1; then
     if [ -f "ecosystem.config.cjs" ]; then
       as_app pm2 start ecosystem.config.cjs
     else
-      as_app pm2 start serve.mjs --name "$SERVICE"
+      as_app pm2 start server/dist/server.js --name "$SERVICE"
     fi
     as_app pm2 save || true
   )

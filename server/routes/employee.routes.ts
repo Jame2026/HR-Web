@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { employeeController } from '../controllers/employee.controller.js';
@@ -30,7 +31,32 @@ router.get('/:id/assets', employeeController.assets);
 router.get('/approval-options', employeeController.approvalOptions);
 router.get('/me', employeeController.currentMe);
 router.get('/:id', employeeController.getById);
+<<<<<<< HEAD
 router.patch('/:id/status', employeeController.updateStatus);
+=======
+router.patch('/:id/status', validateBody(z.object({ status: z.enum(['active', 'inactive', 'suspended']) }).strict()), async (req, res, next) => {
+  try {
+    if (!z.string().uuid().safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid employee ID');
+    const access = await requireModuleAccess(req, 'employees');
+    await prisma.$transaction(async (tx) => {
+      const employee = await tx.employees.findFirst({ where: { id: routeParam(req.params.id), deleted_at: null }, select: { id: true, branch_id: true, status: true } });
+      if (!employee) throw new NotFoundError('Employee not found');
+      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+      const updated = await tx.employees.updateMany({
+        where: { id: employee.id, branch_id: employee.branch_id, status: employee.status, deleted_at: null },
+        data: { status: req.body.status },
+      });
+      if (updated.count !== 1) throw new ConflictError('Employee changed; refresh and try again');
+      await tx.audit_logs.create({ data: {
+        module: 'employees', action: 'updated', entity_type: 'employee', entity_id: employee.id,
+        branch_id: employee.branch_id, actor_name: req.user?.email || req.user!.id,
+        actor_role: req.user?.role || 'Staff', description: `Changed employee status from ${employee.status} to ${req.body.status}`,
+      } });
+    });
+    return res.json({ success: true, data: { id: routeParam(req.params.id), status: req.body.status } });
+  } catch (error) { next(error); }
+});
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
 router.post('/', validateBody(CreateEmployeeSchema), employeeController.create);
 
 export const employeeRoutes = router;

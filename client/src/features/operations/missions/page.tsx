@@ -86,6 +86,7 @@ export default function MissionsPage() {
         />
       )}
 
+<<<<<<< HEAD
       {/* 5. Create Modal */}
       {showCreateModal && (
         <MissionModal
@@ -98,6 +99,19 @@ export default function MissionsPage() {
           }}
         />
       )}
+=======
+      {checkInOutData && (
+        <CheckInOutModal
+          task={checkInOutData.task}
+          taskId={checkInOutData.task.id}
+          showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type === "error" ? "error" : "success")}
+          mode={checkInOutData.mode}
+          onClose={() => setCheckInOutTask(null)}
+          onDone={handleCheckInOutComplete}
+        />
+      )}
+
+>>>>>>> c1e7d4fb (fix code)
     </div>
   );
 }

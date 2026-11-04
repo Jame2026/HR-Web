@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { FormRow } from "../profile/FormRow";
 import { api } from "@/shared/lib/apiClient";
+<<<<<<< HEAD
+=======
+import { toast } from "@/components/Toast";
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
 import type { WorkSiteFormState } from "../../types";
 
 interface BranchOption {
@@ -34,9 +38,22 @@ export function SiteInfoFields({
 
   useEffect(() => {
     if (branches.length > 0) return setBuList(branches);
+<<<<<<< HEAD
     api.get<BranchOption[]>("/reference/branches")
       .then((data) => setBuList(data || []))
       .catch((error) => console.error("Failed to load branch options:", error));
+=======
+    const controller = new AbortController();
+    api.get<{ branches: BranchOption[] }>("/organization/branches", { signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setBuList(data.branches); })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setBuList([]);
+          toast("Load Failed", error instanceof Error ? error.message : "Could not load business units", "error");
+        }
+      });
+    return () => controller.abort();
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
   }, [branches]);
 
   useEffect(() => {

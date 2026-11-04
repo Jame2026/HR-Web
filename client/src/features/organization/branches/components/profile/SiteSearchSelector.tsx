@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
+<<<<<<< HEAD
+=======
+import { toast } from "@/components/Toast";
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
 import { FormRow } from "./FormRow";
 
 export interface SelectedSiteData {
@@ -30,6 +34,7 @@ export function SiteSearchSelector({ onSelectSite, selectedSiteName, onClearSite
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+<<<<<<< HEAD
     let active = true;
     (async () => {
       setLoading(true);
@@ -44,6 +49,24 @@ export function SiteSearchSelector({ onSelectSite, selectedSiteName, onClearSite
       }
     })();
     return () => { active = false; };
+=======
+    const controller = new AbortController();
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await api.get<SelectedSiteData[]>("/organization/work-sites", { signal: controller.signal });
+        if (!controller.signal.aborted) setSites(data);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSites([]);
+          toast("Load Failed", error instanceof Error ? error.message : "Could not load sites", "error");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    })();
+    return () => controller.abort();
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
   }, []);
 
   useEffect(() => {

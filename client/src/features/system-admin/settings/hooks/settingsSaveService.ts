@@ -63,7 +63,11 @@ export async function saveSiteBatch(
   }
 
   for (const key of systemKeys) {
+<<<<<<< HEAD
     const { error } = await saveSystemSettings([{ key, value: edited[key] }]);
+=======
+    const { error } = await saveSystemSettings([{ key: key, ...{ value: edited[key] } }]);
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
     if (error) throw error;
   }
 }
@@ -91,7 +95,11 @@ export async function saveBranchBatch(
   }
 
   for (const key of systemKeys) {
+<<<<<<< HEAD
     const { error } = await saveSystemSettings([{ key, value: edited[key] }]);
+=======
+    const { error } = await saveSystemSettings([{ key: key, ...{ value: edited[key] } }]);
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
     if (error) throw error;
   }
 }

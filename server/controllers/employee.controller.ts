@@ -1,3 +1,4 @@
+import { routeParam } from '../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from './base.controller.js';
@@ -143,7 +144,7 @@ export class EmployeeController extends BaseController {
 
   getById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const [result, access] = await Promise.all([this.service.getEmployeeById(req.params.id), getModuleAccess(req, 'employees')]);
+      const [result, access] = await Promise.all([this.service.getEmployeeById(routeParam(req.params.id)), getModuleAccess(req, 'employees')]);
       return this.ok(res, project(access, result));
     } catch (err) {
       next(err);

@@ -25,7 +25,7 @@ export function ClockLocationForm({ branches, editingLocation, form, saving, onC
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <FormField label="Site Type"><select value={form.site_type} onChange={(event) => updateField("site_type", event.target.value)} className={`${inputClassName} cursor-pointer`}><option value="Office">Office</option><option value="Store">Store / Branch</option><option value="Warehouse">Warehouse</option><option value="Factory">Factory</option></select></FormField>
-        <FormField label="Status"><select value={form.status} onChange={(event) => updateField("status", event.target.value)} className={`${inputClassName} cursor-pointer`}><option value="active">Active</option><option value="inactive">Inactive</option></select></FormField>
+        <FormField label="Status"><select value={form.status} onChange={(event) => updateField("status", event.target.value)} className={`${inputClassName} cursor-pointer`}><option value="active">Active</option><option value="disabled">Inactive</option></select></FormField>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <FormField label="Street Address" className="sm:col-span-2"><input type="text" value={form.address} onChange={(event) => updateField("address", event.target.value)} placeholder="e.g. Russian Blvd, Sangkat Teuk Thla" className={inputClassName} /></FormField>

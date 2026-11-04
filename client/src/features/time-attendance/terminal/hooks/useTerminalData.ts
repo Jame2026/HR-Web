@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
+import { api } from "@/shared/lib/apiClient";
 import type {
   TerminalDevice,
   ClockLocation,
@@ -10,7 +10,6 @@ import type {
 } from "../types";
 import type { BiometricDeviceFormState, WorkSite } from "@/features/organization/branches/types";
 import type { ClockLocationFormState } from "../components/ClockLocationModal";
-import { getDeviceUserId } from "../deviceUserIdMapping";
 
 const MIGRATION_STORAGE_KEY = "hr_terminal_migration_logs";
 
@@ -45,36 +44,54 @@ export function useTerminalData() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.get<{
-        devices: TerminalDevice[]; locations: ClockLocation[]; employees: TerminalEmployee[];
-        branches: { id: string; name: string }[]; commands: BiometricDeviceCommand[];
-      }>("/terminal/dashboard");
-      setDevices(data.devices);
-      setBranches(data.branches);
+      // One scoped read: the server applies the terminal module and the caller's branch.
+      const overview = await api.get<{
+        devices: TerminalDevice[];
+        locations: ClockLocation[];
+        employees: TerminalEmployee[];
+        branches: { id: string; name: string }[];
+        commands: BiometricDeviceCommand[];
+      }>("/attendance/terminal/overview");
+      const { devices: devData, locations: locData, employees: empData, branches: brData, commands: cmdData } = overview;
 
-      const brList = data.branches;
-      const locList = data.locations;
+      setDevices(devData);
+      setBranches(brData);
 
-      {
-        const enrichedEmployees = data.employees.map((emp) => {
-          const matchedBranch =
-            emp.branches || (emp.branch_id ? brList.find((b) => b.id === emp.branch_id) : null);
-          const matchedLocation =
-            emp.work_locations ||
-            (emp.default_work_location_id
-              ? locList.find((l) => l.id === emp.default_work_location_id)
-              : null) ||
-            (emp.site ? locList.find((l) => l.name?.toLowerCase() === emp.site?.toLowerCase()) : null);
-          return {
-            ...emp,
-            branches: matchedBranch ? { id: matchedBranch.id, name: matchedBranch.name } : null,
-            work_locations: matchedLocation ? { id: matchedLocation.id, name: matchedLocation.name } : null,
-          };
-        });
-        setEmployees(enrichedEmployees);
-      }
-      setLocations(data.locations);
-      setCommands(data.commands);
+      const brList = (brData || []) as { id: string; name: string }[];
+      const locList = (locData || []) as ClockLocation[];
+
+      const enrichedEmployees = (empData as unknown as TerminalEmployee[]).map((emp) => {
+        const matchedBranch =
+          emp.branches || (emp.branch_id ? brList.find((b) => b.id === emp.branch_id) : null);
+        const matchedLocation =
+          emp.work_locations ||
+          (emp.default_work_location_id
+            ? locList.find((l) => l.id === emp.default_work_location_id)
+            : null) ||
+          (emp.site ? locList.find((l) => l.name?.toLowerCase() === emp.site?.toLowerCase()) : null);
+        return {
+          ...emp,
+          branches: matchedBranch ? { id: matchedBranch.id, name: matchedBranch.name } : null,
+          work_locations: matchedLocation ? { id: matchedLocation.id, name: matchedLocation.name } : null,
+        };
+      });
+      setEmployees(enrichedEmployees);
+
+      // Calculate connected devices count & assigned employees per location
+      const devList = (devData || []) as TerminalDevice[];
+      const empList = (empData || []) as unknown as TerminalEmployee[];
+      const enrichedLocations = (locData as ClockLocation[]).map((loc) => ({
+        ...loc,
+        device_count: devList.filter((d) => d.work_location_id === loc.id).length,
+        employee_count: empList.filter(
+          (e) =>
+            e.default_work_location_id === loc.id ||
+            (e as any).work_location_id === loc.id ||
+            e.site?.toLowerCase() === loc.name?.toLowerCase()
+        ).length,
+      }));
+      setLocations(enrichedLocations);
+      setCommands(cmdData);
     } catch (err) {
       console.error("Error fetching terminal data:", err);
       toast("Error", "Could not load terminal data", "error");
@@ -185,11 +202,12 @@ export function useTerminalData() {
         geofence_radius_m: form.geofence_radius_m ? parseInt(form.geofence_radius_m, 10) : 100,
       };
 
+      const options = { headers: { "Idempotency-Key": crypto.randomUUID() } };
       if (editingLocation) {
-        await api.patch(`/terminal/locations/${editingLocation.id}`, payload);
+        await api.patch(`/organization/work-sites/${editingLocation.id}`, payload, options);
         toast("Success", `Clock location "${form.name}" updated`, "success");
       } else {
-        await api.post("/terminal/locations", payload);
+        await api.post("/organization/work-sites", payload, options);
         toast("Success", `Clock location "${form.name}" created`, "success");
       }
       closeLocationModal();
@@ -207,7 +225,7 @@ export function useTerminalData() {
       return;
     }
     try {
-      await api.delete(`/terminal/locations/${loc.id}`);
+      await api.delete(`/organization/work-sites/${loc.id}`, { headers: { "Idempotency-Key": crypto.randomUUID() } });
       toast("Deleted", `Clock location "${loc.name}" removed`, "success");
       fetchData();
     } catch (err: unknown) {
@@ -227,15 +245,14 @@ export function useTerminalData() {
       device_ip: form.device_ip.trim() || null,
       device_port: parseInt(form.device_port || "4370", 10) || 4370,
       device_model: form.device_model.trim() || "ZKTeco Biometric",
-      status: "online",
     };
 
     try {
       if (editingDevice) {
-        await api.patch(`/terminal/devices/${editingDevice.id}`, payload);
+        await api.patch(`/attendance/terminal/devices/${editingDevice.id}`, payload);
         toast("Success", `Terminal "${form.device_name}" updated`, "success");
       } else {
-        await api.post("/terminal/devices", payload);
+        await api.post("/attendance/terminal/devices", payload);
         toast("Success", `Terminal "${form.device_name}" registered`, "success");
       }
       closeDeviceModal();
@@ -253,7 +270,7 @@ export function useTerminalData() {
       return;
     }
     try {
-      await api.delete(`/terminal/devices/${device.id}`);
+      await api.delete(`/attendance/terminal/devices/${device.id}`);
       toast("Deleted", `Terminal "${device.device_name}" removed`, "success");
       fetchData();
     } catch (err: unknown) {
@@ -266,7 +283,8 @@ export function useTerminalData() {
   const handleTestPing = async (device: TerminalDevice) => {
     setTestingPingId(device.id);
     try {
-      const { online: isOnline } = await api.post<{ online: boolean }>(`/terminal/devices/${device.id}/ping`);
+      // Marks the terminal online on the server; it does not reach the machine (its ADMS heartbeat does).
+      const { online: isOnline } = await api.post<{ online: boolean }>(`/attendance/terminal/devices/${device.id}/ping`);
 
       toast(
         isOnline ? "Terminal Online" : "Terminal Offline",
@@ -290,63 +308,19 @@ export function useTerminalData() {
 
     setSyncingDeviceId(device.id);
     try {
-      let targetEmployees = employees.filter((e) => {
-        if (specificEmpIds && specificEmpIds.length > 0) {
-          return specificEmpIds.includes(e.id);
-        }
-        if (device.work_location_id) {
-          return e.default_work_location_id === device.work_location_id;
-        }
-        if (device.branch_id) {
-          return e.branch_id === device.branch_id;
-        }
-        return true;
+      // The server picks the employees (in scope), checks every Device User ID and builds the commands.
+      const result = await api.post<{ queued: number; employees: number }>(`/attendance/terminal/devices/${device.id}/sync-users`, {
+        employeeIds: specificEmpIds && specificEmpIds.length > 0 ? specificEmpIds : undefined,
       });
-
-      if (targetEmployees.length === 0) {
-        toast("No Employees", "No active employees found matching this terminal location.", "warning");
-        return;
-      }
-
-      const commandsToInsert: { device_serial: string; command: string; status: string }[] = [];
-
-      for (const emp of targetEmployees) {
-        const pin = getDeviceUserId(device, emp);
-        if (!pin) {
-          toast("Device ID Required", `No Device User ID is mapped for ${emp.first_name} ${emp.last_name}.`, "warning");
-          return;
-        }
-        if (!/^\d{1,14}$/.test(pin)) {
-          toast("Invalid Device ID", `The Device User ID for ${emp.first_name} ${emp.last_name} must contain 1–14 digits.`, "warning");
-          return;
-        }
-
-        const numericPin = parseInt(pin, 10);
-        const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim() || `User ${pin}`;
-        const cleanName = fullName.replace(/[\t\r\n]/g, " ").slice(0, 24);
-
-        commandsToInsert.push({
-          device_serial: device.device_serial,
-          command: `DATA UPDATE USERINFO PIN=${numericPin}\tName=${cleanName}\tPri=0\tPasswd=\tCard=\tGrp=1`,
-          status: "pending",
-        });
-      }
-
-      if (commandsToInsert.length > 0) {
-        await api.post(`/terminal/devices/${device.id}/sync-employees`, {
-          employeeIds: targetEmployees.map((employee) => employee.id),
-        });
-
-        toast(
-          "Sync Queued!",
-          `Queued ${targetEmployees.length} employee profile(s) for ${device.device_name}. Machine will sync automatically.`,
-          "success"
-        );
-        fetchData();
-      }
+      toast(
+        "Sync Queued!",
+        `Queued ${result.employees} employee profile(s) for ${device.device_name}. Machine will sync automatically.`,
+        "success"
+      );
+      fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Sync failed";
-      toast("Sync Failed", msg, "error");
+      toast(/active employees/i.test(msg) ? "No Employees" : "Sync Failed", msg, /active employees/i.test(msg) ? "warning" : "error");
     } finally {
       setSyncingDeviceId(null);
     }
@@ -356,25 +330,16 @@ export function useTerminalData() {
   const handleRemoveEmployeeFromDevice = async (device: TerminalDevice, pin: string, empName: string) => {
     if (!device.device_serial || !pin) return;
     try {
-      await api.post("/terminal/commands", { commands: [{
-        device_serial: device.device_serial,
-        command: `DATA DELETE USERINFO PIN=${pin}`,
-      }] });
+      await api.post(`/attendance/terminal/devices/${device.id}/remove-user`, { pin: String(pin) });
       toast("Command Queued", `Queued deletion of ${empName} (PIN: ${pin}) from ${device.device_name}`, "success");
       fetchData();
-    } catch {
-      toast("Error", "Failed to queue delete command", "error");
+    } catch (err: unknown) {
+      toast("Error", err instanceof Error ? err.message : "Failed to queue delete command", "error");
     }
   };
 
   // Auto-generate missing PINs for all active employees
   const handleAutoAssignPins = async () => {
-    let maxPin = 0;
-    employees.forEach((e) => {
-      const p = parseInt(e.biometric_user_id || "0", 10);
-      if (!isNaN(p) && p > maxPin) maxPin = p;
-    });
-
     const unassigned = employees.filter((e) => !e.biometric_user_id || isNaN(parseInt(e.biometric_user_id, 10)));
     if (unassigned.length === 0) {
       toast("All Assigned", "All active employees already have biometric PINs configured.", "info");
@@ -382,12 +347,9 @@ export function useTerminalData() {
     }
 
     try {
-      for (const emp of unassigned) {
-        maxPin += 1;
-        const newPin = maxPin < 1000 ? String(maxPin).padStart(3, "0") : String(maxPin);
-        await api.patch(`/terminal/employees/${emp.id}/biometric-pin`, { biometric_user_id: newPin });
-      }
-      toast("PINs Assigned", `Successfully assigned unique biometric PINs to ${unassigned.length} employees.`, "success");
+      // One server transaction, continuing after the highest ID in use company-wide.
+      const { assigned } = await api.post<{ assigned: number }>("/attendance/terminal/auto-assign-pins");
+      toast("PINs Assigned", `Successfully assigned unique biometric PINs to ${assigned} employees.`, "success");
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to assign PINs";
@@ -419,45 +381,12 @@ export function useTerminalData() {
 
     setMigrating(true);
     try {
-      // Find employees associated with source BU/site
-      const sourceEmployees = employees.filter((e) => {
-        if (source.work_location_id) return e.default_work_location_id === source.work_location_id;
-        if (source.branch_id) return e.branch_id === source.branch_id;
-        return true;
+      // The server finds the source's employees, checks their Device User IDs and queues the commands.
+      const result = await api.post<{ users: number }>("/attendance/terminal/migrate", {
+        sourceDeviceId: source.id,
+        targetDeviceId: target.id,
+        deleteFromSource,
       });
-
-      if (sourceEmployees.length === 0) {
-        toast("No Users", `No active employees found on source terminal "${source.device_name}".`, "warning");
-        return;
-      }
-
-      const commandsToInsert: { device_serial: string; command: string; status: string }[] = [];
-
-      // 1. Prepare commands to add employees onto target device
-      for (const emp of sourceEmployees) {
-        const pin = emp.biometric_user_id || emp.employee_code || "1";
-        const numericPin = parseInt(pin, 10) || pin;
-        const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim() || `User ${pin}`;
-        const cleanName = fullName.replace(/[\t\r\n]/g, " ").slice(0, 24);
-
-        commandsToInsert.push({
-          device_serial: target.device_serial,
-          command: `DATA UPDATE USERINFO PIN=${numericPin}\tName=${cleanName}\tPri=0\tPasswd=\tCard=\tGrp=1`,
-          status: "pending",
-        });
-
-        if (deleteFromSource) {
-          commandsToInsert.push({
-            device_serial: source.device_serial,
-            command: `DATA DELETE USERINFO PIN=${numericPin}`,
-            status: "pending",
-          });
-        }
-      }
-
-      if (commandsToInsert.length > 0) {
-        await api.post("/terminal/commands", { commands: commandsToInsert });
-      }
 
       const newLog: MigrationLog = {
         id: `mig-${Date.now()}`,
@@ -465,7 +394,7 @@ export function useTerminalData() {
         target_serial: target.device_serial,
         source_name: source.device_name,
         target_name: target.device_name,
-        user_count: sourceEmployees.length,
+        user_count: result.users,
         status: "success",
         timestamp: new Date().toISOString(),
       };
@@ -480,7 +409,7 @@ export function useTerminalData() {
 
       toast(
         "Migration Initiated!",
-        `Successfully queued migration of ${sourceEmployees.length} users from "${source.device_name}" to "${target.device_name}".`,
+        `Successfully queued migration of ${result.users} users from "${source.device_name}" to "${target.device_name}".`,
         "success"
       );
       fetchData();

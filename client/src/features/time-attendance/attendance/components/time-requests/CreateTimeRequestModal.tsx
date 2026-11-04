@@ -56,12 +56,21 @@ export function CreateTimeRequestModal({
   useEffect(() => {
     if (!date) return;
     const isSat = new Date(date + "T00:00:00").getDay() === 6;
+<<<<<<< HEAD
     if (isSat && timeOut === "17:00") {
       setTimeOut("12:00");
     } else if (!isSat && timeOut === "12:00") {
       setTimeOut("17:00");
     }
   }, [date, timeOut]);
+=======
+    setTimeOut((current) => {
+      if (isSat && current === "17:00") return "12:00";
+      if (!isSat && current === "12:00") return "17:00";
+      return current;
+    });
+  }, [date]);
+>>>>>>> c1e7d4fb (fix code)
 
   // Auto-detect supervisor when employee is chosen
   useEffect(() => {

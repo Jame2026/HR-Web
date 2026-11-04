@@ -29,8 +29,8 @@ export function useAddEmployeeAutoSave(
   const [availableDraft, setAvailableDraft] = useState<EmployeeFormState | null>(null);
 
   const isDirtyRef = useRef<boolean>(false);
-  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const statusTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setAutoSaveEnabled = useCallback((enabled: boolean) => {
     setAutoSaveEnabledState(enabled);

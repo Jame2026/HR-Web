@@ -55,8 +55,12 @@ export function useWorkingOutsideData() {
   }, [loadData]);
 
   const scopedRecords = useMemo(() => {
+    const subordinateIds = isSupervisorOnly && myEmployee
+      ? getSubordinateEmployeeIds(records.map((m) => m.employees).filter(Boolean) as any[], myEmployee, true)
+      : null;
     return records.filter((m) => {
       if (targetBranch && m.employees?.branch_id && m.employees.branch_id !== targetBranch) return false;
+<<<<<<< HEAD
       if (isSupervisorOnly && myEmployee) {
         const allEmployees = records.map((record) => record.employees).filter(Boolean) as any[];
         const subordinateIds = getSubordinateEmployeeIds(allEmployees, myEmployee, true);
@@ -64,6 +68,9 @@ export function useWorkingOutsideData() {
         const isSubordinate = subordinateIds.has(m.assigned_to);
         if (!isSelf && !isSubordinate) return false;
       }
+=======
+      if (subordinateIds && (!m.assigned_to || !subordinateIds.has(m.assigned_to))) return false;
+>>>>>>> c1e7d4fb (fix code)
       return true;
     });
   }, [records, targetBranch, isSupervisorOnly, myEmployee]);

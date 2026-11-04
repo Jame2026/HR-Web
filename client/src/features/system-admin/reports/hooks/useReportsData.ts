@@ -64,6 +64,7 @@ export function useReportsData() {
       return;
     }
 
+<<<<<<< HEAD
     let cancelled = false;
     void api.get<{ departments: string[] }>(`/analytics/report-filters?branchId=${encodeURIComponent(targetBranch)}`)
       .then(({ departments }) => {
@@ -74,6 +75,17 @@ export function useReportsData() {
           console.error("Failed to load report filters", error);
           setDepartments([]);
         }
+=======
+    supabase
+      .from("employees")
+      .select("department")
+      .eq("branch_id", targetBranch)
+      .eq("status", "active")
+      .then(({ data }) => {
+        setDepartments(
+          [...new Set<string>((data || []).map((r: { department?: string }) => r.department).filter((department): department is string => typeof department === "string" && department.length > 0))].sort()
+        );
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
       });
 
     if (userBranchName) {

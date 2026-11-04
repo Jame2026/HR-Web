@@ -57,6 +57,8 @@ export function useAuth() {
 interface MeResponse {
   id: string;
   email?: string;
+  created_at?: string;
+  last_sign_in_at?: string;
   role?: string;
   created_at?: string | null;
   last_sign_in_at?: string | null;
@@ -93,6 +95,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser({
           id: me.id,
           email: me.email,
+          created_at: me.created_at,
+          last_sign_in_at: me.last_sign_in_at,
           role: me.role,
           created_at: me.created_at,
           last_sign_in_at: me.last_sign_in_at,

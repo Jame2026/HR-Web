@@ -1,7 +1,10 @@
 import { useState, useCallback } from "react";
+<<<<<<< HEAD
 import { api } from "@/shared/lib/apiClient";
+=======
+import { organizationMutation } from "../services/organizationApi";
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
 import type { Branch, BranchFormState } from "../types";
 
 interface UseBranchMutationsProps {
@@ -22,8 +25,6 @@ export function useBranchMutations({
   canCreateBranch,
   isBranchAdmin,
   userBranchId,
-  actorName,
-  roleName,
   editingBranchId,
   loadBranches,
   setShowAddModal,
@@ -79,9 +80,9 @@ export function useBranchMutations({
       const afternoon_check_in_end = form.afternoon_check_in_end?.trim() ? form.afternoon_check_in_end.trim() + ":00" : "14:00:00";
       const afternoon_check_out_start = form.afternoon_check_out_start?.trim() ? form.afternoon_check_out_start.trim() + ":00" : "16:00:00";
       const afternoon_check_out_end = form.afternoon_check_out_end?.trim() ? form.afternoon_check_out_end.trim() + ":00" : "18:00:00";
-      let entityId: string | null = editingBranchId;
 
-      const basePayload: Record<string, any> = {
+
+      const basePayload = {
         name: buName,
         location: buLocation,
         manager_name: buManager,
@@ -142,6 +143,7 @@ export function useBranchMutations({
         legal_email: form.legal_email?.trim() || null,
       };
 
+<<<<<<< HEAD
       if (editingBranchId) {
         // Try updating full payload with company profile columns
         try { await api.patch(`/reference/branches/${encodeURIComponent(editingBranchId)}/profile`, { ...basePayload, company_name: buName, ...companyProfilePayload }); }
@@ -171,63 +173,74 @@ export function useBranchMutations({
         description: `${editingBranchId ? "Updated" : "Created"} BU "${form.name}" in ${form.location}`,
       });
 
+=======
+      try {
+        if (editingBranchId) {
+          await organizationMutation("patch", `/organization/branches/${editingBranchId}`, { ...basePayload, ...companyProfilePayload });
+        } else {
+          await organizationMutation("post", "/organization/branches", { ...basePayload, ...companyProfilePayload });
+        }
+      } catch (error) {
+        toast("Save Failed", error instanceof Error ? error.message : "Could not save business unit", "error");
+        return;
+      } finally {
+        setSubmitting(false);
+      }
+
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
       setSubmitting(false);
       setShowAddModal(false);
       setEditingBranchId(null);
       await loadBranches();
       toast("Success", editingBranchId ? "BU updated successfully" : "BU created successfully", "success");
     },
-    [canCreateBranch, editingBranchId, isBranchAdmin, userBranchId, actorName, roleName, loadBranches, setShowAddModal, setEditingBranchId]
+    [canCreateBranch, editingBranchId, isBranchAdmin, userBranchId, loadBranches, setShowAddModal, setEditingBranchId]
   );
 
   const toggleBranchStatus = useCallback(
     async (branch: Branch) => {
       const nextStatus = branch.status === "active" ? "inactive" : "active";
+<<<<<<< HEAD
       try { await api.patch(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, { status: nextStatus }); }
       catch (error) {
         toast("Error", error instanceof Error ? error.message : "Failed to update BU status", "error");
+=======
+      try {
+        await organizationMutation("patch", `/organization/branches/${branch.id}`, { status: nextStatus });
+      } catch (error) {
+        toast("Update Failed", error instanceof Error ? error.message : "Could not update business unit", "error");
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
         return;
       }
-      await logActivity({
-        module: "branches",
-        action: "updated",
-        entityType: "branch",
-        entityId: branch.id,
-        actorName,
-        actorRole: roleName,
-        description: `Changed BU "${branch.name}" status from ${branch.status} to ${nextStatus}`,
-      });
       if (selectedBranch?.id === branch.id) {
         setSelectedBranch({ ...selectedBranch, status: nextStatus });
       }
       await loadBranches();
       toast("Status updated", `BU "${branch.name}" is now ${nextStatus}`, "success");
     },
-    [actorName, roleName, selectedBranch, setSelectedBranch, loadBranches]
+    [selectedBranch, setSelectedBranch, loadBranches]
   );
 
   const handleDeleteBranch = useCallback(
     async (branch: Branch) => {
       if (!confirm(`Are you sure you want to move BU "${branch.name}" to Recycle Bin?`)) return;
+<<<<<<< HEAD
       try { await api.delete(`/reference/branches/${encodeURIComponent(branch.id)}`); }
       catch (error) {
         toast("Error", error instanceof Error ? error.message : "Failed to delete BU", "error");
+=======
+      try {
+        await organizationMutation("delete", `/organization/branches/${branch.id}`);
+      } catch (error) {
+        toast("Delete Failed", error instanceof Error ? error.message : "Could not delete business unit", "error");
+>>>>>>> 0ebe9ba8bd442ae2849b3715d3ecaa46171a25c0
         return;
       }
-      await logActivity({
-        module: "branches",
-        action: "deleted",
-        entityType: "branch",
-        entityId: branch.id,
-        actorName,
-        actorRole: roleName,
-        description: `Moved branch "${branch.name}" to Recycle Bin`,
-      });
       setSelectedBranch(null);
       await loadBranches();
       toast("Success", `Branch "${branch.name}" moved to Recycle Bin`, "success");
     },
-    [actorName, roleName, setSelectedBranch, loadBranches]
+    [setSelectedBranch, loadBranches]
   );
 
   return {

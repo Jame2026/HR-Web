@@ -4,6 +4,7 @@ import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { useAuth } from "@/context/AuthContext";
 import { useBranchScope } from "@/context/BranchContext";
 import { listAuthAccounts } from "../api";
+<<<<<<< HEAD
 import {
   buildCombinedBranches,
   buildEnrichedAssignments,
@@ -11,6 +12,10 @@ import {
   buildBranchEmployeeEmails,
 } from "./adminDataHelpers";
 import {
+=======
+import { buildEnrichedAssignments, buildEnrichedEmployees, buildCombinedBranches, buildBranchEmployeeEmails } from "./adminDataHelpers";
+import {
+>>>>>>> c1e7d4fb (fix code)
   buildEnrichedRoles,
   filterVisibleRoles,
   buildEmployeeLookupMap,

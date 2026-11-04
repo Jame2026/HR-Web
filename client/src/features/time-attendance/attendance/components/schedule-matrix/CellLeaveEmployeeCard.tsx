@@ -49,8 +49,8 @@ export const CellLeaveEmployeeCard = memo(function CellLeaveEmployeeCard({
 
   const rawSalary = employee?.basic_salary ?? employee?.contract_rate ?? null;
   const currency = employee?.contract_rate_currency || "USD";
-  const numSalary = rawSalary !== null && rawSalary !== undefined && rawSalary !== "" ? Number(rawSalary) : 650;
-  const formattedSalary = `${currency} ${Number.isNaN(numSalary) ? "650.00" : numSalary.toFixed(2)}`;
+  const numSalary = rawSalary !== null && rawSalary !== undefined && rawSalary !== "" ? Number(rawSalary) : null;
+  const formattedSalary = numSalary !== null && !Number.isNaN(numSalary) ? `${currency} ${numSalary.toFixed(2)}` : `${currency} —`;
   const frequency = employee?.contract_rate_frequency || "Monthly";
   const taxMethod = employee?.tax_method || "Gross";
   const empType = employee?.employment_type || "FULL-TIME";
