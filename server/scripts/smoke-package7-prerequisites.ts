@@ -10,7 +10,7 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { employeeRelationsRoutes } = await import('../routes/employee-relations.routes.js');
+const { employeeRelationsRoutes } = await import('../routes/employees/employee-relations.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../services/token.service.js');
 

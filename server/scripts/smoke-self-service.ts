@@ -11,8 +11,8 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { scheduleTemplateRoutes } = await import('../routes/schedule-templates.routes.js');
-const { leaveSettingsRoutes } = await import('../routes/leave-settings.routes.js');
+const { scheduleTemplateRoutes } = await import('../routes/attendance/schedule-templates.routes.js');
+const { leaveSettingsRoutes } = await import('../routes/leave/leave-settings.routes.js');
 const { authenticate } = await import('../middleware/auth.middleware.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../services/token.service.js');

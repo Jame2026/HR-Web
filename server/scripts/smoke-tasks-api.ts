@@ -9,7 +9,7 @@ process.env.TELEGRAM_BOT_TOKEN = '';
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { taskRoutes } = await import('../routes/tasks.routes.js');
+const { taskRoutes } = await import('../routes/missions/tasks.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../services/token.service.js');
 

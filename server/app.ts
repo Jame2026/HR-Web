@@ -2,8 +2,8 @@ import express, { Express } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './docs/openapi.js';
 import { routes } from './routes/index.js';
-import { biometricRoutes } from './routes/biometric.routes.js';
-import { healthRoutes } from './routes/health.routes.js';
+import { biometricRoutes } from './routes/attendance/biometric.routes.js';
+import { healthRoutes } from './routes/health/health.routes.js';
 import {
   securityHeaders,
   corsSecurity,
