@@ -78,7 +78,7 @@ export const ProfileContactAddressSection = memo(function ProfileContactAddressS
         {/* Home Phone */}
         <div>
           <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
-            Home Phone / Telegram
+            Home Phone Number
           </label>
           {editing ? (
             <input
@@ -89,6 +89,21 @@ export const ProfileContactAddressSection = memo(function ProfileContactAddressS
           ) : (
             <p className="text-xs text-gray-900 font-bold font-mono">{employee.home_phone || "—"}</p>
           )}
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Telegram Username</label>
+          {editing ? (
+            <input value={form.telegram_username || ""} placeholder="@username" onChange={(e) => setForm({ ...form, telegram_username: e.target.value.replace(/^@+/, "") })} className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold focus:outline-none focus:border-[#253C7D]" />
+          ) : <p className="text-xs text-gray-900 font-bold">{employee.telegram_username ? `@${employee.telegram_username.replace(/^@+/, "")}` : "—"}</p>}
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Telegram ID / Chat ID</label>
+          {editing ? (
+            <input value={form.telegram_chat_id || ""} placeholder="Filled after employee starts the bot" onChange={(e) => setForm({ ...form, telegram_chat_id: e.target.value.trim() })} className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold focus:outline-none focus:border-[#253C7D]" />
+          ) : <p className="text-xs text-gray-900 font-bold font-mono">{employee.telegram_chat_id || "Not connected"}</p>}
+          {editing && <p className="mt-1 text-[10px] text-gray-500">The employee must start the HRM_OPS bot to link automatically by username.</p>}
         </div>
 
         {/* Current Address */}

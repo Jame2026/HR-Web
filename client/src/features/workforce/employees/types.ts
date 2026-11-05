@@ -89,6 +89,8 @@ export interface Employee {
   employee_code?: string | null;
   email?: string | null;
   phone?: string | null;
+  telegram_username?: string | null;
+  telegram_chat_id?: string | null;
   role?: string | null;
   department?: string | null;
   branch_id?: string | null;
@@ -316,6 +318,8 @@ export interface EmployeeFormState {
   // Additional Personal Info sections
   home_phone: string;
   office_phone: string;
+  telegram_username: string;
+  telegram_chat_id: string;
   emergency_contacts: EmployeeEmergencyContactItem[];
   family_members: EmployeeFamilyMemberItem[];
   education_history: EmployeeEducationItem[];

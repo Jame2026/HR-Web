@@ -1521,6 +1521,8 @@ model employees {
   last_name                                                        String
   email                                                            String?
   phone                                                            String?
+  telegram_username                                                String?
+  telegram_chat_id                                                 String?
   role                                                             String?
   department                                                       String?
   branch_id                                                        String?                         @db.Uuid
@@ -2660,6 +2662,20 @@ model system_settings {
   type       String?
   updated_at DateTime @default(now()) @db.Timestamptz(6)
 
+  @@schema("public")
+}
+
+model telegram_reminder_deliveries {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event_key   String   @unique
+  employee_id String   @db.Uuid
+  reminder_type String
+  scheduled_at DateTime @db.Timestamptz(6)
+  status      String   @default("pending")
+  error       String?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([employee_id, scheduled_at])
   @@schema("public")
 }
 

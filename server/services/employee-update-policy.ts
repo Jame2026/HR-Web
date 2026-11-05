@@ -18,6 +18,7 @@ export const SELF_FIELDS = new Set([
   'permanent_province', 'permanent_postal_code', 'permanent_country', 'same_as_present_address',
   'emergency_contacts', 'emergency_contact_name', 'emergency_phone_number', 'family_members', 'marital_status',
   'blood_group', 'religion', 'languages', 'skills', 'education', 'education_history', 'training_history',
+  'telegram_username',
   'employment_history', 'achievement_history', 'personal_attachments',
 ]);
 

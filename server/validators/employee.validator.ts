@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CreateEmployeeSchema = z.object({
+const createEmployeeFields = z.object({
   employeeCode: z.string().min(1, 'Employee code is required'),
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
@@ -9,7 +9,28 @@ export const CreateEmployeeSchema = z.object({
   role: z.enum(['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF']).default('STAFF'),
   branchId: z.string().uuid().optional(),
   departmentId: z.string().uuid().optional(),
+  telegramUsername: z.string().trim().max(64).optional().nullable(),
+  telegramChatId: z.string().trim().max(64).optional().nullable(),
 });
+
+export const CreateEmployeeSchema = z.preprocess((input) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+  const body = input as Record<string, unknown>;
+  const rawRole = String(body.role ?? 'STAFF').trim().toUpperCase().replace(/[ -]+/g, '_');
+  const validRoles = ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'];
+  return {
+    employeeCode: body.employeeCode ?? body.employee_code,
+    firstName: body.firstName ?? body.first_name,
+    lastName: body.lastName ?? body.last_name,
+    email: body.email,
+    phone: body.phone,
+    role: validRoles.includes(rawRole) ? rawRole : 'STAFF',
+    branchId: body.branchId ?? body.branch_id,
+    departmentId: body.departmentId ?? body.department_id,
+    telegramUsername: body.telegramUsername ?? body.telegram_username,
+    telegramChatId: body.telegramChatId ?? body.telegram_chat_id,
+  };
+}, createEmployeeFields);
 
 export type CreateEmployeeDTO = z.infer<typeof CreateEmployeeSchema>;
 

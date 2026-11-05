@@ -34,6 +34,8 @@ export const env = {
   SUPABASE_JWKS_URL: jwksUrl,
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
+  TELEGRAM_WEBHOOK_SECRET: process.env.TELEGRAM_WEBHOOK_SECRET || '',
+  APP_URL: (process.env.APP_URL || process.env.VITE_APP_URL || process.env.FRONTEND_URL || 'https://hrsystem.opssolution.tech').replace(/\/+$/, ''),
   FRONTEND_URL: process.env.FRONTEND_URL || process.env.VITE_APP_URL || process.env.CLIENT_URL || process.env.APP_URL || '',
   CORS_ORIGIN: process.env.CORS_ORIGIN || '',
   REDIS_URL: process.env.REDIS_URL || '',

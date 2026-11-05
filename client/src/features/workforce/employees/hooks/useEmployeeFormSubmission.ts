@@ -176,6 +176,8 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           same_as_present_address: form.same_as_present_address !== false,
           home_phone: form.home_phone?.trim() || null,
           office_phone: form.office_phone?.trim() || null,
+          telegram_username: form.telegram_username?.trim().replace(/^@+/, "") || null,
+          telegram_chat_id: form.telegram_chat_id?.trim() || null,
           emergency_contacts: form.emergency_contacts || [],
           family_members: form.family_members || [],
           education_history: form.education_history || [],

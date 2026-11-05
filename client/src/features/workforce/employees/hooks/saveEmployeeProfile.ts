@@ -105,6 +105,8 @@ export async function executeSaveEmployeeProfile({
       permanent_province: form.permanent_province,
       current_address: form.current_address,
       home_phone: form.home_phone,
+      telegram_username: form.telegram_username?.trim().replace(/^@+/, "") || null,
+      telegram_chat_id: form.telegram_chat_id?.trim() || null,
       code_bu: form.code_bu,
       bu_full_name: form.bu_full_name,
       handle_bu: form.handle_bu,

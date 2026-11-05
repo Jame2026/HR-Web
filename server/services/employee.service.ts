@@ -202,6 +202,8 @@ export class EmployeeService {
       last_name: dto.lastName,
       email: dto.email,
       phone: dto.phone,
+      telegram_username: dto.telegramUsername?.replace(/^@+/, '') || null,
+      telegram_chat_id: dto.telegramChatId || null,
       role: dto.role,
       branch_id: dto.branchId,
       department_id: dto.departmentId,

@@ -28,6 +28,34 @@ export class TelegramService {
     return (await this.setting('telegram_notify_enabled')) !== 'false';
   }
 
+  async sendMessageToChat(chatId: string, message: string) {
+    let botToken = env.TELEGRAM_BOT_TOKEN || (await this.setting('telegram_bot_token')) || '';
+    if (!botToken) throw new AppError('Telegram bot is not configured', 501);
+    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ chat_id: chatId, text: message, disable_web_page_preview: true }),
+    });
+    const result = await response.json().catch(() => null) as { ok?: boolean; description?: string } | null;
+    if (!response.ok || !result?.ok) throw new AppError(result?.description || `Telegram API returned ${response.status}`, 502);
+  }
+
+  async linkEmployeeFromTelegram(username: string, chatId: string) {
+    const employees = await prisma.employees.findMany({
+      where: { deleted_at: null, telegram_username: { equals: username.replace(/^@+/, ''), mode: 'insensitive' } },
+      select: { id: true }, take: 2,
+    });
+    if (employees.length !== 1) {
+      return employees.length > 1
+        ? 'More than one employee record uses this Telegram username. Please ask HR to correct the duplicate usernames.'
+        : 'I could not find this Telegram username in HR. Please ask HR to add your username, then send /start again.';
+    }
+    const employee = employees[0];
+    const conflict = await prisma.employees.findFirst({ where: { telegram_chat_id: chatId, deleted_at: null, id: { not: employee.id } }, select: { id: true } });
+    if (conflict) return 'This Telegram account is already linked to another employee. Please contact HR.';
+    await prisma.employees.update({ where: { id: employee.id }, data: { telegram_chat_id: chatId } });
+    return 'Your Telegram account is linked to your employee record. You can now receive HR attendance reminders from this bot.';
+  }
+
   async sendActionNotification(input: TelegramActionInput, actor: { id: string; email?: string | null }) {
     const botToken = env.TELEGRAM_BOT_TOKEN;
     if (!botToken) throw new AppError('Telegram bot is not configured', 501);

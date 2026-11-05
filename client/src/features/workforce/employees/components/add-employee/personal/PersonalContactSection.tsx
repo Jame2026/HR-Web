@@ -91,6 +91,17 @@ export const PersonalContactSection = memo(function PersonalContactSection({
             className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] transition-all shadow-2xs"
           />
         </div>
+
+        <div>
+          <label className="block text-xs font-extrabold text-slate-700 mb-1">Telegram Username</label>
+          <input type="text" value={form.telegram_username || ""} onChange={(e) => onChange("telegram_username", e.target.value.replace(/^@+/, ""))} placeholder="@username" className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]" />
+        </div>
+
+        <div>
+          <label className="block text-xs font-extrabold text-slate-700 mb-1">Telegram ID / Chat ID</label>
+          <input type="text" value={form.telegram_chat_id || ""} onChange={(e) => onChange("telegram_chat_id", e.target.value.trim())} placeholder="Optional; bot can link it after /start" className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]" />
+          <p className="mt-1 text-[10px] text-slate-500">The employee must start the HRM_OPS bot before Telegram can deliver reminders.</p>
+        </div>
       </div>
     </div>
   );

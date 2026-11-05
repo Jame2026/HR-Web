@@ -316,6 +316,8 @@ export const INITIAL_EMPLOYEE_FORM: EmployeeFormState = {
   // Additional Personal Info sections
   home_phone: "",
   office_phone: "",
+  telegram_username: "",
+  telegram_chat_id: "",
   emergency_contacts: [],
   family_members: [],
   education_history: [],

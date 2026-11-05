@@ -6,12 +6,15 @@ import { biometricService } from './services/biometric.service.js';
 import { startEmbeddedRedis, stopEmbeddedRedis } from './services/embedded-redis.service.js';
 import { redisService } from './services/redis.service.js';
 import { cacheService } from './services/cache.service.js';
+import { telegramAttendanceReminderService } from './services/telegram-attendance-reminder.service.js';
 
 const PORT = env.PORT;
 const app = createApp();
 
 let server: any = null;
 let watchdogInterval: NodeJS.Timeout | null = null;
+let telegramReminderInterval: NodeJS.Timeout | null = null;
+let telegramReminderRunning = false;
 
 async function bootstrap() {
   // 1. Ensure Redis Server is active & connected (with zero-error fallback)
@@ -45,6 +48,16 @@ async function bootstrap() {
     logger.info(`[ZKTeco ADMS Endpoint] http://localhost:${PORT}/iclock/cdata`);
   });
 
+  const runTelegramReminders = async () => {
+    if (telegramReminderRunning) return;
+    telegramReminderRunning = true;
+    try { await telegramAttendanceReminderService.run(); }
+    catch (err) { logger.error('[Telegram attendance reminders] Scheduled run failed:', err); }
+    finally { telegramReminderRunning = false; }
+  };
+  telegramReminderInterval = setInterval(() => { void runTelegramReminders(); }, 60 * 1000);
+  setTimeout(() => { void runTelegramReminders(); }, 15 * 1000);
+
   // 3. Biometric Device Offline Watchdog (Runs every 5 minutes)
   const WATCHDOG_INTERVAL_MS = 5 * 60 * 1000;
   watchdogInterval = setInterval(() => {
@@ -65,6 +78,7 @@ async function bootstrap() {
 async function shutdown(signal: string) {
   logger.info(`\nReceived ${signal}. Closing server gracefully...`);
   if (watchdogInterval) clearInterval(watchdogInterval);
+  if (telegramReminderInterval) clearInterval(telegramReminderInterval);
   if (server) {
     server.close(async () => {
       await redisService.disconnect();

@@ -25,6 +25,8 @@ export function toEmployeeEditForm(emp: Employee): EmployeeFormState {
         employee_tax_number: emp.employee_tax_number || "",
         national_id_number: emp.national_id_number || "",
         employee_code: emp.employee_code || "",
+        telegram_username: emp.telegram_username || "",
+        telegram_chat_id: emp.telegram_chat_id || "",
         biometric_user_id: emp.biometric_user_id || "",
         title: emp.title || "Mr",
         department: emp.department || "",
