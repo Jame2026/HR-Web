@@ -42,11 +42,11 @@ export const BookingModalHeader = memo(function BookingModalHeader({
         {/* Room Photo Card (Visible on Tablet/Desktop) */}
         {modalRoom && (
           <div className="hidden sm:block relative w-32 h-13 rounded-xl overflow-hidden shadow-xs border border-slate-200/80 dark:border-slate-700 shrink-0">
-            <img
+            {roomImage && <img
               src={roomImage}
               alt={modalRoom.name}
               className="w-full h-full object-cover"
-            />
+            />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent flex items-end p-1">
               <span className="text-[10px] font-bold text-white px-1.5 py-0.5 rounded bg-black/40 backdrop-blur-xs truncate max-w-full">
                 {modalRoom.name}

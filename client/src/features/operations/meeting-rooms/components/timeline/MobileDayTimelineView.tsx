@@ -109,7 +109,7 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
         {rooms.map((room) => {
           const roomBookings = bookings.filter((b) => b.room_id === room.id);
           const floor = getRoomFloor(room);
-          const isVIP = floor === 5 || room.name.toLowerCase().includes("vip");
+          const isVIP = floor === 5;
           const roomImg = getRoomImage(room);
 
           return (
@@ -120,11 +120,11 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
               {/* Room Card Header */}
               <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <img
+                  {roomImg && <img
                     src={roomImg}
                     alt={room.name}
                     className="w-10 h-10 rounded-xl object-cover border border-slate-200/60 shrink-0"
-                  />
+                  />}
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <h4 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 truncate">

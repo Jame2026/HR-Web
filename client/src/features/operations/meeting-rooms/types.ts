@@ -3,7 +3,7 @@ export interface MeetingRoom {
   name: string;
   capacity: number | null;
   color: string;
-  floor?: number;
+  floor: number;
   branch_id?: string | null;
   branch_name?: string | null;
   deleted_at?: string | null;

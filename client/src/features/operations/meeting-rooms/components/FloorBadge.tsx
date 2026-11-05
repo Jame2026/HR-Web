@@ -1,7 +1,7 @@
 import { memo } from "react";
 
 interface FloorBadgeProps {
-  floor: number;
+  floor?: number;
   size?: "sm" | "md" | "lg";
   isVIP?: boolean;
 }
@@ -27,7 +27,7 @@ export const FloorBadge = memo(function FloorBadge({
       }`}
     >
       <i className={isFloor5 ? "ri-vip-crown-line text-purple-600" : "ri-building-line text-sky-600"} />
-      <span>Floor {floor}</span>
+      <span>{floor === undefined ? "Floor —" : `Floor ${floor}`}</span>
     </span>
   );
 });

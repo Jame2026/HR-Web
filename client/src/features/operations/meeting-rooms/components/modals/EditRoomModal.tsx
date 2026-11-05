@@ -60,8 +60,8 @@ export const EditRoomModal = memo(function EditRoomModal({
     if (room && isOpen) {
       setName(room.name || "");
       setCapacity(room.capacity || 10);
-      setFloor(room.floor || 3);
-      setIsOtherFloor(!FLOOR_OPTIONS.includes(room.floor || 3));
+      setFloor(room.floor);
+      setIsOtherFloor(!FLOOR_OPTIONS.includes(room.floor));
       setSelectedBranchId(room.branch_id || "all");
       setColor(COLOR_PRESETS.includes(room.color) ? room.color : COLOR_PRESETS[0]);
       setCustomColor(COLOR_PRESETS.includes(room.color) ? "" : room.color || "");

@@ -1,14 +1,8 @@
 import type { MeetingRoom } from "./types";
-import { ROOM_FLOORS } from "./constants";
 
-export const getRoomFloor = (roomOrName?: MeetingRoom | string | null): number => {
-  if (!roomOrName) return 3;
-  if (typeof roomOrName === "object") {
-    if (roomOrName.floor) return roomOrName.floor;
-    return ROOM_FLOORS[roomOrName.name] || (roomOrName.name.toLowerCase().includes("vip") ? 5 : 3);
-  }
-  return ROOM_FLOORS[roomOrName] || (roomOrName.toLowerCase().includes("vip") ? 5 : 3);
-};
+export function getRoomFloor(room: MeetingRoom): number;
+export function getRoomFloor(room?: MeetingRoom | null): number | undefined;
+export function getRoomFloor(room?: MeetingRoom | null): number | undefined { return room?.floor; }
 
 export const fmtTime = (t: string): string => {
   if (!t) return "";
@@ -67,19 +61,4 @@ export const getFullName = (emp?: { first_name?: string; last_name?: string } | 
   return `${emp.last_name || ""} ${emp.first_name || ""}`.trim();
 };
 
-export const getRoomImage = (roomOrName?: MeetingRoom | string | null): string => {
-  if (roomOrName && typeof roomOrName === "object" && roomOrName.image_url) {
-    return roomOrName.image_url;
-  }
-  const name = (typeof roomOrName === "object" ? roomOrName?.name : roomOrName)?.toLowerCase() || "";
-  if (name.includes("vip") || name.includes("board")) {
-    return "https://images.unsplash.com/photo-1517502884422-41eaead166d4?w=300&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("train") || name.includes("large") || name.includes("hall")) {
-    return "https://images.unsplash.com/photo-1497215842964-222b430dc094?w=300&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("small") || name.includes("focus") || name.includes("pod")) {
-    return "https://images.unsplash.com/photo-1497366216548-37526070297c?w=300&auto=format&fit=crop&q=80";
-  }
-  return "https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=300&auto=format&fit=crop&q=80";
-};
+export const getRoomImage = (room?: MeetingRoom | null): string => room?.image_url || "";

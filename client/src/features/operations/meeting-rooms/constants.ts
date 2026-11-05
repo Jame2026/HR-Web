@@ -1,27 +1,5 @@
 import type { BookingFormData } from "./types";
 
-export const ROOM_FLOORS: Record<string, number> = {
-  "Small Meeting Room": 3,
-  "Training Room": 3,
-  "VIP Room": 5,
-  "Big Meeting Room": 5,
-};
-
-export const ROOM_FLOOR_DESCRIPTIONS: Record<string, string> = {
-  "Small Meeting Room": "Floor 3 · Team Sync, Interviews & Quick Huddles",
-  "Training Room": "Floor 3 · Workshops, Seminars & Large Training Sessions",
-  "VIP Room": "Floor 5 · Executive Board & VIP Presentations",
-};
-
-export const ROOM_AMENITIES: Record<string, string[]> = {
-  "Small Meeting Room": ["4K Display TV", "Polycom Conference Mic", "Whiteboard", "High-speed Wi-Fi", "AC Climate"],
-  "VIP Room": ["Dual 75\" 4K Displays", "Cisco Video Conf System", "Interactive Smartboard", "Conference Mic Array", "AC Climate"],
-  "Big Meeting Room": ["Dual 75\" 4K Displays", "Cisco Video Conf System", "Interactive Smartboard", "Conference Mic Array", "AC Climate"],
-  "Training Room": ["Dual 4K Projector & Screens", "Wireless Mics & Audio PA", "Modular Desks & Chairs", "Trainer Podium & Clicker", "High-speed Wi-Fi", "AC Climate"],
-};
-
-export const DEFAULT_AMENITIES = ["4K Display", "Video Conference", "Whiteboard", "High-speed Wi-Fi"];
-
 export const COLOR_PRESETS = [
   "#253C7D",
   "#7C3AED",

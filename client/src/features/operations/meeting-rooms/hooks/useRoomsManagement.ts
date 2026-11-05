@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoom } from "../types";
-import { ROOM_FLOORS, ROOM_AMENITIES, DEFAULT_AMENITIES } from "../constants";
 
 interface UseRoomsManagementParams {
   isPartnerBranchBlocked: boolean;
@@ -39,19 +38,11 @@ export function useRoomsManagement({
       return !r.branch_id || r.branch_id === targetBranch;
     });
 
-    const enrichedRooms: MeetingRoom[] = roomsToEnrich.map((r: any) => {
-      const floor = r.floor || ROOM_FLOORS[r.name] || (r.name.toLowerCase().includes("vip") ? 5 : 3);
-      const amenities = Array.isArray(r.amenities) && r.amenities.length > 0
-        ? r.amenities
-        : ROOM_AMENITIES[r.name] || DEFAULT_AMENITIES;
-
-      return {
-        ...r,
-        floor,
-        amenities,
-        branch_name: r.branches?.name,
-      };
-    });
+    const enrichedRooms: MeetingRoom[] = roomsToEnrich.map((r: any) => ({
+      ...r,
+      amenities: Array.isArray(r.amenities) ? r.amenities : [],
+      branch_name: r.branches?.name,
+    }));
 
     setRooms(enrichedRooms);
   }, [isPartnerBranchBlocked, targetBranch, canViewCrossBranch]);

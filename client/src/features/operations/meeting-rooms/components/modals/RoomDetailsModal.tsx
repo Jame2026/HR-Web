@@ -24,18 +24,15 @@ export const RoomDetailsModal = memo(function RoomDetailsModal({
   }, [room]);
 
   const floor = getRoomFloor(room);
-  const isVIP = floor === 5 || Boolean(room?.name.toLowerCase().includes("vip"));
+  const isVIP = floor === 5;
   const roomImg = getRoomImage(room);
   const roomBookings = room ? bookings.filter((b) => b.room_id === room.id) : [];
   const hasBookings = roomBookings.length > 0;
 
   const amenities = useMemo(() => {
     if (!room) return [];
-    if (room.amenities && room.amenities.length > 0) return room.amenities;
-    if (isVIP) return ["Projector", "TV Screen", "Wi-Fi", "Video Conf", "Whiteboard"];
-    if (room.name.toLowerCase().includes("train")) return ["Projector", "Sound System", "Wi-Fi", "Mic"];
-    return ["Projector", "TV Screen", "Wi-Fi"];
-  }, [room, isVIP]);
+    return room.amenities || [];
+  }, [room]);
 
   if (!room) return null;
 
@@ -69,7 +66,7 @@ export const RoomDetailsModal = memo(function RoomDetailsModal({
 
         <div className="px-4 space-y-4">
           <div className="relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 shadow-sm">
-            <img src={roomImg} alt={room.name} className="w-full h-full object-cover" />
+            {roomImg && <img src={roomImg} alt={room.name} className="w-full h-full object-cover" />}
             {room.branch_name && (
               <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/70 backdrop-blur-xs text-white text-[10.5px] font-bold flex items-center gap-1">
                 <i className="ri-building-line text-xs" /> {room.branch_name}

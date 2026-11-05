@@ -20,7 +20,7 @@ export async function sendBookingNotification({
   empName,
   finalRefreshments,
 }: SendBookingNotificationProps) {
-  const floorText = `Floor ${modalRoom.floor || 3}`;
+  const floorText = `Floor ${modalRoom.floor}`;
   const timeText = `${fmtTime(bookingForm.start_time)}–${fmtTime(bookingForm.end_time)}`;
 
   if (isEdit) {

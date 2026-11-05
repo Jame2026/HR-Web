@@ -36,7 +36,7 @@ export const RoomCard = memo(function RoomCard({
           onClick={() => onSelectRoomDetails?.(room)}
           className="relative w-full h-36 rounded-2xl overflow-hidden mb-3.5 bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 shadow-inner cursor-pointer"
         >
-          <img src={roomImage} alt={room.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+          {roomImage && <img src={roomImage} alt={room.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}
           <div className="absolute top-2.5 right-2.5">
             <FloorBadge floor={roomFloor} size="sm" isVIP={isVIP} />
           </div>

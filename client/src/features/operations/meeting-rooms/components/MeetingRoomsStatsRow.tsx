@@ -2,8 +2,6 @@ import { memo } from "react";
 
 interface MeetingRoomsStatsRowProps {
   totalRoomsCount: number;
-  floor3Count: number;
-  floor5Count: number;
   todayBookingsCount: number;
   pendingCount: number;
   onFilterFloor: (floor: string) => void;
@@ -15,8 +13,6 @@ interface MeetingRoomsStatsRowProps {
 
 export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
   totalRoomsCount,
-  floor3Count,
-  floor5Count,
   todayBookingsCount,
   pendingCount,
   onFilterFloor,
@@ -25,7 +21,7 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
   availableFloors,
   floorCounts,
 }: MeetingRoomsStatsRowProps) {
-  const distinctFloors = availableFloors && availableFloors.length > 0 ? availableFloors : [3, 5];
+  const distinctFloors = availableFloors || [];
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -53,7 +49,7 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Floors</span>
           <div className="flex items-center gap-1 flex-wrap">
             {distinctFloors.map((fl) => {
-              const count = floorCounts ? floorCounts.get(fl) || 0 : fl === 3 ? floor3Count : fl === 5 ? floor5Count : 0;
+              const count = floorCounts?.get(fl) || 0;
               return (
                 <button
                   key={fl}

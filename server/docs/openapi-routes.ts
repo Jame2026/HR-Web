@@ -1,5 +1,5 @@
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
-type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean };
+type Route = { method: Method; path: string; tag: string; summary: string; public?: boolean; body?: boolean; description?: string };
 
 const routes: Route[] = [
   ...[
@@ -226,13 +226,13 @@ const routes: Route[] = [
   { method: 'post' as Method, path: '/working-outside/check-out', tag: 'Working Outside', summary: 'GPS check-out for working outside', body: true },
   { method: 'delete' as Method, path: '/working-outside/{id}', tag: 'Working Outside', summary: 'Delete working outside record' },
   ...[
-    ['get', '/hr/meeting-rooms/rooms', 'List meeting rooms'],
+    ['get', '/hr/meeting-rooms/rooms', 'List rooms (use a returned room ID when booking)'],
     ['post', '/hr/meeting-rooms/rooms', 'Create a meeting room'],
     ['patch', '/hr/meeting-rooms/rooms/{roomId}', 'Update a meeting room'],
     ['delete', '/hr/meeting-rooms/rooms/{roomId}', 'Delete a meeting room'],
     ['get', '/hr/meeting-rooms/bookings', 'List meeting room bookings'],
-    ['post', '/hr/meeting-rooms/bookings', 'Create a meeting room booking'],
-    ['patch', '/hr/meeting-rooms/bookings/{bookingId}', 'Update a meeting room booking'],
+    ['post', '/hr/meeting-rooms/bookings', 'Create a meeting room booking for a linked employee'],
+    ['patch', '/hr/meeting-rooms/bookings/{bookingId}', 'Update a pending meeting room booking'],
     ['post', '/hr/meeting-rooms/bookings/{bookingId}/cancel', 'Cancel a meeting room booking'],
     ['post', '/hr/meeting-rooms/bookings/{bookingId}/decision', 'Approve or reject a meeting room booking'],
     ['get', '/hr/meeting-rooms/training/{courseId}/attendees', 'Get training attendees for a meeting room'],
@@ -242,11 +242,22 @@ const routes: Route[] = [
     ['delete', '/meeting-rooms/rooms/{roomId}', 'Delete a meeting room (alias)'],
     ['get', '/meeting-rooms/bookings', 'List meeting room bookings (alias)'],
     ['post', '/meeting-rooms/bookings', 'Create a meeting room booking (alias)'],
-    ['patch', '/meeting-rooms/bookings/{bookingId}', 'Update a meeting room booking (alias)'],
+    ['patch', '/meeting-rooms/bookings/{bookingId}', 'Update a pending meeting room booking (alias)'],
     ['post', '/meeting-rooms/bookings/{bookingId}/cancel', 'Cancel a meeting room booking (alias)'],
     ['post', '/meeting-rooms/bookings/{bookingId}/decision', 'Approve or reject a meeting room booking (alias)'],
     ['get', '/meeting-rooms/training/{courseId}/attendees', 'Get training attendees for a meeting room (alias)'],
-  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Meeting Rooms', body: method === 'post' || method === 'patch' })),
+  ].map(([method, path, summary]) => ({
+    method: method as Method,
+    path,
+    summary,
+    ...(method === 'patch' && path.includes('/meeting-rooms/bookings/{bookingId}') ? {
+      description: 'Use the booking UUID returned as id by GET /hr/meeting-rooms/bookings (not the room_id). Send one or more fields; omitted fields keep their current values. Times must use 24-hour HH:MM format, for example 09:00.',
+    } : {}),
+    tag: 'Meeting rooms',
+    body: method === 'post' || method === 'patch',
+    ...(path.endsWith('/meeting-rooms/rooms') && method === 'get' ? { description: 'Returns rooms stored in the database. Use a returned data[].id as room_id when creating a booking.' } : {}),
+    ...(path.endsWith('/meeting-rooms/bookings') && method === 'post' ? { description: 'Requires meeting-rooms access and a linked employee account. Use an existing room_id from the room list. The Idempotency-Key header must be a UUID.' } : {}),
+  })),
   { method: 'get' as Method, path: '/hr/training/rooms', tag: 'Training', summary: 'List training rooms' },
   { method: 'get' as Method, path: '/hr/training/rooms/{roomId}/schedule', tag: 'Training', summary: 'Get training room schedule' },
   { method: 'put' as Method, path: '/hr/training/courses/{courseId}/room-booking', tag: 'Training', summary: 'Set training course room booking', body: true },
@@ -379,21 +390,27 @@ const requestSchemas: Record<string, unknown> = {
   'patch /missions/{id}': objectBody({ title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, completed_at: { type: 'string', format: 'date-time', nullable: true }, is_outside_work: { type: 'boolean' } }),
   'post /working-outside/check-in': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check in directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
   'post /working-outside/check-out': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check out directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
-  'post /hr/meeting-rooms/rooms': objectBody({ name: string, capacity: { type: 'integer', minimum: 1, nullable: true }, floor: { type: 'integer', minimum: 0 }, color: string, amenities: { type: 'array', items: string }, branch_id: { ...uuid, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true } }, ['name', 'floor', 'color', 'amenities']),
+  'post /hr/meeting-rooms/rooms': objectBody({ name: { ...string, example: 'Main conference room' }, capacity: { type: 'integer', minimum: 1, nullable: true, example: 12 }, floor: { type: 'integer', minimum: 0, example: 3 }, color: { ...string, example: '#253C7D' }, amenities: { type: 'array', items: string, example: ['Display', 'Whiteboard'] }, branch_id: { ...uuid, nullable: true, example: null }, image_url: { type: 'string', format: 'uri', nullable: true, example: null } }, ['name', 'capacity', 'floor', 'color', 'amenities', 'branch_id', 'image_url']),
   'patch /hr/meeting-rooms/rooms/{roomId}': objectBody({ name: string, capacity: { type: 'integer', minimum: 1, nullable: true }, floor: { type: 'integer', minimum: 0 }, color: string, amenities: { type: 'array', items: string }, branch_id: { ...uuid, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true } }),
-  'post /hr/meeting-rooms/bookings': objectBody({ room_id: uuid, title: string, date, start_time: string, end_time: string, attendees_count: { type: 'integer', minimum: 1 }, special_requirements: { ...string, nullable: true }, refreshments: { ...string, nullable: true } }, ['room_id', 'title', 'date', 'start_time', 'end_time', 'attendees_count']),
-  'patch /hr/meeting-rooms/bookings/{bookingId}': objectBody({ title: string, date, start_time: string, end_time: string, attendees_count: { type: 'integer', minimum: 1 }, special_requirements: { ...string, nullable: true }, refreshments: { ...string, nullable: true } }),
+  'post /hr/meeting-rooms/bookings': objectBody({ room_id: { ...uuid, description: 'Use an id returned by GET /hr/meeting-rooms/rooms; this example is not a real room.', example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' }, title: { ...string, example: 'Project planning' }, date: { ...date, example: '2026-11-06' }, start_time: { ...string, example: '09:00' }, end_time: { ...string, example: '10:00' }, attendees_count: { type: 'integer', minimum: 1, example: 4 }, special_requirements: { ...string, nullable: true, example: null }, refreshments: { ...string, nullable: true, example: null } }, ['room_id', 'title', 'date', 'start_time', 'end_time', 'attendees_count', 'special_requirements', 'refreshments']),
+  'patch /hr/meeting-rooms/bookings/{bookingId}': objectBody({ room_id: { ...uuid, description: 'Optional. Omit to keep the current room.' }, title: { ...string, minLength: 1, maxLength: 200, example: 'Project planning' }, date: { ...date, example: '2026-11-08' }, start_time: { ...string, pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$', example: '09:00' }, end_time: { ...string, pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$', example: '10:00' }, attendees_count: { type: 'integer', minimum: 1, maximum: 10000, example: 1 }, special_requirements: { ...string, nullable: true, example: null }, refreshments: { ...string, nullable: true, example: null } }),
   'post /hr/meeting-rooms/bookings/{bookingId}/cancel': objectBody({ reason: string }),
   'post /hr/meeting-rooms/bookings/{bookingId}/decision': objectBody({ status: { type: 'string', enum: ['approved', 'rejected', 'cancelled'] }, reason: { ...string, nullable: true }, approval_notes: { ...string, nullable: true } }, ['status']),
-  'post /meeting-rooms/rooms': objectBody({ name: string, capacity: { type: 'integer', minimum: 1, nullable: true }, floor: { type: 'integer', minimum: 0 }, color: string, amenities: { type: 'array', items: string }, branch_id: { ...uuid, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true } }, ['name', 'floor', 'color', 'amenities']),
+  'post /meeting-rooms/rooms': objectBody({ name: { ...string, example: 'Main conference room' }, capacity: { type: 'integer', minimum: 1, nullable: true, example: 12 }, floor: { type: 'integer', minimum: 0, example: 3 }, color: { ...string, example: '#253C7D' }, amenities: { type: 'array', items: string, example: ['Display', 'Whiteboard'] }, branch_id: { ...uuid, nullable: true, example: null }, image_url: { type: 'string', format: 'uri', nullable: true, example: null } }, ['name', 'capacity', 'floor', 'color', 'amenities', 'branch_id', 'image_url']),
   'patch /meeting-rooms/rooms/{roomId}': objectBody({ name: string, capacity: { type: 'integer', minimum: 1, nullable: true }, floor: { type: 'integer', minimum: 0 }, color: string, amenities: { type: 'array', items: string }, branch_id: { ...uuid, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true } }),
-  'post /meeting-rooms/bookings': objectBody({ room_id: uuid, title: string, date, start_time: string, end_time: string, attendees_count: { type: 'integer', minimum: 1 }, special_requirements: { ...string, nullable: true }, refreshments: { ...string, nullable: true } }, ['room_id', 'title', 'date', 'start_time', 'end_time', 'attendees_count']),
-  'patch /meeting-rooms/bookings/{bookingId}': objectBody({ title: string, date, start_time: string, end_time: string, attendees_count: { type: 'integer', minimum: 1 }, special_requirements: { ...string, nullable: true }, refreshments: { ...string, nullable: true } }),
+  'post /meeting-rooms/bookings': objectBody({ room_id: { ...uuid, description: 'Use an id returned by GET /meeting-rooms/rooms; this example is not a real room.', example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' }, title: { ...string, example: 'Project planning' }, date: { ...date, example: '2026-11-06' }, start_time: { ...string, example: '09:00' }, end_time: { ...string, example: '10:00' }, attendees_count: { type: 'integer', minimum: 1, example: 4 }, special_requirements: { ...string, nullable: true, example: null }, refreshments: { ...string, nullable: true, example: null } }, ['room_id', 'title', 'date', 'start_time', 'end_time', 'attendees_count', 'special_requirements', 'refreshments']),
+  'patch /meeting-rooms/bookings/{bookingId}': objectBody({ room_id: { ...uuid, description: 'Optional. Omit to keep the current room.' }, title: { ...string, minLength: 1, maxLength: 200, example: 'Project planning' }, date: { ...date, example: '2026-11-08' }, start_time: { ...string, pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$', example: '09:00' }, end_time: { ...string, pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$', example: '10:00' }, attendees_count: { type: 'integer', minimum: 1, maximum: 10000, example: 1 }, special_requirements: { ...string, nullable: true, example: null }, refreshments: { ...string, nullable: true, example: null } }),
   'post /meeting-rooms/bookings/{bookingId}/cancel': objectBody({ reason: string }),
   'post /meeting-rooms/bookings/{bookingId}/decision': objectBody({ status: { type: 'string', enum: ['approved', 'rejected', 'cancelled'] }, reason: { ...string, nullable: true }, approval_notes: { ...string, nullable: true } }, ['status']),
 };
 
 const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  'post /hr/meeting-rooms/bookings': [
+    { name: 'Idempotency-Key', in: 'header', required: true, description: 'Generate a fresh UUID for a new booking. Reuse it only when retrying that same request.', schema: { ...uuid, example: '6f01503d-0ec6-45a0-9e6b-150164fbb804' } },
+  ],
+  'post /meeting-rooms/bookings': [
+    { name: 'Idempotency-Key', in: 'header', required: true, description: 'Generate a fresh UUID for a new booking. Reuse it only when retrying that same request.', schema: { ...uuid, example: '6f01503d-0ec6-45a0-9e6b-150164fbb804' } },
+  ],
   'get /reference/managed-shifts': [
     { name: 'branchId', in: 'query', description: 'Branch UUID. Required except for scope=master.', schema: uuid },
     { name: 'scope', in: 'query', schema: { type: 'string', enum: ['master', 'report'] } },
@@ -461,18 +478,24 @@ const queryParameters: Record<string, Array<Record<string, unknown>>> = {
     { name: 'recordStatus', in: 'query', schema: { type: 'string', enum: ['all', 'active', 'deleted'], default: 'all' } },
   ],
   'get /hr/meeting-rooms/bookings': [
-    { name: 'scope', in: 'query', description: 'Use report access rules for unbounded or recycle-bin queries.', schema: { type: 'string', enum: ['report'] } },
-    { name: 'from', in: 'query', description: 'Optional inclusive booking date lower bound.', schema: date },
-    { name: 'to', in: 'query', description: 'Optional inclusive booking date upper bound.', schema: date },
+    { name: 'scope', in: 'query', description: 'Set to report when both date bounds are omitted or includeDeleted=true; requires reports access.', schema: { type: 'string', enum: ['report'] } },
+    { name: 'from', in: 'query', description: 'Inclusive booking date lower bound. Supply from or to unless scope=report.', schema: date },
+    { name: 'to', in: 'query', description: 'Inclusive booking date upper bound. Supply from or to unless scope=report.', schema: date },
     { name: 'branchId', in: 'query', schema: uuid },
-    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted bookings and rooms; requires reports access.', schema: { type: 'boolean', default: false } },
+    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted bookings and rooms; true requires scope=report and reports access.', schema: { type: 'boolean', default: false } },
   ],
   'get /meeting-rooms/bookings': [
-    { name: 'scope', in: 'query', description: 'Use report access rules for unbounded or recycle-bin queries.', schema: { type: 'string', enum: ['report'] } },
-    { name: 'from', in: 'query', description: 'Optional inclusive booking date lower bound.', schema: date },
-    { name: 'to', in: 'query', description: 'Optional inclusive booking date upper bound.', schema: date },
+    { name: 'scope', in: 'query', description: 'Set to report when both date bounds are omitted or includeDeleted=true; requires reports access.', schema: { type: 'string', enum: ['report'] } },
+    { name: 'from', in: 'query', description: 'Inclusive booking date lower bound. Supply from or to unless scope=report.', schema: date },
+    { name: 'to', in: 'query', description: 'Inclusive booking date upper bound. Supply from or to unless scope=report.', schema: date },
     { name: 'branchId', in: 'query', schema: uuid },
-    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted bookings and rooms; requires reports access.', schema: { type: 'boolean', default: false } },
+    { name: 'includeDeleted', in: 'query', description: 'Include soft-deleted bookings and rooms; true requires scope=report and reports access.', schema: { type: 'boolean', default: false } },
+  ],
+  'get /hr/meeting-rooms/rooms': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID; access is checked by the server.', schema: uuid },
+  ],
+  'get /meeting-rooms/rooms': [
+    { name: 'branchId', in: 'query', description: 'Optional branch UUID; access is checked by the server.', schema: uuid },
   ],
   'get /recruitment/hire-data': [
     { name: 'branchId', in: 'query', description: 'Optional branch UUID. The server enforces caller branch access.', schema: uuid },
@@ -560,7 +583,9 @@ export function addMissingOperations(existing: Record<string, unknown>) {
     const current = paths[route.path] || {};
     if (current[route.method]) continue;
     const parameters: Array<Record<string, unknown>> = [...route.path.matchAll(/\{([^}]+)\}/g)].map((match) => ({
-      name: match[1], in: 'path', required: true, schema: { type: 'string' },
+      name: match[1], in: 'path', required: true,
+      ...(match[1] === 'bookingId' && route.path.includes('/meeting-rooms/bookings/') ? { description: 'Booking UUID returned as id by GET /hr/meeting-rooms/bookings; do not use the room UUID.' } : {}),
+      schema: { type: 'string' },
     }));
     const key = `${route.method} ${route.path}`;
     parameters.push(...(queryParameters[key] || []));
@@ -571,10 +596,10 @@ export function addMissingOperations(existing: Record<string, unknown>) {
     paths[route.path] = {
       ...current,
       [route.method]: {
-        tags: [route.tag], summary: route.summary,
+        tags: [route.tag], summary: route.summary, ...(route.description ? { description: route.description } : {}),
         ...(route.public ? {} : { security: [{ bearerAuth: [] }] }),
         ...(parameters.length ? { parameters } : {}),
-        ...(route.body ? { requestBody: { required: Boolean(schema && Array.isArray((schema as { required?: unknown }).required) && (schema as { required: unknown[] }).required.length), ...(schema ? {} : { description: 'See the route implementation for supported fields; this schema is not yet specified.' }), content: { 'application/json': { schema: schema || { type: 'object', additionalProperties: true } } } } } : {}),
+        ...(route.body ? { requestBody: { required: Boolean((schema && Array.isArray((schema as { required?: unknown }).required) && (schema as { required: unknown[] }).required.length) || (route.method === 'patch' && route.path.includes('/meeting-rooms/bookings/{bookingId}'))), ...(schema ? {} : { description: 'See the route implementation for supported fields; this schema is not yet specified.' }), content: { 'application/json': { schema: schema || { type: 'object', additionalProperties: true } } } } } : {}),
         responses: { '200': { description: 'Request processed; response shape depends on the operation' }, ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
       },
     };

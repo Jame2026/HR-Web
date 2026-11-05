@@ -12,7 +12,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 const router = Router();
 router.use(authenticate);
 const uuid = z.string().uuid();
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+const dateOnly = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 });
@@ -27,6 +27,10 @@ const roomInput = z.object({ name: z.string().trim().min(1).max(120), capacity: 
 const bookingInput = z.object({ room_id: uuid, title: z.string().trim().min(1).max(200), date: dateOnly,
   start_time: timeOnly, end_time: timeOnly, attendees_count: z.number().int().min(1).max(10000),
   special_requirements: z.string().max(4000).nullable(), refreshments: z.string().max(4000).nullable() }).strict();
+const bookingPatchInput = z.object({ room_id: uuid.optional(), title: z.string().trim().min(1).max(200).optional(), date: dateOnly.optional(),
+  start_time: timeOnly.optional(), end_time: timeOnly.optional(), attendees_count: z.number().int().min(1).max(10000).optional(),
+  special_requirements: z.string().max(4000).nullable().optional(), refreshments: z.string().max(4000).nullable().optional() })
+  .strict().refine((value) => Object.keys(value).length > 0, { message: 'At least one booking field must be provided' });
 const bookingDecision = z.object({ status: z.enum(['approved', 'rejected', 'cancelled']), reason: z.string().trim().max(1000).optional(),
   approved_requirements: z.string().max(4000).optional(), declined_requirements: z.string().max(4000).optional(),
   approved_refreshments: z.string().max(4000).optional(), declined_refreshments: z.string().max(4000).optional(), approval_notes: z.string().max(4000).nullable().optional(),
@@ -44,7 +48,7 @@ function timeDate(value: string) { return new Date(`1970-01-01T${value.length ==
 function bookingTitle(title: string) { return `🎓 Training: ${title}`; }
 function bookingAudit(req: Request, id: string, action: string, description: string, branchId: string | null) {
   return {
-    module: 'meeting-rooms', entity_type: 'room_booking', entity_id: id, action, description, branch_id: branchId,
+    module: 'meeting_rooms', entity_type: 'room_booking', entity_id: id, action, description, branch_id: branchId,
     actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff',
   };
 }
@@ -217,23 +221,38 @@ router.post('/meeting-rooms/bookings', async (req, res, next) => {
 router.patch('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.bookingId).success) throw new ValidationError('Invalid booking ID');
-    const parsed = bookingInput.safeParse(req.body);
+    const parsed = bookingPatchInput.safeParse(req.body);
     if (!parsed.success) throw new ValidationError('Invalid room booking', parsed.error.flatten());
-    if (timeMinutes(parsed.data.end_time) <= timeMinutes(parsed.data.start_time)) throw new ValidationError('End time must be after start time');
     const access = await requireModuleAccess(req, 'meeting-rooms');
     const actor = await bookingActor(req);
-    const existing = await trainingRoomDataService.findFirst('room_bookings', { where: { id: req.params.bookingId, deleted_at: null }, select: { id: true, booked_by: true, status: true, room_id: true, meeting_rooms: { select: { branch_id: true } } } });
+    const existing = await trainingRoomDataService.findFirst('room_bookings', { where: { id: req.params.bookingId, deleted_at: null }, select: {
+      id: true, booked_by: true, status: true, room_id: true, title: true, date: true, start_time: true, end_time: true,
+      attendees_count: true, special_requirements: true, refreshments: true, meeting_rooms: { select: { branch_id: true } },
+    } });
     if (!existing) throw new NotFoundError('Room booking not found');
     if (existing.booked_by !== actor.id || existing.status !== 'pending') throw new ForbiddenError('Only your pending bookings can be edited');
     assertRecordAccess(access, { branchId: existing.meeting_rooms.branch_id }, { allowOwn: false });
-    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: parsed.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
+    const booking = {
+      room_id: parsed.data.room_id ?? existing.room_id,
+      title: parsed.data.title ?? existing.title,
+      date: parsed.data.date ?? existing.date.toISOString().slice(0, 10),
+      start_time: parsed.data.start_time ?? timeString(existing.start_time),
+      end_time: parsed.data.end_time ?? timeString(existing.end_time),
+      attendees_count: parsed.data.attendees_count ?? existing.attendees_count ?? 1,
+      special_requirements: parsed.data.special_requirements === undefined ? existing.special_requirements : parsed.data.special_requirements,
+      refreshments: parsed.data.refreshments === undefined ? existing.refreshments : parsed.data.refreshments,
+    };
+    const complete = bookingInput.safeParse(booking);
+    if (!complete.success) throw new ValidationError('Invalid room booking', complete.error.flatten());
+    if (timeMinutes(complete.data.end_time) <= timeMinutes(complete.data.start_time)) throw new ValidationError('End time must be after start time');
+    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: complete.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
     assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
-    if (room.capacity && parsed.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
-    const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
+    if (room.capacity && complete.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
+    const date = new Date(`${complete.data.date}T00:00:00.000Z`);
     const updated = await trainingRoomDataService.editBooking({
-      id: existing.id, roomId: room.id, dateText: parsed.data.date, date, startTime: parsed.data.start_time,
-      endTime: parsed.data.end_time, data: parsed.data, auditBase: bookingAudit(req, existing.id, 'updated', '', room.branch_id),
+      id: existing.id, roomId: room.id, dateText: complete.data.date, date, startTime: complete.data.start_time,
+      endTime: complete.data.end_time, data: complete.data, auditBase: bookingAudit(req, existing.id, 'updated', '', room.branch_id),
     });
     return res.json({ success: true, data: updated });
   } catch (error) { next(error); }

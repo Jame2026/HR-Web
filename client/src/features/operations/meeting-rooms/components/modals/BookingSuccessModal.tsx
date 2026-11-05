@@ -46,7 +46,7 @@ export const BookingSuccessModal = memo(function BookingSuccessModal({
         {/* Reservation Card */}
         <div className="p-3.5 bg-slate-50/80 dark:bg-slate-800/60 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 text-left space-y-2.5 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <img src={roomImg} alt={room.name} className="w-12 h-12 rounded-xl object-cover border border-slate-200/60 shrink-0" />
+            {roomImg && <img src={roomImg} alt={room.name} className="w-12 h-12 rounded-xl object-cover border border-slate-200/60 shrink-0" />}
             <div className="min-w-0">
               <h4 className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">{room.name}</h4>
               <p className="text-[10.5px] text-slate-400">Floor {floor} &middot; Max {room.capacity || "—"} ppl</p>

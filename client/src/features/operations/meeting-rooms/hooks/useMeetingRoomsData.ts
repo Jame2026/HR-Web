@@ -102,13 +102,7 @@ export function useMeetingRoomsData(selectedDate: string) {
 
     {
       const filtered = data.filter((b: any) => validRoomIds.has(b.room_id));
-      const normalized = filtered.map((b: any) => ({
-        ...b,
-        status: b.status || "approved",
-        attendees_count: b.attendees_count || 1,
-        special_requirements: b.special_requirements || "None",
-        refreshments: b.refreshments || "None",
-      }));
+      const normalized = filtered as Booking[];
 
       const trainingBookings = mapTrainingCoursesToBookings({
         trainingData,

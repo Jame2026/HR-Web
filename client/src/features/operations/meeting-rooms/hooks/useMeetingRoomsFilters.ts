@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import type { Booking, MeetingRoom } from "../types";
-import { toYMD, getRoomFloor } from "../roomUtils";
+import { toYMD } from "../roomUtils";
 
 export function useMeetingRoomsFilters(
   rooms: MeetingRoom[],
@@ -35,7 +35,7 @@ export function useMeetingRoomsFilters(
   // Distinct floors available across registered rooms
   const availableFloors = useMemo(() => {
     const set = new Set<number>();
-    rooms.forEach((r) => set.add(getRoomFloor(r)));
+    rooms.forEach((r) => set.add(r.floor));
     return Array.from(set).sort((a, b) => a - b);
   }, [rooms]);
 
@@ -43,7 +43,7 @@ export function useMeetingRoomsFilters(
   const filteredRooms = useMemo(() => {
     return rooms.filter((r) => {
       if (branchFilter !== "all" && r.branch_id !== branchFilter) return false;
-      const fl = getRoomFloor(r);
+      const fl = r.floor;
       if (filterFloor !== "all" && String(fl) !== filterFloor) return false;
       if (filterRoomId !== "all" && r.id !== filterRoomId) return false;
       return true;
@@ -96,7 +96,7 @@ export function useMeetingRoomsFilters(
   const floorCounts = useMemo(() => {
     const map = new Map<number, number>();
     rooms.forEach((r) => {
-      const fl = getRoomFloor(r);
+      const fl = r.floor;
       map.set(fl, (map.get(fl) || 0) + 1);
     });
     return map;

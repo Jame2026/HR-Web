@@ -43,7 +43,7 @@ export const MobileRoomScheduleList = memo(function MobileRoomScheduleList({
         {rooms.map((room) => {
           const roomBookings = bookings.filter((b) => b.room_id === room.id);
           const roomFloor = getRoomFloor(room);
-          const isVIP = roomFloor === 5 || room.name.toLowerCase().includes("vip");
+          const isVIP = roomFloor === 5;
           const hasBookings = roomBookings.length > 0;
           const roomImgUrl = getRoomImage(room);
 
@@ -60,12 +60,12 @@ export const MobileRoomScheduleList = memo(function MobileRoomScheduleList({
                 >
                   {/* Room Thumbnail */}
                   <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 shrink-0 shadow-2xs">
-                    <img
+                    {roomImgUrl && <img
                       src={roomImgUrl}
                       alt={room.name}
                       className="w-full h-full object-cover"
                       loading="lazy"
-                    />
+                    />}
                   </div>
 
                   {/* Room Meta */}
@@ -77,7 +77,7 @@ export const MobileRoomScheduleList = memo(function MobileRoomScheduleList({
                       {isVIP ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
                           <i className="ri-vip-crown-line text-[11px]" />
-                          Floor 5
+                          Floor {roomFloor}
                         </span>
                       ) : (
                         <FloorBadge floor={roomFloor} size="sm" isVIP={false} />

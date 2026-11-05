@@ -41,7 +41,7 @@ export const MeetingRoomsFilterBar = memo(function MeetingRoomsFilterBar({
   setSearchQuery,
   availableFloors,
 }: MeetingRoomsFilterBarProps) {
-  const distinctFloors = availableFloors && availableFloors.length > 0 ? availableFloors : [3, 5];
+  const distinctFloors = availableFloors || [];
   const hasActiveFilters = filterFloor !== "all" || filterRoomId !== "all" || Boolean(searchQuery);
 
   return (
@@ -165,7 +165,7 @@ export const MeetingRoomsFilterBar = memo(function MeetingRoomsFilterBar({
               <option value="all">All Rooms</option>
               {rooms.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name} (F{r.floor || 3})
+                  {r.name} (F{r.floor})
                 </option>
               ))}
             </select>
