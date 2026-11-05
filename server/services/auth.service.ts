@@ -319,9 +319,16 @@ export class AuthService {
   async getCurrentUser(userId: string, email?: string) {
     const account = await prisma.users.findUnique({ where: { id: userId } });
     const assignedRole = await assignedRoleName(userId, email ?? account?.email);
-    const employee = email
-      ? await this.repo.findEmployeeByEmail(email)
-      : await this.repo.findEmployeeById(userId);
+    let employee = null;
+    try {
+      employee = email
+        ? await this.repo.findEmployeeByEmail(email)
+        : await this.repo.findEmployeeById(userId);
+    } catch (dbErr: any) {
+      // Authentication accounts can exist without an employee profile. Keep
+      // /auth/me usable when the optional employee lookup fails, as login does.
+      logger.warn('[Auth] Employee database lookup failed while loading current user:', dbErr?.message || dbErr);
+    }
 
     const metadata = (account?.raw_user_meta_data as Record<string, any>) || {};
     const appMetadata = (account?.raw_app_meta_data as Record<string, any>) || {};

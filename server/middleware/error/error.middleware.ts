@@ -11,6 +11,17 @@ export function errorHandler(
 ) {
   const reqId = req.id ? `[req:${req.id.slice(0, 8)}]` : '';
 
+  // express.json() raises body-parser errors before a route handler runs.
+  // Treat malformed client JSON as a 400 and keep parser internals out of the
+  // API response instead of reporting it as an internal server failure.
+  if ((err as Error & { type?: string }).type === 'entity.parse.failed') {
+    return res.status(400).json({
+      success: false,
+      message: 'Malformed JSON request body',
+      ...(req.id ? { requestId: req.id } : {}),
+    });
+  }
+
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       success: false,

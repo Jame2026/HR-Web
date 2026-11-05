@@ -17,7 +17,7 @@ export class NotificationController extends BaseController {
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ unread: z.enum(['true', 'false']).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), entityId: z.string().trim().min(1).max(200).optional(), since: z.string().datetime({ offset: true }).optional() }).strict().safeParse(req.query);
+      const query = z.object({ unread: z.enum(['true', 'false']).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), entityId: z.string().uuid().optional(), since: z.string().datetime({ offset: true }).optional() }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid notification filters', query.error.flatten());
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
       const rows = await this.service.list(req.user.id, req.user.branchId, { unread: query.data.unread === 'true', entityId: query.data.entityId, since: query.data.since ? new Date(query.data.since) : undefined, limit: query.data.limit || 40 });

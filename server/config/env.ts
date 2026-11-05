@@ -1,8 +1,11 @@
 import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 
 // Runtime-provided variables take precedence; local development configuration
 // is read only from this service's `.env` file.
-dotenv.config();
+const serverRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+dotenv.config({ path: [resolve(serverRoot, '.env'), resolve(serverRoot, '..', '.env')] });
 
 // Explicit environment configuration works in containers and detached checkouts.
 // Never infer database credentials from the current Git branch.

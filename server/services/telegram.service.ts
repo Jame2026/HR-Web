@@ -25,7 +25,7 @@ export class TelegramService {
   }
 
   async isActionNotificationsEnabled() {
-    return (await this.setting('telegram_notify_enabled')) !== 'false';
+    return (await this.setting('telegram_notify_enabled')) === 'true';
   }
 
   async sendMessageToChat(chatId: string, message: string) {
@@ -57,6 +57,9 @@ export class TelegramService {
   }
 
   async sendActionNotification(input: TelegramActionInput, actor: { id: string; email?: string | null }) {
+    if (!await this.isActionNotificationsEnabled()) {
+      throw new AppError('Telegram notifications are disabled', 503);
+    }
     const botToken = env.TELEGRAM_BOT_TOKEN;
     if (!botToken) throw new AppError('Telegram bot is not configured', 501);
     const otpChat = await this.setting('telegram_otp_chat_id');
