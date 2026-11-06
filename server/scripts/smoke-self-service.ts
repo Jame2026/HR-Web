@@ -15,7 +15,7 @@ const { scheduleTemplateRoutes } = await import('../routes/attendance/schedule-t
 const { leaveSettingsRoutes } = await import('../routes/leave/leave-settings.routes.js');
 const { authenticate } = await import('../middleware/auth.middleware.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 
 const HR = '11111111-1111-4111-8111-111111111111';
 const STAFF = '22222222-2222-4222-8222-222222222222';

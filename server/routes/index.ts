@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authRoutes } from './auth/auth.routes.js';
+import { authRoutes } from '../modules/auth/index.js';
 import { employeeRoutes } from './employees/employee.routes.js';
 import { attendanceRoutes } from './attendance/attendance.routes.js';
 import { leaveRoutes } from './leave/leave.routes.js';

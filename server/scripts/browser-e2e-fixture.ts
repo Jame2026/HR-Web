@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../config/database.js';
-import { tokenService } from '../services/token.service.js';
+import { tokenService } from '../modules/auth/services/token.service.js';
 
 const fixturePath = path.resolve(process.cwd(), '..', 'test-results', 'browser-e2e-session.json');
 

@@ -22,7 +22,7 @@
 
 import { createApp } from '../app.js';
 import { prisma } from '../config/database.js';
-import { tokenService } from '../services/token.service.js';
+import { tokenService } from '../modules/auth/services/token.service.js';
 import { analyticsService } from '../services/analytics.service.js';
 import { candidateService } from '../services/candidate.service.js';
 import { leaveService } from '../services/leave.service.js';

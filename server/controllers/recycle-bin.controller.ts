@@ -1,10 +1,10 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { adminAuthService } from '../services/admin-auth.service.js';
+import { adminAuthService } from '../modules/auth/services/admin-auth.service.js';
 import { resolveModuleAccess } from '../services/module-access-policy.js';
 import { BIN_TABLES, binScopeWhere, canPurge, isBinTable, type BinTable } from '../services/recycle-bin-registry.js';
-import { isBranchAdmin } from '../services/role-grant-policy.js';
+import { isBranchAdmin } from '../modules/auth/policies/role-grant-policy.js';
 import { recycleBinService, type RecycleBinService } from '../services/recycle-bin.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../utils/http-error.js';
 

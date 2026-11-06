@@ -6,6 +6,7 @@
   "type": "module",
   "main": "dist/server.js",
   "scripts": {
+    "predev": "npm run prisma:generate",
     "dev": "tsx watch server.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "type": "tsc --noEmit",

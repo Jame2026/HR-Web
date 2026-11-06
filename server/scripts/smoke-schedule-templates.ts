@@ -13,7 +13,7 @@ const express = (await import('express')).default;
 const { scheduleTemplateRoutes } = await import('../routes/attendance/schedule-templates.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { authenticate } = await import('../middleware/auth.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 
 const HQ_ADMIN = '11111111-1111-4111-8111-111111111111';
 const SCHEDULER = '22222222-2222-4222-8222-222222222222';

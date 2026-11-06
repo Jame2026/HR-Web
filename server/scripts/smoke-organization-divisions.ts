@@ -7,7 +7,7 @@ const express = (await import('express')).default;
 const { referenceRoutes } = await import('../routes/system/reference.routes.js');
 const { organizationRoutes } = await import('../routes/organization/organization.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 const { cacheService } = await import('../services/cache.service.js');
 const counts = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;
 if (Number(counts[0].count)) throw new Error('Scratch database must have no public tables');

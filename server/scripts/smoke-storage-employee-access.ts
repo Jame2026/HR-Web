@@ -13,7 +13,7 @@ const { authenticate } = await import('../middleware/auth.middleware.js');
 const { validate } = await import('../middleware/validation.middleware.js');
 const { StorageKeySchema } = await import('../validators/storage.validator.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 
 const counts = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;
 if (Number(counts[0].count) !== 0) throw new Error('Smoke test requires an empty scratch database');

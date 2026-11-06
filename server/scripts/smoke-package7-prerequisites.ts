@@ -12,7 +12,7 @@ const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
 const { employeeRelationsRoutes } = await import('../routes/employees/employee-relations.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 
 const BRANCH = '66666666-6666-4666-8666-666666666666';
 const OTHER_BRANCH = '77777777-7777-4777-8777-777777777777';

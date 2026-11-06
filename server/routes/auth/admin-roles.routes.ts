@@ -1,15 +1,2 @@
-import { Router } from 'express';
-import { authenticate } from '../../middleware/auth.middleware.js';
-import { adminRolesController } from '../../controllers/admin-roles.controller.js';
-
-const router = Router();
-router.use(authenticate);
-router.get('/app-roles', adminRolesController.listRoles);
-router.post('/app-roles', adminRolesController.createRole);
-router.patch('/app-roles/:id', adminRolesController.updateRole);
-router.delete('/app-roles/:id', adminRolesController.deleteRole);
-router.get('/assignments', adminRolesController.listAssignments);
-router.get('/password-reset-requests', adminRolesController.listPasswordResetRequests);
-router.delete('/password-reset-requests/:id', adminRolesController.deletePasswordResetRequest);
-
-export const adminRolesRoutes = router;
+// Compatibility export; implementation lives in server/modules/auth/routes/admin-roles.routes.ts.
+export { adminRolesRoutes } from '../../modules/auth/routes/admin-roles.routes.js';

@@ -14,7 +14,7 @@ const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
 const { attendanceRoutes } = await import('../routes/attendance/attendance.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 const self = await import('../services/self-attendance.service.js');
 
 const EMP = '11111111-1111-4111-8111-111111111111';

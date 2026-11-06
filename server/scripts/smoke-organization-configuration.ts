@@ -19,7 +19,7 @@ const { terminalRoutes } = await import('../routes/attendance/terminal.routes.js
 const { authenticate } = await import('../middleware/auth.middleware.js');
 const { employeeRoutes } = await import('../routes/employees/employee.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 const counts = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;
 if (Number(counts[0].count)) throw new Error('Scratch database must have no public tables');
 const sql = execFileSync(process.execPath, [fileURLToPath(new URL('../node_modules/prisma/build/index.js', import.meta.url)), 'migrate', 'diff', '--from-empty', '--to-schema-datamodel', fileURLToPath(new URL('../prisma/schema.prisma', import.meta.url)), '--script'], { encoding: 'utf8' });

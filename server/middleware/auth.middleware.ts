@@ -1,1 +1,1 @@
-export * from './guards/auth.middleware.js';
+export * from '../shared/middleware/auth.middleware.js';

@@ -15,7 +15,7 @@ const express = (await import('express')).default;
 const { systemSettingsRoutes } = await import('../routes/system/system-settings.routes.js');
 const { settingsRoutes } = await import('../routes/system/settings.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
-const { tokenService } = await import('../services/token.service.js');
+const { tokenService } = await import('../modules/auth/services/token.service.js');
 
 const ADMIN = '11111111-1111-4111-8111-111111111111';
 const COMPANY = '22222222-2222-4222-8222-222222222222';
