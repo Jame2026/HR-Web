@@ -53,7 +53,7 @@ router.post('/employee-types', validateBody(createEmployeeTypeSchema), async (re
 
 router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     const row = await organizationDataService.updateWithAudit('employee_types', id, {
           ...(req.body.name !== undefined ? { name: req.body.name } : {}),
@@ -70,7 +70,7 @@ router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), asyn
 
 router.delete('/employee-types/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     await organizationDataService.softDeleteWithAudit('employee_types', id, 'Employee type not found', organizationAudit(req, 'employee_type', 'Deleted employee type'));
     invalidateEmployeeTypes();

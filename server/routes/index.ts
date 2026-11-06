@@ -17,7 +17,7 @@ import { dashboardRoutes } from './dashboard/dashboard.routes.js';
 import { analyticsRoutes } from './dashboard/analytics.routes.js';
 import { onboardingRoutes, offboardingRoutes } from './onboarding/onboarding.routes.js';
 import { benefitsRoutes, financeRoutes, payrollRoutes, workLogRoutes } from './payroll/payroll-finance.routes.js';
-import { employeeRelationsRoutes } from './employees/employee-relations.routes.js';
+import { employeeRelationsRoutes } from '../modules/employee-relations/index.js';
 import { auditRoutes } from './system/audit.routes.js';
 import { recycleBinRoutes } from './system/recycle-bin.routes.js';
 import { systemSettingsRoutes } from './system/system-settings.routes.js';

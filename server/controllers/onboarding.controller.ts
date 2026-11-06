@@ -22,8 +22,8 @@ async function authorizeOnboardingRequest(req: Request, requestId: string) {
 
 export async function getOnboardingRequirementsController(req: Request, res: Response, next: NextFunction) {
   try {
-    await authorizeOnboardingRequest(req, req.params.id);
-    const docs = await getOnboardingRequirements(req.params.id);
+    await authorizeOnboardingRequest(req, (req.params.id as string));
+    const docs = await getOnboardingRequirements((req.params.id as string));
     res.json({ success: true, data: { selectedNames: docs.map((doc) => doc.document_name) } });
   } catch (error) { next(error); }
 }
@@ -31,10 +31,10 @@ export async function getOnboardingRequirementsController(req: Request, res: Res
 const requirementsSchema = z.object({ selectedNames: z.array(z.string().trim().min(1).max(200)).max(100) }).strict();
 export async function saveOnboardingRequirementsController(req: Request, res: Response, next: NextFunction) {
   try {
-    await authorizeOnboardingRequest(req, req.params.id);
+    await authorizeOnboardingRequest(req, (req.params.id as string));
     const body = requirementsSchema.safeParse(req.body);
     if (!body.success) throw new ValidationError('Invalid onboarding requirements', body.error.flatten());
-    const result = await saveOnboardingRequirements(req.params.id, body.data.selectedNames, req.user?.email || req.user!.id);
+    const result = await saveOnboardingRequirements((req.params.id as string), body.data.selectedNames, req.user?.email || req.user!.id);
     cacheService.invalidatePrefix('http:');
     res.json({ success: true, data: result });
   } catch (error) { next(error); }

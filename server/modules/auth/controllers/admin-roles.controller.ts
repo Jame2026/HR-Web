@@ -47,7 +47,7 @@ export class AdminRolesController extends BaseController {
   updateRole = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.requireGlobal(req);
-      const id = this.roleId(req.params.id);
+      const id = this.roleId((req.params.id as string));
       const { data, errors } = parseModelData('app_roles', req.body, { mode: 'update', protected: ROLE_PROTECTED });
       if (errors.length) throw new ValidationError('Invalid role update', { errors });
       return this.ok(res, plain(await this.service.updateRole(id, data)));
@@ -56,7 +56,7 @@ export class AdminRolesController extends BaseController {
   deleteRole = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const caller = await this.requireGlobal(req);
-      const id = this.roleId(req.params.id);
+      const id = this.roleId((req.params.id as string));
       if (caller.id != null && Number(caller.id) === id) throw new ForbiddenError('You cannot delete the role you hold');
       await this.service.deleteRole(id);
       return this.ok(res, { id });
@@ -73,7 +73,7 @@ export class AdminRolesController extends BaseController {
   deletePasswordResetRequest = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.requireManager(req);
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.string().uuid().safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid request ID');
       await this.service.deletePasswordResetRequest(id.data, req.user?.email || req.user?.id || null);
       return this.ok(res, { id: id.data });

@@ -30,22 +30,22 @@ export class ToolsController extends BaseController {
     try {
       const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(500) }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid tool assignment');
-      await this.check(req, await this.service.toolBranch(req.params.toolId));
-      return this.ok(res, await this.service.grant(req.params.toolId, body.data.employeeIds));
+      await this.check(req, await this.service.toolBranch((req.params.toolId as string)));
+      return this.ok(res, await this.service.grant((req.params.toolId as string), body.data.employeeIds));
     } catch (error) { next(error); }
   };
   revoke = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await this.check(req, await this.service.assignmentBranch(req.params.assignmentId));
-      return this.ok(res, await this.service.revoke(req.params.assignmentId));
+      await this.check(req, await this.service.assignmentBranch((req.params.assignmentId as string)));
+      return this.ok(res, await this.service.revoke((req.params.assignmentId as string)));
     } catch (error) { next(error); }
   };
   setStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = z.object({ status: z.enum(['active', 'inactive']) }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid tool status');
-      await this.check(req, await this.service.toolBranch(req.params.toolId));
-      return this.ok(res, await this.service.setStatus(req.params.toolId, body.data.status));
+      await this.check(req, await this.service.toolBranch((req.params.toolId as string)));
+      return this.ok(res, await this.service.setStatus((req.params.toolId as string), body.data.status));
     } catch (error) { next(error); }
   };
 }

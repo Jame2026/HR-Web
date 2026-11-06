@@ -63,7 +63,7 @@ router.post('/contract-types', validateBody(createContractTypeSchema), async (re
 
 router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     const row = await organizationDataService.updateWithAudit('contract_types', id, {
           ...(req.body.name !== undefined ? { name: req.body.name } : {}),
@@ -82,7 +82,7 @@ router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), asyn
 
 router.delete('/contract-types/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     await organizationDataService.softDeleteWithAudit('contract_types', id, 'Contract type not found', organizationAudit(req, 'contract_type', 'Deleted contract type'));
     invalidateContractTypes();

@@ -74,7 +74,7 @@ router.get('/geofence-state', async (req, res, next) => {
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
 router.patch('/records/:id/auto-checkout', validateBody(z.object({ clock_out: z.string().regex(/^\d{2}:\d{2}:\d{2}$/), hours_worked: z.number().min(0).max(24), notes: z.string().max(2000).nullable() }).strict()), attendanceRecordAccess('record'), async (req, res, next) => {
   try {
-    const row = await attendanceOperationsService.update('attendance_records', { where: { id: req.params.id }, data: req.body });
+    const row = await attendanceOperationsService.update('attendance_records', { where: { id: (req.params.id as string) }, data: req.body });
     clockedIn();
     res.json({ success: true, data: row });
   } catch (error) { next(error); }
@@ -302,7 +302,7 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
 router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (req, res, next) => {
   try {
     const input = req.body as z.infer<typeof overtimeStatusSchema>;
-    const record = await loadOvertime(req.params.id);
+    const record = await loadOvertime((req.params.id as string));
     const access = await getModuleAccess(req, 'attendance');
     assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
     if (record.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
@@ -322,7 +322,7 @@ router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (
 
 router.delete('/overtime/:id', async (req, res, next) => {
   try {
-    const record = await loadOvertime(req.params.id);
+    const record = await loadOvertime((req.params.id as string));
     const access = await getModuleAccess(req, 'attendance');
     const ownPending = record.employee_id === access.employeeId && record.status === 'pending';
     if (!ownPending) assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });

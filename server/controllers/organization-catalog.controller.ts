@@ -53,7 +53,7 @@ router.post('/employee-levels', validateBody(createEmployeeLevelSchema), async (
 
 router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     const row = await organizationDataService.updateWithAudit('employee_levels', id, {
           ...(req.body.name !== undefined ? { name: req.body.name } : {}),
@@ -70,7 +70,7 @@ router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), as
 
 router.delete('/employee-levels/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     await organizationDataService.softDeleteWithAudit('employee_levels', id, 'Employee level not found', organizationAudit(req, 'employee_level', 'Deleted employee level'));
     invalidateEmployeeLevels();

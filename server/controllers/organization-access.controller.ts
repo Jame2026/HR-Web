@@ -92,7 +92,7 @@ function unityReceipt(req: Request, input: object) {
 
 router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), async (req, res, next) => {
   try {
-    const appId = validUnityId(req.params.appId);
+    const appId = validUnityId((req.params.appId as string));
     const access = await requireModuleAccess(req, 'unity-apps');
     const input = unityGrantSchema.parse(req.body);
     const employeeIds = [...new Set(input.employee_ids)].sort();
@@ -107,8 +107,8 @@ router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), async (r
 
 router.delete('/unity-apps/:appId/access/:accessId', async (req, res, next) => {
   try {
-    const appId = validUnityId(req.params.appId);
-    const accessId = validUnityId(req.params.accessId);
+    const appId = validUnityId((req.params.appId as string));
+    const accessId = validUnityId((req.params.accessId as string));
     const access = await requireModuleAccess(req, 'unity-apps');
     const receipt = unityReceipt(req, { action: 'revoke', app_id: String(appId), access_id: String(accessId) });
     await organizationDataService.revokeUnityAccess({

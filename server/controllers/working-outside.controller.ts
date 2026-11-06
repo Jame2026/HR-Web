@@ -38,7 +38,7 @@ export class WorkingOutsideController extends BaseController {
 
   delete = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.delete(req, req.params.id);
+      const data = await this.service.delete(req, (req.params.id as string));
       return this.ok(res, data);
     } catch (e) { next(e); }
   };

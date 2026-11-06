@@ -48,7 +48,7 @@ export class EmployeeRateItemController extends BaseController {
 
   update = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = parseId(req.params.id);
+      const id = parseId((req.params.id as string));
       const input = updateSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid rate item update', input.error.flatten());
       await this.authorize(req, true);
@@ -59,7 +59,7 @@ export class EmployeeRateItemController extends BaseController {
 
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = parseId(req.params.id);
+      const id = parseId((req.params.id as string));
       await this.authorize(req, true);
       await this.service.remove(id, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
       return this.ok(res, { id });

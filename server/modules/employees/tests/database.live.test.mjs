@@ -52,6 +52,13 @@ describe.each(['/api', '/api/v1'])('%s real PostgreSQL auth/employee reads', pre
     const response = await read('/auth/admin/app-roles').expect(200);
     expect(Array.isArray(response.body.data)).toBe(true);
   });
+  test.each(['/hr/meeting-rooms/rooms', '/hr/meeting-rooms/bookings?from=2026-11-06&to=2026-11-06', '/hr/movements/legacy', '/hr/movements/change-status-types', '/hr/complaints'])('authenticated HR read %s uses the configured database', async endpoint => {
+    const response = await read(endpoint).expect(200);
+    expect(response.body.success).toBe(true);
+    if (endpoint.includes('/bookings?')) {
+      expect(response.body.data).toEqual(expect.objectContaining({ rooms: expect.any(Array), bookings: expect.any(Array), training_courses: expect.any(Array) }));
+    } else expect(Array.isArray(response.body.data)).toBe(true);
+  });
   test('employee pagination and individual record reads use real Prisma queries', async () => {
     const response = await read('/employees?page=1&limit=1').expect(200);
     expect(response.body.pagination).toMatchObject({ page: 1, limit: 1, total: expect.any(Number) });

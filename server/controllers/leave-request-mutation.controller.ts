@@ -79,10 +79,10 @@ export class LeaveRequestMutationController {
 
   cancel = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!uuid.safeParse(req.params.id).success) throw new ValidationError('Invalid leave request ID');
+      if (!uuid.safeParse((req.params.id as string)).success) throw new ValidationError('Invalid leave request ID');
       const body = z.object({ reason: z.string().trim().max(2000).default('') }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid cancellation reason', body.error.flatten());
-      const [leave] = await this.service.loadLeaves([req.params.id]);
+      const [leave] = await this.service.loadLeaves([(req.params.id as string)]);
       const access = await getModuleAccess(req, 'leave');
       if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
       if (!['pending', 'approved'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
@@ -98,8 +98,8 @@ export class LeaveRequestMutationController {
 
   delete = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!uuid.safeParse(req.params.id).success) throw new ValidationError('Invalid leave request ID');
-      const [leave] = await this.service.loadLeaves([req.params.id]);
+      if (!uuid.safeParse((req.params.id as string)).success) throw new ValidationError('Invalid leave request ID');
+      const [leave] = await this.service.loadLeaves([(req.params.id as string)]);
       const access = await getModuleAccess(req, 'leave');
       assertCanDelete(access, leave);
       await this.service.delete(leave.id, await this.service.actorName(req));

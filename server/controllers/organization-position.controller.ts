@@ -72,7 +72,7 @@ router.post('/positions/bulk', validateBody(importPositionsSchema), async (req, 
 
 router.patch('/positions/:id', validateBody(updatePositionSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     const row = await organizationDataService.updateWithAudit('positions', id, { ...req.body, updated_at: new Date() }, 'Position not found', organizationAudit(req, 'position', 'Updated position'));
     invalidatePositions();
@@ -92,7 +92,7 @@ router.post('/positions/bulk-delete', validateBody(bulkDeletePositionsSchema), a
 
 router.delete('/positions/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     await organizationDataService.softDeleteWithAudit('positions', id, 'Position not found', organizationAudit(req, 'position', 'Deleted position'));
     invalidatePositions();

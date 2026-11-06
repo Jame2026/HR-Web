@@ -15,7 +15,7 @@ export class RecycleBinController {
   constructor(private service: RecycleBinService = recycleBinService) {}
 
   private parseTarget(req: Request) {
-    const { table, id } = req.params;
+    const { table, id } = req.params as { table: string; id: string };
     if (!isBinTable(table)) throw new NotFoundError('Unknown recycle bin table');
     const config = BIN_TABLES[table];
     if (config.bigintId) {

@@ -30,7 +30,7 @@ export class ItAssetController {
   }
   async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const current = await itAssetService.getScope(req.params.id);
+      const current = await itAssetService.getScope((req.params.id as string));
       const access = await getModuleAccess(req, 'it-management');
       const nextBranchId = Object.hasOwn(req.body, 'branch_id') ? req.body.branch_id : current.branchId;
       const nextEmployeeId = Object.hasOwn(req.body, 'employee_id') ? req.body.employee_id : current.employeeId;
@@ -40,15 +40,15 @@ export class ItAssetController {
         if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
         itAssetService.assertAssignmentBranch(nextBranchId ?? null, employeeBranchId);
       }
-      res.json({ success: true, data: await itAssetService.update(req.params.id, req.body) });
+      res.json({ success: true, data: await itAssetService.update((req.params.id as string), req.body) });
     } catch (error) { next(error); }
   }
   async remove(req: Request, res: Response, next: NextFunction) {
     try {
-      const current = await itAssetService.getScope(req.params.id);
+      const current = await itAssetService.getScope((req.params.id as string));
       const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
-      res.json({ success: true, data: await itAssetService.remove(req.params.id, req.user?.email || req.user!.id) });
+      res.json({ success: true, data: await itAssetService.remove((req.params.id as string), req.user?.email || req.user!.id) });
     } catch (error) { next(error); }
   }
 }

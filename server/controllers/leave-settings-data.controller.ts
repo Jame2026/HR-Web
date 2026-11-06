@@ -57,13 +57,13 @@ export class LeaveSettingsDataController extends BaseController {
   toggleRule = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await requireGlobalAdmin(req);
-      return this.ok(res, await leaveSettingsDataService.toggleRule(parseId(req.params.id)));
+      return this.ok(res, await leaveSettingsDataService.toggleRule(parseId((req.params.id as string))));
     } catch (error) { next(error); }
   };
   deleteRule = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await requireGlobalAdmin(req);
-      const id = parseId(req.params.id);
+      const id = parseId((req.params.id as string));
       await leaveSettingsDataService.deleteRule(id);
       return this.ok(res, { id });
     } catch (error) { next(error); }

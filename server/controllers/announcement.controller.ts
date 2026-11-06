@@ -47,22 +47,22 @@ export class AnnouncementController extends BaseController {
       if (!body.success) throw new ValidationError('Invalid announcement', body.error.flatten());
       const access = await getModuleAccess(req, 'announcements');
       if (!access.hasModule || !canAccessRecord(access, { branchId: body.data.branch_id }, { allowOwn: false })) throw new ForbiddenError();
-      if (req.params.id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) throw new ValidationError('Invalid announcement ID');
-      if (req.params.id) {
-        const existingBranch = await this.service.getBranchId(req.params.id);
+      if ((req.params.id as string) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test((req.params.id as string))) throw new ValidationError('Invalid announcement ID');
+      if ((req.params.id as string)) {
+        const existingBranch = await this.service.getBranchId((req.params.id as string));
         if (!canAccessRecord(access, { branchId: existingBranch }, { allowOwn: false })) throw new ForbiddenError();
       }
-      return this.ok(res, await this.service.save(body.data, req.params.id, req.user?.id));
+      return this.ok(res, await this.service.save(body.data, (req.params.id as string), req.user?.id));
     } catch (error) { next(error); }
   };
 
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!req.params.id) throw new ValidationError('Announcement ID is required');
+      if (!(req.params.id as string)) throw new ValidationError('Announcement ID is required');
       const access = await getModuleAccess(req, 'announcements');
-      const branchId = await this.service.getBranchId(req.params.id);
+      const branchId = await this.service.getBranchId((req.params.id as string));
       if (!access.hasModule || !canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
-      return this.ok(res, await this.service.remove(req.params.id, req.user?.email || req.user!.id));
+      return this.ok(res, await this.service.remove((req.params.id as string), req.user?.email || req.user!.id));
     } catch (error) { next(error); }
   };
 
@@ -75,7 +75,7 @@ export class AnnouncementController extends BaseController {
 
   acknowledge = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = req.params.id;
+      const id = (req.params.id as string);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new ValidationError('Invalid announcement ID');
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
       await this.requireVisibleAnnouncement(req, id);
@@ -86,7 +86,7 @@ export class AnnouncementController extends BaseController {
 
   incrementView = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = req.params.id;
+      const id = (req.params.id as string);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new ValidationError('Invalid announcement ID');
       await this.requireVisibleAnnouncement(req, id);
       const result = await this.service.incrementView(id);
@@ -97,7 +97,7 @@ export class AnnouncementController extends BaseController {
 
   setPinned = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = req.params.id;
+      const id = (req.params.id as string);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new ValidationError('Invalid announcement ID');
       if (typeof req.body?.pinned !== 'boolean') throw new ValidationError('pinned must be a boolean');
       const { announcement, access } = await this.requireVisibleAnnouncement(req, id);

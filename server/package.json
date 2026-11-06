@@ -16,6 +16,7 @@
     "test:auth": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand",
     "test:auth:e2e": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.e2e.config.cjs --runInBand",
     "test:employees": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.employees.config.cjs --runInBand",
+    "test:relations": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.relations.config.cjs --runInBand",
     "test:http": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.http.config.cjs --runInBand",
     "test:e2e:reads": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.live.config.cjs --runInBand",
     "test:e2e:staff": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.staff.config.cjs --runInBand",

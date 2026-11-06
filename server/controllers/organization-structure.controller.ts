@@ -74,7 +74,7 @@ router.post('/departments', validateBody(createDepartmentSchema), async (req, re
 
 router.patch('/departments/:id', validateBody(updateDepartmentSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     validateDepartmentParent(req.body.parent_department_id, id);
     const row = await organizationDataService.updateWithAudit('departments', id, { ...req.body, updated_at: new Date() }, 'Department not found', organizationAudit(req, 'department', 'Updated department'));
@@ -85,7 +85,7 @@ router.patch('/departments/:id', validateBody(updateDepartmentSchema), async (re
 
 router.delete('/departments/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     await organizationDataService.softDeleteWithAudit('departments', id, 'Department not found', organizationAudit(req, 'department', 'Deleted department'));
     invalidateDepartments();
@@ -107,7 +107,7 @@ router.post('/divisions', validateBody(createSchema), async (req, res, next) => 
 
 router.patch('/divisions/:id', validateBody(updateSchema), async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     const row = await organizationDataService.updateWithAudit('divisions', id, {
         name: req.body.name, code: req.body.code, head_of_division_id: req.body.head_of_division_id,
@@ -120,7 +120,7 @@ router.patch('/divisions/:id', validateBody(updateSchema), async (req, res, next
 
 router.delete('/divisions/:id', async (req, res, next) => {
   try {
-    const id = validId(req.params.id);
+    const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
     await organizationDataService.softDeleteWithAudit('divisions', id, 'Division not found', organizationAudit(req, 'division', 'Deleted division'));
     invalidate();

@@ -23,7 +23,7 @@ export class ScheduleTemplateController extends BaseController {
 
   getSetting = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const key = settingKey(req.params.key);
+      const key = settingKey((req.params.key as string));
       const row = await this.service.getSetting(key);
       return this.ok(res, { key, value: row?.value ?? null, updated_at: row?.updated_at ?? null });
     } catch (error) { next(error); }
@@ -31,7 +31,7 @@ export class ScheduleTemplateController extends BaseController {
 
   saveSetting = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const key = settingKey(req.params.key);
+      const key = settingKey((req.params.key as string));
       assertCompanyWide(await requireModuleAccess(req, SETTINGS[key]));
       const value = JSON.stringify(req.body.value);
       if (Buffer.byteLength(value) > MAX_SETTING_BYTES) throw new ValidationError('Setting is too large');
@@ -49,7 +49,7 @@ export class ScheduleTemplateController extends BaseController {
 
   replaceAssignments = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = uuid.safeParse(req.params.id);
+      const id = uuid.safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid template ID');
       const parsed = z.object({ employeeIds: z.array(uuid).max(5000) }).strict().safeParse(req.body);
       if (!parsed.success) throw new ValidationError('Invalid employee assignments', parsed.error.flatten());
@@ -69,7 +69,7 @@ export class ScheduleTemplateController extends BaseController {
   deleteTemplate = async (req: Request, res: Response, next: NextFunction) => {
     try {
       assertCompanyWide(await requireModuleAccess(req, 'shifts'));
-      const id = uuid.safeParse(req.params.id);
+      const id = uuid.safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid template ID');
       const template = await this.service.findTemplate(id.data);
       if (!template) throw new NotFoundError('Schedule template not found');
