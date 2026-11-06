@@ -1,5 +1,6 @@
 import { addMissingOperations } from './openapi-routes.js';
 import { candidateOpenApiPaths } from './candidates.openapi.js';
+import { addRuntimeApiExamples } from './runtime-api-examples.js';
 
 const baseOpenApiDocument = {
   openapi: '3.0.3',
@@ -87,4 +88,4 @@ const baseOpenApiDocument = {
 } as const;
 
 const paths: Record<string, Record<string, unknown>> = { ...addMissingOperations(baseOpenApiDocument.paths), ...candidateOpenApiPaths };
-export const openApiDocument = { ...baseOpenApiDocument, paths };
+export const openApiDocument = { ...baseOpenApiDocument, paths: addRuntimeApiExamples(paths) };

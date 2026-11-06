@@ -4,7 +4,7 @@ import { BaseController } from './base.controller.js';
 import { getModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import type { ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { parseModelData, serializeModelRow } from '../services/model-fields.js';
-import { projectEmployee } from '../services/employee-projection.js';
+import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { employeeRelationsService, EmployeeRelationsService } from '../services/employee-relations.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 

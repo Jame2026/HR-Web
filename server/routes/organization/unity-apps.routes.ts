@@ -5,7 +5,7 @@ import type { Prisma } from '@prisma/client';
 import { asyncHandler } from '../../utils/async-handler.js';
 import { prisma } from '../../config/database.js';
 import { employeeScopeWhere, requireModuleAccess } from '../../middleware/guards/module-access.middleware.js';
-import { projectEmployee } from '../../services/employee-projection.js';
+import { projectEmployee } from '../../modules/employees/mappers/employee-projection.js';
 import { validateBody } from '../../middleware/validation.middleware.js';
 import { routeParam } from '../../utils/route-param.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../utils/http-error.js';

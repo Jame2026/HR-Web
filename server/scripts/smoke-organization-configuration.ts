@@ -17,7 +17,7 @@ const express = (await import('express')).default;
 const { organizationRoutes } = await import('../routes/organization/organization.routes.js');
 const { terminalRoutes } = await import('../routes/attendance/terminal.routes.js');
 const { authenticate } = await import('../middleware/auth.middleware.js');
-const { employeeRoutes } = await import('../routes/employees/employee.routes.js');
+const { employeeRoutes } = await import('../modules/employees/routes/employee.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
 const counts = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;

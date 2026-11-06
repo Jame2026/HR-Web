@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import { trainingRoomDataService } from '../services/training-room-data.service.js';
 import { assertRecordAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
-import { projectEmployee } from '../services/employee-projection.js';
+import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 
 // Mounted under /hr inside the authenticated employee-relations router.

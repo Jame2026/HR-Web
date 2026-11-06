@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { employeeScopeWhere, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
 import { hasModelField, parseModelData, serializeModelRow } from '../services/model-fields.js';
-import { projectEmployee } from '../services/employee-projection.js';
+import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { recordRouterService } from '../services/record-router.service.js';
 

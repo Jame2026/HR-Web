@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.middleware.js';
-import { employeeShiftController } from '../../controllers/employee-shift.controller.js';
+import { employeeShiftController } from '../../modules/employees/controllers/employee-shift.controller.js';
 import { shiftController } from '../../controllers/shift.controller.js';
 
 /** Shift scheduling endpoints mounted at /reference/managed-shifts. */

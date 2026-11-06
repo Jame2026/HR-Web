@@ -1,5 +1,13 @@
 # Task 01 — Authentication & Access migration
 
+Jest/Supertest follow-up: `npm --prefix server run test:auth` now passes 42 HTTP
+integration tests against the real app with mocked Prisma persistence. A separate
+`test:auth:e2e` command runs the same assertions with real PostgreSQL fixtures and
+requires an explicitly configured isolated database. Its configuration guard was
+checked; the database-backed tests remain unverified here. The backend type check
+still reports the same 59 existing diagnostics. See
+[the auth test instructions](../../modules/auth/tests/README.md).
+
 Status: structural migration implemented; **not marked complete** because the build and required scratch-database behavioral checks remain unresolved. Task 02 has not been started. The existing `task.md` worktree edits and earlier `server/package.json` predev change were preserved.
 
 ## Preparation and Step 1 — Baseline and analysis

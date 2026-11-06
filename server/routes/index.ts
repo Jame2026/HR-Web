@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authRoutes } from '../modules/auth/index.js';
-import { employeeRoutes } from './employees/employee.routes.js';
+import { employeeRoutes } from '../modules/employees/index.js';
 import { attendanceRoutes } from './attendance/attendance.routes.js';
 import { leaveRoutes } from './leave/leave.routes.js';
 import { biometricRoutes } from './attendance/biometric.routes.js';

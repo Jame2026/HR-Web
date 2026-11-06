@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyFields, parseEmployeePatch } from '../../services/employee-update-policy.js';
+import { classifyFields, parseEmployeePatch } from '../policies/employee-update-policy.js';
 
 test('converts dates, decimals and clears optional fields', () => {
   const { data, errors } = parseEmployeePatch({ join_date: '2025-09-15', basic_salary: '1200.50', nssf_number: '', avatar_url: null });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectEmployee } from '../../services/employee-projection.js';
+import { projectEmployee } from '../mappers/employee-projection.js';
 
 const row = {
   id: 'e1', first_name: 'Sam', branch_id: 'b1', reports_to: 'e2',

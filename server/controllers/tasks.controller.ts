@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { tasksDataService } from '../services/tasks-data.service.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { getModuleAccess, requireModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
-import { projectEmployee } from '../services/employee-projection.js';
+import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { env } from '../config/env.js';
 import { cacheService } from '../services/cache.service.js';

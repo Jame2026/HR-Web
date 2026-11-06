@@ -1,0 +1,13 @@
+{
+  "directPhoneAccountCount": 0,
+  "directPhonePasswordMatches": false,
+  "directPhoneAccountBanned": false,
+  "employeeRecordFound": false,
+  "loginAccountFoundViaEmployeeEmail": false,
+  "employeeEmailAccountPasswordMatches": false,
+  "normalizedEmployeeRecordFound": false,
+  "normalizedPhoneAccountFound": false,
+  "normalizedPhonePasswordMatches": false,
+  "alternateSyntheticAccountFound": false,
+  "alternateSyntheticPasswordMatches": false
+}

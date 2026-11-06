@@ -7,7 +7,7 @@ import { candidateRelations, candidateService, CandidateService } from '../servi
 import { cacheService } from '../services/cache.service.js';
 import { assertRecordAccess, getModuleAccess, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
-import { projectEmployee } from '../services/employee-projection.js';
+import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { candidateApplicationSchema, candidateAttachmentSchema, candidateProfileData, candidateProfilePatchSchema, candidateProfileSchema, candidateRatingSchema } from '../validators/candidate.validator.js';
 
 type CandidateRow = Prisma.candidatesGetPayload<{ include: typeof candidateRelations }>;

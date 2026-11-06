@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { organizationDataService } from '../services/organization-data.service.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { employeeScopeWhere, requireModuleAccess } from '../middleware/guards/module-access.middleware.js';
-import { projectEmployee } from '../services/employee-projection.js';
+import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { serializeModelRow } from '../services/model-fields.js';
 import { validateBody } from '../middleware/validation.middleware.js';
 import { ValidationError } from '../utils/http-error.js';
