@@ -89,7 +89,7 @@ modules/<feature>/
 - [ ] Task 01 — Authentication & Access (`server/modules/auth/`)
 - [ ] Task 02 — Employees (`server/modules/employees/`)
 - [ ] Task 03 — Employee Relations (`server/modules/employee-relations/`)
-- [ ] Task 04 — Organization (`server/modules/organization/`)
+- [x] Task 04 — Organization (`server/modules/organization/`)
 - [ ] Task 05 — Attendance & Time (`server/modules/attendance/`)
 - [ ] Task 06 — Leave (`server/modules/leave/`)
 - [ ] Task 07 — Recruitment (`server/modules/recruitment/`)
@@ -264,43 +264,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/organization/`. Group organization configuration, hierarchy and reference records; document module-owned data versus common employee references.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/organization/`. Group organization configuration, hierarchy and reference records; document module-owned data versus common employee references.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move existing organization routers and services into `modules/organization/`; update consumers in employees, access control and reporting.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move existing organization routers and services into `modules/organization/`; update consumers in employees, access control and reporting.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/organization` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve organization endpoint names, hierarchy lookups, filter parameters and response ordering. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/organization` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve organization endpoint names, hierarchy lookups, filter parameters and response ordering. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve organizational unit management, department relationships, reporting structures and access rules according to the actual implementation.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve organizational unit management, department relationships, reporting structures and access rules according to the actual implementation.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve hierarchical parent-child relationships, integrity rules, member assignments and any organizational configuration transactions.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve hierarchical parent-child relationships, integrity rules, member assignments and any organizational configuration transactions.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify organization CRUD, hierarchy queries, employee-organization lookups, existing permissions and reporting dependencies.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify organization CRUD, hierarchy queries, employee-organization lookups, existing permissions and reporting dependencies.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 04 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 04 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 

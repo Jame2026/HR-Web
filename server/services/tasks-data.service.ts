@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { ConflictError, NotFoundError, ValidationError } from '../utils/http-error.js';
-import { hoursWorked, toMin } from './web-attendance-rules.js';
+import { hoursWorked, toMin } from '../modules/attendance/services/web-attendance-rules.js';
 
 type ModelDelegate = Record<string, (...args: any[]) => Promise<any>>;
 const model = (name: string) => (prisma as unknown as Record<string, ModelDelegate>)[name];

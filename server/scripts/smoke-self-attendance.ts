@@ -12,10 +12,10 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { attendanceRoutes } = await import('../routes/attendance/attendance.routes.js');
+const { attendanceRoutes } = await import('../modules/attendance/routes/attendance.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
-const self = await import('../services/self-attendance.service.js');
+const self = await import('../modules/attendance/services/self-attendance.service.js');
 
 const EMP = '11111111-1111-4111-8111-111111111111';
 const SITE_EMP = '22222222-2222-4222-8222-222222222222';

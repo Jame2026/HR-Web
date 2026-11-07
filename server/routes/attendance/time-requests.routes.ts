@@ -1,5 +1,2 @@
-import { Router } from 'express';
-import { timeRequestController } from '../../controllers/time-request.controller.js';
-
-/** HTTP endpoint mapping only; request handling lives in TimeRequestController. */
-export const timeRequestRoutes: Router = timeRequestController.router;
+// Compatibility export; implementation lives in server/modules/attendance/routes/time-requests.routes.ts.
+export * from '../../modules/attendance/routes/time-requests.routes.js';

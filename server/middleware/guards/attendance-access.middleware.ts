@@ -3,7 +3,7 @@ import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../utils/http-error.js';
-import { canAccessAttendance } from '../../services/attendance-access-policy.js';
+import { canAccessAttendance } from '../../modules/attendance/policies/attendance-access-policy.js';
 
 export async function getAttendanceScope(req: Request) {
   if (!req.user?.id) throw new UnauthorizedError();

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DEVICE_USER_ID_PATTERN, deleteUserCommand, deviceName, devicePin, deviceUserId, enrollFingerprintCommand, nextPins, userInfoCommand,
-} from '../../services/terminal-commands.js';
+} from '../../modules/attendance/integrations/biometric/terminal-commands.js';
 
 test('PINs must be 1-14 digits and lose leading zeros', () => {
   assert.equal(devicePin('007'), '7');

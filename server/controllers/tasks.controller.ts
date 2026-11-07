@@ -7,10 +7,10 @@ import { projectEmployee } from '../modules/employees/mappers/employee-projectio
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { env } from '../config/env.js';
 import { cacheService } from '../services/cache.service.js';
-import { dayTimes } from '../services/web-attendance-rules.js';
-import { loadDay } from '../services/self-attendance.service.js';
+import { dayTimes } from '../modules/attendance/services/web-attendance-rules.js';
+import { loadDay } from '../modules/attendance/services/self-attendance.service.js';
 import { sendTelegramNotification } from '../services/telegram.service.js';
-import { syncOutsideWorkAttendance } from '../services/outside-work-attendance.service.js';
+import { syncOutsideWorkAttendance } from '../modules/attendance/services/outside-work-attendance.service.js';
 
 const router = Router();
 router.use(authenticate);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   clockInLateness, clockOutEarly, dayTimes, hoursWorked, resolveDailySchedule, settingsFromRows, siteSchedule, zonedParts, type DayContext,
-} from '../../services/web-attendance-rules.js';
+} from '../../modules/attendance/services/web-attendance-rules.js';
 
 const settings = settingsFromRows([]);
 const MON = '2026-11-02';

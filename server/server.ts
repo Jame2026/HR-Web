@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { prisma } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import { biometricService } from './services/biometric.service.js';
+import { biometricService } from './modules/attendance/integrations/biometric/biometric.service.js';
 import { startEmbeddedRedis, stopEmbeddedRedis } from './services/embedded-redis.service.js';
 import { redisService } from './services/redis.service.js';
 import { cacheService } from './services/cache.service.js';

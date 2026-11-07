@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canAccessAttendance } from '../../services/attendance-access-policy.js';
+import { canAccessAttendance } from '../../modules/attendance/policies/attendance-access-policy.js';
 
 const denied = { write: false, global: false, branchAdmin: false, own: false, directReport: false, branchView: false, globalView: false };
 
