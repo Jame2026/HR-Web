@@ -1,7 +1,7 @@
 import { prisma } from '../../../config/database.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import { loadDay } from '../../attendance/services/self-attendance.service.js';
-import { dayTimes, resolveDailySchedule, toMin } from '../../attendance/services/web-attendance-rules.js';
+import { dayTimes, resolveDailySchedule, time12To24, toMin, type DayContext } from '../../attendance/services/web-attendance-rules.js';
 import { calculateAnnualLeaveForShifts, type AnnualLeavePeriod, type ScheduledLeaveShift } from './annual-leave-calculation.js';
 
 export interface AnnualLeaveCalculationInput {
@@ -11,6 +11,30 @@ export interface AnnualLeaveCalculationInput {
   period: 'daily' | 'half' | 'hourly';
   start_minute?: number;
   end_minute?: number;
+}
+
+export function templateBreaks(ctx: DayContext): Array<{ startMinute: number; endMinute: number }> | null {
+  if (ctx.assignedShift) return null;
+  const template = ctx.templates.find(item => item.status !== 'Disabled' && item.assigned_employee_ids?.includes(ctx.employeeId));
+  const weekday = new Date(`${ctx.date}T00:00:00Z`).getUTCDay();
+  const value = template?.days?.[['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][weekday]]?.trim();
+  if (!value) return null;
+  const notes = (value: unknown): { code?: string; time_table?: unknown } => {
+    try { return (typeof value === 'object' && value ? value : JSON.parse(String(value || '{}'))) as { code?: string; time_table?: unknown }; } catch { return {}; }
+  };
+  const shift = ctx.shifts.find(item => item.id === value || item.code?.toLowerCase() === value.toLowerCase() || item.name?.toLowerCase() === value.toLowerCase() || notes(item.notes).code?.toLowerCase() === value.toLowerCase());
+  if (!shift) return null;
+  const raw = Array.isArray(shift.time_table) && shift.time_table.length ? shift.time_table : notes(shift.notes).time_table;
+  if (!Array.isArray(raw) || raw.length < 2) return null;
+  const windows = raw as Array<{ time_in?: string; time_out?: string }>;
+  const breaks: Array<{ startMinute: number; endMinute: number }> = [];
+  for (let index = 0; index < windows.length - 1; index++) {
+    const from = time12To24(windows[index].time_out);
+    const to = time12To24(windows[index + 1].time_in);
+    if (!from || !to) throw new ValidationError('The shift template has invalid working times');
+    if (from !== to) breaks.push({ startMinute: toMin(from), endMinute: toMin(to) });
+  }
+  return breaks;
 }
 
 /** Resolve leave against the same assigned shifts and schedules used by check-in. */
@@ -35,9 +59,10 @@ export async function calculateScheduledAnnualLeave(input: AnnualLeaveCalculatio
     });
     const format = (value: Date | null | undefined) => value ? value.getUTCHours() * 60 + value.getUTCMinutes() : undefined;
     const times = dayTimes(ctx);
-    const breakStart = format(assignment?.shifts?.break_start) ?? toMin(times.breakStart);
-    const breakEnd = format(assignment?.shifts?.break_end) ?? toMin(times.breakEnd);
-    shifts.push({ startMinute: toMin(schedule.startTime), endMinute: toMin(schedule.endTime), breaks: breakStart !== breakEnd ? [{ startMinute: breakStart, endMinute: breakEnd }] : [] });
+    const breakStart = assignment ? format(assignment.shifts?.break_start) : toMin(times.breakStart);
+    const breakEnd = assignment ? format(assignment.shifts?.break_end) : toMin(times.breakEnd);
+    const breaks = templateBreaks(ctx) ?? (breakStart !== undefined && breakEnd !== undefined && breakStart !== breakEnd ? [{ startMinute: breakStart, endMinute: breakEnd }] : []);
+    shifts.push({ startMinute: toMin(schedule.startTime), endMinute: toMin(schedule.endTime), breaks });
   }
   if (!shifts.length) throw new ValidationError('The selected dates have no scheduled working time');
   const period: AnnualLeavePeriod = input.period === 'hourly'

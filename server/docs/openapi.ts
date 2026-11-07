@@ -55,6 +55,14 @@ const baseOpenApiDocument = {
     '/auth/refresh': { post: { tags: ['Authentication'], summary: 'Refresh a session', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['refreshToken'], properties: { refreshToken: { type: 'string' } } } } } }, responses: { '200': { description: 'Session refreshed' }, '401': { description: 'Invalid refresh token' } } } },
     '/employees': { get: { tags: ['Employees'], security: [{ bearerAuth: [] }], summary: 'List employees', responses: { '200': { description: 'Employees returned' }, '401': { description: 'Authentication required' } } } },
     '/employees/me': { get: { tags: ['Employees'], security: [{ bearerAuth: [] }], summary: 'Get the signed-in employee', responses: { '200': { description: 'Employee returned' }, '401': { description: 'Authentication required' } } } },
+    '/leaves/calculate': { post: {
+      tags: ['Leave'], security: [{ bearerAuth: [] }], summary: 'Calculate annual leave from scheduled working hours',
+      description: 'Uses assigned shifts and the employee schedule; eight working hours deduct one day. Hourly and half leave apply to one shift date.',
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['employee_id', 'start_date', 'end_date', 'period'], properties: {
+        employee_id: { type: 'string', format: 'uuid' }, start_date: { type: 'string', format: 'date' }, end_date: { type: 'string', format: 'date' }, period: { type: 'string', enum: ['daily', 'hourly', 'half'] }, start_minute: { type: 'integer', minimum: 0, maximum: 1439 }, end_minute: { type: 'integer', minimum: 0, maximum: 1439 },
+      } } } } },
+      responses: { '200': { description: 'Working minutes and deduction in days' }, '400': { description: 'Invalid dates, period or shift times' }, '401': { description: 'Authentication required' }, '403': { description: 'Employee is outside the caller’s scope' } },
+    } },
     '/leaves/{id}/decision-state': {
       get: {
         tags: ['Leave'], security: [{ bearerAuth: [] }], summary: 'Get the current approval stage for an authorized user',

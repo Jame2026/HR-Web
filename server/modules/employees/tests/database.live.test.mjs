@@ -79,8 +79,8 @@ describe.each(['/api', '/api/v1'])('%s real PostgreSQL auth/employee reads', pre
     const shiftIds = [];
     try {
       employee = await prisma.employees.create({ data: { first_name: 'E2E', last_name: 'Annual Shift', email: `e2e-shift-${marker}@example.invalid` } });
-      for (const [date, end] of [['2026-11-07', '12:00'], ['2026-11-08', '17:00']]) {
-        const shift = await prisma.shifts.create({ data: { name: `E2E ${marker}`, shift_date: new Date(`${date}T00:00:00Z`), start_time: new Date('1970-01-01T08:00:00Z'), end_time: new Date(`1970-01-01T${end}:00Z`), break_start: new Date('1970-01-01T12:00:00Z'), break_end: new Date('1970-01-01T13:00:00Z') } });
+      for (const [date, end, hasBreak] of [['2026-11-07', '12:00', true], ['2026-11-08', '17:00', true], ['2026-11-09', '16:00', false]]) {
+        const shift = await prisma.shifts.create({ data: { name: `E2E ${marker}`, shift_date: new Date(`${date}T00:00:00Z`), start_time: new Date('1970-01-01T08:00:00Z'), end_time: new Date(`1970-01-01T${end}:00Z`), break_start: hasBreak ? new Date('1970-01-01T12:00:00Z') : null, break_end: hasBreak ? new Date('1970-01-01T13:00:00Z') : null } });
         shiftIds.push(shift.id);
         await prisma.shift_assignments.create({ data: { employee_id: employee.id, shift_id: shift.id } });
       }
@@ -89,6 +89,7 @@ describe.each(['/api', '/api/v1'])('%s real PostgreSQL auth/employee reads', pre
       expect(await preview('2026-11-07', 'half')).toBe(0.25);
       expect(await preview('2026-11-07', 'hourly', { start_minute: 480, end_minute: 600 })).toBe(0.25);
       expect(await preview('2026-11-08', 'daily')).toBe(1);
+      expect(await preview('2026-11-09', 'daily')).toBe(1);
       for (const [end, expected] of [[540, 0.125], [660, 0.375], [720, 0.5], [900, 0.75], [1020, 1]]) {
         expect(await preview('2026-11-08', 'hourly', { start_minute: 480, end_minute: end })).toBe(expected);
       }
