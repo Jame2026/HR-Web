@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateApprovalStages, type ApprovalPolicyStep } from '../../services/leave-approval-policy.js';
+import { evaluateApprovalStages, type ApprovalPolicyStep } from '../../modules/leave/policies/leave-approval-policy.js';
 
 const step = (id: string, stage: number, employeeId: string, condition = 'AND'): ApprovalPolicyStep => ({ id, step: stage, flowType: 'Employee', employeeId, approvalCondition: condition });
 const resolve = (entry: ApprovalPolicyStep) => entry.employeeId ? [entry.employeeId] : null;

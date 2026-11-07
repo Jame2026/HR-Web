@@ -1,0 +1,25 @@
+import { useEffect, useState } from "react";
+import type { LeaveFormData } from "../types";
+import { calculateAnnualLeave } from "../services/leaveRequestService";
+
+export function useAnnualLeavePreview(employeeId: string, form: LeaveFormData) {
+  const [result, setResult] = useState<{ days: number; error?: string; loading: boolean }>({ days: 0, loading: false });
+  const { leave_type, start_date, end_date, annual_period, annual_start_time, annual_end_time } = form;
+  useEffect(() => {
+    if (leave_type !== "annual" || !employeeId || !start_date || !end_date) {
+      setResult({ days: 0, loading: false });
+      return;
+    }
+    if (annual_period === "hourly" && (!annual_start_time || !annual_end_time)) {
+      setResult({ days: 0, error: "Select the leave start and end times.", loading: false });
+      return;
+    }
+    let current = true;
+    setResult({ days: 0, loading: true });
+    calculateAnnualLeave(employeeId, { employee_id: employeeId, leave_type, start_date, end_date, reason: "", remark: "", annual_period, annual_start_time, annual_end_time })
+      .then(value => { if (current) setResult({ days: value.days, loading: false }); })
+      .catch(error => { if (current) setResult({ days: 0, error: error.message || "Unable to calculate leave.", loading: false }); });
+    return () => { current = false; };
+  }, [employeeId, leave_type, start_date, end_date, annual_period, annual_start_time, annual_end_time]);
+  return result;
+}

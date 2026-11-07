@@ -43,7 +43,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   onDelete,
 }: LeaveTableRowProps) {
   const typeInfo = getLeaveTypeDisplay(r.leave_type);
-  const isHalfDay = r.days < 1 || (r.reason && r.reason.toLowerCase().includes("half day"));
+  const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
   const empName = getLeaveEmployeeName(r.employees);
   const empCode = r.employees?.employee_code || r.employees?.biometric_user_id || r.employee_id.slice(0, 5);
   const rawBio = r.employees?.biometric_user_id || r.employees?.employee_code;
@@ -83,10 +83,10 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         </div>
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
           <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-medium rounded">
-            Daily
+            {periodLabel}
           </span>
           <span className="px-1.5 py-0.5 bg-white border border-gray-300 text-gray-600 text-[10px] font-medium rounded">
-            {isHalfDay ? "Half Day" : "Full Day"}
+            {r.days} {r.days === 1 ? "day" : "days"}
           </span>
         </div>
       </td>
@@ -131,11 +131,6 @@ export const LeaveTableRow = memo(function LeaveTableRow({
           <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-semibold rounded">
             {r.days} {r.days === 1 ? "Days" : "Days"}
           </span>
-          {isHalfDay && (
-            <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-semibold rounded">
-              12:00 PM - 5:00 PM : 0.5 Day
-            </span>
-          )}
           <span className="px-1.5 py-0.5 bg-[#7e22ce] text-white text-[10px] font-semibold rounded">
             {typeInfo.code} : - {r.days} Days
           </span>

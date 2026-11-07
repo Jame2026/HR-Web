@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { selectLeavePolicy, type LeavePolicyGroup } from '../../services/leave-policy-selection.js';
+import { selectLeavePolicy, type LeavePolicyGroup } from '../../modules/leave/policies/leave-policy-selection.js';
 
 const employee = { bu_full_name: 'Company A', site: 'Head Office', department: 'HR', position: 'Officer', employment_type: 'Full Time' };
 const group = (id: string, order: number, overrides: Partial<LeavePolicyGroup> = {}): LeavePolicyGroup => ({

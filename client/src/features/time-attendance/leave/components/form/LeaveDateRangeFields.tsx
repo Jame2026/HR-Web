@@ -1,5 +1,6 @@
 import React from "react";
 import type { LeaveFormData } from "../../types";
+import { AnnualLeavePeriodFields } from "./AnnualLeavePeriodFields";
 
 interface LeaveDateRangeFieldsProps {
   formData: LeaveFormData;
@@ -55,6 +56,11 @@ export function LeaveDateRangeFields({
             className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer"
           />
         </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-1.5 sm:gap-6">
+        <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
+        <AnnualLeavePeriodFields formData={formData} setFormData={setFormData} />
       </div>
 
       {/* Row 4: Reason */}

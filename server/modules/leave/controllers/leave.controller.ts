@@ -1,0 +1,189 @@
+import { routeParam } from '../../../utils/route-param.js';
+import { Request, Response, NextFunction } from 'express';
+import { BaseController } from '../../../controllers/base.controller.js';
+import { LeaveService, leaveService } from '../services/leave.service.js';
+import { cacheService } from '../../../services/cache.service.js';
+import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
+import { prisma } from '../../../config/database.js';
+import { z } from 'zod';
+import { recordLeaveDecision } from '../services/leave-decision-transaction.js';
+import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notifier.js';
+import { resolveLeavePolicy } from '../policies/leave-policy-resolver.js';
+import { evaluateApprovalStages, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
+
+async function leaveScope(req: Request) {
+  if (!req.user?.id) throw new UnauthorizedError();
+  const [assignment, setting, employee] = await Promise.all([
+    prisma.user_role_assignments.findFirst({ where: { deleted_at: null, OR: [{ user_id: req.user.id }, ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] }, include: { app_roles: true }, orderBy: { updated_at: 'desc' } }),
+    prisma.system_settings.findUnique({ where: { key: 'leave_hr_reviewer_ids' }, select: { value: true } }),
+    req.user.employeeId ? prisma.employees.findFirst({ where: { id: req.user.employeeId, deleted_at: null }, select: { id: true, employee_code: true, reports_to: true } }) : null,
+  ]);
+  let reviewers: unknown = [];
+  try { reviewers = JSON.parse(setting?.value || '[]'); } catch { reviewers = (setting?.value || '').split(',').map((id) => id.trim()); }
+  const reviewer = Array.isArray(reviewers) && Boolean(employee && reviewers.some((id) => id === employee.id || id === employee.employee_code));
+  const role = assignment?.app_roles;
+  const global = reviewer || Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*') || role.leave_view_all_employees));
+  const branchId = role?.branch_id || req.user.branchId;
+  const branchAccess = Boolean(role && (role.is_admin || role.leave_view_own_branch));
+  return { employee, global, branchId, branchAccess, role };
+}
+
+export class LeaveController extends BaseController {
+  constructor(private service: LeaveService = leaveService) {
+    super();
+  }
+
+  apply = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const employeeId = req.user?.employeeId || req.user?.id;
+      if (!employeeId) throw new UnauthorizedError();
+
+      const result = await this.service.applyLeave(employeeId, req.body);
+      cacheService.invalidatePrefix('leaves:');
+      cacheService.invalidatePrefix('attendance:');
+      cacheService.invalidatePrefix('http:');
+      return this.created(res, result, 'Leave request submitted successfully');
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  approve = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      throw new AppError('Leave approval is unavailable until approval stages are enforced on the server', 503);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  decision = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
+      const key = req.get('Idempotency-Key');
+      if (!key || !z.string().uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
+      const result = await recordLeaveDecision(prisma, {
+        leaveId: routeParam(req.params.id), actorEmployeeId: req.user.employeeId, idempotencyKey: key,
+        stepId: req.body.stepId, action: req.body.action, note: req.body.note ?? '',
+      }, resolveLeavePolicy);
+      if (!result.replayed) {
+        await recordLeaveDecisionSideEffects({
+          leaveId: routeParam(req.params.id), action: result.action as 'endorse' | 'approve' | 'reject',
+          actorEmployeeId: req.user.employeeId, note: req.body.note ?? '',
+        });
+      }
+      cacheService.invalidatePrefix('leaves:');
+      cacheService.invalidatePrefix('http:');
+      return this.ok(res, result);
+    } catch (err) { next(err); }
+  };
+
+  decisionState = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
+      const actorId = req.user.employeeId;
+      const leave = await prisma.leave_requests.findFirst({
+        where: { id: routeParam(req.params.id), deleted_at: null },
+        select: {
+          id: true, employee_id: true, status: true, days: true, reason: true,
+          employees: { select: { branch_id: true, reports_to: true, line_manager: true } },
+        },
+      });
+      if (!leave) throw new NotFoundError('Leave request not found');
+
+      const { global, branchId, branchAccess } = await leaveScope(req);
+      let visible = Boolean(global
+        || (branchAccess && branchId && leave.employees.branch_id === branchId)
+        || leave.employee_id === actorId
+        || leave.employees.reports_to === actorId
+        || leave.employees.line_manager === actorId);
+      // Explicit and role-based approvers may not have branch-wide leave visibility.
+      // Only grant access if the current server-resolved stage authorizes them.
+      if (!visible && leave.status.toLowerCase() === 'pending') {
+        try {
+          const snapshots = await prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
+            SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
+          const candidate = (snapshots.length ? snapshots[0].policy_snapshot : await resolveLeavePolicy(prisma, leave.id)) as { steps: Array<ApprovalPolicyStep & { participants?: string[] }> };
+          const events = await prisma.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
+            SELECT step_id, actor_employee_id FROM public.leave_decision_events
+            WHERE leave_request_id = ${leave.id}::uuid AND action IN ('endorse', 'approve')`;
+          const current = evaluateApprovalStages(candidate.steps, events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id })), actorId,
+            (step) => candidate.steps.find((entry) => entry.id === step.id)?.participants || null, leave.days);
+          visible = current.state === 'pending' && current.eligibleStepIds.length > 0;
+        } catch {
+          // Do not expose policy details to users outside the normal leave scope.
+        }
+      }
+      if (!visible) throw new ForbiddenError();
+
+      if (leave.status.toLowerCase() !== 'pending') {
+        return this.ok(res, { status: leave.status, evaluation: { state: 'complete' } });
+      }
+
+      const stored = await prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
+        SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
+      if (!stored.length && /\[Stage:\s*(?:BU Admin|Manager|Step 1|Supervisor) Endorsed/i.test(leave.reason || '')) {
+        return this.ok(res, { status: leave.status, evaluation: { state: 'legacy' } });
+      }
+      const snapshot = (stored.length ? stored[0].policy_snapshot : await resolveLeavePolicy(prisma, leave.id)) as { steps: Array<ApprovalPolicyStep & { participants?: string[] }> };
+      const events = await prisma.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
+        SELECT step_id, actor_employee_id FROM public.leave_decision_events
+        WHERE leave_request_id = ${leave.id}::uuid AND action IN ('endorse', 'approve')`;
+      const evaluation = evaluateApprovalStages(
+        snapshot.steps,
+        events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id })),
+        actorId,
+        (step) => snapshot.steps.find((entry) => entry.id === step.id)?.participants || null,
+        leave.days,
+      );
+      return this.ok(res, { status: leave.status, evaluation });
+    } catch (err) { next(err); }
+  };
+
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { employee, global, branchId, branchAccess } = await leaveScope(req);
+      const query = z.object({
+        branchId: z.string().uuid().optional(), employeeId: z.string().max(18499).optional(),
+        includeDeleted: z.enum(['true', 'false']).optional(),
+      }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid leave list filters', query.error.flatten());
+      const requestedBranch = query.data.branchId;
+      const requestedEmployees = query.data.employeeId;
+      const includeDeleted = query.data.includeDeleted === 'true';
+      if (includeDeleted && !global && !branchAccess) throw new ForbiddenError('Branch leave management access is required to view deleted leave records');
+      if (global) return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees, includeDeleted));
+      if (branchAccess && branchId) {
+        if (requestedBranch && requestedBranch !== branchId) throw new ForbiddenError('You cannot access leave requests for this branch');
+        return this.ok(res, await this.service.listLeaves(branchId, requestedEmployees, includeDeleted));
+      }
+      const ownId = employee?.id;
+      if (!ownId) return this.ok(res, []);
+      const reports = await prisma.employees.findMany({ where: { deleted_at: null, OR: [{ reports_to: ownId }, { line_manager: ownId }] }, select: { id: true } });
+      const allowed = [ownId, ...reports.map((report) => report.id)];
+      const requested = requestedEmployees?.split(',').map((id) => id.trim()).filter(Boolean);
+      const ids = requested ? allowed.filter((id) => requested.includes(id)) : allowed;
+      if (!ids.length) return this.ok(res, []);
+      return this.ok(res, await this.service.listLeaves(undefined, ids.join(',')));
+    }
+    catch (err) { next(err); }
+  };
+
+  team = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { employee, global, branchId, branchAccess } = await leaveScope(req);
+      const requestedBranch = typeof req.query.branchId === 'string' ? req.query.branchId : '';
+      const scope = global ? (requestedBranch ? { branch_id: requestedBranch } : {})
+        : branchAccess && branchId ? { branch_id: branchId }
+        : employee ? { OR: [{ id: employee.id }, { reports_to: employee.id }, { line_manager: employee.id }] }
+        : { id: '00000000-0000-0000-0000-000000000000' };
+      const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
+      const [employees, manager] = await Promise.all([
+        prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' } }),
+        employee?.reports_to ? prisma.employees.findFirst({ where: { id: employee.reports_to, deleted_at: null }, select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true } }) : null,
+      ]);
+      return this.ok(res, { employees, manager });
+    } catch (err) { next(err); }
+  };
+}
+
+export const leaveController = new LeaveController();

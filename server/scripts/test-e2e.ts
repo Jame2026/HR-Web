@@ -25,7 +25,7 @@ import { prisma } from '../config/database.js';
 import { tokenService } from '../modules/auth/services/token.service.js';
 import { analyticsService } from '../services/analytics.service.js';
 import { candidateService } from '../services/candidate.service.js';
-import { leaveService } from '../services/leave.service.js';
+import { leaveService } from '../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
 import type { Server } from 'http';
 

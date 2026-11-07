@@ -5,6 +5,8 @@ import type { Employee, LeaveFormData } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
 import { calculateDays } from "../../dateUtils";
 import { LeaveRequestDateFields } from "./LeaveRequestDateFields";
+import { AnnualLeavePeriodFields } from "../form/AnnualLeavePeriodFields";
+import { useAnnualLeavePreview } from "../../hooks/useAnnualLeavePreview";
 
 interface LeaveRequestModalProps {
   isOpen: boolean;
@@ -33,10 +35,10 @@ export const LeaveRequestModal = memo(function LeaveRequestModal({
   getRemaining,
   onSubmit,
 }: LeaveRequestModalProps) {
-  if (!isOpen) return null;
-
   const activeEmpId = formData.employee_id || myEmployee?.id || "";
-  const requestedDays = calculateDays(formData.start_date, formData.end_date);
+  const annualPreview = useAnnualLeavePreview(activeEmpId, formData);
+  if (!isOpen) return null;
+  const requestedDays = formData.leave_type === "annual" ? annualPreview.days : calculateDays(formData.start_date, formData.end_date);
   const remainingDays = activeEmpId ? getRemaining(activeEmpId, formData.leave_type) : null;
   const isOverBalance = remainingDays !== null && requestedDays > remainingDays;
 
@@ -105,6 +107,8 @@ export const LeaveRequestModal = memo(function LeaveRequestModal({
             remainingDays={remainingDays}
             isOverBalance={isOverBalance}
           />
+          <AnnualLeavePeriodFields formData={formData} setFormData={setFormData} />
+          {annualPreview.error && formData.leave_type === "annual" && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
 
           <div>
             <div className="flex items-center justify-between mb-1">

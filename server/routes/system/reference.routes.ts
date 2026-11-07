@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { referenceController } from '../../controllers/reference.controller.js';
 import { shiftRoutes } from '../../modules/attendance/routes/shifts.routes.js';
-import { leaveSettingsRoutes } from '../leave/leave-settings.routes.js';
+import { leaveSettingsRoutes } from '../../modules/leave/routes/leave-settings.routes.js';
 import { cacheResponse } from '../../middleware/cache.middleware.js';
 import { authenticate } from '../../middleware/auth.middleware.js';
 import { validateBody } from '../../middleware/validation.middleware.js';

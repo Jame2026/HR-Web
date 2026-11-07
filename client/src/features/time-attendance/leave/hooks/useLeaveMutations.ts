@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { createLeaveRequest } from "../services/leaveRequestService";
+import { annualLeaveInput, calculateAnnualLeave, createLeaveRequest } from "../services/leaveRequestService";
 import { notifyNewLeaveRequest } from "../services/leaveNotificationService";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import type { LeaveRequest, Employee, LeaveFormData } from "../types";
@@ -87,8 +87,15 @@ export function useLeaveMutations({
       const cleanReason = (formData.reason || "").trim();
       if (!cleanReason) return setToast({ type: "error", message: "Please provide a reason for this leave request." });
 
-      const days = calculateDays(formData.start_date, formData.end_date);
       const slug = getLeaveTypeSlug(formData.leave_type);
+      let days = calculateDays(formData.start_date, formData.end_date);
+      if (slug === "annual") {
+        try {
+          days = (await calculateAnnualLeave(targetEmpId, formData)).days;
+        } catch (error) {
+          return setToast({ type: "error", message: (error as Error).message || "Unable to calculate annual leave." });
+        }
+      }
 
       // Strict quota check ONLY applies to Annual Leave when remaining allowance is exceeded (bypassed for isSuperAdmin or isDirect)
       if (slug === "annual" && !isSuperAdmin && !isDirect) {
@@ -181,6 +188,7 @@ export function useLeaveMutations({
           start_date: formData.start_date,
           end_date: formData.end_date,
           days,
+          ...(slug === "annual" ? annualLeaveInput(targetEmpId, formData) : {}),
           reason: fullReason,
           status: newStatus,
         });

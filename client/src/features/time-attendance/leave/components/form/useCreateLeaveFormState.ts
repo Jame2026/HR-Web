@@ -15,6 +15,7 @@ import {
 import { useLeaveFormApproverResolution } from "./useLeaveFormApproverResolution";
 import { useLeaveEntitlementStats } from "./useLeaveEntitlementStats";
 import { useLeaveAttachmentHandling } from "./useLeaveAttachmentHandling";
+import { useAnnualLeavePreview } from "../../hooks/useAnnualLeavePreview";
 
 interface UseCreateLeaveFormStateParams {
   employees: Employee[];
@@ -122,9 +123,8 @@ export function useCreateLeaveFormState({
     return employees.filter((e) => matchLeaveEmployee(e, employeeSearch));
   }, [employees, employeeSearch]);
 
-  const requestedDays = useMemo(() => {
-    return calculateDays(formData.start_date, formData.end_date);
-  }, [formData.start_date, formData.end_date]);
+  const annualPreview = useAnnualLeavePreview(activeEmpId, formData);
+  const requestedDays = formData.leave_type === "annual" ? annualPreview.days : calculateDays(formData.start_date, formData.end_date);
 
   const activeTypeCfg = useMemo(() => {
     const fallback = LEAVE_TYPE_CONFIG[formData.leave_type] || LEAVE_TYPE_CONFIG.annual;
@@ -187,6 +187,7 @@ export function useCreateLeaveFormState({
     headOfDepartmentName,
     filteredEmployees,
     requestedDays,
+    annualPreview,
     activeLeaveTypes,
     currentLeaveTypeSetting,
     activeTypeCfg,

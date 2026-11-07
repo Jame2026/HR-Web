@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { PrismaClient } from '@prisma/client';
-import { recordLeaveDecision, type ResolvedLeavePolicy } from '../../services/leave-decision-transaction.js';
+import { recordLeaveDecision, type ResolvedLeavePolicy } from '../../modules/leave/services/leave-decision-transaction.js';
 
 const url = process.env.LEAVE_TEST_DATABASE_URL;
 if (!url) throw new Error('Set LEAVE_TEST_DATABASE_URL to an isolated test database');

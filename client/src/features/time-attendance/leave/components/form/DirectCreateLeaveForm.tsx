@@ -28,6 +28,7 @@ interface DirectCreateLeaveFormProps {
   formData: LeaveFormData;
   setFormData: React.Dispatch<React.SetStateAction<LeaveFormData>>;
   requestedDays: number;
+  annualPreview?: { error?: string; loading: boolean };
   showDeductionPeriod: boolean;
   setShowDeductionPeriod: React.Dispatch<React.SetStateAction<boolean>>;
   currentStats: LeaveTypeBalanceStats;
@@ -69,6 +70,7 @@ export function DirectCreateLeaveForm({
   formData,
   setFormData,
   requestedDays,
+  annualPreview,
   showDeductionPeriod,
   setShowDeductionPeriod,
   currentStats,
@@ -117,6 +119,7 @@ export function DirectCreateLeaveForm({
             formData={formData}
             setFormData={setFormData}
             requestedDays={requestedDays}
+            annualPreview={annualPreview}
             showDeductionPeriod={showDeductionPeriod}
             setShowDeductionPeriod={setShowDeductionPeriod}
             currentStats={currentStats}

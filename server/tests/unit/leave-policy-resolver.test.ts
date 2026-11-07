@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveLeavePolicy } from '../../services/leave-policy-resolver.js';
+import { resolveLeavePolicy } from '../../modules/leave/policies/leave-policy-resolver.js';
 
 const owner = '00000000-0000-4000-8000-000000000001';
 const supervisor = '00000000-0000-4000-8000-000000000002';

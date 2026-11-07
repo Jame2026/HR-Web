@@ -119,6 +119,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
               formData={formData}
               setFormData={setFormData}
               requestedDays={state.requestedDays}
+              annualPreview={state.annualPreview}
               showDeductionPeriod={state.showDeductionPeriod}
               setShowDeductionPeriod={state.setShowDeductionPeriod}
               currentStats={state.currentStats}

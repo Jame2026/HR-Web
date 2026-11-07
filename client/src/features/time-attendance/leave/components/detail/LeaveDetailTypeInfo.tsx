@@ -27,7 +27,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
   request: r,
 }: LeaveDetailTypeInfoProps) {
   const typeInfo = getLeaveTypeDisplay(r.leave_type);
-  const isHalfDay = r.days < 1 || (r.reason && r.reason.toLowerCase().includes("half day"));
+  const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
 
   const requestedBy = getLeaveEmployeeName(r.employees);
@@ -80,7 +80,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
         <div>
           <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Period Type</span>
           <span className="font-semibold text-gray-900 dark:text-slate-100">
-            {isHalfDay ? "Daily (Half Day)" : "Daily (Full Day)"}
+            {periodLabel}
           </span>
         </div>
       </div>

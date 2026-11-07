@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authRoutes } from '../modules/auth/index.js';
 import { employeeRoutes } from '../modules/employees/index.js';
 import { attendanceRoutes } from '../modules/attendance/index.js';
-import { leaveRoutes } from './leave/leave.routes.js';
+import { leaveRoutes } from '../modules/leave/index.js';
 import { biometricRoutes } from '../modules/attendance/index.js';
 import { healthRoutes } from './health/health.routes.js';
 import { settingsRoutes } from './system/settings.routes.js';

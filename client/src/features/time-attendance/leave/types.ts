@@ -5,6 +5,9 @@ export interface LeaveRequest {
   start_date: string;
   end_date: string;
   days: number;
+  period?: "daily" | "half" | "hourly";
+  start_minute?: number | null;
+  end_minute?: number | null;
   status: string;
   reason: string | null;
   remark?: string | null;
@@ -85,6 +88,9 @@ export interface LeaveFormData {
   leave_type: string;
   start_date: string;
   end_date: string;
+  annual_period?: "daily" | "hourly" | "half";
+  annual_start_time?: string;
+  annual_end_time?: string;
   reason: string;
   remark: string;
   category_law?: string;
