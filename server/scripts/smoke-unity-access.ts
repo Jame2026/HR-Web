@@ -6,7 +6,7 @@ process.env.DATABASE_URL = process.env.SMOKE_DATABASE_URL;
 process.env.DIRECT_URL = process.env.SMOKE_DATABASE_URL;
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { organizationRoutes } = await import('../routes/organization/organization.routes.js');
+const { organizationRoutes } = await import('../modules/organization/routes/organization.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
 const counts = await prisma.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;

@@ -1,7 +1,2 @@
-import { Router } from 'express';
-import { organizationController } from '../../controllers/organization.controller.js';
-
-const router = Router();
-router.use(organizationController);
-
-export const organizationRoutes = router;
+// Compatibility export; implementation lives in server/modules/organization/routes/organization.routes.ts.
+export * from '../../modules/organization/routes/organization.routes.js';

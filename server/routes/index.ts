@@ -22,7 +22,7 @@ import { auditRoutes } from './system/audit.routes.js';
 import { recycleBinRoutes } from './system/recycle-bin.routes.js';
 import { systemSettingsRoutes } from './system/system-settings.routes.js';
 import { recruitmentRoutes } from './recruitment/recruitment.routes.js';
-import { organizationRoutes } from './organization/organization.routes.js';
+import { organizationRoutes } from '../modules/organization/index.js';
 import { terminalRoutes } from './attendance/terminal.routes.js';
 import { missionsRoutes } from './missions/missions.routes.js';
 import { workingOutsideRoutes } from './attendance/working-outside.routes.js';
