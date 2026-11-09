@@ -14,11 +14,13 @@ export function createStore() {
   const tables = {};
   let failAudit = false;
   const scalar = (value, condition) => {
-    if (condition === null || typeof condition !== 'object' || condition instanceof Date) return value === condition;
+    if (condition instanceof Date) return value instanceof Date && value.getTime() === condition.getTime();
+    if (condition === null || typeof condition !== 'object') return value === condition;
     const norm = v => condition.mode === 'insensitive' && typeof v === 'string' ? v.toLowerCase() : v;
     if ('equals' in condition && norm(value) !== norm(condition.equals)) return false;
     if ('not' in condition && scalar(value, condition.not)) return false;
     if ('in' in condition && !condition.in.map(norm).includes(norm(value))) return false;
+    if ('notIn' in condition && condition.notIn.map(norm).includes(norm(value))) return false;
     if ('contains' in condition && !String(norm(value) ?? '').includes(norm(condition.contains))) return false;
     return true;
   };
@@ -34,7 +36,7 @@ export function createStore() {
     return copy;
   };
   const prisma = {};
-  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets']) {
+  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments']) {
     tables[name] = [];
     const rows = () => tables[name];
     const find = args => rows().find(row => matches(row, args.where));
@@ -68,6 +70,10 @@ export function createStore() {
     try { return await callback(prisma); }
     catch (error) { Object.assign(tables, snapshot); throw error; }
   });
-  prisma.$queryRaw = jest.fn(async (_strings, suffix, excludeId) => tables.employees.filter(row => row.deleted_at === null && row.id !== excludeId && String(row.phone ?? '').replace(/\D/g, '').endsWith(suffix.slice(1))).slice(0, 20));
+  prisma.$executeRaw = jest.fn(async () => 1);
+  prisma.$queryRaw = jest.fn(async (strings, suffix, excludeId) => {
+    if (String(strings?.[0] ?? '').includes('room_booking_idempotency')) return [];
+    return tables.employees.filter(row => row.deleted_at === null && row.id !== excludeId && String(row.phone ?? '').replace(/\D/g, '').endsWith(suffix.slice(1))).slice(0, 20);
+  });
   return { prisma, tables, reset() { for (const key of Object.keys(tables)) tables[key] = []; failAudit = false; }, failAudit() { failAudit = true; } };
 }

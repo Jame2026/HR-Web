@@ -61,7 +61,7 @@ systemctl restart hrmsystem
 1. Create the `hrmapp` system user and `/opt/hrmsystem` directory.
 2. Generate an ed25519 key for `hrmapp`, add its `.pub` as a **read-only**
    GitHub deploy key on this repo, then `git clone` into `/opt/hrmsystem/app`.
-3. Write `/etc/hrmsystem.env` with the Supabase, Google Maps, R2/S3 and
+3. Write `/etc/hrmsystem.env` with the Supabase, Google Maps, S3 and
    Firebase settings the app needs (see `import.meta.env.VITE_*` and
    `process.env.*` usages in `client/src/` and `server/`).
 4. Install `deploy/hrmsystem.service` to `/etc/systemd/system/`, then

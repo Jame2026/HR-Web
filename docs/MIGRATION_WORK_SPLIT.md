@@ -42,7 +42,7 @@ Two agents work in parallel. **Each owns whole folders; do not edit files in the
 
 | Area | Calls | Tables |
 |---|---|---|
-| Step 4: storage | in progress | `client/src/lib/r2-storage.ts`, `s3-storage.ts`, `lib/pushNotify.ts` (`functions.invoke`) |
+| Step 4: storage | in progress | `client/src/lib/s3-storage.ts`, `lib/storage.ts`, `lib/pushNotify.ts` (`functions.invoke`) |
 | `client/src/lib/*` | 19 | employees(8) candidates(4) notifications(2) app_roles audit_logs candidate_applications onboarding_checklist_tasks onboarding_documents |
 | `client/src/components/*` | 10 | announcement_acknowledgements(2) onboarding_documents(2) attendance_records(2) announcements onboarding_checklist_tasks shift_assignments tasks; `UrgentAnnouncementAlert` realtime channel |
 | `client/src/hooks/*` | 1 + 2 realtime | fcm_tokens; `usePermissions` channel cleanup |

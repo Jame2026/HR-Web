@@ -48,7 +48,7 @@ const ago = (minutes: number) => `now() - interval '${minutes} minutes'`;
 await prisma.$executeRawUnsafe(`INSERT INTO public.branches (id, name, location) VALUES ('${BRANCH}', 'Main', ''), ('${OTHER}', 'Other', '')`);
 await prisma.$executeRawUnsafe(`INSERT INTO public.branches (id, name, location, status, deleted_at, deleted_by) VALUES ('${CLOSED}', 'Closed', '', 'inactive', ${ago(10)}, 'admin@test.local')`);
 await prisma.$executeRawUnsafe(`INSERT INTO public.employees (id, first_name, last_name, email, branch_id, employee_code, deleted_at, status) VALUES
-  ('${ADMIN}', 'Ada', 'Admin', '${EMAILS[0]}', null, 'R1', null, 'active'), ('${BADMIN}', 'Bo', 'Badmin', '${EMAILS[1]}', '${BRANCH}', 'R2', null, 'active'),
+  ('${ADMIN}', 'Ada', 'Admin', '${EMAILS[0]}', null, 'R1', null, 'active'), ('${BADMIN}', 'Bo', 'Badmin', '${EMAILS[1]}', '${BRANCH}', 'ROLE2', null, 'active'),
   ('${HR}', 'Hana', 'HR', '${EMAILS[2]}', '${BRANCH}', 'R3', null, 'active'), ('${STAFF}', 'Sam', 'Staff', '${EMAILS[3]}', '${BRANCH}', 'R4', null, 'active'),
   ('${GONE}', 'Gil', 'Gone', 'gone@test.local', '${BRANCH}', 'R5', ${ago(5)}, 'inactive'),
   ('${OLD}', 'Ola', 'Old', 'old@test.local', '${CLOSED}', 'R6', ${ago(10)}, 'inactive'),

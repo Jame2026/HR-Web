@@ -172,7 +172,7 @@ If `tsc` crashes with a stack overflow, or reports `Property 'x' does not exist 
   - **Reports and analytics:** they read across modules, so scope every query by the caller's access to each module; don't return company-wide data to branch roles.
   - **`supabase.auth`:** replace the remaining calls (`lib/supabase.ts`, `notify.ts`, `roleUtils.ts`, `features/auth`) with the local auth API. This finishes Step 2.
   - **`pushNotify.ts`:** its `functions.invoke` call moves to a server endpoint.
-  - Coordinate with Codex's storage work in `lib/r2-storage.ts` and `lib/s3-storage.ts`.
+  - Coordinate with Codex's storage work in `lib/s3-storage.ts` and `lib/storage.ts`.
 
 ---
 

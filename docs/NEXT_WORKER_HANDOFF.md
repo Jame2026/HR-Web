@@ -49,7 +49,7 @@
 - Employee roles, account status, manager metadata, branches, locations, departments, and divisions moved to Express.
 - Dashboard data moved from multiple Supabase queries to one Express endpoint.
 - Dashboard and notification updates use polling instead of Supabase Realtime.
-- S3/R2 upload and delete helpers use Express storage endpoints.
+- S3 upload and delete helpers use Express storage endpoints.
 - Candidate CV uploads use the configured object store.
 - Manual attendance time logs use Express.
 - Shift reads and primary mutations use Express.

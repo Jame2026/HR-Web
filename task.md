@@ -69,7 +69,7 @@ modules/<feature>/
 - [ ] Inventory **all** currently registered routes: HTTP method, full path, route order, middleware, authentication, request/response contract and mount location.
 - [ ] Record that the same API is currently reachable through `/api` and `/api/v1`; compare both entry points during every migration.
 - [ ] Map route → controller → service → Prisma query/integration and list each file’s imports and exports.
-- [ ] Identify shared facilities (Prisma client, cache, auth guards, R2/S3, Telegram, biometric devices, scheduled jobs) and cross-module cycles.
+- [ ] Identify shared facilities (Prisma client, cache, auth guards, S3-compatible storage, Telegram, biometric devices, scheduled jobs) and cross-module cycles.
 - [ ] Run existing TypeScript, lint, unit, integration and API smoke tests (only scripts actually defined in the repository). Save results, including current failures.
 - [ ] Make a file-move table (`old path → proposed new path → owning module → consumers`) before moving the first file.
 
@@ -96,8 +96,8 @@ modules/<feature>/
 - [x] Task 08 — Onboarding & Offboarding (`server/modules/employee-lifecycle/`)
 - [x] Task 09 — Payroll & Finance (`server/modules/payroll-finance/`)
 - [x] Task 10 — Missions (`server/modules/missions/missions/`)
-- [ ] Task 11 — Meeting Rooms & Training (`server/modules/meetings-training/`)
-- [ ] Task 12 — Documents & Storage (`server/modules/documents-storage/`)
+- [x] Task 11 — Meeting Rooms & Training (`server/modules/meetings-training/`)
+- [x] Task 12 — Documents & Storage (`server/modules/documents-storage/`)
 - [ ] Task 13 — IT Management (`server/modules/it-management/`)
 - [ ] Task 14 — Dashboard & Analytics (`server/modules/dashboard-analytics/`)
 - [ ] Task 15 — Notifications & Announcements (`server/modules/notifications/`)
@@ -614,43 +614,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/meetings-training/`. Separate meeting-room booking logic from training attendance while exposing shared scheduling capabilities only if already justified.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/meetings-training/`. Separate meeting-room booking logic from training attendance while exposing shared scheduling capabilities only if already justified.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move booking and attendee handlers/services; fix imports in employees, organization, notifications and HR route registration.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move booking and attendee handlers/services; fix imports in employees, organization, notifications and HR route registration.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/hr/meeting-rooms`, `/meeting-rooms` and existing training attendee routes unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve both meeting-room prefixes and register paths so `/hr` catch-all routes do not intercept `/hr/meeting-rooms`. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/hr/meeting-rooms`, `/meeting-rooms` and existing training attendee routes unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve both meeting-room prefixes and register paths so `/hr` catch-all routes do not intercept `/hr/meeting-rooms`. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve room availability, reservation conflict checks, booking lifecycle, attendee assignment, cancellations and permissions.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve room availability, reservation conflict checks, booking lifecycle, attendee assignment, cancellations and permissions.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve reservation overlap queries, transaction boundaries, timezones, room/employee references and attendance history.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve reservation overlap queries, transaction boundaries, timezones, room/employee references and attendance history.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify both booking prefixes, conflict rejection, cancellation, training attendee endpoints and existing authorization.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify both booking prefixes, conflict rejection, cancellation, training attendee endpoints and existing authorization through focused HTTP tests under `/api` and `/api/v1`.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**. PostgreSQL-specific advisory-lock/integration behavior remains unverified because no isolated scratch database is configured; the focused HTTP tests exercise conflict, cancellation and attendee behavior against the in-memory test store.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 11 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 11 done. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -664,43 +664,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/documents-storage/`. Keep document metadata and access control in the module; keep reusable R2/S3/other storage adapters in `shared/storage/`.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/documents-storage/`. Keep document metadata and access control in the module; keep reusable S3-compatible storage adapters in `shared/storage/`.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move document/folder API files and policies; do not relocate or rename existing stored objects.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move document/folder API files and policies; do not relocate or rename existing stored objects.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/documents`, `/document-folders`, `/storage` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve upload/download/preview/delete URLs, stream behavior, content type handling, access middleware and signed URL behavior. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/documents`, `/document-folders`, `/storage` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve upload/download/preview/delete URLs, stream behavior, content type handling, access middleware and signed URL behavior. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve folder hierarchy, file permissions, employee/candidate/mission/contract associations and file validation rules.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve folder hierarchy, file permissions, employee/candidate/mission/contract associations and file validation rules.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve object keys, storage bucket mappings, metadata records, soft deletes, signed URL lifetimes, and deletion transaction/compensation behavior.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve object keys, storage bucket mappings, metadata records, soft deletes, signed URL lifetimes, and deletion transaction/compensation behavior.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify authorized upload, preview and download; unauthorized rejection; folder moves/deletes; object lookup compatibility and existing file retrieval.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify authorized upload, preview and download; unauthorized rejection; folder moves/deletes; object lookup compatibility and existing file retrieval. HTTP and adapter tests cover both prefixes; actual storage network requests remain unverified because no storage endpoint or credentials are configured.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 12 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 12 done. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 

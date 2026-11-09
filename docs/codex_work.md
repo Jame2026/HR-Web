@@ -19,7 +19,7 @@ Do not edit files that belong to Claude's packages (4, 6, 7, 8, listed in `docs/
 Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.md`, as each step finishes (`done: <commit hashes>`).
 
 ## Step 1: File storage
-- **Files:** `client/src/lib/r2-storage.ts`, `client/src/lib/s3-storage.ts`, `client/src/lib/storage.ts`, `server/routes/storage.routes.ts`
+- **Files:** `client/src/lib/s3-storage.ts`, `client/src/lib/storage.ts`, `server/routes/storage.routes.ts`
 - **Access:** authorize upload, view/download, replacement and deletion against the business record that owns the file:
   - employee documents and avatars
   - resumes, candidate and onboarding documents

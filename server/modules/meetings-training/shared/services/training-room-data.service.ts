@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { prisma } from '../config/database.js';
-import { ConflictError, NotFoundError } from '../utils/http-error.js';
+import { prisma } from '../../../../config/database.js';
+import { ConflictError, NotFoundError } from '../../../../utils/http-error.js';
 
 type Delegate = Record<string, (...args: any[]) => Promise<any>>;
 const model = (name: string) => (prisma as unknown as Record<string, Delegate>)[name];

@@ -9,7 +9,7 @@ import { settingsRoutes } from './system/settings.routes.js';
 import { publicRoutes } from './system/public.routes.js';
 import { referenceRoutes } from './system/reference.routes.js';
 import { holidaysRoutes } from '../modules/attendance/index.js';
-import { storageRoutes } from './documents/storage.routes.js';
+import { storageRoutes } from '../modules/documents-storage/index.js';
 import { telegramRoutes } from './system/telegram.routes.js';
 import { notificationsRoutes } from './system/notifications.routes.js';
 import { generalApiLimiter } from '../middleware/rate-limit.middleware.js';
@@ -26,14 +26,13 @@ import { organizationRoutes } from '../modules/organization/index.js';
 import { terminalRoutes } from '../modules/attendance/index.js';
 import { missionsRoutes } from '../modules/missions/index.js';
 import { workingOutsideRoutes } from '../modules/attendance/index.js';
-import { trainingRoomRoutes } from './training/training-room.routes.js';
+import { meetingsTrainingRoutes } from '../modules/meetings-training/index.js';
 import { announcementsRoutes } from './system/announcements.routes.js';
 import { toolsRoutes } from './system/tools.routes.js';
 import { itTicketRoutes } from './it-management/it-ticket.routes.js';
 import { itAssetRoutes } from './it-management/it-asset.routes.js';
 import { itManagementDataRoutes } from './it-management/it-management-data.routes.js';
-import { documentFolderRoutes } from './documents/document-folder.routes.js';
-import { documentRoutes } from './documents/documents.routes.js';
+import { documentFolderRoutes, documentRoutes } from '../modules/documents-storage/index.js';
 
 const apiRouter = Router();
 
@@ -83,7 +82,7 @@ apiRouter.use('/organization', organizationRoutes);
 apiRouter.use('/terminal', terminalRoutes);
 apiRouter.use('/missions', missionsRoutes);
 apiRouter.use('/working-outside', workingOutsideRoutes);
-apiRouter.use(trainingRoomRoutes);
+apiRouter.use(meetingsTrainingRoutes);
 
 // Hardware device routes
 apiRouter.use('/iclock', biometricRoutes);

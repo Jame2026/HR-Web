@@ -15,7 +15,7 @@
 - [x] Dashboard polling
 - [x] Notification polling
 - [x] S3-compatible upload and delete APIs
-- [x] R2 upload/delete migration
+- [x] S3-compatible upload/delete migration
 - [x] Candidate CV upload migration
 - [x] Manual attendance time-log API
 - [x] Shift read APIs

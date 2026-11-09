@@ -1,1 +1,1 @@
-export { trainingRoomController as trainingRoomRoutes } from '../../controllers/training-room.controller.js';
+export { meetingsTrainingRoutes as trainingRoomRoutes } from '../../modules/meetings-training/index.js';

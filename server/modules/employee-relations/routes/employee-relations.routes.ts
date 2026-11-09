@@ -2,12 +2,12 @@ import { Router } from 'express';
 import { authenticate } from '../../../middleware/auth.middleware.js';
 import { employeeRelationsController } from '../controllers/employee-relations.controller.js';
 import { branchRecordRouter, recordRouter } from '../../../routes/record-router.js';
-import { trainingRoomRoutes } from '../../../routes/training/training-room.routes.js';
+import { meetingsTrainingRoutes } from '../../meetings-training/index.js';
 
 /** Movements, exits, training, disciplinary, performance and complaints, mounted at /hr. */
 const router = Router();
 router.use(authenticate);
-router.use(trainingRoomRoutes);
+router.use(meetingsTrainingRoutes);
 
 const employeeOwned = { ownerPath: ['employees'], ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [] as string[], employeeExtraFields: [] as string[] };
 

@@ -54,7 +54,7 @@ export const env = {
   ACCESS_TOKEN_TTL_SECONDS: Number(process.env.ACCESS_TOKEN_TTL_SECONDS) || 3600,
   REFRESH_TOKEN_TTL_DAYS: Number(process.env.REFRESH_TOKEN_TTL_DAYS) || 30,
 
-  // S3-compatible object storage (replaces the s3-*/r2-* edge functions).
+  // S3-compatible object storage replaces the legacy upload/delete edge functions.
   // S3_ENDPOINT is used for server-side operations; S3_PUBLIC_ENDPOINT is used
   // for presigning so browsers receive URLs they can actually reach (the compose
   // network name is not resolvable outside Docker). Leave unset to disable storage.
