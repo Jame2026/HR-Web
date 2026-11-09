@@ -10,7 +10,7 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { recruitmentRoutes } = await import('../routes/recruitment/recruitment.routes.js');
+const { recruitmentRoutes } = await import('../modules/recruitment/routes/recruitment.routes.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
 
@@ -31,7 +31,7 @@ if (Number(existingTables[0].count) !== 0) {
   throw new Error('Smoke test requires a fresh scratch database with no public tables');
 }
 await prisma.$executeRawUnsafe(`CREATE TABLE public.employees (id uuid PRIMARY KEY, first_name text, last_name text, display_name text, full_name text, email text, role text, branch_id uuid, status text NOT NULL DEFAULT 'active', deleted_at timestamptz)`);
-await prisma.$executeRawUnsafe(`CREATE TABLE public.app_roles (id bigserial PRIMARY KEY, branch_id uuid, is_admin boolean NOT NULL DEFAULT false, allowed_modules text[] NOT NULL DEFAULT '{}')`);
+await prisma.$executeRawUnsafe(`CREATE TABLE public.app_roles (id bigserial PRIMARY KEY, name text NOT NULL DEFAULT 'Staff', branch_id uuid, is_admin boolean NOT NULL DEFAULT false, allowed_modules text[] NOT NULL DEFAULT '{}')`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.user_role_assignments (id bigserial PRIMARY KEY, user_id uuid, email text NOT NULL, role_id bigint REFERENCES public.app_roles(id), deleted_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now())`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.user_sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, refresh_token_hash varchar(128) NOT NULL, user_agent text, ip text, expires_at timestamptz NOT NULL, revoked_at timestamptz, rotated_at timestamptz, created_at timestamptz NOT NULL DEFAULT now())`);
 await prisma.$executeRawUnsafe(`CREATE TABLE public.branches (id uuid PRIMARY KEY, name text NOT NULL)`);

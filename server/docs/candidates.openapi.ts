@@ -144,6 +144,14 @@ export const candidateOpenApiPaths = {
       },
     }, true),
   },
+  '/recruitment/candidates/{id}/resume': {
+    patch: operation('Update the candidate primary resume reference', [idParameter], {
+      type: 'object', additionalProperties: false, required: ['resume_url', 'resume_name'], properties: {
+        resume_url: { type: 'string', maxLength: 4000 },
+        resume_name: { type: 'string', minLength: 1, maxLength: 500 },
+      },
+    }),
+  },
   '/recruitment/candidates/{id}/documents': {
     post: operation('Append a document without losing concurrent uploads', [idParameter], document, true),
     patch: operation('Replace candidate document metadata and optional primary resume fields', [idParameter], { type: 'object', additionalProperties: false, required: ['documents'], properties: { documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } }, resume_url: { type: 'string', maxLength: 4000, nullable: true }, resume_name: { type: 'string', maxLength: 500, nullable: true } } }),

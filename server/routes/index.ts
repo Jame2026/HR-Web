@@ -21,7 +21,7 @@ import { employeeRelationsRoutes } from '../modules/employee-relations/index.js'
 import { auditRoutes } from './system/audit.routes.js';
 import { recycleBinRoutes } from './system/recycle-bin.routes.js';
 import { systemSettingsRoutes } from './system/system-settings.routes.js';
-import { recruitmentRoutes } from './recruitment/recruitment.routes.js';
+import { recruitmentRoutes } from '../modules/recruitment/index.js';
 import { organizationRoutes } from '../modules/organization/index.js';
 import { terminalRoutes } from '../modules/attendance/index.js';
 import { missionsRoutes } from './missions/missions.routes.js';
