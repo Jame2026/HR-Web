@@ -17,7 +17,7 @@
 - `npm run test:auth:e2e` did not run: it requires `TEST_DATABASE_URL` and `AUTH_E2E_ALLOW_TEST_WRITES=1`. The leave transaction integration suite requires `LEAVE_TEST_DATABASE_URL`. Guarded scratch-database smoke scripts were not run.
 - Lifecycle E2E verifies candidate-to-onboarding/employee and offboarding asset-clearance paths. The main E2E verifies terminal handshake/polling, health, attendance, leave, document operations and other API flows. Live Telegram delivery, schedule-driven job execution, storage authorization against a configured object store, and the full employee-to-attendance-to-leave/payroll chain remain unverified in this environment.
 - Some tests validate role and soft-delete behavior, but the full cross-module permission, audit, timezone, financial precision and idempotency matrix has not been rerun against a dedicated integration database.
-- Legacy re-export shims remain intentionally. System migration consumers were updated, but removing all transitional aliases across the repository is deferred until every module task and caller is verified. Tasks 01–03 remain unchecked.
+- Removed the obsolete Task 17 legacy re-export shims after confirming application/test source imports target `server/modules/system/`. One-line compatibility shims for other module migrations remain; their caller usage still needs review before removal. Tasks 01–03 remain unchecked.
 
 ## Rollback
 
