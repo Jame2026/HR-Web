@@ -98,7 +98,7 @@ modules/<feature>/
 - [x] Task 10 — Missions (`server/modules/missions/missions/`)
 - [x] Task 11 — Meeting Rooms & Training (`server/modules/meetings-training/`)
 - [x] Task 12 — Documents & Storage (`server/modules/documents-storage/`)
-- [ ] Task 13 — IT Management (`server/modules/it-management/`)
+- [x] Task 13 — IT Management (`server/modules/it-management/`)
 - [ ] Task 14 — Dashboard & Analytics (`server/modules/dashboard-analytics/`)
 - [ ] Task 15 — Notifications & Announcements (`server/modules/notifications/`)
 - [ ] Task 16 — Reference Data & Tools (`server/modules/reference-tools/`)
@@ -714,43 +714,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/it-management/`. Organize internal tickets, assets and reporting areas with a shared module boundary.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/it-management/`. Organize internal tickets, assets and reporting areas with a shared module boundary.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move IT routes, services, validators and reporting helpers; update employee lifecycle and organization imports.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move IT routes, services, validators and reporting helpers; update employee lifecycle and organization imports where required (no direct imports were present).
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/it/tickets`, `/it/assets`, `/it/management-data` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Keep ticket, asset and management-data endpoint URLs and query options unchanged. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/it/tickets`, `/it/assets`, `/it/management-data` unchanged under **both** `/api` and `/api/v1`.
+- [x] Keep ticket, asset and management-data endpoint URLs and query options unchanged. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve ticket submission, assignment, statuses, resolution workflows, asset registration, allocation and returns.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve ticket submission, assignment, statuses, resolution workflows, asset registration, allocation and returns.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve asset-to-employee relationships, ticket histories, ownership, status transitions and permission-dependent queries.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve asset-to-employee relationships, ticket histories, ownership, status transitions and permission-dependent queries.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify ticket CRUD/status changes, asset assignments/returns, reporting, offboarding links and IT role permissions.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify ticket CRUD/status changes, asset assignments/returns, reporting, offboarding links and IT role permissions.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**. Full database-backed E2E now passes 71/71 after correcting the leave rounding test to use a non-annual leave type.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 13 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 13 done. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 

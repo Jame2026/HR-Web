@@ -36,7 +36,7 @@ export function createStore() {
     return copy;
   };
   const prisma = {};
-  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments']) {
+  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments']) {
     tables[name] = [];
     const rows = () => tables[name];
     const find = args => rows().find(row => matches(row, args.where));
@@ -50,6 +50,7 @@ export function createStore() {
     prisma[name] = {
       findFirst: jest.fn(async (args = {}) => result(find(args), args)),
       findUnique: jest.fn(async (args = {}) => result(find(args), args)),
+      findUniqueOrThrow: jest.fn(async (args = {}) => { const row = find(args); if (!row) throw new Error(`Missing ${name} fixture`); return result(row, args); }),
       findMany: jest.fn(async (args = {}) => {
         let found = rows().filter(row => matches(row, args.where));
         const order = Array.isArray(args.orderBy) ? args.orderBy : args.orderBy ? [args.orderBy] : [];

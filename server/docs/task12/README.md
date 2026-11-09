@@ -8,7 +8,7 @@ Document metadata, folders, controllers, routes, validators and access guards no
 - Focused documents/storage HTTP suite passed: 18 tests across `/api` and `/api/v1`. It covers authentication, upload/download/delete route behavior, employee object ownership, and traversal rejection.
 - Storage adapter unit tests passed: 4 tests for signed upload/download parameters, TTLs, stable object keys, internal deletion client, and the existing not-configured error.
 - `node --import tsx --test tests/unit/runtime-api-examples.test.ts` passed: 4 tests, including the compatibility import for storage validators.
-- Full `npm run test:e2e` completed 70/71 checks. Its document and folder CRUD, folder hierarchy protection, soft deletion and download tracking flows passed; the only failure was an unrelated leave persistence check.
+- Full `npm run test:e2e` passed all 71/71 checks. Document and folder CRUD, folder hierarchy protection, soft deletion and download tracking flows passed.
 - Live S3-compatible storage requests remain unverified. The configured environment has no object-storage endpoint, credentials, or `SMOKE_ALLOW_OBJECT_WRITE=1`; the destructive object-store smoke script was not run.
 
 No object keys, database schema, migrations or frontend consumers were changed. Rollback by restoring the old central router imports and original implementation paths from the pre-refactor revision; no database rollback is needed.

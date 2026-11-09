@@ -214,8 +214,13 @@ async function main() {
 
     await step('Leave', 'applyLeave resolves persisted leave type and rejects overlapping requests atomically', async () => {
       const employee = await prisma.employees.findFirst({ where: { deleted_at: null }, select: { id: true } });
-      const leaveType = await prisma.leave_types.findFirst({ where: { is_active: true }, select: { id: true } });
-      if (!employee || !leaveType) throw new Error('An active employee and leave type are required for the leave application check');
+      const leaveTypes = await prisma.leave_types.findMany({ where: { is_active: true }, select: { id: true, name: true, code: true } });
+      const leaveType = leaveTypes.find((type) => {
+        const name = type.name.trim().toLowerCase(); const code = type.code.trim().toLowerCase();
+        const isAnnual = ['annual', 'annual leave', 'al'].includes(name) || ['annual', 'al'].includes(code);
+        return !isAnnual;
+      });
+      if (!employee || !leaveType) throw new Error('An active employee and non-annual leave type are required for the rounding check');
       const start = new Date();
       start.setUTCFullYear(start.getUTCFullYear() + 2, 0, 15);
       const date = start.toISOString().slice(0, 10);

@@ -29,9 +29,7 @@ import { workingOutsideRoutes } from '../modules/attendance/index.js';
 import { meetingsTrainingRoutes } from '../modules/meetings-training/index.js';
 import { announcementsRoutes } from './system/announcements.routes.js';
 import { toolsRoutes } from './system/tools.routes.js';
-import { itTicketRoutes } from './it-management/it-ticket.routes.js';
-import { itAssetRoutes } from './it-management/it-asset.routes.js';
-import { itManagementDataRoutes } from './it-management/it-management-data.routes.js';
+import { itTicketRoutes, itAssetRoutes, itManagementDataRoutes } from '../modules/it-management/index.js';
 import { documentFolderRoutes, documentRoutes } from '../modules/documents-storage/index.js';
 
 const apiRouter = Router();

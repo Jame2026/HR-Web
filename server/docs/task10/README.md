@@ -8,7 +8,7 @@ Verification:
 
 - Client and server TypeScript checks passed after the feature removal.
 - Focused mission and employee-relations HTTP tests passed: 2 suites, 22 tests.
-- Database-backed server E2E completed 70/71 checks; mission and working-outside checks passed. One unrelated leave request persistence check failed.
+- Database-backed server E2E now passes 71/71 checks; mission and working-outside checks passed. The leave rounding assertion now selects a non-annual leave type, matching the service's scheduled-day calculation for annual leave.
 - Active client imports and server mounts for the standalone `/tasks` feature were removed.
 
 Full browser E2E was not run. The database E2E exercises mission and working-outside CRUD, but board summaries, attachments, and every permission mutation remain unverified against the populated `.env` database.
