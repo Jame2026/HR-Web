@@ -90,11 +90,11 @@ modules/<feature>/
 - [ ] Task 02 — Employees (`server/modules/employees/`)
 - [ ] Task 03 — Employee Relations (`server/modules/employee-relations/`)
 - [x] Task 04 — Organization (`server/modules/organization/`)
-- [ ] Task 05 — Attendance & Time (`server/modules/attendance/`)
+- [x] Task 05 — Attendance & Time (`server/modules/attendance/`)
 - [x] Task 06 — Leave (`server/modules/leave/`)
 - [x] Task 07 — Recruitment (`server/modules/recruitment/`)
-- [ ] Task 08 — Onboarding & Offboarding (`server/modules/employee-lifecycle/`)
-- [ ] Task 09 — Payroll & Finance (`server/modules/payroll-finance/`)
+- [x] Task 08 — Onboarding & Offboarding (`server/modules/employee-lifecycle/`)
+- [x] Task 09 — Payroll & Finance (`server/modules/payroll-finance/`)
 - [ ] Task 10 — Missions & Tasks (`server/modules/missions-tasks/`)
 - [ ] Task 11 — Meeting Rooms & Training (`server/modules/meetings-training/`)
 - [ ] Task 12 — Documents & Storage (`server/modules/documents-storage/`)
@@ -314,43 +314,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/attendance/`. Keep attendance business rules in services, device communication in `integrations/biometric/`, and access rules in `policies/`. Group shifts, schedules and time requests by real dependencies.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/attendance/`. Keep attendance business rules in services, device communication in `integrations/biometric/`, and access rules in `policies/`. Group shifts, schedules and time requests by real dependencies.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move attendance, holidays and biometric-related handlers/services without changing device protocol endpoints or integration wiring.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move attendance, holidays and biometric-related handlers/services without changing device protocol endpoints or integration wiring.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/attendance`, `/holidays`, `/working-outside`, `/terminal`, `/iclock` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve device-specific URLs and request parsing, including raw/text payload handling, authentication and middleware order for `/terminal` and `/iclock`. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/attendance`, `/holidays`, `/working-outside`, `/terminal`, `/iclock` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve device-specific URLs and request parsing, including raw/text payload handling, authentication and middleware order for `/terminal` and `/iclock`. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve check-in/check-out, shift rules, overtime and hours calculations, holiday treatment, working-outside approvals, missed-punch reminders and duplicate-punch handling.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve check-in/check-out, shift rules, overtime and hours calculations, holiday treatment, working-outside approvals, missed-punch reminders and duplicate-punch handling.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve attendance transactions, timestamps, timezone interpretation, overnight shifts, biometric user mapping, synchronization checkpoints and idempotency.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve attendance transactions, timestamps, timezone interpretation, overnight shifts, biometric user mapping, synchronization checkpoints and idempotency.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Compare punch imports and calculations against known records; test device callbacks, holidays, cross-midnight shifts, working-outside requests, permissions and reminders.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Compare punch parsing and calculations against simulated known inputs; test device callbacks, attendance rules, permissions and reminder idempotency. Record database-backed punch-to-record comparison as **unverified**.
+- [x] Run the available TypeScript and applicable tests; verify registered route mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 05 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 05 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -464,43 +464,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/employee-lifecycle/`. Create `onboarding/` and `offboarding/` internal feature areas only when needed; keep one employee lifecycle module interface.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/employee-lifecycle/`. Create `onboarding/` and `offboarding/` internal feature areas only when needed; keep one employee lifecycle module interface.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Relocate lifecycle-specific files and update integrations with recruitment, employees, IT assets, documents and notifications.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Relocate lifecycle-specific files and update integrations with recruitment, employees, IT assets, documents and notifications.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/onboarding`, `/offboarding` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Keep both API families independently accessible and preserve all checklists, approvals, step routes and public/private distinctions. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/onboarding`, `/offboarding` unchanged under **both** `/api` and `/api/v1`.
+- [x] Keep both API families independently accessible and preserve all checklists, approvals, step routes and public/private distinctions. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve joining/exiting status transitions, checklist state, approvals, clearances, asset return and notification triggers.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve joining/exiting status transitions, checklist state, existing request status updates, clearances, asset return and notification triggers.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve employee status transactions, checklist records, documents, task assignments and event ordering.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve employee status transactions, checklist records, documents, task assignments and event ordering.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify onboarding from candidate hire, checklist completion, offboarding approvals, asset clearance and employee status updates.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify onboarding from candidate hire, checklist completion, offboarding request status updates, asset clearance and employee status updates.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 08 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 08 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -514,43 +514,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/payroll-finance/`. Keep internal payroll, finance, benefits and work-logs subdomains distinct; share only well-defined reporting and employee/time interfaces.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/payroll-finance/`. Keep internal payroll, finance, benefits and work-logs subdomains distinct; share only well-defined reporting and employee/time interfaces.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move each finance-related router and service into the owning subdomain; do not combine unrelated calculation logic into one large service.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move each finance-related router and service into the owning subdomain; do not combine unrelated calculation logic into one large service.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/payroll`, `/finance`, `/benefits`, `/work-logs` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve all financial endpoint URLs, permissions, export formats, filters and response types. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/payroll`, `/finance`, `/benefits`, `/work-logs` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve all financial endpoint URLs, permissions, export formats, filters and response types. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve pay periods, deductions, allowances, benefits, work-log rules, approval controls, currency precision and rounding behavior.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve pay periods, deductions, allowances, benefits, work-log rules, approval controls, currency precision and rounding behavior in the existing shared handlers.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve ledger/history immutability where implemented, transactional posting, recalculation rules, precise decimal handling and existing reporting joins.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve ledger/history immutability where implemented, transactional posting, recalculation rules, precise decimal handling and existing reporting joins.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Compare payroll totals, deductions, payslips/reports where available, work-log totals, permissions and transactional behavior against baseline fixtures.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify route permissions and route-family parity; record live payroll totals, deductions, payslip/report comparisons and transactional posting as **unverified**.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 09 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 09 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 

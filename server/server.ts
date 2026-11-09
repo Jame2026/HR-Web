@@ -6,7 +6,7 @@ import { biometricService } from './modules/attendance/integrations/biometric/bi
 import { startEmbeddedRedis, stopEmbeddedRedis } from './services/embedded-redis.service.js';
 import { redisService } from './services/redis.service.js';
 import { cacheService } from './services/cache.service.js';
-import { telegramAttendanceReminderService } from './services/telegram-attendance-reminder.service.js';
+import { telegramAttendanceReminderService } from './modules/attendance/services/telegram-attendance-reminder.service.js';
 
 const PORT = env.PORT;
 const app = createApp();

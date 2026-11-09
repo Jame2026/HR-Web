@@ -16,6 +16,8 @@ export interface RecordConfig {
   /** Prisma model (and delegate) name. */
   model: string;
   module: string;
+  /** Optional audit category when the access module is not a valid audit_logs module value. */
+  auditModule?: string;
   /** Relation names from this model to its `employees` relation, e.g. ['onboarding_requests', 'employees']. */
   ownerPath: string[];
   /** On create: the column that identifies the owner, and the model it points to ('employees' or a parent). */
@@ -178,7 +180,7 @@ export function recordRouter(config: RecordConfig): Router {
       const ownCreate = config.selfCreate && owner.employeeId === access.employeeId;
       if (!ownCreate && !canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
       const row = await recordRouterService.create(config.model, { data });
-      await recordRouterService.audit(req, config.module, config.model, 'created', row.id, owner?.branchId ?? null);
+      await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'created', row.id, owner?.branchId ?? null);
       res.status(201).json({ success: true, data: serialize(row) });
     } catch (error) { next(error); }
   });
@@ -196,7 +198,7 @@ export function recordRouter(config: RecordConfig): Router {
       }
       const touched = hasModelField(config.model, 'updated_at') ? { updated_at: new Date() } : {};
       const updated = await recordRouterService.update(config.model, { where: { id: row.id }, data: { ...data, ...touched } });
-      await recordRouterService.audit(req, config.module, config.model, 'updated', row.id, owner?.branchId ?? null);
+      await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'updated', row.id, owner?.branchId ?? null);
       res.json({ success: true, data: serialize(updated) });
     } catch (error) { next(error); }
   });
@@ -209,7 +211,7 @@ export function recordRouter(config: RecordConfig): Router {
       if (!canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
       if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user?.id || null } });
       else await recordRouterService.delete(config.model, { where: { id: row.id } });
-      await recordRouterService.audit(req, config.module, config.model, 'deleted', row.id, owner?.branchId ?? null);
+      await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'deleted', row.id, owner?.branchId ?? null);
       res.json({ success: true, data: { id: row.id } });
     } catch (error) { next(error); }
   });
