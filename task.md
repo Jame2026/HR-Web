@@ -99,9 +99,9 @@ modules/<feature>/
 - [x] Task 11 — Meeting Rooms & Training (`server/modules/meetings-training/`)
 - [x] Task 12 — Documents & Storage (`server/modules/documents-storage/`)
 - [x] Task 13 — IT Management (`server/modules/it-management/`)
-- [ ] Task 14 — Dashboard & Analytics (`server/modules/dashboard-analytics/`)
-- [ ] Task 15 — Notifications & Announcements (`server/modules/notifications/`)
-- [ ] Task 16 — Reference Data & Tools (`server/modules/reference-tools/`)
+- [x] Task 14 — Dashboard & Analytics (`server/modules/dashboard-analytics/`)
+- [x] Task 15 — Notifications & Announcements (`server/modules/notifications/`)
+- [x] Task 16 — Reference Data & Tools (`server/modules/reference-tools/`)
 - [ ] Task 17 — System Administration & Health (`server/modules/system/`)
 
 ---
@@ -764,43 +764,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/dashboard-analytics/`. Keep aggregation, presentation mapping and reporting policies inside the module; use explicit read interfaces to other modules when possible.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/dashboard-analytics/`. Keep aggregation, presentation mapping and reporting policies inside the module; use explicit read interfaces to other modules when possible.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Relocate dashboard/analytics routers and services; update reporting consumers without rewriting query logic.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Relocate dashboard/analytics routers and services; update reporting consumers without rewriting query logic.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/dashboard`, `/analytics` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve dashboard, chart, report and analytics endpoint URLs, filters, pagination and export contracts. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/dashboard`, `/analytics` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve dashboard, chart, report and analytics endpoint URLs, filters, pagination and export contracts. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve metric definitions, time-window defaults, visibility rules, totals and chart data shape.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve metric definitions, time-window defaults, visibility rules, totals and chart data shape.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve aggregation queries, joins, caching invalidation, date range treatment and numeric precision.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve aggregation queries, joins, caching invalidation, date range treatment and numeric precision.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Compare representative dashboard metrics and analytics response snapshots before/after, including date filters and role visibility.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Compare representative dashboard metrics and analytics response snapshots before/after, including date filters and role visibility.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 14 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 14 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -814,43 +814,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/notifications/`. Separate message composition, delivery adapters (e.g. Telegram), notifications API and announcements; keep domain-specific trigger decisions in owning modules.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/notifications/`. Separate message composition, delivery adapters (e.g. Telegram), notifications API and announcements; keep domain-specific trigger decisions in owning modules.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move notification/announcement code and integrate existing attendance reminder services via a stable notification interface.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move notification/announcement code and integrate existing attendance reminder services via a stable notification interface.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/notifications`, `/notifications/telegram`, `/announcements` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve Telegram webhook paths, raw-body/signature handling when applicable, endpoint permissions and registration order. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/notifications`, `/notifications/telegram`, `/announcements` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve Telegram webhook paths, raw-body/signature handling when applicable, endpoint permissions and registration order. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve recipient selection, templates, scheduling, delivery status, retries, deduplication and check-in/check-out reminders.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve recipient selection, templates, scheduling, delivery status, retries, deduplication and check-in/check-out reminders.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve message queue state, delivery logs, Telegram account mapping, retry metadata and scheduled job idempotency.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve message queue state, delivery logs, Telegram account mapping, retry metadata and scheduled job idempotency.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify notification APIs, Telegram deliveries/webhooks, attendance reminders, announcements, permission checks, retries and no unexpected duplicates.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify notification APIs, Telegram deliveries/webhooks, attendance reminders, announcements, permission checks, retries and no unexpected duplicates.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 15 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 15 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -864,43 +864,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/reference-tools/`. Keep reference lookup and internal tools responsibilities distinct; only domain-neutral helpers belong in `shared/utils/`.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/reference-tools/`. Keep reference lookup and internal tools responsibilities distinct; only domain-neutral helpers belong in `shared/utils/`.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move reference/tool handlers and services; update employee forms and other consumers that rely on lookup endpoints.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move reference/tool handlers and services; update employee forms and other consumers that rely on lookup endpoints.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/reference`, `/tools` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve lookup names, query parameters, sort orders, pagination, and tool endpoint access restrictions. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/reference`, `/tools` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve lookup names, query parameters, sort orders, pagination, and tool endpoint access restrictions. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve lookup values, cached results, data normalization and any existing administrative tool safety checks.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve lookup values, cached results, data normalization and any existing administrative tool safety checks.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve reference table queries, cache keys, read/write scopes and transactional tool effects.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve reference table queries, cache keys, read/write scopes and transactional tool effects.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify key dropdown/reference endpoints, admin-only tools, query filtering and frontend lookup compatibility.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify key dropdown/reference endpoints, admin-only tools, query filtering and frontend lookup compatibility.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 16 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 16 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 

@@ -36,7 +36,7 @@ export function createStore() {
     return copy;
   };
   const prisma = {};
-  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments']) {
+  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'tools', 'tool_assignments', 'tool_usages']) {
     tables[name] = [];
     const rows = () => tables[name];
     const find = args => rows().find(row => matches(row, args.where));

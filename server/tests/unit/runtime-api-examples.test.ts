@@ -45,7 +45,7 @@ test('every auth, storage and Telegram route has an example or a no-body test en
     ['modules/auth/routes/auth.routes.ts', '/auth'],
     ['modules/auth/routes/admin-roles.routes.ts', '/auth/admin'],
     ['routes/documents/storage.routes.ts', '/storage'],
-    ['routes/system/telegram.routes.ts', '/notifications/telegram'],
+    ['modules/notifications/telegram/routes/telegram.routes.ts', '/notifications/telegram'],
   ]) {
     const source = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
     for (const match of source.matchAll(/router\.(get|post|put|patch|delete)\('([^']+)'/g)) {

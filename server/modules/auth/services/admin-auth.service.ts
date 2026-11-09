@@ -5,7 +5,7 @@ import { env } from '../../../config/env.js';
 import { AppError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 import { createSmtpTransporter } from '../../../services/smtp.service.js';
-import { sendTelegramNotification } from '../../../services/telegram.service.js';
+import { sendTelegramNotification } from '../../notifications/index.js';
 
 const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
 const INVITE_TOKEN_TTL_HOURS = 24;

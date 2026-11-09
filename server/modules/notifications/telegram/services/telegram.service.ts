@@ -1,0 +1,161 @@
+import { env } from '../../../../config/env.js';
+import { prisma } from '../../../../config/database.js';
+import { logger } from '../../../../config/logger.js';
+import { AppError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+
+export interface TelegramActionInput {
+  message: string;
+  buttonText?: string;
+  buttonUrl?: string;
+  chat_id?: string;
+}
+
+export class TelegramService {
+  async setting(key: string): Promise<string | null> {
+    const row = await prisma.system_settings.findUnique({ where: { key }, select: { value: true } });
+    return row?.value?.trim() || null;
+  }
+
+  async isAdministrator(userId: string, email?: string | null): Promise<boolean> {
+    const assignment = await prisma.user_role_assignments.findFirst({
+      where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
+      include: { app_roles: true }, orderBy: { updated_at: 'desc' },
+    });
+    return Boolean(assignment?.app_roles?.is_admin);
+  }
+
+  async isActionNotificationsEnabled() {
+    return (await this.setting('telegram_notify_enabled')) === 'true';
+  }
+
+  async sendMessageToChat(chatId: string, message: string) {
+    let botToken = env.TELEGRAM_BOT_TOKEN || (await this.setting('telegram_bot_token')) || '';
+    if (!botToken) throw new AppError('Telegram bot is not configured', 501);
+    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ chat_id: chatId, text: message, disable_web_page_preview: true }),
+    });
+    const result = await response.json().catch(() => null) as { ok?: boolean; description?: string } | null;
+    if (!response.ok || !result?.ok) throw new AppError(result?.description || `Telegram API returned ${response.status}`, 502);
+  }
+
+  async linkEmployeeFromTelegram(username: string, chatId: string) {
+    const employees = await prisma.employees.findMany({
+      where: { deleted_at: null, telegram_username: { equals: username.replace(/^@+/, ''), mode: 'insensitive' } },
+      select: { id: true }, take: 2,
+    });
+    if (employees.length !== 1) {
+      return employees.length > 1
+        ? 'More than one employee record uses this Telegram username. Please ask HR to correct the duplicate usernames.'
+        : 'I could not find this Telegram username in HR. Please ask HR to add your username, then send /start again.';
+    }
+    const employee = employees[0];
+    const conflict = await prisma.employees.findFirst({ where: { telegram_chat_id: chatId, deleted_at: null, id: { not: employee.id } }, select: { id: true } });
+    if (conflict) return 'This Telegram account is already linked to another employee. Please contact HR.';
+    await prisma.employees.update({ where: { id: employee.id }, data: { telegram_chat_id: chatId } });
+    return 'Your Telegram account is linked to your employee record. You can now receive HR attendance reminders from this bot.';
+  }
+
+  async sendActionNotification(input: TelegramActionInput, actor: { id: string; email?: string | null }) {
+    if (!await this.isActionNotificationsEnabled()) {
+      throw new AppError('Telegram notifications are disabled', 503);
+    }
+    const botToken = env.TELEGRAM_BOT_TOKEN;
+    if (!botToken) throw new AppError('Telegram bot is not configured', 501);
+    const otpChat = await this.setting('telegram_otp_chat_id');
+    const notificationChat = (await this.setting('telegram_notifications_chat_id')) || env.TELEGRAM_CHAT_ID;
+    const chatId = input.chat_id || notificationChat;
+    if (!chatId) throw new AppError('Telegram notifications chat is not configured', 501);
+    if (chatId === otpChat || chatId === '-5356924617') throw new ValidationError('Action notifications cannot be sent to the OTP chat');
+    if (input.chat_id && input.chat_id !== notificationChat && !await this.isAdministrator(actor.id, actor.email)) {
+      throw new ForbiddenError('Telegram chat override requires an administrator role');
+    }
+
+    let replyMarkup: { inline_keyboard: { text: string; url: string }[][] } | undefined;
+    if (input.buttonText && input.buttonUrl) {
+      const target = new URL(input.buttonUrl);
+      const appOrigin = env.FRONTEND_URL ? new URL(env.FRONTEND_URL).origin : null;
+      if (target.protocol === 'https:' && appOrigin && target.origin === appOrigin) replyMarkup = { inline_keyboard: [[{ text: input.buttonText, url: target.toString() }]] };
+    }
+    const send = async (markup?: typeof replyMarkup, plain = false) => {
+      let response: Response;
+      try {
+        response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ chat_id: chatId, text: plain ? input.message.replace(/<[^>]*>/g, '') : input.message,
+            ...(plain ? {} : { parse_mode: 'HTML' }), disable_web_page_preview: true, ...(markup ? { reply_markup: markup } : {}) }),
+        });
+      } catch { throw new AppError('Telegram request timed out or failed', 504); }
+      const body = await response.json().catch(() => null) as { ok?: boolean; description?: string } | null;
+      return { ok: response.ok && body?.ok === true, description: body?.description || 'Telegram API error' };
+    };
+    let result = await send(replyMarkup);
+    if (!result.ok && replyMarkup) result = await send();
+    if (!result.ok && result.description.includes("can't parse entities")) result = await send(undefined, true);
+    if (!result.ok) throw new AppError(result.description, 502);
+  }
+
+  /**
+   * Sends a Telegram notification to the configured channel/group
+   * Resolves bot token and chat ID from environment variables or DB system_settings
+   */
+  async sendNotification(message: string, chatIdOverride?: string): Promise<void> {
+    try {
+      let botToken = env.TELEGRAM_BOT_TOKEN;
+      let targetChatId = chatIdOverride || env.TELEGRAM_CHAT_ID;
+
+      // Fallback: Read credentials from system_settings table if not provided in .env.docker
+      if (!botToken) {
+        const tokenSetting = await prisma.system_settings.findUnique({
+          where: { key: 'telegram_bot_token' },
+        });
+        if (tokenSetting?.value) {
+          botToken = tokenSetting.value.trim();
+        }
+      }
+
+      if (!targetChatId) {
+        const notifSetting = await prisma.system_settings.findUnique({
+          where: { key: 'telegram_notifications_chat_id' },
+        });
+        if (notifSetting?.value) {
+          targetChatId = notifSetting.value.trim();
+        } else {
+          const legacySetting = await prisma.system_settings.findUnique({
+            where: { key: 'telegram_group_chat_id' },
+          });
+          if (legacySetting?.value) {
+            targetChatId = legacySetting.value.trim();
+          }
+        }
+      }
+
+      if (!botToken || !targetChatId) {
+        logger.warn('[Telegram] Missing bot token or target chat ID in environment/database.');
+        return;
+      }
+
+      const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: targetChatId,
+          text: message,
+          parse_mode: 'HTML',
+          disable_web_page_preview: true,
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        logger.warn(`[Telegram] Failed to send message: ${res.status} ${errText}`);
+      }
+    } catch (err: any) {
+      logger.warn('[Telegram] Error sending notification:', err?.message || err);
+    }
+  }
+}
+
+export const telegramService = new TelegramService();
+export const sendTelegramNotification = (msg: string, chatId?: string) => telegramService.sendNotification(msg, chatId);

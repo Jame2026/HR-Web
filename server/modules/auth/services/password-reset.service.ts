@@ -4,7 +4,7 @@ import { prisma } from '../../../config/database.js';
 import { env } from '../../../config/env.js';
 import { AppError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
-import { sendTelegramNotification } from '../../../services/telegram.service.js';
+import { sendTelegramNotification } from '../../notifications/index.js';
 import { createSmtpTransporter } from '../../../services/smtp.service.js';
 import { checkRateLimit } from '../../../utils/rate-limit-db.js';
 import { tokenService } from './token.service.js';

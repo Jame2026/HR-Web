@@ -1,6 +1,6 @@
 import { prisma } from '../../../config/database.js';
 import { logger } from '../../../config/logger.js';
-import { telegramService } from '../../../services/telegram.service.js';
+import { telegramService } from '../../notifications/index.js';
 import { z } from 'zod';
 
 type DecisionAction = 'endorse' | 'approve' | 'reject';

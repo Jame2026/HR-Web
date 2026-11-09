@@ -4,7 +4,7 @@ import { AttendanceService, attendanceService } from '../../services/attendance.
 import { UnitOfWork, unitOfWork } from '../../../../models/unit-of-work.js';
 import { RawPunchRecord, DeviceMetadata } from '../../types/biometric.types.js';
 import { EmployeeWithRelations } from '../../types/attendance.types.js';
-import { sendTelegramNotification } from '../../../../services/telegram.service.js';
+import { sendTelegramNotification } from '../../../notifications/index.js';
 import { logger } from '../../../../config/logger.js';
 import { prisma } from '../../../../config/database.js';
 import { ValidationError } from '../../../../utils/http-error.js';

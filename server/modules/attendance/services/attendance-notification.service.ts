@@ -1,5 +1,5 @@
 import { prisma } from '../../../config/database.js';
-import { notificationService } from '../../../services/notification.service.js';
+import { notificationService } from '../../notifications/index.js';
 
 export interface AttendanceEventInput {
   employeeId: string; employeeName: string; type: 'in' | 'out'; isException: boolean; exceptionMinutes?: number;
