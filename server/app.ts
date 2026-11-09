@@ -3,7 +3,7 @@ import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './docs/openapi.js';
 import { routes } from './routes/index.js';
 import { biometricRoutes } from './modules/attendance/routes/biometric.routes.js';
-import { healthRoutes } from './routes/health/health.routes.js';
+import { healthRoutes } from './modules/system/index.js';
 import {
   securityHeaders,
   corsSecurity,

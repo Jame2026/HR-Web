@@ -61,7 +61,7 @@ export function useTaskCheckInOutMutation({
         setUploadProgress(null);
       }
     },
-    [taskId, mode, isCheckIn, task, showToast, onDone, onClose]
+    [taskId, isCheckIn, task, showToast, onDone, onClose]
   );
 
   return {

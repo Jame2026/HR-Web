@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BIN_TABLES, binScopeWhere, canPurge } from '../../services/recycle-bin-registry.js';
+import { BIN_TABLES, binScopeWhere, canPurge } from '../../modules/system/recycle-bin/services/recycle-bin-registry.js';
 
 const global = { global: true, hasModule: true, branchId: null, employeeId: null };
 const company = { global: false, hasModule: true, branchId: null, employeeId: 'e0' };

@@ -102,7 +102,7 @@ modules/<feature>/
 - [x] Task 14 — Dashboard & Analytics (`server/modules/dashboard-analytics/`)
 - [x] Task 15 — Notifications & Announcements (`server/modules/notifications/`)
 - [x] Task 16 — Reference Data & Tools (`server/modules/reference-tools/`)
-- [ ] Task 17 — System Administration & Health (`server/modules/system/`)
+- [x] Task 17 — System Administration & Health (`server/modules/system/`)
 
 ---
 
@@ -914,43 +914,43 @@ modules/<feature>/
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/system/`. Use internal settings, audit, recycle-bin and health areas while keeping public endpoint policies explicit; retain global app configuration under `config/`.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/system/`. Use internal settings, audit, recycle-bin and health areas while keeping public endpoint policies explicit; retain global app configuration under `config/`.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move system-specific controllers/services/routes; do not move runtime-wide initialization or logging into a feature module without confirming dependencies.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move system-specific controllers/services/routes; do not move runtime-wide initialization or logging into a feature module without confirming dependencies.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/settings`, `/settings/system`, `/audit-logs`, `/recycle-bin`, `/public`, `/health` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve nested `/settings/system` routing, `/public` unauthenticated access as currently designed, and health-check behavior used by deployment infrastructure. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered routes within `/settings`, `/settings/system`, `/audit-logs`, `/recycle-bin`, `/public`, `/health` unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve nested `/settings/system` routing, `/public` unauthenticated access as currently designed, and health-check behavior used by deployment infrastructure. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve configuration permissions, audit immutability, recycle-bin restore/delete semantics, health readiness and public access rules.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve configuration permissions, audit immutability, recycle-bin restore/delete semantics, health readiness and public access rules.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve settings storage, audit logs, soft deletion and restoration transactions; avoid altering deployment health/readiness behavior.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve settings storage, audit logs, soft deletion and restoration transactions; avoid altering deployment health/readiness behavior.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify settings updates, nested settings routes, audit filtering, restore/delete actions, public endpoints, `/health` and admin/non-admin access.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify settings updates, nested settings routes, audit filtering, restore/delete actions, public endpoints, `/health` and admin/non-admin access.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 17 done only when verified; continue to the final integration gate, not another business module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 17 done only when verified; continue to the final integration gate, not another business module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -967,7 +967,7 @@ This is a release gate, **not** a new business module.
 - [ ] Recheck permissions, audit trails, soft-delete/restore behavior, financial calculations, timezones and side-effect idempotency.
 - [ ] Check for remaining legacy imports, circular dependencies, orphaned code, duplicate services and inconsistent module ownership.
 - [ ] Remove obsolete legacy directories and transitional aliases **only after** callers and tests are verified. Update architecture documentation and deployment/runbook paths.
-- [ ] Document baseline vs final build/test results, endpoint parity, remaining risks, and a rollback plan before release.
+- [x] Document baseline vs final build/test results, endpoint parity, remaining risks, and a rollback plan before release.
 
 ## Definition of Done
 
