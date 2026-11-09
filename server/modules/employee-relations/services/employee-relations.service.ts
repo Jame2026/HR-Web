@@ -5,16 +5,6 @@ import { NotFoundError } from '../../../utils/http-error.js';
 const CHANGE_STATUS_KEY = 'movement_change_status_types';
 
 export class EmployeeRelationsService {
-  async taskStatsContext(employeeId: string, userId: string, email?: string) {
-    const [employee, assignment] = await Promise.all([
-      prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true } }),
-      prisma.user_role_assignments.findFirst({ where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] }, select: { app_roles: { select: { task_view_all_employees: true, task_view_own_branch: true } } }, orderBy: { updated_at: 'desc' } }),
-    ]);
-    if (!employee) throw new NotFoundError('Employee not found');
-    const tasks = await prisma.tasks.findMany({ where: { assigned_to: employeeId, deleted_at: null }, select: { status: true, due_date: true } });
-    return { employee, role: assignment?.app_roles, tasks };
-  }
-
   async getMovementChangeStatusTypes() {
     return (await prisma.system_settings.findUnique({ where: { key: CHANGE_STATUS_KEY }, select: { value: true } }))?.value ?? null;
   }

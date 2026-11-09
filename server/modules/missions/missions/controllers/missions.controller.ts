@@ -1,0 +1,106 @@
+import { routeParam } from '../../../../utils/route-param.js';
+import { Request, Response, NextFunction } from 'express';
+import { BaseController } from '../../../../controllers/base.controller.js';
+import { MissionsService, missionsService } from '../services/missions.service.js';
+import { z } from 'zod';
+import { getModuleAccess, assertRecordAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { ValidationError } from '../../../../utils/http-error.js';
+import { MissionCommentSchema } from '../../../../validators/missions.validator.js';
+import type {
+  ListMissionsQuery,
+  MissionCreateDTO,
+  MissionUpdateDTO,
+} from '../../../../validators/missions.validator.js';
+
+export class MissionsController extends BaseController {
+  constructor(private service: MissionsService = missionsService) {
+    super();
+  }
+
+  submitScheduledTask = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(100).superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Employee IDs must be unique' }); }), branchId: z.string().uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.string().date(), toDate: z.string().date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable() }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Invalid scheduled task', body.error.flatten());
+      const module = body.data.outsideWork ? 'attendance' : 'missions';
+      const access = await getModuleAccess(req, module);
+      assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
+      return this.created(res, await this.service.submitScheduledTask(access, { ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
+    } catch (error) { next(error); }
+  };
+
+  getTypes = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.getMissionTypes();
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  getCreationContext = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = z.object({ outsideWork: z.enum(['true', 'false']).optional(), branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid mission creation context', query.error.flatten());
+      const data = await this.service.getCreationEmployees(req, query.data.outsideWork === 'true', query.data.branchId);
+      return this.ok(res, data);
+    } catch (error) { next(error); }
+  };
+
+  saveTypes = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.saveMissionTypes(req, req.body);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.listMissions(req, req.query as ListMissionsQuery);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  getOne = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.getMission(req, routeParam((req.params.id as string)));
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  create = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.createMission(req, req.body as MissionCreateDTO);
+      return this.created(res, data);
+    } catch (e) { next(e); }
+  };
+
+  update = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.updateMission(req, routeParam((req.params.id as string)), req.body as MissionUpdateDTO);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  remove = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.deleteMission(req, routeParam((req.params.id as string)));
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  getComments = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.service.getComments(req, (req.params.id as string));
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
+  addComment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = MissionCommentSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Invalid mission comment', parsed.error.flatten());
+      const data = await this.service.addComment(req, (req.params.id as string), parsed.data.content);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+}
+
+export const missionsController = new MissionsController();

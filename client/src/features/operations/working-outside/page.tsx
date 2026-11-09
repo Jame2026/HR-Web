@@ -8,7 +8,7 @@ import { MissionsHeader } from "../missions/components/MissionsHeader";
 import { MissionsFilterBar } from "../missions/components/MissionsFilterBar";
 import { OutsideWorkTableView } from "../missions/components/OutsideWorkTableView";
 import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
-import CheckInOutModal from "@/features/operations/tasks/CheckInOutModal";
+import CheckInOutModal from "@/features/operations/missions/shared/CheckInOutModal";
 import { OutsideWorkActiveBanner } from "@/features/self-service/self-service/components/outside-work/OutsideWorkActiveBanner";
 import { MediaLightboxModal } from "@/features/self-service/self-service/components/outside-work/MediaLightboxModal";
 import { RecordsTableSkeleton } from "../missions/components/RecordsTableSkeleton";
@@ -118,7 +118,6 @@ export default function WorkingOutsidePage() {
           taskId={checkInOutData.task.id}
           task={checkInOutData.task}
           mode={checkInOutData.mode}
-          recordTable="working-outside"
           onClose={() => setCheckInOutTask(null)}
           onDone={handleCheckInOutComplete}
           showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type as any)}

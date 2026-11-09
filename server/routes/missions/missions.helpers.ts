@@ -1,2 +1,2 @@
-// All schemas, types and helpers have moved to validators/missions.validator.ts
-export * from '../../validators/missions.validator.js';
+// Compatibility export; mission helper surface lives in server/modules/missions/missions/helpers/.
+export * from '../../modules/missions/missions/helpers/missions.helpers.js';

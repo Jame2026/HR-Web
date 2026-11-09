@@ -33,8 +33,6 @@ export function bootstrapAdminRole(): UserRole {
     attendance_view_own_branch: true,
     performance_view_own_branch: true,
     disciplinary_view_own_branch: true,
-    task_view_all_employees: true,
-    task_view_own_branch: true,
     meeting_rooms_approve: true,
     attendance_notify: true,
     exit_manage_settings: true,

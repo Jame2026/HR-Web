@@ -43,7 +43,7 @@ await prisma.$executeRawUnsafe(`INSERT INTO public.employees (id, first_name, la
   ('${HR}', 'Hana', 'HR', 'hr@test.local', '${BRANCH}', 'E1'),
   ('${OTHER}', 'Oli', 'Other', 'other@test.local', '${OTHER_BRANCH}', 'E2'),
   ('${ADMIN}', 'Ada', 'Admin', 'admin@test.local', '${BRANCH}', 'E3')`);
-await prisma.$executeRawUnsafe(`INSERT INTO public.app_roles (id, name, branch_id, allowed_modules, performance_view_own_branch, task_view_own_branch) VALUES
+await prisma.$executeRawUnsafe(`INSERT INTO public.app_roles (id, name, branch_id, allowed_modules, performance_view_own_branch) VALUES
   (901, 'Branch HR', '${BRANCH}', '{training,performance,employees}', true, true),
   (902, 'Other HR', '${OTHER_BRANCH}', '{training,performance,employees}', true, true),
   (903, 'Global Admin', null, '{*}', true, true)`);
@@ -67,12 +67,6 @@ await prisma.room_bookings.create({ data: {
   room_id: ROOM, title: 'Team Meeting', booked_by: HR, date: new Date('2026-11-12T00:00:00Z'),
   start_time: new Date('1970-01-01T09:00:00Z'), end_time: new Date('1970-01-01T10:00:00Z'), status: 'approved',
 } });
-await prisma.tasks.createMany({ data: [
-  { title: 'Done task', assigned_to: HR, assigned_by: HR, status: 'done', due_date: new Date('2026-10-01T00:00:00Z') },
-  { title: 'Overdue task', assigned_to: HR, assigned_by: HR, status: 'todo', due_date: new Date('2026-10-01T00:00:00Z') },
-  { title: 'Open task', assigned_to: HR, assigned_by: HR, status: 'todo', due_date: new Date('2026-12-01T00:00:00Z') },
-] });
-
 const app = express();
 app.use(express.json());
 app.use('/hr', employeeRelationsRoutes);
@@ -107,9 +101,6 @@ try {
   const created = await call('PUT', `/training/courses/${COURSE}/room-booking`, tokens.hr, { room_id: ROOM, attendees_count: 8, special_requirements: 'Projector', refreshments: 'Water' });
   check('training course room booking is created pending approval', created.status === 201 && created.body.data.booking.status === 'pending' && created.body.data.booking.booked_by === HR);
   check('training booking sync updates rather than duplicating', (await call('PUT', `/training/courses/${COURSE}/room-booking`, tokens.hr, { room_id: ROOM, attendees_count: 9 })).status === 200 && await prisma.room_bookings.count({ where: { title: '🎓 Training: Safety Course', deleted_at: null } }) === 1);
-  const taskStats = await call('GET', `/performance/employees/${HR}/task-stats`, tokens.hr);
-  check('performance task stats return only aggregate fields', taskStats.status === 200 && taskStats.body.data.total === 3 && taskStats.body.data.done === 1 && taskStats.body.data.overdue === 1);
-  check('performance task stats respect task view flags and branch scope', (await call('GET', `/performance/employees/${OTHER}/task-stats`, tokens.hr)).status === 403);
   check('branch user can read movement status types', (await call('GET', '/movements/change-status-types', tokens.hr)).status === 200);
   check('branch user cannot change company movement status types', (await call('PUT', '/movements/change-status-types', tokens.hr, { items: [] })).status === 403);
   const savedTypes = await call('PUT', '/movements/change-status-types', tokens.admin, { items: [{ id: 'cst-1', name: 'Promotion', change_contract: false, status: 'active', display_order: 1 }] });

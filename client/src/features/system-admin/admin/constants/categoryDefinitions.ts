@@ -122,7 +122,7 @@ export const ROLE_CATEGORIES: RoleCategoryDefinition[] = [
       "View staff under your supervisor or within your division/department",
       "Check and monitor attendance of supervisees & direct reports",
       "Endorse team leave requests (Stage 1 endorsement)",
-      "Manage team tasks, reviews and training assignments",
+      "Manage performance reviews and training assignments",
     ],
     restrictions: [
       "Excluded from viewing salary & compensation information",
@@ -152,7 +152,7 @@ export const ROLE_CATEGORIES: RoleCategoryDefinition[] = [
       "Access your own information via Self-Service profile",
       "Check your own attendance (punch in / punch out & view history)",
       "Submit personal leave requests and track approvals",
-      "View company announcements, events and assigned tasks",
+      "View company announcements and events",
     ],
     restrictions: [
       "Cannot view other employees' records or directory details",

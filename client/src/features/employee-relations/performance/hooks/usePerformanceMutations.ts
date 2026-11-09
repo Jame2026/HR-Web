@@ -27,7 +27,6 @@ export function usePerformanceMutations({
     reviewForm: reviewMutations.reviewForm,
     setReviewForm: reviewMutations.setReviewForm,
     submitting: goalMutations.submittingGoal || reviewMutations.submittingReview,
-    taskStats: reviewMutations.taskStats,
     handleSubmitReview: reviewMutations.handleSubmitReview,
     handleSelfAssessmentSubmit: reviewMutations.handleSelfAssessmentSubmit,
     handleStartAppraisal: reviewMutations.handleStartAppraisal,

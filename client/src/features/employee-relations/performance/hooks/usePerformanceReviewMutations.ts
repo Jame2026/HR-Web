@@ -1,13 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import type { Review, ReviewForm, TaskStats, Employee } from "../types";
+import type { Review, ReviewForm, Employee } from "../types";
 import { MIN_COMMENT_LENGTH } from "../constants";
 import { packReviewComment } from "../performanceUtils";
 import { notifySelfAssessmentSubmitted, notifyEvaluationCompleted } from "../services/performanceNotificationService";
 import type { PerformanceTab } from "./usePerformanceFilters";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { api } from "@/shared/lib/apiClient";
 
 interface Props {
   loadData: () => Promise<void>;
@@ -36,18 +35,6 @@ export const DEFAULT_REVIEW_FORM: ReviewForm = {
 export function usePerformanceReviewMutations({ loadData, setActiveTab, employees }: Props) {
   const [reviewForm, setReviewForm] = useState<ReviewForm>(DEFAULT_REVIEW_FORM);
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [taskStats, setTaskStats] = useState<TaskStats | null>(null);
-
-  useEffect(() => {
-    if (!reviewForm.employee_id) { setTaskStats(null); return; }
-    let cancelled = false;
-    // Totals only; the server checks performance access and task visibility for this employee.
-    api.get<TaskStats>(`/hr/performance/employees/${reviewForm.employee_id}/task-stats`)
-      .then((stats) => { if (!cancelled) setTaskStats(stats); })
-      .catch(() => { if (!cancelled) setTaskStats(null); });
-    return () => { cancelled = true; };
-  }, [reviewForm.employee_id]);
-
   const handleSubmitReview = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewForm.employee_id || !reviewForm.reviewer_id) {
@@ -184,5 +171,5 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
     setActiveTab("submit");
   }, [setActiveTab]);
 
-  return { reviewForm, setReviewForm, submittingReview, taskStats, handleSubmitReview, handleSelfAssessmentSubmit, handleStartAppraisal };
+  return { reviewForm, setReviewForm, submittingReview, handleSubmitReview, handleSelfAssessmentSubmit, handleStartAppraisal };
 }

@@ -29,7 +29,6 @@ export const BIN_TABLES: Record<string, BinTable> = {
   disciplinary_records: { module: 'disciplinary', branchWhere: byBranch, select: { ...base, title: true, severity: true, branch_id: true, employee_id: true } },
   documents: { module: 'documents', branchWhere: byBranch, select: { ...base, title: true, category: true, file_url: true, branch_id: true } },
   announcements: { module: 'announcements', branchWhere: byBranch, includeCompanyWide: true, select: { ...base, title: true, category: true, branch_id: true } },
-  tasks: { module: 'tasks', branchWhere: byEmployeeBranch('employees_tasks_assigned_toToemployees'), select: { ...base, title: true, priority: true, assigned_to: true } },
   it_assets: { module: 'it-management', branchWhere: byBranch, select: { ...base, name: true, asset_tag: true, branch_id: true, employee_id: true } },
   it_tickets: { module: 'it-management', branchWhere: byBranch, select: { ...base, title: true, category: true, branch_id: true } },
   expense_records: { module: 'finance', branchWhere: byBranch, select: { ...base, category: true, amount: true, description: true, branch_id: true } },

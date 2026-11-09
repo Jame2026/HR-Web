@@ -30,13 +30,6 @@ export const CORE_MODULES: ModuleConfig[] = [
     detail: (r) => `Announcement · ${r.category}`,
   },
   {
-    table: "tasks",
-    name: "Tasks",
-    icon: "ri-checkbox-multiple-line",
-    label: (r) => r.title,
-    detail: (r) => `Task · ${r.priority}`,
-  },
-  {
     table: "it_assets",
     name: "IT Assets",
     icon: "ri-computer-line",

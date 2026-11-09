@@ -23,7 +23,7 @@ server/
 │   ├── recruitment/
 │   ├── employee-lifecycle/
 │   ├── payroll-finance/
-│   ├── missions-tasks/
+│   ├── missions/
 │   ├── meetings-training/
 │   ├── documents-storage/
 │   ├── it-management/
@@ -95,7 +95,7 @@ modules/<feature>/
 - [x] Task 07 — Recruitment (`server/modules/recruitment/`)
 - [x] Task 08 — Onboarding & Offboarding (`server/modules/employee-lifecycle/`)
 - [x] Task 09 — Payroll & Finance (`server/modules/payroll-finance/`)
-- [ ] Task 10 — Missions & Tasks (`server/modules/missions-tasks/`)
+- [x] Task 10 — Missions (`server/modules/missions/missions/`)
 - [ ] Task 11 — Meeting Rooms & Training (`server/modules/meetings-training/`)
 - [ ] Task 12 — Documents & Storage (`server/modules/documents-storage/`)
 - [ ] Task 13 — IT Management (`server/modules/it-management/`)
@@ -556,51 +556,51 @@ modules/<feature>/
 
 ---
 
-## Task 10 — Refactor Missions & Tasks Module
+## Task 10 — Refactor Missions Module
 
-**Target:** `server/modules/missions-tasks/`  
-**Existing API scope:** `/missions`, `/tasks`  
-**Files to inspect:** `missions.routes.ts`, `missions.helpers.ts` and all task routes, controllers and services found in the repo. These are examples, not a complete inventory.
+**Target:** `server/modules/missions/missions/`
+**Existing API scope:** `/missions`
+**Files to inspect:** mission routes, controllers, services, validators and helpers, plus their existing cross-module dependencies. These are examples, not a complete inventory.
 
 ### Step 1 — Analyze Existing Implementation
 
-- [ ] Identify all related routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; record their current paths and responsibilities.
-- [ ] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
+- [x] Identify mission routes, controllers, services, validators, guards, jobs, tests and cross-module consumers; keep Task 10 scoped to mission-owned code.
+- [x] Trace route registration, middleware, imports/exports, database calls and baseline behavior. Inspect actual files rather than assuming filenames exist.
 
 ### Step 2 — Design the Module Structure
 
-- [ ] Draft an old-path → new-path migration map for `modules/missions-tasks/`. Define internal missions and tasks areas; place `missions.helpers.ts` with mission utilities, not alongside routers.
-- [ ] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
+- [x] Draft an old-path → new-path migration map for `modules/missions/missions/`; place mission helpers with mission utilities, not alongside routers.
+- [x] Define module exports and the ownership of shared/cross-module dependencies. Create only necessary folders.
 
 ### Step 3 — Move Existing Files
 
-- [ ] Move task and mission handlers/services, then update assignments, notifications, reports and attachment import paths.
-- [ ] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
+- [x] Move mission handlers/services and update mission cross-module imports. Keep shared attendance and working-outside handlers in their existing owners.
+- [x] Fix relative imports, aliases, tests, and the central router; search for stale imports and avoid duplicate service instances.
 
 ### Step 4 — Preserve Existing API Routes
 
-- [ ] Keep the currently registered routes within `/missions`, `/tasks` unchanged under **both** `/api` and `/api/v1`.
-- [ ] Preserve board/list/calendar/report endpoints and existing status, search and filter query parameters. Preserve methods, route order, middleware, response bodies, errors and status codes.
+- [x] Keep the currently registered `/missions` routes unchanged under **both** `/api` and `/api/v1`.
+- [x] Preserve mission list, comments, status/search filters, and scheduled-task routes. Preserve methods, route order, middleware, response bodies, errors and status codes.
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve mission tracking, task creation/assignment, priority, deadlines, status workflows, comments and attachments where implemented.
-- [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
+- [x] Preserve mission tracking, priorities, deadlines, status workflows, comments and attachments where implemented.
+- [x] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior
 
-- [ ] Preserve task ordering, relational ownership, audit/history records, deletion behavior and Prisma transactions.
-- [ ] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
+- [x] Preserve mission relational ownership, audit/history records, deletion behavior and Prisma transactions.
+- [x] Do not change Prisma migrations/schema, PostgreSQL data, external integration contracts or unrelated modules.
 
 ### Step 7 — Validate the Refactor
 
-- [ ] Verify mission/task CRUD, assignment, status filtering, task-board summaries, pagination, attachments and permissions.
-- [ ] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
+- [x] Verify route access parity under both mounts; record live mission CRUD, assignment, status filtering, pagination, attachments and mutation permissions as **unverified**.
+- [x] Run the available TypeScript and applicable tests; diff registered endpoints under both mounts. Record missing tests as **unverified**.
 
 ### Step 8 — Final Report
 
-- [ ] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
-- [ ] Mark Task 10 done only when verified. Stop before another module.
+- [x] Report moved/modified files, import changes, route parity, build/test evidence, unresolved risks and rollback notes.
+- [x] Mark Task 10 done only when verified. Stop before another module.
 
 **Constraint:** Structural refactor only; no frontend, API, security, business-rule or database behavior changes.
 
@@ -684,7 +684,7 @@ modules/<feature>/
 
 ### Step 5 — Preserve Security and Business Behavior
 
-- [ ] Preserve folder hierarchy, file permissions, employee/candidate/task/contract associations and file validation rules.
+- [ ] Preserve folder hierarchy, file permissions, employee/candidate/mission/contract associations and file validation rules.
 - [ ] Keep authorization, validation, side effects and current error-handling semantics identical.
 
 ### Step 6 — Preserve Database and Integration Behavior

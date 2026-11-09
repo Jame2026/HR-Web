@@ -28,23 +28,6 @@ function redact(row: Record<string, any>) {
 export class EmployeeRelationsController extends BaseController {
   constructor(private service: EmployeeRelationsService = employeeRelationsService) { super(); }
 
-  taskStats = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const employeeId = uuid.safeParse(req.params.employeeId);
-      if (!employeeId.success) throw new ValidationError('Invalid employee ID');
-      const access = await getModuleAccess(req, 'performance');
-      const context = await this.service.taskStatsContext(employeeId.data, req.user!.id, req.user?.email);
-      const own = access.employeeId === context.employee.id;
-      const all = Boolean(context.role?.task_view_all_employees);
-      const ownBranch = Boolean(context.role?.task_view_own_branch && access.branchId && access.branchId === context.employee.branch_id);
-      if (!own && (!access.hasModule || (!access.global && !all && !ownBranch))) throw new ForbiddenError('Performance and task visibility permission is required for this employee');
-      const today = new Date().toISOString().slice(0, 10);
-      const done = context.tasks.filter((task) => task.status === 'done').length;
-      const overdue = context.tasks.filter((task) => task.due_date && task.due_date.toISOString().slice(0, 10) < today && task.status !== 'done').length;
-      return this.ok(res, { total: context.tasks.length, done, overdue });
-    } catch (error) { next(error); }
-  };
-
   getMovementChangeStatusTypes = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const access = await getModuleAccess(req, 'employees');

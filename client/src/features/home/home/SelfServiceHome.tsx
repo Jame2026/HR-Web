@@ -20,7 +20,6 @@ interface MyEmployee {
 const QUICK_ACTIONS = [
   { label: "Log Attendance", icon: "ri-fingerprint-line", note: "Check in / out", color: "bg-emerald-500", path: "/self-service?tab=checkin" },
   { label: "Submit Leave", icon: "ri-calendar-event-line", note: "Request time off", color: "bg-amber-500", path: "/self-service?tab=leave" },
-  { label: "Tasks & Activity", icon: "ri-task-line", note: "View tasks", color: "bg-[#253C7D]", path: "/tasks" },
 ];
 
 export default function SelfServiceHome() {

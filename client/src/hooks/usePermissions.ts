@@ -263,7 +263,6 @@ export function usePermissions(): UsePermissionsReturn {
         }
         if (module === "missions") return allowed.includes("missions");
         if (module === "working-outside") return allowed.includes("working-outside");
-        if (module === "tasks") return allowed.includes("tasks");
         // Security guardrail: Normal employees can never access system audit logs
         if (module === "audit-log" && (cat === "employee" || isEmployee)) return false;
         return allowed.includes(module);
@@ -285,7 +284,7 @@ export function usePermissions(): UsePermissionsReturn {
       }
 
       if (cat === "employee") {
-        return module === "self-service" || module === "notifications" || module === "missions" || module === "tasks";
+        return module === "self-service" || module === "notifications" || module === "missions";
       }
 
       return false;

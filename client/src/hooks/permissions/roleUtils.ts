@@ -66,8 +66,6 @@ export function toUserRole(data: any): UserRole | null {
     attendance_view_own_branch: !!r.attendance_view_own_branch,
     performance_view_own_branch: !!r.performance_view_own_branch,
     disciplinary_view_own_branch: !!r.disciplinary_view_own_branch,
-    task_view_all_employees: !!r.task_view_all_employees,
-    task_view_own_branch: !!r.task_view_own_branch,
     meeting_rooms_approve: !!r.meeting_rooms_approve,
     attendance_notify: !!r.attendance_notify,
     exit_manage_settings: !!(r.exit_manage_settings ?? localScopes.exit_manage_settings),

@@ -20,8 +20,6 @@ export interface UserRole {
   attendance_view_own_branch: boolean;
   performance_view_own_branch: boolean;
   disciplinary_view_own_branch: boolean;
-  task_view_all_employees: boolean;
-  task_view_own_branch: boolean;
   meeting_rooms_approve: boolean;
   attendance_notify: boolean;
   exit_manage_settings?: boolean;

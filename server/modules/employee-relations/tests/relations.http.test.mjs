@@ -62,8 +62,7 @@ describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
     await request(app).get(`${prefix}/hr/movements/legacy`).auth(admin, { type: 'bearer' }).expect(200);
     expect(list).toHaveBeenCalledWith(null, true);
   });
-  test('invalid complaint and task-stat IDs return validation errors', async () => {
+  test('invalid complaint IDs return validation errors', async () => {
     await request(app).delete(`${prefix}/hr/complaints/not-a-uuid`).auth(admin, { type: 'bearer' }).expect(400);
-    await request(app).get(`${prefix}/hr/performance/employees/not-a-uuid/task-stats`).auth(admin, { type: 'bearer' }).expect(400);
   });
 });

@@ -113,7 +113,7 @@ export function getNotificationTarget(
     case "attendance":
       return { path: `/attendance${highlight}`, module: "attendance" };
     case "tasks":
-      return { path: "/tasks", module: "tasks" };
+      return { path: "/missions", module: "missions" };
     case "system":
       if (
         text.includes("caf") ||

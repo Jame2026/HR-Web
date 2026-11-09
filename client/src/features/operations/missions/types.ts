@@ -1,4 +1,4 @@
-import type { Task, Employee } from "@/features/operations/tasks/types";
+import type { Task, Employee } from "./shared/types";
 export { MISSION_FILTER_LABELS, MISSION_STATUS_LABELS } from "./constants";
 
 export interface MissionRecord extends Task {

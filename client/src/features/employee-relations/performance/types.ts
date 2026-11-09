@@ -161,10 +161,4 @@ export interface GoalForm {
   status: string;
 }
 
-export interface TaskStats {
-  total: number;
-  done: number;
-  overdue: number;
-}
-
 export type PerformanceTab = "reviews" | "goals" | "submit" | "self";

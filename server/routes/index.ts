@@ -24,9 +24,8 @@ import { systemSettingsRoutes } from './system/system-settings.routes.js';
 import { recruitmentRoutes } from '../modules/recruitment/index.js';
 import { organizationRoutes } from '../modules/organization/index.js';
 import { terminalRoutes } from '../modules/attendance/index.js';
-import { missionsRoutes } from './missions/missions.routes.js';
+import { missionsRoutes } from '../modules/missions/index.js';
 import { workingOutsideRoutes } from '../modules/attendance/index.js';
-import { taskRoutes } from './missions/tasks.routes.js';
 import { trainingRoomRoutes } from './training/training-room.routes.js';
 import { announcementsRoutes } from './system/announcements.routes.js';
 import { toolsRoutes } from './system/tools.routes.js';
@@ -84,7 +83,6 @@ apiRouter.use('/organization', organizationRoutes);
 apiRouter.use('/terminal', terminalRoutes);
 apiRouter.use('/missions', missionsRoutes);
 apiRouter.use('/working-outside', workingOutsideRoutes);
-apiRouter.use('/tasks', taskRoutes);
 apiRouter.use(trainingRoomRoutes);
 
 // Hardware device routes

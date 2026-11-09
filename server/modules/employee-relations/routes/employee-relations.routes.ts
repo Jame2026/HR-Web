@@ -11,8 +11,6 @@ router.use(trainingRoomRoutes);
 
 const employeeOwned = { ownerPath: ['employees'], ownerColumn: 'employee_id', ownerModel: 'employees', ownerModelPath: [] as string[], employeeExtraFields: [] as string[] };
 
-/** Performance review's task summary exposes only status/date aggregates for an in-scope employee. */
-router.get('/performance/employees/:employeeId/task-stats', employeeRelationsController.taskStats);
 router.get('/movements/change-status-types', employeeRelationsController.getMovementChangeStatusTypes);
 router.put('/movements/change-status-types', employeeRelationsController.saveMovementChangeStatusTypes);
 /** Legacy movement entries are read-only; audit logs are never deleted through the API. */

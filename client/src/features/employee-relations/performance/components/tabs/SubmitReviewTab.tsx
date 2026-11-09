@@ -1,5 +1,5 @@
 import { memo, useEffect } from "react";
-import type { ReviewForm, Employee, TaskStats, Goal } from "../../types";
+import type { ReviewForm, Employee, Goal } from "../../types";
 import { MIN_COMMENT_LENGTH } from "../../constants";
 import { EvalInfoSection } from "./eval/EvalInfoSection";
 import { EvalCriteriaSection } from "./eval/EvalCriteriaSection";
@@ -14,14 +14,13 @@ interface SubmitReviewTabProps {
   evaluators?: Employee[];
   currentEmployee?: Employee | null;
   goals: Goal[];
-  taskStats: TaskStats | null;
   submitting: boolean;
   onSubmit: (e: React.FormEvent) => Promise<void>;
 }
 
 export const SubmitReviewTab = memo(function SubmitReviewTab({
   mode = "manager", form, setForm, employees, evaluators = employees, currentEmployee,
-  goals, taskStats, submitting, onSubmit,
+  goals, submitting, onSubmit,
 }: SubmitReviewTabProps) {
   const isSelf = mode === "self";
   const set = <K extends keyof ReviewForm>(key: K, value: ReviewForm[K]) =>
@@ -71,7 +70,7 @@ export const SubmitReviewTab = memo(function SubmitReviewTab({
 
       <form onSubmit={onSubmit} className="space-y-6">
         <EvalInfoSection form={form} set={set} setForm={setForm} employees={employees}
-          evaluators={evaluators} taskStats={taskStats} isSelfAssessment={isSelf} />
+          evaluators={evaluators} isSelfAssessment={isSelf} />
         <EvalCriteriaSection form={form} set={set} isSelfAssessment={isSelf} />
         <EvalGoalsSection goals={goals} employeeId={form.employee_id} />
         <EvalTextSections form={form} set={set} isSelfAssessment={isSelf} />

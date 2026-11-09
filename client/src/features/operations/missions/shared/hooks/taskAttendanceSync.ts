@@ -1,0 +1,1 @@
+export { syncMultiDayOutsideWorkAttendance } from "./multiDayOutsideWorkSync";

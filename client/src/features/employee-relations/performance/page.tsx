@@ -16,7 +16,7 @@ export default function PerformanceReviews() {
     filterQ, setFilterQ, filterStatus, setFilterStatus, filterDept, setFilterDept,
     departments, avgScore, submitted, drafts, filteredReviews,
     showGoalModal, setShowGoalModal, goalForm, setGoalForm,
-    reviewForm, setReviewForm, submitting, taskStats,
+    reviewForm, setReviewForm, submitting,
     handleSubmitReview, handleSelfAssessmentSubmit, handleStartAppraisal,
     handleAddGoal, updateGoalProgress,
   } = usePerformance();
@@ -77,14 +77,14 @@ export default function PerformanceReviews() {
         {activeTab === "submit" && canManage && (
           <SubmitReviewTab
             mode="manager" form={reviewForm} setForm={setReviewForm} employees={employees} evaluators={evaluators}
-            currentEmployee={currentEmployee} goals={goals} taskStats={taskStats} submitting={submitting} onSubmit={handleSubmitReview}
+            currentEmployee={currentEmployee} goals={goals} submitting={submitting} onSubmit={handleSubmitReview}
           />
         )}
 
         {activeTab === "self" && (
           <SubmitReviewTab
             mode="self" form={reviewForm} setForm={setReviewForm} employees={employees} evaluators={evaluators}
-            currentEmployee={currentEmployee} goals={goals} taskStats={taskStats} submitting={submitting} onSubmit={handleSelfAssessmentSubmit}
+            currentEmployee={currentEmployee} goals={goals} submitting={submitting} onSubmit={handleSelfAssessmentSubmit}
           />
         )}
       </div>

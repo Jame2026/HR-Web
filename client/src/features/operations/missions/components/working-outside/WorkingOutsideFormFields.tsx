@@ -1,8 +1,8 @@
 import React from "react";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
-import { TaskOutsideWorkSection } from "@/features/operations/tasks/components/modals/TaskOutsideWorkSection";
-import type { LocationData } from "@/features/operations/tasks/components/modals/TaskOutsideWorkMissionForm";
-import type { SubtaskItem, Task } from "@/features/operations/tasks/types";
+import { TaskOutsideWorkSection } from "@/features/operations/missions/shared/components/modals/TaskOutsideWorkSection";
+import type { LocationData } from "@/features/operations/missions/shared/components/modals/TaskOutsideWorkMissionForm";
+import type { SubtaskItem, Task } from "@/features/operations/missions/shared/types";
 
 interface WorkingOutsideFormFieldsProps {
   title: string;

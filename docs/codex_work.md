@@ -25,14 +25,14 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
   - resumes, candidate and onboarding documents
   - offers and contracts
   - leave and overtime attachments
-  - task media
+  - working-outside media
   - company documents
 - **Private files:** support them, and migrate existing public and legacy storage references.
 - **Partial guard:** `employees/<employee-id>/...`, `candidates/<candidate-id>/...`, and `resumes/<candidate-id>/...` requests now check the related record and caller scope. Other prefixes still need authorization, and the local bucket still allows anonymous downloads: these guards do not make stored files private.
 - New profile resumes and employee NSSF attachments use employee-ID-scoped keys. Older shared-prefix objects still need migration.
 - Candidate detail, evidence, hiring attachments, edits and merges use candidate-ID-scoped keys. The migrated candidate registration form persists the candidate before uploading to candidate-ID paths; older generic resume handlers and legacy shared-prefix objects still need migration.
 - Profile avatar upload and deletion under `avatars/<account-id>/...` require the authenticated account to own that prefix. Avatar downloads remain available to authenticated users for employee directories.
-- `outside-work/<task-id>/<in|out>/...` requests check the task's assignee, creator, branch and applicable task-view flags. Other task media prefixes remain legacy.
+- `outside-work/<record-id>/<in|out>/...` requests check the working-outside record's employee, creator, branch and module scope.
 - New onboarding uploads use `onboarding-documents/<request-id>/...` and check the request's employee and branch. Older shared-prefix onboarding files still need migration and authorization.
 - Signed contract operations under `contracts/<contract-id>/signed/...` require a persisted contract and branch-scoped hiring access; linked employees may read their own. Browser-only contract drafts cannot upload until persisted.
 - Presigned uploads require a signed `If-None-Match: *` header to prevent replacing an existing key. Clients must send this header; verify conditional PUT and CORS support for any object-store deployment.
@@ -71,13 +71,13 @@ Update the Status column here, and the status board in `MIGRATION_WORK_PACKAGES.
 
 ## Step 3: Package 9, Operations + rest of time & attendance (108)
 - **Folders:**
-  - `client/src/features/operations/` (tasks, meeting-rooms, documents, it, tools)
+  - `client/src/features/operations/` (meeting-rooms, documents, it, tools, missions, working-outside)
   - `client/src/features/time-attendance/` (the remaining calls only)
-- **Modules:** `tasks`, `meeting-rooms`, `documents`, `it-management`, `tools`, `attendance`
-- **Role flags:** respect `task_view_*` and `meeting_rooms_approve` on `app_roles`.
-- Package 7 server prerequisites are now available for Claude to adopt: `GET /hr/training/rooms`, `GET /hr/training/rooms/:roomId/schedule`, `PUT/DELETE /hr/training/courses/:courseId/room-booking`, and `GET /hr/performance/employees/:employeeId/task-stats`. Training booking requests use module + branch checks, server-side overlap detection, pending status, audits, and soft deletion. Task summaries expose only totals and enforce `task_view_all_employees` / `task_view_own_branch` for colleagues.
+- **Modules:** `meeting-rooms`, `documents`, `it-management`, `tools`, `attendance`, `missions`, `working-outside`
+- **Role flags:** respect `meeting_rooms_approve` on `app_roles`.
+- Package 7 server prerequisites are now available for Claude to adopt: `GET /hr/training/rooms`, `GET /hr/training/rooms/:roomId/schedule`, and `PUT/DELETE /hr/training/courses/:courseId/room-booking`. Training booking requests use module + branch checks, server-side overlap detection, pending status, audits, and soft deletion.
 - Movement settings support `GET/PUT /hr/movements/change-status-types` with company-wide write authorization. Prisma's `employee_settings` model does not include the `change_status_types` field used by the legacy client, so this API stores the validated JSON in `system_settings` under `movement_change_status_types`; `/reference/work-schedule-settings` already provides the schedule read. These are server prerequisites only; Claude's package 7 client files remain untouched.
-- Task list/detail, create, edit, status, activity reads and soft deletion now use `/tasks`; visibility follows ownership plus `task_view_all_employees` / `task_view_own_branch`, assignees are branch-checked, and the server writes task activity and audit records transactionally. The task page's core task and employee reads are on Express. Outside-work check-in/out and attendance synchronization now run through authenticated task APIs; the server derives the assignee, uses server timestamps, atomically updates attendance, limits evidence to the task's storage prefix, and records check-in alerts. The multi-day sync endpoint derives employee and timezone from the session/settings. Mission assignment notifications and remaining Operations modules still need migration.
+- The standalone Tasks feature, `/tasks` API, role toggle, performance task summary, and recycle-bin view have been removed from client and server. Mission scheduling and outside-work attendance keep their separate workflows; outside-work evidence and sync use `/working-outside` routes.
 - Meeting-room directory, schedules, booking data, room CRUD, booking create/edit/cancel/approval, current employee, and training attendee reads now use authenticated Express APIs. Server checks room overlap under an advisory lock, derives the booking actor from the session, enforces module/branch/approval permissions, and audits mutations. Booking creation uses an idempotency key backed by an additive RLS-protected table; room deletes are soft and UI refreshes by polling. No direct Supabase calls remain in `client/src/features/operations/meeting-rooms/`. Shared notification delivery still uses the package 10 helper. Server TypeScript and unit checks pass; client lint could not run because this checkout has no client `node_modules` installation.
 - **Time & attendance leftovers:**
   - `missionTaskSubmit.ts`, `CreateMissionModal.tsx`

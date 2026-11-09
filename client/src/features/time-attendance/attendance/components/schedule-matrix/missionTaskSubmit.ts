@@ -1,6 +1,6 @@
 import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import { notifyMissionInvitation } from "@/features/operations/tasks/services/missionNotificationService";
+import { notifyMissionInvitation } from "@/features/operations/missions/shared/services/missionNotificationService";
 import type { FullEmployee } from "./CellLeaveEmployeeCard";
 
 export interface SubmitMissionTaskParams {

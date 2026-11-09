@@ -208,7 +208,7 @@ const routes: Route[] = [
   { method: 'get' as Method, path: '/missions', tag: 'Missions', summary: 'List missions' },
   { method: 'post' as Method, path: '/missions', tag: 'Missions', summary: 'Create a mission', body: true },
   { method: 'post' as Method, path: '/missions/scheduled-task', tag: 'Missions', summary: 'Create a multi-employee mission or outside-work task', body: true },
-  { method: 'post' as Method, path: '/tasks/outside-work/sync-attendance', tag: 'Tasks', summary: 'Synchronize attendance from active outside-work tasks', body: true },
+  { method: 'post' as Method, path: '/working-outside/sync-attendance', tag: 'Working Outside', summary: 'Synchronize attendance for active outside-work records', body: true },
   { method: 'get', path: '/recruitment/hire-data', tag: 'Recruitment', summary: 'Get aggregated hiring screen data' },
   { method: 'post', path: '/documents', tag: 'Documents', summary: 'Create a document', body: true },
   { method: 'get', path: '/documents', tag: 'Documents', summary: 'List branch-scoped documents and folders' },

@@ -26,6 +26,4 @@ export const SCOPE_HINTS: Record<string, string> = {
   performance_view_own_branch: "Scopes performance viewing to own branch.",
   disciplinary_view_all_employees: "Off by default — only sees own disciplinary records.",
   disciplinary_view_own_branch: "Scopes disciplinary viewing to own branch.",
-  task_view_all_employees: "Off by default — only sees own tasks.",
-  task_view_own_branch: "Scopes task viewing to own branch.",
 };

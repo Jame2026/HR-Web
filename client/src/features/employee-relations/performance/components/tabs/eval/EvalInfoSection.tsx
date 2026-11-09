@@ -1,5 +1,5 @@
 import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
-import type { ReviewForm, Employee, TaskStats } from "../../../types";
+import type { ReviewForm, Employee } from "../../../types";
 import { SectionHeader, REVIEW_TYPES } from "./EvalHelpers";
 
 interface Props {
@@ -8,12 +8,11 @@ interface Props {
   setForm: React.Dispatch<React.SetStateAction<ReviewForm>>;
   employees: Employee[];
   evaluators?: Employee[];
-  taskStats: TaskStats | null;
   isSelfAssessment?: boolean;
 }
 
 export function EvalInfoSection({
-  form, set, setForm, employees, evaluators = employees, taskStats, isSelfAssessment,
+  form, set, setForm, employees, evaluators = employees, isSelfAssessment,
 }: Props) {
   const emp = employees.find((e) => e.id === form.employee_id) || evaluators.find((e) => e.id === form.employee_id);
   const rev = evaluators.find((e) => e.id === form.reviewer_id);
@@ -129,14 +128,6 @@ export function EvalInfoSection({
             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-[#253C7D] bg-gray-50" />
         </div>
 
-        {taskStats && (
-          <div className="mt-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-5 text-[12px]">
-            <span className="text-[#253C7D] font-semibold flex items-center gap-1.5"><i className="ri-checkbox-multiple-line" /> Task Record:</span>
-            <span className="text-gray-600 font-medium">{taskStats.total} total</span>
-            <span className="text-emerald-600 font-bold">{taskStats.done} done ✓</span>
-            <span className={taskStats.overdue > 0 ? "text-red-500 font-bold" : "text-gray-400"}>{taskStats.overdue} overdue</span>
-          </div>
-        )}
       </div>
     </div>
   );

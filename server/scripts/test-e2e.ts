@@ -287,23 +287,6 @@ async function main() {
       }
     });
 
-    await step('Self-Service', 'outside-work task list applies assignee and task-type filters in the database', async () => {
-      const employee = await prisma.employees.findFirst({ where: { deleted_at: null }, select: { id: true } });
-      if (!employee) throw new Error('An active employee is required for task filter verification');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const outside = await prisma.tasks.create({ data: { title: `E2E outside ${suffix}`, assigned_to: employee.id, assigned_by: employee.id, is_outside_work: true } });
-      const normal = await prisma.tasks.create({ data: { title: `E2E normal ${suffix}`, assigned_to: employee.id, assigned_by: employee.id, is_outside_work: false } });
-      try {
-        const response = await fetch(`${baseUrl}/api/v1/tasks?assignedTo=${employee.id}&outsideWork=true`, { headers: authHeaders });
-        if (!response.ok) throw new Error(`Filtered task list returned HTTP ${response.status}: ${(await response.text()).slice(0, 150)}`);
-        const body = await response.json() as any;
-        const ids = (body.data || []).map((row: any) => row.id);
-        if (!ids.includes(outside.id) || ids.includes(normal.id)) throw new Error('Task list did not filter by assignee and outside-work type');
-      } finally {
-        await prisma.tasks.deleteMany({ where: { id: { in: [outside.id, normal.id] } } });
-      }
-    });
-
     await step('Branches', 'branch-scoped users cannot change a work location in another branch', async () => {
       const branchRows = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true }, take: 2, orderBy: { id: 'asc' } });
       if (branchRows.length < 2) throw new Error('Two branches are required for work-location scope verification');

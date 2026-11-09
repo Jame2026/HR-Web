@@ -10,7 +10,7 @@ Do not edit files that belong to Codex's packages (1–3, 5, 9, 10 and file stor
 |---|---|---|---|
 | 1 | Package 5: Employees and profiles | 94 | handed to Codex (partly done: 7c2c13ff, 3d150c63, 63680457) |
 | 2 | Package 6: Onboarding and offboarding | 95 | done: `1cab817b`, `dfce0b5f`, `29df292b`, `314baeae`, candidate handoff (`POST /onboarding/start`, `92d7e47e`) |
-| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | done: `d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`, clock-in/out and geofence (`37f97dd5`), outside-work reads on `/tasks` (this commit) |
+| 3 | Package 8: Payroll, finance, benefits, self-service | 83 | done: `d2397f0a`, `c5bce88d`, `c7b1169e`, `b2dc3446`, clock-in/out and geofence (`37f97dd5`); standalone Tasks feature later removed |
 | 4 | Package 7: Movements, exits, employee relations | 118 | done: latest `ce0eec5f`, plus the last 12 on Codex's endpoints from `5d696153` (`2bf28579`) |
 | 5 | Package 4: System admin, settings, users and roles, recycle bin, audit, notifications | 91 | done except settings branch/work-location writes (wait on organization endpoints): users and roles (`7f6aed6a`, `b659ee4a`, `63d92aa0`), audit and notifications (`84d13dc7`), settings (`9a937eea`), recycle bin (`388178ac`) |
 | 6 | Attendance terminal (`client/src/features/time-attendance/terminal/`), unassigned until now | 20 | done except the 3 clock-location writes (`work_locations`, wait on organization endpoints like settings): `/attendance/terminal` (`6f764ad3`) |
@@ -81,11 +81,11 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
 - **Previously left (now done):**
   - **Clock in/out** (`useClockInOutActions.ts`, `useEmployeeAttendanceRecords.ts` update and realtime). The browser currently computes lateness and writes it directly. Move it to the server's `/attendance/check-in` and `/attendance/check-out`, and compare their lateness logic first.
   - **Geofence lookup** (`useEmployeeBranchGeofence.ts`): needs grace minutes and the four-punch flag on the branch and work location. `/employees/me` does not return those yet, and that is Codex's file (package 5).
-  - **Work-outside tasks** (`WorkOutsideTab.tsx`, `useEmployeeOutsideWork.ts`, export menu): wait for Codex's package 9 tasks endpoints.
+  - **Working Outside:** uses the dedicated `/working-outside` endpoints; the standalone Tasks feature was removed later.
 - **Original plan:**
   - **Attendance:** clock in/out upsert and updates, record lists, the realtime channel. Use the existing `/attendance/check-in`, `/attendance/check-out` and `/attendance/time-log`, or add an own-records list.
   - **Leave:** `useSelfServiceLeave*`. Use `POST /leaves` and `POST /leaves/:id/cancel`, `GET /leaves?employeeId=`, and `/reference/leave-types/settings`. The `leave_type_policies` read needs an endpoint.
-  - **Tasks:** `WorkOutsideTab`, `useEmployeeOutsideWork`, the export menu. Tasks belong to Codex's package 9, so use its endpoint once it exists.
+  - **Working Outside:** its dedicated self-service view and attendance endpoints; do not add the standalone Tasks feature back.
   - **Lookups:** shift assignment, work locations, employee lookups. Use `/employees/me`, `/reference/work-locations`, and an own-shift endpoint.
 - **Folders:** `client/src/features/payroll-finance/`, `client/src/features/self-service/`
 - **Modules:** `payroll`, `payroll-approval`, `finance`, `benefits`, `self-service`
@@ -103,7 +103,6 @@ Commits `a69f951e` … `c7423875`, listed in `MIGRATION_WORK_SPLIT.md`:
   - employee, branch, division and department lookups: `useMovementsData`, `useExitEmployeeSearch`, the disciplinary detail cards, `usePerformanceData`, the training hooks, `useComplaintOrgData`
   - `employees.update` in `useExitMutations`: use `updateEmployee()`
   - `user_roles` and `user_role_assignments` reads in training and performance
-  - the `tasks` read in `usePerformanceReviewMutations` (package 9)
   - `meeting_rooms`/`room_bookings` in training (package 9, Codex)
 
 **Earlier note:** `server/routes/employee-relations.routes.ts` is mounted at `/hr`.
