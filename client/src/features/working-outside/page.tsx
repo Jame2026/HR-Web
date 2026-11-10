@@ -8,7 +8,7 @@ import { MissionsHeader } from "@/features/missions/ui";
 import { MissionsFilterBar } from "@/features/missions/ui";
 import { OutsideWorkTableView } from "./components/OutsideWorkTableView";
 import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
-import CheckInOutModal from "@/features/operations/working-outside/shared/CheckInOutModal";
+import CheckInOutModal from "@/features/working-outside/shared/CheckInOutModal";
 import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-service";
 import { RecordsTableSkeleton } from "@/features/missions/ui";
 

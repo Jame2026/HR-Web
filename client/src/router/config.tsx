@@ -78,10 +78,10 @@ const AdminPortal = lazy(() => import("@/features/system-admin/admin/page"));
 const RecycleBin = lazy(() => import("@/features/system-admin/recycle-bin/page"));
 const Profile = lazy(() => import("@/features/employees-hr/employees/profile/page"));
 const Missions = lazy(() => import("@/features/missions/pages/MissionsPage"));
-const WorkingOutside = lazy(() => import("@/features/operations/working-outside/page"));
+const WorkingOutside = lazy(() => import("@/features/working-outside/page"));
 const MissionSettingsPage = lazy(() => import("@/features/missions/settings/MissionSettingsPage"));
 const CreateMissionPage = lazy(() => import("@/features/missions/pages/CreateMissionPage"));
-const CreateWorkingOutsidePage = lazy(() => import("@/features/operations/working-outside/CreateWorkingOutsidePage"));
+const CreateWorkingOutsidePage = lazy(() => import("@/features/working-outside/CreateWorkingOutsidePage"));
 const ViewMissionDetailPage = lazy(() => import("@/features/missions/pages/ViewMissionDetailPage"));
 
 const fallback = <PageLoadingSkeleton />;

@@ -12,6 +12,17 @@ const mission = {
   assigned_to: employee.id, assigned_by: employee.id, status: 'todo', priority: 'medium',
   due_date: today, created_at: `${today}T00:00:00.000Z`, is_outside_work: false, employees: employee,
 };
+const checkedInOutsideWork = {
+  ...mission,
+  id: 'outside-work-e2e',
+  title: 'Checked-in outside work',
+  description: 'Location denial verification',
+  is_outside_work: true,
+  work_status: 'checked_in',
+  work_checked_in_at: `${today}T08:00:00.000Z`,
+  work_lat: 11.55,
+  work_lng: 104.92,
+};
 
 async function session(page: Page, restricted = false) {
   const errors: string[] = [];
@@ -42,6 +53,7 @@ async function session(page: Page, restricted = false) {
     else if (pathname.endsWith('/missions/types')) data = [{ id: 'type-e2e', code: 'OFF', name: 'Official Mission', status: 'Active' }];
     else if (pathname === '/api/v1/missions') data = [mission];
     else if (pathname === `/api/v1/missions/${mission.id}`) data = mission;
+    else if (pathname === '/api/v1/working-outside') data = [checkedInOutsideWork];
     else if (pathname.endsWith('/recruitment/hire-data')) data = { employees: [], roleAssignments: [], branches: [branch] };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data }) });
   });
@@ -95,6 +107,29 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 1000 }, { name: 
         await page.goto(path);
         await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
       }
+      expect(errors).toEqual([]);
+    });
+
+    test('outside-work check-out stays blocked when browser location permission is denied', async ({ page }) => {
+      const { errors, writes } = await session(page);
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'geolocation', {
+          configurable: true,
+          value: {
+            getCurrentPosition(_success: unknown, failure: (error: { code: number }) => void) {
+              failure({ code: 1 });
+            },
+          },
+        });
+      });
+      await page.goto('/working-outside');
+      await expect(page.getByText(employee.first_name + ' ' + employee.last_name, { exact: true })).toBeVisible({ timeout: 15_000 });
+      await page.locator('tbody tr').first().click();
+      await page.getByRole('button', { name: /Check Out$/ }).click();
+      await page.getByRole('button', { name: 'Get GPS' }).click();
+      await expect(page.getByText('Location access denied', { exact: false })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Confirm Check Out' })).toBeDisabled();
+      expect(writes.some((write) => write.path === '/api/v1/working-outside/check-out')).toBe(false);
       expect(errors).toEqual([]);
     });
 

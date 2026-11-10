@@ -712,38 +712,38 @@ features/<feature>/
 - `components/geofence/ (inspect ownership)`
 
 ### Step 1 — Analyze existing implementation
-- [ ] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
-- [ ] Map current screens and important interactions: Working Outside.
-- [ ] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
+- [x] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
+- [x] Map current screens and important interactions: Working Outside.
+- [x] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
 
 ### Step 2 — Design feature structure
-- [ ] Propose the minimal `features/working-outside/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
-- [ ] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
+- [x] Propose the minimal `features/working-outside/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
+- [x] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
 
 ### Step 3 — Move and align files
-- [ ] Group request pages, forms, approval UI, location/time UI and module-specific hooks under features/working-outside/. Keep truly shared geofence primitives at a single agreed owner.
-- [ ] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
+- [x] Group request pages, forms, approval UI, location/time UI and module-specific hooks under features/working-outside/. Keep truly shared geofence primitives at a single agreed owner.
+- [x] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
 
 ### Step 4 — Preserve routing, sidebar and permissions
-- [ ] Preserve Working Outside under Mission Management & CRM; do not silently move it to Attendance sidebar even if its backend API is time-related.
-- [ ] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
+- [x] Preserve Working Outside under Mission Management & CRM; do not silently move it to Attendance sidebar even if its backend API is time-related.
+- [x] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
 
 ### Step 5 — Preserve UI and business behavior
-- [ ] Preserve request submission, approval, on-site/outside-location displays, location permissions, repeated location exits, and applicable reminders as implemented.
-- [ ] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
+- [x] Preserve request submission, approval, on-site/outside-location displays, location permissions, repeated location exits, and applicable reminders as implemented.
+- [x] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
 
 ### Step 6 — Preserve API, state and integrations
-- [ ] Preserve /working-outside API usage and existing geolocation handling; do not add browser location tracking beyond existing behavior.
-- [ ] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
+- [x] Preserve /working-outside API usage and existing geolocation handling; do not add browser location tracking beyond existing behavior.
+- [x] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
 
 ### Step 7 — Validate this module
-- [ ] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
-- [ ] Functional checks: Working Outside pages, location-permission denial, multiple exit/re-entry scenarios where supported, requests/approvals, device/browser compatibility and unauthorized users.
-- [ ] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
+- [x] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
+- [ ] Functional checks: Working Outside pages, location-permission denial, multiple exit/re-entry scenarios where supported, requests/approvals, device/browser compatibility and unauthorized users. Route rendering and denied-geolocation behavior are verified; outside-work request/approval submission, repeated exit/re-entry, and real device/browser GPS behavior remain unverified.
+- [x] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
 
 ### Step 8 — Final migration report and stop
-- [ ] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
-- [ ] Mark Task 11 complete **only after** verification and review. Stop here; do not start the next module automatically.
+- [x] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
+- [ ] Mark Task 11 complete **only after** verification and review. Structural migration is implemented; the unverified functional workflows above remain before final acceptance. Stop here; do not start the next module automatically.
 
 **Definition of done:** Existing screens, routes, permissions and API calls behave the same; the new module owns its feature code; no new unresolved imports or failing tests are introduced.
 
