@@ -1,7 +1,6 @@
 import type { Employee } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
-import PayslipTab from "./PayslipTab";
-import BenefitsTab from "./BenefitsTab";
+import { SelfServiceBenefitsTab, SelfServicePayslipTab } from "@/features/payroll-finance";
 import CheckInTab from "./CheckInTab";
 import AttendanceTab from "./AttendanceTab";
 import DailyReportTab from "./DailyReportTab";
@@ -19,7 +18,7 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
   return (
     <>
       {activeTab === "payslips" && (
-        <PayslipTab employeeId={employee.id} employeeName={employeeName} />
+        <SelfServicePayslipTab employeeId={employee.id} employeeName={employeeName} />
       )}
       {activeTab === "attendance" && (
         <AttendanceTab employeeId={employee.id} employee={employee} />
@@ -48,7 +47,7 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
         <DailyReportTab employeeId={employee.id} />
       )}
       {activeTab === "benefits" && (
-        <BenefitsTab employeeId={employee.id} />
+        <SelfServiceBenefitsTab employeeId={employee.id} />
       )}
     </>
   );

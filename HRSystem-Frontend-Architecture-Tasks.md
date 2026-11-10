@@ -597,6 +597,8 @@ features/<feature>/
 
 **Objective:** Keep sensitive financial UI together with clear boundaries between payroll, pay approval, finance and employee benefits.
 
+**Progress (2026-11-10):** Structural migration implemented and automated validation passed; ready for review. See [Task 09 report](docs/frontend-task-09-report.md) for the move map, six passing desktop/mobile browser tests, and verification limits. Checklist acceptance remains pending review.
+
 **Target directory:** `client/src/features/payroll-finance/`
 
 **Navigation ownership (4):** `Payroll`, `Pay Approval`, `Finance`, `Benefits`
