@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { Interview } from "../../types";
 import { formatScheduleDateTime } from "../../hireUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface InterviewCardProps {
   interview: Interview;

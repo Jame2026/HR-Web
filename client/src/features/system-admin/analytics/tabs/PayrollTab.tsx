@@ -4,7 +4,7 @@ import {
   AreaChart, Area,
 } from "recharts";
 import type { Employee, PayrollRecord } from "../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface PayrollTabProps {
   salaryByDept: { name: string; total: number; avg: number; count: number }[];

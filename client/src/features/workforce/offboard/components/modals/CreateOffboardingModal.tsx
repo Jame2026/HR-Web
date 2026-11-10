@@ -1,5 +1,5 @@
 import { memo } from "react";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import type { EmployeeOption, CreateOffboardingForm } from "../../types";
 import { EXIT_REASONS } from "../../constants";

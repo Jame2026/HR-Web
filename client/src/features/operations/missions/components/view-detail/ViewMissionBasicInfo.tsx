@@ -1,6 +1,6 @@
 import React from "react";
 import type { MissionRecord } from "../../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { formatRequestedOn, formatWeekdayDMY } from "../../utils/missionDateUtils";
 
 interface ViewMissionBasicInfoProps {

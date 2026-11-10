@@ -3,7 +3,7 @@ import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job, CandidateDocument } from "../types";
 import { notifyInterviewScheduledOrCompleted } from "../services/notifications/recruitmentEventTriggers";
 import { parseInterviewPanelFromNotes, isUserInvitedToInterview } from "../utils/interviewPanelHelper";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export async function executeSaveInterviewEvaluation(params: {
   payload: {

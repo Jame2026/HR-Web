@@ -1,4 +1,4 @@
-import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
+import type { SearchableEmployee } from "@/features/employees-hr";
 
 export function processSearchableEmployees(
   empData: any[],

@@ -6,7 +6,7 @@ import { isBootstrapAdminEmail, usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useTheme } from "@/context/ThemeContext";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { DRAWER_GROUPS as navGroups } from "./topbar/constants";
 import { NavItem } from "./sidebar/NavItem";
 import { SidebarFooter } from "./sidebar/SidebarFooter";

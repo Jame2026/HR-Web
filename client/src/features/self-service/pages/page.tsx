@@ -9,7 +9,7 @@ import { MobilePresenceAttendance } from "../components/MobilePresenceAttendance
 import { DesktopSelfServiceView } from "../components/DesktopSelfServiceView";
 import { AttendanceToast } from "../components/attendance/AttendanceToast";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export default function SelfServicePage() {
   const [searchParams] = useSearchParams();

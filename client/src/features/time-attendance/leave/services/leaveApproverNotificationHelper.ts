@@ -1,7 +1,7 @@
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../types";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export interface LeaveApproverRecipients {
   requesterUserId: string | null;

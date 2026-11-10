@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { createPortal } from "react-dom";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import type { Employee, LeaveFormData } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
 import { calculateDays } from "../../dateUtils";

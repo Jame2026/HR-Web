@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
-import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
+import type { SearchableEmployee } from "@/features/employees-hr";
 import type { Branch } from "../types";
 
 export const HR_ADMIN_DIVISION_REGEX =

@@ -2,7 +2,7 @@
  * Helper to encode and decode multiple invited BU interviewers in interview notes
  */
 
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export interface PanelMemberSummary {
   id?: string;

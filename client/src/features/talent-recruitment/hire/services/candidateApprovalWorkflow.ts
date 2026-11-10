@@ -1,7 +1,7 @@
 import { api } from "@/shared/lib/apiClient";
 import type { Candidate, Interview, CandidateApproval } from "../types";
 import { formatInterviewEndTime, extractFeedbackFromInterviews, parseInterviewPanelFromNotes } from "../utils/interviewPanelHelper";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { resolveSignatoryNamesForApproval } from "./candidateApprovalLookups";
 import { resolveCandidateRequisitionDetails } from "./candidateApprovalRequisition";
 import { initCandidateApproval } from "./candidateApprovalDefaults";

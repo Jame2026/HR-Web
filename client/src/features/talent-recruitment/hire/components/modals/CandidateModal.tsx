@@ -1,13 +1,13 @@
 import { memo, useMemo, useState } from "react";
 import type { Branch, Candidate, Job, NewCandidateFormState } from "../../types";
-import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
+import type { SearchableEmployee } from "@/features/employees-hr";
 import { CANDIDATE_SOURCES, NOTICE_PERIOD_OPTIONS } from "../../constants";
 import { extractCv, type ExtractedCvData } from "../../utils/cvExtractor";
 import { queryCandidateDuplicates, findDuplicateCandidate, type DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
 import { DuplicateCandidateWarningModal } from "./DuplicateCandidateWarningModal";
 import { CandidateCvPreviewModal } from "./CandidateCvPreviewModal";
 import { isEmployeeHrRecruiter, HR_ADMIN_DIVISION_REGEX } from "../../hooks/useHrRecruiters";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface CandidateModalProps {
   isOpen: boolean;

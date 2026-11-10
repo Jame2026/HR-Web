@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import type { Employee, WorkLocation } from "../../types";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import { createTimeRequest } from "../../services/timeRequestService";
 import { toast } from "@/components/Toast";
 import { toYMD } from "@/lib/date";

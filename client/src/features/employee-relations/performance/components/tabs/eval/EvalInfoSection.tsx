@@ -1,4 +1,4 @@
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import type { ReviewForm, Employee } from "../../../types";
 import { SectionHeader, REVIEW_TYPES } from "./EvalHelpers";
 

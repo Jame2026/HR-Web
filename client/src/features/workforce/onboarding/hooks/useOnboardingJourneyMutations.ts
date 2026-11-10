@@ -7,7 +7,7 @@ import type { OnboardingRequest, OnboardingDoc, EmployeeOption } from "../types"
 import { useOnboardingStageTransitions } from "./useOnboardingStageTransitions";
 import { buildDefaultDocumentInserts, buildDefaultTaskInserts } from "../onboardingUtils";
 import { useBranchScope } from "@/context/BranchContext";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 
 interface UseOnboardingJourneyMutationsProps {

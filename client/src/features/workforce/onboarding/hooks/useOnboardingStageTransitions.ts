@@ -4,7 +4,7 @@ import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import type { OnboardingRequest } from "../types";
 import { STAGES } from "../constants";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 import { activateEmployee, asResult } from "@/features/workforce/onboarding/services/lookups";
 

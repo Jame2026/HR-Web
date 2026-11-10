@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { GoalForm, Employee } from "../../types";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 
 interface AddGoalModalProps {
   isOpen: boolean;

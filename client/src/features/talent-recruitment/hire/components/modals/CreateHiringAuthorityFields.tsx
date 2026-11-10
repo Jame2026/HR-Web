@@ -1,9 +1,9 @@
 import { memo, useEffect } from "react";
-import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import type { SearchableEmployee } from "@/features/employees-hr";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import type { Branch, NewHiringRequestFormState } from "../../types";
 import { useHrRecruiters } from "../../hooks/useHrRecruiters";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface Props {
   form: NewHiringRequestFormState;

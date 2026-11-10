@@ -1,0 +1,102 @@
+import { useState, useEffect, useCallback } from "react";
+import { fetchAllMovements } from "../services/movementService";
+import type { EmployeeMovement } from "../types";
+import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { api } from "@/shared/lib/apiClient";
+
+export function useMovementsData() {
+  const [movements, setMovements] = useState<EmployeeMovement[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [workLocations, setWorkLocations] = useState<{ id: string; name: string; branch_id: string }[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [divisions, setDivisions] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([]);
+  const [employeeTypes] = useState<string[]>(["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"]);
+  const [employeeLevels, setEmployeeLevels] = useState<string[]>(["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
+  const [contractTypes, setContractTypes] = useState<string[]>([]);
+  const [jobStatuses, setJobStatuses] = useState<string[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [movementsData, { data: empData, error: empErr }] = await Promise.all([
+        fetchAllMovements(),
+        asResult(api.get<any[]>("/employees/directory")),
+      ]);
+
+      if (empErr) console.warn("Failed to fetch employees:", empErr);
+
+      const formattedEmps = (empData || []).map((x: any) => ({
+        ...x,
+        branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
+        work_locations: Array.isArray(x.work_locations) ? x.work_locations[0] : x.work_locations || null,
+      }));
+      setEmployees(formattedEmps);
+
+      const empMap = new Map(formattedEmps.map((e: any) => [e.id, e]));
+      const enrichedMovements = movementsData.map((m) => {
+        const liveEmp = empMap.get(m.employee_id) || (m.employees?.id ? empMap.get(m.employees.id) : null);
+        return {
+          ...m,
+          employees: liveEmp || m.employees,
+        };
+      });
+
+      setMovements(enrichedMovements);
+
+      const { data: branchData } = await asResult(listBranches());
+      if (branchData) setBranches(branchData);
+
+      const { data: locData } = await asResult(api.get<any[]>("/reference/work-locations"));
+      if (locData) setWorkLocations(locData as any);
+
+      const loadLookup = async (path: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
+        const { data, error } = await asResult(api.get<Array<{ name?: string | null }>>(`/reference/${path}`));
+        if (!error && data) {
+          const vals = Array.from(new Set(data.map((d) => d.name).filter(Boolean))) as string[];
+          vals.sort((a, b) => a.localeCompare(b));
+          setter(vals.length > 0 ? vals : fallback);
+        } else if (fallback.length > 0) {
+          setter(fallback);
+        }
+      };
+
+      loadLookup("departments", setDepartments);
+      loadLookup("divisions", setDivisions);
+      loadLookup("positions", setPositions);
+      loadLookup("employee-levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
+      loadLookup("contract-types", setContractTypes);
+      loadLookup("job-statuses", setJobStatuses);
+    } catch (err) {
+      console.error("Error loading movements page data:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+
+    const handleCreated = () => loadData();
+    window.addEventListener("employee-movement-created", handleCreated);
+    return () => window.removeEventListener("employee-movement-created", handleCreated);
+  }, [loadData]);
+
+  return {
+    movements,
+    employees,
+    branches,
+    workLocations,
+    departments,
+    divisions,
+    positions,
+    employeeTypes,
+    employeeLevels,
+    contractTypes,
+    jobStatuses,
+    loading,
+    loadData,
+  };
+}

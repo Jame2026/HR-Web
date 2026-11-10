@@ -1,7 +1,7 @@
 import React, { memo, useEffect } from "react";
 import type { Employee, NewRecordForm, WorkLocation } from "../types";
 import { STATUS_CONFIG } from "../constants";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import { getAttendanceEmployeeName } from "../utils/employeeNameUtils";
 
 interface LogAttendanceModalProps {

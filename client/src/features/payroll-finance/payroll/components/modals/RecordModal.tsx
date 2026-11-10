@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { PayrollForm, PayrollRecord, Employee } from "../../types";
-import EmployeeSearchSelect from "@/components/EmployeeSearchSelect";
+import { EmployeeSearchSelect } from "@/features/employees-hr";
 import { RecordModalSalaryFields } from "./RecordModalSalaryFields";
 
 interface RecordModalProps {

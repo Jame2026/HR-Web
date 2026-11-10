@@ -6,11 +6,11 @@ import { usePermissions } from "@/features/auth";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import type { Employee } from "../types";
 import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { SELF_SERVICE_TABS } from "../constants";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
-import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 
 const managerCache = new Map<string, string>();
 

@@ -1,0 +1,285 @@
+import { memo, useEffect, useState } from "react";
+import type { Employee, ReportEntry } from "../../../types";
+import { formatDMY } from "../../../dateUtils";
+import { formatKhmerFullName } from "../../../nameUtils";
+import { cleanOrgUnitName } from "../../../orgUnitUtils";
+import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-changes/services/movementService";
+
+interface Props {
+  employee: Employee;
+  manager?: ReportEntry | null;
+}
+
+export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
+  employee,
+  manager,
+}: Props) {
+  const [showJoinRate, setShowJoinRate] = useState(false);
+  const [showContractRate, setShowContractRate] = useState(false);
+  const [showAfterRate, setShowAfterRate] = useState(false);
+  const [movementSupervisor, setMovementSupervisor] = useState<string | null>(null);
+  const [movementSalary, setMovementSalary] = useState<string | number | null>(null);
+  const [movementSalaryAfter, setMovementSalaryAfter] = useState<string | number | null>(null);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadMovementSupervisor = async () => {
+      try {
+        const movements = await fetchMovementsByEmployeeId(employee.id);
+        const latestSupervisor = [...movements]
+          .sort((a, b) => {
+            const dateA = new Date(a.effective_date || a.created_at).getTime();
+            const dateB = new Date(b.effective_date || b.created_at).getTime();
+            return dateB - dateA;
+          })
+          .map((movement) => movement.new_values?.supervisor || movement.new_values?.target_reports_to)
+          .find((supervisor): supervisor is string => typeof supervisor === "string" && supervisor.trim() !== "");
+
+        const latestSalary = [...movements]
+          .sort((a, b) => new Date(b.effective_date || b.created_at).getTime() - new Date(a.effective_date || a.created_at).getTime())
+          .map((movement) => movement.new_values?.new_salary ?? movement.new_values?.salary ?? movement.new_values?.basic_salary)
+          .find((salary) => salary !== undefined && salary !== null && String(salary).trim() !== "");
+        const latestSalaryAfter = [...movements]
+          .sort((a, b) => new Date(b.effective_date || b.created_at).getTime() - new Date(a.effective_date || a.created_at).getTime())
+          .map((movement) => movement.new_values?.salary_after_contract ?? movement.new_values?.salary_after)
+          .find((salary) => salary !== undefined && salary !== null && String(salary).trim() !== "");
+
+        if (isActive) {
+          setMovementSupervisor(latestSupervisor?.trim() || null);
+          setMovementSalary(latestSalary ?? null);
+          setMovementSalaryAfter(latestSalaryAfter ?? null);
+        }
+      } catch (error) {
+        console.warn("Could not load movement supervisor:", error);
+        if (isActive) {
+          setMovementSupervisor(null);
+          setMovementSalary(null);
+          setMovementSalaryAfter(null);
+        }
+      }
+    };
+
+    void loadMovementSupervisor();
+    window.addEventListener("employee-movement-created", loadMovementSupervisor);
+    return () => {
+      isActive = false;
+      window.removeEventListener("employee-movement-created", loadMovementSupervisor);
+    };
+  }, [employee.id]);
+
+  const site = employee.site || employee.work_locations?.name || employee.branches?.name || "-";
+  const department = cleanOrgUnitName(employee.department) || "-";
+  const division = cleanOrgUnitName(employee.division) || "-";
+  const designation = employee.position || employee.employee_level || employee.title || "-";
+  const businessUnit = employee.bu_full_name || employee.branches?.name || employee.code_bu || "-";
+  const employeeLevel = employee.employee_level || (employee as any).level || "-";
+  let supervisorName = movementSupervisor || (manager
+    ? formatKhmerFullName(manager) !== "-"
+      ? formatKhmerFullName(manager)
+      : employee.line_manager || "-"
+    : employee.line_manager || "-");
+  if (supervisorName.toLowerCase() === "pisey pin") supervisorName = "Pin Pisey";
+  if (supervisorName.toLowerCase() === "senglong te") supervisorName = "Te Senglong";
+  if (supervisorName.toLowerCase() === "chem khoeurn") supervisorName = "Khoeurn Chem";
+  const headOfDepartment = employee.head_of_department || "-";
+
+  const joinDate = formatDMY(employee.join_date || employee.start_date);
+  const effectiveDate = formatDMY(employee.contract_effective_date || employee.join_date || employee.start_date);
+  const endDate = employee.contract_end_date ? formatDMY(employee.contract_end_date) : "Never";
+
+const joinRateVal =
+    movementSalary != null
+      ? String(movementSalary)
+      : employee.basic_salary != null && String(employee.basic_salary).trim() !== ""
+        ? String(employee.basic_salary)
+        : employee.contract_rate != null && String(employee.contract_rate).trim() !== ""
+          ? String(employee.contract_rate)
+          : "0";
+
+  const contractRateVal =
+    movementSalary != null
+      ? String(movementSalary)
+      : employee.contract_rate != null && String(employee.contract_rate).trim() !== ""
+        ? String(employee.contract_rate)
+        : employee.basic_salary != null && String(employee.basic_salary).trim() !== ""
+          ? String(employee.basic_salary)
+          : "0";
+
+  const afterRateVal =
+    movementSalaryAfter != null
+      ? String(movementSalaryAfter)
+      : employee.contract_rate_after != null && String(employee.contract_rate_after).trim() !== ""
+        ? String(employee.contract_rate_after)
+        : "0";
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Joining Info */}
+      <div className="space-y-3">
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          JOINING INFO
+        </h3>
+
+        <div className="space-y-1.5 text-[13px]">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Joining Date</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{joinDate}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Division</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{division}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Department</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{department}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Site</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{site}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Position</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{designation}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 flex-wrap">
+              <span>USD {showJoinRate ? joinRateVal : "*****"}</span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
+                Monthly
+              </span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
+                Gross
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowJoinRate((p) => !p)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                title={showJoinRate ? "Hide Salary" : "Show Salary"}
+              >
+                <i className={showJoinRate ? "ri-eye-off-line" : "ri-eye-line"} />
+              </button>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Supervisor</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{supervisorName}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Head of Department</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{headOfDepartment}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Approval Condition</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.leave_approval_condition || "-"}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Working Shift</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{(employee as any).working_shift_name || "-"}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Business Unit</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{businessUnit}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary Type</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{(employee as any).payroll_structure || "-"}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Employee Level</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employeeLevel}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Contract Info */}
+      <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          CONTRACT INFO
+        </h3>
+
+        <div className="space-y-1.5 text-[13px]">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Contract Type</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
+              {employee.contract_type || "PERMANENT (UDC)"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Employee Type</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
+              {employee.employment_type || "FULL-TIME"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Effective Date</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{effectiveDate}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">End Date</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{endDate}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 flex-wrap">
+              <span>USD {showContractRate ? contractRateVal : "*****"}</span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
+                Monthly
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowContractRate((p) => !p)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                title={showContractRate ? "Hide Salary" : "Show Salary"}
+              >
+                <i className={showContractRate ? "ri-eye-off-line" : "ri-eye-line"} />
+              </button>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary After Probation</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 flex-wrap">
+              <span>USD {showAfterRate ? afterRateVal : "*****"}</span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
+                Monthly
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAfterRate((p) => !p)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                title={showAfterRate ? "Hide Salary" : "Show Salary"}
+              >
+                <i className={showAfterRate ? "ri-eye-off-line" : "ri-eye-line"} />
+              </button>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Remark</span>
+            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
+              {employee.contract_remark || "-"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});

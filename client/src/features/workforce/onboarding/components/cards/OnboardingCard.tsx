@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from "react";
 import type { OnboardingRequest, OnboardingDoc, HireDocument } from "../../types";
 import { STAGES } from "../../constants";
 import { getOverallProgress } from "../../onboardingUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { OnboardingStageColumn } from "./OnboardingStageColumn";
 import { OnboardingCardHeader } from "./OnboardingCardHeader";
 import { SetupRequirementsModal } from "@/components/modals/SetupRequirementsModal";

@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, memo } from "react";
 import type { Employee } from "../../types";
 import { useBranchScope } from "@/context/BranchContext";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface Props {
   isOpen: boolean;

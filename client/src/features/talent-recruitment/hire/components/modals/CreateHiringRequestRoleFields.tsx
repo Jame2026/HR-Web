@@ -1,5 +1,5 @@
 import { memo } from "react";
-import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
+import type { SearchableEmployee } from "@/features/employees-hr";
 import type { Branch, NewHiringRequestFormState } from "../../types";
 import { useOrgMasterCategories } from "../../hooks/useOrgMasterCategories";
 import { ModernSearchSelect } from "./ModernSearchSelect";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Employee } from "../../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
 import { useApproverContextData } from "./useApproverContextData";
 

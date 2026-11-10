@@ -1,6 +1,6 @@
 import type { ModuleConfig } from "./types";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 const formatEmailOrPhone = (email?: string | null) => {
   if (!email) return "";

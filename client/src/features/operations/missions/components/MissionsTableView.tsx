@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { MissionRecord } from "../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { formatDMY, formatRequestedOn, getCalendarDays } from "../utils/missionDateUtils";
 import { MissionTypeBadge } from "./table/MissionTypeBadge";
 import { MissionStatusBadge } from "./table/MissionStatusBadge";

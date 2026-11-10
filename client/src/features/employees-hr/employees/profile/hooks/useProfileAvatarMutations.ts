@@ -1,0 +1,120 @@
+import { useState, useRef, useCallback } from "react";
+import { useAuth } from "@/features/auth";
+import { invalidateMyEmployeeCache, useMyEmployee } from "@/hooks/useMyEmployee";
+import { toast } from "@/components/Toast";
+import { uploadMediaToS3, deleteS3File, getS3KeyFromUrl } from "@/lib/s3-storage";
+import type { MyEmployee } from "../types";
+import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+
+interface UseProfileAvatarMutationsProps {
+  employee: MyEmployee | null;
+}
+
+export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutationsProps) {
+  const { user, updateProfile } = useAuth();
+  const { employee: myEmpCached } = useMyEmployee();
+  const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
+  const [savingCrop, setSavingCrop] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
+  const [editMenuOpen, setEditMenuOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const avatarUrl =
+    employee?.avatar_url ||
+    myEmpCached?.avatar_url ||
+    undefined;
+
+  const handleAvatarSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file || !user) return;
+      if (!file.type.startsWith("image/")) {
+        toast("Invalid file", "Please choose an image file.", "error");
+        e.target.value = "";
+        return;
+      }
+      setAvatarSrc(URL.createObjectURL(file));
+      e.target.value = "";
+    },
+    [user]
+  );
+
+  const handleCropConfirm = useCallback(
+    async (blob: Blob) => {
+      if (!user) return;
+      setSavingCrop(true);
+      try {
+        const s3File = new File([blob], "avatar.jpg", { type: "image/jpeg" });
+        const s3Item = await uploadMediaToS3(s3File, `avatars/${user.id}`);
+        const publicUrl = s3Item.url;
+
+        await updateProfile({ avatar_url: publicUrl });
+
+        if (employee?.id) {
+          await updateEmployee(employee.id, { avatar_url: publicUrl });
+          invalidateMyEmployeeCache();
+        }
+        toast("Photo updated", "Your profile photo has been saved to AWS S3.", "success");
+      } catch (err: any) {
+        toast("Upload failed", err.message || "Could not upload photo to AWS S3.", "error");
+      } finally {
+        setSavingCrop(false);
+        if (avatarSrc) URL.revokeObjectURL(avatarSrc);
+        setAvatarSrc(null);
+      }
+    },
+    [user, employee?.id, updateProfile, avatarSrc]
+  );
+
+  const handleEditAvatar = useCallback(async () => {
+    if (!user || !avatarUrl) return;
+    try {
+      const res = await fetch(avatarUrl);
+      const blob = await res.blob();
+      setAvatarSrc(URL.createObjectURL(blob));
+    } catch {
+      toast("Error", "Could not load existing photo for editing.", "error");
+    }
+  }, [user, avatarUrl]);
+
+  const handleRemoveAvatar = useCallback(async () => {
+    if (!user) return;
+    setRemovingAvatar(true);
+    try {
+      if (avatarUrl) {
+        const s3Key = getS3KeyFromUrl(avatarUrl);
+        if (s3Key) {
+          await deleteS3File(s3Key).catch((err) => console.warn("AWS S3 delete warning:", err));
+        }
+      }
+
+      await updateProfile({ avatar_url: "" });
+
+      if (employee?.id) {
+        await updateEmployee(employee.id, { avatar_url: null });
+        invalidateMyEmployeeCache();
+      }
+      toast("Photo removed", "Your profile photo has been reset to default.", "success");
+    } catch (err: any) {
+      toast("Error", err.message || "Could not remove photo.", "error");
+    } finally {
+      setRemovingAvatar(false);
+    }
+  }, [user, avatarUrl, employee?.id, updateProfile]);
+
+  return {
+    avatarSrc,
+    setAvatarSrc,
+    savingCrop,
+    removingAvatar,
+    editMenuOpen,
+    setEditMenuOpen,
+    fileInputRef,
+    avatarUrl,
+    handleAvatarSelect,
+    handleCropConfirm,
+    handleEditAvatar,
+    closeCropModal: () => setAvatarSrc(""),
+    handleRemoveAvatar,
+  };
+}

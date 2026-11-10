@@ -4,7 +4,7 @@ import {
   formatInterviewEndTime,
   extractFeedbackFromInterviews,
 } from "../utils/interviewPanelHelper";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export function generateApprovalFormNumber(): string {
   const year = new Date().getFullYear();

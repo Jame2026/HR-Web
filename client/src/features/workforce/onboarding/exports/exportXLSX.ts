@@ -1,7 +1,7 @@
 import type { OnboardingRequest, OnboardingDoc } from "../types";
 import { STAGES } from "../constants";
 import { getOverallProgress } from "../onboardingUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 // Helper for dynamic XLSX loading
 const getXLSX = async () => {

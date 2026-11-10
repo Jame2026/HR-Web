@@ -1,5 +1,5 @@
 import type { Offboarding } from "../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export function exportOffboardingsPDF(
   offboardings: Offboarding[],

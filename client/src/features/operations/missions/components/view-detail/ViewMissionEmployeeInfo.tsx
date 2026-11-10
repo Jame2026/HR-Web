@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { Employee } from "../../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { formatDMY } from "../../utils/missionDateUtils";
 
 interface ViewMissionEmployeeInfoProps {

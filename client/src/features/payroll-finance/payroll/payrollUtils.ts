@@ -1,6 +1,6 @@
 import type { PayrollRecord } from "./types";
 import { toast } from "@/components/Toast";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export const initials = (first?: string, last?: string): string =>
   `${first?.[0] || ""}${last?.[0] || ""}`.toUpperCase();

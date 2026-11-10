@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { OnboardingRequest, OnboardingDoc } from "../../types";
 import { initials, getOverallProgress } from "../../onboardingUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface OnboardingKanbanCardProps {
   request: OnboardingRequest;

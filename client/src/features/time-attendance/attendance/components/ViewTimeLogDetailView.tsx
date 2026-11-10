@@ -1,7 +1,7 @@
 import { useState, useEffect, memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime } from "../constants";
-import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 import { TimeLogEmployeeInfoSection } from "./TimeLogEmployeeInfoSection";
 import { TimeLogRecordInfoSection } from "./TimeLogRecordInfoSection";
 

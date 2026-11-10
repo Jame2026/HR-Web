@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 import { api } from "@/shared/lib/apiClient";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { getLeaveTypeSlug } from "../../services/leaveSettingsService";

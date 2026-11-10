@@ -9,7 +9,7 @@ import { getNotificationTarget, canSeeNotification } from "@/lib/notificationRou
 import { toast } from "@/components/Toast";
 import type { NotificationRow } from "./types";
 import { useGlobalSearch } from "./useGlobalSearch";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 /**
  * Encapsulates ALL state, effects, and handlers for the TopBar.

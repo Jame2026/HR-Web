@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { Employee } from "../types";
 import { formatBiometricId } from "@/lib/biometricUtils";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 interface Props {
   empDetail: any;

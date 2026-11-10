@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import type { Employee, LeaveTypePolicy } from "@/features/time-attendance/leave/types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { api } from "@/shared/lib/apiClient";
-import { fetchEmployeeById } from "@/features/workforce/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 
 interface UseLeaveMetadataParams {
   employeeId: string;

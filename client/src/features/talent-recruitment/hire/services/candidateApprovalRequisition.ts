@@ -1,6 +1,6 @@
 import { api } from "@/shared/lib/apiClient";
 import type { Candidate } from "../types";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export async function resolveCandidateRequisitionDetails(
   candidate?: Candidate | null

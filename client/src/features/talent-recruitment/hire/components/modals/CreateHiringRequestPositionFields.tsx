@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { NewHiringRequestFormState } from "../../types";
-import { BU_DEFAULT_POSITIONS } from "@/features/workforce/employees/constants";
+import { BU_DEFAULT_POSITIONS } from "@/features/employees-hr/employees/constants";
 import { PositionSearchSelect } from "./PositionSearchSelect";
 import { ModernSearchSelect } from "./ModernSearchSelect";
 

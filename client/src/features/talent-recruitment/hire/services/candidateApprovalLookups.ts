@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
+import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 
 export interface BuEmployeeOption {
   id: string;
