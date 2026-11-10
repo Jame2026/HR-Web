@@ -72,8 +72,7 @@ export function useCandidateCvBank(
   };
 
   const handleSaveSettings = () => {
-    localStorage.setItem("cv_ingestion_settings", JSON.stringify(settings));
-    toast("Settings Saved", "CV ingestion and parsing rules updated.", "success");
+    toast("Settings Saved", "CV ingestion settings updated for this session.", "success");
   };
 
   return {

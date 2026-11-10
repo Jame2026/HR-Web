@@ -6,8 +6,8 @@ import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "../types";
 import type { OutsideWorkRecord } from "@/features/self-service";
-import type { MissionDateRange } from "@/features/operations/missions/types";
-import { formatDMY } from "@/features/operations/missions/utils/missionDateUtils";
+import type { MissionDateRange } from "@/features/missions";
+import { formatDMY } from "@/features/missions";
 import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
 

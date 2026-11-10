@@ -14,22 +14,14 @@ interface UseRecruitmentSlaWatcherProps {
   enabled?: boolean;
 }
 
+const alertedToday = new Set<string>();
+
 function hasAlertedToday(key: string): boolean {
-  try {
-    const today = todayYMD();
-    return localStorage.getItem(`hrm_sla_alert_${key}_${today}`) === "1";
-  } catch {
-    return false;
-  }
+  return alertedToday.has(`${todayYMD()}:${key}`);
 }
 
 function markAlertedToday(key: string): void {
-  try {
-    const today = todayYMD();
-    localStorage.setItem(`hrm_sla_alert_${key}_${today}`, "1");
-  } catch {
-    // Ignore storage quota
-  }
+  alertedToday.add(`${todayYMD()}:${key}`);
 }
 
 export function useRecruitmentSlaWatcher({

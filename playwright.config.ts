@@ -14,7 +14,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/frontend',
   testMatch: '**/*.spec.ts',
-  testIgnore: '**/database-backed.spec.ts',
+  testIgnore: ['**/database-backed.spec.ts', '**/missions-database-backed.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

@@ -649,6 +649,8 @@ features/<feature>/
 
 **Objective:** Own the Missions destination exclusively. The former Tasks feature is not part of the current frontend architecture.
 
+**Progress (2026-11-10):** Structural migration implemented; see [Task 10 report](docs/frontend-task-10-report.md) and its complete file-move map for verification results and review limits. Changes remain uncommitted; checklist acceptance is pending review.
+
 **Target directory:** `client/src/features/missions/`
 
 **Navigation ownership (1):** `Missions`

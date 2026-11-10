@@ -100,28 +100,12 @@ const DEFAULT_CONTRACT_TYPES = [
   "FREELANCE",
 ];
 
-const POSITIONS_CACHE_KEY = "hr_positions_cache";
-const DELETED_STORAGE_KEY = "hr_deleted_position_ids";
+let positionsCache: OrgPositionOption[] = [];
+const deletedPositionIds = new Set<string>();
 
-const getDeletedSet = (): Set<string> => {
-  try {
-    const raw = localStorage.getItem(DELETED_STORAGE_KEY);
-    return raw ? new Set(JSON.parse(raw)) : new Set();
-  } catch { return new Set(); }
-};
-
-const getCachedPositions = (): OrgPositionOption[] => {
-  try {
-    const raw = localStorage.getItem(POSITIONS_CACHE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
-};
-
-const saveCachedPositions = (list: OrgPositionOption[]) => {
-  try {
-    localStorage.setItem(POSITIONS_CACHE_KEY, JSON.stringify(list));
-  } catch (e) { console.error(e); }
-};
+const getDeletedSet = (): Set<string> => deletedPositionIds;
+const getCachedPositions = (): OrgPositionOption[] => positionsCache;
+const saveCachedPositions = (list: OrgPositionOption[]) => { positionsCache = list; };
 
 export function useOrgMasterCategories(selectedBranchId?: string | null): OrgMasterCategories {
   const [businessUnits, setBusinessUnits] = useState<OrgBusinessUnitOption[]>([]);

@@ -65,20 +65,11 @@ export function useHiringRequests({
     const matchedBranch = branches.find((b) => b.id === activeBranchId);
     const resolvedBuName = matchedBranch?.name || userBranchName || "";
 
-    let savedDraft: Partial<NewHiringRequestFormState> = {};
-    try {
-      const stored = localStorage.getItem("hr_hiring_request_draft");
-      if (stored) savedDraft = JSON.parse(stored) || {};
-    } catch (err) {
-      console.warn("Could not parse draft:", err);
-    }
-
     setRequestForm({
       ...INITIAL_HIRING_REQUEST_FORM,
       company: "UNI",
       business_unit: resolvedBuName,
       branch_id: activeBranchId,
-      ...savedDraft,
     });
     setShowRequestModal(true);
   }, [canRequest, branches, targetBranch, userBranchId, userBranchName]);

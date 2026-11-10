@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { MissionRecord } from "../types";
 import { formatDateDDMMYYYY, formatTime, formatDuration, getWorkType } from "../utils";
-import { calculateFlexibleMenuPosition } from "../../missions/utils/menuPositionUtils";
+import { calculateFlexibleMenuPosition } from "@/features/missions";
 
 interface OutsideWorkTableRowProps {
   record: MissionRecord;

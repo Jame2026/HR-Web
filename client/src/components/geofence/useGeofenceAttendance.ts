@@ -6,7 +6,7 @@ import { getScheduleForDate } from "@/lib/workSchedule";
 import { useAuth } from "@/features/auth";
 import { sendPushNotificationSafe } from "@/lib/pushNotify";
 import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
-import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/missions/shared/hooks/taskAttendanceSync";
+import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/working-outside/attendance";
 import { getCachedSystemScheduleSettings, getCachedSystemSettingsRows } from "@/services/systemSettingsCache";
 import type { BranchGeofence, GeofenceAlertState } from "./types";
 import { computeShiftEndMinutes, resolveAutoCheckoutThreshold, formatMinToLabel } from "./geofenceScheduleUtils";

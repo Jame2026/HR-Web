@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { OutsideWorkTask } from "../../types";
-import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/missions/shared/hooks/taskAttendanceSync";
+import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/working-outside/attendance";
 
 export function useEmployeeOutsideWork(
   employeeId: string,

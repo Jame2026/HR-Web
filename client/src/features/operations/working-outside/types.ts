@@ -1,4 +1,4 @@
-import type { MissionRecord } from "../missions/types";
+import type { MissionRecord } from "@/features/missions";
 
 export type { MissionRecord };
 

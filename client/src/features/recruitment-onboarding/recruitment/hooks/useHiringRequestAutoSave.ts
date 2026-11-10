@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { NewHiringRequestFormState } from "../types";
 
-const DRAFT_STORAGE_KEY = "hr_hiring_request_draft";
-const AUTOSAVE_PREF_KEY = "hr_hiring_request_autosave";
+let draftInMemory: NewHiringRequestFormState | null = null;
+let autoSavePreference = true;
 
 function hasMeaningfulContent(f: NewHiringRequestFormState): boolean {
   if (!f) return false;
@@ -34,14 +34,7 @@ export function useHiringRequestAutoSave(
   setForm: React.Dispatch<React.SetStateAction<NewHiringRequestFormState>>,
   isEditing: boolean = false
 ) {
-  const [autoSaveEnabled, setAutoSaveEnabledState] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem(AUTOSAVE_PREF_KEY);
-      return stored !== null ? stored === "true" : true;
-    } catch {
-      return true;
-    }
-  });
+  const [autoSaveEnabled, setAutoSaveEnabledState] = useState<boolean>(autoSavePreference);
 
   const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
@@ -54,20 +47,14 @@ export function useHiringRequestAutoSave(
 
   const setAutoSaveEnabled = useCallback((enabled: boolean) => {
     setAutoSaveEnabledState(enabled);
-    try {
-      localStorage.setItem(AUTOSAVE_PREF_KEY, String(enabled));
-    } catch (err) {
-      console.error("Failed to persist requisition autosave preference:", err);
-    }
+    autoSavePreference = enabled;
   }, []);
 
   // Auto-hydrate existing draft directly into form state when modal opens ONLY for new requests
   useEffect(() => {
     if (isOpen && !isEditing) {
-      try {
-        const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (savedDraft) {
-          const parsed = JSON.parse(savedDraft);
+      if (draftInMemory) {
+          const parsed = draftInMemory;
           if (hasMeaningfulContent(parsed)) {
             isHydratingRef.current = true;
             lastSavedPayloadRef.current = JSON.stringify(parsed);
@@ -78,9 +65,6 @@ export function useHiringRequestAutoSave(
               isHydratingRef.current = false;
             }, 300);
           }
-        }
-      } catch (err) {
-        console.error("Failed to restore hiring request draft:", err);
       }
     } else if (!isOpen) {
       isHydratingRef.current = false;
@@ -104,16 +88,9 @@ export function useHiringRequestAutoSave(
 
     autoSaveTimerRef.current = setTimeout(() => {
       try {
-        let merged = { ...form };
-        const stored = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (stored) {
-          const prevStored = JSON.parse(stored);
-          if (prevStored && typeof prevStored === "object") {
-            merged = { ...prevStored, ...form };
-          }
-        }
+        const merged = { ...draftInMemory, ...form };
         const stringified = JSON.stringify(merged);
-        localStorage.setItem(DRAFT_STORAGE_KEY, stringified);
+        draftInMemory = merged;
         lastSavedPayloadRef.current = stringified;
         setLastSavedAt(new Date());
         setAvailableDraft(null);
@@ -135,16 +112,9 @@ export function useHiringRequestAutoSave(
   const saveDraftManually = useCallback(() => {
     if (!hasMeaningfulContent(form)) return false;
     try {
-      let merged = { ...form };
-      const stored = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (stored) {
-        const prevStored = JSON.parse(stored);
-        if (prevStored && typeof prevStored === "object") {
-          merged = { ...prevStored, ...form };
-        }
-      }
+      const merged = { ...draftInMemory, ...form };
       const stringified = JSON.stringify(merged);
-      localStorage.setItem(DRAFT_STORAGE_KEY, stringified);
+      draftInMemory = merged;
       lastSavedPayloadRef.current = stringified;
       setLastSavedAt(new Date());
       setAvailableDraft(null);
@@ -165,7 +135,7 @@ export function useHiringRequestAutoSave(
 
   const clearDraft = useCallback(() => {
     try {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      draftInMemory = null;
       lastSavedPayloadRef.current = "";
       setLastSavedAt(null);
       setAvailableDraft(null);

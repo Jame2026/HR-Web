@@ -12,6 +12,8 @@ interface ExportHiringRequestModalProps {
   defaultMode?: ExportPdfMode;
 }
 
+const buLogoCache = new Map<string, string>();
+
 export const ExportHiringRequestModal = memo(function ExportHiringRequestModal({
   isOpen,
   onClose,
@@ -58,7 +60,7 @@ export const ExportHiringRequestModal = memo(function ExportHiringRequestModal({
       const isHrOnly = isHrDivisionScope(rawBu, request.department, request.division);
 
       const buKey = rawBu.toLowerCase().replace(/[^a-z0-9]/g, "_");
-      const cachedLogo = localStorage.getItem(`hrm_bu_logo_${buKey}`);
+      const cachedLogo = buLogoCache.get(buKey);
 
       if (cachedLogo) {
         setBuLogo(cachedLogo);
@@ -114,15 +116,11 @@ export const ExportHiringRequestModal = memo(function ExportHiringRequestModal({
       if (typeof reader.result === "string") {
         const logoData = reader.result;
         setBuLogo(logoData);
-        // Cache to localStorage for this BU so subsequent exports don't need re-upload
+        // Keep the uploaded logo available for subsequent exports in this session.
         const rawBu = request.business_unit || request.branches?.name || "OPS SOLUTIONS CO., LTD";
         const buKey = rawBu.toLowerCase().replace(/[^a-z0-9]/g, "_");
-        try {
-          localStorage.setItem(`hrm_bu_logo_${buKey}`, logoData);
-        } catch (err) {
-          console.warn("Could not cache logo in localStorage:", err);
-        }
-        toast("Logo Uploaded", `BU logo "${file.name}" uploaded and cached successfully.`, "success");
+        buLogoCache.set(buKey, logoData);
+        toast("Logo Uploaded", `BU logo "${file.name}" uploaded and cached for this session.`, "success");
       }
     };
     reader.readAsDataURL(file);
@@ -135,7 +133,7 @@ export const ExportHiringRequestModal = memo(function ExportHiringRequestModal({
     if (request) {
       const rawBu = request.business_unit || request.branches?.name || "OPS SOLUTIONS CO., LTD";
       const buKey = rawBu.toLowerCase().replace(/[^a-z0-9]/g, "_");
-      localStorage.removeItem(`hrm_bu_logo_${buKey}`);
+      buLogoCache.delete(buKey);
     }
   };
 

@@ -89,22 +89,5 @@ export function isCandidateApprovalVerified(candidate: Candidate): boolean {
   );
   if (hasDoc) return true;
 
-  try {
-    const raw = localStorage.getItem("hrm_candidate_approvals_store");
-    if (raw) {
-      const list = JSON.parse(raw);
-      const found = list.find((a: any) => a.candidate_id === candidate.id);
-      if (
-        found &&
-        (found.status === "approved" ||
-          (found.signatories &&
-            (found.signatories.ceo?.status === "approved" ||
-              found.signatories.chairwoman?.status === "approved")))
-      ) {
-        return true;
-      }
-    }
-  } catch (_e) { /* parsing errors are non-fatal; return false */ }
-
   return false;
 }
