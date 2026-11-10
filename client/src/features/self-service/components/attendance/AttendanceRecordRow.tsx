@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { calcNetHours } from "@/features/time-attendance/attendance/constants";
+import { calcNetHours } from "@/features/attendance-scheduling";
 
 interface RecordItem {
   id: string;

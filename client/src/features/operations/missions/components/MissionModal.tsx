@@ -1,5 +1,5 @@
 import React from "react";
-import { CreateMissionModal } from "@/features/time-attendance/attendance/components/schedule-matrix/CreateMissionModal";
+import { CreateMissionModal } from "@/features/attendance-scheduling";
 
 interface MissionModalProps {
   isOpen: boolean;

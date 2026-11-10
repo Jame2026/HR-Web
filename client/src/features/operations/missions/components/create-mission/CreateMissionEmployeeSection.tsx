@@ -1,6 +1,6 @@
 import React from "react";
 import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
-import type { FullEmployee } from "@/features/time-attendance/attendance/components/schedule-matrix/CellLeaveEmployeeCard";
+import type { FullEmployee } from "@/features/attendance-scheduling";
 
 interface CreateMissionEmployeeSectionProps {
   isSelfMode: boolean;

@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import {
   getOrFetchScheduleTemplates,
   getOrFetchShifts,
-} from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
-import type { ScheduleTemplate } from "@/features/time-attendance/attendance/components/schedule-templates/types";
-import type { ManagedShift } from "@/features/time-attendance/attendance/components/shifts-manager/types";
+} from "@/features/attendance-scheduling";
+import type { ScheduleTemplate } from "@/features/attendance-scheduling";
+import type { ManagedShift } from "@/features/attendance-scheduling";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { api } from "@/shared/lib/apiClient";
 

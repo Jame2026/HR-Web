@@ -5,7 +5,7 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "../../../nameUtils";
 import { api } from "@/shared/lib/apiClient";
 import type { OrgJoiningDepartmentItem } from "./OrgJoiningInfoSection";
-import { useShiftsManager } from "@/features/time-attendance/attendance/components/shifts-manager/useShiftsManager";
+import { useShiftsManager } from "@/features/attendance-scheduling";
 
 interface OrgLeadershipFieldsProps {
   form: EmployeeFormState;

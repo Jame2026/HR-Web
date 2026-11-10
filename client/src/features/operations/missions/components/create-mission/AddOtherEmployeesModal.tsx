@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import type { FullEmployee } from "@/features/time-attendance/attendance/components/schedule-matrix/CellLeaveEmployeeCard";
+import type { FullEmployee } from "@/features/attendance-scheduling";
 
 interface AddOtherEmployeesModalProps {
   isOpen: boolean;

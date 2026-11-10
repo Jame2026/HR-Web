@@ -1,5 +1,5 @@
 import { api } from '@/shared/lib/apiClient';
-import type { BranchScheduleData, WorkingHoursFormState } from '@/features/time-attendance/attendance/tabs/working-hours/types';
+import type { BranchScheduleData, WorkingHoursFormState } from '@/features/attendance-scheduling';
 
 type SettingRow = { key: string; value: string | null };
 

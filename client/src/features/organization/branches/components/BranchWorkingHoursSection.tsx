@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import type { Branch } from "../types";
 import { toast } from "@/components/Toast";
-import type { WorkingHoursFormState, BranchScheduleData } from "@/features/time-attendance/attendance/tabs/working-hours/types";
-import { WorkingHoursKpiCards } from "@/features/time-attendance/attendance/tabs/working-hours/WorkingHoursKpiCards";
-import { WorkingHoursSessionWindows } from "@/features/time-attendance/attendance/tabs/working-hours/WorkingHoursSessionWindows";
-import { AdjustWorkingHoursModal } from "@/features/time-attendance/attendance/tabs/working-hours/AdjustWorkingHoursModal";
+import type { WorkingHoursFormState, BranchScheduleData } from "@/features/attendance-scheduling";
+import { WorkingHoursKpiCards } from "@/features/attendance-scheduling";
+import { WorkingHoursSessionWindows } from "@/features/attendance-scheduling";
+import { AdjustWorkingHoursModal } from "@/features/attendance-scheduling";
 import { fetchBranchSchedule, saveBranchSchedule } from "../services/branchWorkingHoursService";
 
 interface Props {

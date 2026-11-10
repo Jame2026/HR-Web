@@ -52,7 +52,10 @@ router.post('/resolve-user-ids', referenceController.resolveUserIds);
 
 // 1. Branches & Locations (Cached 24h)
 router.get('/branches', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getBranches);
-router.get('/work-locations', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getWorkLocations);
+router.get('/work-locations', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  next();
+}, referenceController.getWorkLocations);
 router.post('/work-locations', referenceController.createWorkLocation);
 router.patch('/work-locations/:id', referenceController.updateWorkLocation);
 router.patch('/work-locations/:id/default', referenceController.setDefaultWorkLocation);

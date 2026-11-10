@@ -6,7 +6,7 @@ import { LeaveRequestsTabContent } from "./requests/LeaveRequestsTabContent";
 import { LeaveBalancesTabContent } from "./balances/LeaveBalancesTabContent";
 import { LeaveCalendarTabContent } from "./calendar/LeaveCalendarTabContent";
 import { LeaveModalsContainer } from "./modals/LeaveModalsContainer";
-import { HolidaysModal } from "../../attendance/components/holidays/HolidaysModal";
+import { HolidaysModal } from "@/features/attendance-scheduling";
 import type { useLeave } from "../hooks/useLeave";
 import { usePermissions } from "@/features/auth";
 

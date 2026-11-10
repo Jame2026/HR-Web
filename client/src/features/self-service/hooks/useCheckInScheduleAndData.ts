@@ -5,7 +5,7 @@ import { getCachedSystemScheduleSettings } from "@/services/systemSettingsCache"
 import {
   resolveEmployeeDailySchedule,
   enrichAttendanceRecordWithDynamicSchedule,
-} from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
+} from "@/features/attendance-scheduling";
 import { useEmployeeBranchGeofence } from "./checkin/useEmployeeBranchGeofence";
 import { useEmployeeOutsideWork } from "./checkin/useEmployeeOutsideWork";
 import { useEmployeeShiftAssignment } from "./checkin/useEmployeeShiftAssignment";

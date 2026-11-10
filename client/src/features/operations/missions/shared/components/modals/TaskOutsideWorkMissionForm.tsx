@@ -1,8 +1,8 @@
 import { useMemo, memo } from "react";
 import type { Employee, Task } from "../../types";
-import { CellLeaveEmployeeCard } from "@/features/time-attendance/attendance/components/schedule-matrix/CellLeaveEmployeeCard";
-import { MissionOtherEmployeesTable } from "@/features/time-attendance/attendance/components/schedule-matrix/MissionOtherEmployeesTable";
-import { CellLeaveAttachment } from "@/features/time-attendance/attendance/components/schedule-matrix/CellLeaveAttachment";
+import { CellLeaveEmployeeCard } from "@/features/attendance-scheduling";
+import { MissionOtherEmployeesTable } from "@/features/attendance-scheduling";
+import { CellLeaveAttachment } from "@/features/attendance-scheduling";
 import { TaskMissionWorkFields } from "./TaskMissionWorkFields";
 
 export interface LocationData {

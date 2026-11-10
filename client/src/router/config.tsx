@@ -65,10 +65,10 @@ const LeaveCalendar = lazy(() => import("@/features/time-attendance/leave-calend
 const PayrollApproval = lazy(() => import("@/features/payroll-finance/payroll-approval/page"));
 const Performance = lazy(() => import("@/features/employee-relations/performance/page"));
 const Announcements = lazy(() => import("@/features/system-admin/announcements/page"));
-const Shifts = lazy(() => import("@/features/time-attendance/shifts/page"));
+const Shifts = lazy(() => import("@/features/attendance-scheduling/shifts/page"));
 const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page"));
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
-const Attendance = lazy(() => import("@/features/time-attendance/attendance/page"));
+const Attendance = lazy(() => import("@/features/attendance-scheduling/attendance-logs/page"));
 const TerminalPage = lazyWithRetry(() => import("@/features/time-attendance/terminal/page"));
 const Training = lazy(() => import("@/features/employee-relations/training/page"));
 const Disciplinary = lazy(() => import("@/features/employees-hr/warnings/page"));

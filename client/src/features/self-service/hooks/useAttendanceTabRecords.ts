@@ -5,7 +5,7 @@ import {
   getOrFetchScheduleTemplates,
   getOrFetchShifts,
   enrichAttendanceRecordWithDynamicSchedule,
-} from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
+} from "@/features/attendance-scheduling";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
 import { ownAttendance } from "@/features/self-service/api/selfServiceApi";
 
