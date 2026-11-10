@@ -72,20 +72,20 @@ export function useHireData() {
       const isCrossBranchHR = canViewCrossBranch;
       const shouldScopeToBranch = !isCrossBranchHR && Boolean(targetBranch && !isHrDivisionBranch);
 
-      const [j, c, aggregate] = await Promise.all([
-        api.get<Job[]>(`/recruitment/jobs${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
-        api.get<Candidate[]>(`/recruitment/candidates${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`).then((data) => ({ data })),
+      const [rawJobs, rawCandidates, aggregate] = await Promise.all([
+        api.get<Job[]>(`/recruitment/jobs${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`),
+        api.get<Candidate[]>(`/recruitment/candidates${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`),
         api.get<any>(`/recruitment/hire-data${shouldScopeToBranch && targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`),
       ]);
       const { interviews: i, branches: b, hiringRequests: hr, employees: empData, roleAssignments } = aggregate;
 
-      const rawJobs = (j as unknown as Job[]) || [];
-      const jobIds = new Set(rawJobs.map((x) => x.id));
+      const jobsList = rawJobs || [];
+      const jobIds = new Set(jobsList.map((x) => x.id));
 
-      const rawCandidates = (c as unknown as Candidate[]) || [];
+      const candidatesList = rawCandidates || [];
       const filteredCandidates = shouldScopeToBranch
-        ? rawCandidates.filter((cand) => !cand.job_posting_id || jobIds.has(cand.job_posting_id))
-        : rawCandidates;
+        ? candidatesList.filter((cand) => !cand.job_posting_id || jobIds.has(cand.job_posting_id))
+        : candidatesList;
 
       const candIds = new Set(filteredCandidates.map((x) => x.id));
 
@@ -93,9 +93,9 @@ export function useHireData() {
         (iv) => candIds.has(iv.candidate_id)
       );
 
-      setJobs(rawJobs);
+      setJobs(jobsList);
       setCandidates(filteredCandidates);
-      setAllCandidates(rawCandidates);
+      setAllCandidates(candidatesList);
       setInterviews(filteredInterviews);
 
       const allBranches = visibleBranches && visibleBranches.length > 0
