@@ -164,6 +164,7 @@ export class OfferLetterService {
       }
     }
     update.status = nextStatus!;
+    const auditAction = { approve: 'approved', issue: 'processed', accept: 'approved', reject: 'rejected' }[input.action];
 
     return prisma.$transaction(async (tx) => {
       const changed = await tx.offer_letters.updateMany({ where: { id, status: offer.status, deleted_at: null }, data: update as never });
@@ -180,7 +181,7 @@ export class OfferLetterService {
         await tx.candidates.update({ where: { id: candidate.id }, data: { stage: stageKey, documents: [...preserved, document] } });
       }
       const updated = await tx.offer_letters.findUniqueOrThrow({ where: { id } });
-      await tx.audit_logs.create({ data: { module: 'hire', action: input.action, entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `${input.action} offer ${offer.offer_number}`, metadata: { from_status: offer.status, to_status: nextStatus, notes: input.notes ?? null } } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: auditAction, entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `${input.action} offer ${offer.offer_number}`, metadata: { workflow_action: input.action, from_status: offer.status, to_status: nextStatus, notes: input.notes ?? null } } });
       return serializeModelRow('offer_letters', updated);
     });
   }

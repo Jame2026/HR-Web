@@ -19,12 +19,20 @@
 | `npm run type --prefix client` | Passed |
 | `npm run lint --prefix client` | Passed |
 | `npm run build --prefix client` | Passed; emitted the existing PostCSS `from` warning and large-chunk warnings |
+| `npm --prefix server run type-check` | Passed after the offer and contract audit-action corrections. |
 | `npm run test:e2e:frontend -- --project=chromium --workers=1 tests/frontend/recruitment-onboarding.spec.ts` | Passed: 2 tests. Seven routes loaded without browser console errors; onboarding and offboarding start modals opened; Hire candidate approval action submitted; employee without Hire permission was denied direct URL access. |
 | Existing `npm run test:e2e:frontend` suite | 1 passed, 1 failed before reaching Task 08 assertions: the existing API migration test timed out waiting for `/profile` to request `/api/v1/employees/me/profile-data`. |
+| `npm --prefix server run test:e2e:recruitment` | Passed: cross-branch recruiter assignment rejected without mutation against the configured database. |
+| `npm --prefix server run test:e2e:lifecycle` (extended with offer and contract transitions) | Passed after the audit-action correction: offer creation, four approval stages, issue and acceptance; contract creation, approvals, issue, signature and completion; candidate hire with 17 documents and 17 checklist tasks; checklist completion and audit; offboarding creation, status completion and clearance completion. Temporary records and the test session were cleaned up. |
 
 ## Completion status
 
-The migration, static checks and focused browser checks are complete. The focused checks use mocked API responses. Offer/contract lifecycle, checklist completion, offboarding submission, real backend data, and mobile/responsive interaction remain **unverified**; the Task 08 plan should not be marked fully complete until those workflows are exercised against representative data.
+The migration, frontend static checks and focused browser checks are complete. The browser checks use mocked API responses. Database-backed API checks now verify offers, contracts, onboarding, checklist completion and offboarding submission/completion. Verification exposed two backend audit failures, which have now been corrected:
+
+- Offer decisions now map `approve` and `accept` to audit action `approved`, `issue` to `processed`, and `reject` to `rejected`. The original decision remains in `metadata.workflow_action`, along with the previous and next statuses.
+- Contract advancement now uses audit action `updated` and records the previous and next statuses in metadata. Contract status transitions and permissions are preserved.
+
+These values match the existing `audit_logs_action_check`; no database schema change is needed. The complete API lifecycle regression now passes against the configured database. Browser submissions against the real backend and mobile/responsive interaction remain unverified, so full Task 08 acceptance is still pending those checks.
 
 During browser verification, the Hire data hook was found wrapping job and candidate arrays in `{ data }` and then treating those wrappers as arrays. It now consumes the arrays returned by the API client directly. The focused browser tests cover this path and report no console errors.
 

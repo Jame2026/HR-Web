@@ -112,7 +112,7 @@ export class EmploymentContractService {
       const changed = await tx.employment_contracts.updateMany({ where: { id, status: row.status, deleted_at: null }, data: data as never });
       if (changed.count !== 1) throw new ConflictError('Another user changed this contract stage');
       const updated = await tx.employment_contracts.findUniqueOrThrow({ where: { id } });
-      await tx.audit_logs.create({ data: { module: 'hire', action: input.stage, entity_type: 'employment_contract', entity_id: id, branch_id: row.branch_id, actor_name: actor, actor_role: req.user?.role || 'Staff', description: `Advanced contract ${row.contract_number} to ${input.stage}`, metadata: { notes: input.notes ?? null } } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'employment_contract', entity_id: id, branch_id: row.branch_id, actor_name: actor, actor_role: req.user?.role || 'Staff', description: `Advanced contract ${row.contract_number} to ${input.stage}`, metadata: { from_status: row.status, to_status: input.stage, notes: input.notes ?? null } } });
       return serializeModelRow('employment_contracts', updated);
     });
   }

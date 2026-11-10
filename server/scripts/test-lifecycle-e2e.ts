@@ -12,7 +12,10 @@ let employeeId: string | null = null;
 let onboardingId: string | null = null;
 let offboardingId: string | null = null;
 let offboardingTaskId: string | null = null;
+let offerId: string | null = null;
+let contractId: string | null = null;
 const serverRef: { current?: Server } = {};
+const workflowFailures: string[] = [];
 
 async function main() {
   const assignment = await prisma.user_role_assignments.findFirst({
@@ -50,6 +53,52 @@ async function main() {
     select: { id: true },
   });
   candidateId = candidate.id;
+
+  const write = async (path: string, body: unknown) => {
+    const response = await fetch(`${base}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+    const result = await response.json() as { data?: any; message?: string };
+    if (!response.ok) throw new Error(`${path} failed (${response.status}): ${result.message}`);
+    return result.data;
+  };
+  const offer = await write('/recruitment/offers', {
+    candidate_id: candidate.id, base_salary: 100, target_start_date: '2027-01-01',
+  });
+  offerId = offer.id;
+  try {
+    for (const status of ['pending_hr_manager', 'pending_hr_director', 'pending_chairwoman', 'approved']) {
+      const approved = await write(`/recruitment/offers/${offerId}/decision`, { action: 'approve' });
+      if (approved.status !== status) throw new Error(`Offer approval expected ${status}, received ${approved.status}`);
+    }
+    for (const [action, status] of [['issue', 'issued'], ['accept', 'accepted']]) {
+      const updated = await write(`/recruitment/offers/${offerId}/decision`, { action });
+      if (updated.status !== status) throw new Error(`Offer ${action} expected ${status}, received ${updated.status}`);
+    }
+    const persistedOffer = await prisma.offer_letters.findUniqueOrThrow({ where: { id: offerId! } });
+    if (persistedOffer.status !== 'accepted') throw new Error('Accepted offer was not persisted');
+    console.log('PASS offer creation, four approval stages, issue and acceptance');
+  } catch (error) {
+    workflowFailures.push(`Offer workflow: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  try {
+    const contract = await write('/recruitment/contracts', {
+      candidate_id: candidate.id, offer_id: offerId, position_title: 'Lifecycle E2E',
+      department: 'E2E', business_unit_name: 'E2E', contract_type: 'probationary',
+      start_date: '2027-01-01', probation_months: 3, monthly_salary: 100, currency: 'USD',
+    });
+    contractId = contract.id;
+    for (const stage of ['hr_director_approval', 'chairwoman_approval', 'issued', 'signed', 'completed']) {
+      const updated = await write(`/recruitment/contracts/${contractId}/advance`, { stage });
+      if (updated.status !== stage) throw new Error(`Contract expected ${stage}, received ${updated.status}`);
+    }
+    const persistedContract = await prisma.employment_contracts.findUniqueOrThrow({ where: { id: contractId! } });
+    if (persistedContract.status !== 'completed' || !persistedContract.signed_by_candidate || !persistedContract.signed_by_company) {
+      throw new Error('Completed and signed contract was not persisted');
+    }
+    console.log('PASS contract creation, approvals, issue, signature and completion');
+  } catch (error) {
+    workflowFailures.push(`Contract workflow: ${error instanceof Error ? error.message : String(error)}`);
+  }
 
   const started = await fetch(`${base}/onboarding/start`, {
     method: 'POST', headers, body: JSON.stringify({ candidateId: candidate.id }),
@@ -125,6 +174,7 @@ async function main() {
     throw new Error(`Offboarding clearance update failed (${completed.status}): ${JSON.stringify(completedBody)}`);
   }
   console.log('PASS offboarding asset clearance task completion');
+  if (workflowFailures.length) throw new Error(workflowFailures.join('\n'));
 }
 
 let runError: unknown;
@@ -154,6 +204,14 @@ try {
     await prisma.onboarding_requests.deleteMany({ where: { id: onboardingId } });
   }
   if (employeeId) await prisma.employees.deleteMany({ where: { id: employeeId } });
+  if (contractId) {
+    await prisma.audit_logs.deleteMany({ where: { entity_id: contractId } });
+    await prisma.employment_contracts.deleteMany({ where: { id: contractId } });
+  }
+  if (offerId) {
+    await prisma.audit_logs.deleteMany({ where: { entity_id: offerId } });
+    await prisma.offer_letters.deleteMany({ where: { id: offerId } });
+  }
   if (candidateId) {
     await prisma.audit_logs.deleteMany({ where: { entity_id: candidateId } });
     await prisma.candidate_applications.deleteMany({ where: { candidate_id: candidateId } });
