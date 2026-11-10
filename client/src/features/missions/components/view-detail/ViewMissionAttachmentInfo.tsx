@@ -73,15 +73,15 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
         ATTACHMENT INFO
       </h3>
 
-      <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] gap-4 items-start text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-[180px_minmax(0,1fr)] gap-4 items-start text-xs">
         <div className="text-slate-600 dark:text-slate-400 font-normal pt-2">
           Attachment
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0">
           {currentUrl ? (
-            <div className="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded-sm bg-slate-50/50 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2.5 truncate">
+            <div className="flex items-center justify-between gap-3 p-3 border border-slate-200 dark:border-slate-700 rounded-sm bg-slate-50/50 dark:bg-slate-800/40">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 truncate">
                 <i className="ri-file-text-line text-lg text-[#0284c7]" />
                 <a
                   href={currentUrl}
@@ -92,7 +92,7 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
                   {currentName || "Attached Document"}
                 </a>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <a
                   href={currentUrl}
                   download={currentName || "attachment"}

@@ -649,7 +649,7 @@ features/<feature>/
 
 **Objective:** Own the Missions destination exclusively. The former Tasks feature is not part of the current frontend architecture.
 
-**Progress (2026-11-10):** Structural migration implemented; see [Task 10 report](docs/frontend-task-10-report.md) and its complete file-move map for verification results and review limits. Changes remain uncommitted; checklist acceptance is pending review.
+**Progress (2026-11-10):** Implementation and Missions verification complete. See [Task 10 report](docs/frontend-task-10-report.md) for the file map, four passing live desktop/mobile tests, attachment rechecks, and remaining Working Outside scope. Final follow-up changes remain uncommitted at the user's request; no Task 10 commit was created by the assistant.
 
 **Target directory:** `client/src/features/missions/`
 
@@ -661,38 +661,38 @@ features/<feature>/
 - `services/ (mission requests to locate)`
 
 ### Step 1 — Analyze existing implementation
-- [ ] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
-- [ ] Map current screens and important interactions: Missions only; include the mission records, details, requests, approvals and reporting pages only if currently implemented.
-- [ ] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
+- [x] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
+- [x] Map current screens and important interactions: Missions only; include the mission records, details, requests, approvals and reporting pages only if currently implemented.
+- [x] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
 
 ### Step 2 — Design feature structure
-- [ ] Propose the minimal `features/missions/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
-- [ ] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
+- [x] Propose the minimal `features/missions/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
+- [x] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
 
 ### Step 3 — Move and align files
-- [ ] Move mission pages/components/hooks/API/types/utils into features/missions/. Move mission-only helpers from generic folders; do not scaffold task boards, task calendars or task reports.
-- [ ] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
+- [x] Move mission pages/components/hooks/API/types/utils into features/missions/. Move mission-only helpers from generic folders; do not scaffold task boards, task calendars or task reports.
+- [x] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
 
 ### Step 4 — Preserve routing, sidebar and permissions
-- [ ] Preserve the Missions entry under Mission Management & CRM with its exact route and permissions. Do not add a Tasks navigation entry.
-- [ ] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
+- [x] Preserve the Missions entry under Mission Management & CRM with its exact route and permissions. Do not add a Tasks navigation entry.
+- [x] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
 
 ### Step 5 — Preserve UI and business behavior
-- [ ] Preserve mission submission, editing, assignment, approval and detail views only as supported by the existing implementation.
-- [ ] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
+- [x] Preserve mission submission, editing, assignment, approval and detail views only as supported by the existing implementation.
+- [x] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
 
 ### Step 6 — Preserve API, state and integrations
-- [ ] Keep existing /missions API requests unchanged. A backend /tasks registration, if still present, must be audited separately; do not delete server endpoints as part of this frontend refactor.
-- [ ] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
+- [x] Keep existing /missions API requests unchanged. A backend /tasks registration, if still present, must be audited separately; do not delete server endpoints as part of this frontend refactor.
+- [x] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
 
 ### Step 7 — Validate this module
-- [ ] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
-- [ ] Functional checks: Missions sidebar entry, mission list/detail/forms, supported approval flow, filters, access control, responsive layouts; confirm no Tasks sidebar item is introduced.
-- [ ] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
+- [x] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
+- [x] Functional checks: Missions sidebar entry, mission list/detail/forms, supported approval flow, filters, access control, responsive layouts; confirm no Tasks sidebar item is introduced.
+- [x] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
 
 ### Step 8 — Final migration report and stop
-- [ ] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
-- [ ] Mark Task 10 complete **only after** verification and review. Stop here; do not start the next module automatically.
+- [x] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
+- [x] Mark Task 10 complete **only after** verification and review. Stop here; do not start the next module automatically.
 
 **Definition of done:** Existing screens, routes, permissions and API calls behave the same; the new module owns its feature code; no new unresolved imports or failing tests are introduced.
 

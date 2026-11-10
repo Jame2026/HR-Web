@@ -1,6 +1,6 @@
 # Task 10 — Missions Management
 
-Status: structural migration implemented; static checks and storage regression tests passed; final live browser verification in progress.
+Status: Task 10 implementation and verification complete within the Missions scope. Final follow-up changes remain uncommitted and ready for review.
 
 ## Ownership and file moves
 
@@ -38,7 +38,7 @@ The [complete file map](frontend-task-10-file-map.csv) records all 71 moves. Mos
 
 Working Outside remains a separate destination and retains its existing owner directory for its later Task 11 migration. These moves remove outside-only files from the mission owner; they do not migrate the full Working Outside module to its final root.
 
-The initial structural audit compared each moved file against HEAD, excluding import declarations, blank lines and indentation: 70 of 71 implementations were identical. Following live verification, **69 of 71 files retain identical business text**, with two reviewed exceptions: the mission request service's three unused Outside Work request functions were removed after checking all frontend consumers, and mission detail attachment persistence was corrected as described below. The existing `outsideWorkService.ts` owns the live list/check-in/check-out functions and remains in use.
+The initial structural audit compared each moved file against the starting commit `ab9896a8`, excluding import declarations, blank lines and indentation: 70 of 71 implementations were identical. Following live verification, **69 of 71 files retain identical business text**, with two reviewed exceptions: the mission request service's three unused Outside Work request functions were removed after checking all frontend consumers, and mission detail attachment persistence was corrected as described below. The existing `outsideWorkService.ts` owns the live list/check-in/check-out functions and remains in use.
 
 ## Consumer and dependency updates
 
@@ -77,7 +77,8 @@ The current implementation exposes request submission, existing status display, 
 | `npm run build:client` | Passed; existing PostCSS `from` and large chunk warnings remain |
 | `npm run test:e2e:frontend -- --project=chromium --workers=1 tests/frontend/missions.spec.ts` | Passed: 6 tests at desktop and mobile widths |
 | `npm --prefix server run test:http -- --testMatch "**/storage*.test.mjs"` | Passed: 7 configuration and storage-adapter tests |
-| `npx playwright test --config playwright.missions-db.config.ts` | Final rerun pending; live attachment upload/download/removal already passed on desktop and mobile |
+| `npx playwright test --config playwright.missions-db.config.ts` | Passed: 4 live browser tests covering mission lifecycle and attachments on desktop and mobile |
+| `npx playwright test --config playwright.missions-db.config.ts -g "attachment upload"` | Passed: 2 targeted live rechecks after the mobile layout correction, including viewport bounds for Download/Remove controls |
 | Business-text comparison and old-path reference audit | 69 identical implementations; reviewed duplicate-request removal and durable attachment fix |
 | `git diff --check` | Passed after normalizing changed import lines |
 
@@ -102,10 +103,12 @@ The live cases exercise browser assignment/submission, fresh API reads, comments
 
 Two runtime defects were found and corrected:
 
-1. The detail attachment control persisted `blob:` URLs, which cease to be usable after the document closes. It now uses the existing `uploadFileToS3` helper, persists the returned durable URL and name, and attempts to remove a new upload if saving its mission reference fails.
+1. The detail attachment control persisted `blob:` URLs, which cease to be usable after the document closes. It now uses the existing `uploadFileToS3` helper, persists the returned durable URL and name, and attempts to remove a new upload if saving its mission reference fails. Any previously saved `blob:` links require the original file to be uploaded again; their file contents cannot be recovered from the URL alone.
 2. The storage API returned HTTP 501 because deployed environment files and `server/.env.example` use `AWS_S3_BUCKET`, `AWS_S3_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, while the adapter only read `S3_*` names. Configuration now accepts those existing AWS aliases. Explicit `S3_*` settings retain precedence. Standard AWS storage derives its public URL when no explicit URL/endpoint is configured. Custom endpoints retain their existing explicit configuration. No credentials or bucket policies were changed.
 
 Regression tests cover legacy AWS configuration, explicit S3/custom-endpoint precedence, disabled storage without credentials, and existing upload/download/delete adapter behavior. The actual upload/download/remove cases passed in both browser viewports after this correction.
+
+Screenshot review also found clipped attachment actions on mobile. The attachment label/control grid now stacks below the small-screen breakpoint and constrains the file row so Download and Remove stay within the viewport. Both live attachment tests were rerun with explicit control-bound checks and passed. The final client production build also passed. Desktop and mobile screenshots were visually inspected.
 
 Early live test attempts required locator corrections for decorative icon prefixes in action/back buttons. A rapid sequence of reloads also reached the existing API rate limit and redirected one test browser to login. The harness now respects that rate-limit window before starting each case and preserves refreshed session tokens across navigation; application security settings were not weakened.
 
@@ -113,4 +116,4 @@ Notification delivery is intentionally suppressed so verification does not messa
 
 ## Delivery
 
-All changes remain uncommitted and unstaged, as requested. The existing recruitment edits present at the start were preserved. The browser specs and setup are explicitly allowed by `.gitignore` so they remain visible for review. Final Task 10 acceptance awaits the live browser rerun; Task 11 has not been started.
+No commit was created by the assistant for Task 10. During verification, workspace HEAD advanced externally to `479cf3c4`, which already includes the structural moves, live-test setup and storage configuration compatibility correction. The final attachment layout, viewport assertions, checklist and report updates remain uncommitted and unstaged. The existing recruitment edits present at the start were preserved. All four live cases passed, followed by two passing attachment layout rechecks. Temporary employee, missions, comments, session and uploaded files were cleaned up. Task 10 is complete within its Missions scope; the full Task 11 root-directory migration has not been performed by this task.

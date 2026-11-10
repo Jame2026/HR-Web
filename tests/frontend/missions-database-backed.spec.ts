@@ -118,6 +118,12 @@ test('mission attachment upload survives reload and can be downloaded and remove
     await page.reload();
     const attachment = page.getByRole('link', { name: 'mission-verification.pdf', exact: true });
     await expect(attachment).toBeVisible();
+    for (const control of [page.getByRole('link', { name: 'Download', exact: true }), page.getByTitle('Remove attachment', { exact: true })]) {
+      const bounds = await control.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
     await page.screenshot({ path: testInfo.outputPath('mission-attachment.png'), fullPage: true });
     const fileRead = await request.get((await attachment.getAttribute('href'))!);
     expect(fileRead.ok()).toBe(true);
