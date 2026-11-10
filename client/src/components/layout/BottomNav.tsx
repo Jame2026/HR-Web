@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { RoomGeometricIcon } from "@/components/icons/RoomGeometricIcon";
 
 export default function BottomNav() {

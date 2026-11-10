@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { todayYMD, zonedParts } from "@/lib/date";
 import { getScheduleForDate } from "@/lib/workSchedule";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { sendPushNotificationSafe } from "@/lib/pushNotify";
 import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { syncMultiDayOutsideWorkAttendance } from "@/features/operations/missions/shared/hooks/taskAttendanceSync";

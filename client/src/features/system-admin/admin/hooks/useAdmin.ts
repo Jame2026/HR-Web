@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { AdminTab } from "../types";
 import { useAdminData } from "./useAdminData";

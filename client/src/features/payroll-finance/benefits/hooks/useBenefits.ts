@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { BenefitPlan, BenefitTabKey, PlanFormState } from "../types";
 import { useBenefitsData } from "./useBenefitsData";

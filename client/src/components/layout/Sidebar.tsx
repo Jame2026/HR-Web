@@ -1,8 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState, useCallback } from "react";
 import { useSidebar } from "./SidebarContext";
-import { useAuth } from "@/context/AuthContext";
-import { isBootstrapAdminEmail, usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { isBootstrapAdminEmail, usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useTheme } from "@/context/ThemeContext";

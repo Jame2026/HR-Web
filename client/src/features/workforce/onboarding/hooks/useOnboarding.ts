@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { api } from "@/shared/lib/apiClient";
 import { useOnboardingData } from "./useOnboardingData";
 import { useOnboardingCalculations } from "./useOnboardingCalculations";

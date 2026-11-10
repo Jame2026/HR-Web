@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { toast } from "@/components/Toast";
 import { playAnnouncementAlertSound } from "@/lib/alertSounds";
 import { getStoredAlertIntervalSeconds } from "@/lib/announcementAlertTypes";

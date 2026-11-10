@@ -3,7 +3,7 @@ import type { OfferLetter } from "../../../types";
 import type { WorkflowModalType } from "../../../hooks/useOfferLetters";
 import { useBranchScope } from "@/context/BranchContext";
 import { isHrDivisionScope } from "@/services/formLogoService";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 
 export interface UseOfferWorkflowStateProps {

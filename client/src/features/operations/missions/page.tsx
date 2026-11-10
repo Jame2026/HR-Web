@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useMissionsData } from "./hooks/useMissionsData";
 import { MissionsHeader } from "./components/MissionsHeader";
 import { MissionsFilterBar } from "./components/MissionsFilterBar";

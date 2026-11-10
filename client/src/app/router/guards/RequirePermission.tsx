@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { isBootstrapAdminEmail, usePermissions } from "@/hooks/usePermissions";
-import { useAuth } from "@/context/AuthContext";
+﻿import type { ReactNode } from "react";
+import { isBootstrapAdminEmail, usePermissions } from "@/features/auth";
+import { useAuth } from "@/features/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 function LoadingScreen() {

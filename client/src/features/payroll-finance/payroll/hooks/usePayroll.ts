@@ -1,5 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { usePayrollData } from "./usePayrollData";
 import { usePayrollCalculations } from "./usePayrollCalculations";
 import { usePayrollFilters } from "./usePayrollFilters";

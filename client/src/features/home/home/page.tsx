@@ -1,4 +1,4 @@
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { getDashboardTier } from "@/lib/dashboardTier";
 import CompanyDashboard from "./CompanyDashboard";

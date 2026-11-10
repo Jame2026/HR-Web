@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import type { Expense } from "../types";
 import { exportExpensesCSV } from "../exportUtils";
 import { useFinanceData } from "./useFinanceData";

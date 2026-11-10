@@ -1,6 +1,6 @@
-import { useResetPassword } from "./hooks/useResetPassword";
-import { ExpiredInvitePanel } from "./components/ExpiredInvitePanel";
-import { NewPasswordForm } from "./components/NewPasswordForm";
+﻿import { useResetPassword } from "../hooks/useResetPassword";
+import { ExpiredInvitePanel } from "../components/ExpiredInvitePanel";
+import { NewPasswordForm } from "../components/NewPasswordForm";
 
 export default function ResetPasswordPage() {
   const {

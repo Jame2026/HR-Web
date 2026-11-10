@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { useSmtpSettings } from "../hooks/useSmtpSettings";
 import { SmtpFeatureToggles } from "./smtp/SmtpFeatureToggles";
 import { SmtpSenderBlock } from "./smtp/SmtpSenderBlock";

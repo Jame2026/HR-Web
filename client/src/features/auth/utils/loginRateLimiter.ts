@@ -1,4 +1,4 @@
-import { resolveAuthEmail } from "@/context/authOtpService";
+import { resolveAuthEmail } from "../api/authOtpService";
 
 export interface LockoutRecord {
   failedAttempts: number;

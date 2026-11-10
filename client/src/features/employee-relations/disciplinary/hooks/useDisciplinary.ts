@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { type DisciplinaryRecord, type NewRecord, INITIAL_NEW_RECORD } from "../types";

@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { invalidateMyEmployeeCache, useMyEmployee } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import { uploadMediaToS3, deleteS3File, getS3KeyFromUrl } from "@/lib/s3-storage";

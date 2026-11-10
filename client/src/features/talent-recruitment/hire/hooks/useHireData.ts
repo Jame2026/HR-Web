@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import type { SearchableEmployee } from "@/components/EmployeeSearchSelect";
 import { processSearchableEmployees } from "../utils/searchableEmployeeHelper";
 import type { Job, Candidate, Interview, Branch, HiringRequest } from "../types";

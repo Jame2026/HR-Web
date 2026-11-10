@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useRecycleBinData } from "./useRecycleBinData";
 import { useRecycleBinMutations } from "./useRecycleBinMutations";
 import type { BinItem } from "../types";

@@ -1,12 +1,12 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "../context/AuthContext";
 import {
   getLockoutStatus,
   recordFailedLogin,
   recordSuccessfulLogin,
   formatLockoutTimer,
-} from "../loginRateLimiter";
+} from "../utils/loginRateLimiter";
 
 export type LoginStep = "password" | "otp";
 

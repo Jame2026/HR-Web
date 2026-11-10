@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { invalidatePermissionsCache } from "@/hooks/usePermissions";
+import { invalidatePermissionsCache } from "@/features/auth";
 import type { AppRole, RoleFormState } from "../types";
 import { BLANK_ROLE } from "../constants";
 import {

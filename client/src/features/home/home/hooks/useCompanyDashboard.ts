@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { DateRange } from "../types";
 import { useCompanyDashboardData } from "./useCompanyDashboardData";

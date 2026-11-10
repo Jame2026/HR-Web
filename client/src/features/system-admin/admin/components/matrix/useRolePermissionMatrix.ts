@@ -7,7 +7,7 @@ import {
   getRoleCategoryKey,
   isDefaultCanonicalRole,
 } from "../../constants";
-import { invalidatePermissionsCache } from "@/hooks/usePermissions";
+import { invalidatePermissionsCache } from "@/features/auth";
 import type { MatrixColumn, CategoryGroup } from "./types";
 import { api } from "@/shared/lib/apiClient";
 

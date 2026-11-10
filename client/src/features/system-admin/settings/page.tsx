@@ -1,4 +1,4 @@
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useSettings } from "./hooks/useSettings";
 import { SettingsNav } from "./components/SettingsNav";
 import { AppearanceSettings } from "./components/AppearanceSettings";

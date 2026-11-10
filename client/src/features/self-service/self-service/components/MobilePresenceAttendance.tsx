@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Employee } from "../types";
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
 import { CheckoutReasonModal } from "./checkin/CheckoutReasonModal";
 import { MobileQuickShortcutsCard } from "./MobileQuickShortcutsCard";

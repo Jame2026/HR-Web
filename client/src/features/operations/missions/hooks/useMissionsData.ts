@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { useBranchScope } from "@/context/BranchContext";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";

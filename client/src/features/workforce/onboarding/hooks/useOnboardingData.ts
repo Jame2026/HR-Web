@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useBranchScope } from "@/context/BranchContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import type { OnboardingRequest, OnboardingDoc, EmployeeOption, HireDocument } from "../types";
 import { matchHireDocToOnboardingDoc } from "../utils/hireDocumentUtils";
 import { DOC_TO_TASK } from "@/lib/onboarding";

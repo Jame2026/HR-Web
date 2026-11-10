@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, memo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
 import { CellLeaveEmployeeCard, type FullEmployee } from "./CellLeaveEmployeeCard";
 import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";

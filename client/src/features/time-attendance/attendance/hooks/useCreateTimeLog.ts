@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { toast } from "@/components/Toast";
 import { toYMD } from "@/lib/date";
 import { saveTimeLogRecord } from "../services/timeLogService";

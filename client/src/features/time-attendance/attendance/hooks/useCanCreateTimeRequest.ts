@@ -1,4 +1,4 @@
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 
 export function useCanCreateTimeRequest(): boolean {
   const { role, loading, isEmployee, isAdmin, isSuperAdmin, isLineManager, can } = usePermissions();

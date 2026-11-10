@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Announcement, AnnouncementFormState, ComposerMode } from "../types";
 import { useAnnouncementsData } from "./useAnnouncementsData";

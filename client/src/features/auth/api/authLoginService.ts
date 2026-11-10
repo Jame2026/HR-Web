@@ -1,4 +1,4 @@
-import { api } from "@/shared/lib/apiClient";
+﻿import { api } from "@/shared/lib/apiClient";
 import { saveSession } from "@/lib/session";
 import { isPhoneIdentifier, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { resolveAuthEmail, verifyOTPService } from "./authOtpService";
@@ -8,11 +8,11 @@ import {
   setDeviceRemembered,
   clearDeviceRemembered,
   recordUserActivity,
-} from "./authTypes";
-import type { BackendLoginResponse, LoginResult } from "./authTypes";
+} from "../types/authTypes";
+import type { BackendLoginResponse, LoginResult } from "../types/authTypes";
 
 /**
- * Backend Login Flow with rate limiting (Supabase resilience fallback removed —
+ * Backend Login Flow with rate limiting (Supabase resilience fallback removed â€”
  * the Express API is now the only auth authority).
  */
 export async function performLogin(

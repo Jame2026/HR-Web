@@ -1,8 +1,8 @@
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { usePermissions } from "@/hooks/usePermissions";
-import { useAuth } from "@/context/AuthContext";
+import { usePermissions } from "@/features/auth";
+import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Branch, Employee, BranchFormState } from "../types";
 import { INITIAL_BRANCH_FORM } from "../constants";

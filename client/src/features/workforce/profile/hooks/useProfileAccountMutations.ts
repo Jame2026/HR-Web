@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { invalidateMyEmployeeCache } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import type { MyEmployee } from "../types";

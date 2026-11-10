@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import type { MissionRecord } from "./types";
 import { fetchMissionById } from "./services/missionService";
 import { ViewMissionHeader } from "./components/view-detail/ViewMissionHeader";

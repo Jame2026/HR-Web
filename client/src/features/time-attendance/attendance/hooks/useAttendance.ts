@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { toYMD, todayYMD as todayYMDLib } from "@/lib/date";

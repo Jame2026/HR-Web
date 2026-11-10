@@ -1,4 +1,4 @@
-import type { UserRole } from "@/hooks/usePermissions";
+import type { UserRole } from "@/features/auth";
 
 export type DashboardTier = "executive" | "management" | "operations" | "self_service";
 

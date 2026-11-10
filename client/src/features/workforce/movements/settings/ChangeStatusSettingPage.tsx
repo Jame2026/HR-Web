@@ -4,7 +4,7 @@ import { useChangeStatusTypes } from "./useChangeStatusTypes";
 import { ChangeStatusTypeTable } from "./ChangeStatusTypeTable";
 import { ChangeStatusTypeModal } from "./ChangeStatusTypeModal";
 import type { ChangeStatusTypeItem } from "./types";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 
 export default function ChangeStatusSettingPage() {
   const { isAdmin, isSuperAdmin, loading: permsLoading } = usePermissions();

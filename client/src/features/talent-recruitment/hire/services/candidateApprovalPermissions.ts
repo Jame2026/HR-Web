@@ -1,4 +1,4 @@
-import type { UserRole } from "@/hooks/permissions/types";
+import type { UserRole } from "@/features/auth";
 import type { CandidateApproval } from "../types";
 
 export type ApprovalStepKey = "ceo" | "hr_manager" | "division_director" | "chairwoman";

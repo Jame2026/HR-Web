@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 import type { MyEmployee, DirectReport } from "../types";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";

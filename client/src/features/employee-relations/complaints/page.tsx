@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { WarningFileViewerModal } from "@/features/employee-relations/disciplinary/components/WarningFileViewerModal";

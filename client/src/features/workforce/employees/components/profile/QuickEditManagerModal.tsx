@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { toast } from "@/components/Toast";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import type { Employee, ReportEntry } from "../../types";
 import { formatKhmerFullName } from "../../nameUtils";
 import { updateEmployee } from "@/features/workforce/employees/services/employeeService";

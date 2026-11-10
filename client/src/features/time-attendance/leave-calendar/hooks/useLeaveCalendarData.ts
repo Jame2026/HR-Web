@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { normalizeLeaveRequest } from "../../leave/utils/leaveRequestUtils";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { LeaveRequest, Employee } from "../types";
 

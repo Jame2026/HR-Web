@@ -1,5 +1,5 @@
 import { SETTINGS_SECTIONS } from "../constants";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 
 interface SettingsNavProps {
   active: string;

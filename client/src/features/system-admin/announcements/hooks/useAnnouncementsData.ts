@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Announcement } from "../types";
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createJdTemplate, listJdTemplates } from "../services/jdTemplateService";
 import { toast } from "@/components/Toast";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { extractJdFromFile, type ExtractedJdData } from "../utils/jdExtractor";
 import type { NewHiringRequestFormState, JobDescriptionTemplate } from "../types";
 

@@ -1,6 +1,6 @@
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useBranchScope } from "@/context/BranchContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useAudit } from "./hooks/useAudit";
 import { AuditHeader } from "./components/AuditHeader";
 import { AuditFilters } from "./components/AuditFilters";

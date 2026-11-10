@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useBranchScope } from "@/context/BranchContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { EmployeeExit } from "../types";
 import { recordTable } from "@/features/workforce/onboarding/services/recordTable";

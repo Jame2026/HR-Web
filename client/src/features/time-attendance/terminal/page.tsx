@@ -11,7 +11,7 @@ import { ClockLocationModal } from "./components/ClockLocationModal";
 import { BiometricDeviceModal } from "@/features/organization/branches/components/BiometricDeviceModal";
 import type { TerminalTab } from "./types";
 import type { BiometricDevice } from "@/features/organization/branches/types";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 
 const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-identifications", "device-migration"];
 

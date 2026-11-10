@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import type { ITTicket } from "../types";
 import { useITData } from "./useITData";
 import { useITFilters } from "./useITFilters";

@@ -1,4 +1,4 @@
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { usePasswordResetRateLimit } from "../hooks/usePasswordResetRateLimit";
 
 function LimitField({

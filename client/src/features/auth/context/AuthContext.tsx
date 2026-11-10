@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
+﻿/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import {
@@ -9,15 +9,15 @@ import {
   subscribeSession,
 } from "@/lib/session";
 import { recordCurrentDeviceLogin } from "@/lib/deviceSessionCache";
-import { sendOTPService } from "./authOtpService";
-import { performLogin, performVerifyOTP, requestPasswordReset } from "./authLoginService";
+import { sendOTPService } from "../api/authOtpService";
+import { performLogin, performVerifyOTP, requestPasswordReset } from "../api/authLoginService";
 import {
   checkDeviceRemembered,
   clearDeviceRemembered,
   recordUserActivity,
   isSessionExpired30Days,
   clearAllAuthSessionData,
-} from "./authTypes";
+} from "../types/authTypes";
 import type {
   AuthContextType,
   AuthProviderProps,
@@ -25,7 +25,7 @@ import type {
   BackendLoginResponse,
   LoginResult,
   UserProfileUpdates,
-} from "./authTypes";
+} from "../types/authTypes";
 
 export type {
   AuthContextType,

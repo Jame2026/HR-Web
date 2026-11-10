@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { getToken, onMessage } from "firebase/messaging";
 import { getFirebaseMessaging } from "@/lib/firebase";
 import { api } from "@/shared/lib/apiClient";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 

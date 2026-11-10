@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useMissionSettings } from "../hooks/useMissionSettings";
 import { MissionTypeTable } from "./components/MissionTypeTable";
 import { MissionTypeFormModal } from "./components/MissionTypeFormModal";

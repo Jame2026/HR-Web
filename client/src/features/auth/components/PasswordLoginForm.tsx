@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { Link } from "react-router-dom";
 import { isPhoneIdentifier } from "@/lib/phoneUtils";
-import { formatLockoutTimer } from "../loginRateLimiter";
+import { formatLockoutTimer } from "../utils/loginRateLimiter";
 
 interface PasswordLoginFormProps {
   email: string;

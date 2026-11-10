@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { isPrivacyPinEnabled } from "@/lib/privacyPin";
 import { INITIAL_EMPLOYEE_FORM, getBranchCode, deriveBuHandle } from "../constants";
 

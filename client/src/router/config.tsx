@@ -2,8 +2,8 @@ import { lazy, Suspense, type ReactElement, type ComponentType } from "react";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
-import ProtectedRoute from "@/components/ProtectedRoute";
-import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/components/RequirePermission";
+import ProtectedRoute from "@/app/router/guards/ProtectedRoute";
+import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/app/router/guards/RequirePermission";
 
 function lazyWithRetry<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -31,9 +31,9 @@ function lazyWithRetry<T extends ComponentType<any>>(
 
 const Home = lazy(() => import("@/features/home/home/page"));
 const NotFound = lazy(() => import("@/features/NotFound"));
-const Login = lazy(() => import("@/features/auth/auth/login"));
-const ForgotPassword = lazy(() => import("@/features/auth/auth/forgot-password"));
-const ResetPassword = lazy(() => import("@/features/auth/auth/reset-password"));
+const Login = lazy(() => import("@/features/auth/pages/login"));
+const ForgotPassword = lazy(() => import("@/features/auth/pages/forgot-password"));
+const ResetPassword = lazy(() => import("@/features/auth/pages/reset-password"));
 const Employees = lazy(() => import("@/features/workforce/employees/page"));
 const EmployeeProfile = lazy(() => import("@/features/workforce/employees/EmployeeProfile"));
 const EmployeeSettingsPage = lazy(() => import("@/features/workforce/employees/settings/EmployeeSettingsPage"));

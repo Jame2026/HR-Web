@@ -2,7 +2,7 @@ import { BrowserRouter } from "react-router-dom";
 import { AppRoutes } from "./router";
 import { I18nextProvider } from "react-i18next";
 import i18n from "./i18n";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider } from "@/features/auth";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { BranchProvider } from "@/context/BranchContext";
 import { ToastContainer } from "@/components/Toast";

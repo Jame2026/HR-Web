@@ -7,7 +7,7 @@ import {
 } from "../services/candidateApprovalService";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { evaluateApprovalStepGates } from "../services/candidateApprovalPermissions";
 import {
   syncCandidateApprovalSignatories,

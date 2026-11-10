@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { CreateTimeLogForm } from "@/features/time-attendance/attendance/components/CreateTimeLogForm";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import type { Employee } from "../types";
 import { useAttendanceTabRecords } from "../hooks/useAttendanceTabRecords";
 import { AttendanceRecordRow } from "./attendance/AttendanceRecordRow";

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import { useHolidays } from "@/hooks/useHolidays";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import type { Holiday } from "@/services/holidays/holidaysService";
 import { invalidateHolidaysCache } from "@/services/holidays/holidayQueryService";
 import { HolidaySettingsView } from "./HolidaySettingsView";

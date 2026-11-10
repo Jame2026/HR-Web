@@ -1,6 +1,6 @@
 import { useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useDisciplinary } from "./hooks/useDisciplinary";
 import { DisciplinaryHeader } from "./components/DisciplinaryHeader";
 import { WarningFilterBar } from "./components/WarningFilterBar";

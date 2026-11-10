@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 
 export function useEmployeePermission() {

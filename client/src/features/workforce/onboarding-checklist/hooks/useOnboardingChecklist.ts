@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { api } from "@/shared/lib/apiClient";
 import { useChecklistData } from "./useChecklistData";
 import { useChecklistCalculations } from "./useChecklistCalculations";

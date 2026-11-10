@@ -1,6 +1,6 @@
-import { useLogin } from "./hooks/useLogin";
-import { PasswordLoginForm } from "./components/PasswordLoginForm";
-import { OtpVerificationForm } from "./components/OtpVerificationForm";
+﻿import { useLogin } from "../hooks/useLogin";
+import { PasswordLoginForm } from "../components/PasswordLoginForm";
+import { OtpVerificationForm } from "../components/OtpVerificationForm";
 
 export default function LoginPage() {
   const {

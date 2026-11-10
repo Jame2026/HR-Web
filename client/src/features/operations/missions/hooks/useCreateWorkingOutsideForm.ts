@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";

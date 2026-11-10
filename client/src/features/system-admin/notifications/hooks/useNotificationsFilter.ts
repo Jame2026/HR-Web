@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import type { Notification, NotificationGroup } from "../types";
 import { isToday } from "../notificationUtils";
 import { canSeeNotification } from "@/lib/notificationRoutes";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 
 export function useNotificationsFilter(notifs: Notification[], userId?: string) {
   const { can, loading: permLoading } = usePermissions();

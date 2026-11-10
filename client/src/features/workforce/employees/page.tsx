@@ -6,7 +6,7 @@ import { EmployeesTableSkeleton, EmployeesTableView } from "./components/Employe
 import { EmployeesGridView } from "./components/EmployeesGridView";
 import { Pagination } from "./components/Pagination";
 import { EmployeesModals } from "./components/EmployeesModals";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useEmployees } from "./hooks/useEmployees";
 import { useEmployeePermission } from "./hooks/useEmployeePermission";

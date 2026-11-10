@@ -12,7 +12,7 @@ import { useMovementsFilter } from "./hooks/useMovementsFilter";
 import { deleteMovement, deleteMovements } from "./services/movementService";
 import { toast } from "@/components/Toast";
 import type { EmployeeMovement } from "./types";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { filterSubordinateEmployees, getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 

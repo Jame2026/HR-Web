@@ -1,5 +1,5 @@
-import { useAuth } from "@/context/AuthContext";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/features/auth";
+import { usePermissions } from "@/features/auth";
 import { usePayrollApprovalData } from "./usePayrollApprovalData";
 import { usePayrollApprovalCalculations } from "./usePayrollApprovalCalculations";
 import { usePayrollApprovalFilters } from "./usePayrollApprovalFilters";

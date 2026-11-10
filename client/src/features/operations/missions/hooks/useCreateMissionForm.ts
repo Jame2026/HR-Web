@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import type { MissionTypeOption } from "../types";

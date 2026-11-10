@@ -8,7 +8,7 @@ import { LeaveCalendarTabContent } from "./calendar/LeaveCalendarTabContent";
 import { LeaveModalsContainer } from "./modals/LeaveModalsContainer";
 import { HolidaysModal } from "../../attendance/components/holidays/HolidaysModal";
 import type { useLeave } from "../hooks/useLeave";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions } from "@/features/auth";
 
 interface LeaveHubViewProps {
   l: ReturnType<typeof useLeave>;
