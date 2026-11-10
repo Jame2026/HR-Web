@@ -5,7 +5,7 @@ import { useBranchScope } from "@/context/BranchContext";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "../types";
-import type { OutsideWorkRecord } from "@/features/self-service/self-service/components/outside-work/OutsideWorkCard";
+import type { OutsideWorkRecord } from "@/features/self-service";
 import type { MissionDateRange } from "@/features/operations/missions/types";
 import { formatDMY } from "@/features/operations/missions/utils/missionDateUtils";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";

@@ -7,7 +7,7 @@ import {
   enrichAttendanceRecordWithDynamicSchedule,
 } from "@/features/time-attendance/attendance/utils/scheduleDisplayUtils";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
-import { ownAttendance } from "@/features/self-service/self-service/services/selfServiceApi";
+import { ownAttendance } from "@/features/self-service/api/selfServiceApi";
 
 interface UseAttendanceTabRecordsProps {
   employeeId: string;

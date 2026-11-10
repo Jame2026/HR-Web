@@ -59,7 +59,7 @@ const Notifications = lazy(() => import("@/features/system-admin/notifications/p
 const Analytics = lazy(() => import("@/features/system-admin/analytics/page"));
 const Reports = lazy(() => import("@/features/system-admin/reports/page"));
 const AuditLog = lazy(() => import("@/features/system-admin/audit/page"));
-const SelfService = lazy(() => import("@/features/self-service/self-service/page"));
+const SelfService = lazy(() => import("@/features/self-service/pages/page"));
 const OnboardingChecklist = lazy(() => import("@/features/workforce/onboarding-checklist/page"));
 const LeaveCalendar = lazy(() => import("@/features/time-attendance/leave-calendar/page"));
 const PayrollApproval = lazy(() => import("@/features/payroll-finance/payroll-approval/page"));

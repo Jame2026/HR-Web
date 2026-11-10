@@ -9,8 +9,7 @@ import { MissionsFilterBar } from "../missions/components/MissionsFilterBar";
 import { OutsideWorkTableView } from "../missions/components/OutsideWorkTableView";
 import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
 import CheckInOutModal from "@/features/operations/missions/shared/CheckInOutModal";
-import { OutsideWorkActiveBanner } from "@/features/self-service/self-service/components/outside-work/OutsideWorkActiveBanner";
-import { MediaLightboxModal } from "@/features/self-service/self-service/components/outside-work/MediaLightboxModal";
+import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-service";
 import { RecordsTableSkeleton } from "../missions/components/RecordsTableSkeleton";
 
 export default function WorkingOutsidePage() {

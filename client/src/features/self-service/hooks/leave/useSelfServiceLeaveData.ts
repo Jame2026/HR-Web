@@ -3,7 +3,7 @@ import type { Employee, LeaveRequest } from "@/features/time-attendance/leave/ty
 import { normalizeLeaveRequest } from "@/features/time-attendance/leave/hooks/useLeaveData";
 import { useSelfServiceLeaveMetadata } from "./useSelfServiceLeaveMetadata";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
-import { leavesFor } from "@/features/self-service/self-service/services/selfServiceApi";
+import { leavesFor } from "@/features/self-service/api/selfServiceApi";
 
 interface CachedLeaveData {
   employeeId: string;

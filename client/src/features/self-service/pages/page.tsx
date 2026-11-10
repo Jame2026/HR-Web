@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useSearchParams } from "react-router-dom";
-import { useSelfServiceData } from "./hooks/useSelfServiceData";
-import { useCheckInData } from "./hooks/useCheckInData";
-import { TabsNav } from "./components/TabsNav";
-import { TabContent } from "./components/TabContent";
-import { MobilePresenceAttendance } from "./components/MobilePresenceAttendance";
-import { DesktopSelfServiceView } from "./components/DesktopSelfServiceView";
-import { AttendanceToast } from "./components/attendance/AttendanceToast";
+import { useSelfServiceData } from "../hooks/useSelfServiceData";
+import { useCheckInData } from "../hooks/useCheckInData";
+import { TabsNav } from "../components/TabsNav";
+import { TabContent } from "../components/TabContent";
+import { MobilePresenceAttendance } from "../components/MobilePresenceAttendance";
+import { DesktopSelfServiceView } from "../components/DesktopSelfServiceView";
+import { AttendanceToast } from "../components/attendance/AttendanceToast";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 import { formatKhmerFullName } from "@/features/workforce/employees/nameUtils";
 

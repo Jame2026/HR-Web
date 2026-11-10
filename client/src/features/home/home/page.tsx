@@ -2,7 +2,7 @@ import { usePermissions } from "@/features/auth";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { getDashboardTier } from "@/lib/dashboardTier";
 import CompanyDashboard from "./CompanyDashboard";
-import SelfServiceHome from "./SelfServiceHome";
+import { SelfServiceHome } from "@/features/self-service";
 
 export default function Dashboard() {
   const { role, loading } = usePermissions();
