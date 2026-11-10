@@ -4,7 +4,7 @@ import { notify } from "@/lib/notify";
 import { toast } from "@/components/Toast";
 import type { PayrollRun, PayrollApproval } from "../types";
 import { useCreatePayrollRunMutation } from "./useCreatePayrollRunMutation";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface UsePayrollApprovalMutationsProps {
   canManage: boolean;

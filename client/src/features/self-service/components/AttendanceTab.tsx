@@ -5,7 +5,7 @@ import type { Employee } from "../types";
 import { useAttendanceTabRecords } from "../hooks/useAttendanceTabRecords";
 import { AttendanceRecordRow } from "./attendance/AttendanceRecordRow";
 import { AttendanceStatsSummary } from "./attendance/AttendanceStatsSummary";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 interface Props {

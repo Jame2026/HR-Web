@@ -3,7 +3,7 @@ import type { DisciplinaryRecord } from "../types";
 import { WarningDetailBody } from "./WarningDetailBody";
 import { formatDateDMY } from "../utils/formatters";
 import { exportWarningLetterPdf } from "../exports";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 
 interface WarningDetailModalProps {

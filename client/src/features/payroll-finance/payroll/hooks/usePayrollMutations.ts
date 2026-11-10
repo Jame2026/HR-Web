@@ -3,7 +3,7 @@ import { toast } from "@/components/Toast";
 import type { PayrollRecord, PayrollForm, Employee, BranchPayrollPolicy } from "../types";
 import { STATUS_CONFIG } from "../constants";
 import { useBranchPolicyMutations } from "./useBranchPolicyMutations";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface UsePayrollMutationsProps {
   employees: Employee[];

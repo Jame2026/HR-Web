@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Branch, Employee, DisciplinaryRecord } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult, listBranches } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 interface UseDisciplinaryDataProps {

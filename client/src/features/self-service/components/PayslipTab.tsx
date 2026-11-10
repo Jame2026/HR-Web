@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface Payslip {
   id: string;

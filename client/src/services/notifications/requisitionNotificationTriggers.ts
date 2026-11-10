@@ -1,5 +1,5 @@
 import { dispatchNotification } from "./notificationEngine";
-import type { HiringRequest } from "@/features/talent-recruitment/hire/types";
+import type { HiringRequest } from "@/features/recruitment-onboarding";
 
 /**
  * Event 1: Requisition submitted

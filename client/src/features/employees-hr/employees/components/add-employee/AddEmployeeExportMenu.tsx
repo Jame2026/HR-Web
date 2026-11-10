@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, memo } from "react";
 import type { EmployeeFormState } from "../../types";
-import { exportHiringInfoPdf } from "@/features/talent-recruitment/hire/exports/exportHiringInfoPdf";
-import { exportHiringInfoWord } from "@/features/talent-recruitment/hire/exports/exportHiringInfoWord";
+import { exportHiringInfoPdf } from "@/features/recruitment-onboarding";
+import { exportHiringInfoWord } from "@/features/recruitment-onboarding";
 
 interface AddEmployeeExportMenuProps {
   form: EmployeeFormState;

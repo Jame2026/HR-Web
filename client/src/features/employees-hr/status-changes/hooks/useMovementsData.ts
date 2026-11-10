@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAllMovements } from "../services/movementService";
 import type { EmployeeMovement } from "../types";
-import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { asResult, listBranches } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function useMovementsData() {

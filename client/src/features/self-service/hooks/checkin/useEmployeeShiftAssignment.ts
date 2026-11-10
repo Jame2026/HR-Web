@@ -5,7 +5,7 @@ import {
 } from "@/features/attendance-scheduling";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling";
 import type { ManagedShift } from "@/features/attendance-scheduling";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function useEmployeeShiftAssignment(employeeId: string, today: string) {

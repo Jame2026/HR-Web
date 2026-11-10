@@ -6,7 +6,7 @@ import { MIN_COMMENT_LENGTH } from "../constants";
 import { packReviewComment } from "../performanceUtils";
 import { notifySelfAssessmentSubmitted, notifyEvaluationCompleted } from "../services/performanceNotificationService";
 import type { PerformanceTab } from "./usePerformanceFilters";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface Props {
   loadData: () => Promise<void>;

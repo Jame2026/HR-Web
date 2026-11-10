@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Expense, Branch, BranchFinancePolicy } from "../types";
 import { DEFAULT_BRANCH_FINANCE_POLICY } from "../constants";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult, listBranches } from "@/shared/api/recordLookups";
 
 export function useFinanceData() {
   const { isSuperAdmin, isBranchAdmin, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();

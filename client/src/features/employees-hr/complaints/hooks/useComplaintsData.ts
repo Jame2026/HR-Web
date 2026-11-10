@@ -3,7 +3,7 @@ import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { ComplaintSuggestion, ComplaintStats } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 export function useComplaintsData() {
   const { targetBranch, userBranchId, isPartnerBranchBlocked } = useBranchScope();

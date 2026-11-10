@@ -12,7 +12,7 @@ import type {
   LeaveRequest,
   LeaveTypeBalanceStats,
 } from "@/features/leave-holidays";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { createLeaveRequest } from "@/features/leave-holidays";
 import { cancelLeaveRequest } from "@/features/leave-holidays";
 

@@ -8,8 +8,8 @@ import {
 } from "./movementStorage";
 import { buildMovementChanges, type MovementEmployeeInput } from "./movementPayloadBuilder";
 import { updateEmployeeOnMovement, persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export { getStoredLocalMovements, saveLocalMovement, deleteLocalMovement, deleteLocalMovements, recordInitialJoiningMovement };

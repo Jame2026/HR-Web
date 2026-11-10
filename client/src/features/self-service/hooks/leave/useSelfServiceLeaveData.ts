@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import type { Employee, LeaveRequest } from "@/features/leave-holidays";
 import { normalizeLeaveRequest } from "@/features/leave-holidays";
 import { useSelfServiceLeaveMetadata } from "./useSelfServiceLeaveMetadata";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { leavesFor } from "@/features/self-service/api/selfServiceApi";
 
 interface CachedLeaveData {

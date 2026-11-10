@@ -6,8 +6,8 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Review, Goal, Employee } from "../types";
 import { phoneToSyntheticEmail } from "@/lib/phoneUtils";
 import { unpackReviewData } from "../performanceUtils";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function usePerformanceData() {

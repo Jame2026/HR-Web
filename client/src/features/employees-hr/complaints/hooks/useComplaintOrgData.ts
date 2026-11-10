@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { DEPARTMENTS } from "@/features/employees-hr/employees/constants";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function useComplaintOrgData(branchId?: string | null) {

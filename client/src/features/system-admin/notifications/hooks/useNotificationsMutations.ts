@@ -4,7 +4,7 @@ import { toast } from "@/components/Toast";
 import { getNotificationTarget } from "@/lib/notificationRoutes";
 import { clearAllUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import type { Notification } from "../types";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 interface UseNotificationsMutationsProps {

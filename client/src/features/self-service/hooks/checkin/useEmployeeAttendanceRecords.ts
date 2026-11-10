@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { addDaysYMD } from "@/lib/date";
 import type { AttendanceRecord } from "../../types";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { ownAttendance } from "@/features/self-service/api/selfServiceApi";
 
 const POLL_MS = 30_000;

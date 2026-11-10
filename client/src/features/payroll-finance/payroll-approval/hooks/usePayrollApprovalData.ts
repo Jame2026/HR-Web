@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useBranchScope } from "@/context/BranchContext";
 import type { PayrollRun, PayrollApproval, EmployeeItemRecord } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { activeEmployees, asResult, listBranches } from "@/shared/api/recordLookups";
 
 export interface BranchInfo {
   id: string;

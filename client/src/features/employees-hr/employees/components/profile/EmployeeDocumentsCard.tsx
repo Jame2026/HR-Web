@@ -1,7 +1,7 @@
 import { memo, useState, useEffect, useCallback } from "react";
 import type { Employee } from "../../types";
-import { REQUIRED_DOCUMENT_SLOTS, findSlotDocument } from "@/features/talent-recruitment/hire/constants/documentPortalConfig";
-import { DOCUMENT_STATUS_CONFIG, getDocumentVerificationStatus } from "@/features/talent-recruitment/hire/constants/documentStatusConfig";
+import { REQUIRED_DOCUMENT_SLOTS, findSlotDocument } from "@/features/recruitment-onboarding";
+import { DOCUMENT_STATUS_CONFIG, getDocumentVerificationStatus } from "@/features/recruitment-onboarding";
 import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";

@@ -1,5 +1,5 @@
 import type { EmployeeMovement } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 export async function updateEmployeeOnMovement(

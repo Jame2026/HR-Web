@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import type { WorkLog } from "./DailyReportEntryRow";
 import { MONTHS, toYMD, hoursBetween, emptyForm } from "./dailyReportUtils";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 export function useDailyReport(employeeId: string) {
   const [logs, setLogs] = useState<WorkLog[]>([]);

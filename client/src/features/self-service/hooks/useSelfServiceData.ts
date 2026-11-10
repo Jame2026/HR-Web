@@ -8,8 +8,8 @@ import type { Employee } from "../types";
 import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import { SELF_SERVICE_TABS } from "../constants";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 
 const managerCache = new Map<string, string>();

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 const DEFAULT_WARNING_TYPES = [
   "Instruction",

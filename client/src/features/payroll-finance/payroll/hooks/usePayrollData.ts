@@ -5,8 +5,8 @@ import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Employee, PayrollRecord, BranchPayrollPolicy, Branch } from "../types";
 import { DEFAULT_BRANCH_PAYROLL_POLICY } from "../constants";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { activeEmployees, asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { activeEmployees, asResult, listBranches } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function usePayrollData(

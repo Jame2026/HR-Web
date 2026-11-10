@@ -6,8 +6,8 @@ import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/teleg
 import type { Course, CourseFormState, Enrollment } from "../types";
 import { emptyCourseForm } from "../constants";
 import { encodeCourseDescription } from "../components/modals/courseModalUtils";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 interface UseCourseMutationsProps {

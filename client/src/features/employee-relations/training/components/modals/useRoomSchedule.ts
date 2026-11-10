@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoomOption } from "../../types";
 import { decodeCourseDescription } from "./courseModalUtils";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 export interface RoomBookingItem {
   id: string;

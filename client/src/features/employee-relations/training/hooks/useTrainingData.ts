@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import type { Course, Enrollment, Employee, Branch, MeetingRoomOption } from "../types";
 import { decodeCourseDescription } from "../components/modals/courseModalUtils";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult, listBranches } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult, listBranches } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function useTrainingData() {

@@ -4,7 +4,7 @@ import { logActivity } from "@/lib/audit";
 import type { Expense, ExpenseStatus, ExpenseFormState, BranchFinancePolicy } from "../types";
 import { STATUS_CONFIG, INITIAL_EXPENSE_FORM } from "../constants";
 import { useFinancePolicyMutations } from "./useFinancePolicyMutations";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface UseFinanceMutationsProps {
   expenses: Expense[];

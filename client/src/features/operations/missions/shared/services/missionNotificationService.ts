@@ -1,6 +1,6 @@
 import { notify } from "@/lib/notify";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
-import { resolveUserIdForEmployee } from "@/features/talent-recruitment/hire/services/notifications/recruitmentRecipients";
+import { resolveUserIdForEmployee } from "@/features/recruitment-onboarding";
 
 export interface MissionEmployeeInfo {
   id: string;

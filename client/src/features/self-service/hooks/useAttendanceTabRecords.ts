@@ -6,7 +6,7 @@ import {
   getOrFetchShifts,
   enrichAttendanceRecordWithDynamicSchedule,
 } from "@/features/attendance-scheduling";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { ownAttendance } from "@/features/self-service/api/selfServiceApi";
 
 interface UseAttendanceTabRecordsProps {

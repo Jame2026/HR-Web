@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { listAuthAccounts } from "../api";

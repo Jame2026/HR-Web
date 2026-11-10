@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import type { BenefitPlan, PlanFormState } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 const VALID_PLAN_TYPES = ["health", "dental", "retirement", "wellness", "commuter", "parental"] as const;
 

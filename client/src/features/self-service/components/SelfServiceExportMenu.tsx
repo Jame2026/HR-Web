@@ -21,8 +21,8 @@ import {
   exportSelfBenefitsXLSX,
   exportSelfBenefitsCSV,
 } from "../exportUtils";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { ownAttendance } from "@/features/self-service/api/selfServiceApi";
 import { leavesFor } from "@/features/self-service/api/selfServiceApi";
 

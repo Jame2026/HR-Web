@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
 import type { NssfEmployee } from "../types";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 

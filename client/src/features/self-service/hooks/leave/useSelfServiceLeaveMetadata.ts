@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { Employee, LeaveTypePolicy } from "@/features/leave-holidays";
 import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 

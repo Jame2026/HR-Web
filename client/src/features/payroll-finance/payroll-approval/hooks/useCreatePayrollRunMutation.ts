@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { CreatePayrollRunForm } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface UseCreatePayrollRunMutationProps {
   canManage: boolean;

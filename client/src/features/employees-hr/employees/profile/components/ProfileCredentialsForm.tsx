@@ -1,5 +1,5 @@
 import React from "react";
-import { NOTICE_PERIOD_OPTIONS } from "@/features/talent-recruitment/hire/constants";
+import { NOTICE_PERIOD_OPTIONS } from "@/features/recruitment-onboarding";
 
 interface ProfileCredentialsFormProps {
   location: string;

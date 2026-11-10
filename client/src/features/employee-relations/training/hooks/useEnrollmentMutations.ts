@@ -2,8 +2,8 @@ import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { notify } from "@/lib/notify";
 import type { Course, Enrollment } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 interface UseEnrollmentMutationsProps {

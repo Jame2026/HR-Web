@@ -3,7 +3,7 @@ import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { DisciplinaryRecord, NewRecord, Employee } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
+import { recordTable } from "@/shared/api/recordTable";
 
 interface UseDisciplinaryMutationsProps {
   actorName: string;

@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import type { BenefitPlan, Employee, Enrollment } from "../types";
-import { recordTable } from "@/features/workforce/onboarding/services/recordTable";
-import { asResult } from "@/features/workforce/onboarding/services/lookups";
+import { recordTable } from "@/shared/api/recordTable";
+import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
 export function useBenefitsData() {

@@ -1,6 +1,6 @@
 import { dispatchNotification } from "./notificationEngine";
-import type { OfferLetter } from "@/features/talent-recruitment/hire/types";
-import type { EmploymentContract } from "@/features/talent-recruitment/hire/types/contractTypes";
+import type { OfferLetter } from "@/features/recruitment-onboarding";
+import type { EmploymentContract } from "@/features/recruitment-onboarding";
 
 /**
  * Event 10: Salary approval required
