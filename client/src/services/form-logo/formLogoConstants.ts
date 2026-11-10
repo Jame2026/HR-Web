@@ -1,5 +1,4 @@
-import { UNI_LOGO_BASE64 } from "@/features/recruitment-onboarding";
-import { OPS_LOGO_BASE64 } from "@/features/recruitment-onboarding";
+import { UNI_LOGO_BASE64, OPS_LOGO_BASE64 } from "@/features/recruitment-onboarding/branding";
 
 export const DEFAULT_FORM_LOGO = UNI_LOGO_BASE64;
 export const DEFAULT_OPS_LOGO = OPS_LOGO_BASE64;

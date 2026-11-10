@@ -14,6 +14,5 @@ export { exportHiringInfoPdf } from "./recruitment/exports/exportHiringInfoPdf";
 export { exportHiringInfoWord } from "./recruitment/exports/exportHiringInfoWord";
 export { REQUIRED_DOCUMENT_SLOTS, findSlotDocument } from "./recruitment/constants/documentPortalConfig";
 export { DOCUMENT_STATUS_CONFIG, getDocumentVerificationStatus } from "./recruitment/constants/documentStatusConfig";
-export { UNI_LOGO_BASE64 } from "./recruitment/exports/templates/uniLogoBase64";
-export { OPS_LOGO_BASE64 } from "./recruitment/exports/opsLogoBase64";
+export { UNI_LOGO_BASE64, OPS_LOGO_BASE64 } from "./branding";
 export { resolveUserIdForEmployee } from "./recruitment/services/notifications/recruitmentRecipients";

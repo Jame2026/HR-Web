@@ -36,4 +36,6 @@ These values match the existing `audit_logs_action_check`; no database schema ch
 
 During browser verification, the Hire data hook was found wrapping job and candidate arrays in `{ data }` and then treating those wrappers as arrays. It now consumes the arrays returned by the API client directly. The focused browser tests cover this path and report no console errors.
 
+A subsequently reported Hire startup error (`Cannot access 'UNI_LOGO_BASE64' before initialization`) exposed a circular import through the feature's main export file. `formLogoConstants.ts` now imports the logos from a dedicated public `branding.ts` entry point containing only the two logo exports. The main feature exports remain compatible. The focused Chromium tests were rerun and passed (2/2), with uncaught browser errors now included in their assertions.
+
 At verification time, unrelated uncommitted changes were present in self-service/payroll files. They were left untouched. Separate pre-existing uncommitted edits in recruitment files were also left untouched and are not attributed to this verification work.

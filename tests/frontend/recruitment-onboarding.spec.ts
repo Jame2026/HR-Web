@@ -6,6 +6,7 @@ const branch = { id: 'branch-e2e', name: 'E2E Branch', status: 'active', locatio
 test('recruitment, onboarding, checklist and offboarding routes load for a super admin', async ({ page }) => {
   const browserErrors: string[] = [];
   const approvalWrites: unknown[] = [];
+  page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') browserErrors.push(message.text());
   });
