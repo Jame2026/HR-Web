@@ -14,7 +14,7 @@ interface AttendanceTableRowProps {
   record: AttendanceRecord;
   index: number;
   isSelected?: boolean;
-  onToggleSelect?: (id: number) => void;
+  onToggleSelect?: (id: number | string) => void;
   canManage: boolean;
   isFourPunchMode: boolean;
   holidayMap?: Map<string, Holiday>;
@@ -23,7 +23,7 @@ interface AttendanceTableRowProps {
   todayYMD: string;
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
   onRebuildBiometric?: (employeeId: string, month: string) => void;
 }
@@ -96,6 +96,8 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
     badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
+  } else if (r.status === "absent") {
+    badges.push({ label: "Absent", bg: "bg-rose-600", text: "text-white" });
   } else if ((isSunday || isOffScheduled) && !hasClockIn && !hasClockOut) {
     badges.push({ label: "Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
   } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
@@ -111,7 +113,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   } else if (!hasClockOut && r.date < todayYMD) {
     badges.push({ label: "Error : No clock out", bg: "bg-rose-500", text: "text-white" });
   } else if (!hasClockOut && r.date === todayYMD) {
-    badges.push({ label: "Working Now", bg: "bg-emerald-600", text: "text-white" });
+    badges.push({ label: "Working Now", bg: "bg-sky-600", text: "text-white" });
   } else {
     if (isLate) {
       badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-orange-500", text: "text-white" });
@@ -123,7 +125,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
     }
     if (!isLate && !isEarlyLeave) {
-      badges.push({ label: "On Time", bg: "bg-emerald-700 dark:bg-emerald-800", text: "text-white" });
+      badges.push({ label: "Present", bg: "bg-emerald-700 dark:bg-emerald-800", text: "text-white" });
     }
   }
 

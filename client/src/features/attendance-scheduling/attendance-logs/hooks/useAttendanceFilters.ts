@@ -6,8 +6,9 @@ import { computeDateRangeBounds } from "./attendanceDateRangeUtils";
 import { matchAttendanceRecord } from "./attendanceFilterMatcher";
 import { exportAttendanceToCSV } from "./attendanceExportCSV";
 import { expandRecordsToCalendarDays } from "./attendanceCalendarExpansion";
+import type { Holiday } from "@/services/holidays/holidaysService";
 
-const ATTENDANCE_FILTERS_STORAGE_KEY = "hrm_attendance_filters_v1";
+const ATTENDANCE_FILTERS_STORAGE_KEY = "hrm_attendance_filters_v3";
 
 interface SavedAttendanceFilters {
   filterBranch?: string;
@@ -43,7 +44,7 @@ const getSavedAttendanceFilters = (): SavedAttendanceFilters | null => {
   }
 };
 
-export function useAttendanceFilters(records: AttendanceRecord[], employees: Employee[], todayYMD: string) {
+export function useAttendanceFilters(records: AttendanceRecord[], employees: Employee[], todayYMD: string, holidays: Holiday[] = []) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlSubTab = searchParams.get("subTab") as AttendanceTabKey | null;
@@ -231,21 +232,6 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
   }, [records, dateRangeBounds]);
 
   const filteredRecords = useMemo(() => {
-    const rawMatches = records.filter((r) =>
-      matchAttendanceRecord(r, {
-        filterStatus,
-        filterDepartment,
-        filterRole,
-        filterEmploymentType,
-        filterEmployeeLevel,
-        filterEmployeeId,
-        filterWorkLocation,
-        filterBranch,
-        dateBounds: dateRangeBounds,
-        searchQuery,
-      })
-    );
-
     const query = searchQuery.trim().toLowerCase();
     const matchedEmps = employees.filter((e) => {
       if (filterEmployeeId !== "all" && e.id !== filterEmployeeId) return false;
@@ -305,9 +291,27 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
       return true;
     });
 
-    if (matchedEmps.length > 0 && matchedEmps.length <= 15 && dateRangeBounds) {
-      return expandRecordsToCalendarDays(rawMatches, matchedEmps, dateRangeBounds, todayYMD, sortOrder);
-    }
+    // For a bounded date view, include a synthetic row for each active employee
+    // who had no attendance entry that day, so the table can show absences as
+    // well as successful scans. "All historical dates" stays record-only.
+    const candidateRecords = dateRangeBounds
+      ? expandRecordsToCalendarDays(records, matchedEmps, dateRangeBounds, todayYMD, sortOrder, holidays)
+      : records;
+    const rawMatches = candidateRecords.filter((r) =>
+      matchAttendanceRecord(r, {
+        filterStatus,
+        filterDepartment,
+        filterRole,
+        filterEmploymentType,
+        filterEmployeeLevel,
+        filterEmployeeId,
+        filterWorkLocation,
+        filterBranch,
+        dateBounds: dateRangeBounds,
+        searchQuery,
+        todayYMD,
+      })
+    );
 
     const sortedMatches = [...rawMatches].sort((a, b) => {
       if (sortField === "date") {
@@ -324,7 +328,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     });
 
     return sortedMatches;
-  }, [records, employees, filterStatus, filterDivision, filterDepartment, filterRole, filterEmploymentType, filterEmployeeLevel, filterEmployeeId, filterWorkLocation, filterBranch, dateRangeBounds, searchQuery, todayYMD, sortOrder, sortField]);
+  }, [records, employees, filterStatus, filterDivision, filterDepartment, filterRole, filterEmploymentType, filterEmployeeLevel, filterEmployeeId, filterWorkLocation, filterBranch, dateRangeBounds, searchQuery, todayYMD, sortOrder, sortField, holidays]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
   const safePage = Math.min(page, totalPages);

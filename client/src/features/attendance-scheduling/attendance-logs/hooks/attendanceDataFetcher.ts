@@ -60,8 +60,9 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
 
   if (isLeader) {
     const query = new URLSearchParams();
+    // Users with all-branch attendance access must receive the global dataset;
+    // branch selection is applied by the page filters after records are loaded.
     if (!canViewAllBranches && targetBranch) query.set("branchId", targetBranch);
-    if (canViewAllBranches && targetBranch) query.set("branchId", targetBranch);
 
     const qs = query.toString();
     const result = await api.get<ApiResponse>(`/attendance/employees-with-records${qs ? `?${qs}` : ""}`);

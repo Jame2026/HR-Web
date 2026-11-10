@@ -17,7 +17,7 @@ export function useAttendanceData(
   const { user } = useAuth();
   const { targetBranch, isPartnerBranchBlocked, userBranchName, userBranchId, visibleBranches } = useBranchScope();
 
-  const cacheKey = `v2_${targetBranch || "none"}_${isLeader ? "leader" : "emp"}_${canViewAllBranches ? "all" : "branch"}_${isLineManager ? "lm" : "norm"}_${user?.email || ""}`;
+  const cacheKey = `v4_${targetBranch || "none"}_${isLeader ? "leader" : "emp"}_${canViewAllBranches ? "all" : "branch"}_${isLineManager ? "lm" : "norm"}_${user?.email || ""}`;
   const initialCached = attendanceCache.getCachedAttendance(cacheKey);
 
   const [records, setRecords] = useState<AttendanceRecord[]>(initialCached?.records || []);

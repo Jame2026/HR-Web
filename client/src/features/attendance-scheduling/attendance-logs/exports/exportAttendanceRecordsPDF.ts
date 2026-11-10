@@ -101,7 +101,7 @@ export function exportAttendanceRecordsPDF(
       </div>
       <div class="meta-right">
         <div><strong>Print Date:</strong> ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
-        <div><strong>Total Logs:</strong> ${total} &nbsp;|&nbsp; <strong>On Time:</strong> ${ontimeCount} &nbsp;|&nbsp; <strong>Late:</strong> ${lateCount}${earlyCount ? ` &nbsp;|&nbsp; <strong>Early:</strong> ${earlyCount}` : ""}${errorCount ? ` &nbsp;|&nbsp; <strong>Exceptions:</strong> ${errorCount}` : ""}</div>
+        <div><strong>Total Logs:</strong> ${total} &nbsp;|&nbsp; <strong>Present:</strong> ${ontimeCount} &nbsp;|&nbsp; <strong>Late:</strong> ${lateCount}${earlyCount ? ` &nbsp;|&nbsp; <strong>Early:</strong> ${earlyCount}` : ""}${errorCount ? ` &nbsp;|&nbsp; <strong>Exceptions:</strong> ${errorCount}` : ""}</div>
       </div>
     </div>
     <table>

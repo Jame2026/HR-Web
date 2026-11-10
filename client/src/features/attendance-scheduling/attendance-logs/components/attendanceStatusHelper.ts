@@ -54,12 +54,11 @@ export function getAttendanceLiveStatus(
       };
     }
     if (r.clock_in && !r.clock_out && (!isFourPunchMode || !r.break_out)) {
-      const isLate = r.status === "late" || Boolean(r.late_minutes && r.late_minutes > 0);
       return {
-        statusLabel: isLate ? `Late Arrival (${r.late_minutes || 0}m)` : "Working Now",
-        statusBg: isLate ? "bg-amber-50 dark:bg-amber-950/60" : "bg-emerald-50 dark:bg-emerald-950/60",
-        statusText: isLate ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300",
-        statusBorder: isLate ? "border-amber-200 dark:border-amber-800/60" : "border-emerald-200 dark:border-emerald-800/60",
+        statusLabel: "Working Now",
+        statusBg: "bg-sky-50 dark:bg-sky-950/60",
+        statusText: "text-sky-700 dark:text-sky-300",
+        statusBorder: "border-sky-200 dark:border-sky-800/60",
         statusIcon: "ri-time-line",
         isPulse: !isLate,
       };

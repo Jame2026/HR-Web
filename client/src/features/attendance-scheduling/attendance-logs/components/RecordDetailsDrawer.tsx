@@ -1,13 +1,14 @@
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { RecordDetailsBody } from "./RecordDetailsBody";
+import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
 
 interface RecordDetailsDrawerProps {
   selectedRecord: AttendanceRecord | null;
   onClose: () => void;
   canManage: boolean;
   onOpenEditModal: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
 }
 
 function isWithin24Hours(dateStr?: string): boolean {
@@ -27,7 +28,8 @@ export const RecordDetailsDrawer = memo(function RecordDetailsDrawer({
 }: RecordDetailsDrawerProps) {
   if (!selectedRecord) return null;
 
-  const isDeletableToday = selectedRecord.id > 0 && isWithin24Hours(selectedRecord.date);
+  const isPersistedRecord = isPersistedAttendanceRecordId(selectedRecord.id);
+  const isDeletableToday = isPersistedRecord && isWithin24Hours(selectedRecord.date);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -64,7 +66,7 @@ export const RecordDetailsDrawer = memo(function RecordDetailsDrawer({
               className="flex-1 px-4 py-2.5 bg-[#253C7D] text-white rounded-xl text-xs font-bold hover:bg-[#1E3064] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               <i className="ri-edit-line" />
-              {selectedRecord.id > 0 ? "Edit Record" : "Log Attendance"}
+              {isPersistedRecord ? "Edit Record" : "Log Attendance"}
             </button>
             {isDeletableToday && (
               <button

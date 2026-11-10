@@ -19,7 +19,7 @@ interface AttendanceModalsProps {
   saving: boolean;
   onSaveNewRecord: (e: React.FormEvent) => void;
   onUpdateRecord: (e: React.FormEvent) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
 }
 
 export const AttendanceModals = memo(function AttendanceModals({

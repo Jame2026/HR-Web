@@ -41,12 +41,13 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
     toDate
   );
 
-  const displayDateStr = `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(
-    currentBounds.end
-  )}`;
+  const displayDateStr = currentBounds
+    ? `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`
+    : "All historical dates";
 
   const handleShift = (direction: "prev" | "next") => {
-    const nextBounds = shiftDateBounds(currentBounds, direction);
+    const shiftFromBounds = currentBounds || { start: todayYMD, end: todayYMD };
+    const nextBounds = shiftDateBounds(shiftFromBounds, direction);
     setFilterDatePreset("custom_range");
     setFromDate(nextBounds.start);
     setToDate(nextBounds.end);
@@ -108,8 +109,8 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         preset={filterDatePreset}
-        fromDate={fromDate || currentBounds.start}
-        toDate={toDate || currentBounds.end}
+        fromDate={fromDate || currentBounds?.start || todayYMD}
+        toDate={toDate || currentBounds?.end || todayYMD}
         todayYMD={todayYMD}
         onApply={handleApply}
       />

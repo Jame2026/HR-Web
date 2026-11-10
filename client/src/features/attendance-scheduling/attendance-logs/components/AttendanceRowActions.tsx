@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, memo } from "react";
 import type { AttendanceRecord } from "../types";
+import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
 
 interface AttendanceRowActionsProps {
   record: AttendanceRecord;
   canManage: boolean;
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
   onRebuildBiometric?: (employeeId: string, month: string) => void;
 }
@@ -40,7 +41,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
   const emp = r.employees;
-  const isDeletableToday = canManage && r.id > 0 && isWithin24Hours(r.date);
+  const isDeletableToday = canManage && isPersistedAttendanceRecordId(r.id) && isWithin24Hours(r.date);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {

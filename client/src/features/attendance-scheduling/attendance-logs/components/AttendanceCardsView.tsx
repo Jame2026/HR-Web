@@ -11,7 +11,7 @@ interface AttendanceCardsViewProps {
   holidays?: Holiday[];
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
 }
 

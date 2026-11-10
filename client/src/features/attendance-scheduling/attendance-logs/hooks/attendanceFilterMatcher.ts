@@ -13,6 +13,7 @@ interface MatchParams {
   filterBranch?: string;
   dateBounds: { start: string; end: string } | null;
   searchQuery: string;
+  todayYMD?: string;
 }
 
 export function matchAttendanceRecord(r: AttendanceRecord, p: MatchParams): boolean {
@@ -32,6 +33,9 @@ export function matchAttendanceRecord(r: AttendanceRecord, p: MatchParams): bool
         }
         if (st === "late") {
           return isLate;
+        }
+        if (st === "working") {
+          return Boolean(r.clock_in && !r.clock_out && r.date === p.todayYMD);
         }
         return recStatus === st;
       });

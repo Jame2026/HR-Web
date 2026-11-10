@@ -4,6 +4,7 @@ import { STATUS_CONFIG, formatTime, calcHours } from "../constants";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import type { Holiday } from "@/services/holidays/holidaysService";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
+import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
 
 interface AttendanceCardItemProps {
   record: AttendanceRecord;
@@ -13,7 +14,7 @@ interface AttendanceCardItemProps {
   isFourPunchMode?: boolean;
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
 }
 
@@ -53,8 +54,12 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   }
   const emp = r.employees;
   const isWorkingNow = r.clock_in && !r.clock_out && r.date === todayYMD;
+  if (isWorkingNow) {
+    cfg = STATUS_CONFIG.working;
+    badgeLabel = STATUS_CONFIG.working.label;
+  }
   const isCardFourPunch = isFourPunchMode && Boolean(r.work_location?.is_four_punch_enabled ?? true);
-  const isDeletableToday = canManage && r.id > 0 && isWithin24Hours(r.date);
+  const isDeletableToday = canManage && isPersistedAttendanceRecordId(r.id) && isWithin24Hours(r.date);
 
   return (
     <div

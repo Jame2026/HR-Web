@@ -12,6 +12,7 @@ interface AttendanceDateRangeModalProps {
 }
 
 const PRESET_OPTIONS: { id: DatePreset; label: string }[] = [
+  { id: "all", label: "All historical dates" },
   { id: "today", label: "Today" },
   { id: "last_week", label: "Last week" },
   { id: "this_week", label: "This week" },
@@ -29,7 +30,7 @@ export function AttendanceDateRangeModal({
   todayYMD,
   onApply,
 }: AttendanceDateRangeModalProps) {
-  const [selectedPreset, setSelectedPreset] = useState<DatePreset>(preset === "all" ? "today" : preset);
+  const [selectedPreset, setSelectedPreset] = useState<DatePreset>(preset);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState(fromDate || todayYMD);
   const [customTo, setCustomTo] = useState(toDate || todayYMD);
@@ -37,7 +38,7 @@ export function AttendanceDateRangeModal({
 
   useEffect(() => {
     if (isOpen) {
-      setSelectedPreset(preset === "all" ? "today" : preset);
+      setSelectedPreset(preset);
       setCustomFrom(fromDate || todayYMD);
       setCustomTo(toDate || todayYMD);
       setIsDropdownOpen(false);

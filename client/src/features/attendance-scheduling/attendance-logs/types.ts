@@ -56,7 +56,7 @@ export interface WorkLocation {
 }
 
 export interface AttendanceRecord {
-  id: number;
+  id: number | string;
   employee_id: string;
   date: string;
   clock_in: string | null;
@@ -64,7 +64,7 @@ export interface AttendanceRecord {
   break_out?: string | null;
   break_in?: string | null;
   hours_worked?: number | null;
-  status: "ontime" | "present" | "absent" | "late" | "half_day" | "remote" | "holiday" | "early";
+  status: "ontime" | "present" | "absent" | "late" | "half_day" | "remote" | "holiday" | "early" | "scheduled" | "working";
   late_minutes: number;
   early_leave_minutes?: number | null;
   notes: string | null;

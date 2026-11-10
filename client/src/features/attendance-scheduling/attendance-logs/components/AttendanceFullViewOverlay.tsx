@@ -29,7 +29,7 @@ interface Props {
   selectedRecord: AttendanceRecord | null;
   onCloseRecordDetail: () => void;
   onEditRecord: (r: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
 }
 
 export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay({

@@ -60,7 +60,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
     setFilterEmploymentType?.("all"); setFilterEmployeeLevel?.(""); setFilterStatus("all");
     setFilterWorkLocation("all"); setFilterDatePreset("all"); setFromDate(""); setToDate(""); setSingleDate(todayYMD);
     if (typeof window !== "undefined") {
-      localStorage.removeItem("hrm_attendance_filters_v1");
+      localStorage.removeItem("hrm_attendance_filters_v3");
     }
   };
 

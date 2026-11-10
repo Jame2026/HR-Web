@@ -24,7 +24,7 @@ export const AttendanceKpiBar = memo(function AttendanceKpiBar({
 }: AttendanceKpiBarProps) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5 mb-6">
-      {/* On Time */}
+      {/* Present */}
       <div
         onClick={() => setFilterStatus(filterStatus === "ontime" ? "all" : "ontime")}
         className={`bg-white dark:bg-slate-900 border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
@@ -33,7 +33,7 @@ export const AttendanceKpiBar = memo(function AttendanceKpiBar({
       >
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            {filterDatePreset === "today" ? "On Time Today" : "On Time (Period)"}
+            {filterDatePreset === "today" ? "Present Today" : "Present (Period)"}
           </span>
           <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <i className="ri-user-follow-line text-sm" />

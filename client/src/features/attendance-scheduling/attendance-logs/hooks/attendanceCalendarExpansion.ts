@@ -2,13 +2,15 @@ import { toYMD } from "@/lib/date";
 import type { AttendanceRecord, Employee } from "../types";
 import type { DateBounds } from "./attendanceDateRangeUtils";
 import { getCachedScheduleTemplates } from "../utils/scheduleDisplayUtils";
+import type { Holiday } from "@/services/holidays/holidaysService";
 
 export function expandRecordsToCalendarDays(
   matchedRecords: AttendanceRecord[],
   matchedEmployees: Employee[],
   dateBounds: DateBounds | null,
   todayYMD: string,
-  sortOrder: "asc" | "desc" = "asc"
+  sortOrder: "asc" | "desc" = "asc",
+  holidays: Holiday[] = []
 ): AttendanceRecord[] {
   if (!dateBounds || !dateBounds.start || !dateBounds.end) {
     return matchedRecords;
@@ -19,7 +21,9 @@ export function expandRecordsToCalendarDays(
   const end = new Date(`${dateBounds.end}T00:00:00`);
 
   const diffDays = Math.round((end.getTime() - cur.getTime()) / (1000 * 3600 * 24)) + 1;
-  if (diffDays <= 0 || diffDays > 62) {
+  // Keep one bounded year of generated rows manageable when users choose a
+  // custom range; all-history mode remains record-only.
+  if (diffDays <= 0 || diffDays > 366) {
     return matchedRecords;
   }
 
@@ -35,6 +39,7 @@ export function expandRecordsToCalendarDays(
   });
 
   const templates = getCachedScheduleTemplates();
+  const holidayDates = new Set(holidays.map((holiday) => holiday.date.slice(0, 10)));
   const templateByEmp = new Map<string, any>();
   matchedEmployees.forEach((emp) => {
     const t = templates.find((tmpl) => tmpl.status !== "Disabled" && tmpl.assigned_employee_ids?.includes(emp.id));
@@ -52,6 +57,7 @@ export function expandRecordsToCalendarDays(
     const tmpl = templateByEmp.get(emp.id);
 
     dates.forEach((dateStr) => {
+      if (emp.join_date && dateStr < emp.join_date.slice(0, 10)) return;
       const key = `${emp.id}_${dateStr}`;
       const existing = existingMap.get(key);
       if (existing) {
@@ -69,10 +75,9 @@ export function expandRecordsToCalendarDays(
           isOffDay = dayOfWeek === 0 || dayOfWeek === 6;
         }
 
-        let status: string = isOffDay ? "Off" : "absent";
-        if (dateStr > todayYMD && !isOffDay) {
-          status = "scheduled";
-        }
+        const isHoliday = holidayDates.has(dateStr);
+        let status: AttendanceRecord["status"] = isHoliday || isOffDay ? "holiday" : "absent";
+        if (dateStr > todayYMD && !isOffDay && !isHoliday) status = "scheduled";
 
         result.push({
           id: tempIdCounter--,

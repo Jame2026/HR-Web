@@ -161,6 +161,7 @@ router.get('/employees-with-records', async (req, res, next) => {
       where: recWhere,
       select: {
         id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
+        break_out: true, break_in: true, early_leave_minutes: true,
         clock_in_branch_id: true, clock_out_branch_id: true, work_location_id: true,
         status: true, late_minutes: true, hours_worked: true, notes: true,
         deleted_at: true,
@@ -193,6 +194,9 @@ router.get('/employees-with-records', async (req, res, next) => {
           date: fmtDate(r.date),
           clock_in: fmtTime(r.clock_in),
           clock_out: fmtTime(r.clock_out),
+          break_out: fmtTime(r.break_out),
+          break_in: fmtTime(r.break_in),
+          early_leave_minutes: r.early_leave_minutes != null ? Number(r.early_leave_minutes) : 0,
           hours_worked: r.hours_worked != null ? Number(r.hours_worked) : null,
           deleted_at: fmt(r.deleted_at),
           work_location: r.work_locations ?? null,

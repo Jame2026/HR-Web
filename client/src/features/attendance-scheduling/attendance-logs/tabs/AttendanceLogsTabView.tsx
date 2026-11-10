@@ -30,7 +30,7 @@ interface Props {
   totalRecordsCount: number;
   onSelectRecord: (r: AttendanceRecord | null) => void;
   onEditRecord: (r: AttendanceRecord | null) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onOpenTimeLog: (empId?: string) => void;
   onRebuildBiometric?: (employeeId: string, month: string) => void;
 }

@@ -22,7 +22,7 @@ interface RecordsTabProps {
   totalPages: number;
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
   onRebuildBiometric?: (employeeId: string, month: string) => void;
   totalRecordsCount?: number;

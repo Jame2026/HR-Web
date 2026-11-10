@@ -19,9 +19,10 @@ export function computeDateRangeBounds(
   singleDate?: string,
   fromDate?: string,
   toDateStr?: string
-): DateBounds {
+): DateBounds | null {
   const cur = new Date();
-  if (preset === "today" || preset === "all") return { start: todayYMD, end: todayYMD };
+  if (preset === "all") return null;
+  if (preset === "today") return { start: todayYMD, end: todayYMD };
   if (preset === "yesterday") {
     const y = new Date();
     y.setDate(y.getDate() - 1);

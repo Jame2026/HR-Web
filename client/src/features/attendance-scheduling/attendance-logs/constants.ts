@@ -3,7 +3,7 @@ export const STATUS_CONFIG: Record<
   { label: string; short: string; bg: string; text: string; border: string; icon: string; dot: string }
 > = {
   ontime: {
-    label: "On Time",
+    label: "Present",
     short: "OT",
     bg: "bg-emerald-700 dark:bg-emerald-800",
     text: "text-white",
@@ -64,6 +64,24 @@ export const STATUS_CONFIG: Record<
     border: "border-purple-200 dark:border-purple-800/60",
     icon: "ri-calendar-event-line",
     dot: "bg-purple-500",
+  },
+  scheduled: {
+    label: "Scheduled",
+    short: "SCH",
+    bg: "bg-slate-50 dark:bg-slate-800",
+    text: "text-slate-600 dark:text-slate-300",
+    border: "border-slate-200 dark:border-slate-700",
+    icon: "ri-calendar-check-line",
+    dot: "bg-slate-400",
+  },
+  working: {
+    label: "Working Now",
+    short: "WORK",
+    bg: "bg-sky-50 dark:bg-sky-950/60",
+    text: "text-sky-700 dark:text-sky-300",
+    border: "border-sky-200 dark:border-sky-800/60",
+    icon: "ri-time-line",
+    dot: "bg-sky-500",
   },
 };
 

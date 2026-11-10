@@ -16,7 +16,7 @@ interface AttendanceTableViewProps {
   scheduleTemplates?: ScheduleTemplate[];
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
-  onDeleteRecord: (id: number) => void;
+  onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
   onRebuildBiometric?: (employeeId: string, month: string) => void;
   sortField?: string;
@@ -41,7 +41,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   sortOrder,
   onSort,
 }: AttendanceTableViewProps) {
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
 
   const holidayMap = useMemo(() => {
     const map = new Map<string, Holiday>();
@@ -59,7 +59,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
     }
   };
 
-  const handleToggleSelect = (id: number) => {
+  const handleToggleSelect = (id: number | string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
