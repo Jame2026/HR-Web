@@ -3,7 +3,7 @@ import type { Employee, AttendanceRecord, WorkLocation, EmployeeSummaryItem, Mat
 import { calcHoursNum } from "../constants";
 import { compareBiometricIds, formatBiometricId } from "@/lib/biometricUtils";
 
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 
 interface UseAttendanceMetricsProps {
   records: AttendanceRecord[];

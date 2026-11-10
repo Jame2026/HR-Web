@@ -1,4 +1,4 @@
-import type { LeaveApprovalFlowStep } from "@/features/time-attendance/leave/services/leaveApprovalGroupService";
+import type { LeaveApprovalFlowStep } from "@/features/leave-holidays";
 
 export interface BranchApprovalFlowSectionProps {
   branchId: string;

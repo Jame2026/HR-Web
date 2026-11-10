@@ -43,7 +43,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
 
   const displayDateStr = currentBounds
     ? `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`
-    : "All historical dates";
+    : formatYMDToDMY(todayYMD);
 
   const handleShift = (direction: "prev" | "next") => {
     const shiftFromBounds = currentBounds || { start: todayYMD, end: todayYMD };

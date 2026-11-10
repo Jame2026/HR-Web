@@ -1,6 +1,6 @@
 import type { AttendanceRecord } from "../types";
 import { STATUS_CONFIG } from "../constants";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 
 export interface AttendanceStatusDisplay {
   statusLabel: string;
@@ -88,11 +88,22 @@ export function getAttendanceLiveStatus(
     };
   }
 
+  if (!r.clock_in && !r.clock_out) {
+    return {
+      statusLabel: "No Clock in",
+      statusBg: "bg-rose-50 dark:bg-rose-950/60",
+      statusText: "text-rose-700 dark:text-rose-300",
+      statusBorder: "border-rose-200 dark:border-rose-800/60",
+      statusIcon: "ri-error-warning-line",
+      isPulse: false,
+    };
+  }
+
   // Keep historical one-punch records visible and unmistakable. They are
   // valid machine evidence, but require an HR correction for the missing side.
   if (r.clock_in && !r.clock_out) {
     return {
-      statusLabel: "Incomplete: Missing clock-out",
+      statusLabel: "No Clock Out",
       statusBg: "bg-rose-50 dark:bg-rose-950/60",
       statusText: "text-rose-700 dark:text-rose-300",
       statusBorder: "border-rose-200 dark:border-rose-800/60",
@@ -103,7 +114,7 @@ export function getAttendanceLiveStatus(
 
   if (!r.clock_in && r.clock_out) {
     return {
-      statusLabel: "Incomplete: Missing clock-in",
+      statusLabel: "No Clock in",
       statusBg: "bg-rose-50 dark:bg-rose-950/60",
       statusText: "text-rose-700 dark:text-rose-300",
       statusBorder: "border-rose-200 dark:border-rose-800/60",

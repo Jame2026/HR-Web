@@ -1,5 +1,5 @@
 import type { MovementFormData } from "../types";
-import { calculateAnnualLeaveFromJoinDate } from "@/features/time-attendance/leave/utils/annualLeaveProrateUtils";
+import { calculateAnnualLeaveFromJoinDate } from "@/features/leave-holidays";
 
 export interface MovementEmployeeInput {
   id: string;

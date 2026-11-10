@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 import { toast } from "@/components/Toast";
 
 interface AddHolidayFormProps {

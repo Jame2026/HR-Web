@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatDMY } from "../exports";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 import type { ManagedShift } from "./shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
@@ -96,24 +96,24 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const badges: { label: string; bg: string; text: string }[] = [];
   if (r.status === "holiday" || isHoliday) {
     badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
-  } else if (r.status === "absent") {
-    badges.push({ label: "Absent", bg: "bg-rose-600", text: "text-white" });
   } else if ((isSunday || isOffScheduled) && !hasClockIn && !hasClockOut) {
     badges.push({ label: "Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
   } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
     badges.push({ label: "Off", bg: "bg-slate-500 dark:bg-slate-600", text: "text-white" });
   } else if (!hasClockIn && !hasClockOut) {
     if (r.date > todayYMD) {
-      badges.push({ label: "Scheduled", bg: "bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700", text: "text-slate-600 dark:text-slate-300" });
+      badges.push({ label: "Scheduled", bg: "bg-slate-100 dark:bg-slate-100", text: "text-slate-100 dark:text-slate-100" });
     } else {
       badges.push({ label: "Off", bg: "bg-slate-400 dark:bg-slate-600", text: "text-white" });
     }
   } else if (!hasClockIn) {
-    badges.push({ label: "Error : No clock in", bg: "bg-rose-500", text: "text-white" });
+    badges.push({ label: "No Clock in", bg: "bg-rose-500", text: "text-white" });
   } else if (!hasClockOut && r.date < todayYMD) {
-    badges.push({ label: "Error : No clock out", bg: "bg-rose-500", text: "text-white" });
+    badges.push({ label: "No Clock Out", bg: "bg-rose-500", text: "text-white" });
   } else if (!hasClockOut && r.date === todayYMD) {
     badges.push({ label: "Working Now", bg: "bg-sky-600", text: "text-white" });
+  } else if (r.status === "absent") {
+    badges.push({ label: "Absent", bg: "bg-rose-600", text: "text-white" });
   } else {
     if (isLate) {
       badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-orange-500", text: "text-white" });
@@ -124,9 +124,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         : (r.early_leave_minutes || 0);
       badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
     }
-    if (!isLate && !isEarlyLeave) {
-      badges.push({ label: "Present", bg: "bg-emerald-700 dark:bg-emerald-800", text: "text-white" });
-    }
+    // A clean, complete attendance record needs no extra status badge.
   }
 
   const locationName =
@@ -232,11 +230,11 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <td className="py-2.5 px-3 whitespace-nowrap">
         <div className="flex items-center gap-1 flex-wrap">
-          {badges.length > 0 ? (
+          {r.date <= todayYMD && badges.length > 0 ? (
             badges.map((b, idx) => (
               <span
                 key={idx}
-                className={`px-2 py-0.5 rounded text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
+                className={`px-2 py-0.5 rounded-none border border-black/10 dark:border-white/15 text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
               >
                 {b.label}
               </span>

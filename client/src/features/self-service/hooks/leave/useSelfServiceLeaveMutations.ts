@@ -1,20 +1,20 @@
 import { useState, useCallback } from "react";
-import { INITIAL_LEAVE_FORM } from "@/features/time-attendance/leave/constants";
-import { calculateDays, rangesOverlap } from "@/features/time-attendance/leave/dateUtils";
+import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
+import { calculateDays, rangesOverlap } from "@/features/leave-holidays";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import { logActivity } from "@/lib/audit";
-import { notifyNewLeaveRequest } from "@/features/time-attendance/leave/services/leaveNotificationService";
-import { getLeaveTypeSlug } from "@/features/time-attendance/leave/services/leaveSettingsService";
+import { notifyNewLeaveRequest } from "@/features/leave-holidays";
+import { getLeaveTypeSlug } from "@/features/leave-holidays";
 import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
 import type {
   Employee,
   LeaveFormData,
   LeaveRequest,
   LeaveTypeBalanceStats,
-} from "@/features/time-attendance/leave/types";
+} from "@/features/leave-holidays";
 import { asResult } from "@/features/workforce/onboarding/services/lookups";
-import { createLeaveRequest } from "@/features/time-attendance/leave/services/leaveRequestService";
-import { cancelLeaveRequest } from "@/features/time-attendance/leave/services/leaveRequestService";
+import { createLeaveRequest } from "@/features/leave-holidays";
+import { cancelLeaveRequest } from "@/features/leave-holidays";
 
 interface UseSelfServiceLeaveMutationsProps {
   employeeId: string;

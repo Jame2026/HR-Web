@@ -12,7 +12,6 @@ interface AttendanceDateRangeModalProps {
 }
 
 const PRESET_OPTIONS: { id: DatePreset; label: string }[] = [
-  { id: "all", label: "All historical dates" },
   { id: "today", label: "Today" },
   { id: "last_week", label: "Last week" },
   { id: "this_week", label: "This week" },

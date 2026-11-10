@@ -91,16 +91,16 @@ export const TimeLogRecordInfoSection = memo(function TimeLogRecordInfoSection({
 
           <div className="py-2.5 flex items-center">
             <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Status</span>
-            {statusCfg ? (
+            {statusCfg && statusCfg.label !== "Present" ? (
               <span
                 className={`px-2 py-0.5 rounded ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border} border font-bold text-[10px] shadow-2xs uppercase inline-flex items-center gap-1`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                 {statusCfg.label}
               </span>
-            ) : r.clock_in ? (
+            ) : r.clock_in && !["ontime", "present"].includes(r.status?.toLowerCase() || "") ? (
               <span className="px-2 py-0.5 rounded bg-emerald-500 text-white font-bold text-[10px] shadow-2xs uppercase">
-                {r.status || "Present"}
+                {r.status}
               </span>
             ) : (
               <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 font-bold text-[10px] shadow-2xs uppercase">

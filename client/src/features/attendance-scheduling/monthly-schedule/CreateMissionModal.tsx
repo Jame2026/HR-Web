@@ -4,7 +4,7 @@ import { toast } from "@/components/Toast";
 import { useAuth } from "@/features/auth";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
 import { CellLeaveEmployeeCard, type FullEmployee } from "./CellLeaveEmployeeCard";
-import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
+import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import { CellLeaveAttachment } from "./CellLeaveAttachment";
 import { MissionInfoFields } from "./MissionInfoFields";
 import { MissionOtherEmployeesTable } from "./MissionOtherEmployeesTable";

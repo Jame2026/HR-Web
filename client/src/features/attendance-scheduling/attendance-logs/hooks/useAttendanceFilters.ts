@@ -6,7 +6,7 @@ import { computeDateRangeBounds } from "./attendanceDateRangeUtils";
 import { matchAttendanceRecord } from "./attendanceFilterMatcher";
 import { exportAttendanceToCSV } from "./attendanceExportCSV";
 import { expandRecordsToCalendarDays } from "./attendanceCalendarExpansion";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 
 const ATTENDANCE_FILTERS_STORAGE_KEY = "hrm_attendance_filters_v3";
 
@@ -176,7 +176,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
 
   const isInitialMountRef = useRef(true);
 
-  const [filterDatePreset, setFilterDatePreset] = useState<DatePreset>("all");
+  const [filterDatePreset, setFilterDatePreset] = useState<DatePreset>("this_month");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [singleDate, setSingleDate] = useState(toYMD(new Date()));
@@ -293,7 +293,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
 
     // For a bounded date view, include a synthetic row for each active employee
     // who had no attendance entry that day, so the table can show absences as
-    // well as successful scans. "All historical dates" stays record-only.
+    // well as successful scans. The legacy all-dates preset stays record-only.
     const candidateRecords = dateRangeBounds
       ? expandRecordsToCalendarDays(records, matchedEmps, dateRangeBounds, todayYMD, sortOrder, holidays)
       : records;
@@ -370,7 +370,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     (filterEmployeeId && filterEmployeeId !== "all") ||
     (filterStatus && filterStatus !== "all") ||
     (filterWorkLocation && filterWorkLocation !== "all") ||
-    (filterDatePreset && filterDatePreset !== "all")
+    (filterDatePreset && filterDatePreset !== "this_month")
   );
 
   const handleResetFilters = useCallback(() => {
@@ -384,7 +384,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     setFilterEmployeeId("all");
     setFilterStatus("all");
     setFilterWorkLocation("all");
-    setFilterDatePreset("all");
+    setFilterDatePreset("this_month");
     setFromDate("");
     setToDate("");
     setSingleDate(todayYMD);

@@ -7,7 +7,7 @@ import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { formatDMY } from "../../exports";
 import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
-import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
+import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 
 interface TimeRequestRowItem {

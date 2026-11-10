@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
-import type { Employee } from "@/features/time-attendance/leave/types";
+import type { Employee } from "@/features/leave-holidays";
 import {
   type LeaveApprovalFlowStep,
   DEFAULT_SAMPLE_STEPS,
@@ -8,7 +8,7 @@ import {
   saveStoredTableSteps,
   fetchLeaveApprovalFlowFromDb,
   saveLeaveApprovalFlowToDb,
-} from "@/features/time-attendance/leave/services/leaveApprovalGroupService";
+} from "@/features/leave-holidays";
 
 export function useBranchApprovalFlow(branchId: string, branchName: string = "Business Unit") {
   // Use only the transient cache; persisted flow data is fetched from the API below.

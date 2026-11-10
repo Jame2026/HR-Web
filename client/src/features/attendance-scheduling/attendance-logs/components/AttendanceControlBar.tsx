@@ -52,13 +52,13 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
     searchQuery || (filterBranch && filterBranch !== "all") || (filterDivision && filterDivision !== "all") || (filterDepartment && filterDepartment !== "all") || (filterRole && filterRole !== "all") ||
     (filterEmploymentType && filterEmploymentType !== "all") || Boolean(filterEmployeeLevel) ||
     (filterStatus && filterStatus !== "all") || (filterWorkLocation && filterWorkLocation !== "all") ||
-    (filterDatePreset && filterDatePreset !== "all")
+    (filterDatePreset && filterDatePreset !== "this_month")
   );
 
   const handleResetFilters = () => {
     setSearchQuery(""); setFilterBranch?.(""); setFilterDivision?.("all"); setFilterDepartment("all"); setFilterRole?.("all");
     setFilterEmploymentType?.("all"); setFilterEmployeeLevel?.(""); setFilterStatus("all");
-    setFilterWorkLocation("all"); setFilterDatePreset("all"); setFromDate(""); setToDate(""); setSingleDate(todayYMD);
+    setFilterWorkLocation("all"); setFilterDatePreset("this_month"); setFromDate(""); setToDate(""); setSingleDate(todayYMD);
     if (typeof window !== "undefined") {
       localStorage.removeItem("hrm_attendance_filters_v3");
     }

@@ -1,5 +1,5 @@
 import React from "react";
-import type { LeaveRequest } from "@/features/time-attendance/leave/types";
+import type { LeaveRequest } from "@/features/leave-holidays";
 import { stripEmojis } from "@/features/system-admin/notifications/notificationUtils";
 
 interface LeaveRequestsListProps {

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { AttendanceRecord, Employee } from "../types";
 import { formatTime, calcHours } from "../constants";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
 
 interface SelfCheckInBannerProps {

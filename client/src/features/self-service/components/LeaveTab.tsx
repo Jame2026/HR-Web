@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useBranchScope } from "@/context/BranchContext";
-import { CreateLeaveForm } from "@/features/time-attendance/leave/components/form/CreateLeaveForm";
-import { INITIAL_LEAVE_FORM } from "@/features/time-attendance/leave/constants";
+import { CreateLeaveForm } from "@/features/leave-holidays";
+import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
 import { useSelfServiceLeave } from "../hooks/useSelfServiceLeave";
 import { LeaveStatsCards } from "./leave/LeaveStatsCards";
 import { LeaveRequestsList } from "./leave/LeaveRequestsList";
-import type { Employee } from "@/features/time-attendance/leave/types";
+import type { Employee } from "@/features/leave-holidays";
 
 interface Props {
   employeeId: string;

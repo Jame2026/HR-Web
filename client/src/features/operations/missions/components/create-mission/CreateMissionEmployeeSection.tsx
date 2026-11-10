@@ -1,5 +1,5 @@
 import React from "react";
-import { LeaveEmployeeDetailsCard } from "@/features/time-attendance/leave/components/form/LeaveEmployeeDetailsCard";
+import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import type { FullEmployee } from "@/features/attendance-scheduling";
 
 interface CreateMissionEmployeeSectionProps {

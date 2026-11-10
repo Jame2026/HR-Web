@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 import { AttendanceCardItem } from "./AttendanceCardItem";
 
 interface AttendanceCardsViewProps {

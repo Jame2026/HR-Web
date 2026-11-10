@@ -3,7 +3,7 @@ import type { AttendanceRecord, ViewMode } from "../types";
 import { Pagination } from "../components/Pagination";
 import { AttendanceTableView } from "../components/AttendanceTableView";
 
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 
 interface RecordsTabProps {
   filteredRecords: AttendanceRecord[];
@@ -67,7 +67,7 @@ export const RecordsTab = memo(function RecordsTab({
         </div>
         <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">No Attendance Records Found</h3>
         <p className="text-xs text-gray-400 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-          No entries match your selected date range and filter parameters. Try switching to "All Historical Dates" or adjusting your search.
+          No entries match your selected date range and filter parameters. Try adjusting your date range or search.
         </p>
       </div>
     );

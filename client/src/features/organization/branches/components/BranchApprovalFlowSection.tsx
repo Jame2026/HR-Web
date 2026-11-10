@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { LeaveApprovalFlowStepModal } from "@/features/time-attendance/leave/components/settings/approval-flow/LeaveApprovalFlowStepModal";
+import { LeaveApprovalFlowStepModal } from "@/features/leave-holidays";
 import type { BranchApprovalFlowSectionProps } from "./approvalFlow/types";
 import { useBranchApprovalFlow } from "./approvalFlow/useBranchApprovalFlow";
 import { BranchApprovalFlowHeader } from "./approvalFlow/BranchApprovalFlowHeader";

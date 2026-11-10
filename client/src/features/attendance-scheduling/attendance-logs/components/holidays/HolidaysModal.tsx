@@ -1,6 +1,6 @@
 import { memo, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 import { toast } from "@/components/Toast";
 import { HolidaysModalControls } from "./HolidaysModalControls";
 import { AddHolidayForm } from "./AddHolidayForm";

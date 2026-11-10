@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { AttendanceRecord, Employee, WorkLocation } from "../types";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 
 
 

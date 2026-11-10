@@ -41,9 +41,9 @@ export function getExportStatus(r: AttendanceRecord): string {
   const hasClockOut = Boolean(r.clock_out);
 
   if (r.status === "holiday") return "Holiday";
-  if (!hasClockIn && !hasClockOut) return "Error : No clock in";
-  if (!hasClockIn) return "Error : No clock in";
-  if (!hasClockOut && r.date < todayYMD) return "Error : No clock out";
+  if (!hasClockIn && !hasClockOut) return "No Clock in";
+  if (!hasClockIn) return "No Clock in";
+  if (!hasClockOut && r.date < todayYMD) return "No Clock Out";
   if (!hasClockOut && r.date === todayYMD) return "Working Now";
   
   const statuses: string[] = [];

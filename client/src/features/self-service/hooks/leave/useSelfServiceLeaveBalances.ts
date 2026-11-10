@@ -4,7 +4,7 @@ import type {
   LeaveRequest,
   LeaveTypeBalanceStats,
   LeaveTypePolicy,
-} from "@/features/time-attendance/leave/types";
+} from "@/features/leave-holidays";
 
 interface UseSelfServiceLeaveBalancesProps {
   requests: LeaveRequest[];

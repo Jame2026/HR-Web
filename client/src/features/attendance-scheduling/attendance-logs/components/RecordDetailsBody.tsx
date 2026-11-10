@@ -64,10 +64,12 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
           Attendance Status
         </span>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-            <i className={cfg.icon} />
-            {cfg.label}
-          </span>
+          {cfg.label !== "Present" && (
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
+              <i className={cfg.icon} />
+              {cfg.label}
+            </span>
+          )}
         </div>
       </div>
 

@@ -9,7 +9,7 @@ import { useAttendanceFilters } from "./useAttendanceFilters";
 import { useAttendanceMetrics } from "./useAttendanceMetrics";
 import { useAttendanceMutations } from "./useAttendanceMutations";
 import { useAttendancePermissions } from "./useAttendancePermissions";
-import { useHolidays } from "@/hooks/useHolidays";
+import { useHolidays } from "@/features/leave-holidays";
 import { attendanceCache } from "../services/attendanceCacheService";
 
 export function useAttendance() {

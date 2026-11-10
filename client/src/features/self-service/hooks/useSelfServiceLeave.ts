@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
-import { INITIAL_LEAVE_FORM } from "@/features/time-attendance/leave/constants";
-import type { Employee, LeaveFormData } from "@/features/time-attendance/leave/types";
+import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
+import type { Employee, LeaveFormData } from "@/features/leave-holidays";
 import { useSelfServiceLeaveData } from "./leave/useSelfServiceLeaveData";
 import { useSelfServiceLeaveBalances } from "./leave/useSelfServiceLeaveBalances";
 import { useSelfServiceLeaveMutations } from "./leave/useSelfServiceLeaveMutations";

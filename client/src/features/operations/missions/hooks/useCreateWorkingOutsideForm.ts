@@ -9,7 +9,7 @@ import { uploadFileToS3 } from "@/lib/s3-storage";
 import { formatSubtasksToDescription, getAvatarColor } from "@/features/operations/missions/shared/taskUtils";
 import type { LocationData } from "@/features/operations/missions/shared/components/modals/TaskOutsideWorkMissionForm";
 import type { SubtaskItem, Task } from "@/features/operations/missions/shared/types";
-import { resolveLeaveApproverRecipients } from "@/features/time-attendance/leave/services/leaveApproverNotificationHelper";
+import { resolveLeaveApproverRecipients } from "@/features/leave-holidays";
 import { employeeName as nameOf, todayYmd as today, type MissionEmployee } from "../types/employee";
 
 export type FullEmployee = MissionEmployee;

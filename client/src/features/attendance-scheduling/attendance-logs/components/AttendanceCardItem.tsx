@@ -2,7 +2,7 @@ import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { STATUS_CONFIG, formatTime, calcHours } from "../constants";
 import { formatBiometricId } from "@/lib/biometricUtils";
-import type { Holiday } from "@/services/holidays/holidaysService";
+import type { Holiday } from "@/features/leave-holidays";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
 import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
 
@@ -51,6 +51,16 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
     cfg = STATUS_CONFIG.early;
     badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
+  }
+  if (!r.clock_in && !r.clock_out && r.status !== "holiday" && !holiday) {
+    cfg = STATUS_CONFIG.absent;
+    badgeLabel = "No Clock in";
+  } else if (!r.clock_in && r.clock_out) {
+    cfg = STATUS_CONFIG.absent;
+    badgeLabel = "No Clock in";
+  } else if (r.clock_in && !r.clock_out && r.date < todayYMD) {
+    cfg = STATUS_CONFIG.absent;
+    badgeLabel = "No Clock Out";
   }
   const emp = r.employees;
   const isWorkingNow = r.clock_in && !r.clock_out && r.date === todayYMD;
@@ -103,10 +113,12 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </div>
 
           <div className="flex flex-col items-end gap-1 shrink-0">
-            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-              <i className={cfg.icon} />
-              {badgeLabel}
-            </span>
+            {r.date <= todayYMD && badgeLabel !== "Present" && (
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
+                <i className={cfg.icon} />
+                {badgeLabel}
+              </span>
+            )}
           </div>
         </div>
 

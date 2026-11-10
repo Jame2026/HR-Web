@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, memo } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { createLeaveRequest } from "@/features/time-attendance/leave/services/leaveRequestService";
+import { createLeaveRequest } from "@/features/leave-holidays";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
