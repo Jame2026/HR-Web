@@ -1,5 +1,6 @@
 import { toast } from "@/components/Toast";
 import type { DeviceIdentification } from "./types";
+import { formatRequestDate } from "./types";
 
 interface DeviceDetailsModalProps {
   device: DeviceIdentification | null;
@@ -26,7 +27,7 @@ export function DeviceDetailsModal({
             </div>
             <div>
               <h4 className="text-sm font-bold text-gray-900 dark:text-white">Device Details</h4>
-              <p className="text-[11px] text-gray-400">Mobile attendance identification</p>
+              <p className="text-[11px] text-gray-400">Mobile attendance device registry record</p>
             </div>
           </div>
           <button
@@ -83,11 +84,11 @@ export function DeviceDetailsModal({
 
           <div className="flex items-center justify-between py-1 border-b border-gray-50 dark:border-slate-800">
             <span className="text-gray-500">Request Date</span>
-            <span className="font-medium text-gray-800 dark:text-slate-200">{device.request_date}</span>
+            <span className="font-medium text-gray-800 dark:text-slate-200">{formatRequestDate(device.request_date)}</span>
           </div>
 
           <div className="py-1">
-            <span className="text-gray-500 block mb-1">Device Hardware UUID</span>
+            <span className="text-gray-500 block mb-1">Device Registry UUID</span>
             <div className="p-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded font-mono text-[11px] text-gray-800 dark:text-slate-200 break-all select-all flex items-center justify-between">
               <span>{device.device_uuid}</span>
               <button
@@ -102,6 +103,7 @@ export function DeviceDetailsModal({
                 <i className="ri-file-copy-line text-xs" />
               </button>
             </div>
+            <p className="mt-1 text-[10px] text-gray-400">Registry identifier only; this record does not verify the phone’s hardware.</p>
           </div>
         </div>
 

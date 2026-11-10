@@ -23,4 +23,8 @@ export type SortField =
 
 export type SortOrder = "asc" | "desc";
 
-export const STORAGE_KEY = "hr_terminal_device_identifications_real";
+export function formatRequestDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+}

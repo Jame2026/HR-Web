@@ -31,7 +31,7 @@ export function TerminalHeader({
   const enrolledEmployeesCount = employees.filter((e) => Boolean(e.biometric_user_id)).length;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3 rounded-xl border border-gray-200/90 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:space-y-4 sm:p-6">
       {/* Title & Stats */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div>

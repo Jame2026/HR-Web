@@ -1,5 +1,7 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
-import { NotFoundError } from '../../../../utils/http-error.js';
+import { assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 
 export class TerminalService {
   async dashboard() {
@@ -68,15 +70,108 @@ export class TerminalService {
     return prisma.biometric_device_commands.createMany({ data: commands.map((command) => ({ ...command, status: 'pending' })) });
   }
 
-  async deviceIdentifications() {
-    const rows = await prisma.auth_webauthn_credentials.findMany({ select: { id: true, user_id: true, credential_id: true, friendly_name: true, created_at: true, users: { select: { email: true } } } });
-    const emails = rows.map((row) => row.users.email).filter((email): email is string => Boolean(email));
-    const employees = await prisma.employees.findMany({ where: { deleted_at: null, email: { in: emails, mode: 'insensitive' } }, select: { id: true, email: true, first_name: true, last_name: true, site: true, branches: { select: { name: true } }, work_locations: { select: { name: true } } } });
-    const employeeByEmail = new Map(employees.filter((employee) => employee.email).map((employee) => [employee.email!.toLowerCase(), employee]));
-    return rows.map((row) => {
-      const employee = row.users.email ? employeeByEmail.get(row.users.email.toLowerCase()) : null;
-      return { id: row.id, employee_id: employee?.id || row.user_id, credential_id: Buffer.from(row.credential_id).toString('base64url'), device_label: row.friendly_name, created_at: row.created_at, employees: employee || null };
+  async deviceIdentifications(access: ModuleAccess) {
+    const rows = await prisma.terminal_device_identifications.findMany({
+      where: { employees: { is: employeeScopeWhere(access) } },
+      include: { employees: { select: {
+        id: true, first_name: true, last_name: true, email: true, employee_code: true,
+        department: true, site: true, branch_id: true,
+        branches: { select: { id: true, name: true } },
+        work_locations: { select: { id: true, name: true } },
+      } } },
+      orderBy: { created_at: 'desc' },
     });
+    return rows.map((row) => this.serializeDeviceIdentification(row));
+  }
+
+  async createDeviceIdentification(input: {
+    employee_id: string; device_uuid: string; device_label: string;
+    manufacturer: string; os: string; model_info?: string | null;
+  }, actorId: string, access: ModuleAccess) {
+    const employee = await prisma.employees.findFirst({
+      where: { id: input.employee_id, deleted_at: null },
+      select: { id: true, branch_id: true },
+    });
+    if (!employee) throw new NotFoundError('Employee not found');
+    assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+
+    try {
+      const row = await prisma.terminal_device_identifications.create({
+        data: {
+          employee_id: employee.id,
+          device_uuid: input.device_uuid,
+          device_label: input.device_label,
+          manufacturer: input.manufacturer,
+          os: input.os,
+          model_info: input.model_info || null,
+          status: 'pending',
+          registered_by: actorId,
+        },
+        include: { employees: { select: {
+          id: true, first_name: true, last_name: true, email: true, employee_code: true,
+          department: true, site: true, branch_id: true,
+          branches: { select: { id: true, name: true } },
+          work_locations: { select: { id: true, name: true } },
+        } } },
+      });
+      return this.serializeDeviceIdentification(row);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictError('This device identifier is already registered');
+      }
+      throw error;
+    }
+  }
+
+  async updateDeviceIdentificationStatus(id: string, status: 'approved' | 'rejected', actorId: string, access: ModuleAccess) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new ValidationError('Invalid device identification ID');
+    }
+    const existing = await prisma.terminal_device_identifications.findUnique({
+      where: { id },
+      include: { employees: { select: { id: true, branch_id: true } } },
+    });
+    if (!existing) throw new NotFoundError('Device identification not found');
+    assertRecordAccess(access, { employeeId: existing.employees.id, branchId: existing.employees.branch_id }, { allowOwn: false });
+
+    const row = await prisma.terminal_device_identifications.update({
+      where: { id },
+      data: { status, reviewed_by: actorId, reviewed_at: new Date(), updated_at: new Date() },
+      include: { employees: { select: {
+        id: true, first_name: true, last_name: true, email: true, employee_code: true,
+        department: true, site: true, branch_id: true,
+        branches: { select: { id: true, name: true } },
+        work_locations: { select: { id: true, name: true } },
+      } } },
+    });
+    return this.serializeDeviceIdentification(row);
+  }
+
+  private serializeDeviceIdentification(row: {
+    id: string; employee_id: string; device_uuid: string; device_label: string;
+    manufacturer: string; os: string; model_info: string | null; status: string;
+    created_at: Date; employees: {
+      id: string; first_name: string; last_name: string; email: string | null;
+      employee_code: string | null; department: string | null; site: string | null;
+      branches: { id: string; name: string } | null;
+      work_locations: { id: string; name: string } | null;
+    };
+  }) {
+    const employee = row.employees;
+    return {
+      id: row.id,
+      employee_id: row.employee_id,
+      user_name: `${employee.last_name || ''} ${employee.first_name || ''}`.trim(),
+      phone_name: row.device_label,
+      device_uuid: row.device_uuid,
+      site_name: employee.work_locations?.name || employee.site || employee.branches?.name || 'Main Site',
+      manufacturer: row.manufacturer,
+      os: row.os,
+      model_info: row.model_info || '',
+      request_date: row.created_at.toISOString(),
+      status: row.status === 'approved' ? 'Approved' : row.status === 'rejected' ? 'Rejected' : 'Pending',
+      employees: employee,
+    };
   }
 
   updateEmployeePin(id: string, pin: string | null) {

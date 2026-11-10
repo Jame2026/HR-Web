@@ -2,7 +2,7 @@
  * ZKTeco ADMS commands queued in biometric_device_commands. The device protocol sends each row to the
  * machine verbatim (`C:<id>:<command>` lines, see biometric.service.ts), so commands are only ever built
  * here from validated parts: a numeric PIN, a cleaned name and a finger index. Ported from the terminal
- * screen (client/src/features/time-attendance/terminal), which used to write raw command strings.
+ * screen (client/src/features/biometric-devices/terminal), which used to write raw command strings.
  */
 
 /** Device PINs: 1-14 digits, sent without leading zeros (the browser used parseInt). */
@@ -32,7 +32,7 @@ export const employeeDeviceName = (e: { first_name?: string | null; last_name?: 
   `${e.last_name || ''} ${e.first_name || ''}`.trim();
 
 // Authoritative IDs read from the MB460 Plus at KampongThom (device IDs, not employee codes).
-// Copied from client/src/features/time-attendance/terminal/deviceUserIdMapping.ts.
+// Copied from client/src/features/biometric-devices/terminal/deviceUserIdMapping.ts.
 const MB460_KAMPONG_THOM_SERIAL = 'TTQ5255000213';
 const MB460_KAMPONG_THOM_USER_IDS: Record<string, string> = {
   'kan mab': '2', 'ngim kimsel': '3', 'tann chhai khy': '4', 'mom bora': '5',

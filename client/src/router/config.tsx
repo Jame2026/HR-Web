@@ -69,7 +69,7 @@ const Shifts = lazy(() => import("@/features/attendance-scheduling/shifts/page")
 const HolidaysPage = lazy(() => import("@/features/time-attendance/holidays/page"));
 const MeetingRooms = lazy(() => import("@/features/operations/meeting-rooms/page"));
 const Attendance = lazy(() => import("@/features/attendance-scheduling/attendance-logs/page"));
-const TerminalPage = lazyWithRetry(() => import("@/features/time-attendance/terminal/page"));
+const TerminalPage = lazyWithRetry(() => import("@/features/biometric-devices"));
 const Training = lazy(() => import("@/features/employee-relations/training/page"));
 const Disciplinary = lazy(() => import("@/features/employees-hr/warnings/page"));
 const WarningSettingsPage = lazy(() => import("@/features/employees-hr/warnings/settings/WarningSettingsPage"));
@@ -152,7 +152,8 @@ const routes: RouteObject[] = [
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
       { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
-      { path: "terminal/:tab", element: mod(["terminal", "terminal-devices", "terminal-clock-locations", "terminal-employee-on-devices", "terminal-device-identifications", "terminal-device-migration"], <TerminalPage />) },
+      { path: "terminal/device-identifications", element: <Navigate to="/terminal/devices" replace /> },
+      { path: "terminal/:tab", element: mod(["terminal", "terminal-devices", "terminal-clock-locations", "terminal-employee-on-devices", "terminal-device-migration"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },
       { path: "disciplinary", element: mod("disciplinary", <Disciplinary />) },
       { path: "disciplinary/create", element: mod("disciplinary", <Disciplinary />) },

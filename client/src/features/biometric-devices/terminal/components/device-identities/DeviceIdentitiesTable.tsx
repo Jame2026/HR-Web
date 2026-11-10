@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import type { DeviceIdentification, SortField } from "./types";
+import { formatRequestDate } from "./types";
 
 interface DeviceIdentitiesTableProps {
   devices: DeviceIdentification[];
@@ -60,14 +61,19 @@ export function DeviceIdentitiesTable({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60" ref={actionMenuRef}>
+        <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60" ref={actionMenuRef} aria-busy={loading}>
           {loading ? (
-            <tr>
-              <td colSpan={7} className="py-12 text-center text-gray-400">
-                <i className="ri-loader-4-line animate-spin text-2xl text-[#1976D2] mb-2 block mx-auto" />
-                <span>Checking device registration requests...</span>
-              </td>
-            </tr>
+            Array.from({ length: 6 }, (_, row) => (
+              <tr key={`device-skeleton-${row}`} className="animate-pulse">
+                <td className="py-3 px-3"><div className="h-3 w-5 rounded bg-slate-200 dark:bg-slate-700" /></td>
+                <td className="py-3 px-3"><div className="h-3.5 w-28 rounded bg-slate-200 dark:bg-slate-700" /><div className="mt-2 h-2.5 w-20 rounded bg-slate-100 dark:bg-slate-800" /></td>
+                <td className="py-3 px-3"><div className="h-3.5 w-32 rounded bg-slate-200 dark:bg-slate-700" /><div className="mt-2 h-2.5 w-40 rounded bg-slate-100 dark:bg-slate-800" /></td>
+                <td className="py-3 px-3"><div className="h-3.5 w-24 rounded bg-slate-200 dark:bg-slate-700" /></td>
+                <td className="py-3 px-3"><div className="h-3.5 w-20 rounded bg-slate-200 dark:bg-slate-700" /><div className="mt-2 h-4 w-24 rounded bg-slate-100 dark:bg-slate-800" /></td>
+                <td className="py-3 px-3"><div className="h-3.5 w-16 rounded bg-slate-200 dark:bg-slate-700" /></td>
+                <td className="py-3 px-3"><div className="h-6 w-20 rounded bg-slate-200 dark:bg-slate-700" /></td>
+              </tr>
+            ))
           ) : devices.length === 0 ? (
             <tr>
               <td colSpan={7} className="py-12 px-4 text-center">
@@ -121,7 +127,7 @@ export function DeviceIdentitiesTable({
                       </span>
                     </div>
                   </td>
-                  <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-normal whitespace-nowrap">{device.request_date}</td>
+                  <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-normal whitespace-nowrap">{formatRequestDate(device.request_date)}</td>
                   <td className="py-2 px-3">
                     <div className="flex items-center gap-3">
                       <span className={`inline-block px-3 py-1 text-white text-[11px] font-normal rounded select-none min-w-[70px] text-center shadow-2xs ${

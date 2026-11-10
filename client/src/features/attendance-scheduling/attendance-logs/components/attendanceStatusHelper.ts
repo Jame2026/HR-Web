@@ -60,7 +60,7 @@ export function getAttendanceLiveStatus(
         statusText: "text-sky-700 dark:text-sky-300",
         statusBorder: "border-sky-200 dark:border-sky-800/60",
         statusIcon: "ri-time-line",
-        isPulse: !isLate,
+        isPulse: true,
       };
     }
   }

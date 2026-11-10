@@ -6,7 +6,7 @@ interface RegisterDeviceModalProps {
   isOpen: boolean;
   onClose: () => void;
   employees: TerminalEmployee[];
-  onRegister: (device: DeviceIdentification) => void;
+  onRegister: (device: DeviceIdentification) => Promise<boolean>;
 }
 
 export function RegisterDeviceModal({
@@ -21,10 +21,11 @@ export function RegisterDeviceModal({
   const [os, setOs] = useState<"iOS" | "Android">("iOS");
   const [modelInfo, setModelInfo] = useState("");
   const [deviceUuid, setDeviceUuid] = useState(() => crypto.randomUUID().toUpperCase());
+  const [saving, setSaving] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const emp = employees.find((e) => e.id === selectedEmpId);
     if (!emp) return;
@@ -34,20 +35,25 @@ export function RegisterDeviceModal({
     const d = new Date();
     const dateStr = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 
-    onRegister({
-      id: crypto.randomUUID(),
-      employee_id: emp.id,
-      user_name: fullName,
-      phone_name: phoneName || `${manufacturer} Device`,
-      device_uuid: deviceUuid,
-      site_name: siteName,
-      manufacturer,
-      os,
-      model_info: modelInfo || (os === "iOS" ? "iOS 17.2" : "Android 14"),
-      request_date: dateStr,
-      status: "Approved",
-    });
-    onClose();
+    setSaving(true);
+    try {
+      const registered = await onRegister({
+        id: "",
+        employee_id: emp.id,
+        user_name: fullName,
+        phone_name: phoneName || `${manufacturer} Device`,
+        device_uuid: deviceUuid,
+        site_name: siteName,
+        manufacturer,
+        os,
+        model_info: modelInfo || (os === "iOS" ? "iOS 17.2" : "Android 14"),
+        request_date: dateStr,
+        status: "Pending",
+      });
+      if (registered) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -56,7 +62,7 @@ export function RegisterDeviceModal({
         <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
           <div>
             <h4 className="text-sm font-bold text-gray-900 dark:text-white">Register Staff Device</h4>
-            <p className="text-[11px] text-gray-400">Bind an authorized mobile phone for clock-in punches</p>
+            <p className="text-[11px] text-gray-400">Register a mobile attendance device for review</p>
           </div>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer">
             <i className="ri-close-line text-lg" />
@@ -133,7 +139,7 @@ export function RegisterDeviceModal({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-semibold text-gray-700 dark:text-slate-300">Device Hardware UUID</label>
+              <label className="font-semibold text-gray-700 dark:text-slate-300">Device Registry UUID</label>
               <button
                 type="button"
                 onClick={() => setDeviceUuid(crypto.randomUUID().toUpperCase())}
@@ -148,6 +154,7 @@ export function RegisterDeviceModal({
               onChange={(e) => setDeviceUuid(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 font-mono text-[11px]"
             />
+            <p className="mt-1 text-[10px] text-gray-400">Registry identifier for this record; it does not verify a phone’s hardware.</p>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-slate-800">
@@ -160,9 +167,10 @@ export function RegisterDeviceModal({
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 text-xs font-semibold text-white bg-[#1976D2] hover:bg-[#1565C0] rounded-lg shadow-sm cursor-pointer"
+              disabled={saving}
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-[#1976D2] hover:bg-[#1565C0] rounded-lg shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
-              Register & Authorize
+              {saving ? "Saving..." : "Register for Approval"}
             </button>
           </div>
         </form>

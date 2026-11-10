@@ -8,14 +8,12 @@ import { RegisterDeviceModal } from "./device-identities/RegisterDeviceModal";
 
 interface DeviceIdentificationsTabProps {
   employees?: TerminalEmployee[];
-  loading?: boolean;
   onRefresh?: () => void;
 }
 
 export function DeviceIdentificationsTab({
   employees = [],
-  loading = false,
-  onRefresh: _onRefresh,
+  onRefresh,
 }: DeviceIdentificationsTabProps) {
   const {
     loading: hookLoading,
@@ -34,7 +32,7 @@ export function DeviceIdentificationsTab({
     handleRegisterDevice,
     viewingDevice,
     setViewingDevice,
-  } = useDeviceIdentities(employees);
+  } = useDeviceIdentities(employees, onRefresh);
 
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
@@ -71,7 +69,7 @@ export function DeviceIdentificationsTab({
       {/* 3. Main Data Table with Option A empty state */}
       <DeviceIdentitiesTable
         devices={filteredDevices}
-        loading={loading || hookLoading}
+        loading={hookLoading}
         onSort={handleSort}
         onView={(device) => setViewingDevice(device)}
         onApprove={handleApprove}
@@ -82,22 +80,26 @@ export function DeviceIdentificationsTab({
       {/* 4. Footer info */}
       <div className="flex items-center justify-between text-[11px] text-gray-400 dark:text-slate-500 pt-2 border-t border-gray-100 dark:border-slate-800 select-none">
         <span>
-          Showing <strong className="text-gray-700 dark:text-slate-300">{filteredDevices.length}</strong> of{" "}
-          <strong className="text-gray-700 dark:text-slate-300">{deviceList.length}</strong> device identities
+          {hookLoading ? (
+            <span className="inline-flex items-center gap-2 align-middle" aria-label="Loading device identity counts">
+              <span className="h-3 w-8 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+              <span>of</span>
+              <span className="h-3 w-8 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+              <span>device identities</span>
+            </span>
+          ) : (
+            <>Showing <strong className="text-gray-700 dark:text-slate-300">{filteredDevices.length}</strong> of{" "}
+              <strong className="text-gray-700 dark:text-slate-300">{deviceList.length}</strong> device identities</>
+          )}
         </span>
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[#26C6DA]" />
-            Approved: {deviceList.filter((d) => d.status === "Approved").length}
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[#42A5F5]" />
-            Pending: {deviceList.filter((d) => d.status === "Pending").length}
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[#EF5350]" />
-            Rejected: {deviceList.filter((d) => d.status === "Rejected").length}
-          </span>
+          {hookLoading ? (
+            <span className="h-3 w-44 animate-pulse rounded bg-slate-200 dark:bg-slate-700" aria-label="Loading device identity status counts" />
+          ) : <>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#26C6DA]" />Approved: {deviceList.filter((d) => d.status === "Approved").length}</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#42A5F5]" />Pending: {deviceList.filter((d) => d.status === "Pending").length}</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#EF5350]" />Rejected: {deviceList.filter((d) => d.status === "Rejected").length}</span>
+          </>}
         </div>
       </div>
 

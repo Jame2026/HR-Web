@@ -20,6 +20,14 @@ const deviceInput = z.object({
   status: z.string().trim().max(40).optional(), user_count: z.number().int().min(0).optional(),
 }).strict();
 const commandInput = z.object({ device_serial: z.string().trim().min(1).max(160), command: z.string().trim().min(1).max(2000) }).strict();
+const deviceIdentificationInput = z.object({
+  employee_id: uuid,
+  device_uuid: uuid,
+  device_label: z.string().trim().min(1).max(160),
+  manufacturer: z.string().trim().min(1).max(80),
+  os: z.enum(['iOS', 'Android']),
+  model_info: z.string().trim().max(160).nullable().optional(),
+}).strict();
 
 router.use(authenticate);
 router.use(async (req, _res, next) => {
@@ -37,6 +45,8 @@ router.post('/devices/:id/ping', terminalController.pingDevice);
 router.post('/devices/:id/sync-employees', validateBody(z.object({ employeeIds: z.array(uuid).max(500).optional() }).strict()), terminalController.syncEmployees);
 router.post('/commands', validateBody(z.object({ commands: z.array(commandInput).min(1).max(1000) }).strict()), terminalController.queueCommands);
 router.get('/device-identifications', terminalController.deviceIdentifications);
+router.post('/device-identifications', validateBody(deviceIdentificationInput), terminalController.createDeviceIdentification);
+router.patch('/device-identifications/:id/status', validateBody(z.object({ status: z.enum(['approved', 'rejected']) }).strict()), terminalController.updateDeviceIdentificationStatus);
 router.patch('/employees/:id/biometric-pin', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), terminalController.updateEmployeePin);
 router.patch('/employees/:id/device-user-id', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), terminalController.updateEmployeePin);
 

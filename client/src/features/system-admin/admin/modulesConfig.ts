@@ -28,7 +28,6 @@ export const ALL_MODULES: ModuleConfig[] = [
   { key: "terminal-devices", label: "Terminal: Devices", icon: "ri-device-line", group: "Workforce", description: "View and manage physical biometric attendance devices and commands." },
   { key: "terminal-clock-locations", label: "Terminal: Clock Locations", icon: "ri-map-pin-2-line", group: "Workforce", description: "Configure GPS coordinates, geofences, and clocking locations." },
   { key: "terminal-employee-on-devices", label: "Terminal: Employee On Devices", icon: "ri-user-shared-line", group: "Workforce", description: "View and sync employees enrolled on attendance devices." },
-  { key: "terminal-device-identifications", label: "Terminal: Device Identifications", icon: "ri-smartphone-line", group: "Workforce", description: "Manage mobile device identifiers and biometric authorizations." },
   { key: "terminal-device-migration", label: "Terminal: Device Migration", icon: "ri-arrow-left-right-line", group: "Workforce", description: "Migrate employee biometric profiles and logs between devices." },
   { key: "training", label: "Training", icon: "ri-graduation-cap-line", group: "Workforce", description: "Skill development, course enrollments, and certs." },
   { key: "disciplinary", label: "Disciplinary", icon: "ri-alert-line", group: "Workforce", description: "Warning letters, code of conduct, and investigations." },
