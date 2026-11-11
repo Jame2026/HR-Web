@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { recycleBinController } from '../controllers/recycle-bin.controller.js';
 
 /** Recycle-bin listing, restore, and permanent-delete endpoints. */

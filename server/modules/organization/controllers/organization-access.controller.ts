@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { organizationDataService } from '../services/organization-data.service.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { employeeScopeWhere, requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { projectEmployee } from '../../employees/mappers/employee-projection.js';
 import { serializeModelRow } from '../../../services/model-fields.js';

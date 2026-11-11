@@ -4,7 +4,7 @@ import type { Employee } from "../../types";
 import { getProfileStatusMeta } from "../../constants";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { ProfileQuickContacts } from "./ProfileQuickContacts";
-import { formatKhmerFullName } from "../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDepartmentName, formatDivisionName } from "../../orgUnitUtils";
 
 interface ProfileHeaderProps {

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { itAssetController } from '../controllers/it-asset.controller.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';

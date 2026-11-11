@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { auditController } from '../controllers/audit.controller.js';
 
 /** Authenticated audit activity creation and branch-scoped listing. */

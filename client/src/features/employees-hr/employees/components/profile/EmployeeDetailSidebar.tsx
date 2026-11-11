@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from "react";
 import type { Employee } from "../../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
-import { formatKhmerFullName } from "../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDepartmentName, formatDivisionName } from "../../orgUnitUtils";
 
 interface EmployeeDetailSidebarProps {

@@ -2,7 +2,7 @@ import { memo, useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { BasicInfoOrgProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "../../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { cleanOrgUnitName } from "../../../orgUnitUtils";
 
 export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields({

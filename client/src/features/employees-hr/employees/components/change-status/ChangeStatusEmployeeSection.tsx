@@ -1,5 +1,5 @@
 import React, { type RefObject } from "react";
-import { formatKhmerFullName } from "../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface Props {
   empSearchQuery: string;

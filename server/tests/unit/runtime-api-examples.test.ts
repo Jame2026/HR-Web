@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { ZodType } from 'zod';
 import * as auth from '../../modules/auth/validators/auth.validator.js';
-import { StorageKeySchema, StorageUploadUrlSchema } from '../../validators/storage.validator.js';
+import { StorageKeySchema, StorageUploadUrlSchema } from '../../modules/documents-storage/validators/storage.validator.js';
 import { openApiDocument } from '../../docs/openapi.js';
 import { runtimeApiTestCollection, runtimeRequestExamples, runtimeReadOperations } from '../../docs/runtime-api-examples.js';
 

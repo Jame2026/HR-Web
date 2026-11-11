@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import type { Employee } from "../../../types";
 import { formatDMY } from "../../../dateUtils";
-import { formatKhmerFullName } from "../../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface Props {
   employee: Employee;

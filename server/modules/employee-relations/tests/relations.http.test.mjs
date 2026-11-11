@@ -9,7 +9,7 @@ const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
-const { employeeRelationsService } = await import('../../../services/employee-relations.service.js');
+const { employeeRelationsService } = await import('../services/employee-relations.service.js');
 const { recordRouterService } = await import('../../../services/record-router.service.js');
 const { cacheService } = await import('../../../services/cache.service.js');
 const branch = randomUUID(), otherBranch = randomUUID(), staffId = randomUUID(), adminId = randomUUID(), complaintId = randomUUID();

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { validateBody, validateQuery } from '../../../middleware/validation/validate.middleware.js';
 import { hiringRequestController } from '../controllers/hiring-request.controller.js';
 import { CreateHiringRequestSchema, HiringRequestAssignmentSchema, HiringRequestDecisionSchema, HiringRequestListSchema, UpdateHiringRequestSchema } from '../validators/hiring-request.validator.js';

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { infrastructureSettingsController } from '../controllers/infrastructure-settings.controller.js';
 import { requireCompanySettings } from './system-settings.routes.js';
 

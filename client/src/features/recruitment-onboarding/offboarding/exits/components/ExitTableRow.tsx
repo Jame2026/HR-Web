@@ -4,6 +4,7 @@ import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { getBranchCode } from "@/features/employees-hr";
 import { ExitTableRowMenu } from "./ExitTableRowMenu";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import type { ExitStatusTypeSetting } from "../settings/types";
 
 interface ExitTableRowProps {
   exitItem: EmployeeExit;
@@ -17,6 +18,8 @@ interface ExitTableRowProps {
   onEdit: (exit: EmployeeExit) => void;
   onDelete: (id: string) => void;
   onInterview?: (exit: EmployeeExit) => void;
+  onRecover?: (exit: EmployeeExit) => void;
+  statusTypes?: ExitStatusTypeSetting[];
 }
 
 const formatDate = (d?: string | null) => {
@@ -42,6 +45,8 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   onEdit,
   onDelete,
   onInterview,
+  onRecover,
+  statusTypes,
 }) => {
   const emp = ex.employees as any;
   const fullName = formatKhmerFullName(emp);
@@ -62,6 +67,16 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   const salaryFreq = emp?.contract_rate_frequency || "Monthly";
   const salaryStruct = emp?.contract_rate_type || "Gross";
   const reasonText = ex.reason_description || ex.reason_type || "Personal Reason";
+  const employeeStatus = String(emp?.status || "").trim();
+  const statusLabel = employeeStatus
+    ? employeeStatus.replace(/[_-]+/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase())
+    : ex.status === "cancelled" ? "Cancelled" : "Recorded";
+  const statusSetting = statusTypes?.find((item) => item.name.toLowerCase().replace(/[\s-]+/g, "_") === String(emp?.status || "").toLowerCase().replace(/[\s-]+/g, "_"));
+  const statusStyle = ex.is_status_recovery && String(emp?.status).toLowerCase() === "suspended"
+    ? "bg-amber-100 text-amber-800"
+    : ex.is_status_recovery
+      ? "bg-slate-100 text-slate-700"
+      : ex.status === "cancelled" ? "bg-rose-100 text-rose-700" : "bg-[#2ecc71] text-white";
 
   return (
     <tr className="hover:bg-[#253C7D]/3 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200">
@@ -109,7 +124,7 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
       </td>
       <td className="py-2.5 px-3 max-w-[160px]"><p className="font-normal text-slate-700 dark:text-slate-300 truncate text-xs" title={reasonText}>{reasonText}</p></td>
       <td className="py-2.5 px-3 text-slate-400 text-xs">—</td>
-      <td className="py-2.5 px-3"><span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-[2px] bg-[#2ecc71] text-white leading-tight whitespace-nowrap">Recorded</span></td>
+      <td className="py-2.5 px-3"><span className={`inline-block text-[10px] font-medium px-2 py-0.5 rounded-[2px] ${statusSetting ? "" : statusStyle} leading-tight whitespace-nowrap`} style={statusSetting ? { color: statusSetting.color, backgroundColor: `${statusSetting.color}20` } : undefined}>{statusLabel}</span></td>
       <ExitTableRowMenu
         exitItem={ex}
         isOpen={openDropdownId === ex.id}
@@ -120,6 +135,8 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
         onEdit={onEdit}
         onDelete={onDelete}
         onInterview={onInterview}
+        onRecover={onRecover}
+        statusTypes={statusTypes}
       />
     </tr>
   );

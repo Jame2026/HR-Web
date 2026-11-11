@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { telegramController } from '../controllers/telegram.controller.js';
 
 const router = Router();

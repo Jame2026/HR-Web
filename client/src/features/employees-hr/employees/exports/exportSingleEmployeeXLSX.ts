@@ -1,7 +1,7 @@
 import type { Employee } from "../types";
 import { api } from "@/shared/lib/apiClient";
 import { formatDMY } from "../dateUtils";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { resolveReportEmploymentStatus } from "../constants";
 import { EMPLOYEE_FULL_REPORT_HEADERS } from "./employeeFullReportOrder";
 

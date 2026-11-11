@@ -1,5 +1,5 @@
 import type { Employee } from './types';
-import { formatKhmerFullName } from './nameUtils';
+import { formatKhmerFullName } from '@/shared/lib/employeeName';
 import { getJobStatusBadge } from './constants';
 
 export interface EmployeeDirectoryExportOptions { showSalary?: boolean }

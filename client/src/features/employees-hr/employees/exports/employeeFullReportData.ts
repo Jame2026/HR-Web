@@ -3,7 +3,7 @@ import { orderEmployeeFullReportRow } from "./employeeFullReportOrder";
 import type { Employee, AccountStatus } from "../types";
 import { api } from "@/shared/lib/apiClient";
 import { formatDMY } from "../dateUtils";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { resolveReportEmploymentStatus } from "../constants";
 
 const isUuid = (val?: string | null) =>

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { leaveController } from '../controllers/leave.controller.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { CreateLeaveSchema } from '../validators/leave.validator.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { z } from 'zod';
 import { leaveRequestRoutes } from './leave-request.routes.js';
 

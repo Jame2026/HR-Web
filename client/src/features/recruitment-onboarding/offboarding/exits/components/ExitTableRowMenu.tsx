@@ -1,5 +1,6 @@
 import React from "react";
 import type { EmployeeExit } from "../types";
+import type { ExitStatusTypeSetting } from "../settings/types";
 
 interface ExitTableRowMenuProps {
   exitItem: EmployeeExit;
@@ -11,6 +12,8 @@ interface ExitTableRowMenuProps {
   onEdit: (exit: EmployeeExit) => void;
   onDelete: (id: string) => void;
   onInterview?: (exit: EmployeeExit) => void;
+  onRecover?: (exit: EmployeeExit) => void;
+  statusTypes?: ExitStatusTypeSetting[];
 }
 
 export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
@@ -23,6 +26,13 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
   onEdit,
   onDelete,
   onInterview,
+  onRecover,
+  statusTypes = [
+    { name: "Suspended", status: "active", color: "#f59e0b" },
+    { name: "Deactivated", status: "active", color: "#64748b" },
+    { name: "Exited", status: "active", color: "#ef4444" },
+    { name: "Blacklisted", status: "active", color: "#7f1d1d" },
+  ],
 }) => {
   return (
     <td className="py-2.5 px-3 text-center relative" ref={isOpen ? actionRef : null}>
@@ -47,7 +57,15 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
           onClick={(e) => e.stopPropagation()}
           className="absolute right-2 top-[34px] w-52 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 rounded-sm shadow-md py-1.5 z-50 text-[13px] animate-in fade-in zoom-in-95 duration-100 text-left"
         >
-          <button
+          {ex.is_status_recovery ? (
+            canManage && <div className="px-3 py-2">
+              <label htmlFor={`exit-status-${ex.employee_id}`} className="mb-1 block text-[11px] font-semibold text-slate-600">Set employee status</label>
+              <select id={`exit-status-${ex.employee_id}`} defaultValue={String((ex.employees as any)?.status || "inactive").toLowerCase()} onChange={(event) => { onToggle(""); onRecover?.({ ...ex, reason_type: event.target.value }); }} className="w-full border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                {statusTypes.filter(({ name, status }) => status === "active" || name.trim().toLowerCase() === "exited").map(({ name }) => <option key={name} value={name.toLowerCase().replace(/[\s-]+/g, "_")}>{name}</option>)}
+                <option value="active">Restore to Active</option>
+              </select>
+            </div>
+          ) : <button
             type="button"
             onClick={() => {
               onToggle("");
@@ -57,7 +75,7 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
           >
             <i className="ri-eye-line text-sm text-slate-500 shrink-0" />
             <span>View this exit</span>
-          </button>
+          </button>}
 
           {canManage && (
             <>

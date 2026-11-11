@@ -5,7 +5,7 @@ import { useChangeStatusForm } from "./change-status/useChangeStatusForm";
 import { ChangeStatusEmployeeSection } from "./change-status/ChangeStatusEmployeeSection";
 import { ChangeStatusInfoSection } from "./change-status/ChangeStatusInfoSection";
 import { ChangeStatusAttachmentSection } from "./change-status/ChangeStatusAttachmentSection";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = ({
   isOpen,

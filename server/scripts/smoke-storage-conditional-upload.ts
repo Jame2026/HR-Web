@@ -5,7 +5,7 @@ if (process.env.SMOKE_ALLOW_OBJECT_WRITE !== '1' || !process.env.S3_ENDPOINT) {
   throw new Error('Set SMOKE_ALLOW_OBJECT_WRITE=1 and S3_ENDPOINT for a disposable development object store');
 }
 process.env.S3_PUBLIC_ENDPOINT = process.env.S3_ENDPOINT;
-const { storageService } = await import('../services/storage.service.js');
+const { storageService } = await import('../shared/storage/storage.service.js');
 const key = `smoke-conditional-upload/${randomUUID()}.txt`;
 let failures = 0;
 function check(label: string, passed: boolean) {

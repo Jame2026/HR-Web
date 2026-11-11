@@ -1,7 +1,7 @@
 import React, { useId, type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface Props {
   supervisor: string;

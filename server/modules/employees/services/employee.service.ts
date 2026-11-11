@@ -62,7 +62,7 @@ export class EmployeeService {
     });
   }
 
-  async updateStatus(id: string, status: 'active' | 'inactive' | 'suspended', access: ModuleAccess, actor: { name: string; role: string }) {
+  async updateStatus(id: string, status: string, access: ModuleAccess, actor: { name: string; role: string }) {
     return prisma.$transaction(async (tx) => {
       const employee = await tx.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, status: true } });
       if (!employee) throw new NotFoundError('Employee not found');

@@ -3,7 +3,7 @@ import { useAuth } from "@/features/auth";
 import { toast } from "@/components/Toast";
 import type { BranchOption } from "./types";
 import { submitChangeStatus } from "./changeStatusSubmit";
-import { formatKhmerFullName } from "../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { useChangeStatusMasterData } from "./useChangeStatusMasterData";
 import { useChangeStatusFields } from "./useChangeStatusFields";
 

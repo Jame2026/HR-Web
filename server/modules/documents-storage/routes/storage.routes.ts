@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { storageController } from '../controllers/storage.controller.js';
 import { validate } from '../../../middleware/validation.middleware.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { StorageUploadUrlSchema, StorageKeySchema } from '../validators/storage.validator.js';
 import { storageEmployeeAccess } from '../guards/storage-employee-access.middleware.js';
 import { storageCandidateAccess } from '../guards/storage-candidate-access.middleware.js';

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { branchRecordRouter } from '../../../routes/record-router.js';
 
 const finance = Router();

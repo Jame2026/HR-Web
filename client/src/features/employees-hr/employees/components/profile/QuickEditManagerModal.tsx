@@ -3,7 +3,7 @@ import { toast } from "@/components/Toast";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import type { Employee, ReportEntry } from "../../types";
-import { formatKhmerFullName } from "../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 interface QuickEditManagerModalProps {

@@ -9,7 +9,7 @@ import { ExitTypeTable } from "./ExitTypeTable";
 import { ExitReasonTypeTable } from "./ExitReasonTypeTable";
 import { ExitTypeModal } from "./ExitTypeModal";
 import { ExitReasonTypeModal } from "./ExitReasonTypeModal";
-import type { ExitTypeSetting, ExitReasonTypeSetting } from "./types";
+import type { ExitTypeSetting, ExitReasonTypeSetting, ExitStatusTypeSetting } from "./types";
 
 export default function ExitSettingsPage() {
   const { canManageExitSettings } = useExitPermission();
@@ -25,6 +25,9 @@ export default function ExitSettingsPage() {
     setStatusFilter,
     filteredExitTypes,
     filteredReasonTypes,
+    statusTypes,
+    saveStatusTypes,
+    savingStatusTypes,
     saveExitType,
     toggleExitTypeStatus,
     deleteExitType,
@@ -38,14 +41,25 @@ export default function ExitSettingsPage() {
 
   const [showReasonModal, setShowReasonModal] = useState(false);
   const [editingReason, setEditingReason] = useState<ExitReasonTypeSetting | null>(null);
+  const [statusTypeError, setStatusTypeError] = useState("");
+  const [editingStatusType, setEditingStatusType] = useState<ExitStatusTypeSetting | null>(null);
+  const [statusTypeName, setStatusTypeName] = useState("");
+  const [statusTypeColor, setStatusTypeColor] = useState("#f59e0b");
+  const statusColorOptions = ["#f59e0b", "#ef4444", "#dc2626", "#7f1d1d", "#f97316", "#eab308", "#22c55e", "#0ea5e9", "#2563eb", "#7c3aed", "#64748b"];
 
   const handleOpenAdd = useCallback(() => {
     if (activeTab === "exit-type") {
       setEditingType(null);
       setShowTypeModal(true);
-    } else {
+    } else if (activeTab === "reason-type") {
       setEditingReason(null);
       setShowReasonModal(true);
+    } else {
+      setStatusTypeError("");
+      setEditingStatusType(null);
+      setStatusTypeName("");
+      setStatusTypeColor("#f59e0b");
+      setShowTypeModal(true);
     }
   }, [activeTab]);
 
@@ -96,7 +110,7 @@ export default function ExitSettingsPage() {
       <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-2xs p-4 sm:p-6">
         <div className="flex items-center justify-between gap-4 mb-4">
           <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">
-            {activeTab === "exit-type" ? "EXIT TYPE INFO" : "REASON TYPE INFO"}
+            {activeTab === "exit-type" ? "EXIT TYPE INFO" : activeTab === "reason-type" ? "REASON TYPE INFO" : "STATUS TYPE INFO"}
           </h2>
 
           <button
@@ -105,7 +119,7 @@ export default function ExitSettingsPage() {
             className="flex items-center gap-1.5 px-3 py-1.5 border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 text-xs font-semibold rounded transition-colors cursor-pointer"
           >
             <i className="ri-add-circle-line text-xs" />
-            <span>{activeTab === "exit-type" ? "Add Exit Type" : "Add Reason Type"}</span>
+            <span>{activeTab === "exit-type" ? "Add Exit Type" : activeTab === "reason-type" ? "Add Reason Type" : "Add Status Type"}</span>
           </button>
         </div>
 
@@ -116,7 +130,9 @@ export default function ExitSettingsPage() {
           onStatusChange={setStatusFilter}
         />
 
-        {activeTab === "exit-type" ? (
+        {activeTab === "status-type" ? (
+          <div className="overflow-x-auto"><table className="w-full text-left border-collapse"><thead><tr className="border-b text-[11px] font-bold text-slate-500"><th className="py-3 px-3 w-16">No.</th><th className="py-3 px-3">Name</th><th className="py-3 px-3">Color</th><th className="py-3 px-3">Status</th><th className="py-3 px-3 text-right">Action</th></tr></thead><tbody className="divide-y text-xs">{statusTypes.filter((item) => statusFilter === "all" || item.status === statusFilter).filter((item) => item.name.toLowerCase().includes(searchQuery.trim().toLowerCase())).map((item, index) => <tr key={item.name}><td className="py-3 px-3">{index + 1}</td><td className="py-3 px-3">{item.name}</td><td className="py-3 px-3"><span className="inline-flex items-center gap-2"><span className="h-4 w-4 rounded-full border border-black/10" style={{ backgroundColor: item.color }} />{item.color}</span></td><td className="py-3 px-3 capitalize">{item.status}</td><td className="py-3 px-3 text-right"><button type="button" disabled={savingStatusTypes} onClick={() => { setEditingStatusType(item); setStatusTypeName(item.name); setStatusTypeColor(item.color); setStatusTypeError(""); setShowTypeModal(true); }} className="mr-3 text-sky-700 hover:underline disabled:opacity-50">Edit</button><button type="button" disabled={savingStatusTypes} onClick={() => void saveStatusTypes(statusTypes.map((entry) => entry.name === item.name ? { ...entry, status: entry.status === "active" ? "inactive" : "active" } : entry))} className="mr-3 text-sky-700 hover:underline disabled:opacity-50">{item.status === "active" ? "Deactivate" : "Activate"}</button><button type="button" disabled={savingStatusTypes} onClick={() => { if (window.confirm(`Delete status type “${item.name}”?`)) void saveStatusTypes(statusTypes.filter((entry) => entry.name !== item.name)); }} className="text-red-600 hover:underline disabled:opacity-50">Delete</button></td></tr>)}</tbody></table></div>
+        ) : activeTab === "exit-type" ? (
           <ExitTypeTable
             items={filteredExitTypes}
             loading={loading}
@@ -136,7 +152,7 @@ export default function ExitSettingsPage() {
       </div>
 
       <ExitTypeModal
-        isOpen={showTypeModal}
+        isOpen={showTypeModal && activeTab === "exit-type"}
         onClose={() => {
           setShowTypeModal(false);
           setEditingType(null);
@@ -145,6 +161,10 @@ export default function ExitSettingsPage() {
         saving={saving}
         onSave={saveExitType}
       />
+
+      {activeTab === "status-type" && showTypeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><form className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900" onSubmit={async (event) => { event.preventDefault(); const name = statusTypeName.trim(); if (!name) return; if (statusTypes.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.name !== editingStatusType?.name)) { setStatusTypeError("A status type with this name already exists."); return; } setStatusTypeError(""); const next = editingStatusType ? statusTypes.map((item) => item.name === editingStatusType.name ? { ...item, name, color: statusTypeColor } : item) : [...statusTypes, { name, status: "active" as const, color: statusTypeColor }]; const saved = await saveStatusTypes(next); if (saved) { setShowTypeModal(false); setEditingStatusType(null); } else setStatusTypeError("Could not save this status type. Please try again."); }}><h3 className="text-base font-semibold">{editingStatusType ? "Edit Status Type" : "Add Status Type"}</h3><label className="block space-y-1.5 text-sm font-medium">Status Type Name <span className="text-red-500">*</span><input required value={statusTypeName} onChange={(event) => { setStatusTypeName(event.target.value); setStatusTypeError(""); }} placeholder="e.g. Suspended, Deactivated, Exited, Blacklisted" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal dark:border-slate-600 dark:bg-slate-800" /></label><div className="space-y-2"><label className="block text-sm font-medium">Status Color</label><div className="flex flex-wrap items-center gap-2">{statusColorOptions.map((color) => <button key={color} type="button" aria-label={`Choose ${color}`} aria-pressed={statusTypeColor === color} onClick={() => setStatusTypeColor(color)} className={`h-7 w-7 rounded-full border-2 ${statusTypeColor === color ? "border-slate-900 ring-2 ring-slate-300 dark:border-white" : "border-white shadow"}`} style={{ backgroundColor: color }} />)}<label className="ml-1 flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300">Custom: <input aria-label="Custom status color" type="color" value={statusTypeColor} onChange={(event) => setStatusTypeColor(event.target.value)} className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0" /></label></div><div className="text-xs text-slate-500">{statusTypeColor}</div></div><div className="flex items-center gap-3 rounded-md border border-slate-200 p-3 dark:border-slate-700"><span className="text-xs text-slate-500">Preview:</span><span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ color: statusTypeColor, backgroundColor: `${statusTypeColor}20` }}>{statusTypeName.trim() || "Status"}</span></div>{statusTypeError && <p className="text-xs text-red-600">{statusTypeError}</p>}<div className="flex justify-end gap-2 pt-1"><button type="button" onClick={() => { setShowTypeModal(false); setStatusTypeError(""); setEditingStatusType(null); }} className="rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-slate-600">Cancel</button><button type="submit" disabled={savingStatusTypes} className="rounded-md bg-[#253C7D] px-3 py-2 text-sm text-white disabled:opacity-50">{savingStatusTypes ? "Saving..." : "Save Status"}</button></div></form></div>
+      )}
 
       <ExitReasonTypeModal
         isOpen={showReasonModal}

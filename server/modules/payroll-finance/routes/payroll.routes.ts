@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { branchRecordRouter, recordRouter } from '../../../routes/record-router.js';
 
 /** Payroll ('payroll', 'payroll-approval'): employees read only their own payroll records. */

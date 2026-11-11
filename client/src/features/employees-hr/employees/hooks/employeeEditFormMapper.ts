@@ -1,5 +1,5 @@
 import { INITIAL_EMPLOYEE_FORM } from "../constants";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee, EmployeeFormState } from "../types";
 
 export function toEmployeeEditForm(emp: Employee): EmployeeFormState {

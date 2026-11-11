@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import * as serverTemplates from '../../services/onboarding-templates.js';
-import { buildInitialItems, employeeFromCandidate, fillFromCandidate, type CandidateLike } from '../../services/onboarding-start.service.js';
+import * as serverTemplates from '../../modules/employee-lifecycle/services/onboarding-templates.js';
+import { buildInitialItems, employeeFromCandidate, fillFromCandidate, type CandidateLike } from '../../modules/employee-lifecycle/services/onboarding-start.service.js';
 
 const cand: CandidateLike = {
   id: 'c1', full_name: 'Dara Sok Chan', email: 'dara@test.local', phone: '012', candidate_code: 'C-1', location: 'PP',

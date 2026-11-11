@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import { attendanceController } from '../controllers/attendance.controller.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { CheckInSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { z } from 'zod';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';

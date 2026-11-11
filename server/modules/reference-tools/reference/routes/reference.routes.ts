@@ -3,7 +3,7 @@ import { referenceController } from '../controllers/reference.controller.js';
 import { shiftRoutes } from '../../../attendance/routes/shifts.routes.js';
 import { leaveSettingsRoutes } from '../../../leave/routes/leave-settings.routes.js';
 import { cacheResponse } from '../../../../middleware/cache.middleware.js';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { z } from 'zod';
 

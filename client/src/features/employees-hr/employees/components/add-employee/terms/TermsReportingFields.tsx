@@ -2,7 +2,7 @@ import { memo, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "../../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface TermsReportingFieldsProps {
   form: EmployeeFormState;

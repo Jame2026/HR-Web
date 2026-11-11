@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { validateBody, validateQuery } from '../../../middleware/validation/validate.middleware.js';
 import { missionsController } from '../missions/controllers/missions.controller.js';
 import {

@@ -7,7 +7,7 @@ import { normalizePhone } from "@/lib/phoneUtils";
 import { formatPaddedPin } from "@/lib/biometricUtils";
 import { startOnboardingForEmployee } from "@/lib/onboarding";
 import { INITIAL_EMPLOYEE_FORM } from "../constants";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { recordInitialJoiningMovement } from "@/features/employees-hr/status-changes/services/movementService";
 import type { EmployeeFormState } from "../types";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";

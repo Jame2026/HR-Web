@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { recordRouter } from '../../../routes/record-router.js';
 import { getOnboardingRequirementsController, saveOnboardingRequirementsController, startOnboardingController } from '../controllers/onboarding.controller.js';
 import { onboardingReadController } from '../controllers/onboarding-read.controller.js';

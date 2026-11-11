@@ -1,3 +1,0 @@
-// Compatibility export; implementation lives in server/modules/auth/validators/auth.validator.ts.
-export { LoginSchema, ForgotPasswordSchema, ResetPasswordSchema, ChangePasswordSchema, RefreshSessionSchema, LogoutSchema, OtpSendSchema, OtpVerifySchema, WebAuthnSchema, UpdateProfileSchema, PasswordResetRequestSchema, PasswordResetStatusSchema, ApprovePasswordResetSchema, InviteUserSchema, CreatePhoneUserSchema, ManageRoleSchema } from '../modules/auth/validators/auth.validator.js';
-export type { LoginDTO, ForgotPasswordDTO, ResetPasswordDTO, ChangePasswordDTO, RefreshSessionDTO, OtpSendDTO, OtpVerifyDTO, InviteUserDTO, CreatePhoneUserDTO, ManageRoleDTO, ApprovePasswordResetDTO } from '../modules/auth/validators/auth.validator.js';

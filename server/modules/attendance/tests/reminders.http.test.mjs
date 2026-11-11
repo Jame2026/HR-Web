@@ -5,7 +5,7 @@ configureEnvironment('postgresql://unused:unused@127.0.0.1:1/reminder_http_test'
 const create = jest.fn();
 const update = jest.fn();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: { telegram_reminder_deliveries: { create, update } } }));
-const { TelegramAttendanceReminderService } = await import('../../../services/telegram-attendance-reminder.service.js');
+const { TelegramAttendanceReminderService } = await import('../services/telegram-attendance-reminder.service.js');
 
 test('due reminder is sent once and duplicate delivery is skipped', async () => {
   const service = new TelegramAttendanceReminderService();

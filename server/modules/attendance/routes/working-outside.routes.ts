@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { validateBody, validateQuery } from '../../../middleware/validation/validate.middleware.js';
 import { workingOutsideController } from '../controllers/working-outside.controller.js';
 import { syncOutsideWorkAttendance } from '../services/outside-work-attendance.service.js';

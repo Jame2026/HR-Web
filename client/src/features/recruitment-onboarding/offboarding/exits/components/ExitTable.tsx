@@ -1,6 +1,7 @@
 import { memo, useState, useRef, useEffect } from "react";
 import type { EmployeeExit } from "../types";
 import { ExitTableRow } from "./ExitTableRow";
+import type { ExitStatusTypeSetting } from "../settings/types";
 
 interface ExitTableProps {
   exits: EmployeeExit[];
@@ -13,6 +14,8 @@ interface ExitTableProps {
   onRecord: () => void;
   onView?: (exit: EmployeeExit) => void;
   onInterview?: (exit: EmployeeExit) => void;
+  onRecover?: (exit: EmployeeExit) => void;
+  statusTypes?: ExitStatusTypeSetting[];
 }
 
 export const ExitTable = memo(function ExitTable({
@@ -26,6 +29,8 @@ export const ExitTable = memo(function ExitTable({
   onRecord,
   onView = () => {},
   onInterview,
+  onRecover,
+  statusTypes,
 }: ExitTableProps) {
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const actionRef = useRef<HTMLTableCellElement | null>(null);
@@ -112,6 +117,8 @@ export const ExitTable = memo(function ExitTable({
               onEdit={onEdit}
               onDelete={onDelete}
               onInterview={onInterview}
+              onRecover={onRecover}
+              statusTypes={statusTypes}
             />
           ))}
         </tbody>

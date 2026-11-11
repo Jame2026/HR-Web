@@ -2,7 +2,7 @@ import { memo, useState, useEffect, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "../../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { api } from "@/shared/lib/apiClient";
 import type { OrgJoiningDepartmentItem } from "./OrgJoiningInfoSection";
 

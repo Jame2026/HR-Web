@@ -15,6 +15,8 @@ import { ExitFormModal } from "./components/ExitFormModal";
 import { ExitInterviewModal } from "./components/ExitInterviewModal";
 import { exportExitCSV } from "./exports/exportExitCSV";
 import { exportExitXLSX } from "./exports/exportExitXLSX";
+import { api } from "@/shared/lib/apiClient";
+import { toast } from "@/components/Toast";
 import { EMPTY_EXIT_FORM, exitToFormState, type EmployeeExit, type ExitFormState } from "./types";
 
 export default function ExitPage() {
@@ -36,7 +38,7 @@ export default function ExitPage() {
   const [filterReasonType, setFilterReasonType] = useState("all");
 
   const {
-    filtered, loading, searchQuery, setSearchQuery,
+    filtered, loading, stats, statusTypes, searchQuery, setSearchQuery,
     filterExitType, setFilterExitType, loadData,
   } = useExitData();
 
@@ -76,6 +78,19 @@ export default function ExitPage() {
     },
     [deleteExit]
   );
+
+  const handleRecover = useCallback(async (exit: EmployeeExit) => {
+    if (!exit.employee_id) return;
+    try {
+      const requestedStatus = String(exit.reason_type || "active").toLowerCase();
+      const status = requestedStatus === "active" ? "active" : requestedStatus;
+      await api.patch(`/employees/${encodeURIComponent(exit.employee_id)}`, { status });
+      toast("Employee Status Updated", `Employee status is now ${status}.`, "success");
+      await loadData();
+    } catch (error) {
+      toast("Restore Failed", error instanceof Error ? error.message : "Could not restore employee status.", "error");
+    }
+  }, [loadData]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -120,6 +135,12 @@ export default function ExitPage() {
         onOpenSettings={() => navigate("/exit/settings")}
       />
 
+      <div className="mb-3 flex items-center gap-2 border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <i className="ri-user-unfollow-line text-[#253C7D] dark:text-sky-400" />
+        <span>Employees exited</span>
+        <strong className="text-slate-900 dark:text-white">{stats.exitedEmployees}</strong>
+      </div>
+
       <ExitFilterBar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
@@ -145,6 +166,8 @@ export default function ExitPage() {
           onDelete={handleDelete}
           onRecord={handleOpenRecord}
           onInterview={(ex) => setInterviewExit(ex)}
+          onRecover={handleRecover}
+          statusTypes={statusTypes}
         />
       </div>
 

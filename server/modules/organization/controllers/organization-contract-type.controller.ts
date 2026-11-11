@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { organizationDataService } from '../services/organization-data.service.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { cacheService } from '../../../services/cache.service.js';

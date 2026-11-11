@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import type { Employee, ReportEntry } from "../../../types";
 import { formatDMY } from "../../../dateUtils";
-import { formatKhmerFullName } from "../../../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { cleanOrgUnitName } from "../../../orgUnitUtils";
 import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-changes/services/movementService";
 

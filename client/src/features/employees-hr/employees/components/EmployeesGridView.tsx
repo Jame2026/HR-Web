@@ -6,7 +6,7 @@ import { getStatusMeta } from "../constants";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface EmployeesGridViewProps {
   employees: Employee[];

@@ -13,7 +13,7 @@ const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
 const { scheduleTemplateRoutes } = await import('../modules/attendance/routes/schedule-templates.routes.js');
 const { leaveSettingsRoutes } = await import('../modules/leave/routes/leave-settings.routes.js');
-const { authenticate } = await import('../middleware/auth.middleware.js');
+const { authenticate } = await import('../shared/middleware/auth.middleware.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
 

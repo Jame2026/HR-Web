@@ -1,5 +1,5 @@
 import { formatPaddedPin } from "@/lib/biometricUtils";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee } from "../types";
 import { checkEmployeeDuplicates, updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 

@@ -11,7 +11,7 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { payrollRoutes, financeRoutes, benefitsRoutes, workLogRoutes } = await import('../routes/payroll/payroll-finance.routes.js');
+const { payrollRoutes, financeRoutes, benefitsRoutes, workLogRoutes } = await import('../modules/payroll-finance/index.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
 

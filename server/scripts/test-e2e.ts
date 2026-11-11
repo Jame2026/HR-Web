@@ -23,7 +23,7 @@
 import { createApp } from '../app.js';
 import { prisma } from '../config/database.js';
 import { tokenService } from '../modules/auth/services/token.service.js';
-import { analyticsService } from '../services/analytics.service.js';
+import { analyticsService } from '../modules/dashboard-analytics/analytics/services/analytics.service.js';
 import { candidateService } from '../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';

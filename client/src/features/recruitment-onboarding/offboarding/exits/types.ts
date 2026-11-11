@@ -47,6 +47,7 @@ export interface EmployeeExit {
   status: "active" | "cancelled";
   recorded_by: string | null;
   created_at: string;
+  is_status_recovery?: boolean;
   // joined
   employees?: {
     first_name: string;

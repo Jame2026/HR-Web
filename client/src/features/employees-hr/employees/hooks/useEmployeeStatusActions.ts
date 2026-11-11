@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee } from "../types";
 
 export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }: { actorName: string; roleName: string; loadEmployees: () => void }) {

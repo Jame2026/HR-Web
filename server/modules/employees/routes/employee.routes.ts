@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { employeeController } from '../controllers/employee.controller.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { CreateEmployeeSchema } from '../validators/employee.validator.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { cacheResponse } from '../../../middleware/cache.middleware.js';
 import { employeeMutationRoutes } from './employee-mutations.routes.js';
 import { employeeFieldRoutes } from './employee-fields.routes.js';

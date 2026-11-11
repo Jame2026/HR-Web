@@ -1,5 +1,5 @@
 import type { Employee, AccountStatus } from "../types";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { resolveReportEmploymentStatus } from "../constants";
 import { formatDMY } from "../dateUtils";
 import type { EmployeeDirectoryExportOptions } from "../employeeDirectoryDisplay";

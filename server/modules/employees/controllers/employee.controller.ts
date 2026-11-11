@@ -50,7 +50,7 @@ export class EmployeeController extends BaseController {
   updateStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
-      const body = z.object({ status: z.enum(['active', 'inactive', 'suspended']) }).strict().safeParse(req.body);
+      const body = z.object({ status: z.string().trim().min(1).max(80) }).strict().safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid employee ID');
       if (!body.success) throw new ValidationError('Invalid employee status');
       const access = await requireModuleAccess(req, 'employees');

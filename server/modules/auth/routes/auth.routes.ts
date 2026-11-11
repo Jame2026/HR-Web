@@ -3,7 +3,7 @@ import { authController } from '../controllers/auth.controller.js';
 import { adminAuthController } from '../controllers/admin-auth.controller.js';
 import { adminRolesRoutes } from './admin-roles.routes.js';
 import { validate } from '../../../middleware/validation.middleware.js';
-import { authenticate } from '../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import {
   authLoginLimiter,
   dynamicOtpLimiter,

@@ -1,5 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { authenticate } from '../../../../middleware/auth.middleware.js';
+import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
 import { systemSettingsController } from '../controllers/system-settings.controller.js';

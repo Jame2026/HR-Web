@@ -9,7 +9,7 @@ import {
   renderEducationAndWorkSection,
 } from "./single-pdf/singleEmployeePdfSections";
 import { api } from "@/shared/lib/apiClient";
-import { formatKhmerFullName } from "../nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export async function exportSingleEmployeePDF(employee: Employee): Promise<boolean> {
   const fullName = formatKhmerFullName(employee);

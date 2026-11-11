@@ -1,4 +1,17 @@
-export type ExitSettingTab = "exit-type" | "reason-type";
+export type ExitSettingTab = "exit-type" | "reason-type" | "status-type";
+
+export interface ExitStatusTypeSetting {
+  name: string;
+  status: "active" | "inactive";
+  color: string;
+}
+
+export const DEFAULT_EXIT_STATUS_TYPES: ExitStatusTypeSetting[] = [
+  { name: "Suspended", status: "active", color: "#f59e0b" },
+  { name: "Deactivated", status: "active", color: "#64748b" },
+  { name: "Exited", status: "active", color: "#ef4444" },
+  { name: "Blacklisted", status: "active", color: "#7f1d1d" },
+];
 
 export interface ExitTypeSetting {
   id: string;

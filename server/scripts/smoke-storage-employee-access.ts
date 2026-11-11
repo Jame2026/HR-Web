@@ -7,11 +7,11 @@ process.env.DIRECT_URL = process.env.SMOKE_DIRECT_URL || process.env.SMOKE_DATAB
 
 const { prisma } = await import('../config/database.js');
 const express = (await import('express')).default;
-const { storageEmployeeAccess } = await import('../middleware/guards/storage-employee-access.middleware.js');
-const { storageRoutes } = await import('../routes/documents/storage.routes.js');
-const { authenticate } = await import('../middleware/auth.middleware.js');
+const { storageEmployeeAccess } = await import('../modules/documents-storage/guards/storage-employee-access.middleware.js');
+const { storageRoutes } = await import('../modules/documents-storage/index.js');
+const { authenticate } = await import('../shared/middleware/auth.middleware.js');
 const { validate } = await import('../middleware/validation.middleware.js');
-const { StorageKeySchema } = await import('../validators/storage.validator.js');
+const { StorageKeySchema } = await import('../modules/documents-storage/validators/storage.validator.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
 

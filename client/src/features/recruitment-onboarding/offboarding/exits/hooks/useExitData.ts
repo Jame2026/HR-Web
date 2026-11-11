@@ -4,6 +4,8 @@ import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { EmployeeExit } from "../types";
 import { recordTable } from "@/shared/api/recordTable";
+import { api } from "@/shared/lib/apiClient";
+import { DEFAULT_EXIT_STATUS_TYPES, type ExitStatusTypeSetting } from "../settings/types";
 
 function parseExitRow(row: any): EmployeeExit {
   let is_blacklisted = Boolean(row.is_blacklisted);
@@ -45,6 +47,7 @@ export function useExitData() {
   const { employee: myEmployee } = useMyEmployee();
   const activeBranch = targetBranch || userBranchId || null;
   const [exits, setExits] = useState<EmployeeExit[]>([]);
+  const [statusTypes, setStatusTypes] = useState<ExitStatusTypeSetting[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Filters
@@ -57,7 +60,7 @@ export function useExitData() {
     setLoading(true);
     let query = recordTable("employee_exits")
       .select(
-        "*, employees(first_name, last_name, role, department, avatar_url, branch_id, biometric_user_id, employee_code, contract_type, start_date, join_date, contract_effective_date, branches(id, name))"
+        "*, employees(first_name, last_name, role, department, status, avatar_url, branch_id, biometric_user_id, employee_code, contract_type, start_date, join_date, contract_effective_date, branches(id, name))"
       )
       .where((row) => !row.status || row.status !== "cancelled")
       .order("last_working_day", { ascending: false });
@@ -69,8 +72,45 @@ export function useExitData() {
       query = query.eq("employees.branch_id", activeBranch);
     }
 
-    const { data, error } = await query;
-    if (!error) setExits(((data as any[]) || []).map(parseExitRow));
+    const [{ data, error }, employees, statusSettings] = await Promise.all([
+      query,
+      api.get<any[]>("/employees/directory").catch(() => []),
+      api.get<Array<{ key: string; value: string }>>("/settings/system?keys=exit_status_types").catch(() => []),
+    ]);
+    let configuredStatuses: ExitStatusTypeSetting[];
+    try {
+      const saved = JSON.parse(statusSettings.find((row) => row.key === "exit_status_types")?.value || "null");
+      configuredStatuses = normalizeStatuses(saved);
+    } catch { configuredStatuses = DEFAULT_EXIT_STATUS_TYPES; }
+    setStatusTypes(configuredStatuses);
+    if (!error) {
+      const records = ((data as any[]) || []).map(parseExitRow);
+      const employeesWithExit = new Set(records.map((exit) => exit.employee_id).filter(Boolean));
+      const recoverableStatuses = new Set([
+        "inactive", "suspended", "deactivated", "exited", "blacklisted",
+        ...configuredStatuses.filter((item) => item.status === "active").map((item) => item.name.toLowerCase().replace(/[\s-]+/g, "_")),
+      ]);
+      const recoverable = employees
+        .filter((employee) => recoverableStatuses.has(String(employee.status).toLowerCase().replace(/[\s-]+/g, "_")) || recoverableStatuses.has(String(employee.status).toLowerCase()))
+        .filter((employee) => !employeesWithExit.has(employee.id))
+        .filter((employee) => !isPartnerBranchBlocked || !activeBranch || employee.branch_id === activeBranch)
+        .map((employee) => ({
+          id: `status-recovery-${employee.id}`,
+          employee_id: employee.id,
+          exit_type: "status_recovery",
+          last_working_day: "",
+          reason_type: "Status recovery",
+          reason_description: `Employee status: ${employee.status}`,
+          status: "active" as const,
+          created_at: employee.updated_at || employee.created_at || new Date().toISOString(),
+          document_url: null,
+          document_name: null,
+          recorded_by: null,
+          is_status_recovery: true,
+          employees: employee,
+        } as EmployeeExit));
+      setExits([...records, ...recoverable]);
+    }
     setLoading(false);
   }, [activeBranch, isPartnerBranchBlocked, isEmployee, isAdmin, isSuperAdmin, isLineManager, myEmployee?.id]);
 
@@ -96,6 +136,7 @@ export function useExitData() {
     const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     return {
       total: exits.length,
+      exitedEmployees: new Set(exits.filter((exit) => !exit.is_status_recovery).map((exit) => exit.employee_id).filter(Boolean)).size,
       thisMonth: exits.filter((e) => e.last_working_day.startsWith(thisMonth)).length,
       resignations: exits.filter((e) => e.exit_type === "resignation").length,
       terminations: exits.filter((e) => e.exit_type === "termination").length,
@@ -107,10 +148,20 @@ export function useExitData() {
     filtered,
     loading,
     stats,
+    statusTypes,
     searchQuery, setSearchQuery,
     filterExitType, setFilterExitType,
     filterDateFrom, setFilterDateFrom,
     filterDateTo,   setFilterDateTo,
     loadData,
   };
+}
+
+function normalizeStatuses(value: unknown): ExitStatusTypeSetting[] {
+  if (!Array.isArray(value)) return DEFAULT_EXIT_STATUS_TYPES;
+  return value.filter((item): item is { name: string; status?: string; color?: string } => Boolean(item && typeof item.name === "string" && item.name.trim())).map((item) => ({
+    name: item.name.trim(),
+    status: item.status === "inactive" ? "inactive" : "active",
+    color: /^#[0-9a-f]{6}$/i.test(item.color || "") ? item.color! : DEFAULT_EXIT_STATUS_TYPES.find((defaultItem) => defaultItem.name.toLowerCase() === item.name.trim().toLowerCase())?.color || "#64748b",
+  }));
 }
