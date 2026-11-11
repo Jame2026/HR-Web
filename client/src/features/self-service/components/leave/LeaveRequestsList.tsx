@@ -1,6 +1,6 @@
 import React from "react";
 import type { LeaveRequest } from "@/features/leave-holidays";
-import { stripEmojis } from "@/features/system-admin/notifications/notificationUtils";
+import { stripEmojis } from "@/shared/lib/stripEmojis";
 
 interface LeaveRequestsListProps {
   requests: LeaveRequest[];

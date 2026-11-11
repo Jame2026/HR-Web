@@ -5,7 +5,7 @@ import { PhysicalAddressSection } from "./PhysicalAddressSection";
 import { ContactAndTimezoneSection } from "./ContactAndTimezoneSection";
 import { LegalInfoSection } from "./LegalInfoSection";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import { optimizeLogoImage } from "@/features/system-admin/settings/components/brandingImageUtils";
+import { optimizeLogoImage } from "@/features/system-admin-audit";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import { branchToFormState } from "../../utils/branchFormMapper";

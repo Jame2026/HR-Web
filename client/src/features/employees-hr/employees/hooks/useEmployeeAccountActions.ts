@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import { sendUserInvite, createPhoneUserAccount } from "@/features/system-admin/admin/api";
+import { sendUserInvite, createPhoneUserAccount } from "@/features/system-admin-audit";
 import type { AppRole } from "../types";
 
 export function useEmployeeAccountActions({ roles, actorName, roleName, loadEmployees }: { roles: AppRole[]; actorName: string; roleName: string; loadEmployees: () => void }) {

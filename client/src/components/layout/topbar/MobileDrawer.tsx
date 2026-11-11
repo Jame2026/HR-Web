@@ -1,6 +1,6 @@
 import React, { memo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useTheme } from "@/context/ThemeContext";
+import { useTheme } from "@/app/providers/ThemeContext";
 import { useBranchScope } from "@/context/BranchContext";
 import { DRAWER_GROUPS } from "./constants";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";

@@ -5,7 +5,7 @@ import { PhysicalAddressSection } from "./profile/PhysicalAddressSection";
 import { ContactAndTimezoneSection } from "./profile/ContactAndTimezoneSection";
 import { LegalInfoSection } from "./profile/LegalInfoSection";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import { optimizeLogoImage } from "@/features/system-admin/settings/components/brandingImageUtils";
+import { optimizeLogoImage } from "@/features/system-admin-audit";
 import { toast } from "@/components/Toast";
 
 interface BranchModalProps {

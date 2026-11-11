@@ -8,7 +8,7 @@ import { useFCM } from "@/hooks/useFCM";
 import { usePermissions, isBootstrapAdminEmail } from "@/features/auth";
 import { useAuth } from "@/features/auth";
 import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
-import UrgentAnnouncementAlert from "@/components/UrgentAnnouncementAlert";
+import { UrgentAnnouncementAlert } from "@/features/notifications-announcements";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 
 function getRouteIndex(pathname: string, search: string): number {

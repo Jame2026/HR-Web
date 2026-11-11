@@ -3,7 +3,7 @@ import { AppRoutes } from "./router";
 import { I18nextProvider } from "react-i18next";
 import i18n from "./i18n";
 import { AuthProvider } from "@/features/auth";
-import { ThemeProvider } from "@/context/ThemeContext";
+import { ThemeProvider } from "@/app/providers/ThemeContext";
 import { BranchProvider } from "@/features/organization";
 import { ToastContainer } from "@/components/Toast";
 

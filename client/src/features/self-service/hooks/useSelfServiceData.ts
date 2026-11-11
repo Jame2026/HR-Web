@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
-import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
+import { useUnreadNotifications } from "@/features/notifications-announcements";
 import type { Employee } from "../types";
 import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";

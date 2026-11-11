@@ -902,7 +902,7 @@ features/<feature>/
 
 ---
 
-## Task 15 — Dashboard, Analytics & Reports
+## Task 15 - Dashboard, Analytics & Reports - Complete
 
 **Objective:** Give dashboards, analytics and reporting UI one coherent presentation module, without absorbing business-domain data ownership.
 
@@ -916,44 +916,44 @@ features/<feature>/
 - `features/operations/ (report consumers)`
 
 ### Step 1 — Analyze existing implementation
-- [ ] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
-- [ ] Map current screens and important interactions: Dashboard, Analytics and Reports (across Core and Insights sidebar groups).
-- [ ] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
+- [x] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
+- [x] Map current screens and important interactions: Dashboard, Analytics and Reports (across Core and Insights sidebar groups).
+- [x] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
 
 ### Step 2 — Design feature structure
-- [ ] Propose the minimal `features/dashboard-analytics-reports/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
-- [ ] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
+- [x] Propose the minimal `features/dashboard-analytics-reports/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
+- [x] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
 
 ### Step 3 — Move and align files
-- [ ] Group dashboard/, analytics/ and reports/ presentation, widgets, charts, filters and report-viewer hooks; keep domain APIs with their owners when practical.
-- [ ] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
+- [x] Group dashboard/, analytics/ and reports/ presentation, widgets, charts, filters and report-viewer hooks; keep domain APIs with their owners when practical.
+- [x] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
 
 ### Step 4 — Preserve routing, sidebar and permissions
-- [ ] Preserve Dashboard and Analytics under Core, Reports under Insights, and all current detail/export links.
-- [ ] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
+- [x] Preserve Dashboard and Analytics under Core, Reports under Insights, and all current detail/export links.
+- [x] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
 
 ### Step 5 — Preserve UI and business behavior
-- [ ] Preserve report filters, saved views, pagination, charts, totals, exports, skeleton loading and permission-based report access.
-- [ ] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
+- [x] Preserve report filters, saved views, pagination, charts, totals, exports, skeleton loading and permission-based report access.
+- [x] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
 
 ### Step 6 — Preserve API, state and integrations
-- [ ] Preserve /dashboard, /analytics and existing reporting API calls; do not alter aggregation calculations or response shapes.
-- [ ] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
+- [x] Preserve /dashboard, /analytics and existing reporting API calls; do not alter aggregation calculations or response shapes.
+- [x] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
 
 ### Step 7 — Validate this module
-- [ ] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
-- [ ] Functional checks: Dashboard cards, analytics filters, report viewer, exports, empty/error/loading states, permissions and responsive chart layouts.
-- [ ] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
+- [x] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
+- [x] Functional checks: Dashboard cards, analytics filters, report viewer, exports, empty/error/loading states, permissions and responsive chart layouts.
+- [x] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
 
 ### Step 8 — Final migration report and stop
-- [ ] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
-- [ ] Mark Task 15 complete **only after** verification and review. Stop here; do not start the next module automatically.
+- [x] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
+- [x] Mark Task 15 complete **only after** verification and review. Stop here; do not start the next module automatically.
 
 **Definition of done:** Existing screens, routes, permissions and API calls behave the same; the new module owns its feature code; no new unresolved imports or failing tests are introduced.
 
 ---
 
-## Task 16 — Notifications & Announcements
+## Task 16 - Notifications & Announcements - Complete
 
 **Objective:** Centralize notification center, announcements and client-facing delivery preferences without mixing delivery services into unrelated screens.
 
@@ -968,38 +968,38 @@ features/<feature>/
 - `services/ (notification services to locate)`
 
 ### Step 1 — Analyze existing implementation
-- [ ] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
-- [ ] Map current screens and important interactions: Announcements under Operations; Notifications under System.
-- [ ] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
+- [x] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
+- [x] Map current screens and important interactions: Announcements under Operations; Notifications under System.
+- [x] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
 
 ### Step 2 — Design feature structure
-- [ ] Propose the minimal `features/notifications-announcements/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
-- [ ] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
+- [x] Propose the minimal `features/notifications-announcements/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
+- [x] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
 
 ### Step 3 — Move and align files
-- [ ] Group notification-center/, announcements/ and preferences/ screens, hooks and APIs. Keep reusable toasts in shared/ui while domain notification logic stays in this feature.
-- [ ] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
+- [x] Group notification-center/, announcements/ and preferences/ screens, hooks and APIs. Keep reusable toasts in shared/ui while domain notification logic stays in this feature.
+- [x] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
 
 ### Step 4 — Preserve routing, sidebar and permissions
-- [ ] Preserve both separate destinations, unread badges, links opened from notifications and existing permission rules.
-- [ ] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
+- [x] Preserve both separate destinations, unread badges, links opened from notifications and existing permission rules.
+- [x] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
 
 ### Step 5 — Preserve UI and business behavior
-- [ ] Preserve read/unread state, notification counts, announcement visibility, templates/settings UI and real-time/reconnect behavior where present.
-- [ ] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
+- [x] Preserve read/unread state, notification counts, announcement visibility, templates/settings UI and real-time/reconnect behavior where present.
+- [x] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
 
 ### Step 6 — Preserve API, state and integrations
-- [ ] Preserve /notifications, /notifications/telegram and /announcements API usage as implemented; never send Telegram credentials from client.
-- [ ] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
+- [x] Preserve /notifications, /notifications/telegram and /announcements API usage as implemented; never send Telegram credentials from client.
+- [x] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
 
 ### Step 7 — Validate this module
-- [ ] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
-- [ ] Functional checks: Notification center, unread badge, open/deep links, announcements, preferences, real-time fallback/refresh where present, permissions.
-- [ ] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
+- [x] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
+- [x] Functional checks: Notification center, unread badge, open/deep links, announcements, preferences, real-time fallback/refresh where present, permissions.
+- [x] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
 
 ### Step 8 — Final migration report and stop
-- [ ] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
-- [ ] Mark Task 16 complete **only after** verification and review. Stop here; do not start the next module automatically.
+- [x] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
+- [x] Mark Task 16 complete **only after** verification and review. Stop here; do not start the next module automatically.
 
 **Definition of done:** Existing screens, routes, permissions and API calls behave the same; the new module owns its feature code; no new unresolved imports or failing tests are introduced.
 
@@ -1019,37 +1019,37 @@ features/<feature>/
 - `context/ThemeContext.tsx (app provider candidate)`
 
 ### Step 1 — Analyze existing implementation
-- [ ] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
-- [ ] Map current screens and important interactions: Admin Portal, Settings, Recycle Bin, Audit Log.
-- [ ] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
+- [x] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
+- [x] Map current screens and important interactions: Admin Portal, Settings, Recycle Bin, Audit Log.
+- [x] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
 
 ### Step 2 — Design feature structure
-- [ ] Propose the minimal `features/system-admin-audit/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
+- [x] Propose the minimal `features/system-admin-audit/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
 - [ ] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
 
 ### Step 3 — Move and align files
-- [ ] Group admin-portal/, settings/, recycle-bin/ and audit/ UI with module APIs, hooks, forms and permissions. Move ThemeContext to app/providers/ if it is global.
-- [ ] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
+- [x] Group admin-portal/, settings/, recycle-bin/ and audit/ UI with module APIs, hooks, forms and permissions. Move ThemeContext to app/providers/ if it is global.
+- [x] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
 
 ### Step 4 — Preserve routing, sidebar and permissions
-- [ ] Preserve Admin Portal, Settings and Recycle Bin under System; Audit Log under Insights. Keep all existing route guards and permission checks.
-- [ ] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
+- [x] Preserve Admin Portal, Settings and Recycle Bin under System; Audit Log under Insights. Keep all existing route guards and permission checks.
+- [x] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
 
 ### Step 5 — Preserve UI and business behavior
-- [ ] Preserve administrative forms, audit read-only views, restore confirmations, system configuration validation and sensitive data visibility.
-- [ ] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
+- [x] Preserve administrative forms, audit read-only views, restore confirmations, system configuration validation and sensitive data visibility.
+- [x] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
 
 ### Step 6 — Preserve API, state and integrations
-- [ ] Preserve /settings, /settings/system, /audit-logs, /recycle-bin and existing health/public integrations where consumed; do not add unintended access.
-- [ ] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
+- [x] Preserve /settings, /settings/system, /audit-logs, /recycle-bin and existing health/public integrations where consumed; do not add unintended access.
+- [x] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
 
 ### Step 7 — Validate this module
-- [ ] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
-- [ ] Functional checks: Admin-only permissions, admin portal, settings save/validation, audit filtering, recycle-bin restore, non-admin denial, public route behavior and navigation.
-- [ ] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
+- [x] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
+- [ ] Functional checks: Admin-only permissions, admin portal, settings save/validation, audit filtering, recycle-bin restore, non-admin denial, public route behavior and navigation. (Route rendering and Admin Portal denial were verified; detailed save, filtering, restore and public-route workflows remain unverified.)
+- [x] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
 
 ### Step 8 — Final migration report and stop
-- [ ] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
+- [x] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
 - [ ] Mark Task 17 complete **only after** verification and review. Stop here; do not start the next module automatically.
 
 **Definition of done:** Existing screens, routes, permissions and API calls behave the same; the new module owns its feature code; no new unresolved imports or failing tests are introduced.
@@ -1084,4 +1084,5 @@ change data contracts, reintroduce Tasks, or perform backend migrations.
 ```
 
 **Note on verified scope:** This task plan uses the navigation audit and screenshots supplied in the conversation. The repository was not inspected directly; Codex must confirm actual source paths, scripts and files before implementation.
+
 

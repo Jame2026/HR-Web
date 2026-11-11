@@ -103,3 +103,5 @@ playwright/
 
 !tests/frontend/task14-it-assets-tools-migration.spec.ts
 !tests/frontend/task15-dashboard-analytics-reports-migration.spec.ts
+!tests/frontend/task16-notifications-announcements-migration.spec.ts
+!tests/frontend/task17-system-admin-audit-migration.spec.ts
