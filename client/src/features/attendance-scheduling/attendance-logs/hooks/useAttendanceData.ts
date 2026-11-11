@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { toast } from "@/components/Toast";
@@ -42,7 +41,6 @@ export function useAttendanceData(
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
-  const realtimeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -50,7 +48,6 @@ export function useAttendanceData(
     return () => {
       isMountedRef.current = false;
       clearInterval(timer);
-      if (realtimeTimerRef.current) clearTimeout(realtimeTimerRef.current);
     };
   }, []);
 
@@ -140,34 +137,22 @@ export function useAttendanceData(
     [permsLoading, cacheKey, user?.email, fallbackEmployee, targetBranch, isLeader, canViewAllBranches, isLineManager, isPartnerBranchBlocked, workLocations]
   );
 
-  const fetchDataRef = useRef(fetchData);
-  useEffect(() => {
-    fetchDataRef.current = fetchData;
-  }, [fetchData]);
-
   // 3. Single initial fetch or when branch/scope changes
   useEffect(() => {
     if (permsLoading) return;
     fetchData({ silent: !!attendanceCache.getCachedAttendance(cacheKey) });
   }, [permsLoading, targetBranch, cacheKey, fetchData]);
 
-  // 4. Realtime subscription (debounced, stable channel, no infinite loops)
+  // 4. Poll through the authenticated API instead of subscribing to Supabase Realtime.
   useEffect(() => {
-    const channel = supabase
-      .channel("attendance-live-sync")
-      .on("postgres_changes", { event: "*", schema: "public", table: "attendance_records" }, () => {
-        if (realtimeTimerRef.current) clearTimeout(realtimeTimerRef.current);
-        realtimeTimerRef.current = setTimeout(() => {
-          attendanceCache.invalidateAttendance(targetBranch);
-          fetchDataRef.current({ silent: true, force: true });
-        }, 1000);
-      })
-      .subscribe();
-
+    const timer = window.setInterval(() => {
+      attendanceCache.invalidateAttendance(targetBranch);
+      void fetchData({ silent: true, force: true });
+    }, 30_000);
     return () => {
-      supabase.removeChannel(channel);
+      window.clearInterval(timer);
     };
-  }, [targetBranch]);
+  }, [targetBranch, fetchData]);
 
   return {
     records, setRecords, employees, setEmployees, recordEmployees, setRecordEmployees, myEmployee, setMyEmployee,

@@ -103,7 +103,7 @@ export function useCreateWorkingOutsideForm() {
     })();
     employeeLoadPromiseRef.current = request;
     return request;
-  }, [loaded, lockRequestAssignee, myEmployee?.id]);
+  }, [loaded, lockRequestAssignee, myEmployee?.id, myEmployee?.department]);
 
   useEffect(() => {
     if (lockRequestAssignee && myEmployee?.id) {

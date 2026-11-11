@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
 import { api } from "@/shared/lib/apiClient";
 
 export default function ForgotPasswordPage() {
@@ -81,21 +80,9 @@ export default function ForgotPasswordPage() {
 
     pollTimerRef.current = setInterval(checkStatus, 2500);
 
-    const channel = supabase
-      .channel(`pwd-reset-${requestId}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "password_reset_requests", filter: `id=eq.${requestId}` }, (payload: any) => {
-        if (payload.new?.status === "approved" && payload.new?.admin_note) {
-          handleApprovedRedirect(payload.new.admin_note);
-        } else if (payload.new?.status === "rejected") {
-          setRequestStatus("rejected");
-        }
-      })
-      .subscribe();
-
     return () => {
       isMounted = false;
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-      supabase.removeChannel(channel);
     };
   }, [requestId, requestStatus, handleApprovedRedirect]);
 

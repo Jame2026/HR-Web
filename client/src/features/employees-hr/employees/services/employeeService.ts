@@ -3,7 +3,7 @@ import { api } from "@/shared/lib/apiClient";
 type Result<T> = { data: T | null; error: { message: string; status?: number; code?: string; details?: string } | null };
 
 /**
- * PATCH /employees/:id. Returns the Supabase-style { data, error } shape so existing callers keep their
+ * PATCH /employees/:id. Returns the { data, error } shape so existing callers keep their
  * error handling. The server checks access per field: own contact details, 'employees' for the rest,
  * and 'payroll' for pay fields.
  */

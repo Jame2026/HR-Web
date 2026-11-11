@@ -9,7 +9,6 @@ import {
 } from "../../constants/contractWorkflowConfig";
 import { getPortalCompletionStats } from "../../constants/documentPortalConfig";
 import { fetchCandidateContract } from "../../services/contractService";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
@@ -71,16 +70,13 @@ export const CandidateContractLifecycleCard = memo(function CandidateContractLif
   }, [candidate?.id]);
 
   useEffect(() => {
-    loadContract();
     if (!candidate?.id) return;
-    const channel = supabase
-      .channel(`contracts-${candidate.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "employment_contracts", filter: `candidate_id=eq.${candidate.id}` }, () => {
-        loadContract();
-        onRefreshCandidate?.();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    void loadContract();
+    const timer = window.setInterval(() => {
+      void loadContract();
+      onRefreshCandidate?.();
+    }, 30_000);
+    return () => window.clearInterval(timer);
   }, [candidate?.id, loadContract, onRefreshCandidate]);
 
   return (

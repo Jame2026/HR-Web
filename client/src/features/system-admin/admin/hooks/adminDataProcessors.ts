@@ -121,7 +121,7 @@ export function buildCombinedAssignments(
   const orphanedAuthUserIds = new Set<string>((authAccountsResult.orphaned_auth_user_ids || []).filter(Boolean));
 
   // Prioritize server-returned assignments (from Express API via Prisma) because direct client
-  // Supabase queries are subject to RLS restrictions which hide assignments.
+  // API queries may hide assignments outside the caller's authorized scope.
   const sourceAssignments: any[] =
     Array.isArray(authAccountsResult.assignments) && authAccountsResult.assignments.length > 0
       ? authAccountsResult.assignments

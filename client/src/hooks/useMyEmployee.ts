@@ -63,7 +63,7 @@ async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
  * Resolves the signed-in user's own employee record (real name, role,
  * department, avatar) by matching auth email against employees.email.
  * Layout chrome (TopBar, Sidebar) should use this instead of trusting
- * Supabase Auth's user_metadata, which can drift (e.g. a stale display_name or avatar_url
+ * Auth session metadata, which can drift (e.g. a stale display_name or avatar_url
  * set at invite time).
  */
 export function useMyEmployee(): UseMyEmployeeReturn {

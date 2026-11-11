@@ -240,7 +240,7 @@ export async function executeRoleSave(
   let savedRoleId = editingRoleId;
 
   // Role definitions are written through the server (global administrators only). A 400 means the payload had a
-  // column the schema does not know; retry once without the optional columns, as the Supabase version did.
+  // column the schema does not know; retry once without the optional columns.
   const save = async (body: Record<string, any>) =>
     editingRoleId
       ? api.patch<{ id: number }>(`/auth/admin/app-roles/${editingRoleId}`, body)

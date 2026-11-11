@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import AutoImport from "unplugin-auto-import/vite";
@@ -13,24 +13,9 @@ const isPreview = process.env.IS_PREVIEW ? true : false;
 //const proxyPlugins = isPreview ? [readdyJsxRuntimeProxyPlugin()] : [];
 
 // Public browser configuration is supplied at build time, independently of Git.
-export default defineConfig(({ mode }) => {
-  const rootDir = resolve(clientDir, "..");
-  const configEnv = {
-    ...loadEnv(mode, rootDir, ""),
-    ...loadEnv(mode, resolve(rootDir, "server"), ""),
-    ...process.env,
-  };
-  const activeSupabaseUrl = configEnv.VITE_PUBLIC_SUPABASE_URL || configEnv.SUPABASE_URL;
-  const activeSupabaseAnonKey =
-    configEnv.VITE_PUBLIC_SUPABASE_ANON_KEY ||
-    configEnv.SUPABASE_ANON_KEY ||
-    configEnv.SUPABASE_PUBLISHABLE_KEY;
-  if (!activeSupabaseUrl || !activeSupabaseAnonKey) {
-    throw new Error("Set VITE_PUBLIC_SUPABASE_URL and VITE_PUBLIC_SUPABASE_ANON_KEY before starting or building the client");
-  }
-
+export default defineConfig(() => {
   return {
-    // Load .env.docker from the monorepo root so VITE_* vars defined in root .env.docker are available
+    // Read shared VITE_* settings from the monorepo root .env file.
     envDir: resolve(clientDir, ".."),
     define: {
       __BASE_PATH__: JSON.stringify(base),
@@ -38,8 +23,6 @@ export default defineConfig(({ mode }) => {
       __READDY_PROJECT_ID__: JSON.stringify(process.env.PROJECT_ID || ""),
       __READDY_VERSION_ID__: JSON.stringify(process.env.VERSION_ID || ""),
       __READDY_AI_DOMAIN__: JSON.stringify(process.env.READDY_AI_DOMAIN || ""),
-      "import.meta.env.VITE_PUBLIC_SUPABASE_URL": JSON.stringify(activeSupabaseUrl),
-      "import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY": JSON.stringify(activeSupabaseAnonKey),
     },
     plugins: [
       react() as any,
@@ -63,7 +46,6 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             "vendor-react": ["react", "react-dom", "react-router-dom"],
             "vendor-charts": ["recharts"],
-            "vendor-supabase": ["@supabase/supabase-js"],
           },
         },
       },
@@ -101,7 +83,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     optimizeDeps: {
-      include: ["react", "react-dom", "react-router-dom", "react-easy-crop", "@supabase/supabase-js"],
+      include: ["react", "react-dom", "react-router-dom", "react-easy-crop"],
     },
     preview: {
       port,

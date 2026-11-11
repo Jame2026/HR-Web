@@ -16,16 +16,6 @@ function required(name: string, value = process.env[name]): string {
 
 const databaseUrl = required('DATABASE_URL');
 const directUrl = process.env.DIRECT_URL || databaseUrl;
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_PUBLIC_SUPABASE_URL || '';
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
-const anonKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_PUBLIC_SUPABASE_ANON_KEY || '';
-const jwksUrl = process.env.SUPABASE_JWKS_URL || (supabaseUrl ? `${supabaseUrl.replace(/\/$/, '')}/auth/v1/.well-known/jwks.json` : '');
-
-// Normalize aliases for integrations that read process.env directly.
-process.env.SUPABASE_URL = supabaseUrl;
-process.env.SUPABASE_SERVICE_ROLE_KEY = serviceRoleKey;
-process.env.SUPABASE_ANON_KEY = anonKey;
-
 // Accept the AWS names used by existing installations and server/.env.example.
 const s3Bucket = process.env.S3_BUCKET || process.env.AWS_S3_BUCKET || '';
 const s3Region = process.env.S3_REGION || process.env.AWS_S3_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -40,10 +30,6 @@ export const env = {
   PORT: Number(process.env.PORT) || 4000,
   DATABASE_URL: databaseUrl,
   DIRECT_URL: directUrl,
-  SUPABASE_URL: supabaseUrl,
-  SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
-  SUPABASE_ANON_KEY: anonKey,
-  SUPABASE_JWKS_URL: jwksUrl,
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
   TELEGRAM_WEBHOOK_SECRET: process.env.TELEGRAM_WEBHOOK_SECRET || '',
@@ -56,10 +42,8 @@ export const env = {
   REDIS_PASSWORD: process.env.REDIS_PASSWORD || '',
   REDIS_TLS: process.env.REDIS_TLS === 'true',
 
-  // Local auth stack (replaces Supabase Auth / GoTrue).
-  // When this equals the Supabase project JWT secret, tokens issued by the API are
-  // also accepted by Supabase PostgREST/Realtime while the migration is in progress.
-  AUTH_JWT_SECRET: process.env.AUTH_JWT_SECRET || process.env.SUPABASE_JWT_SECRET || '',
+  // Local auth stack. Access and refresh tokens are issued and verified by this API.
+  AUTH_JWT_SECRET: process.env.AUTH_JWT_SECRET || '',
   ACCESS_TOKEN_TTL_SECONDS: Number(process.env.ACCESS_TOKEN_TTL_SECONDS) || 3600,
   REFRESH_TOKEN_TTL_DAYS: Number(process.env.REFRESH_TOKEN_TTL_DAYS) || 30,
 

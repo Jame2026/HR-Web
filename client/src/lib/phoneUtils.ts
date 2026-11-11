@@ -1,5 +1,5 @@
 /**
- * Phone utilities for normalization, synthetic email mapping for Supabase Auth,
+ * Phone utilities for normalization, synthetic email mapping for API authentication,
  * and clean display across the application.
  */
 
@@ -68,7 +68,7 @@ export function isPhoneIdentifier(input: string): boolean {
 }
 
 /**
- * Converts a phone number to an internal canonical synthetic email for Supabase Auth.
+ * Converts a phone number to the internal canonical synthetic email used by API authentication.
  */
 export function phoneToSyntheticEmail(phone: string): string {
   const clean = normalizePhone(phone);
@@ -109,7 +109,7 @@ export function getDisplayContact(email?: string | null, phone?: string | null):
 }
 
 /**
- * Applies an email/phone filter to a Supabase query on the `employees` table.
+ * Applies an email/phone filter to employee rows returned by the API.
  * If the user's account email is a synthetic phone email (e.g. 0968293478@phone.hrmsystem.local),
  * it queries by both the synthetic email and the various phone digit representations.
  * Otherwise, it filters by the user's standard email address.

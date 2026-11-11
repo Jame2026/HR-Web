@@ -103,7 +103,7 @@ function resolveRedirectBase(redirectTo?: string): string {
   const defaultAppUrl = (env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');
   const defaultRedirectUrl = `${defaultAppUrl}/reset-password`;
   const resolved =
-    !redirectTo || redirectTo.includes('localhost') || redirectTo.includes('127.0.0.1') || redirectTo.includes('supabase.co')
+    !redirectTo || redirectTo.includes('localhost') || redirectTo.includes('127.0.0.1')
       ? defaultRedirectUrl
       : redirectTo;
   return resolved.split('?')[0].replace(/\/$/, '');

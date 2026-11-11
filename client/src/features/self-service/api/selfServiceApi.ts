@@ -9,7 +9,7 @@ export const ownAttendance = (from?: string, to?: string) => {
   return api.get<any[]>(`/attendance/my-records${query ? `?${query}` : ""}`);
 };
 
-/** Leave requests the caller may see for these employees, with dates as YYYY-MM-DD like Supabase returned. */
+/** Leave requests the caller may see for these employees, with dates normalized to YYYY-MM-DD. */
 export const leavesFor = (employeeIds: string[]) =>
   api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(employeeIds.join(","))}`).then((rows) =>
     rows.map((row) => ({

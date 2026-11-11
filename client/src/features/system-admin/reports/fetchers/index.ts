@@ -26,21 +26,6 @@ export const REPORT_FETCHERS: Record<string, ReportFetcher> = {
   "onboarding-tasks": fetchOnboardingTasksReport,
 };
 
-export const REPORT_REALTIME_TABLES: Record<string, string | string[]> = {
-  leave: "leave_requests",
-  shifts: ["shifts", "shift_assignments"],
-  payroll: "payroll_records",
-  headcount: "employees",
-  expenses: "expense_records",
-  hire: "candidates",
-  onboarding: "onboarding_requests",
-  "onboarding-tasks": "onboarding_checklist_tasks",
-  "daily-logs": "work_logs",
-  attendance: "attendance_records",
-  "attendance-summary": "attendance_records",
-  "meeting-rooms": "room_bookings",
-};
-
 export {
   fetchLeaveReport,
   fetchPayrollReport,

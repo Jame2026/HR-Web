@@ -34,10 +34,7 @@ function generateRefreshToken(): string {
 }
 
 export class TokenService {
-  /**
-   * Signs an access token that mimics the GoTrue JWT shape (iss/aud/role) so
-   * Supabase PostgREST and Realtime keep accepting it while the migration runs.
-   */
+  /** Signs an API access token scoped to the authenticated application user. */
   async signAccessToken(user: { id: string; email?: string | null }, sessionId: string): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
     return new SignJWT({
@@ -47,7 +44,7 @@ export class TokenService {
     })
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(user.id)
-      .setIssuer('supabase')
+      .setIssuer('hrsystem-api')
       .setAudience('authenticated')
       .setIssuedAt(now)
       .setExpirationTime(now + env.ACCESS_TOKEN_TTL_SECONDS)

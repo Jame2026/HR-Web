@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * App user shape returned by the Express auth stack. Mirrors the subset of the
- * former supabase-js User object that the UI consumes (id, email, metadata).
+ * API user object consumed by the UI (id, email, metadata).
  */
 export interface AuthUser {
   id: string;

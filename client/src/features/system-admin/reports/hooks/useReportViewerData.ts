@@ -1,9 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 import type { ReportConfig, ReportRow } from "../types";
 import {
   REPORT_FETCHERS,
-  REPORT_REALTIME_TABLES,
 } from "../fetchers";
 export function useReportViewerData(config: ReportConfig, onDataReady: (rows: ReportRow[], cols: string[]) => void) {
   const [rows, setRows] = useState<ReportRow[]>([]);
@@ -41,24 +39,10 @@ export function useReportViewerData(config: ReportConfig, onDataReady: (rows: Re
     };
   }, [config, onDataReady]);
 
-  // Real-time live synchronization: re-fetches automatically when records change
+  // Refresh through the report APIs instead of subscribing to Supabase Realtime.
   useEffect(() => {
-    const target = REPORT_REALTIME_TABLES[config.module];
-    if (!target) return;
-
-    const tables = Array.isArray(target) ? target : [target];
-    const channels = tables.map((tbl) => {
-      return supabase
-        .channel(`report_realtime_${config.module}_${tbl}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: tbl }, () => {
-          fetchModule();
-        })
-        .subscribe();
-    });
-
-    return () => {
-      channels.forEach((ch) => supabase.removeChannel(ch));
-    };
+    const timer = window.setInterval(() => void fetchModule(), 30_000);
+    return () => window.clearInterval(timer);
   }, [config.module, fetchModule]);
 
   return { rows, columns, loading, summary, reload: fetchModule };

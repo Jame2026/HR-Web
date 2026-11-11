@@ -76,7 +76,7 @@ export const CandidateCvSettingsTab = memo(function CandidateCvSettingsTab({
           </div>
           <div>
             <h3 className="text-xs font-bold text-slate-900">Storage &amp; File Constraints</h3>
-            <p className="text-[11px] text-slate-500">AWS S3 / Supabase storage bucket limits and file security</p>
+            <p className="text-[11px] text-slate-500">AWS S3 storage limits and file security</p>
           </div>
         </div>
 
@@ -97,7 +97,7 @@ export const CandidateCvSettingsTab = memo(function CandidateCvSettingsTab({
             <label className="font-bold text-slate-700 block mb-1">Storage Status</label>
             <div className="px-3 py-2 bg-emerald-50 text-emerald-800 rounded-xl font-bold border border-emerald-200 flex items-center gap-1.5">
               <i className="ri-checkbox-circle-fill text-emerald-600" />
-              <span>AWS S3 / Supabase Active</span>
+              <span>AWS S3 Active</span>
             </div>
           </div>
         </div>

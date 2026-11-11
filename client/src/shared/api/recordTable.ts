@@ -1,7 +1,7 @@
 import { api } from "@/shared/lib/apiClient";
 
 /**
- * Supabase-style query builder over the scoped Express record APIs (server/routes/record-router.ts), so
+ * Query builder over the scoped Express record APIs (server/routes/record-router.ts), so
  * onboarding/offboarding code keeps its `{ data, error }` handling. The server enforces access; it already
  * excludes soft-deleted rows, so `.is("deleted_at", null)` is a no-op here.
  */
@@ -69,7 +69,7 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
   /** Client-side range filters; the server has already applied access scope. */
   gte(column: string, value: string | number) { this.predicates.push((row) => row[column] != null && row[column] >= value); return this; }
   lte(column: string, value: string | number) { this.predicates.push((row) => row[column] != null && row[column] <= value); return this; }
-  /** Client-side filter for conditions the record APIs do not express (e.g. Supabase .or()). */
+  /** Client-side filter for conditions the record APIs do not express (e.g. OR predicates). */
   where(predicate: (row: Row) => boolean) { this.predicates.push(predicate); return this; }
   order(column: string, options?: { ascending?: boolean }) { this.sorts.push({ column, ascending: options?.ascending !== false }); return this; }
   limit(count: number) { this.max = count; return this; }
@@ -177,7 +177,7 @@ class UpsertBuilder extends Builder<any> {
   }
 }
 
-/** Relation names at the top level of a Supabase select ("*, employees(id, branches(name))" → ["employees"]). */
+/** Relation names at the top level of a select ("*, employees(id, branches(name))" → ["employees"]). */
 function topLevelRelations(columns: string): string[] {
   const found = new Set<string>();
   let depth = 0;

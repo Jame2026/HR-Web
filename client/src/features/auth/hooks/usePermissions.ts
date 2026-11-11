@@ -1,9 +1,8 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import type { UserRole, UsePermissionsReturn, RoleCategoryKey } from "./permissions/types";
 import { isBootstrapAdminEmail, bootstrapAdminRole } from "./permissions/bootstrapUtils";
-import { fetchRoleFromFunction, toUserRole } from "./permissions/roleUtils";
+import { toUserRole } from "./permissions/roleUtils";
 import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache } from "@/services/currentUserEmployee";
 import { api } from "@/shared/lib/apiClient";
@@ -40,9 +39,8 @@ let pendingRolePromise: Promise<UserRole | null> | null = null;
 type RoleListener = (role: UserRole | null) => void;
 const listeners = new Set<RoleListener>();
 
-let activeChannel: any = null;
-let activeChannelUid: string | null = null;
-let refreshTimer: any = null;
+let activeRolePollUid: string | null = null;
+let rolePollTimer: ReturnType<typeof setInterval> | null = null;
 
 async function fetchUserRole(currentUser: { id: string; email?: string | null }): Promise<UserRole | null> {
   if (cachedUid === currentUser.id && hasResolvedRole) {
@@ -87,7 +85,7 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
       }
 
       // Load user role assignment
-      const userRole = toUserRole(assignment || await fetchRoleFromFunction());
+      const userRole = toUserRole(assignment);
 
       cachedRole = userRole || null;
       cachedUid = currentUser.id;
@@ -117,56 +115,25 @@ function notifyListeners(role: UserRole | null) {
   });
 }
 
-function ensureSharedRealtimeChannel(currentUser: { id: string; email?: string | null }) {
-  if (activeChannelUid === currentUser.id && activeChannel) return;
-
-  if (activeChannel) {
-    try {
-      supabase.removeChannel(activeChannel);
-    } catch {
-      // ignore removeChannel errors
-    }
-    activeChannel = null;
-    activeChannelUid = null;
-  }
-
-  activeChannelUid = currentUser.id;
-
-  const triggerDebouncedRefresh = () => {
-    if (refreshTimer) clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(async () => {
+function ensureRolePolling(currentUser: { id: string; email?: string | null }) {
+  if (activeRolePollUid === currentUser.id && rolePollTimer) return;
+  if (rolePollTimer) clearInterval(rolePollTimer);
+  activeRolePollUid = currentUser.id;
+  rolePollTimer = setInterval(async () => {
+    if (cachedUid === currentUser.id) {
       cachedRole = null;
       cachedUid = null;
       hasResolvedRole = false;
-      const refreshed = await fetchUserRole(currentUser);
-      notifyListeners(refreshed);
-    }, 250);
-  };
+    }
+    const refreshed = await fetchUserRole(currentUser);
+    notifyListeners(refreshed);
+  }, 30_000);
+}
 
-  activeChannel = supabase
-    .channel(`my-role-${currentUser.id}`)
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "user_role_assignments" },
-      (payload) => {
-        const row = (payload.new ?? payload.old) as { user_id?: string; email?: string } | null;
-        const mine =
-          row?.user_id === currentUser.id ||
-          (!!row?.email && row.email.toLowerCase() === (currentUser.email?.toLowerCase() || ""));
-        if (mine) triggerDebouncedRefresh();
-      }
-    )
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "employees" },
-      (payload) => {
-        const row = (payload.new ?? payload.old) as { email?: string } | null;
-        if (row?.email && row.email.toLowerCase() === (currentUser.email?.toLowerCase() || "")) {
-          triggerDebouncedRefresh();
-        }
-      }
-    )
-    .subscribe();
+function stopRolePolling() {
+  if (rolePollTimer) clearInterval(rolePollTimer);
+  rolePollTimer = null;
+  activeRolePollUid = null;
 }
 
 export function usePermissions(): UsePermissionsReturn {
@@ -197,13 +164,14 @@ export function usePermissions(): UsePermissionsReturn {
       cachedRole = null;
       cachedUid = null;
       hasResolvedRole = false;
+      stopRolePolling();
       return;
     }
 
     if (cachedUid === user.id && hasResolvedRole) {
       setRole(cachedRole);
       setLoading(false);
-      ensureSharedRealtimeChannel(user);
+      ensureRolePolling(user);
       return;
     }
 
@@ -214,7 +182,7 @@ export function usePermissions(): UsePermissionsReturn {
         setRole(resolvedRole);
         setLoading(false);
       }
-      ensureSharedRealtimeChannel(user);
+      ensureRolePolling(user);
     });
 
     return () => {
@@ -315,13 +283,5 @@ export function invalidatePermissionsCache() {
   hasResolvedRole = false;
   pendingRolePromise = null;
   invalidateCurrentUserEmployeeCache();
-  if (activeChannel) {
-    try {
-      supabase.removeChannel(activeChannel);
-    } catch {
-      // ignore removeChannel errors
-    }
-    activeChannel = null;
-    activeChannelUid = null;
-  }
+  stopRolePolling();
 }

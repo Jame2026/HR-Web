@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase";
 import { notify } from "@/lib/notify";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
 import type { Announcement } from "../types";

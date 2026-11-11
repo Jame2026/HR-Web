@@ -286,7 +286,7 @@ export class AuthService {
   }
 
   /**
-   * Self-service password set for a logged-in user (replaces supabase
+   * Self-service password set for a logged-in user (replaces the external auth provider's
    * auth.updateUser({ password })). Revokes every other active session.
    */
   async setPassword(userId: string, newPassword: string, currentSessionId?: string) {
@@ -372,7 +372,7 @@ export class AuthService {
 
   /**
    * Merge profile metadata into the account's raw_user_meta_data (replaces the
-   * supabase.auth.updateUser({ data }) behavior).
+   * profile metadata update behavior).
    */
   async updateProfileMetadata(userId: string, updates: Record<string, unknown>) {
     return prisma.$transaction(async (tx) => {

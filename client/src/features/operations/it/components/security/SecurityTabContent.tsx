@@ -25,7 +25,7 @@ export const SecurityTabContent = memo(function SecurityTabContent() {
     },
     {
       title: "Database Row-Level Security (RLS)",
-      desc: "Supabase PostgreSQL multi-tenant isolation enforced directly on database schemas.",
+      desc: "Tenant and branch access is enforced by the application API and PostgreSQL database.",
       status: "Operational",
       icon: "ri-database-2-line",
       color: "text-emerald-600 bg-emerald-50 border-emerald-200",

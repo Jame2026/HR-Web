@@ -5,7 +5,6 @@ import {
   saveCandidateApproval,
   isCandidateApprovalCompleted,
 } from "../services/candidateApprovalService";
-import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/Toast";
 import { usePermissions } from "@/features/auth";
 import { evaluateApprovalStepGates } from "../services/candidateApprovalPermissions";
@@ -53,7 +52,7 @@ export function useCandidateApprovalModal({
     let mounted = true;
     setLoading(true);
 
-    fetchCandidateApproval(candidate.id, candidate, interviews, currentUserName)
+    const refreshApproval = () => fetchCandidateApproval(candidate.id, candidate, interviews, currentUserName)
       .then((res) => {
         if (mounted) {
           setData(syncCandidateApprovalSignatories({
@@ -67,31 +66,15 @@ export function useCandidateApprovalModal({
         }
       })
       .catch((err) => {
-        console.error("Failed to load candidate approval:", err);
+        console.error("Failed to refresh candidate approval:", err);
         if (mounted) setLoading(false);
       });
-
-    const channel = supabase
-      .channel(`caf-modal-${candidate.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "candidate_approvals",
-          filter: `candidate_id=eq.${candidate.id}`,
-        },
-        (payload) => {
-          if (mounted && payload.new) {
-            setData(payload.new as CandidateApproval);
-          }
-        }
-      )
-      .subscribe();
+    void refreshApproval();
+    const timer = window.setInterval(() => void refreshApproval(), 30_000);
 
     return () => {
       mounted = false;
-      supabase.removeChannel(channel);
+      window.clearInterval(timer);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, candidate, interviews, currentUserName]);

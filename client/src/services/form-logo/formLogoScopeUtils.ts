@@ -51,7 +51,7 @@ export function isCurrentActiveBranchHrDivision(): boolean {
       return true;
     }
 
-    // Check by known HR Division ID from Supabase branches table
+    // Check by known HR Division ID from the branches table
     if (branchId === "68b6c801-3581-460a-9918-2c6b5434fc7c") {
       return true;
     }

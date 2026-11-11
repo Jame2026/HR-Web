@@ -1,6 +1,6 @@
 /**
  * Local session store for the Express-owned auth stack.
- * Replaces the supabase-js session container: the API issues access/refresh
+ * The API issues access/refresh
  * tokens at /auth/login and /auth/refresh, and this module persists them,
  * refreshes them, and notifies subscribers (AuthContext) on change.
  */

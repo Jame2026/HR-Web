@@ -79,7 +79,7 @@ export function useNssf() {
       updates: Partial<Pick<NssfEmployee, "nssf_number" | "kh_name" | "nationality" | "gender" | "date_of_birth" | "basic_salary">>
     ) => {
       if (migrationNeeded) {
-        toast("Migration Required", "Please run the NSSF migration in Supabase SQL Editor first.", "error");
+        toast("Migration Required", "Please run the NSSF migration against the application PostgreSQL database first.", "error");
         return false;
       }
       setSaving(true);

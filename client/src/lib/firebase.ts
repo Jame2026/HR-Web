@@ -28,9 +28,7 @@ function safeInit<T>(fn: () => T): T | null {
 export const db = safeInit(() => getFirestore(app));
 export const analytics = safeInit(() => getAnalytics(app));
 
-// File uploads (resumes, avatars, onboarding docs) live in Supabase Storage
-// now — see src/lib/storage.ts — since this app authenticates with Supabase,
-// not Firebase. Firebase is only used here for FCM push notifications.
+// File uploads use AWS S3 through src/lib/storage.ts. Firebase is used for FCM push notifications.
 
 export async function getFirebaseMessaging() {
   try {

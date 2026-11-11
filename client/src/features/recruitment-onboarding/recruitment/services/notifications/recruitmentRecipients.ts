@@ -19,7 +19,7 @@ async function loadRecipientContext() {
 }
 
 /**
- * Resolves the Supabase Auth user_id for an employee using email, phone, or employee ID
+ * Resolves the account user_id for an employee using email, phone, or employee ID
  */
 export async function resolveUserIdForEmployee(empIdentifier: {
   employeeId?: string | null;

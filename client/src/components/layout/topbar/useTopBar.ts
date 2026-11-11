@@ -27,7 +27,7 @@ export function useTopBar() {
   // ── Derived identity ────────────────────────────────────────────────────────
   const canOpenRecycleBin = Boolean(user);
 
-  // Prefer the HR employee record (source of truth) over Supabase Auth metadata,
+  // Prefer the HR employee record (source of truth) over auth session metadata,
   // which can drift (e.g. invite flow setting display_name to a role title).
   const displayName =
     (myEmployee && (myEmployee.display_name?.trim() || myEmployee.full_name?.trim() || formatKhmerFullName(myEmployee))) ||

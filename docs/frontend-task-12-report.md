@@ -18,10 +18,11 @@ Training and Meeting Rooms already share room selectors and course booking metad
 - `npm run test:e2e:frontend -- --project=chromium --workers=1 tests/frontend/task12-feature-migration.spec.ts` — passed. Training, Performance, and Meeting Rooms render from their migrated route imports with mocked Express responses and no browser JavaScript errors; Supabase network requests are blocked by the test.
 - `npx eslint src/features/training-performance-meetings src/router/config.tsx --max-warnings=0` in `client` — passed.
 - Stale-import scan for the three previous feature paths — no matches under `client/src`.
-- `npm run lint` in `client` — blocked by one existing warning in `features/working-outside/hooks/useCreateWorkingOutsideForm.ts:106` (`myEmployee.department` missing from a hook dependency list), outside Task 12.
-- `npm run build` in `client` — blocked because `client/vite.config.ts` requires `VITE_PUBLIC_SUPABASE_URL` and `VITE_PUBLIC_SUPABASE_ANON_KEY`, which are not configured. No Supabase environment values were added.
+- `npm run lint` in `client` — passed after adding the missing `myEmployee.department` hook dependency.
+- `npm run build` in `client` — passed after removing the frontend's obsolete Supabase build-time requirement.
+- Full frontend Playwright suite — 20 passed, including this module's route smoke test.
 - No pre-existing dedicated frontend specs for these pages were found; the passing Task 12 route smoke spec was added at `tests/frontend/task12-feature-migration.spec.ts`.
 
 ## Review status
 
-The feature move and route-level browser smoke verification are complete. The form, mutation, conflict-handling and permission workflows were not changed by this structural migration and were not exercised in the new smoke test. Full-project lint and build remain blocked by the unrelated Working Outside warning and the repository's existing Supabase build-time requirement described above.
+The feature move and route-level browser smoke verification are complete. The form, mutation, conflict-handling and permission workflows were not changed by this structural migration and were not exercised in the new smoke test.

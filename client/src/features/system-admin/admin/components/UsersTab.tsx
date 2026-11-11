@@ -125,7 +125,7 @@ export const UsersTab = memo(function UsersTab({
         <div className="bg-red-50 dark:bg-rose-950/40 border border-red-100 dark:border-rose-900/50 rounded-xl p-4 flex gap-3 text-red-700 dark:text-rose-300">
           <i className="ri-error-warning-line text-lg shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold">Could not fetch Supabase Auth accounts</p>
+            <p className="text-sm font-semibold">Could not fetch user accounts</p>
             <p className="text-xs mt-1 text-red-600 dark:text-rose-400">{userLoadError}</p>
           </div>
         </div>

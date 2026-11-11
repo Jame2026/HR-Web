@@ -92,6 +92,8 @@ tests/frontend/*
 !tests/frontend/missions.spec.ts
 !tests/frontend/missions-database-backed.spec.ts
 !tests/frontend/missions-db.global-setup.mjs
+!tests/frontend/task12-feature-migration.spec.ts
+!tests/frontend/task13-documents-migration.spec.ts
 playwright/
 /test-results/
 /playwright-report/

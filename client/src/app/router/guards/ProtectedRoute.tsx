@@ -22,7 +22,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />;
   }
 
-  // If the user is authenticated in Supabase Auth but has NO account/role in User Management
+  // If the user is authenticated but has no account/role assignment in User Management
   if (!role) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4 font-sans">

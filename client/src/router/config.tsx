@@ -72,7 +72,7 @@ const TerminalPage = lazyWithRetry(() => import("@/features/biometric-devices"))
 const Training = lazy(() => import("@/features/training-performance-meetings/training/page"));
 const Disciplinary = lazy(() => import("@/features/employees-hr/warnings/page"));
 const WarningSettingsPage = lazy(() => import("@/features/employees-hr/warnings/settings/WarningSettingsPage"));
-const Documents = lazy(() => import("@/features/operations/documents/page"));
+const Documents = lazy(() => import("@/features/documents/page"));
 const Movements = lazy(() => import("@/features/employees-hr/status-changes/page"));
 const AdminPortal = lazy(() => import("@/features/system-admin/admin/page"));
 const RecycleBin = lazy(() => import("@/features/system-admin/recycle-bin/page"));

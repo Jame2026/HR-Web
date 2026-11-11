@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { api } from "@/shared/lib/apiClient";
 
 export function ExpiredInvitePanel() {
   const [identifier, setIdentifier] = useState("");
@@ -16,19 +17,7 @@ export function ExpiredInvitePanel() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_PUBLIC_SUPABASE_URL}/functions/v1/request-password-reset`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY,
-          },
-          body: JSON.stringify({ identifier: clean }),
-        }
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok && data.error) throw new Error(data.error);
+      await api.post("/auth/password-reset/request", { identifier: clean });
       setStatus("sent");
     } catch (err: any) {
       setErrorMsg(err.message || "Could not submit request. Please try again.");

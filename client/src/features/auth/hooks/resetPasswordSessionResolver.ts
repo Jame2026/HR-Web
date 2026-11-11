@@ -29,7 +29,6 @@ export async function resolveResetPasswordSession(): Promise<ResetTokenResolveRe
     return { hasSession: true, email: "" };
   }
 
-  // Legacy link shapes (token_hash / code / hash tokens) are no longer valid
-  // once the Supabase auth stack is removed.
+  // Legacy link shapes (token_hash / code / hash tokens) are not valid for the API auth stack.
   return { hasSession: false, email: "" };
 }

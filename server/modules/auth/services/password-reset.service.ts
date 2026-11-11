@@ -190,7 +190,7 @@ export class PasswordResetService {
     const defaultAppUrl = (env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');
     const defaultRedirectUrl = `${defaultAppUrl}/reset-password`;
     const resolvedRedirectTo =
-      !redirectTo || redirectTo.includes('localhost') || redirectTo.includes('127.0.0.1') || redirectTo.includes('supabase.co')
+      !redirectTo || redirectTo.includes('localhost') || redirectTo.includes('127.0.0.1')
         ? defaultRedirectUrl
         : redirectTo;
     const cleanBase = resolvedRedirectTo.split('?')[0].replace(/\/$/, '');

@@ -122,7 +122,7 @@ export const ManageJdTemplateList = memo(function ManageJdTemplateList({
 
       <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
         <span>{totalCount} total templates</span>
-        <span className="font-semibold text-slate-700">Supabase synced</span>
+        <span className="font-semibold text-slate-700">Server synced</span>
       </div>
     </div>
   );

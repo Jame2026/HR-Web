@@ -6,9 +6,8 @@ export function configureEnvironment(databaseUrl) {
   process.env.DATABASE_URL = databaseUrl;
   process.env.DIRECT_URL = databaseUrl;
   process.env.AUTH_JWT_SECRET = randomBytes(32).toString('hex');
-  // Keep local .env integration credentials out of the test process.
-  for (const key of ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'VITE_PUBLIC_SUPABASE_ANON_KEY', 'REDIS_URL', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET']) process.env[key] = '';
-  process.env.SUPABASE_URL = 'http://127.0.0.1:1';
+  // Keep local integration credentials out of the test process.
+  for (const key of ['REDIS_URL', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET']) process.env[key] = '';
   process.env.WEB_ROOT = '__jest_no_frontend__';
 }
 

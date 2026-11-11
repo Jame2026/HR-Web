@@ -52,7 +52,7 @@ export const NssfTab = memo(function NssfTab() {
             <p className="text-sm font-bold text-amber-900">Database Migration Required</p>
             <p className="text-xs text-amber-700 mt-0.5">
               The NSSF fields (nssf_number, gender, date_of_birth, etc.) are not yet in your database.
-              Go to <strong>Supabase → SQL Editor</strong> and run the migration file:
+              Run the migration file against the application PostgreSQL database:
               <code className="ml-1 bg-amber-100 px-1 rounded text-amber-800">20260915120000_nssf_management_enhancements.sql</code>
             </p>
           </div>

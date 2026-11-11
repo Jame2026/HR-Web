@@ -285,7 +285,7 @@ export function CreateTimeRequestForView({
 
   const headOfDepartmentDisplayName = (activeEmployee as any)?.head_of_department || undefined;
 
-  // Direct fetch for live attendance record from Supabase for selected employee & date
+  // Fetch the current attendance record from the authenticated API for this employee and date.
   const [liveRecord, setLiveRecord] = useState<AttendanceRecord | null>(null);
 
   useEffect(() => {
