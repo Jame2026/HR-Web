@@ -100,3 +100,6 @@ playwright/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+!tests/frontend/task14-it-assets-tools-migration.spec.ts
+!tests/frontend/task15-dashboard-analytics-reports-migration.spec.ts

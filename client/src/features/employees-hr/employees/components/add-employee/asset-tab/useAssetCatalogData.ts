@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { STANDARD_ASSET_CATEGORIES } from "@/features/operations/it/constants";
+import { STANDARD_ASSET_CATEGORIES } from "@/features/it-assets-tools";
 import type { AvailableAssetItem } from "./types";
 
 export function useAssetCatalogData(branchId?: string | null) {

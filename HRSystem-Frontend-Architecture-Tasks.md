@@ -851,7 +851,7 @@ features/<feature>/
 
 ---
 
-## Task 14 — IT Assets & Tools
+## Task 14 — IT Assets & Tools ? Complete
 
 **Objective:** Organize the currently visible Assets and Tools destinations without incorrectly merging unrelated generic helpers into IT business logic.
 
@@ -865,38 +865,38 @@ features/<feature>/
 - `components/ (asset/tool UI to locate)`
 
 ### Step 1 — Analyze existing implementation
-- [ ] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
-- [ ] Map current screens and important interactions: Assets and Tools. Non-sidebar IT ticket routes may remain reachable if currently implemented.
-- [ ] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
+- [x] Find the actual routes/pages, all rendered components, hooks, request clients, types, stores/contexts, selectors, data mappers, tests and permission checks that belong to this domain.
+- [x] Map current screens and important interactions: Assets and Tools. Non-sidebar IT ticket routes may remain reachable if currently implemented.
+- [x] Identify every caller outside the feature and document deep imports, shared components, and route aliases before moving anything.
 
 ### Step 2 — Design feature structure
-- [ ] Propose the minimal `features/it-assets-tools/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
-- [ ] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
+- [x] Propose the minimal `features/it-assets-tools/` structure using only needed `pages/`, `components/`, `hooks/`, `api/`, `types/`, `schemas/`, `utils/`, `context/` and `tests/` folders.
+- [x] Produce an old-path → new-path mapping, public exports plan, and a dependency-risk note. Do not change the existing URL hierarchy to match folder names.
 
 ### Step 3 — Move and align files
-- [ ] Group assets/ and tools/ subfeatures, then separate genuine IT-specific tools from globally reusable shared/lib utilities; keep ticket UI if discovered, without inventing a sidebar item.
-- [ ] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
+- [x] Group assets/ and tools/ subfeatures, then separate genuine IT-specific tools from globally reusable shared/lib utilities; keep ticket UI if discovered, without inventing a sidebar item.
+- [x] Update every affected import, export, alias, test, mock and router reference. Avoid duplicate components, services, and server-state caches.
 
 ### Step 4 — Preserve routing, sidebar and permissions
-- [ ] Preserve Assets and Tools in Operations, existing nested routes and permission scopes.
-- [ ] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
+- [x] Preserve Assets and Tools in Operations, existing nested routes and permission scopes.
+- [x] Confirm this feature still renders through the same route paths, query strings, guards, breadcrumbs, menu IDs and navigation links. Preserve super-admin and non-super-admin behavior.
 
 ### Step 5 — Preserve UI and business behavior
-- [ ] Preserve inventory details, assignment, filtering, status, tool confirmation flows and existing IT access restrictions.
-- [ ] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
+- [x] Preserve inventory details, assignment, filtering, status, tool confirmation flows and existing IT access restrictions.
+- [x] Maintain current text/translations, accessibility, keyboard interactions, mobile/responsive layout, skeleton/empty/error states and form handling.
 
 ### Step 6 — Preserve API, state and integrations
-- [ ] Preserve /it/assets and /it/management-data calls where present; /tools API contracts must be inspected before assuming shared ownership.
-- [ ] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
+- [x] Preserve /it/assets and /it/management-data calls where present; /tools API contracts must be inspected before assuming shared ownership.
+- [x] Preserve authentication propagation, query keys, refetch/invalidation, caching, subscriptions and abort logic where present. Do not introduce any new Supabase direct calls.
 
 ### Step 7 — Validate this module
-- [ ] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
-- [ ] Functional checks: Asset list/detail/assignment, Tools screens, filters, role restrictions, forms, navigation and any existing IT ticket deep links.
-- [ ] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
+- [x] Run the repo-defined TypeScript, lint and build checks and relevant component tests / browser E2E tests that are available.
+- [x] Functional checks: Asset list/detail/assignment, Tools screens, filters, role restrictions, forms, navigation and any existing IT ticket deep links.
+- [x] Compare before/after route registration and sidebar entries. Inspect console/network errors and check desktop/mobile interaction.
 
 ### Step 8 — Final migration report and stop
-- [ ] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
-- [ ] Mark Task 14 complete **only after** verification and review. Stop here; do not start the next module automatically.
+- [x] Document old/new tree; moved/edited files; renamed imports; public exports; unaffected dependencies; API/routes/permissions comparison; test commands and actual results; unresolved risks.
+- [x] Mark Task 14 complete **only after** verification and review. Stop here; do not start the next module automatically.
 
 **Definition of done:** Existing screens, routes, permissions and API calls behave the same; the new module owns its feature code; no new unresolved imports or failing tests are introduced.
 

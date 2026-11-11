@@ -29,7 +29,7 @@ function lazyWithRetry<T extends ComponentType<any>>(
   );
 }
 
-const Home = lazy(() => import("@/features/home/home/page"));
+const Home = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadDashboardPage()));
 const NotFound = lazy(() => import("@/features/NotFound"));
 const Login = lazy(() => import("@/features/auth/pages/login"));
 const ForgotPassword = lazy(() => import("@/features/auth/pages/forgot-password"));
@@ -42,7 +42,7 @@ const Onboarding = lazy(() => import("@/features/recruitment-onboarding/onboardi
 const Leave = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeavePage })));
 const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
 const Finance = lazy(() => import("@/features/payroll-finance/finance/page"));
-const ITManagement = lazy(() => import("@/features/operations/it/page"));
+const ITManagement = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ITManagementPage })));
 const Hire = lazy(() => import("@/features/recruitment-onboarding/recruitment/page"));
 const CandidateDetail = lazy(() => import("@/features/recruitment-onboarding/recruitment/CandidateDetail"));
 const Offboard = lazy(() => import("@/features/recruitment-onboarding/offboarding/workflows/page"));
@@ -50,14 +50,14 @@ const ExitPage = lazy(() => import("@/features/recruitment-onboarding/offboardin
 const ExitSettingsPage = lazy(() => import("@/features/recruitment-onboarding/offboarding/exits/settings/ExitSettingsPage"));
 const ComplaintsPage = lazy(() => import("@/features/employees-hr/complaints/page"));
 const OrgChart = lazy(() => import("@/features/organization/orgchart/page"));
-const Tools = lazy(() => import("@/features/operations/tools/page"));
+const Tools = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ToolsPage })));
 const Benefits = lazy(() => import("@/features/payroll-finance/benefits/page"));
 const Settings = lazy(() => import("@/features/system-admin/settings/page"));
 const UnityApps = lazy(() => import("@/features/organization/unity/page"));
 const Branches = lazy(() => import("@/features/organization/branches/page"));
 const Notifications = lazy(() => import("@/features/system-admin/notifications/page"));
-const Analytics = lazy(() => import("@/features/system-admin/analytics/page"));
-const Reports = lazy(() => import("@/features/system-admin/reports/page"));
+const Analytics = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadAnalyticsPage()));
+const Reports = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadReportsPage()));
 const AuditLog = lazy(() => import("@/features/system-admin/audit/page"));
 const SelfService = lazy(() => import("@/features/self-service/pages/page"));
 const OnboardingChecklist = lazy(() => import("@/features/recruitment-onboarding/checklists/page"));
