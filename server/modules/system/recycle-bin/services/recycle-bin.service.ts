@@ -13,6 +13,12 @@ type Delegate = {
 type Tx = Prisma.TransactionClient;
 const delegate = (client: Tx | typeof prisma, table: string) => (client as unknown as Record<string, Delegate>)[table];
 const CASCADE_WINDOW_MS = 60_000;
+const AUDIT_MODULE_ALIASES: Record<string, string> = {
+  'it-management': 'it',
+  'meeting-rooms': 'meeting_rooms',
+  'onboarding-checklist': 'onboarding',
+  training: 'tools',
+};
 type CallerRole = ModuleRole & { name: string | null };
 type BinId = bigint | string;
 
@@ -42,8 +48,10 @@ export class RecycleBinService {
   }
 
   private async audit(tx: Tx, req: Request, action: string, table: string, id: BinId) {
+    const module = BIN_TABLES[table]?.module ?? 'settings';
     await tx.audit_logs.create({ data: {
-      module: 'recycle-bin', action, entity_type: table, entity_id: String(id), actor_name: req.user?.email || req.user?.id || 'Unknown',
+      // audit_logs checks allow product module names and standard actions only.
+      module: AUDIT_MODULE_ALIASES[module] ?? module, action: action === 'restored' ? 'updated' : 'deleted', entity_type: table, entity_id: String(id), actor_name: req.user?.email || req.user?.id || 'Unknown',
       actor_role: req.user?.role || 'Staff', description: `${action === 'restored' ? 'Restored' : 'Permanently deleted'} ${table} ${id}`,
     } });
   }

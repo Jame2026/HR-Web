@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
-import { employeeScopeWhere, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, employeeScopeWhere, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { scheduleTemplateService, ScheduleTemplateService } from '../services/schedule-template.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -43,8 +43,37 @@ export class ScheduleTemplateController extends BaseController {
   listTemplates = async (_req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await this.service.listTemplates()); } catch (error) { next(error); }
   };
+  listTemplateNames = async (_req: Request, res: Response, next: NextFunction) => {
+    try { return this.ok(res, await this.service.listTemplateNames()); } catch (error) { next(error); }
+  };
   listAssignments = async (_req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await this.service.listAssignments()); } catch (error) { next(error); }
+  };
+
+  getEmployeeTemplate = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const employeeId = uuid.safeParse(req.params.employeeId as string);
+      if (!employeeId.success) throw new ValidationError('Invalid employee ID');
+      const access = await requireModuleAccess(req, 'employees');
+      const employee = await this.service.findScheduleEmployee(employeeId.data);
+      if (!employee) throw new NotFoundError('Employee not found');
+      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+      return this.ok(res, { schedule_template_id: await this.service.getEmployeeTemplateId(employee.id) });
+    } catch (error) { next(error); }
+  };
+
+  setEmployeeTemplate = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const employeeId = uuid.safeParse(req.params.employeeId as string);
+      const body = z.object({ templateId: z.string().min(1).max(200).nullable() }).strict().safeParse(req.body);
+      if (!employeeId.success) throw new ValidationError('Invalid employee ID');
+      if (!body.success) throw new ValidationError('Invalid working schedule');
+      const access = await requireModuleAccess(req, 'employees');
+      const employee = await this.service.findScheduleEmployee(employeeId.data);
+      if (!employee) throw new NotFoundError('Employee not found');
+      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+      return this.ok(res, await this.service.setEmployeeTemplate(employee.id, body.data.templateId));
+    } catch (error) { next(error); }
   };
 
   replaceAssignments = async (req: Request, res: Response, next: NextFunction) => {

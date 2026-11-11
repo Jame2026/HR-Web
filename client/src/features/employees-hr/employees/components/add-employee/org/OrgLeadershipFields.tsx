@@ -5,13 +5,13 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "../../../nameUtils";
 import { api } from "@/shared/lib/apiClient";
 import type { OrgJoiningDepartmentItem } from "./OrgJoiningInfoSection";
-import { useShiftsManager } from "@/features/attendance-scheduling";
 
 interface OrgLeadershipFieldsProps {
   form: EmployeeFormState;
   onChange: (field: keyof EmployeeFormState, value: any) => void;
   buManagers: ModalManagerEmployee[];
   orgDepartments?: OrgJoiningDepartmentItem[];
+  scheduleTemplates?: Array<{ id: string; title: string }>;
 }
 
 export const OrgLeadershipFields = memo(function OrgLeadershipFields({
@@ -19,6 +19,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
   onChange,
   buManagers,
   orgDepartments,
+  scheduleTemplates = [],
 }: OrgLeadershipFieldsProps) {
   const [fetchedDepts, setFetchedDepts] = useState<OrgJoiningDepartmentItem[]>([]);
 
@@ -31,15 +32,10 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
 
   const activeOrgDepts = orgDepartments && orgDepartments.length > 0 ? orgDepartments : fetchedDepts;
 
-  const { shifts: workingShifts } = useShiftsManager();
-
-  const shiftOptions = useMemo(() => {
-    return workingShifts.map((shift) => ({
-      value: shift.id,
-      label: shift.name || shift.code || "Working shift",
-      sublabel: shift.time_display || `${shift.code ? `${shift.code} • ` : ""}${shift.name}`,
-    }));
-  }, [workingShifts]);
+  const scheduleOptions = useMemo(
+    () => scheduleTemplates.map((schedule) => ({ value: schedule.id, label: schedule.title })),
+    [scheduleTemplates],
+  );
   // Options for Head of Department: derived strictly from the Departments page at Org
   const hodOptions = useMemo(() => {
     const list: Array<{ value: string; label: string; sublabel: string; id?: string }> = [];
@@ -166,19 +162,19 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
         </div>
       </div>
 
-      {/* 12. Working Shift */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Working Shift</label>
+        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Working Schedule</label>
         <div className="sm:col-span-2">
           <SearchableSelect
-            options={shiftOptions}
-            value={form.working_shift_id || ""}
-            onChange={(val) => onChange("working_shift_id", val || "")}
-            placeholder="Add Working Shift..."
-            searchPlaceholder="Search working shift..."
+            options={scheduleOptions}
+            value={form.schedule_template_id || ""}
+            onChange={(val) => onChange("schedule_template_id", val || "")}
+            placeholder="Select Working Schedule..."
+            searchPlaceholder="Search schedule name..."
             showClear
           />
         </div>
-      </div>    </>
+      </div>
+    </>
   );
 });

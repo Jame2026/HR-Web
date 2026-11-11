@@ -278,6 +278,9 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
 
           if (updateErr) throw updateErr;
           await syncWorkingShift(editingEmployeeId);
+          await api.put(`/attendance/employees/${encodeURIComponent(editingEmployeeId)}/schedule-template`, {
+            templateId: form.schedule_template_id?.trim() || null,
+          });
 
           toast("Updated", `${resolvedFullName} has been updated.`, "success");
           await logActivity({
@@ -304,7 +307,10 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           return;
         }
 
-        const newEmp = await api.post<any>("/employees", payload);
+        const newEmp = await api.post<any>("/employees", {
+          ...payload,
+          schedule_template_id: form.schedule_template_id?.trim() || null,
+        });
         if (newEmp?.id) await syncWorkingShift(newEmp.id);
 
         // Record initial joining movement record

@@ -3,8 +3,8 @@ import type { CourseFormState, MeetingRoomOption, Branch } from "../../types";
 import type { LocationType } from "./courseModalUtils";
 import type { RoomBookingItem } from "./useRoomSchedule";
 import { CourseRoomScheduleView } from "./CourseRoomScheduleView";
-import { RequirementsSelectDropdown } from "@/features/operations/meeting-rooms/components/modals/RequirementsSelectDropdown";
-import { RefreshmentsSelectDropdown } from "@/features/operations/meeting-rooms/components/modals/RefreshmentsSelectDropdown";
+import { RequirementsSelectDropdown } from "../../../meetings/components/modals/RequirementsSelectDropdown";
+import { RefreshmentsSelectDropdown } from "../../../meetings/components/modals/RefreshmentsSelectDropdown";
 
 interface CourseRoomSelectorProps {
   availableRooms: MeetingRoomOption[];

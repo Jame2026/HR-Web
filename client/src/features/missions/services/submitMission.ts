@@ -20,6 +20,8 @@ export interface SubmitMissionTaskParams {
   fromTime?: string;
   toTime?: string;
   isOutsideWork?: boolean;
+  isSelfRequest?: boolean;
+  workLocation?: { address: string; latitude: number | null; longitude: number | null; accuracyM: number | null };
 }
 
 export async function submitMissionTask(params: SubmitMissionTaskParams) {
@@ -39,6 +41,8 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     fromTime,
     toTime,
     isOutsideWork,
+    isSelfRequest,
+    workLocation,
   } = params;
 
   let uploadedUrl: string | null = null;
@@ -67,6 +71,16 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
   const todayStr = new Date().toISOString().slice(0, 10);
   const startDate = fromDate || toDate || todayStr;
   const endDate = toDate || fromDate || todayStr;
+  const payloadDescription = `Mission type: ${missionType} (${missionFor})\nFrom: ${startDate}${fromTime ? ` ${fromTime}` : ""}\nTo: ${endDate}${toTime ? ` ${toTime}` : ""}\nTotal days: ${totalDays}\n\n${taskDesc}`;
+  if (isSelfRequest) {
+    await api.post("/working-outside", {
+      title: subject.trim(), description: payloadDescription, workDate: startDate,
+      address: workLocation?.address || null, latitude: workLocation?.latitude ?? null,
+      longitude: workLocation?.longitude ?? null, accuracyM: workLocation?.accuracyM ?? null,
+      requestApproval: true,
+    });
+    return;
+  }
   await api.post("/missions/scheduled-task", {
     employeeIds: assigneeIds,
     branchId: primaryEmployee?.branch_id || null,
@@ -83,6 +97,10 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     remark: remark.trim() || null,
     attachmentUrl: uploadedUrl,
     attachmentName: attachmentFile ? attachmentFile.name : null,
+    address: workLocation?.address || null,
+    latitude: workLocation?.latitude ?? null,
+    longitude: workLocation?.longitude ?? null,
+    accuracyM: workLocation?.accuracyM ?? null,
   });
   // Send notifications: Telegram group + in-app system notifications for employees with accounts
   const leadEmp =

@@ -4,7 +4,6 @@ import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { formatKhmerFullName } from "../nameUtils";
 import type { Employee } from "../types";
-import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }: { actorName: string; roleName: string; loadEmployees: () => void }) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -14,15 +13,7 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
       if (!confirm(`Are you sure you want to delete ${empName}?`)) return;
       setDeletingId(emp.id);
       try {
-        const now = new Date().toISOString();
-        const { error } = await updateEmployee(emp.id, { deleted_at: now, deleted_by: actorName || "Admin" });
-
-        if (error) throw error;
-
-        if (emp.email) {
-          const normEmail = emp.email.trim().toLowerCase();
-          await api.post("/auth/admin/roles", { action: "delete_assignment", email: normEmail });
-        }
+        await api.post("/employees/bulk-delete", { ids: [emp.id] });
 
         toast("Deleted", `${empName} removed and deleted from user management.`, "success");
         await logActivity({
@@ -36,7 +27,12 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
         });
         loadEmployees();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to delete employee.", "error");
+        if (err?.statusCode === 404 || err?.status === 404) {
+          toast("Already removed", "This employee is no longer active and has been refreshed from the directory.", "info");
+          loadEmployees();
+        } else {
+          toast("Error", err.message || "Failed to delete employee.", "error");
+        }
       } finally {
         setDeletingId(null);
       }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
@@ -13,25 +13,27 @@ import { formatDateToInput, getApproverInitials } from "../utils/missionDateUtil
 export function useCreateMissionForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const { user } = useAuth();
   const { employee: myEmployee } = useMyEmployee();
 
-  const mode = searchParams.get("mode") || "create"; // "self" | "for_employee" | "create"
+  const isWorkingOutside = searchParams.get("type") === "working-outside" || location.pathname.startsWith("/working-outside/");
+  const mode = searchParams.get("mode") || (location.pathname.endsWith("/request") ? "self" : "create"); // "self" | "for_employee" | "create"
   const isSelfMode = mode === "self";
   const isMissionRequest = mode === "self" || mode === "for_employee";
-  const isWorkingOutside = searchParams.get("type") === "working-outside";
 
   const pageTitle = useMemo(() => {
+    if (isWorkingOutside && isSelfMode) return "Working Outside Request";
     if (isWorkingOutside) return "Create Working Outside";
     if (mode === "self") return "Mission Request";
     if (mode === "for_employee") return "Mission Request For";
     return "Create Mission";
-  }, [isWorkingOutside, mode]);
+  }, [isWorkingOutside, isSelfMode, mode]);
 
   const [employees, setEmployees] = useState<FullEmployee[]>([]);
   const [supervisorsMap, setSupervisorsMap] = useState<Record<string, string>>({});
-  const [loadingEmployees, setLoadingEmployees] = useState(!isWorkingOutside);
-  const [shouldLoadEmployees, setShouldLoadEmployees] = useState(!isWorkingOutside);
+  const [loadingEmployees, setLoadingEmployees] = useState(!isWorkingOutside || !isSelfMode);
+  const [shouldLoadEmployees, setShouldLoadEmployees] = useState(!isWorkingOutside || !isSelfMode);
 
   // Form states
   const [selectedEmpId, setSelectedEmpId] = useState<string>("");
@@ -67,6 +69,22 @@ export function useCreateMissionForm() {
   const [totalDays, setTotalDays] = useState(1);
   const [detail, setDetail] = useState("");
   const [remark, setRemark] = useState("");
+  const [workLocation, setWorkLocation] = useState<{ address: string; latitude: number | null; longitude: number | null; accuracyM: number | null }>({ address: "", latitude: null, longitude: null, accuracyM: null });
+  const [locating, setLocating] = useState(false);
+
+  const captureWorkLocation = () => {
+    if (!navigator.geolocation) { toast("Location unavailable", "This browser does not support GPS location.", "error"); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      let address = `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`;
+      try {
+        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}`);
+        if (response.ok) { const data = await response.json(); address = data.display_name || address; }
+      } catch { /* coordinates remain usable without reverse geocoding */ }
+      setWorkLocation({ address, latitude: Number(coords.latitude.toFixed(6)), longitude: Number(coords.longitude.toFixed(6)), accuracyM: Math.round(coords.accuracy) });
+      setLocating(false);
+    }, (error) => { toast("Location unavailable", error.message || "Could not get your current location.", "error"); setLocating(false); }, { enableHighAccuracy: true, timeout: 15000 });
+  };
 
   // Other employees on mission
   const [selectedOthers, setSelectedOthers] = useState<FullEmployee[]>([]);
@@ -303,6 +321,14 @@ export function useCreateMissionForm() {
       toast("Validation", "Please enter Mission Detail", "error");
       return;
     }
+    if (isWorkingOutside && (workLocation.latitude == null || workLocation.longitude == null)) {
+      toast("Validation", "Capture the current work site GPS location", "error");
+      return;
+    }
+    if (isWorkingOutside && !attachmentFile) {
+      toast("Validation", "Please attach a supporting file", "error");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -323,9 +349,13 @@ export function useCreateMissionForm() {
         fromTime,
         toTime,
         isOutsideWork: isWorkingOutside,
+        workLocation,
+        isSelfRequest: isWorkingOutside && isSelfMode,
       });
 
-      const msg = isSelfMode
+      const msg = isWorkingOutside && isSelfMode
+        ? "Working outside request submitted successfully"
+        : isSelfMode
         ? "Mission request submitted successfully"
         : isWorkingOutside
           ? `Working outside record created for ${selectedEmpName}`
@@ -376,6 +406,9 @@ export function useCreateMissionForm() {
     setDetail,
     remark,
     setRemark,
+    workLocation,
+    locating,
+    captureWorkLocation,
     selectedOthers,
     setSelectedOthers,
     isAddOtherModalOpen,

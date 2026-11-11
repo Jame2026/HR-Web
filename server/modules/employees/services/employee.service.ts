@@ -184,30 +184,104 @@ export class EmployeeService {
   }
 
   async createEmployee(dto: CreateEmployeeDTO) {
-    const existing = await this.employeeRepo.findByCode(dto.employeeCode);
-    if (existing) {
-      throw new ConflictError(`Employee with code ${dto.employeeCode} already exists`);
-    }
+    const employeeCode = typeof (dto.employee_code ?? dto.employeeCode) === 'string'
+      ? String(dto.employee_code ?? dto.employeeCode).trim() || null
+      : null;
+    const firstName = String(dto.first_name ?? dto.firstName);
+    const lastName = String(dto.last_name ?? dto.lastName);
+    const email = typeof dto.email === 'string' && dto.email.trim() ? dto.email.trim().toLowerCase() : null;
+    const phone = typeof dto.phone === 'string' && dto.phone.trim() ? dto.phone.trim() : null;
 
-    if (dto.email) {
-      const emailMatch = await this.employeeRepo.findByEmail(dto.email);
-      if (emailMatch) {
-        throw new ConflictError(`Employee with email ${dto.email} already exists`);
+    if (employeeCode) {
+      const existing = await this.employeeRepo.findByCode(employeeCode);
+      if (existing) {
+        throw new ConflictError(`Employee with code ${employeeCode} already exists`);
       }
     }
 
-    const created = await this.employeeRepo.create({
-      employee_code: dto.employeeCode,
-      first_name: dto.firstName,
-      last_name: dto.lastName,
-      email: dto.email,
-      phone: dto.phone,
-      telegram_username: dto.telegramUsername?.replace(/^@+/, '') || null,
-      telegram_chat_id: dto.telegramChatId || null,
-      role: dto.role,
-      branch_id: dto.branchId,
-      department_id: dto.departmentId,
-    } as any);
+    if (email) {
+      const emailMatch = await this.employeeRepo.findByEmail(email);
+      if (emailMatch) {
+        throw new ConflictError(`Employee with email ${email} already exists`);
+      }
+    }
+
+    // Persist the fields owned by the HR employee form. Do not pass UI-only
+    // fields (department_id, working_shift_id, or the normalized aliases) to Prisma.
+    const employeeColumns = [
+      'title', 'display_name', 'foreign_name', 'full_name', 'kh_name', 'gender', 'date_of_birth',
+      'marital_status', 'nationality', 'is_resident', 'fringe_benefit', 'blood_group', 'religion',
+      'employee_tax_number', 'national_id_number', 'bank_accounts', 'identifications',
+      'permanent_address', 'permanent_city', 'permanent_province', 'permanent_postal_code',
+      'permanent_country', 'same_as_present_address', 'home_phone', 'office_phone',
+      'emergency_contacts', 'family_members', 'education_history', 'training_history',
+      'employment_history', 'achievement_history', 'personal_attachments', 'code_bu', 'bu_full_name',
+      'handle_bu', 'division', 'department', 'position', 'site', 'working_location', 'working_hour',
+      'total_working_days', 'employment_type', 'employee_level', 'start_date', 'join_date', 'line_manager',
+      'reports_to', 'head_of_department', 'head_of_department_id', 'leave_approval_condition',
+      'contract_type', 'fdc_end_date', 'contract_effective_date', 'contract_end_date', 'contract_rate',
+      'contract_rate_currency', 'contract_rate_frequency', 'contract_rate_after',
+      'contract_rate_after_currency', 'contract_rate_after_frequency', 'contract_remark', 'hiring_status',
+      'status', 'basic_salary', 'tax_method', 'allowance', 'bank_account_number', 'bank_name',
+      'nssf_number', 'register_nssf', 'hiring_info', 'payroll_structure', 'apply_day_in_month',
+      'apply_working_hours_per_day', 'tax_salary', 'tax_salary_currency', 'tax_salary_frequency',
+      'rate_items', 'payroll_attachments', 'asset_bookings', 'asset_attachments', 'current_address',
+      'emergency_contact_name', 'emergency_phone_number', 'avatar_url', 'documents',
+      'default_work_location_id', 'biometric_user_id',
+    ] as const;
+    const employeeData: Record<string, unknown> = {
+      employee_code: employeeCode,
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      phone,
+      role: dto.role || 'Staff',
+      branch_id: dto.branch_id ?? dto.branchId ?? null,
+      telegram_username: dto.telegram_username ?? dto.telegramUsername ?? null,
+      telegram_chat_id: dto.telegram_chat_id ?? dto.telegramChatId ?? null,
+    };
+    const scheduleTemplateId = dto.schedule_template_id || null;
+    const dateColumns = new Set(['date_of_birth', 'start_date', 'join_date', 'fdc_end_date', 'contract_effective_date', 'contract_end_date']);
+    for (const column of employeeColumns) {
+      const value = dto[column];
+      if (value === undefined) continue;
+      if (dateColumns.has(column) && typeof value === 'string' && value) {
+        employeeData[column] = new Date(`${value}T00:00:00.000Z`);
+      } else {
+        employeeData[column] = value;
+      }
+    }
+
+    const created = await prisma.$transaction(async (tx) => {
+      let configuredTemplates: any[] | null = null;
+      if (scheduleTemplateId) {
+        const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
+        try {
+          const parsed = setting?.value ? JSON.parse(setting.value) : [];
+          if (Array.isArray(parsed)) configuredTemplates = parsed;
+        } catch { /* Fall back to legacy database templates below. */ }
+        const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId && template?.status !== 'Disabled');
+        if (!selected && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scheduleTemplateId)) {
+          const template = await tx.schedule_templates.findFirst({ where: { id: scheduleTemplateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
+          if (!template) throw new NotFoundError('Working schedule not found');
+        } else if (!selected) {
+          throw new NotFoundError('Working schedule not found');
+        }
+      }
+      const employee = await tx.employees.create({ data: employeeData as any });
+      if (scheduleTemplateId) {
+        const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId);
+        if (selected && configuredTemplates) {
+          const employeeIds: string[] = Array.isArray(selected.assigned_employee_ids) ? selected.assigned_employee_ids : [];
+          selected.assigned_employee_ids = [...new Set([...employeeIds, employee.id])];
+          selected.total_employee = selected.assigned_employee_ids.length;
+          await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(configuredTemplates), updated_at: new Date() } });
+        } else {
+          await tx.schedule_template_assignments.create({ data: { template_id: scheduleTemplateId, employee_id: employee.id } });
+        }
+      }
+      return employee;
+    });
 
     // Invalidate cached employee lists
     cacheService.invalidatePrefix('http:');

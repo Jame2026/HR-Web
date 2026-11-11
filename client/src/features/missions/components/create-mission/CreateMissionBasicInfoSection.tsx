@@ -4,6 +4,7 @@ import { TimeSegmentInput } from "@/components/common/TimeSegmentInput";
 import type { MissionTypeOption } from "../../types";
 
 interface CreateMissionBasicInfoSectionProps {
+  isWorkingOutside?: boolean;
   activeMissionTypes: MissionTypeOption[];
   missionType: string;
   setMissionType: (v: string) => void;
@@ -28,6 +29,7 @@ interface CreateMissionBasicInfoSectionProps {
 }
 
 export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSectionProps> = ({
+  isWorkingOutside = false,
   activeMissionTypes,
   missionType,
   setMissionType,
@@ -53,13 +55,13 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
   return (
     <div className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
       <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        BASIC INFORMATION
+        {isWorkingOutside ? "WORKING OUTSIDE INFORMATION" : "BASIC INFORMATION"}
       </h2>
 
-      {/* Mission Type Dropdown */}
+      {/* Work type dropdown */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
         <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          Mission Type <span className="text-rose-500">*</span>
+          {isWorkingOutside ? "Work Type" : "Mission Type"} <span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <select
@@ -76,16 +78,16 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
         </div>
       </div>
 
-      {/* Mission For (Daily / Hourly / Half Day) */}
+      {/* Duration (Daily / Hourly / Half Day) */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
         <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          Mission For
+          {isWorkingOutside ? "Work Duration" : "Mission For"}
         </label>
         <div className="sm:col-span-10 flex items-center gap-6 pt-0.5">
           <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
             <input
               type="radio"
-              name="missionFor"
+              name="workDuration"
               value="daily"
               checked={missionFor === "daily"}
               onChange={() => setMissionFor("daily")}
@@ -96,7 +98,7 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
           <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
             <input
               type="radio"
-              name="missionFor"
+              name="workDuration"
               value="hourly"
               checked={missionFor === "hourly"}
               onChange={() => setMissionFor("hourly")}
@@ -107,7 +109,7 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
           <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
             <input
               type="radio"
-              name="missionFor"
+              name="workDuration"
               value="half_day"
               checked={missionFor === "half_day"}
               onChange={() => setMissionFor("half_day")}
@@ -118,16 +120,16 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
         </div>
       </div>
 
-      {/* Mission Subject */}
+      {/* Subject */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
         <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          Mission Subject <span className="text-rose-500">*</span>
+          {isWorkingOutside ? "Working Outside Subject" : "Mission Subject"} <span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <input
             type="text"
             required
-            placeholder="Mission Subject"
+            placeholder={isWorkingOutside ? "Working Outside Subject" : "Mission Subject"}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 shadow-2xs"
@@ -163,25 +165,29 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
         </div>
       </div>
 
-      {/* From Time */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          From Time <span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
-          <TimeSegmentInput value={fromTime} onChange={setFromTime} />
-        </div>
-      </div>
+      {missionFor !== "daily" && (
+        <>
+          {/* From Time */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
+              From Time <span className="text-rose-500">*</span>
+            </label>
+            <div className="sm:col-span-10">
+              <TimeSegmentInput value={fromTime} onChange={setFromTime} />
+            </div>
+          </div>
 
-      {/* To Time */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          To Time <span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
-          <TimeSegmentInput value={toTime} onChange={setToTime} />
-        </div>
-      </div>
+          {/* To Time */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
+              To Time <span className="text-rose-500">*</span>
+            </label>
+            <div className="sm:col-span-10">
+              <TimeSegmentInput value={toTime} onChange={setToTime} />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Total Days */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">

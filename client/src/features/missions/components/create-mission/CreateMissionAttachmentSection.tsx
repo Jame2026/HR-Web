@@ -1,6 +1,7 @@
 import React from "react";
 
 interface CreateMissionAttachmentSectionProps {
+  required?: boolean;
   attachmentFile: File | null;
   setAttachmentFile: (f: File | null) => void;
   isDragOver: boolean;
@@ -9,6 +10,7 @@ interface CreateMissionAttachmentSectionProps {
 }
 
 export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSectionProps> = ({
+  required = false,
   attachmentFile,
   setAttachmentFile,
   isDragOver,
@@ -18,12 +20,12 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
   return (
     <div className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
       <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        ATTACHMENT INFO
+        ATTACHMENT INFO {required && <span className="text-rose-500">*</span>}
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
         <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs pt-2">
-          Attachment
+          Attachment {required && <span className="text-rose-500">*</span>}
         </label>
 
         <div className="sm:col-span-10">

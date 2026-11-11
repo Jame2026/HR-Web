@@ -101,9 +101,18 @@ export function useBranchData(userEmail?: string | null) {
   }, [userEmail]);
 
   useEffect(() => {
-    fetchBranches();
-    fetchUserBranch();
-  }, [fetchBranches, fetchUserBranch]);
+    if (!userEmail) {
+      setUserBranchId(null); setUserBranchName(null); setUserSiteId(null); setUserSiteName(null);
+      setLoading(false);
+      return;
+    }
+    fetchBranches().catch((error) => console.error("Failed to load branches:", error));
+    fetchUserBranch().catch((error) => {
+      console.error("Failed to load the user's branch:", error);
+      setUserBranchId(null); setUserBranchName(null); setUserSiteId(null); setUserSiteName(null);
+      setLoading(false);
+    });
+  }, [fetchBranches, fetchUserBranch, userEmail]);
 
   return { branches, loading, userBranchId, userBranchName, userSiteId, userSiteName, fetchBranches };
 }

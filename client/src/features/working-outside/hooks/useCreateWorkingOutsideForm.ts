@@ -9,7 +9,7 @@ import { uploadFileToS3 } from "@/lib/s3-storage";
 import { formatSubtasksToDescription, getAvatarColor } from "@/features/working-outside/shared/taskUtils";
 import type { LocationData } from "@/features/working-outside/shared/components/modals/TaskOutsideWorkMissionForm";
 import type { SubtaskItem, Task } from "@/features/missions";
-import { resolveLeaveApproverRecipients } from "@/features/leave-holidays";
+import { resolveAuthUserIds } from "@/features/leave-holidays/leave/services/leaveApproverNotificationHelper";
 import { employeeName as nameOf, todayYmd as today, type MissionEmployee } from "@/features/missions";
 
 export type FullEmployee = MissionEmployee;
@@ -91,7 +91,7 @@ export function useCreateWorkingOutsideForm() {
         if (lockRequestAssignee && myEmployee?.id) {
           setAssigneeId(myEmployee.id);
           const current = list.find((item) => item.id === myEmployee.id);
-          if (current?.department) setDepartment(current.department);
+          if (current?.department || myEmployee.department) setDepartment(current?.department || myEmployee.department || "");
         }
       } catch (err) {
         console.error(err);
@@ -129,8 +129,9 @@ export function useCreateWorkingOutsideForm() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submitInProgressRef.current) return;
-    if (!title.trim() || !assigneeId || !department.trim()) {
-      toast("Validation", "Task title, assignee, and department are required.", "error");
+    const requiresAssignee = !isRequest || !lockRequestAssignee;
+    if (!title.trim() || (requiresAssignee && !assigneeId)) {
+      toast("Validation", requiresAssignee ? "Task title and assignee are required." : "Request title is required.", "error");
       return;
     }
     submitInProgressRef.current = true;
@@ -142,8 +143,9 @@ export function useCreateWorkingOutsideForm() {
       if (isRequest) taskDescription = `[Outside Work Request — Pending Supervisor & Head of Department Approval]\n\n${taskDescription}`;
       if (attachmentUrl) taskDescription += `\n\nAttachment: ${attachmentUrl}`;
 
+      const requestEmployeeId = assigneeId || (lockRequestAssignee ? myEmployee?.id : undefined);
       const createdTask = await api.post<{ id: string }>("/working-outside", {
-        employeeId: assigneeId,
+        ...(requestEmployeeId ? { employeeId: requestEmployeeId } : {}),
         title: title.trim(),
         description: taskDescription || null,
         workDate: startDate || today(),
@@ -154,25 +156,41 @@ export function useCreateWorkingOutsideForm() {
         requestApproval: isRequest,
       });
 
-      const requester = lockRequestAssignee ? myEmployee : selectedEmployee;
+      const requester = selectedEmployee || myEmployee;
       if (isRequest && requester && createdTask?.id) {
-        const approvers = await resolveLeaveApproverRecipients(requester as any);
-        const requesterName = nameOf(requester as FullEmployee);
-        const recipients = [...new Set([...(approvers.supervisorUserIds || []), ...(approvers.hodUserIds || [])])];
-        await Promise.all(
-          recipients.map((recipientUserId) =>
-            notify({
-              recipientUserId,
-              source: "working-outside",
-              type: "warning",
-              title: "Working Outside Request — Approval Required",
-              message: `${requesterName} submitted "${title.trim()}" for working outside on ${startDate}. Please review the request.`,
-              entityId: createdTask.id,
-              skipTelegram: true,
-            })
-          )
-        );
+        try {
+          const supervisor = (requester as any).reports_to
+            ? { employeeId: (requester as any).reports_to }
+            : (requester as any).line_manager
+              ? { name: (requester as any).line_manager }
+              : null;
+          const headOfDepartment = (requester as any).head_of_department_id
+            ? { employeeId: (requester as any).head_of_department_id }
+            : (requester as any).head_of_department
+              ? { name: (requester as any).head_of_department }
+              : null;
+          const approverIds = await Promise.all([
+            supervisor ? resolveAuthUserIds(supervisor) : Promise.resolve([]),
+            headOfDepartment ? resolveAuthUserIds(headOfDepartment) : Promise.resolve([]),
+          ]);
+          const requesterName = nameOf(requester as FullEmployee);
+          const recipients = [...new Set(approverIds.flat())];
+          await Promise.allSettled(
+            recipients.map((recipientUserId) =>
+              notify({
+                recipientUserId,
+                source: "working-outside",
+                type: "warning",
+                title: "Working Outside Request - Approval Required",
+                message: requesterName + " submitted \"" + title.trim() + "\" for working outside on " + startDate + ". Please review the request.",
+                entityId: createdTask.id,
+                skipTelegram: true,
+              })
+            )
+          );
+        } catch { /* The request is already created; notification lookup is best-effort. */ }
       }
+
       toast("Success", isRequest ? "Working outside request submitted for approval." : "Working outside task created successfully.", "success");
       navigate("/working-outside");
     } catch (error: any) {

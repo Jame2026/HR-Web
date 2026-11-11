@@ -76,6 +76,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
     employeeTypes,
     employeeLevels,
     contractTypes,
+    scheduleTemplates,
     rawContractTypes,
     getBranchCode,
     deriveBuHandle,
@@ -235,6 +236,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
                 contractTypes={contractTypes}
                 rawContractTypes={rawContractTypes}
                 orgDepartments={orgDepartments}
+                scheduleTemplates={scheduleTemplates}
               />
             </div>
 

@@ -9,7 +9,7 @@ export const ListOutsideSchema = z.object({
 }).strict();
 
 export const CreateOutsideSchema = z.object({
-  employeeId: uuidSchema,
+  employeeId: uuidSchema.optional(),
   title: z.string().trim().min(1).max(200),
   description: z.string().max(20000).nullable().optional(),
   workDate: z.string().date(),
@@ -20,6 +20,8 @@ export const CreateOutsideSchema = z.object({
   requestApproval: z.boolean().default(false),
 }).strict().refine((value) => (value.latitude == null) === (value.longitude == null), {
   message: 'Latitude and longitude must be provided together', path: ['latitude'],
+}).refine((value) => value.requestApproval || Boolean(value.employeeId), {
+  message: 'Employee is required when creating a working-outside task', path: ['employeeId'],
 });
 
 const gpsFields = {

@@ -49,6 +49,7 @@ export function useAddEmployeeModalData(
   const [dbEmployeeTypes, setDbEmployeeTypes] = useState<Array<{ id: string; name: string; branch_id?: string | null }>>([]);
   const [dbEmployeeLevels, setDbEmployeeLevels] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
   const [dbContractTypes, setDbContractTypes] = useState<Array<{ id: string; name: string; term?: string; period_months?: number | null; branch_id?: string | null; status?: string | null }>>([]);
+  const [scheduleTemplates, setScheduleTemplates] = useState<Array<{ id: string; title: string }>>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -66,7 +67,8 @@ export function useAddEmployeeModalData(
       asData("/reference/positions"),
       asData("/reference/contract-types"),
       asData("/reference/employee-levels"),
-    ]).then(([bRes, wRes, eRes, uRes, divRes, dRes, pRes, cRes, lvlRes]) => {
+      asData("/attendance/schedule-template-names"),
+    ]).then(([bRes, wRes, eRes, uRes, divRes, dRes, pRes, cRes, lvlRes, scheduleRes]) => {
       if (bRes.data) setDbBranches(bRes.data);
       if (wRes.data) setDbWorkLocations((wRes.data as any[]).filter((w) => !w.status || w.status !== "disabled"));
       if (divRes.data) setDbDivisions(divRes.data.filter((d) => !d.status || d.status !== "disabled"));
@@ -74,6 +76,7 @@ export function useAddEmployeeModalData(
       if (pRes.data) setDbPositions(pRes.data.filter((p) => !p.status || p.status !== "disabled"));
       if (cRes.data) setDbContractTypes(cRes.data.filter((c) => !c.status || c.status !== "disabled"));
       if (lvlRes?.data) setDbEmployeeLevels((lvlRes.data as any[]).filter((l) => !l.status || l.status !== "disabled"));
+      if (scheduleRes?.data) setScheduleTemplates(scheduleRes.data.filter((s) => typeof s.id === "string" && typeof s.title === "string"));
 
       const rawEmployees = (eRes.data || []) as any[];
       const assignments = (uRes.data || []) as any[];
@@ -188,6 +191,7 @@ export function useAddEmployeeModalData(
     employeeTypes,
     employeeLevels,
     contractTypes,
+    scheduleTemplates,
     rawContractTypes: dbContractTypes,
     buManagers,
     buCeos: buManagers,

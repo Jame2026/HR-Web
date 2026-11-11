@@ -38,9 +38,8 @@ export function useEmployeesData({
       return;
     }
 
-    // Administration needs to show both active and soft-deleted employees.
-    // Other API consumers keep the default active-only directory response.
-    api.get<any[]>("/employees/directory?includeDeleted=true")
+    // Deleted employees are managed in the system recycle bin, not the active directory.
+    api.get<any[]>("/employees/directory")
       .then((data) => {
         setLoading(false);
         const formatted = (data || []).map((x: any) => ({

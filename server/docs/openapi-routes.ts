@@ -66,6 +66,7 @@ const routes: Route[] = [
     ['delete', '/attendance/records/{id}', 'Delete an attendance record'], ['get', '/attendance/time-log', 'Get a time log'], ['post', '/attendance/time-log', 'Save a time log'],
     ['get', '/attendance/employees-with-records', 'List attendance records in the authorized scope'],
     ['get', '/attendance/settings/{key}', 'Get an attendance setting'], ['put', '/attendance/settings/{key}', 'Save an attendance setting'],
+    ['get', '/attendance/schedule-template-names', 'List active schedule template names'], ['get', '/attendance/employees/{employeeId}/schedule-template', 'Get an employee working schedule'], ['put', '/attendance/employees/{employeeId}/schedule-template', 'Set an employee working schedule'],
     ['get', '/attendance/schedule-templates', 'List legacy schedule templates'], ['get', '/attendance/schedule-template-assignments', 'List schedule template assignments'],
     ['put', '/attendance/schedule-templates/{id}/assignments', 'Replace schedule template assignments'], ['delete', '/attendance/schedule-templates/{id}', 'Delete a schedule template'],
     ['get', '/attendance/schedule-matrix', 'Get schedule matrix data for a month'],
@@ -267,9 +268,50 @@ const routes: Route[] = [
 const string = { type: 'string' };
 const uuid = { type: 'string', format: 'uuid' };
 const date = { type: 'string', format: 'date' };
+const employeeText = { type: 'string', nullable: true };
+const employeeNumber = { type: 'number', nullable: true };
+const employeeBoolean = { type: 'boolean', nullable: true };
+const employeeJson = { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'array', items: {} }, { type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }] };
 const objectBody = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object', properties, ...(required.length ? { required } : {}),
 });
+const employeeFormRequest = objectBody({
+  employee_code: { type: 'string', nullable: true }, first_name: string, last_name: string,
+  employeeCode: { type: 'string', nullable: true }, firstName: string, lastName: string,
+  title: employeeText, display_name: employeeText, foreign_name: employeeText, full_name: employeeText,
+  kh_name: employeeText, gender: employeeText, date_of_birth: { ...date, nullable: true },
+  marital_status: employeeText, nationality: employeeText, is_resident: employeeBoolean, fringe_benefit: employeeBoolean,
+  blood_group: employeeText, religion: employeeText, employee_tax_number: employeeText, national_id_number: employeeText,
+  bank_accounts: employeeJson, identifications: employeeJson, permanent_address: employeeText,
+  permanent_city: employeeText, permanent_province: employeeText, permanent_postal_code: employeeText,
+  permanent_country: employeeText, same_as_present_address: employeeBoolean, home_phone: employeeText,
+  office_phone: employeeText, telegram_username: employeeText, telegram_chat_id: employeeText,
+  emergency_contacts: employeeJson, family_members: employeeJson, education_history: employeeJson,
+  training_history: employeeJson, employment_history: employeeJson, achievement_history: employeeJson,
+  personal_attachments: employeeJson, code_bu: employeeText, bu_full_name: employeeText,
+  handle_bu: employeeText, division: employeeText, department: employeeText, role: employeeText,
+  position: employeeText, site: employeeText, working_location: employeeText, schedule_template_id: { type: 'string', minLength: 1, maxLength: 200, nullable: true }, working_hour: employeeText,
+  total_working_days: employeeText, employment_type: employeeText, employee_level: employeeText,
+  start_date: { ...date, nullable: true }, join_date: { ...date, nullable: true }, line_manager: employeeText,
+  reports_to: { ...uuid, nullable: true }, head_of_department: employeeText,
+  head_of_department_id: { ...uuid, nullable: true }, leave_approval_condition: employeeText,
+  contract_type: employeeText, fdc_end_date: { ...date, nullable: true },
+  contract_effective_date: { ...date, nullable: true }, contract_end_date: { ...date, nullable: true },
+  contract_rate: employeeNumber, contract_rate_currency: employeeText, contract_rate_frequency: employeeText,
+  contract_rate_after: employeeNumber, contract_rate_after_currency: employeeText,
+  contract_rate_after_frequency: employeeText, contract_remark: employeeText, hiring_status: employeeText,
+  status: employeeText, basic_salary: employeeNumber, tax_method: employeeText, allowance: employeeText,
+  bank_account_number: employeeText, bank_name: employeeText, nssf_number: employeeText,
+  register_nssf: employeeBoolean, hiring_info: employeeJson, payroll_structure: employeeText,
+  apply_day_in_month: employeeBoolean, apply_working_hours_per_day: employeeBoolean,
+  tax_salary: employeeNumber, tax_salary_currency: employeeText, tax_salary_frequency: employeeText,
+  rate_items: employeeJson, payroll_attachments: employeeJson, asset_bookings: employeeJson,
+  asset_attachments: employeeJson, email: { type: 'string', format: 'email', nullable: true },
+  phone: employeeText, current_address: employeeText, emergency_contact_name: employeeText,
+  emergency_phone_number: employeeText, avatar_url: employeeText, documents: employeeJson,
+  branch_id: { ...uuid, nullable: true }, default_work_location_id: { ...uuid, nullable: true },
+  biometric_user_id: employeeText,
+}, ['first_name', 'last_name']);
 const requestSchemas: Record<string, unknown> = {
   'post /missions/{id}/comments': objectBody({ content: { type: 'string', minLength: 1, maxLength: 5000 } }, ['content']),
   'post /recruitment/hiring-requests': objectBody({ title: string, department: string, division: { ...string, nullable: true }, company: { ...string, nullable: true }, business_unit: { ...string, nullable: true }, site: { ...string, nullable: true }, branch_id: { ...uuid, nullable: true }, position_type: { type: 'string', enum: ['new', 'replacement'] }, replacement_for_id: { ...uuid, nullable: true }, replacement_for_name: { ...string, nullable: true }, location: { ...string, nullable: true }, target_joining_date: { ...date, nullable: true }, job_description: { ...string, nullable: true }, jd_summary: { ...string, nullable: true }, jd_responsibilities: { ...string, nullable: true }, jd_requirements: { ...string, nullable: true }, jd_qualifications: { ...string, nullable: true }, jd_reporting_line: { ...string, nullable: true }, jd_template_id: { ...uuid, nullable: true }, hiring_manager_id: { ...uuid, nullable: true }, hiring_manager_name: { ...string, nullable: true }, assigned_recruiter_id: { ...uuid, nullable: true }, headcount: { type: 'integer', minimum: 1, maximum: 1000 }, employment_type: string, employee_level: { ...string, nullable: true }, contract_type: { ...string, nullable: true }, employee_type: { ...string, nullable: true }, salary_min: { type: 'number', minimum: 0, nullable: true }, salary_max: { type: 'number', minimum: 0, nullable: true }, justification: { ...string, nullable: true }, urgency: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] } }, ['title', 'department']),
@@ -282,7 +324,7 @@ const requestSchemas: Record<string, unknown> = {
   'post /recruitment/contracts': objectBody({ candidate_id: uuid, job_posting_id: { ...uuid, nullable: true }, branch_id: { ...uuid, nullable: true }, offer_id: { ...uuid, nullable: true }, offer_reference: { ...string, nullable: true }, position_title: string, department: string, business_unit_name: string, contract_type: { type: 'string', enum: ['probationary', 'fixed_term', 'permanent'] }, start_date: date, end_date: { ...date, nullable: true }, probation_months: { type: 'integer', minimum: 0, maximum: 60 }, monthly_salary: { type: 'number', minimum: 0 }, currency: { type: 'string', maxLength: 10 }, work_schedule: { ...string, nullable: true }, work_location: { ...string, nullable: true }, contract_url: { type: 'string', format: 'uri', nullable: true } }, ['candidate_id', 'position_title', 'department', 'business_unit_name', 'contract_type', 'start_date', 'probation_months', 'monthly_salary', 'currency']),
   'patch /recruitment/contracts/{id}': objectBody({ position_title: string, department: string, business_unit_name: string, contract_type: { type: 'string', enum: ['probationary', 'fixed_term', 'permanent'] }, start_date: date, end_date: { ...date, nullable: true }, probation_months: { type: 'integer', minimum: 0, maximum: 60 }, monthly_salary: { type: 'number', minimum: 0 }, currency: { type: 'string', maxLength: 10 }, work_schedule: { ...string, nullable: true }, work_location: { ...string, nullable: true }, contract_url: { type: 'string', format: 'uri', nullable: true } }),
   'post /recruitment/contracts/{id}/advance': objectBody({ stage: { type: 'string', enum: ['hr_director_approval', 'chairwoman_approval', 'issued', 'signed', 'completed'] }, notes: { type: 'string', maxLength: 2000 }, signed_contract_url: { type: 'string', format: 'uri' } }, ['stage']),
-  'post /working-outside': objectBody({ employeeId: uuid, title: { type: 'string', minLength: 1, maxLength: 200 }, description: { ...string, maxLength: 20000, nullable: true }, workDate: date, address: { ...string, maxLength: 500, nullable: true }, latitude: { type: 'number', minimum: -90, maximum: 90, nullable: true }, longitude: { type: 'number', minimum: -180, maximum: 180, nullable: true }, accuracyM: { type: 'integer', minimum: 0, nullable: true }, requestApproval: { type: 'boolean', default: false } }, ['employeeId', 'title', 'workDate']),
+  'post /working-outside': objectBody({ employeeId: { ...uuid, description: 'Optional for a self-request; the API uses the authenticated employee profile.' }, title: { type: 'string', minLength: 1, maxLength: 200 }, description: { ...string, maxLength: 20000, nullable: true }, workDate: date, address: { ...string, maxLength: 500, nullable: true }, latitude: { type: 'number', minimum: -90, maximum: 90, nullable: true }, longitude: { type: 'number', minimum: -180, maximum: 180, nullable: true }, accuracyM: { type: 'integer', minimum: 0, nullable: true }, requestApproval: { type: 'boolean', default: false, description: 'When true, a self-request uses the authenticated employee profile and does not require employeeId.' } }, ['title', 'workDate']),
   'post /tools/{toolId}/assignments': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['employeeIds']),
   'patch /tools/{toolId}/status': objectBody({ status: { type: 'string', enum: ['active', 'inactive'] } }, ['status']),
   'put /settings/system': objectBody({ entries: { type: 'array', minItems: 1, maxItems: 200, items: objectBody({ key: { type: 'string', minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_.:-]+$' }, value: { oneOf: [{ type: 'string', maxLength: 100000 }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }] }, type: { type: 'string', maxLength: 50 } }, ['key', 'value']) } }, ['entries']),
@@ -315,7 +357,8 @@ const requestSchemas: Record<string, unknown> = {
   'post /auth/admin/phone-user': objectBody({ employeeId: string, phone: string, password: string, displayName: string, roleId: { oneOf: [{ type: 'string' }, { type: 'number' }], nullable: true }, sendInvite: { type: 'boolean' }, redirectTo: string }, ['phone']),
   'post /auth/admin/roles': objectBody({ action: { type: 'string', enum: ['list_deleted_users', 'update_role', 'delete_assignment', 'restore_assignment', 'delete_user_forever'] }, assignmentId: {}, roleId: {}, email: { type: 'string', nullable: true }, displayName: { type: 'string', nullable: true } }, ['action']),
   'post /auth/admin/password-reset-requests': objectBody({ requestId: string, action: { type: 'string', enum: ['approve', 'reject'] }, note: string, redirectTo: string }, ['requestId', 'action']),
-  'post /employees': objectBody({ employeeCode: string, firstName: string, lastName: string, email: { type: 'string', format: 'email' }, phone: string, role: { type: 'string', enum: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'LINE_MANAGER', 'STAFF'] }, branchId: uuid, departmentId: uuid }, ['employeeCode', 'firstName', 'lastName']),
+  'post /employees': employeeFormRequest,
+  'put /attendance/employees/{employeeId}/schedule-template': objectBody({ templateId: { ...string, maxLength: 200, nullable: true } }, ['templateId']),
   'post /employees/duplicate-check': objectBody({ excludeId: { ...uuid, nullable: true }, email: { type: 'string', maxLength: 320, nullable: true }, phone: { type: 'string', maxLength: 64, nullable: true }, employeeCode: { type: 'string', maxLength: 64, nullable: true } }),
   'post /employees/bulk-delete': objectBody({ ids: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['ids']),
   'post /onboarding/start': {
@@ -386,7 +429,7 @@ const requestSchemas: Record<string, unknown> = {
   'post /auth/admin/app-roles': objectBody({ name: string, description: { ...string, nullable: true }, color: { ...string, nullable: true }, is_admin: { type: 'boolean' }, allowed_modules: { type: 'array', items: string } }, ['name']),
   'patch /auth/admin/app-roles/{id}': objectBody({ name: string, description: { ...string, nullable: true }, color: { ...string, nullable: true }, is_admin: { type: 'boolean' }, allowed_modules: { type: 'array', items: string } }),
   'post /missions': objectBody({ assigned_to: { type: 'string', description: 'Employee code (e.g. EMP-001) or UUID' }, assigned_by: { type: 'string', description: 'Employee code or UUID (optional)', nullable: true }, title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, is_outside_work: { type: 'boolean' } }, ['assigned_to', 'title']),
-  'post /missions/scheduled-task': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 100, items: uuid }, branchId: { ...uuid, nullable: true }, title: string, description: string, outsideWork: { type: 'boolean' }, missionType: string, missionFor: { type: 'string', enum: ['daily', 'hourly', 'half_day'] }, fromDate: date, toDate: date, fromTime: { ...string, nullable: true }, toTime: { ...string, nullable: true }, totalDays: { type: 'number', exclusiveMinimum: 0, maximum: 365 }, remark: { ...string, nullable: true }, attachmentUrl: { ...string, nullable: true }, attachmentName: { ...string, nullable: true } }, ['employeeIds', 'title', 'description', 'outsideWork', 'missionFor', 'fromDate', 'toDate', 'totalDays']),
+  'post /missions/scheduled-task': objectBody({ employeeIds: { type: 'array', minItems: 1, maxItems: 100, items: uuid }, branchId: { ...uuid, nullable: true }, title: string, description: string, outsideWork: { type: 'boolean' }, missionType: string, missionFor: { type: 'string', enum: ['daily', 'hourly', 'half_day'] }, fromDate: date, toDate: date, fromTime: { ...string, nullable: true }, toTime: { ...string, nullable: true }, totalDays: { type: 'number', exclusiveMinimum: 0, maximum: 365 }, remark: { ...string, nullable: true }, attachmentUrl: { ...string, nullable: true }, attachmentName: { ...string, nullable: true }, address: { ...string, maxLength: 500, nullable: true }, latitude: { type: 'number', minimum: -90, maximum: 90, nullable: true }, longitude: { type: 'number', minimum: -180, maximum: 180, nullable: true }, accuracyM: { type: 'integer', minimum: 0, nullable: true } }, ['employeeIds', 'title', 'description', 'outsideWork', 'missionFor', 'fromDate', 'toDate', 'totalDays']),
   'patch /missions/{id}': objectBody({ title: string, description: { ...string, nullable: true }, status: { type: 'string', enum: ['todo', 'in_progress', 'done', 'cancelled'] }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, due_date: { ...date, nullable: true }, completed_at: { type: 'string', format: 'date-time', nullable: true }, is_outside_work: { type: 'boolean' } }),
   'post /working-outside/check-in': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check in directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),
   'post /working-outside/check-out': objectBody({ record_id: { ...uuid, description: 'Record UUID (optional if employee_code provided)' }, employee_code: { type: 'string', description: 'Employee code (e.g. EMP-001) to check out directly' }, latitude: { type: 'number', minimum: -90, maximum: 90 }, longitude: { type: 'number', minimum: -180, maximum: 180 }, accuracy_m: { type: 'integer', minimum: 0, nullable: true }, address: { ...string, nullable: true }, image_url: { type: 'string', format: 'uri', nullable: true }, media_urls: { type: 'array', items: { type: 'string', format: 'uri' }, maxItems: 20, nullable: true } }, ['latitude', 'longitude']),

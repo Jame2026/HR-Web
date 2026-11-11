@@ -1,5 +1,6 @@
 import { prisma } from '../../../config/database.js';
 import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { NotFoundError } from '../../../utils/http-error.js';
 
 const day0 = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const time = (value: Date | null) => (value ? value.toISOString().slice(11, 19) : null);
@@ -15,8 +16,76 @@ export class ScheduleTemplateService {
   listTemplates() {
     return prisma.schedule_templates.findMany({ where: { deleted_at: null }, include: { schedule_template_assignments: { select: { employee_id: true } } } });
   }
+  async listTemplateNames() {
+    const [setting, rows] = await Promise.all([
+      prisma.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } }),
+      prisma.schedule_templates.findMany({ where: { deleted_at: null }, select: { id: true, title: true, status: true }, orderBy: { title: 'asc' } }),
+    ]);
+    let configured: Array<{ id: string; title: string; status?: string }> = [];
+    try {
+      const value = setting?.value ? JSON.parse(setting.value) : [];
+      if (Array.isArray(value)) configured = value.filter((item) =>
+        item && typeof item.id === 'string' && typeof item.title === 'string' && item.status !== 'Disabled',
+      );
+    } catch { /* Ignore malformed setting data and use database templates. */ }
+    const configuredIds = new Set(configured.map((item) => item.id));
+    const legacy = rows.filter((row) => row.status !== 'Disabled' && !configuredIds.has(row.id)).map(({ id, title }) => ({ id, title }));
+    return [...configured.map(({ id, title }) => ({ id, title })), ...legacy].sort((a, b) => a.title.localeCompare(b.title));
+  }
   listAssignments() {
     return prisma.schedule_template_assignments.findMany({ select: { id: true, template_id: true, employee_id: true, created_at: true } });
+  }
+  findScheduleEmployee(employeeId: string) {
+    return prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true } });
+  }
+  async getEmployeeTemplateId(employeeId: string) {
+    const setting = await prisma.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
+    try {
+      const templates = setting?.value ? JSON.parse(setting.value) : [];
+      if (Array.isArray(templates)) {
+        const assigned = templates.find((template) => Array.isArray(template?.assigned_employee_ids) && template.assigned_employee_ids.includes(employeeId));
+        if (assigned?.id) return String(assigned.id);
+      }
+    } catch { /* Fall back to legacy relational assignments. */ }
+    const assignment = await prisma.schedule_template_assignments.findFirst({ where: { employee_id: employeeId }, select: { template_id: true } });
+    return assignment?.template_id ?? null;
+  }
+  setEmployeeTemplate(employeeId: string, templateId: string | null) {
+    return prisma.$transaction(async (tx) => {
+      const employee = await tx.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true } });
+      if (!employee) throw new NotFoundError('Employee not found');
+      const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
+      let templates: any[] = [];
+      try {
+        const parsed = setting?.value ? JSON.parse(setting.value) : [];
+        if (Array.isArray(parsed)) templates = parsed;
+      } catch { /* Use legacy relational assignments if the setting is malformed. */ }
+      const selected = templateId ? templates.find((template) => template?.id === templateId && template?.status !== 'Disabled') : null;
+      let legacyTemplateId: string | null = null;
+      if (templateId && !selected) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(templateId)) throw new NotFoundError('Working schedule not found');
+        const legacy = await tx.schedule_templates.findFirst({ where: { id: templateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
+        if (!legacy) throw new NotFoundError('Working schedule not found');
+        legacyTemplateId = legacy.id;
+      }
+      let settingChanged = false;
+      for (const template of templates) {
+        const ids: string[] = Array.isArray(template?.assigned_employee_ids) ? template.assigned_employee_ids : [];
+        const nextIds = ids.filter((id) => id !== employeeId);
+        if (template === selected) nextIds.push(employeeId);
+        if (nextIds.length !== ids.length || nextIds.some((id, index) => id !== ids[index])) {
+          template.assigned_employee_ids = nextIds;
+          template.total_employee = nextIds.length;
+          settingChanged = true;
+        }
+      }
+      if (settingChanged && setting) {
+        await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(templates), updated_at: new Date() } });
+      }
+      await tx.schedule_template_assignments.deleteMany({ where: { employee_id: employeeId } });
+      if (legacyTemplateId) await tx.schedule_template_assignments.create({ data: { template_id: legacyTemplateId, employee_id: employeeId } });
+      return { employee_id: employeeId, schedule_template_id: templateId };
+    });
   }
   findTemplate(id: string) {
     return prisma.schedule_templates.findFirst({ where: { id, deleted_at: null }, select: { id: true } });

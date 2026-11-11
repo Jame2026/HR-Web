@@ -1,5 +1,5 @@
 import type { Booking } from "./types";
-import { decodeCourseDescription } from "@/features/employee-relations/training/components/modals/courseModalUtils";
+import { decodeCourseDescription } from "../training/components/modals/courseModalUtils";
 
 interface MapTrainingCoursesParams {
   trainingData: any[];

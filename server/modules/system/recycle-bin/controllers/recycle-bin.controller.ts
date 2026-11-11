@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from 'express';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { adminAuthService } from '../../../auth/services/admin-auth.service.js';
 import { resolveModuleAccess } from '../../../../services/module-access-policy.js';
@@ -10,6 +9,15 @@ import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, Valida
 
 type BinId = bigint | string;
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, entry) => (typeof entry === 'bigint' ? Number(entry) : entry)));
+
+function isForeignKeyConstraintError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const value = error as { code?: unknown; meta?: { code?: unknown; driverAdapterError?: { cause?: { code?: unknown } } }; message?: unknown };
+  return value.code === 'P2003'
+    || value.meta?.code === '23503'
+    || value.meta?.driverAdapterError?.cause?.code === '23503'
+    || (typeof value.message === 'string' && /foreign key constraint/i.test(value.message));
+}
 
 export class RecycleBinController {
   constructor(private service: RecycleBinService = recycleBinService) {}
@@ -74,7 +82,9 @@ export class RecycleBinController {
       if (!canPurge(item.access, item.config, isBranchAdmin(item.role))) throw new ForbiddenError('Only an administrator can permanently delete items');
       try { await this.service.purge(req, item.table, item.id); }
       catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') throw new ConflictError('Other records still point to this item; restore it or remove those records first');
+        // Prisma can surface an adapter error from a separate generated client copy, so
+        // instanceof is not reliable here. Match the stable Prisma/PostgreSQL codes too.
+        if (isForeignKeyConstraintError(error)) throw new ConflictError('Other records still point to this item; restore it or remove those records first');
         throw error;
       }
       return res.json({ success: true, data: { id: item.id } });

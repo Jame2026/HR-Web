@@ -32,6 +32,7 @@ interface OrgJoiningInfoSectionProps {
   employeeTypes?: string[];
   employeeLevels?: string[];
   orgDepartments?: OrgJoiningDepartmentItem[];
+  scheduleTemplates?: Array<{ id: string; title: string }>;
 }
 
 export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
@@ -59,6 +60,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
     "Executive",
   ],
   orgDepartments = [],
+  scheduleTemplates = [],
 }: OrgJoiningInfoSectionProps) {
   const currentPos = form.position || form.role || "";
   const allPositions = currentPos && !positions.includes(currentPos) ? [currentPos, ...positions] : positions;
@@ -205,6 +207,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
           onChange={onChange}
           buManagers={buManagers}
           orgDepartments={orgDepartments}
+          scheduleTemplates={scheduleTemplates}
         />
 
         {/* 11. Compensation */}

@@ -44,6 +44,9 @@ export default function CreateMissionPage() {
     setDetail,
     remark,
     setRemark,
+    workLocation,
+    locating,
+    captureWorkLocation,
     selectedOthers,
     setSelectedOthers,
     isAddOtherModalOpen,
@@ -121,6 +124,7 @@ export default function CreateMissionPage() {
 
         {/* Section 2: BASIC INFORMATION */}
         <CreateMissionBasicInfoSection
+          isWorkingOutside={isWorkingOutside}
           activeMissionTypes={activeMissionTypes}
           missionType={missionType}
           setMissionType={setMissionType}
@@ -144,8 +148,23 @@ export default function CreateMissionPage() {
           setRemark={setRemark}
         />
 
+        {isWorkingOutside && (
+          <section className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
+            <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">CURRENT WORK SITE GPS <span className="text-rose-500">*</span></h2>
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+              <button type="button" onClick={captureWorkLocation} disabled={locating} className="px-4 py-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-50">
+                {locating ? "Getting location..." : workLocation.latitude == null ? "Capture Current GPS" : "Refresh GPS Location"}
+              </button>
+              <span className="text-xs text-slate-600 dark:text-slate-300">
+                {workLocation.latitude == null ? "Capture your current site location." : `${workLocation.address} (${workLocation.latitude}, ${workLocation.longitude}; ±${workLocation.accuracyM}m)`}
+              </span>
+            </div>
+          </section>
+        )}
+
         {/* Section 3: EMPLOYEE ON MISSION */}
         <CreateMissionOtherEmployeesSection
+          isWorkingOutside={isWorkingOutside}
           selectedOthers={selectedOthers}
           onOpenAddModal={() => setIsAddOtherModalOpen(true)}
           onRemoveEmployee={(id) => setSelectedOthers((prev) => prev.filter((o) => o.id !== id))}
@@ -166,6 +185,7 @@ export default function CreateMissionPage() {
 
         {/* Section 5: ATTACHMENT INFO */}
         <CreateMissionAttachmentSection
+          required={isWorkingOutside}
           attachmentFile={attachmentFile}
           setAttachmentFile={setAttachmentFile}
           isDragOver={isDragOver}
@@ -187,7 +207,7 @@ export default function CreateMissionPage() {
             disabled={submitting}
             className="px-6 py-2 bg-[#0284c7] hover:bg-sky-700 text-white text-xs font-semibold rounded-md shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
           >
-            {submitting ? "Submitting..." : isSelfMode ? "Submit Request" : "Submit Mission"}
+            {submitting ? "Submitting..." : isSelfMode ? "Submit Request" : isWorkingOutside ? "Create Working Outside" : "Submit Mission"}
           </button>
         </div>
       </form>

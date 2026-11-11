@@ -27,6 +27,7 @@ interface AddEmployeeOrgTabProps {
   contractTypes?: string[];
   rawContractTypes?: Array<{ id: string; name: string; term?: string; period_months?: number | null }>;
   orgDepartments?: Array<{ id: string; name: string; branch_id?: string | null; status?: string | null; head_of_department_id?: string | null; head_of_department_name?: string | null }>;
+  scheduleTemplates?: Array<{ id: string; title: string }>;
 }
 
 export const AddEmployeeOrgTab = memo(function AddEmployeeOrgTab({
@@ -47,6 +48,7 @@ export const AddEmployeeOrgTab = memo(function AddEmployeeOrgTab({
   contractTypes = [],
   rawContractTypes = [],
   orgDepartments = [],
+  scheduleTemplates = [],
 }: AddEmployeeOrgTabProps) {
   return (
     <div className="w-full">
@@ -68,6 +70,7 @@ export const AddEmployeeOrgTab = memo(function AddEmployeeOrgTab({
           employeeTypes={employeeTypes}
           employeeLevels={employeeLevels}
           orgDepartments={orgDepartments}
+          scheduleTemplates={scheduleTemplates}
         />
 
         {/* 2. Contract Info with dynamic BU contractTypes */}

@@ -1,7 +1,7 @@
 import { prisma } from '../../../../config/database.js';
 import { cacheService } from '../../../../services/cache.service.js';
 import { ValidationError } from '../../../../utils/http-error.js';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 export class ReferenceDataService {
   async listPositions() {
@@ -25,10 +25,38 @@ export class ReferenceDataService {
     return Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
   }
   async listJobStatuses() {
-    return prisma.job_statuses.findMany({
-      where: { deleted_at: null },
-      orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
-    });
+    try {
+      return await prisma.job_statuses.findMany({
+        where: { deleted_at: null },
+        orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+      });
+    } catch (error) {
+      // Older deployments have the original table but not the metadata columns
+      // added by the newer migration. Keep the read-only lookup usable until
+      // that migration is applied; create/update operations still need it.
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2022') throw error;
+      const rows = await prisma.$queryRaw<Array<{
+        id: string;
+        branch_id: string | null;
+        name: string;
+        description: string | null;
+        sort_order: number | null;
+        created_at: Date | null;
+        updated_at: Date | null;
+        deleted_at: Date | null;
+      }>>`
+        SELECT id, branch_id, name, description, sort_order, created_at, updated_at, deleted_at
+        FROM public.job_statuses
+        WHERE deleted_at IS NULL
+        ORDER BY sort_order ASC NULLS LAST, name ASC
+      `;
+      return rows.map((row) => ({
+        ...row,
+        code: row.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
+        color: '#3b82f6',
+        status: 'active',
+      }));
+    }
   }
   async createJobStatus(input: { name: string; code: string; color: string; sort_order: number; status: 'active' | 'disabled' }) {
     const created = await prisma.job_statuses.create({ data: input });

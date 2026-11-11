@@ -2,12 +2,14 @@ import React from "react";
 import type { FullEmployee } from "@/features/attendance-scheduling";
 
 interface CreateMissionOtherEmployeesSectionProps {
+  isWorkingOutside?: boolean;
   selectedOthers: FullEmployee[];
   onOpenAddModal: () => void;
   onRemoveEmployee: (id: string) => void;
 }
 
 export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmployeesSectionProps> = ({
+  isWorkingOutside = false,
   selectedOthers,
   onOpenAddModal,
   onRemoveEmployee,
@@ -16,7 +18,7 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
     <div className="space-y-3 pt-6 border-t border-slate-100 dark:border-slate-800">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-          EMPLOYEE ON MISSION
+          {isWorkingOutside ? "EMPLOYEES WORKING OUTSIDE" : "EMPLOYEE ON MISSION"}
         </h3>
         <button
           type="button"
@@ -24,7 +26,7 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
           className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#0284c7] text-[#0284c7] hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded text-xs font-medium cursor-pointer transition-colors shadow-2xs"
         >
           <i className="ri-add-circle-line text-sm" />
-          <span>Add Employees</span>
+          <span>{isWorkingOutside ? "Add Employees" : "Add Employees"}</span>
         </button>
       </div>
 
