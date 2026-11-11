@@ -1,9 +1,9 @@
 import React from "react";
 import type { EmployeeExit } from "../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
-import { getBranchCode } from "@/features/employees-hr/employees/constants";
+import { getBranchCode } from "@/features/employees-hr";
 import { ExitTableRowMenu } from "./ExitTableRowMenu";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface ExitTableRowProps {
   exitItem: EmployeeExit;

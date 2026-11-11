@@ -6,11 +6,11 @@ import { usePermissions } from "@/features/auth";
 import { useUnreadNotifications } from "@/features/notifications-announcements";
 import type { Employee } from "../types";
 import { getSynchronousCurrentUserEmployee, getCurrentUserEmployee } from "@/services/currentUserEmployee";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { SELF_SERVICE_TABS } from "../constants";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
-import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr";
 
 const managerCache = new Map<string, string>();
 
@@ -107,6 +107,10 @@ export function useSelfServiceData() {
         setPendingLeaveCount((leaveRes || []).filter((leave: any) => leave.status === "pending").length);
         setLatestPayslip((payRes as any).data || null);
         lastSummaryFetchRef.current = { key: fetchKey, time: Date.now() };
+      } catch (error) {
+        console.error("Failed to load self-service summary:", error);
+        setPendingLeaveCount(0);
+        setLatestPayslip(null);
       } finally {
         inFlightSummaryPromise.current = null;
       }

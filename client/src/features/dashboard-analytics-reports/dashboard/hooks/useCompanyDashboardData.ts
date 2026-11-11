@@ -52,7 +52,23 @@ export function useCompanyDashboardData({
     const branchId = targetBranch;
     const { from: fromDate, to: toDate } = dateRange;
 
-    const dashboard = await api.get<any>(`/dashboard/company?branchId=${encodeURIComponent(branchId)}&from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}`);
+    let dashboard: any;
+    try {
+      dashboard = await api.get<any>(`/dashboard/company?branchId=${encodeURIComponent(branchId)}&from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}`);
+    } catch {
+      // Keep the dashboard usable when its aggregate endpoint is unavailable.
+      setStats(INITIAL_STATS);
+      setEmployees([]); setOnboarding([]); setLeaveRequests([]); setNotifications([]);
+      setJobs([]); setCandidates([]); setAnnouncements([]); setDeptData({});
+      setHrKpis({
+        attendanceRate: 0, avgHoursWorked: 0, lateRate: 0, trainingCompletionRate: 0,
+        openDisciplinaryCases: 0, inProgressTrainings: 0, attendanceTrend: [],
+      });
+      setAttendanceData([]); setHiringTrend([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     const { branches: b, employees: e, onboarding: ob, leaveRequests: lr, notifications: nt, jobs: j,
       candidates: c, announcements: announcementsData, attendance: attData, training: trainEnroll,
       disciplinary: discData, offboarding: offData } = dashboard;

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { ComplaintSuggestion } from "../types";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface ComplaintDetailMetricsProps {
   item: ComplaintSuggestion;

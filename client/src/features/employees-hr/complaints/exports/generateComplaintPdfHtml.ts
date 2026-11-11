@@ -1,6 +1,6 @@
 import type { ComplaintSuggestion } from "../types";
 import { formatDateDMY, formatMultilinePreview } from "@/features/employees-hr/warnings/utils/formatters";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 function escapeHtml(str: string | null | undefined): string {
   if (!str) return "";

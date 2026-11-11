@@ -1,20 +1,33 @@
 # Frontend Task 17 - System Administration and Audit
 
-## Migration
+## Migration and path mapping
 
-Moved Admin Portal, Settings, Recycle Bin, and Audit Log implementation into `client/src/features/system-admin-audit/`. Moved the globally used ThemeContext to `client/src/app/providers/ThemeContext.tsx`. Updated route loaders and cross-feature callers to use the new feature entry point. Existing URL paths, query strings, route guards, permission keys, API endpoints, and request behavior remain in place.
+| Previous location | New location |
+| --- | --- |
+| `features/system-admin/admin/` | `features/system-admin-audit/admin/` |
+| `features/system-admin/settings/` | `features/system-admin-audit/settings/` |
+| `features/system-admin/recycle-bin/` | `features/system-admin-audit/recycle-bin/` |
+| `features/system-admin/audit/` | `features/system-admin-audit/audit/` |
+| `context/ThemeContext.tsx` | `app/providers/ThemeContext.tsx` |
 
-The feature entry point exposes page loaders and the functions/constants needed by employee account actions, branch branding, and notification settings. No new Supabase calls were added.
+Updated the route loaders and external feature callers. The feature entry point exposes page loaders and the functions/constants required by employee account actions, branch branding, and notification settings. The implementation remains split into its four domain screens under the new feature owner; global theme state stays in app providers.
+
+## Preserved contracts
+
+- Kept `/admin?tab=users`, `/settings`, `/recycle-bin`, and `/audit-log`, existing sidebar placement, route guards, and permission checks.
+- Kept the existing `/settings`, `/settings/system`, `/audit-logs`, and `/recycle-bin` API calls and their authentication flow.
+- The `/health` endpoint remains public. No new direct Supabase requests were added.
+- Dependency risk is limited to consumers importing through the new feature entry point and the global theme provider relocation. The stale import scan found no references to the old paths.
 
 ## Verification
 
 - Client TypeScript check: passed.
 - Client lint: passed.
-- Client production build: passed; existing Vite PostCSS `from` warning remains.
-- `npx playwright test tests/frontend/task17-system-admin-audit-migration.spec.ts --project=chromium`: passed (2 tests). Covers all four destinations and non-admin denial of Admin Portal access with mocked API responses.
+- Client production build: passed; existing PostCSS `from` warning remains.
+- `npx playwright test tests/frontend/task17-system-admin-audit-migration.spec.ts --project=chromium --workers=1`: passed (6 tests). Covers all four pages, superadmin route access, non-admin denial for Admin Portal/Audit Log/Settings, notification preference save payload, audit search and clear, recycle-bin restore and delete confirmation/API calls using isolated fixtures, public health probe, mobile page rendering, and browser error checks.
 - Live local superadmin browser check: all four pages rendered using the local API; no page/HTTP failures or Supabase requests observed.
-- Stale import scan for old system-admin paths and old ThemeContext path: no matches in `client/src` or `tests`.
+- Direct local `GET /health`: HTTP 200 with healthy status.
+- `git diff --check`: no whitespace errors (Git reports expected Windows line-ending conversion notices).
+- Old feature path and old ThemeContext import scan: no matches in `client/src` or `tests`.
 
-## Remaining workflow coverage
-
-Settings edits and save validation, audit filtering, recycle-bin restore/permanent-delete confirmations, public health behavior, mobile interactions, and non-superadmin access across each destination were not exhaustively exercised. The migration primarily relocates code and keeps these existing workflows/API contracts intact; those flows still need focused end-to-end checks before treating this as a full business-workflow regression pass.
+Settings notification controls use boolean/select values rather than a free-form validation form. The test verifies a changed value is sent and saved. SMTP server side validation/error cases and non-superadmin branch-admin variants were not separately exercised; existing workflows were not changed by this relocation.

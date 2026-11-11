@@ -5,7 +5,7 @@ import { uploadMediaToS3 } from "@/lib/s3-storage";
 import { logActivity } from "@/lib/audit";
 import { notifyNewLeaveRequest } from "@/features/leave-holidays";
 import { getLeaveTypeSlug } from "@/features/leave-holidays";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type {
   Employee,
   LeaveFormData,

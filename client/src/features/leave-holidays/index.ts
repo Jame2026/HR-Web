@@ -31,6 +31,7 @@ export {
   notifyLeaveFinalDecision,
 } from "./leave/services/leaveNotificationService";
 export { resolveLeaveApproverRecipients } from "./leave/services/leaveApproverNotificationHelper";
+export { resolveAuthUserIds } from "./leave/services/leaveApproverNotificationHelper";
 export { getLeaveTypeSlug } from "./leave/services/leaveSettingsService";
 export type { LeaveTypeSetting } from "./leave/services/leaveSettingsService";
 export * from "./leave/services/leaveApprovalGroupService";

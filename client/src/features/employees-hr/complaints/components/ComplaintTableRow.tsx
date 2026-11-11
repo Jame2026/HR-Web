@@ -2,7 +2,7 @@ import { memo, useState, useRef } from "react";
 import type { ComplaintSuggestion, ComplaintStatus } from "../types";
 import { COMPLAINT_STATUS_CONFIG } from "../constants";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { ComplaintRowMenu } from "./ComplaintRowMenu";
 
 interface ComplaintTableRowProps {

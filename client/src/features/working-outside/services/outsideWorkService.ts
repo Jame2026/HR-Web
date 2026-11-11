@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import { parseMissionRecord } from "@/features/missions/api";
+import { parseMissionRecord } from "@/features/missions";
 import type { MissionRecord } from "@/features/missions";
 
 export async function fetchAllOutsideWork(): Promise<MissionRecord[]> {

@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { getScheduleMatrix, listLegacyScheduleTemplates } from "@/features/attendance-scheduling/attendance-logs/services/attendanceSettingsService";
 import { compareBiometricIds } from "@/lib/biometricUtils";
-import { getJobStatusBadge } from "@/features/employees-hr/employees/constants";
+import { getJobStatusBadge } from "@/features/employees-hr";
 
 export function useMatrixDataLoader(targetBranch: string | null, currentDate: Date, isSuperAdmin: boolean = false) {
   const [loading, setLoading] = useState(true);

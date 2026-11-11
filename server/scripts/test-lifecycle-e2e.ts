@@ -49,7 +49,14 @@ async function main() {
   });
   jobId = job.id;
   const candidate = await prisma.candidates.create({
-    data: { full_name: `Lifecycle ${suffix}`, email: `lifecycle_${suffix}@example.test`, job_posting_id: job.id, candidate_code: `LC_${suffix}` },
+    data: {
+      full_name: `Lifecycle ${suffix}`, email: `lifecycle_${suffix}@example.test`, job_posting_id: job.id, candidate_code: `LC_${suffix}`,
+      resume_url: `https://e2e.example.test/${suffix}-resume.pdf`, resume_name: 'Lifecycle resume.pdf',
+      documents: [
+        { name: 'National ID Card.pdf', url: `https://e2e.example.test/${suffix}-id.pdf`, doc_slot_key: 'national_id' },
+        { name: 'Bank Proof.pdf', url: `https://e2e.example.test/${suffix}-bank.pdf`, doc_slot_key: 'bank_account_proof' },
+      ],
+    },
     select: { id: true },
   });
   candidateId = candidate.id;
@@ -111,15 +118,25 @@ async function main() {
   onboardingId = startBody.data.request.id;
 
   const [employee, hiredCandidate, documents, checklist] = await Promise.all([
-    prisma.employees.findUnique({ where: { id: employeeId }, select: { status: true } }),
+    prisma.employees.findUnique({ where: { id: employeeId }, select: { status: true, resume_url: true, resume_name: true, documents: true } }),
     prisma.candidates.findUnique({ where: { id: candidate.id }, select: { stage: true } }),
-    prisma.onboarding_documents.count({ where: { onboarding_request_id: onboardingId } }),
+    prisma.onboarding_documents.findMany({ where: { onboarding_request_id: onboardingId }, select: { document_name: true, file_url: true, file_name: true, status: true } }),
     prisma.onboarding_checklist_tasks.count({ where: { onboarding_request_id: onboardingId } }),
   ]);
-  if (employee?.status !== 'onboarding' || hiredCandidate?.stage !== 'hired' || !documents || !checklist) {
+  const candidateResume = documents.find((document) => document.document_name === 'Candidate CV & Credentials');
+  const nationalId = documents.find((document) => document.document_name === 'ID Verification');
+  const bankProof = documents.find((document) => document.document_name === 'Bank Details Form');
+  const copiedEmployeeDocuments = employee?.documents as unknown as Array<{ name?: string; url?: string }> | null;
+  if (employee?.status !== 'onboarding' || hiredCandidate?.stage !== 'hired' || !documents.length || !checklist
+    || employee.resume_url !== `https://e2e.example.test/${suffix}-resume.pdf` || employee.resume_name !== 'Lifecycle resume.pdf'
+    || !copiedEmployeeDocuments?.some((document) => document.url === `https://e2e.example.test/${suffix}-id.pdf`)
+    || !copiedEmployeeDocuments?.some((document) => document.url === `https://e2e.example.test/${suffix}-bank.pdf`)
+    || candidateResume?.file_url !== employee.resume_url || candidateResume?.status !== 'complete'
+    || nationalId?.file_url !== `https://e2e.example.test/${suffix}-id.pdf`
+    || bankProof?.file_url !== `https://e2e.example.test/${suffix}-bank.pdf`) {
     throw new Error('Candidate hire did not atomically create onboarding records and update statuses');
   }
-  console.log(`PASS onboarding candidate hire: ${documents} documents, ${checklist} checklist tasks`);
+  console.log(`PASS onboarding candidate hire: ${documents.length} documents transferred, ${checklist} checklist tasks`);
 
   const firstTask = await prisma.onboarding_checklist_tasks.findFirst({
     where: { onboarding_request_id: onboardingId },

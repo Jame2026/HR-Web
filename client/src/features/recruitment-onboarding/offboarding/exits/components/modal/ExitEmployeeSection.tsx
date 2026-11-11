@@ -1,6 +1,6 @@
 import { memo, useState, useRef, useEffect } from "react";
 import type { ExitEmployee, ExitFormState } from "../../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface ExitEmployeeSectionProps {
   form: ExitFormState;

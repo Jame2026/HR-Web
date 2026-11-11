@@ -4,13 +4,13 @@ import { toast } from "@/components/Toast";
 import type { MissionRecord } from "./types";
 import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
 import { fetchAllOutsideWork } from "./services/outsideWorkService";
-import { MissionsHeader } from "@/features/missions/ui";
-import { MissionsFilterBar } from "@/features/missions/ui";
+import { MissionsHeader } from "@/features/missions";
+import { MissionsFilterBar } from "@/features/missions";
 import { OutsideWorkTableView } from "./components/OutsideWorkTableView";
 import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
 import CheckInOutModal from "@/features/working-outside/shared/CheckInOutModal";
 import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-service";
-import { RecordsTableSkeleton } from "@/features/missions/ui";
+import { RecordsTableSkeleton } from "@/features/missions";
 
 export default function WorkingOutsidePage() {
   const navigate = useNavigate();

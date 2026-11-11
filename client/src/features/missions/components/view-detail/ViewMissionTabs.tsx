@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { Employee } from "../../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { getApproverInitials } from "../../utils/missionDateUtils";
 
 interface ApproverObj {

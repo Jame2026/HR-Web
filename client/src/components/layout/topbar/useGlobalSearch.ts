@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { matchEmployeeSearch } from "@/features/employees-hr/employees/searchUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { SearchResult } from "./types";
 import { MODULE_SEARCH_RESULTS, pathToModule } from "./constants";
 

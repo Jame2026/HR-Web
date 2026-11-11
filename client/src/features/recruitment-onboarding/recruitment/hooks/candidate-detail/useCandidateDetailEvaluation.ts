@@ -7,7 +7,7 @@ import { STAGE_CONFIG } from "../../constants";
 import { getStageInterview } from "../../constants/evidenceConfig";
 import { notifyInterviewScheduledOrCompleted } from "../../services/notifications/recruitmentEventTriggers";
 import { parseInterviewPanelFromNotes, isUserInvitedToInterview } from "../../utils/interviewPanelHelper";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 const isUuid = (value?: string | null) => Boolean(value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value));
 

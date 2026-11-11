@@ -66,7 +66,6 @@ export default function TopBar() {
         userEmail={user?.email}
         handleLogout={handleLogout}
         can={can}
-        isAdmin={isAdmin}
         isBranchAdmin={isBranchAdmin}
         canOpenRecycleBin={canOpenRecycleBin}
       />

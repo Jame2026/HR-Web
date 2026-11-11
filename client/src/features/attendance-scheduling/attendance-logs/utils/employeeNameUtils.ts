@@ -1,4 +1,4 @@
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export interface NameFields {
   first_name?: string | null;

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { Candidate } from "../../../types";
 import type { EditHiringFormData } from "./types";
-import { deriveBuHandle } from "@/features/employees-hr/employees/constants";
+import { deriveBuHandle } from "@/features/employees-hr";
 import { getInitialHiringFormData } from "./hiringFormDefaults";
 import { useHiringModalData } from "./useHiringModalData";
 

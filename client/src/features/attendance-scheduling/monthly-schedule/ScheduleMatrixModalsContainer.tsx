@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { AttendanceLogModal } from "./AttendanceLogModal";
-import { CreateMissionModal } from "@/features/missions/schedule";
+import { CreateMissionModal } from "@/features/missions";
 import { CreateCellLeaveModal } from "./CreateCellLeaveModal";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
 

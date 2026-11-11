@@ -1,8 +1,8 @@
 import { memo, useEffect, useState } from "react";
-import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr";
 import type { LeaveRequest } from "../../types";
 import { formatDMY, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
-import { formatDepartmentName } from "@/features/employees-hr/employees/orgUnitUtils";
+import { formatDepartmentName } from "@/features/employees-hr";
 
 interface LeaveDetailEmployeeInfoProps {
   request: LeaveRequest;

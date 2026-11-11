@@ -2,7 +2,7 @@ import { memo } from "react";
 import type { Offboarding, EditOffboardingForm } from "../../types";
 import { EXIT_REASONS, STATUS_CONFIG } from "../../constants";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface EditOffboardingModalProps {
   editingOffboarding: Offboarding | null;

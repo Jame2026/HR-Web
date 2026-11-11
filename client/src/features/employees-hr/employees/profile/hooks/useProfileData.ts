@@ -4,7 +4,7 @@ import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 import type { MyEmployee, DirectReport } from "../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface ProfileDataResponse {
   employee: MyEmployee | null;

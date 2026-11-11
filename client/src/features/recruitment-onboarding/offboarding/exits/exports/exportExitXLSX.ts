@@ -1,6 +1,6 @@
 import type { EmployeeExit } from "../types";
 import { EXIT_TYPE_CONFIG, REASON_TYPE_CONFIG } from "../constants";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export async function exportExitXLSX(exits: EmployeeExit[]): Promise<void> {
   const XLSX = await import("xlsx");

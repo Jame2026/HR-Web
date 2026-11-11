@@ -1,6 +1,6 @@
 import { memo, useEffect, useState, useCallback } from "react";
 import type { LeaveRequest, Employee } from "../../types";
-import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
+import { fetchEmployeeById } from "@/features/employees-hr";
 import { api } from "@/shared/lib/apiClient";
 import { formatDateTime } from "../../utils/leaveDisplayUtils";
 import {

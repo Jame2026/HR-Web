@@ -2,8 +2,8 @@ import { memo } from "react";
 import type { Offboarding } from "../../types";
 import { STATUS_CONFIG } from "../../constants";
 import { initials } from "../../offboardUtils";
-import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatDMY } from "@/features/employees-hr";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface OffboardListViewProps {
   offboardings: Offboarding[];

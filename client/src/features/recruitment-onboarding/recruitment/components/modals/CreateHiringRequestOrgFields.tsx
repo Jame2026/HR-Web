@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo } from "react";
 import type { Branch, NewHiringRequestFormState } from "../../types";
 import { useOrgMasterCategories } from "../../hooks/useOrgMasterCategories";
-import { useDivisions } from "@/features/organization/branches/hooks/useDivisions";
+import { useDivisions } from "@/features/organization";
 import { ModernSearchSelect } from "./ModernSearchSelect";
 
 interface Props {

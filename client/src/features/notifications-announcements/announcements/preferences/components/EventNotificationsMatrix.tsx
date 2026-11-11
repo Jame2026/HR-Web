@@ -1,5 +1,5 @@
 import React from "react";
-import { notificationKeys, EVENT_LABELS } from "@/features/system-admin-audit";
+import { notificationKeys, EVENT_LABELS } from "../notificationSettings";
 
 interface EventNotificationsMatrixProps {
   getVal: (key: string) => string;

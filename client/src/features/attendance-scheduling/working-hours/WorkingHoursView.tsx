@@ -3,7 +3,7 @@ import type { BranchScheduleData, WorkingHoursFormState } from "./types";
 import { WorkingHoursKpiCards } from "./WorkingHoursKpiCards";
 import { WorkingHoursSessionWindows } from "./WorkingHoursSessionWindows";
 import { AdjustWorkingHoursModal } from "./AdjustWorkingHoursModal";
-import { fetchBranchSchedule, saveBranchSchedule } from "@/features/organization/branches/services/branchWorkingHoursService";
+import { fetchBranchSchedule, saveBranchSchedule } from "@/features/organization";
 import { toast } from "@/components/Toast";
 
 interface Props {
@@ -105,6 +105,8 @@ export const WorkingHoursView = memo(function WorkingHoursView({
           auto_checkout_time: data.auto_checkout_time?.slice(0, 5) || "18:00",
           is_auto_checkout_enabled: data.is_auto_checkout_enabled ?? true,
         });
+      } catch (error) {
+        console.error("Failed to load branch working hours:", error);
       } finally {
         if (!cancelled) setLoading(false);
       }

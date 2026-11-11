@@ -1,5 +1,5 @@
 import type { DisciplinaryRecord } from "../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 const getXLSX = async () => {
   return await import("xlsx");

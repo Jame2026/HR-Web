@@ -1,7 +1,7 @@
 import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";
 import { DOC_TO_TASK, TASK_TO_DOC } from "@/lib/onboarding";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { OnboardingHire, ChecklistTask } from "./types";
 import { recordTable } from "@/shared/api/recordTable";
 

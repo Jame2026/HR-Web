@@ -1,6 +1,6 @@
 import { toast } from "@/components/Toast";
 import type { OvertimeRecord } from "../types/overtimeTypes";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export function exportOvertimeCSV(records: OvertimeRecord[]) {
   if (!records || records.length === 0) {

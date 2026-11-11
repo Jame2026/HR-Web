@@ -7,3 +7,4 @@ export { EventNotificationsMatrix } from "./announcements/preferences/components
 export { TelegramRoutingSettingsCard } from "./announcements/preferences/components/TelegramRoutingSettingsCard";
 export { AnnouncementAlertSoundCard } from "./announcements/preferences/components/AnnouncementAlertSoundCard";
 export type { NotificationsSettingsProps } from "./announcements/preferences/components/notificationsTypes";
+export { notificationKeys, EVENT_LABELS } from "./announcements/preferences/notificationSettings";

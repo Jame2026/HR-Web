@@ -120,9 +120,10 @@ export function useLeaveData() {
 
       // 3. Optimized Branch / Full Team View
       if (shouldLoadFull) {
+        const branchQuery = curBranch ? `?branchId=${encodeURIComponent(curBranch)}` : "";
         const [teamRes, lrRes, currentEmployee] = await Promise.all([
-          api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team?branchId=${encodeURIComponent(curBranch || "")}`),
-          api.get<any[]>(`/leaves?branchId=${encodeURIComponent(curBranch || "")}`),
+          api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
+          api.get<any[]>(`/leaves${branchQuery}`),
           getCurrentUserEmployee(user.email),
         ]);
         const allTeam = teamRes.employees;

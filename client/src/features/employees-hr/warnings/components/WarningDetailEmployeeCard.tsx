@@ -1,7 +1,7 @@
 import { memo, useState, useEffect } from "react";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY } from "../utils/formatters";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { asResult } from "@/shared/api/recordLookups";
 import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 

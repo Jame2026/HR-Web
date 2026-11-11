@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useClickOutside } from "./useClickOutside";
 import type { NotificationRow } from "./types";
 import { stripEmojis } from "@/shared/lib/stripEmojis";
-import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
+import { formatDMY } from "@/features/employees-hr";
 
 interface NotificationDropdownProps {
   open: boolean;

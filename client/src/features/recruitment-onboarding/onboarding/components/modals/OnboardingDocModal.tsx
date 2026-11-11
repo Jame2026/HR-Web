@@ -2,7 +2,7 @@ import { memo } from "react";
 import type { OnboardingRequest, DocForm } from "../../types";
 import { STAGES } from "../../constants";
 
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface OnboardingDocModalProps {
   isOpen: boolean;

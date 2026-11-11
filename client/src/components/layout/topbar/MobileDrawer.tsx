@@ -13,13 +13,12 @@ interface MobileDrawerProps {
   userEmail?: string;
   handleLogout: () => void;
   can: (module: string) => boolean;
-  isAdmin: boolean;
   isBranchAdmin?: boolean;
   canOpenRecycleBin: boolean;
 }
 
 const MobileDrawer = memo(function MobileDrawer({
-  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isAdmin, isBranchAdmin, canOpenRecycleBin,
+  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin,
 }: MobileDrawerProps) {
   const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
@@ -77,14 +76,11 @@ const MobileDrawer = memo(function MobileDrawer({
     }))
     .filter((g) => g.items.length > 0);
 
-  if (isAdmin || isBranchAdmin || canOpenRecycleBin) {
-    visibleGroups.push({
-      label: "Admin",
-      items: [
-        ...(canOpenRecycleBin ? [{ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" }] : []),
-        ...(isAdmin || isBranchAdmin ? [{ path: "/admin", label: "Admin Portal", icon: "ri-admin-line", module: "admin" }] : []),
-      ],
-    });
+  if (canOpenRecycleBin) {
+    const systemGroup = visibleGroups.find((group) => group.label === "System");
+    if (systemGroup && !systemGroup.items.some((item) => item.path === "/recycle-bin")) {
+      systemGroup.items.push({ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" });
+    }
   }
 
   const handleDrawerClose = () => {

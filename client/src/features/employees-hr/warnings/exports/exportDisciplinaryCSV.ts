@@ -1,5 +1,5 @@
 import type { DisciplinaryRecord } from "../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export function exportDisciplinaryCSV(records: DisciplinaryRecord[]): boolean {
   const headers = [

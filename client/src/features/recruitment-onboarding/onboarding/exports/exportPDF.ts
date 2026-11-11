@@ -2,7 +2,7 @@ import type { OnboardingRequest, OnboardingDoc } from "../types";
 import { STAGES } from "../constants";
 import { getOverallProgress } from "../onboardingUtils";
 
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 const getStageLabel = (stageKey: string) => {
   const match = STAGES.find((s) => s.key === stageKey);

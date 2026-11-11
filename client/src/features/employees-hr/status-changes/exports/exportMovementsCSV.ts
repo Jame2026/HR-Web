@@ -1,6 +1,6 @@
 import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 const formatDate = (d?: string | null) => {
   if (!d) return "—";

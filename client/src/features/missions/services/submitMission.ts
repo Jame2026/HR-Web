@@ -1,7 +1,7 @@
 import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { notifyMissionInvitation } from "./missionNotificationService";
-import type { FullEmployee } from "@/features/attendance-scheduling/mission-support";
+import type { FullEmployee } from "@/features/attendance-scheduling";
 
 export interface SubmitMissionTaskParams {
   userEmail?: string | null;

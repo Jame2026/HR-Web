@@ -3,7 +3,7 @@ import type { SearchableEmployee } from "@/features/employees-hr";
 import { EmployeeSearchSelect } from "@/features/employees-hr";
 import type { Branch, NewHiringRequestFormState } from "../../types";
 import { useHrRecruiters } from "../../hooks/useHrRecruiters";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface Props {
   form: NewHiringRequestFormState;

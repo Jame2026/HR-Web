@@ -1,7 +1,7 @@
 import { memo, useState, useRef } from "react";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY, formatMultilinePreview } from "../utils/formatters";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { WarningRowMenu } from "./WarningRowMenu";
 
 interface DisciplinaryTableRowProps {

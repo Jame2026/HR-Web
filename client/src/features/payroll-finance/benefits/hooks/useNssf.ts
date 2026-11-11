@@ -4,7 +4,7 @@ import { useBranchScope } from "@/context/BranchContext";
 import type { NssfEmployee } from "../types";
 import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
-import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+import { updateEmployee } from "@/features/employees-hr";
 
 export function useNssf() {
   const { targetBranch, isPartnerBranchBlocked } = useBranchScope();

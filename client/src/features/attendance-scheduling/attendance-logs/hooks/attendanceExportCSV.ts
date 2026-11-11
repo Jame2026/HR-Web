@@ -2,7 +2,7 @@ import { toast } from "@/components/Toast";
 import { calcHours } from "../constants";
 import type { AttendanceRecord } from "../types";
 import type { DateBounds } from "./attendanceDateRangeUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export function exportAttendanceToCSV(
   records: AttendanceRecord[],

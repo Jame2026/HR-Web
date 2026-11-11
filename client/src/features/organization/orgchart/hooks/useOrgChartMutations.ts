@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+import { updateEmployee } from "@/features/employees-hr";
 import { toast } from "@/components/Toast";
 import type { Employee } from "../types";
 

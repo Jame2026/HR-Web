@@ -3,7 +3,7 @@ import type { EmployeeExit, ExitFormState } from "../types";
 import { useExitEmployeeSearch } from "../hooks/useExitEmployeeSearch";
 import { useExitFormOptions } from "../hooks/useExitFormOptions";
 import { calculateExitNoticePeriod } from "../utils/noticePeriodUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { ExitEmployeeSection } from "./modal/ExitEmployeeSection";
 import { ExitInfoSection } from "./modal/ExitInfoSection";
 import { ExitContractSection } from "./modal/ExitContractSection";

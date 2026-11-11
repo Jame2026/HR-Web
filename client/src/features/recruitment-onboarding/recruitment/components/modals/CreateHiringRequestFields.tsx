@@ -6,7 +6,7 @@ import { CreateHiringRequestOrgFields } from "./CreateHiringRequestOrgFields";
 import { CreateHiringRequestPositionFields } from "./CreateHiringRequestPositionFields";
 import { CreateHiringRequestRoleFields } from "./CreateHiringRequestRoleFields";
 import { JobDescriptionFormFields } from "./JobDescriptionFormFields";
-import { usePositions } from "@/features/organization/branches/hooks/usePositions";
+import { usePositions } from "@/features/organization";
 
 interface CreateHiringRequestFieldsProps {
   form: NewHiringRequestFormState;

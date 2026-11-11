@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
 import { sendTelegramMessage } from "@/lib/telegramNotify";
-import { saveSystemSettings } from "@/features/system-admin-audit";
+import { saveSystemSettings } from "@/shared/lib/systemSettingsClient";
 
 interface TelegramRoutingSettingsCardProps {
   getVal: (key: string) => string;
@@ -69,7 +69,7 @@ export const TelegramRoutingSettingsCard: React.FC<TelegramRoutingSettingsCardPr
     try {
       const chatId = getVal("telegram_notifications_chat_id") || undefined;
       await sendTelegramMessage(
-        "📢 <b>HRM_OPS Notifications Test</b>\n\nUser action notifications (attendance, leave requests, employee updates, meeting rooms, etc.) are connected successfully!",
+        "ðŸ“¢ <b>HRM_OPS Notifications Test</b>\n\nUser action notifications (attendance, leave requests, employee updates, meeting rooms, etc.) are connected successfully!",
         undefined,
         chatId
       );
@@ -90,7 +90,7 @@ export const TelegramRoutingSettingsCard: React.FC<TelegramRoutingSettingsCardPr
     try {
       const chatId = getVal("telegram_otp_chat_id") || "-5356924617";
       await sendTelegramMessage(
-        "🔐 <b>HRMsystem OTP Test</b>\n\nThis group is configured exclusively for login OTP codes.\nYour test verification code is: <code>123456</code>",
+        "ðŸ” <b>HRMsystem OTP Test</b>\n\nThis group is configured exclusively for login OTP codes.\nYour test verification code is: <code>123456</code>",
         undefined,
         chatId
       );
@@ -112,7 +112,7 @@ export const TelegramRoutingSettingsCard: React.FC<TelegramRoutingSettingsCardPr
       const chatId = getVal("telegram_notifications_chat_id") || undefined;
       const threshold = getVal("biometric_offline_threshold_minutes") || "60";
       await sendTelegramMessage(
-        `⚠️ <b>Biometric Device Offline Alert (TEST)</b>\n\n📍 <b>Location / Branch:</b> Kampong Thom (Pinex Agro)\n📟 <b>Device:</b> MB460 Plus - Kampong Thom (<code>TTQ5255000213</code>)\n🕒 <b>Last Heartbeat:</b> ${threshold} mins ago\n\n🔴 <b>Action Required:</b>\n• Check power to the ZKTeco terminal and 4G router.\n• Verify the Huawei router has 4G SIM mobile credit/data.\n• Ensure the Ethernet cable is connected tightly.\n\n💡 <i>This is a test notification. Real alerts fire automatically when a machine stops heartbeating for >${threshold} mins during working hours (06:00 – 19:00).</i>`,
+        `âš ï¸ <b>Biometric Device Offline Alert (TEST)</b>\n\nðŸ“ <b>Location / Branch:</b> Kampong Thom (Pinex Agro)\nðŸ“Ÿ <b>Device:</b> MB460 Plus - Kampong Thom (<code>TTQ5255000213</code>)\nðŸ•’ <b>Last Heartbeat:</b> ${threshold} mins ago\n\nðŸ”´ <b>Action Required:</b>\nâ€¢ Check power to the ZKTeco terminal and 4G router.\nâ€¢ Verify the Huawei router has 4G SIM mobile credit/data.\nâ€¢ Ensure the Ethernet cable is connected tightly.\n\nðŸ’¡ <i>This is a test notification. Real alerts fire automatically when a machine stops heartbeating for >${threshold} mins during working hours (06:00 â€“ 19:00).</i>`,
         undefined,
         chatId
       );

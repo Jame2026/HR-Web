@@ -1,6 +1,6 @@
 import React from "react";
 import type { MissionRecord } from "../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { MissionDetailHeader } from "./detail/MissionDetailHeader";
 import { MissionDetailEmployeeSection } from "./detail/MissionDetailEmployeeSection";
 import { MissionDetailPunchLogSection } from "./detail/MissionDetailPunchLogSection";

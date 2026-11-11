@@ -8,7 +8,7 @@ import type { MissionRecord } from "../types";
 import type { OutsideWorkRecord } from "@/features/self-service";
 import type { MissionDateRange } from "@/features/missions";
 import { formatDMY } from "@/features/missions";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
 
 export function useWorkingOutsideData() {

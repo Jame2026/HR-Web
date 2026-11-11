@@ -39,10 +39,10 @@ export function useAttendanceScheduleMatrix() {
   useEffect(() => {
     attendanceCache.getBranches().then((data) => {
       if (data && data.length > 0) setBranches(data);
-    });
+    }).catch(() => setBranches([]));
     attendanceCache.getWorkLocations().then((data) => {
       if (data && data.length > 0) setWorkLocations(data as any);
-    });
+    }).catch(() => setWorkLocations([]));
     attendanceCache.getTableValues("divisions", []).then((data) => {
       if (data && data.length > 0) setDivisionList(data);
     });

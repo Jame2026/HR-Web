@@ -1,6 +1,6 @@
 import type { ComplaintSuggestion } from "../types";
 import { COMPLAINT_TYPE_CONFIG, COMPLAINT_STATUS_CONFIG } from "../constants";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export async function exportComplaintXLSX(records: ComplaintSuggestion[]): Promise<void> {
   const XLSX = await import("xlsx");

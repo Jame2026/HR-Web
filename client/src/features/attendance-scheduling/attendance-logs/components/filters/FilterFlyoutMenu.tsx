@@ -70,19 +70,19 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   useEffect(() => {
     attendanceCache.getBranches().then((data) => {
       if (data && data.length > 0) setFetchedBranches(data);
-    });
+    }).catch(() => setFetchedBranches([]));
     attendanceCache.getWorkLocations().then((data) => {
       if (data && data.length > 0) setFetchedWorkLocations(data);
-    });
+    }).catch(() => setFetchedWorkLocations([]));
     attendanceCache.getTableValues("divisions", []).then((data) => {
       if (data && data.length > 0) setFetchedDivisions(data);
-    });
+    }).catch(() => setFetchedDivisions([]));
     attendanceCache.getTableValues("departments", []).then((data) => {
       if (data && data.length > 0) setFetchedDepts(data);
-    });
+    }).catch(() => setFetchedDepts([]));
     attendanceCache.getTableValues("positions", []).then((data) => {
       if (data && data.length > 0) setFetchedPositions(data);
-    });
+    }).catch(() => setFetchedPositions([]));
   }, []);
 
   const effectiveBranches = useMemo(() => {

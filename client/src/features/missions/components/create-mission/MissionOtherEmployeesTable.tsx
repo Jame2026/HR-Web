@@ -1,5 +1,5 @@
 import { useState, memo } from "react";
-import { getAttendanceEmployeeName, type FullEmployee } from "@/features/attendance-scheduling/mission-support";
+import { getAttendanceEmployeeName, type FullEmployee } from "@/features/attendance-scheduling";
 
 interface MissionOtherEmployeesTableProps {
   allEmployees: FullEmployee[];

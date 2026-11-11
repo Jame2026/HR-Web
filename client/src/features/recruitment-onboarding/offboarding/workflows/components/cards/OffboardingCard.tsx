@@ -3,8 +3,8 @@ import type { Offboarding } from "../../types";
 import { OffboardingProgressStepper } from "./OffboardingProgressStepper";
 import { OffboardingTaskList } from "./OffboardingTaskList";
 import { initials, formatRelativeDays } from "../../offboardUtils";
-import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatDMY } from "@/features/employees-hr";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface OffboardingCardProps {
   offboarding: Offboarding;

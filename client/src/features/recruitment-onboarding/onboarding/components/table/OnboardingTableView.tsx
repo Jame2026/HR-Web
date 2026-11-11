@@ -2,7 +2,7 @@ import { memo } from "react";
 import type { OnboardingRequest, OnboardingDoc } from "../../types";
 import { STAGES } from "../../constants";
 import { initials, getOverallProgress } from "../../onboardingUtils";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface OnboardingTableViewProps {
   requests: OnboardingRequest[];

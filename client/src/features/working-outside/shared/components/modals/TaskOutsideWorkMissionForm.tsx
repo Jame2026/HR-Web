@@ -1,7 +1,7 @@
 import { useMemo, memo } from "react";
 import type { Employee, Task } from "@/features/missions";
 import { CellLeaveEmployeeCard } from "@/features/attendance-scheduling";
-import { MissionOtherEmployeesTable } from "@/features/missions/schedule";
+import { MissionOtherEmployeesTable } from "@/features/missions";
 import { CellLeaveAttachment } from "@/features/attendance-scheduling";
 import { TaskMissionWorkFields } from "./TaskMissionWorkFields";
 

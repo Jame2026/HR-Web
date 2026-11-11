@@ -7,7 +7,7 @@ import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
 import { CheckoutReasonModal } from "./checkin/CheckoutReasonModal";
 import { MobileQuickShortcutsCard } from "./MobileQuickShortcutsCard";
 import { MobileWeeklyStatusCard } from "./MobileWeeklyStatusCard";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface MobilePresenceAttendanceProps {
   employee: Employee;

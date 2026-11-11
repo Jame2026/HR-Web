@@ -1,6 +1,6 @@
 import type { EmployeeExit } from "../types";
 import { EXIT_TYPE_CONFIG, REASON_TYPE_CONFIG } from "../constants";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 function csvEscape(val: unknown): string {
   const s = val == null ? "" : String(val);

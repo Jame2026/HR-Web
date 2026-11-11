@@ -2,6 +2,7 @@ export type TerminalTab =
   | "devices"
   | "clock-locations"
   | "employee-on-devices"
+  | "device-identifications"
   | "device-migration";
 
 export interface TerminalDevice {

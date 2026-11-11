@@ -5,6 +5,7 @@ import { TerminalHeader } from "./components/TerminalHeader";
 import { DevicesTab } from "./components/DevicesTab";
 import { ClockLocationsTab } from "./components/ClockLocationsTab";
 import { EmployeeOnDevicesTab } from "./components/EmployeeOnDevicesTab";
+import { DeviceIdentificationsTab } from "./components/DeviceIdentificationsTab";
 import { DeviceMigrationTab } from "./components/DeviceMigrationTab";
 import { ClockLocationModal } from "./components/ClockLocationModal";
 import { BiometricDeviceModal } from "@/features/organization";
@@ -12,7 +13,7 @@ import type { TerminalTab } from "./types";
 import type { BiometricDevice } from "@/features/organization";
 import { usePermissions } from "@/features/auth";
 
-const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-migration"];
+const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-identifications", "device-migration"];
 
 export default function TerminalPage() {
   const { tab: paramTab } = useParams<{ tab?: string }>();
@@ -93,6 +94,10 @@ export default function TerminalPage() {
       ) : activeTab === "device-migration" ? (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
           <DeviceMigrationTab devices={devices} migrationLogs={migrationLogs} migrating={migrating} onMigrate={handleMigrateDevice} />
+        </div>
+      ) : activeTab === "device-identifications" ? (
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+          <DeviceIdentificationsTab employees={employees} onRefresh={refreshData} />
         </div>
       ) : (
         <>

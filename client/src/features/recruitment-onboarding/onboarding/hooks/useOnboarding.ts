@@ -6,7 +6,7 @@ import { useOnboardingData } from "./useOnboardingData";
 import { useOnboardingCalculations } from "./useOnboardingCalculations";
 import { useOnboardingFilters } from "./useOnboardingFilters";
 import { useOnboardingMutations } from "./useOnboardingMutations";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export function useOnboarding() {
   const { user } = useAuth();

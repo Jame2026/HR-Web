@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
-import { keyLabels, notificationKeys } from "../constants";
+import { keyLabels } from "../constants";
+import { notificationKeys } from "@/features/notifications-announcements";
 import type { Setting } from "../types";
 import { SCHEDULE_KEYS, BRANCH_SCHEDULE_KEYS } from "./settingsScheduleUtils";
 import {

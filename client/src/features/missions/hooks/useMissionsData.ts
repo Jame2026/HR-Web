@@ -7,7 +7,7 @@ import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord, MissionDateRange } from "../types";
 import { fetchAllMissions, updateMissionStatus, deleteMission } from "../services/missionService";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../utils/missionDateUtils";
 
 export function useMissionsData() {

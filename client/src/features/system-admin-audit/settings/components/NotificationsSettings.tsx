@@ -1,6 +1,5 @@
-import { notificationKeys } from "../constants";
 import type { NotificationsSettingsProps } from "@/features/notifications-announcements";
-import { EventNotificationsMatrix } from "@/features/notifications-announcements";
+import { EventNotificationsMatrix, notificationKeys } from "@/features/notifications-announcements";
 import { TelegramRoutingSettingsCard } from "@/features/notifications-announcements";
 import { AnnouncementAlertSoundCard } from "@/features/notifications-announcements";
 

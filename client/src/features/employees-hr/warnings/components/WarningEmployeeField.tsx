@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Employee, NewRecord } from "../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface WarningEmployeeFieldProps {
   employees: Employee[];

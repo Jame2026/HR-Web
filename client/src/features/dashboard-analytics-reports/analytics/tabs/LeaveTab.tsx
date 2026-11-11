@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import type { Employee, LeaveRequest } from "../types";
 import { COLORS } from "../constants";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface LeaveTabProps {
   leaveByDept: { name: string; days: number }[];

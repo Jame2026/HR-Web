@@ -1,5 +1,5 @@
 import { memo, useState, useEffect, useMemo } from "react";
-import { fetchMissionTypes } from "@/features/missions/api";
+import { fetchMissionTypes } from "@/features/missions";
 import type { MissionTypeOption } from "@/features/missions";
 import type { Task } from "@/features/missions";
 import type { LocationData } from "./TaskOutsideWorkMissionForm";

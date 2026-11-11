@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import type { EmployeeMovement } from "../types";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { DetailEmployeeInfo } from "./detail/DetailEmployeeInfo";
 import { DetailContractAndRateItems } from "./detail/DetailContractAndRateItems";
 import { MovementHistoryGridCard } from "./detail/MovementHistoryGridCard";

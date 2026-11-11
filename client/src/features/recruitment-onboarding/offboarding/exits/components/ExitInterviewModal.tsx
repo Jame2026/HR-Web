@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { EmployeeExit } from "../types";
 import { toast } from "@/components/Toast";
-import { formatKhmerFullName } from "@/features/employees-hr/employees/nameUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface ExitInterviewModalProps {
   isOpen: boolean;
