@@ -1,4 +1,4 @@
-import React, { type RefObject } from "react";
+import React, { useId, type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "../../nameUtils";
@@ -14,6 +14,11 @@ interface Props {
   setSalaryType: (v: string) => void;
   salary: string;
   setSalary: (v: string) => void;
+  contractType: string;
+  setContractType: (v: string) => void;
+  contractTypes: string[];
+  salaryAfterProbation: string;
+  setSalaryAfterProbation: (v: string) => void;
   remark: string;
   setRemark: (v: string) => void;
 }
@@ -29,9 +34,12 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   setSalaryType,
   salary,
   setSalary,
+  contractType, setContractType, contractTypes,
+  salaryAfterProbation, setSalaryAfterProbation,
   remark,
   setRemark,
 }) => {
+  const fieldId = useId();
   return (
     <>
       {/* Supervisor Name */}
@@ -97,6 +105,22 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
         </div>
       </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+        <label htmlFor={`${fieldId}-contract`} className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
+          Contract Type
+        </label>
+        <div className="md:col-span-9">
+          <SearchableSelect
+            id={`${fieldId}-contract`}
+            options={contractTypes}
+            value={contractType}
+            onChange={setContractType}
+            placeholder="Select Contract Type"
+            searchPlaceholder="Search contract type..."
+          />
+        </div>
+      </div>
+
       {/* Salary Type & Rate */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
         <label className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
@@ -116,6 +140,24 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             value={salary}
             onChange={(e) => setSalary(e.target.value)}
             placeholder="Salary Rate ($)"
+            className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+        <label htmlFor={`${fieldId}-salary-after`} className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
+          Salary After Probation ($)
+        </label>
+        <div className="md:col-span-9">
+          <input
+            id={`${fieldId}-salary-after`}
+            type="number"
+            min="0"
+            step="0.01"
+            value={salaryAfterProbation}
+            onChange={(e) => setSalaryAfterProbation(e.target.value)}
+            placeholder="Salary After Probation ($)"
             className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
           />
         </div>

@@ -73,6 +73,22 @@ function MobilePresenceAttendanceContent({
         onClockIn={d.handleRequestClockIn}
       />
 
+      {!d.isCheckedIn && (
+        <div className="mx-4 space-y-1">
+          <label htmlFor="mobile-check-in-note" className="text-xs font-semibold text-slate-600 dark:text-slate-300">Check-in note / late arrival reason</label>
+          <textarea
+            id="mobile-check-in-note"
+            value={d.notes}
+            onChange={(event) => d.setNotes(event.target.value)}
+            placeholder="Enter a reason if checking in late..."
+            maxLength={2000}
+            rows={2}
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
+          />
+          <p className="text-xs text-slate-500">A reason is required after the allowed grace period.</p>
+        </div>
+      )}
+
       {/* Geofence warning */}
       {(d.checkInStep === "denied" || d.checkInStep === "error") && (
         <div className="mx-4 rounded-2xl border-2 border-rose-200 bg-rose-50/40 dark:bg-rose-950/30 dark:border-rose-800/70 p-4 shadow-[0_8px_24px_rgba(225,29,72,0.10)]">

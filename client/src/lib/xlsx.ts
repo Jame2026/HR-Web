@@ -150,6 +150,9 @@ export interface WorkSheet {
   data: any[][];
   cols?: { wch?: number }[];
   "!cols"?: { wch?: number }[];
+  "!wrapText"?: boolean;
+  "!freezeRows"?: number;
+  "!autoFilter"?: boolean;
   [key: string]: any;
 }
 
@@ -183,12 +186,16 @@ function buildSheetXml(ws: WorkSheet): string {
     const row = rows[r] || [];
     const rowIndex = r + 1;
     const isHeader = rowIndex === 1;
-    let rowXml = `<row r="${rowIndex}">`;
+    const wrapText = ws['!wrapText'] === true;
+    const lineCount = Math.max(1, ...row.map((cell, column) => String(cell ?? '').split('\n')
+      .reduce((lines, text) => lines + Math.max(1, Math.ceil(text.length / (cols[column]?.wch || 15))), 0)));
+    const height = wrapText ? ` ht="${Math.min(409, Math.max(isHeader ? 30 : 15, lineCount * 15))}" customHeight="1"` : '';
+    let rowXml = `<row r="${rowIndex}"${height}>`;
 
     for (let c = 0; c < row.length; c++) {
       const cellVal = row[c];
       const cellRef = `${colToLetter(c)}${rowIndex}`;
-      const styleAttr = isHeader ? ' s="1"' : "";
+      const styleAttr = wrapText ? ` s="${isHeader ? 3 : 2}"` : isHeader ? ' s="1"' : "";
 
       if (cellVal === null || cellVal === undefined || cellVal === "") {
         rowXml += `<c r="${cellRef}"${styleAttr}/>`;
@@ -208,8 +215,10 @@ function buildSheetXml(ws: WorkSheet): string {
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  ${ws['!freezeRows'] ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${Math.max(1, Math.floor(ws['!freezeRows']))}" topLeftCell="A${Math.max(1, Math.floor(ws['!freezeRows'])) + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : ''}
   ${colsXml}
   ${sheetDataXml}
+  ${ws['!autoFilter'] && maxCols && rows.length ? `<autoFilter ref="A1:${colToLetter(maxCols - 1)}${rows.length}"/>` : ''}
 </worksheet>`;
 }
 
@@ -231,9 +240,11 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <cellStyleXfs count="1">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
-  <cellXfs count="2">
+  <cellXfs count="4">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
   </cellXfs>
 </styleSheet>`;
 

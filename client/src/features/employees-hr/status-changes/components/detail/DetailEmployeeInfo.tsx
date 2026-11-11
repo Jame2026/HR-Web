@@ -96,8 +96,7 @@ export const DetailEmployeeInfo: React.FC<DetailEmployeeInfoProps> = ({
                 <span className="font-normal text-slate-800 text-xs">
                   {showRate ? `USD ${salary}` : "USD *****"}
                 </span>
-                <span className="text-[9px] px-1 py-0.2 rounded bg-[#5b9bd5] text-white leading-tight">Monthly</span>
-                <span className="text-[9px] px-1 py-0.2 rounded bg-[#5b9bd5] text-white leading-tight">Gross</span>
+                <span className="text-[9px] px-1 py-0.2 rounded bg-[#5b9bd5] text-white leading-tight">{emp?.contract_rate_type || "Gross"}</span>
                 <button
                   type="button"
                   onClick={onToggleRate}

@@ -209,7 +209,10 @@ export function recordRouter(config: RecordConfig): Router {
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
       if (!canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
-      if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user?.id || null } });
+      if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: {
+        deleted_at: new Date(),
+        ...(hasModelField(config.model, 'deleted_by') ? { deleted_by: req.user?.email || req.user?.id || null } : {}),
+      } });
       else await recordRouterService.delete(config.model, { where: { id: row.id } });
       await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'deleted', row.id, owner?.branchId ?? null);
       res.json({ success: true, data: { id: row.id } });
@@ -356,7 +359,10 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
       const row = await load(req.params.id);
       const branchId = ownBranchOf(row);
       await assertWrite(req, branchId, []);
-      if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user?.id || null } });
+      if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: {
+        deleted_at: new Date(),
+        ...(hasModelField(config.model, 'deleted_by') ? { deleted_by: req.user?.email || req.user?.id || null } : {}),
+      } });
       else await recordRouterService.delete(config.model, { where: { id: row.id } });
       await recordRouterService.audit(req, config.module, config.model, 'deleted', row.id, branchId);
       res.json({ success: true, data: { id: row.id } });

@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { prisma } from '../../../config/database.js';
+import { checkIn, checkOut } from '../services/self-attendance.service.js';
+
+test('web attendance accepts every calendar day and time while enforcing late and early reasons', async () => {
+  const restores: (() => void)[] = [];
+  const stub = (target: any, key: string, implementation: any) => {
+    const original = target[key];
+    target[key] = implementation;
+    restores.push(() => { target[key] = original; });
+  };
+  let writes = 0;
+  let existingForCheckout: any = null;
+  const saved: any[] = [];
+  const at = (time: string) => new Date(`2026-11-11T${time}:00+07:00`);
+  stub(prisma.system_settings, 'findMany', async () => [
+    { key: 'timezone', value: 'Asia/Phnom_Penh' },
+    { key: 'late_grace_minutes', value: '15' },
+    { key: 'working_days', value: '[1]' },
+  ]);
+  stub(prisma.system_settings, 'findUnique', async () => null);
+  stub(prisma.employees, 'findFirst', async () => ({
+    id: 'employee', default_work_location_id: null, work_locations: null,
+    branches: {
+      work_start_time: new Date('1970-01-01T08:00:00Z'),
+      work_end_time: new Date('1970-01-01T17:00:00Z'), late_grace_minutes: 15,
+    },
+  }));
+  stub(prisma.shift_assignments, 'findFirst', async () => null);
+  stub(prisma.shifts, 'findMany', async () => []);
+  stub(prisma.schedule_templates, 'findMany', async () => []);
+  stub(prisma.tasks, 'findMany', async () => []);
+  stub(prisma, '$transaction', async (run: any) => run({
+    $executeRaw: async () => 0,
+    attendance_records: {
+      findFirst: async () => existingForCheckout,
+      upsert: async ({ create }: any) => { writes++; saved.push(create); return create; },
+      update: async ({ data }: any) => ({ ...existingForCheckout, ...data }),
+    },
+  }));
+  try {
+    const grace = await checkIn('employee', {}, at('08:15'));
+    assert.equal(grace.record.status, 'ontime');
+    assert.equal(grace.record.notes, null);
+    for (const notes of [undefined, '', '   ']) {
+      await assert.rejects(checkIn('employee', { notes }, at('08:16')), /reason for late check-in/);
+    }
+    assert.equal(writes, 1, 'rejected late arrivals must not write attendance');
+    const late = await checkIn('employee', { notes: ' X ' }, at('08:16'));
+    assert.equal(late.record.status, 'late');
+    assert.equal(late.rawLateMinutes, 16);
+    assert.equal(saved[1].notes, 'X', 'one-character reasons are accepted and trimmed');
+    // The holiday calendar and configured working days must not restrict scan eligibility.
+    stub(prisma.holidays, 'findMany', async () => [{ date: new Date('2026-11-09T00:00:00Z'), name: 'Holiday', is_active: true }]);
+    for (let day = 9; day <= 15; day++) {
+      for (const hour of ['00', '08', '23']) {
+        const date = `2026-11-${String(day).padStart(2, '0')}`;
+        const arrival = await checkIn('employee', { notes: 'Extra work' }, new Date(`${date}T${hour}:00:00+07:00`));
+        assert.equal(arrival.date, date, 'Monday through Sunday use the correct attendance date');
+        existingForCheckout = { id: 'attendance', ...arrival.record };
+        await checkOut('employee', { earlyReason: 'Personal' }, new Date(`${date}T${hour}:01:00+07:00`));
+        existingForCheckout = null;
+      }
+    }
+  } finally {
+    restores.reverse().forEach((restore) => restore());
+    await prisma.$disconnect();
+  }
+});
+

@@ -26,18 +26,16 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
     Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
 
   let managerName = "—";
-  const managerTarget = employee.reports_to || (isUuid(employee.line_manager) ? employee.line_manager : null);
+  const managerTarget = employee.reports_to !== employee.id ? employee.reports_to : null;
   if (managerTarget && isUuid(managerTarget)) {
     const [mgr] = await api
       .get<Pick<Employee, "id" | "first_name" | "last_name" | "full_name">[]>(
         `/employees/manager-names?ids=${encodeURIComponent(managerTarget)}`
       )
       .catch(() => []);
-    if (mgr) {
+    if (mgr?.id === managerTarget) {
       managerName = formatKhmerFullName(mgr);
     }
-  } else if (employee.line_manager && !isUuid(employee.line_manager)) {
-    managerName = employee.line_manager;
   }
 
   const getStatusColor = (st: string) => {
@@ -66,6 +64,15 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
     employee.permanent_province,
     employee.permanent_country,
   ].filter(Boolean).join(", ") || employee.permanent_address || "—";
+
+  const orderedSections = [
+    renderPersonalSection(employee, idStr),
+    renderContactSection(employee, fullAddress),
+    renderEmergencyAndFamilySection(employee),
+    renderEducationAndWorkSection(employee),
+    renderEmploymentSection(employee, branchName, siteName, department, position, joinDate, managerName),
+    renderPayrollSection(employee, salaryFreq, bankAccountStr),
+  ].map((section, index) => section.replace(/(<span>)\d+(\.)/g, (_match, opening: string, punctuation: string) => `${opening}${index + 1}${punctuation}`));
 
   const html = `<!DOCTYPE html>
   <html>
@@ -107,12 +114,7 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
       </div>
     </div>
 
-    ${renderPersonalSection(employee, idStr)}
-    ${renderContactSection(employee, fullAddress)}
-    ${renderEmploymentSection(employee, branchName, siteName, department, position, joinDate, managerName)}
-    ${renderPayrollSection(employee, salaryFreq, bankAccountStr)}
-    ${renderEmergencyAndFamilySection(employee)}
-    ${renderEducationAndWorkSection(employee)}
+    ${orderedSections.join('\n')}
 
     <div class="signature-box">
       <div class="signature-col">

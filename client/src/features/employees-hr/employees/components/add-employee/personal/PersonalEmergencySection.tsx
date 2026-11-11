@@ -1,3 +1,4 @@
+import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo } from "react";
 import type { PersonalSectionProps } from "./types";
 
@@ -20,7 +21,7 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
   };
 
   return (
-    <div className="pt-6 border-t border-slate-200 w-full">
+    <div className="pt-4 border-t border-slate-200 w-full">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
           Emergency Contacts
@@ -28,30 +29,18 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
         <button
           type="button"
           onClick={handleAdd}
-          className="w-7 h-7 rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
+          className="w-7 h-7 rounded-none border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
           title="Add Emergency Contact"
         >
           <i className="ri-add-line" />
         </button>
       </div>
 
-      <div className="border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
-        <table className="w-full text-xs text-left min-w-[500px]">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold text-[11px]">
-            <tr>
-              <th className="py-2 px-3 w-12">No.</th>
-              <th className="py-2 px-3">Contact Person</th>
-              <th className="py-2 px-3">Relationship</th>
-              <th className="py-2 px-3">Phone Number</th>
-              <th className="py-2 px-3 w-12 text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+      <div className="space-y-3">
             {form.emergency_contacts && form.emergency_contacts.length > 0 ? (
               form.emergency_contacts.map((contact, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                  <td className="py-2 px-3 text-slate-500 font-medium">{idx + 1}</td>
-                  <td className="py-2 px-3">
+                <HistoryEntry key={idx} title="Emergency contact" index={idx} onRemove={() => handleRemove(idx)}>
+                  <HistoryField label="Contact Person">
                     <input
                       type="text"
                       value={contact.contact_person}
@@ -66,8 +55,8 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
                       placeholder="Contact person name"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3">
+                  </HistoryField>
+                  <HistoryField label="Relationship">
                     <select
                       value={contact.relationship}
                       onChange={(e) => {
@@ -87,8 +76,8 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
                       <option value="Relative">Relative</option>
                       <option value="Other">Other</option>
                     </select>
-                  </td>
-                  <td className="py-2 px-3">
+                  </HistoryField>
+                  <HistoryField label="Phone Number">
                     <input
                       type="text"
                       value={contact.phone_number}
@@ -103,39 +92,24 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
                       placeholder="e.g. 091 234 567"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono font-bold focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3 text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(idx)}
-                      className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                      title="Remove"
-                    >
-                      <i className="ri-delete-bin-line text-sm" />
-                    </button>
-                  </td>
-                </tr>
+                  </HistoryField>
+                </HistoryEntry>
               ))
             ) : (
-              <tr>
-                <td colSpan={4} className="py-6 text-center text-slate-400 font-medium">
+              <div className="flex items-center justify-between gap-3 border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-xs text-slate-400"><span>
                   Empty Emergency Contacts
-                </td>
-                <td className="py-6 text-center">
+                </span><div>
                   <button
                     type="button"
                     onClick={handleAdd}
-                    className="w-5 h-5 mx-auto rounded-full border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
+                    className="w-5 h-5 mx-auto rounded-none border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
                     title="Add Emergency Contact"
                   >
                     <i className="ri-add-line" />
                   </button>
-                </td>
-              </tr>
+                </div></div>
             )}
-          </tbody>
-        </table>
-      </div>
+          </div>
     </div>
   );
 });

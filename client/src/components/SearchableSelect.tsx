@@ -132,6 +132,7 @@ export function SearchableSelect({
       )}
 
       <button
+        id={required ? undefined : id}
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}

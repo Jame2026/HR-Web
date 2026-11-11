@@ -31,16 +31,12 @@ export class AttendanceService {
     const lateGraceMin = shift?.late_grace_minutes ?? site?.late_grace_minutes ?? branch?.late_grace_minutes ?? 15;
     const earlyGraceMin = shift?.early_leave_grace_minutes ?? site?.early_leave_grace_minutes ?? branch?.early_leave_grace_minutes ?? 0;
 
-    // Scan Windows
-    const morningCheckInStart = site?.morning_check_in_start ? formatTimeStr(site.morning_check_in_start) : (branch?.morning_check_in_start ? formatTimeStr(branch.morning_check_in_start) : '06:00:00');
-    const morningCheckInEnd = site?.morning_check_in_end ? formatTimeStr(site.morning_check_in_end) : (branch?.morning_check_in_end ? formatTimeStr(branch.morning_check_in_end) : '09:00:00');
+    // Session windows classify lunch punches; they do not reject scans.
     const morningCheckOutStart = site?.morning_check_out_start ? formatTimeStr(site.morning_check_out_start) : (branch?.morning_check_out_start ? formatTimeStr(branch.morning_check_out_start) : '10:00:00');
     const morningCheckOutEnd = site?.morning_check_out_end ? formatTimeStr(site.morning_check_out_end) : (branch?.morning_check_out_end ? formatTimeStr(branch.morning_check_out_end) : '12:00:00');
 
     const afternoonCheckInStart = site?.afternoon_check_in_start ? formatTimeStr(site.afternoon_check_in_start) : (branch?.afternoon_check_in_start ? formatTimeStr(branch.afternoon_check_in_start) : '12:00:00');
     const afternoonCheckInEnd = site?.afternoon_check_in_end ? formatTimeStr(site.afternoon_check_in_end) : (branch?.afternoon_check_in_end ? formatTimeStr(branch.afternoon_check_in_end) : '14:00:00');
-    const afternoonCheckOutStart = site?.afternoon_check_out_start ? formatTimeStr(site.afternoon_check_out_start) : (branch?.afternoon_check_out_start ? formatTimeStr(branch.afternoon_check_out_start) : '16:00:00');
-    const afternoonCheckOutEnd = site?.afternoon_check_out_end ? formatTimeStr(site.afternoon_check_out_end) : (branch?.afternoon_check_out_end ? formatTimeStr(branch.afternoon_check_out_end) : '18:00:00');
 
     const punchMinutes = toMinutes(timeStr);
     const startMin = toMinutes(workStartTime);
@@ -48,15 +44,11 @@ export class AttendanceService {
     const breakEndMin = toMinutes(breakEndTime);
     const endMin = toMinutes(workEndTime);
 
-    const morningInStartMin = toMinutes(morningCheckInStart);
-    const morningInEndMin = toMinutes(morningCheckInEnd);
     const morningOutStartMin = toMinutes(morningCheckOutStart);
     const morningOutEndMin = toMinutes(morningCheckOutEnd);
 
     const afternoonInStartMin = toMinutes(afternoonCheckInStart);
     const afternoonInEndMin = toMinutes(afternoonCheckInEnd);
-    const afternoonOutStartMin = toMinutes(afternoonCheckOutStart);
-    const afternoonOutEndMin = toMinutes(afternoonCheckOutEnd);
 
     let updatePayload: Record<string, any> = {};
     let description = '';
@@ -64,57 +56,40 @@ export class AttendanceService {
     if (!is4Punch) {
       // Standard 2-Punch Mode
       if (!existingRecord || !existingRecord.clock_in) {
-        if (punchMinutes < morningInStartMin || punchMinutes > morningInEndMin) {
-          return {
-            updatePayload: {},
-            ignored: true,
-            description: `[IGNORED SCAN] ${employeeName} at ${timeStr} outside allowed check-in window (${morningCheckInStart.slice(0, 5)} - ${morningCheckInEnd.slice(0, 5)}).`,
-          };
-        } else {
-          const rawLateMinutes = Math.max(0, punchMinutes - startMin);
-          const isLate = rawLateMinutes > lateGraceMin;
-          const lateMinutes = isLate ? rawLateMinutes - lateGraceMin : 0;
-          updatePayload = {
-            clock_in: timeStrToDate(timeStr),
-            status: isLate ? 'late' : 'ontime',
-            late_minutes: lateMinutes,
-            notes: `ZKTeco Cloud (${deviceSerial || 'ADMS'})`,
-          };
-          description = `[CLOCK-IN] ${employeeName} at ${timeStr} (${isLate ? 'late' : 'ontime'})`;
-        }
+        const rawLateMinutes = Math.max(0, punchMinutes - startMin);
+        const isLate = rawLateMinutes > lateGraceMin;
+        const lateMinutes = isLate ? rawLateMinutes - lateGraceMin : 0;
+        updatePayload = {
+          clock_in: timeStrToDate(timeStr),
+          status: isLate ? 'late' : 'ontime',
+          late_minutes: lateMinutes,
+          notes: `ZKTeco Cloud (${deviceSerial || 'ADMS'})`,
+        };
+        description = `[CLOCK-IN] ${employeeName} at ${timeStr} (${isLate ? 'late' : 'ontime'})`;
       } else {
-        if (punchMinutes < afternoonOutStartMin || punchMinutes > afternoonOutEndMin) {
-          return {
-            updatePayload: {},
-            ignored: true,
-            description: `[IGNORED SCAN] ${employeeName} at ${timeStr} outside allowed check-out window (${afternoonCheckOutStart.slice(0, 5)} - ${afternoonCheckOutEnd.slice(0, 5)}).`,
-          };
-        } else {
-          const ciMin = toMinutes(existingRecord.clock_in);
-          const breakDuration = Math.max(0, breakEndMin - breakStartMin);
-          const hoursWorked = Math.min(8.0, Math.max(0, parseFloat(((punchMinutes - ciMin - breakDuration) / 60).toFixed(2))));
-          const rawEarlyLeaveMinutes = Math.max(0, endMin - punchMinutes);
-          const isEarly = rawEarlyLeaveMinutes > earlyGraceMin;
-          const earlyLeaveMinutes = isEarly ? rawEarlyLeaveMinutes - earlyGraceMin : 0;
+        const ciMin = toMinutes(existingRecord.clock_in);
+        const breakDuration = Math.max(0, breakEndMin - breakStartMin);
+        const hoursWorked = Math.min(8.0, Math.max(0, parseFloat(((punchMinutes - ciMin - breakDuration) / 60).toFixed(2))));
+        const rawEarlyLeaveMinutes = Math.max(0, endMin - punchMinutes);
+        const isEarly = rawEarlyLeaveMinutes > earlyGraceMin;
+        const earlyLeaveMinutes = isEarly ? rawEarlyLeaveMinutes - earlyGraceMin : 0;
 
-          updatePayload = {
-            clock_out: timeStrToDate(timeStr),
-            hours_worked: hoursWorked,
-            early_leave_minutes: earlyLeaveMinutes,
-          };
-          description = `[CLOCK-OUT] ${employeeName} at ${timeStr} (${hoursWorked}h)`;
-        }
+        updatePayload = {
+          clock_out: timeStrToDate(timeStr),
+          hours_worked: hoursWorked,
+          early_leave_minutes: earlyLeaveMinutes,
+        };
+        description = `[CLOCK-OUT] ${employeeName} at ${timeStr} (${hoursWorked}h)`;
       }
     } else {
       // 4-Punch Multi-Session Mode
-      const isMorningInWindow = punchMinutes >= morningInStartMin && punchMinutes <= morningInEndMin;
       const isMorningOutWindow = punchMinutes >= morningOutStartMin && punchMinutes <= morningOutEndMin;
       const isAfternoonInWindow = punchMinutes >= afternoonInStartMin && punchMinutes <= afternoonInEndMin;
-      const isAfternoonOutWindow = punchMinutes >= afternoonOutStartMin && punchMinutes <= afternoonOutEndMin;
 
       const preferMorningOut = punchMinutes === morningOutEndMin && existingRecord?.clock_in && !existingRecord?.break_out;
 
-      if (isMorningInWindow && (!existingRecord || !existingRecord.clock_in)) {
+      // The first scan always records arrival, even outside the configured windows.
+      if (!existingRecord || !existingRecord.clock_in) {
         // Punch 1: Morning Check-In
         const rawLateMinutes = Math.max(0, punchMinutes - startMin);
         const isLate = rawLateMinutes > lateGraceMin;
@@ -126,7 +101,7 @@ export class AttendanceService {
           notes: `ZKTeco 4-Punch (${site?.name || branch?.name || 'Branch'})`,
         };
         description = `[PUNCH 1: MORNING IN] ${employeeName} at ${timeStr} (Status: ${isLate ? 'late' : 'ontime'})`;
-      } else if (isMorningOutWindow && (preferMorningOut || (!existingRecord?.break_out && punchMinutes < afternoonInStartMin))) {
+      } else if (!existingRecord.break_out && (preferMorningOut || (isMorningOutWindow && punchMinutes < afternoonInStartMin) || punchMinutes < breakEndMin)) {
         // Punch 2: Morning Check-Out / Lunch Out
         let morningEarlyLeave = 0;
         if (punchMinutes < breakStartMin) {
@@ -145,7 +120,7 @@ export class AttendanceService {
           hours_worked: morningHours,
         };
         description = `[PUNCH 2: LUNCH OUT] ${employeeName} at ${timeStr} (Early: ${morningEarlyLeave}m, Morning: ${morningHours}h)`;
-      } else if (isAfternoonInWindow && !existingRecord?.break_in) {
+      } else if (!existingRecord.break_in && (isAfternoonInWindow || (existingRecord.break_out && punchMinutes < endMin))) {
         // Punch 3: Lunch In / Afternoon Check-In
         let afternoonLateMinutes = 0;
         let isAfternoonLate = false;
@@ -165,7 +140,7 @@ export class AttendanceService {
           notes: existingRecord?.notes || `ZKTeco 4-Punch (${site?.name || branch?.name || 'Branch'})`,
         };
         description = `[PUNCH 3: AFTERNOON IN] ${employeeName} at ${timeStr} (Status: ${isAfternoonLate ? 'late' : 'ontime'})`;
-      } else if (isAfternoonOutWindow) {
+      } else {
         // Punch 4: Final Shift End
         let afternoonEarlyLeave = 0;
         if (punchMinutes < endMin) {
@@ -199,12 +174,6 @@ export class AttendanceService {
           early_leave_minutes: punchMinutes >= endMin ? 0 : afternoonEarlyLeave,
         };
         description = `[PUNCH 4: FINAL OUT] ${employeeName} at ${timeStr} (Morning: ${morningHours}h, Afternoon: ${afternoonHours}h, Total: ${totalHours}h)`;
-      } else {
-        return {
-          updatePayload: {},
-          ignored: true,
-          description: `[IGNORED SCAN] ${employeeName} at ${timeStr} outside allowed punch windows.`,
-        };
       }
     }
 

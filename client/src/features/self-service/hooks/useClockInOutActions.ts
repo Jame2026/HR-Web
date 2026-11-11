@@ -33,7 +33,7 @@ interface UseClockInOutActionsProps {
 
 export function useClockInOutActions({
   employeeId, employeeName, today, todayRecord, branch, scheduleSettings,
-  daySchedule, workEndTime, todayOutsideWork,
+  workEndTime, todayOutsideWork,
   notes, setNotes, earlyCheckoutReason, setEarlyCheckoutReason,
   resetCheckInFlow, showToast, loadRecords,
 }: UseClockInOutActionsProps) {
@@ -46,10 +46,6 @@ export function useClockInOutActions({
     try {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
       showToast("error", "You have an outside work task today. Please check in via Task Management.");
-      return;
-    }
-    if (!daySchedule) {
-      showToast("error", "Today is not configured as a working day.");
       return;
     }
     // The server takes the time from its own clock and decides status and late minutes.
@@ -83,12 +79,13 @@ export function useClockInOutActions({
       notifyAttendanceEvent({
         employeeName, employeeId, type: "in", isException: isLate,
         exceptionMinutes: isLate ? lateMinutes : 0, date: today, time: timeStr, branchName: branch?.name,
+        reason: isLate ? notes.trim() : undefined,
       });
     }
     } finally {
       clockInInFlight.current = false;
     }
-  }, [todayOutsideWork, daySchedule, notes, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, employeeId, today, branch]);
+  }, [todayOutsideWork, notes, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, employeeId, today, branch]);
 
   const handleClockOut = useCallback(async (opts?: { distance?: number | null }) => {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
@@ -109,9 +106,9 @@ export function useClockInOutActions({
 
     const effectiveEarlyGrace = branch?.early_leave_grace_minutes ?? scheduleSettings.earlyLeaveGraceMinutes ?? 15;
     const isEarlyLeave = rawEarlyMinutes > effectiveEarlyGrace;
-    const isReasonInvalid = isEarlyLeave && (!earlyCheckoutReason.trim() || earlyCheckoutReason.trim().length < 30);
+    const isReasonInvalid = isEarlyLeave && !earlyCheckoutReason.trim();
     if (isReasonInvalid) {
-      showToast("error", "Please enter an early check-out reason with at least 30 characters.");
+      showToast("error", "Please enter a reason for early check-out.");
       return;
     }
 

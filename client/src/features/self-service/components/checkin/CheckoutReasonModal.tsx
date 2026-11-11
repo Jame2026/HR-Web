@@ -26,13 +26,12 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
   if (!isOpen) return null;
   if (typeof document === "undefined") return null;
 
-  const trimmedLen = reason.trim().length;
-  const isTooShort = isEarly && trimmedLen < 30;
+  const isReasonMissing = isEarly && !reason.trim();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (isEarly && isTooShort) return;
+    if (isReasonMissing) return;
     onConfirm();
   };
 
@@ -75,28 +74,26 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
                 {isEarly ? "Reason for Early Departure" : "Optional Note"} {isEarly && <span className="text-rose-500">*</span>}
               </label>
               <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-                {isEarly ? `${reason.length}/300 (min 30)` : `${reason.length}/300`}
+                {reason.length}/300
               </span>
             </div>
             <textarea
               rows={3}
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
-              placeholder={isEarly ? "Reason for early departure (at least 30 characters)..." : "e.g. Finished daily tasks..."}
+              placeholder={isEarly ? "Reason for early departure..." : "e.g. Finished daily tasks..."}
               maxLength={300}
               autoFocus
               className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800/50 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all resize-none ${
-                isEarly && touched && isTooShort
+                touched && isReasonMissing
                   ? "border-rose-400 bg-rose-50/30 dark:border-rose-600 dark:bg-rose-950/30"
                   : "border-slate-200 dark:border-slate-700 focus:border-amber-500"
               }`}
             />
-            {isEarly && touched && isTooShort && (
+            {touched && isReasonMissing && (
               <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1 font-medium">
                 <i className="ri-error-warning-line" />
-                {trimmedLen === 0
-                  ? "Please provide a reason before checking out."
-                  : `Please enter at least 30 characters (${trimmedLen}/30 entered).`}
+                Please provide a reason before checking out.
               </p>
             )}
           </div>
@@ -112,7 +109,7 @@ export const CheckoutReasonModal = memo(function CheckoutReasonModal({
             </button>
             <button
               type="submit"
-              disabled={processing || isTooShort}
+              disabled={processing || isReasonMissing}
               className={`flex-1 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
                 isEarly
                   ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-amber-500/25 active:scale-[0.99]"

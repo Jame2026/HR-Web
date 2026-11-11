@@ -3,7 +3,7 @@ import type { Employee } from "../types";
 import { getJobStatusBadge } from "../constants";
 import { EmployeeInfoCell, DepartmentLocationCell } from "./table/EmployeeRowCells";
 import { EmployeeActionDropdown } from "./table/EmployeeActionDropdown";
-import { formatKhmerFullName } from "../nameUtils";
+import { employeeDirectoryDisplay } from "../employeeDirectoryDisplay";
 
 interface EmployeesTableRowProps {
   employee: Employee;
@@ -21,19 +21,6 @@ interface EmployeesTableRowProps {
   onDeactivate?: (e: Employee) => void;
 }
 
-const formatDate = (d?: string | null) => {
-  if (!d) return "-";
-  try {
-    const date = new Date(d);
-    if (isNaN(date.getTime())) return d;
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    return `${day}/${month}/${date.getFullYear()}`;
-  } catch {
-    return d;
-  }
-};
-
 export const EmployeesTableRow = memo(function EmployeesTableRow({
   employee: e,
   index,
@@ -48,14 +35,9 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
   onDisable,
   onDeactivate,
 }: EmployeesTableRowProps) {
-  const employeeCode = e.employee_code || e.id.slice(0, 8);
-  const fullName = formatKhmerFullName(e);
-  const designation = e.position || e.role || "Staff";
-  const empType = e.employment_type || "Full Time";
-  const department = e.department || "-";
-  const siteName = e.work_locations?.name || e.site || "";
-  const contractType = e.contract_type || "FDC";
-  const contractPeriod = e.contract_end_date ? `End: ${formatDate(e.contract_end_date)}` : "Ongoing";
+  const row = employeeDirectoryDisplay(e, showSalary);
+  const { code: employeeCode, name: fullName, position: designation, employmentType: empType,
+    department, site: siteName, contractType, contractPeriod } = row;
   const statusBadge = getJobStatusBadge(e.status);
 
   return (
@@ -95,7 +77,7 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
       {/* Division */}
       <td className="py-2.5 px-3">
         <p className="font-medium text-slate-800 dark:text-slate-200 truncate text-[11px]">
-          {e.division || "-"}
+          {row.division}
         </p>
       </td>
 
@@ -104,7 +86,7 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
 
       {/* Joining Date */}
       <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-        {formatDate(e.join_date || e.start_date)}
+        {row.joiningDate}
       </td>
 
       {/* Contract */}
@@ -116,14 +98,14 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
       {/* Salary */}
       <td className="py-2.5 px-3">
         <p className="font-mono text-slate-700 dark:text-slate-200 font-semibold text-xs">
-          {showSalary ? `${e.basic_salary ?? e.contract_rate ?? 0} USD` : "*****"}
+          {row.rate}
         </p>
         <div className="flex items-center gap-1 mt-1">
           <span className="text-[10px] font-normal px-1.5 py-0.5 rounded-[2px] bg-[#5b9bd5] dark:bg-blue-600 text-white leading-tight whitespace-nowrap">
-            {e.tax_salary_frequency || "Monthly"}
+            {row.salaryFrequency}
           </span>
           <span className="text-[10px] font-normal px-1.5 py-0.5 rounded-[2px] bg-[#5b9bd5] dark:bg-blue-600 text-white leading-tight whitespace-nowrap">
-            {e.payroll_structure === "Standard Monthly" ? "Gross" : (e.payroll_structure || "Gross")}
+            {row.taxMethod}
           </span>
         </div>
       </td>

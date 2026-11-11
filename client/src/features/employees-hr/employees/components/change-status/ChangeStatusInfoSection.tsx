@@ -33,6 +33,11 @@ interface Props {
   setSalaryType: (v: string) => void;
   salary: string;
   setSalary: (v: string) => void;
+  contractType: string;
+  setContractType: (v: string) => void;
+  contractTypes: string[];
+  salaryAfterProbation: string;
+  setSalaryAfterProbation: (v: string) => void;
   remark: string;
   setRemark: (v: string) => void;
   buOptions: BranchOption[];
@@ -61,6 +66,8 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   supervisorDropdownRef,
   salaryType, setSalaryType,
   salary, setSalary,
+  contractType, setContractType, contractTypes,
+  salaryAfterProbation, setSalaryAfterProbation,
   remark, setRemark,
   buOptions = [],
   siteOptions = [],
@@ -121,6 +128,11 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
           setSalaryType={setSalaryType}
           salary={salary}
           setSalary={setSalary}
+          contractType={contractType}
+          setContractType={setContractType}
+          contractTypes={contractTypes}
+          salaryAfterProbation={salaryAfterProbation}
+          setSalaryAfterProbation={setSalaryAfterProbation}
           remark={remark}
           setRemark={setRemark}
         />

@@ -14,7 +14,6 @@ const placeSelect = {
   name: true, latitude: true, longitude: true, geofence_radius_m: true, work_start_time: true, work_end_time: true,
   break_start_time: true, break_end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, is_four_punch_enabled: true,
 } as const;
-const MIN_EARLY_REASON = 30;
 const timeOfDay = (hhmmss: string) => new Date(`1970-01-01T${hhmmss}Z`);
 const day0 = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 const secondsOf = (t: string) => { const [h, m, s] = t.split(':').map(Number); return (h || 0) * 3600 + (m || 0) * 60 + (s || 0); };
@@ -80,9 +79,13 @@ export interface ClockInput { latitude?: number; longitude?: number; notes?: str
 export async function checkIn(employeeId: string, input: ClockInput, now = new Date()) {
   const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
   const times = dayTimes(ctx);
-  if (!times.workingDay) throw new ValidationError('Today is not configured as a working day.');
+  // Attendance may be recorded every day; calendars determine schedules, not scan eligibility.
   if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have an outside work task today. Please check in via Task Management.');
   const lateness = clockInLateness(ctx, clock.minutesOfDay);
+  const notes = input.notes?.trim() || '';
+  if (lateness.status === 'late' && !notes) {
+    throw new ValidationError('Please enter a reason for late check-in.', { lateMinutes: lateness.lateMinutes });
+  }
 
   const record = await prisma.$transaction(async (tx) => {
     // One check-in at a time per employee and day.
@@ -91,7 +94,7 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
     if (existing?.clock_in) throw new ConflictError('You have already checked in today');
     const data = {
       clock_in: timeOfDay(clock.time), status: lateness.status, late_minutes: lateness.lateMinutes,
-      notes: input.notes || null, work_location_id: defaultWorkLocationId,
+      notes: notes || null, work_location_id: defaultWorkLocationId,
       clock_in_latitude: input.latitude ?? null, clock_in_longitude: input.longitude ?? null,
       deleted_at: null, deleted_by: null,
     };
@@ -110,8 +113,8 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
   if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have an outside work assignment today. Please check out via Task Management.');
   const early = clockOutEarly(ctx, clock.minutesOfDay);
   const reason = input.earlyReason?.trim() || '';
-  if (early.needsReason && reason.length < MIN_EARLY_REASON) {
-    throw new ValidationError(`Please enter an early check-out reason with at least ${MIN_EARLY_REASON} characters.`, { earlyMinutes: early.earlyMinutes });
+  if (early.needsReason && !reason) {
+    throw new ValidationError('Please enter a reason for early check-out.', { earlyMinutes: early.earlyMinutes });
   }
 
   const record = await prisma.$transaction(async (tx) => {

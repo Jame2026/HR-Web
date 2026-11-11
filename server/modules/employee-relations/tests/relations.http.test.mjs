@@ -10,6 +10,7 @@ jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.p
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
 const { employeeRelationsService } = await import('../../../services/employee-relations.service.js');
+const { recordRouterService } = await import('../../../services/record-router.service.js');
 const { cacheService } = await import('../../../services/cache.service.js');
 const branch = randomUUID(), otherBranch = randomUUID(), staffId = randomUUID(), adminId = randomUUID(), complaintId = randomUUID();
 let staff, admin;
@@ -25,6 +26,36 @@ beforeEach(async () => {
   }
 });
 describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
+  test('movement delete uses supported columns and excludes deleted rows from the list', async () => {
+    const id = randomUUID();
+    const row = { id, employee_id: staffId, deleted_at: null, employees: { id: staffId, branch_id: branch } };
+    jest.spyOn(recordRouterService, 'findFirst').mockImplementation(async (_model, args) => row.deleted_at ? null : row);
+    const update = jest.spyOn(recordRouterService, 'update').mockImplementation(async (model, { data }) => {
+      expect(model).toBe('employee_movements');
+      expect(data).not.toHaveProperty('deleted_by');
+      expect(data.deleted_at).toBeInstanceOf(Date);
+      Object.assign(row, data);
+      return row;
+    });
+    const list = jest.spyOn(recordRouterService, 'findMany').mockImplementation(async (_model, { where }) => {
+      expect(where.deleted_at).toBeNull();
+      return row.deleted_at ? [] : [row];
+    });
+    await request(app).delete(`${prefix}/hr/movements/${id}`).auth(admin, { type: 'bearer' }).expect(200);
+    expect(update).toHaveBeenCalledTimes(1);
+    const response = await request(app).get(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).expect(200);
+    expect(response.body.data).toEqual([]);
+    expect(list).toHaveBeenCalledTimes(1);
+    await request(app).delete(`${prefix}/hr/movements/${id}`).auth(admin, { type: 'bearer' }).expect(404);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+  test('staff cannot delete a movement without management permission', async () => {
+    const id = randomUUID();
+    jest.spyOn(recordRouterService, 'findFirst').mockResolvedValue({ id, employees: { id: adminId, branch_id: branch } });
+    const update = jest.spyOn(recordRouterService, 'update');
+    await request(app).delete(`${prefix}/hr/movements/${id}`).auth(staff, { type: 'bearer' }).expect(403);
+    expect(update).not.toHaveBeenCalled();
+  });
   test.each(['/complaints','/movements/change-status-types','/movements/legacy','/meeting-rooms/rooms'])('%s requires authentication', async path => {
     await request(app).get(`${prefix}/hr${path}`).expect(401);
   });

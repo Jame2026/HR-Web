@@ -17,25 +17,15 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   const [showJoinRate, setShowJoinRate] = useState(false);
   const [showContractRate, setShowContractRate] = useState(false);
   const [showAfterRate, setShowAfterRate] = useState(false);
-  const [movementSupervisor, setMovementSupervisor] = useState<string | null>(null);
   const [movementSalary, setMovementSalary] = useState<string | number | null>(null);
   const [movementSalaryAfter, setMovementSalaryAfter] = useState<string | number | null>(null);
 
   useEffect(() => {
     let isActive = true;
 
-    const loadMovementSupervisor = async () => {
+    const loadMovementInfo = async () => {
       try {
         const movements = await fetchMovementsByEmployeeId(employee.id);
-        const latestSupervisor = [...movements]
-          .sort((a, b) => {
-            const dateA = new Date(a.effective_date || a.created_at).getTime();
-            const dateB = new Date(b.effective_date || b.created_at).getTime();
-            return dateB - dateA;
-          })
-          .map((movement) => movement.new_values?.supervisor || movement.new_values?.target_reports_to)
-          .find((supervisor): supervisor is string => typeof supervisor === "string" && supervisor.trim() !== "");
-
         const latestSalary = [...movements]
           .sort((a, b) => new Date(b.effective_date || b.created_at).getTime() - new Date(a.effective_date || a.created_at).getTime())
           .map((movement) => movement.new_values?.new_salary ?? movement.new_values?.salary ?? movement.new_values?.basic_salary)
@@ -46,25 +36,23 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
           .find((salary) => salary !== undefined && salary !== null && String(salary).trim() !== "");
 
         if (isActive) {
-          setMovementSupervisor(latestSupervisor?.trim() || null);
           setMovementSalary(latestSalary ?? null);
           setMovementSalaryAfter(latestSalaryAfter ?? null);
         }
       } catch (error) {
-        console.warn("Could not load movement supervisor:", error);
+        console.warn("Could not load movement info:", error);
         if (isActive) {
-          setMovementSupervisor(null);
           setMovementSalary(null);
           setMovementSalaryAfter(null);
         }
       }
     };
 
-    void loadMovementSupervisor();
-    window.addEventListener("employee-movement-created", loadMovementSupervisor);
+    void loadMovementInfo();
+    window.addEventListener("employee-movement-created", loadMovementInfo);
     return () => {
       isActive = false;
-      window.removeEventListener("employee-movement-created", loadMovementSupervisor);
+      window.removeEventListener("employee-movement-created", loadMovementInfo);
     };
   }, [employee.id]);
 
@@ -74,14 +62,9 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   const designation = employee.position || employee.employee_level || employee.title || "-";
   const businessUnit = employee.bu_full_name || employee.branches?.name || employee.code_bu || "-";
   const employeeLevel = employee.employee_level || (employee as any).level || "-";
-  let supervisorName = movementSupervisor || (manager
-    ? formatKhmerFullName(manager) !== "-"
-      ? formatKhmerFullName(manager)
-      : employee.line_manager || "-"
-    : employee.line_manager || "-");
-  if (supervisorName.toLowerCase() === "pisey pin") supervisorName = "Pin Pisey";
-  if (supervisorName.toLowerCase() === "senglong te") supervisorName = "Te Senglong";
-  if (supervisorName.toLowerCase() === "chem khoeurn") supervisorName = "Khoeurn Chem";
+  const supervisorName = employee.reports_to && manager?.id === employee.reports_to && manager.id !== employee.id
+    ? formatKhmerFullName(manager)
+    : "-";
   const headOfDepartment = employee.head_of_department || "-";
 
   const joinDate = formatDMY(employee.join_date || employee.start_date);

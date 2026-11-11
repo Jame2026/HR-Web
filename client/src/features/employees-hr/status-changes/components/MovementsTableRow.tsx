@@ -72,12 +72,10 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   const supervisor = formatSupervisor(m.new_values?.supervisor || m.new_values?.target_reports_to || (emp as any)?.line_manager || (emp as any)?.reports_to);
 
   const salVal = m.new_values?.salary ?? m.new_values?.new_salary ?? (emp as any)?.contract_rate ?? (emp as any)?.basic_salary;
-  const salFreq = m.new_values?.contract_rate_frequency || (emp as any)?.tax_salary_frequency || "Monthly";
-  const salary = salVal != null && !isNaN(Number(salVal)) ? (showSalary ? `$${Number(salVal).toFixed(2)} (${salFreq})` : "*****") : "—";
+  const salary = salVal != null && !isNaN(Number(salVal)) ? (showSalary ? `${Number(salVal).toFixed(2)}` : "*****") : "—";
 
   const salAfterVal = m.new_values?.salary_after_contract ?? (emp as any)?.contract_rate_after;
-  const salAfterFreq = m.new_values?.contract_rate_after_frequency || (emp as any)?.contract_rate_after_frequency || "Monthly";
-  const salaryAfterProbation = salAfterVal != null && !isNaN(Number(salAfterVal)) && Number(salAfterVal) > 0 ? (showSalary ? `$${Number(salAfterVal).toFixed(2)} (${salAfterFreq})` : "*****") : "—";
+  const salaryAfterProbation = salAfterVal != null && !isNaN(Number(salAfterVal)) && Number(salAfterVal) > 0 ? (showSalary ? `${Number(salAfterVal).toFixed(2)}` : "*****") : "—";
 
   return (
     <tr

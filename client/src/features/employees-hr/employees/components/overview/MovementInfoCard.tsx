@@ -4,7 +4,6 @@ import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-chang
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
 import { EmployeeMovementCard } from "./movements/EmployeeMovementCard";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
-import { EditMovementInfoModal } from "./movements/EditMovementInfoModal";
 import { buildInitialEmploymentRecord } from "./movements/movementDisplayUtils";
 
 interface MovementInfoCardProps {
@@ -16,8 +15,6 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
   const [loading, setLoading] = useState<boolean>(true);
   const [privacyHidden, setPrivacyHidden] = useState<boolean>(false);
   const [visibleCount, setVisibleCount] = useState<number>(5);
-  const [showEditModal, setShowEditModal] = useState<boolean>(false);
-  const [editingMovement, setEditingMovement] = useState<EmployeeMovement | null>(null);
 
   const loadEmployeeMovements = useCallback(async () => {
     setLoading(true);
@@ -71,19 +68,6 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
     return () => window.removeEventListener("employee-movement-created", handleCreated);
   }, [loadEmployeeMovements, employee.id]);
 
-  const handleMovementSaved = (updated: EmployeeMovement) => {
-    setMovements((prev) => {
-      const exists = prev.some((m) => m.id === updated.id);
-      const next = exists ? prev.map((m) => (m.id === updated.id ? updated : m)) : [updated, ...prev];
-      return [...next].sort((a, b) => {
-        const timeA = new Date(a.effective_date || a.created_at || 0).getTime();
-        const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
-        return timeB - timeA;
-      });
-    });
-    loadEmployeeMovements();
-  };
-
   const totalCount = movements.length;
   const pagedList = movements.slice(0, visibleCount);
   const currentShown = pagedList.length;
@@ -96,20 +80,6 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
         </h3>
 
         <div className="flex items-center gap-2">
-          {movements.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingMovement(movements[0] || null);
-                setShowEditModal(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 text-xs transition-colors cursor-pointer"
-            >
-              <i className="ri-edit-box-line text-xs" />
-              <span>Edit Movement</span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => setPrivacyHidden((prev) => !prev)}
@@ -139,10 +109,6 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
               employee={employee}
               isCurrent={idx === 0}
               privacyHidden={privacyHidden}
-              onClickDetails={(item) => {
-                setEditingMovement(item);
-                setShowEditModal(true);
-              }}
             />
           ))}
         </div>
@@ -173,13 +139,6 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
         categoryKey="movement"
       />
 
-      <EditMovementInfoModal
-        open={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        employee={employee}
-        movement={editingMovement}
-        onSaved={handleMovementSaved}
-      />
     </div>
   );
 };

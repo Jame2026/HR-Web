@@ -44,7 +44,7 @@ export const MovementContractSalaryFields: React.FC<Props> = ({ values, onChange
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label className="block font-semibold text-gray-700 dark:text-slate-300 mb-1">Salary ($)</label>
-          <div className="flex gap-2">
+          <div>
             <input
               type="number"
               step="0.01"
@@ -53,20 +53,11 @@ export const MovementContractSalaryFields: React.FC<Props> = ({ values, onChange
               placeholder="0.00"
               className="flex-1 px-3 py-2 border rounded-md border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
-            <select
-              value={values.salaryFreq}
-              onChange={(e) => onChange("salaryFreq", e.target.value)}
-              className="w-28 px-2 py-2 border rounded-md border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              <option value="Monthly">Monthly</option>
-              <option value="Daily">Daily</option>
-              <option value="Hourly">Hourly</option>
-            </select>
           </div>
         </div>
         <div>
           <label className="block font-semibold text-gray-700 dark:text-slate-300 mb-1">Salary After Probation ($)</label>
-          <div className="flex gap-2">
+          <div>
             <input
               type="number"
               step="0.01"
@@ -75,15 +66,6 @@ export const MovementContractSalaryFields: React.FC<Props> = ({ values, onChange
               placeholder="0.00"
               className="flex-1 px-3 py-2 border rounded-md border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
-            <select
-              value={values.salaryAfterFreq}
-              onChange={(e) => onChange("salaryAfterFreq", e.target.value)}
-              className="w-28 px-2 py-2 border rounded-md border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              <option value="Monthly">Monthly</option>
-              <option value="Daily">Daily</option>
-              <option value="Hourly">Hourly</option>
-            </select>
           </div>
         </div>
       </div>

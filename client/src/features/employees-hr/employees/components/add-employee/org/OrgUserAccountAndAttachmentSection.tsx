@@ -1,4 +1,5 @@
-import { memo, useRef } from "react";
+import { memo, useId } from "react";
+import "../personal/historyEntry.css";
 import type { EmployeeFormState } from "../../../types";
 
 interface OrgUserAccountAndAttachmentSectionProps {
@@ -11,7 +12,7 @@ export const OrgUserAccountAndAttachmentSection = memo(
     form,
     onChange,
   }: OrgUserAccountAndAttachmentSectionProps) {
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const attachmentId = useId();
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files.length > 0) {
@@ -29,18 +30,18 @@ export const OrgUserAccountAndAttachmentSection = memo(
     };
 
     return (
-      <div className="space-y-6 pt-6 border-t border-slate-100">
+      <div className="space-y-4 pt-4 border-t border-slate-100">
         {/* 1. User Account */}
         <div className="space-y-3">
           <h3 className="text-[12px] font-bold text-[#253C7D] uppercase tracking-wider">
             User Account
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-            <label className="text-[13px] font-medium text-slate-600 sm:text-right sm:pr-4">
+          <fieldset className="min-w-0 border border-slate-200 p-3">
+            <legend className="px-1 text-xs font-semibold text-slate-600">
               Select Your Account Status
-            </label>
-            <div className="sm:col-span-2 flex items-center gap-6">
+            </legend>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input
                   type="radio"
@@ -63,46 +64,47 @@ export const OrgUserAccountAndAttachmentSection = memo(
                 <span>Existing User Account</span>
               </label>
             </div>
-          </div>
+          </fieldset>
         </div>
 
         {/* 2. Attachment Info */}
-        <div className="space-y-3 pt-4 border-t border-slate-100">
+        <div className="employee-history-entry space-y-3 pt-4 border-t border-slate-100">
           <h3 className="text-[12px] font-bold text-[#253C7D] uppercase tracking-wider">
             Attachment Info
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-            <label className="text-[13px] font-medium text-slate-600 sm:text-right sm:pr-4">
+          <div className="space-y-1">
+            <label htmlFor={attachmentId} className="block text-xs font-semibold text-slate-600">
               Attachment
             </label>
-            <div className="sm:col-span-2">
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full border border-dashed border-slate-300 hover:border-slate-400 rounded-lg p-3.5 text-center cursor-pointer transition-colors bg-slate-50/40 hover:bg-slate-50 flex items-center justify-center gap-2"
+            <div className="min-w-0">
+              <label
+                htmlFor={attachmentId}
+                className="w-full border border-dashed border-slate-300 hover:border-slate-400 rounded-none px-3 py-2 text-center cursor-pointer transition-colors bg-slate-50/40 hover:bg-slate-50 flex flex-wrap items-center justify-center gap-2"
               >
                 <i className="ri-upload-cloud-line text-base text-slate-400" />
                 <span className="text-xs text-slate-500 font-normal">
                   Drop file here or <span className="text-[#253C7D] font-medium">Browse</span>
                 </span>
                 <input
-                  ref={fileInputRef}
+                  id={attachmentId}
                   type="file"
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-              </div>
+              </label>
 
               {form.documents && form.documents.length > 0 && (
                 <div className="mt-2 space-y-1">
                   {form.documents.map((doc, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between px-3 py-1.5 rounded-md bg-white border border-slate-200 text-xs"
+                      className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 rounded-none bg-white border border-slate-200 text-xs"
                     >
                       <span className="font-medium text-slate-700 truncate">{doc.name}</span>
                       <button
                         type="button"
+                        aria-label={`Remove attachment ${doc.name}`}
                         onClick={() => {
                           const updated = form.documents?.filter((_, i) => i !== idx);
                           onChange("documents", updated);

@@ -18,6 +18,7 @@ export interface MovementEmployeeInput {
   basic_salary?: number | string | null;
   contract_rate?: number | string | null;
   contract_rate_after?: number | string | null;
+  contract_type?: string | null;
   join_date?: string | null;
   start_date?: string | null;
   annual_leave_days?: number | null;
@@ -102,7 +103,7 @@ export function buildMovementChanges(
 
     case "change_contract":
       title = title || `Contract Renewal / Type Change (${form.contract_type || "Standard"})`;
-      prev.contract_type = "Previous Contract";
+      prev.contract_type = employee.contract_type || null;
       next.contract_type = form.contract_type;
       next.start_date = form.contract_start_date;
       next.end_date = form.contract_end_date;
@@ -139,7 +140,7 @@ export function buildMovementChanges(
     employeeUpdates.role = posVal;
     employeeUpdates.position = posVal;
   }
-  if (form.contract_type) { next.contract_type = form.contract_type; employeeUpdates.contract_type = form.contract_type; }
+  if (form.contract_type) { prev.contract_type = employee.contract_type || null; next.contract_type = form.contract_type; employeeUpdates.contract_type = form.contract_type; }
   if (form.contract_start_date) { next.contract_start_date = form.contract_start_date; employeeUpdates.contract_effective_date = form.contract_start_date; }
   if (form.contract_end_date) { next.contract_end_date = form.contract_end_date; employeeUpdates.contract_end_date = form.contract_end_date; }
   if (form.employee_type) { next.employment_type = form.employee_type; employeeUpdates.employment_type = form.employee_type; }
@@ -151,8 +152,11 @@ export function buildMovementChanges(
     employeeUpdates.basic_salary = form.salary;
     employeeUpdates.contract_rate = form.salary;
   }
+  if (form.salary_type) next.salary_type = form.salary_type;
+  if (form.contract_rate_type) employeeUpdates.contract_rate_type = form.contract_rate_type;
   if (form.salary_freq) { next.contract_rate_frequency = form.salary_freq; employeeUpdates.contract_rate_frequency = form.salary_freq; }
   if (form.salary_after != null) {
+    prev.salary_after_probation = employee.contract_rate_after ?? null;
     next.salary_after_contract = form.salary_after;
     next.salary_after_probation = form.salary_after;
     employeeUpdates.contract_rate_after = form.salary_after;

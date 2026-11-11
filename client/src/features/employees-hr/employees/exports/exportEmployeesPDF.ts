@@ -1,12 +1,15 @@
 import type { Employee, AccountStatus } from "../types";
 import { formatKhmerFullName } from "../nameUtils";
 import { resolveReportEmploymentStatus } from "../constants";
+import { formatDMY } from "../dateUtils";
+import type { EmployeeDirectoryExportOptions } from "../employeeDirectoryDisplay";
 
 export function exportEmployeesPDF(
   employees: Employee[],
   _accountStatus: Record<string, AccountStatus> = {},
-  title = "Employee Workforce & Form Information Directory"
+  options: EmployeeDirectoryExportOptions | string = {}
 ): boolean {
+  const title = typeof options === "string" ? options : "Employee Workforce & Form Information Directory";
   const total = employees.length;
   const activeCount = employees.filter((e) => (e.status || "active") === "active").length;
   const onboardingCount = employees.filter((e) => e.status === "onboarding").length;
@@ -30,14 +33,17 @@ export function exportEmployeesPDF(
           const khName = e.kh_name ? `<div style="font-size:7.5px;color:#64748b">${e.kh_name}</div>` : "";
           const pos = e.position || e.role || "Staff";
           const level = e.employee_level || e.employment_type || "—";
-          const dept = e.department || "—";
+          const dept = [e.division, e.department].filter(Boolean).join(" / ") || "—";
           const bu = e.branches?.name || e.code_bu || "HQ";
           const site = e.work_locations?.name || e.working_location || "Main Site";
-          const join = e.join_date || e.start_date || "—";
+          const join = formatDMY(e.join_date || e.start_date);
           const contract = e.contract_type || "UDC";
-          const contractEnd = e.contract_end_date || e.fdc_end_date || "Continuous";
+          const contractEnd = e.contract_end_date || e.fdc_end_date ? formatDMY(e.contract_end_date || e.fdc_end_date) : "Continuous";
           const nid = e.national_id_number || (e.identifications?.[0]?.identification_number ?? "");
           const stColor = getStatusColor(e.status || "active");
+          const salary = typeof options !== "string" && options.showSalary
+            ? `${e.basic_salary ?? e.contract_rate ?? 0} ${e.contract_rate_currency || "USD"}`
+            : "*****";
 
           return `<tr>
             <td style="text-align:center;color:#64748b;font-size:8px">${idx + 1}</td>
@@ -46,18 +52,24 @@ export function exportEmployeesPDF(
               <div style="font-size:7.5px;color:#475569;font-family:monospace">${code}</div>
               ${khName}
             </td>
-            <td>
-              <div style="color:#0f172a;font-weight:600">${pos}</div>
-              <div style="font-size:7.5px;color:#64748b">${level}</div>
-            </td>
-            <td>
-              <div style="color:#1e293b;font-weight:500">${dept}</div>
-              <div style="font-size:7.5px;color:#64748b">${bu} &bull; ${site}</div>
+            <td style="font-size:8px">
+              <div style="color:#1e293b">${e.phone || "—"}</div>
+              <div style="color:#64748b">${e.email || "—"}</div>
+              ${nid ? `<div style="font-size:7px;color:#94a3b8">NID: ${nid}</div>` : ""}
             </td>
             <td style="white-space:nowrap;font-size:8px">
               <div><strong>Join:</strong> ${join}</div>
               <div style="color:#64748b;font-size:7.5px">${e.employment_type || "Full Time"}</div>
             </td>
+            <td>
+              <div style="color:#1e293b;font-weight:500">${dept}</div>
+              <div style="font-size:7.5px;color:#64748b">${bu} &bull; ${site}</div>
+            </td>
+            <td>
+              <div style="color:#0f172a;font-weight:600">${pos}</div>
+              <div style="font-size:7.5px;color:#64748b">${level}</div>
+            </td>
+            <td style="font-size:8px;white-space:nowrap">${salary}</td>
             <td style="font-size:8px">
               <div style="font-weight:500">${contract}</div>
               <div style="font-size:7.5px;color:#64748b">End: ${contractEnd}</div>
@@ -65,15 +77,10 @@ export function exportEmployeesPDF(
             <td style="text-align:center;font-size:8px;font-weight:700;${stColor}">
               ${resolveReportEmploymentStatus(e.status)}
             </td>
-            <td style="font-size:8px">
-              <div style="color:#1e293b">${e.phone || "—"}</div>
-              <div style="color:#64748b">${e.email || "—"}</div>
-              ${nid ? `<div style="font-size:7px;color:#94a3b8">NID: ${nid}</div>` : ""}
-            </td>
           </tr>`;
         })
         .join("")
-    : `<tr><td colspan="8" style="text-align:center;padding:16px;color:#64748b;">No employees found.</td></tr>`;
+    : `<tr><td colspan="9" style="text-align:center;padding:16px;color:#64748b;">No employees found.</td></tr>`;
 
   const html = `<!DOCTYPE html>
   <html>
@@ -122,18 +129,17 @@ export function exportEmployeesPDF(
       </div>
     </div>
     <table>
-      <thead>
-        <tr>
+      <thead><tr>
           <th style="width:24px;text-align:center">No.</th>
           <th>Employee Details</th>
-          <th>Position &amp; Level</th>
-          <th>Dept &amp; Business Unit / Site</th>
+          <th>Contact &amp; Identifiers</th>
           <th>Joining Terms</th>
+          <th>Division / Dept &amp; Business Unit / Site</th>
+          <th>Position &amp; Level</th>
+          <th>Salary</th>
           <th>Contract Details</th>
           <th style="text-align:center">Status</th>
-          <th>Contact &amp; Identifiers</th>
-        </tr>
-      </thead>
+        </tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="footer">

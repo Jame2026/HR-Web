@@ -6,6 +6,7 @@ interface EmployeesExportMenuProps {
   employees: Employee[];
   accountStatus?: Record<string, AccountStatus>;
   disabled?: boolean;
+  showSalary?: boolean;
 }
 
 type Format = "pdf" | "xlsx";
@@ -14,6 +15,7 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
   employees,
   accountStatus = {},
   disabled = false,
+  showSalary = false,
 }: EmployeesExportMenuProps) {
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState<Format | null>(null);
@@ -35,15 +37,15 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
       setOpen(false);
       try {
         if (fmt === "pdf") {
-          exportEmployeesPDF(employees, accountStatus);
+          exportEmployeesPDF(employees, accountStatus, { showSalary });
         } else if (fmt === "xlsx") {
-          await exportEmployeesXLSX(employees, accountStatus);
+          await exportEmployeesXLSX(employees, accountStatus, { showSalary });
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
       }
     },
-    [employees, accountStatus]
+    [employees, accountStatus, showSalary]
   );
 
   return (

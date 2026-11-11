@@ -109,7 +109,9 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
             <div className="flex items-center gap-2 border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <i className="ri-calendar-event-line text-slate-500" />
               <input
-                type="text"
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9/]*"
                 value={formatDisplayDate(startDate)}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="DD/MM/YYYY"
@@ -119,7 +121,9 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
             <div className="flex items-center gap-2 border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <i className="ri-calendar-event-line text-slate-500" />
               <input
-                type="text"
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9/]*"
                 value={formatDisplayDate(endDate)}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="DD/MM/YYYY"

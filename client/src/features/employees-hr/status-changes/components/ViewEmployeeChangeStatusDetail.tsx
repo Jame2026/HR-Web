@@ -3,7 +3,7 @@ import type { EmployeeMovement } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { DetailEmployeeInfo } from "./detail/DetailEmployeeInfo";
 import { DetailContractAndRateItems } from "./detail/DetailContractAndRateItems";
-import { MovementHistoryGridCard } from "./detail/MovementHistoryGridCard";
+import { EmployeeMovementCard } from "@/features/employees-hr/employees/components/overview/movements/EmployeeMovementCard";
 import { fetchMovementsByEmployeeId } from "../services/movementService";
 import { DEFAULT_PAYROLL_RATE_ITEMS } from "@/features/employees-hr/employees/constants";
 
@@ -191,17 +191,21 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
           {viewAll ? (
             <div className="space-y-6">
               {allMovements.map((m, idx) => (
-                <MovementHistoryGridCard
+                <EmployeeMovementCard
                   key={m.id || idx}
                   movement={m}
+                  employee={m.employees || emp}
                   isCurrent={idx === allMovements.length - 1}
+                  privacyHidden={!showRate}
                 />
               ))}
             </div>
           ) : (
-            <MovementHistoryGridCard
+            <EmployeeMovementCard
               movement={activeMovement}
+              employee={emp}
               isCurrent={activeMovement.id === allMovements[allMovements.length - 1]?.id}
+              privacyHidden={!showRate}
             />
           )}
         </div>

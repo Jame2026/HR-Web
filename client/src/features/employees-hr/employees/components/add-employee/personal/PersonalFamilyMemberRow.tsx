@@ -1,3 +1,4 @@
+import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo, useState } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
@@ -34,9 +35,8 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
   };
 
   return (
-    <tr className="hover:bg-slate-50/60 transition-colors">
-      <td className="py-2 px-2.5 text-slate-500 font-medium">{idx + 1}</td>
-      <td className="py-2 px-2.5">
+    <HistoryEntry title="Family member" index={idx} onRemove={() => onRemove(idx)}>
+      <HistoryField label="Name">
         <input
           type="text"
           value={member.name}
@@ -44,8 +44,8 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
           placeholder="Name"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Relationship">
         <select
           value={member.relationship}
           onChange={(e) => onUpdate(idx, { ...member, relationship: e.target.value })}
@@ -59,15 +59,15 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
           <option value="Sister">Sister</option>
           <option value="Other">Other</option>
         </select>
-      </td>
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Date of Birth">
         <DatePickerDMY
           value={member.date_of_birth}
           onChange={(iso) => onUpdate(idx, { ...member, date_of_birth: iso })}
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Gender">
         <select
           value={member.gender || "Male"}
           onChange={(e) => onUpdate(idx, { ...member, gender: e.target.value })}
@@ -77,8 +77,8 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
           <option value="Female">Female</option>
           <option value="Other">Other</option>
         </select>
-      </td>
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Nationality">
         <input
           type="text"
           value={member.nationality || "Khmer"}
@@ -86,16 +86,16 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
           placeholder="Khmer"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-      <td className="py-2 px-2.5 text-center">
+      </HistoryField>
+      <HistoryField label="Tax Filing">
         <input
           type="checkbox"
           checked={Boolean(member.tax_filing)}
           onChange={(e) => onUpdate(idx, { ...member, tax_filing: e.target.checked })}
           className="w-4 h-4 rounded text-[#253C7D] focus:ring-[#253C7D] border-slate-300 cursor-pointer"
         />
-      </td>
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Phone Number">
         <input
           type="text"
           value={member.phone_number || ""}
@@ -103,17 +103,16 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
           placeholder="Phone"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-      <td className="py-2 px-2.5">
-        <input
-          type="text"
+      </HistoryField>
+      <HistoryField label="Remark" wide>
+        <textarea rows={2}
           value={member.remark}
           onChange={(e) => onUpdate(idx, { ...member, remark: e.target.value })}
           placeholder="Remark"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Attachment" wide>
         {uploading ? (
           <div className="flex items-center gap-1.5 text-blue-600 text-[10px] font-bold py-1">
             <i className="ri-loader-4-line animate-spin text-sm" />
@@ -150,17 +149,7 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
             className="w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
           />
         )}
-      </td>
-      <td className="py-2 px-2.5 text-center">
-        <button
-          type="button"
-          onClick={() => onRemove(idx)}
-          className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-          title="Remove"
-        >
-          <i className="ri-delete-bin-line text-sm" />
-        </button>
-      </td>
-    </tr>
+      </HistoryField>
+    </HistoryEntry>
   );
 });

@@ -9,7 +9,7 @@ import { ImportChangeStatusModal } from "./components/ImportChangeStatusModal";
 import { EditMovementInfoModal } from "@/features/employees-hr/employees/components/overview/movements/EditMovementInfoModal";
 import { useMovementsData } from "./hooks/useMovementsData";
 import { useMovementsFilter } from "./hooks/useMovementsFilter";
-import { deleteMovement, deleteMovements } from "./services/movementService";
+import { deleteMovement, deleteMovements, MovementDeletionError } from "./services/movementService";
 import { toast } from "@/components/Toast";
 import type { EmployeeMovement } from "./types";
 import { usePermissions } from "@/features/auth";
@@ -112,14 +112,18 @@ export default function MovementsPage() {
   }, []);
 
   const handleDelete = async (m: EmployeeMovement) => {
-    await deleteMovement(m.id);
-    toast("Record Deleted", "Change status record deleted successfully.", "success");
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      next.delete(m.id);
-      return next;
-    });
-    await loadData();
+    try {
+      await deleteMovement(m.id);
+      toast("Record Deleted", "Change status record deleted successfully.", "success");
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(m.id);
+        return next;
+      });
+      await loadData();
+    } catch (err) {
+      toast("Delete Failed", err instanceof Error ? err.message : "Failed to delete change status record.", "error");
+    }
   };
 
   const handleBulkDelete = async () => {
@@ -138,7 +142,8 @@ export default function MovementsPage() {
       await loadData();
     } catch (err) {
       console.error("Bulk delete error:", err);
-      toast("Delete Failed", "Failed to delete selected change status records.", "error");
+      if (err instanceof MovementDeletionError) setSelectedIds(new Set(err.failedIds));
+      toast("Delete Failed", err instanceof Error ? err.message : "Failed to delete selected change status records.", "error");
     } finally {
       setDeletingBulk(false);
     }

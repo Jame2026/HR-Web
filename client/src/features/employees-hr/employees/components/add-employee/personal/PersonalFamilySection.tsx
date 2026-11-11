@@ -46,31 +46,14 @@ export const PersonalFamilySection = memo(function PersonalFamilySection({
         <button
           type="button"
           onClick={handleAdd}
-          className="w-7 h-7 rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
+          className="w-7 h-7 rounded-none border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
           title="Add Family Member"
         >
           <i className="ri-add-line" />
         </button>
       </div>
 
-      <div className="border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
-        <table className="w-full text-xs text-left min-w-[960px]">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold text-[11px]">
-            <tr>
-              <th className="py-2 px-2.5 w-10">No.</th>
-              <th className="py-2 px-2.5">Name</th>
-              <th className="py-2 px-2.5">Relationship</th>
-              <th className="py-2 px-2.5">Date of Birth</th>
-              <th className="py-2 px-2.5">Gender</th>
-              <th className="py-2 px-2.5">Nationality</th>
-              <th className="py-2 px-2.5 text-center">Tax Filing</th>
-              <th className="py-2 px-2.5">Phone Number</th>
-              <th className="py-2 px-2.5">Remark</th>
-              <th className="py-2 px-2.5">Attachment</th>
-              <th className="py-2 px-2.5 w-10 text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+      <div className="space-y-4">
             {form.family_members && form.family_members.length > 0 ? (
               form.family_members.map((member, idx) => (
                 <PersonalFamilyMemberRow
@@ -82,25 +65,20 @@ export const PersonalFamilySection = memo(function PersonalFamilySection({
                 />
               ))
             ) : (
-              <tr>
-                <td colSpan={10} className="py-6 text-center text-slate-400 font-medium">
+              <div className="flex items-center justify-between gap-4 rounded-none border border-dashed border-slate-200 bg-slate-50 px-5 py-6 text-sm text-slate-400"><span>
                   Empty Family Members
-                </td>
-                <td className="py-6 text-center">
+                </span><div>
                   <button
                     type="button"
                     onClick={handleAdd}
-                    className="w-5 h-5 mx-auto rounded-full border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
+                    className="w-5 h-5 mx-auto rounded-none border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
                     title="Add Family Member"
                   >
                     <i className="ri-add-line" />
                   </button>
-                </td>
-              </tr>
+                </div></div>
             )}
-          </tbody>
-        </table>
-      </div>
+          </div>
     </div>
   );
 });

@@ -56,13 +56,19 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
       {!hasOutsideToday && !isCheckedIn && (
         <div className="space-y-2">
           {!isDeniedOrError && (
+            <div className="space-y-1">
+            <label htmlFor="attendance-check-in-note" className="text-xs font-medium text-slate-600 dark:text-slate-300">Check-in note / late arrival reason</label>
             <input
+              id="attendance-check-in-note"
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional note (e.g. Office / WFH)..."
+              placeholder="Enter a reason if checking in late..."
+              maxLength={2000}
               className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#253C7D] transition-all shadow-2xs"
             />
+            <p className="text-[11px] text-slate-500">A reason is required after the allowed grace period.</p>
+            </div>
           )}
 
           {isDeniedOrError && (
@@ -119,14 +125,14 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
               </div>
               <div className="flex items-center justify-between text-[10.5px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">Reason for Early Departure *</span>
-                <span className="text-slate-400 text-[10.5px] font-medium">{earlyCheckoutReason.length}/300 (min 30)</span>
+                <span className="text-slate-400 text-[10.5px] font-medium">{earlyCheckoutReason.length}/300</span>
               </div>
               <textarea
                 value={earlyCheckoutReason}
                 onChange={(e) => setEarlyCheckoutReason(e.target.value)}
                 rows={2}
                 maxLength={300}
-                placeholder="Reason for early departure (at least 30 characters)..."
+                placeholder="Reason for early departure..."
                 className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#253C7D] resize-none"
               />
             </div>
@@ -154,7 +160,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
           <button
             type="button"
             onClick={onClockOut}
-            disabled={processing || checkInStep === "locating" || (isEarlyCheckoutNow && earlyCheckoutReason.trim().length < 30)}
+            disabled={processing || checkInStep === "locating" || (isEarlyCheckoutNow && !earlyCheckoutReason.trim())}
             className={`w-full flex items-center justify-center gap-2 text-white font-bold py-2.5 px-4 rounded-lg text-xs transition-all disabled:opacity-60 cursor-pointer active:scale-98 shadow-sm ${
               isShiftEnded
                 ? "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 ring-2 ring-emerald-500/30"

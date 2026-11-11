@@ -112,7 +112,7 @@ export default function EmployeeProfile() {
             }`}
           >
             {activeTab === "personal" && <EmployeeProfileTab employee={employee} />}
-            {activeTab === "joining" && <JoiningInfoTab employee={employee} manager={manager} />}
+            {activeTab === "joining" && <JoiningInfoTab key={employee.id} employee={employee} manager={manager} />}
             {activeTab === "movement" && <MovementInfoCard employee={employee} />}
             {activeTab === "complaints" && <ComplaintSuggestionCard employee={employee} />}
             {activeTab === "warning" && <WarningInfoCard employee={employee} />}

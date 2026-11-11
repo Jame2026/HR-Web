@@ -41,6 +41,8 @@ export function useEmployeeProfile(id: string | undefined) {
 
   const loadEmployee = useCallback(async (empId: string) => {
     setLoading(true);
+    setEmployee(null);
+    setManager(null);
     const requestId = ++loadRequestId.current;
     let emp: any;
     try {
@@ -78,6 +80,7 @@ export function useEmployeeProfile(id: string | undefined) {
     const shiftAssignment = await api
       .get<any>(`/reference/managed-shifts/employee/${encodeURIComponent(empId)}`)
       .catch(() => null);
+    if (requestId !== loadRequestId.current) return;
     const assignedShift = shiftAssignment?.shift || null;
     const workingShiftName = assignedShift
       ? `${assignedShift.name || "Working shift"} (${String(assignedShift.start_time || "").slice(0, 5)} - ${String(assignedShift.end_time || "").slice(0, 5)})`
@@ -90,6 +93,7 @@ export function useEmployeeProfile(id: string | undefined) {
       api
         .get<any[]>("/reference/biometric-devices")
         .then((data) => {
+          if (requestId !== loadRequestId.current) return;
           const branchDevices = (data || []).filter((device) => device.branch_id === emp.branch_id);
           if (branchDevices.length === 0) {
             setHasBiometricDevice(false);
@@ -103,20 +107,21 @@ export function useEmployeeProfile(id: string | undefined) {
           });
           setHasBiometricDevice(matches);
         })
-        .catch(() => setHasBiometricDevice(false));
+        .catch(() => { if (requestId === loadRequestId.current) setHasBiometricDevice(false); });
     } else {
       setHasBiometricDevice(false);
     }
 
-    const rels = await loadEmployeeRelations(empId, emp);
-    setManager(rels.manager);
-    setReports(rels.reports);
-    setAllEmployees(rels.allEmployees);
-    setUserManagementUsers(rels.userManagementUsers || []);
-    setManagersList(rels.managersList);
-    setInterviews(rels.interviews);
-    setLeaveRequests(rels.leaveRequests);
-    setPayrollRecords(rels.payrollRecords);
+    const rels = await loadEmployeeRelations(empId, emp).catch(() => null);
+    if (requestId !== loadRequestId.current) return;
+    setManager(rels && emp.reports_to && rels.manager?.id === emp.reports_to ? rels.manager : null);
+    setReports(rels?.reports || []);
+    setAllEmployees(rels?.allEmployees || []);
+    setUserManagementUsers(rels?.userManagementUsers || []);
+    setManagersList(rels?.managersList || []);
+    setInterviews(rels?.interviews || []);
+    setLeaveRequests(rels?.leaveRequests || []);
+    setPayrollRecords(rels?.payrollRecords || []);
 
     setLoading(false);
   }, []);
@@ -124,6 +129,7 @@ export function useEmployeeProfile(id: string | undefined) {
   useEffect(() => {
     if (!id) return;
     loadEmployee(id);
+    return () => { loadRequestId.current += 1; };
   }, [id, loadEmployee]);
 
   const saveChanges = useCallback(async () => {
@@ -162,8 +168,8 @@ export function useEmployeeProfile(id: string | undefined) {
   return {
     canEdit,
     canViewSalary,
-    employee,
-    loading,
+    employee: employee?.id === id ? employee : null,
+    loading: loading || Boolean(employee && employee.id !== id),
     editing,
     setEditing,
     saving,

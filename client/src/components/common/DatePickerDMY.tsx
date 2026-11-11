@@ -102,7 +102,9 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   return (
     <div className="relative inline-flex items-center w-full">
       <input
-        type="text"
+        type="tel"
+        inputMode="numeric"
+        pattern="[0-9/]*"
         id={id}
         name={name}
         required={required}

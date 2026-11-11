@@ -14,6 +14,7 @@ interface AttendanceNotifyInput {
   time?: string; // "HH:MM" or "HH:MM:SS", company-timezone wall clock
   branchName?: string;
   department?: string;
+  reason?: string;
 }
 
 function escapeHtml(s: string): string {
@@ -71,6 +72,7 @@ export async function notifyAttendanceEvent(input: AttendanceNotifyInput) {
     if (timeLabel) lines.push(`🕒 <b>Time:</b> ${timeLabel}`);
     if (input.department) lines.push(`🗂 <b>Department:</b> ${escapeHtml(input.department)}`);
     if (input.branchName) lines.push(`🏢 <b>Branch:</b> ${escapeHtml(input.branchName)}`);
+    if (input.reason?.trim()) lines.push(`📝 <b>Reason:</b> ${escapeHtml(input.reason.trim())}`);
     lines.push(
       `⚠️ <b>Status:</b> ${input.exceptionMinutes ?? 0} min ${input.type === "in" ? "late" : "early"}`
     );

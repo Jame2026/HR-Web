@@ -51,6 +51,8 @@ export function useChangeStatusForm({
     setSupervisor,
     setSalaryType,
     setSalary,
+    setContractType,
+    setSalaryAfterProbation,
   } = fields;
 
   const selectedEmployee = useMemo(
@@ -113,8 +115,10 @@ export function useChangeStatusForm({
       const curSal = selectedEmployee.basic_salary != null ? String(selectedEmployee.basic_salary) :
         selectedEmployee.contract_rate != null ? String(selectedEmployee.contract_rate) : "";
       setSalary(curSal);
+      setContractType(selectedEmployee.contract_type || "");
+      setSalaryAfterProbation(selectedEmployee.contract_rate_after != null ? String(selectedEmployee.contract_rate_after) : "");
     }
-  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setSalaryType, setSalary]);
+  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setSalaryType, setSalary, setContractType, setSalaryAfterProbation]);
 
   const filteredEmployees = useMemo(() => {
     const q = empSearchQuery.trim().toLowerCase();
@@ -155,6 +159,8 @@ export function useChangeStatusForm({
         supervisor: fields.supervisor,
         salaryType: fields.salaryType,
         salary: fields.salary,
+        contractType: fields.contractType,
+        salaryAfterProbation: fields.salaryAfterProbation,
         remark: fields.remark,
         attachmentFile: fields.attachmentFile,
         allBuOptions: masterData.allBuOptions,
@@ -187,6 +193,7 @@ export function useChangeStatusForm({
     allPositionOptions: masterData.allPositionOptions,
     allEmployeeLevelOptions: masterData.allEmployeeLevelOptions,
     siteOptions: masterData.siteOptions,
+    contractTypes: Array.from(new Set([...masterData.contractTypes, fields.contractType].filter(Boolean))),
     reloadBranches: masterData.reloadBranches,
     reloadDivisions: masterData.reloadDivisions,
     reloadDepartments: masterData.reloadDepartments,

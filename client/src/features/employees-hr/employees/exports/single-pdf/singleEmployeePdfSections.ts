@@ -43,11 +43,7 @@ export function renderContactSection(e: Employee, fullAddress: string): string {
 }
 
 export function renderEmploymentSection(e: Employee, branchName: string, siteName: string, dept: string, pos: string, joinDate: string, managerName = "—"): string {
-  const lineManagerDisplay = managerName && managerName !== "—"
-    ? managerName
-    : e.line_manager && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(e.line_manager)
-    ? e.line_manager
-    : "—";
+  const lineManagerDisplay = managerName || "—";
 
   return `
     <div class="section-block">
@@ -57,6 +53,7 @@ export function renderEmploymentSection(e: Employee, branchName: string, siteNam
           <div class="data-item"><div class="data-label">Business Unit</div><div class="data-val">${branchName}</div></div>
           <div class="data-item"><div class="data-label">Department</div><div class="data-val">${dept}${e.division ? ` / ${e.division}` : ""}</div></div>
           <div class="data-item"><div class="data-label">Position</div><div class="data-val">${pos}</div></div>
+          <div class="data-item"><div class="data-label">Salary</div><div class="data-val-mono">${e.basic_salary ?? e.contract_rate ?? 0} ${e.contract_rate_currency || "USD"}</div></div>
           <div class="data-item"><div class="data-label">Employee Level</div><div class="data-val">${e.employee_level || "—"}</div></div>
           <div class="data-item"><div class="data-label">Employment Type</div><div class="data-val">${e.employment_type || "Full Time"}</div></div>
           <div class="data-item"><div class="data-label">Work Location</div><div class="data-val">${siteName}</div></div>

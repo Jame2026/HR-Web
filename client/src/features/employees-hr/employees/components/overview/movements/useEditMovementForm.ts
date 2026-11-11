@@ -37,6 +37,8 @@ export function useEditMovementForm({
     setSupervisor,
     setSalaryType,
     setSalary,
+    setContractType,
+    setSalaryAfterProbation,
     setRemark,
   } = fields;
   const [saving, setSaving] = useState<boolean>(false);
@@ -109,8 +111,11 @@ export function useEditMovementForm({
       employee.basic_salary != null ? String(employee.basic_salary) :
       employee.contract_rate != null ? String(employee.contract_rate) : "";
     setSalary(rawSal);
+    setContractType(newV.contract_type ?? employee.contract_type ?? "");
+    const salaryAfter = newV.salary_after_probation ?? newV.salary_after_contract ?? employee.contract_rate_after;
+    setSalaryAfterProbation(salaryAfter != null ? String(salaryAfter) : "");
     setRemark(movement?.remarks || employee.contract_remark || "");
-  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setSalaryType, setSalary, setRemark]);
+  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setSalaryType, setSalary, setRemark, setContractType, setSalaryAfterProbation]);
 
   const supervisorOptions = useMemo(() => {
     return allEmployees.filter((e) => e.id !== employee.id);
@@ -138,6 +143,8 @@ export function useEditMovementForm({
         salaryType: fields.salaryType,
         salary: fields.salary ? Number(fields.salary) : null,
         salaryFreq: "Monthly",
+        contractType: fields.contractType,
+        salaryAfter: fields.salaryAfterProbation !== "" ? Number(fields.salaryAfterProbation) : null,
         remarks: fields.remark,
         file: fields.attachmentFile,
       });
@@ -162,6 +169,7 @@ export function useEditMovementForm({
     allPositionOptions: masterData.allPositionOptions,
     allEmployeeLevelOptions: masterData.allEmployeeLevelOptions,
     siteOptions: masterData.siteOptions,
+    contractTypes: Array.from(new Set([...masterData.contractTypes, fields.contractType].filter(Boolean))),
     reloadBranches: masterData.reloadBranches,
     reloadSites: masterData.reloadWorkLocations,
     handleSubmit,

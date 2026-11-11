@@ -79,6 +79,7 @@ export async function saveMovementInfo(
     basic_salary: payload.salary,
     contract_rate_frequency: payload.salaryFreq || "Monthly",
     salary_after_contract: payload.salaryAfter,
+    salary_after_probation: payload.salaryAfter,
     contract_rate_after_frequency: payload.salaryAfterFreq || "Monthly",
   };
 
@@ -109,8 +110,7 @@ export async function saveMovementInfo(
     created_at: saved.created_at || movement?.created_at || new Date().toISOString(),
   };
 
-  try {
-    const empUpdatePayload: any = {
+  const empUpdatePayload: any = {
       site: payload.site || undefined,
       department: payload.department || undefined,
       role: newPos || undefined,
@@ -120,6 +120,8 @@ export async function saveMovementInfo(
       line_manager: payload.supervisor || undefined,
       contract_remark: payload.remarks || undefined,
     };
+    if (payload.contractType) empUpdatePayload.contract_type = payload.contractType;
+    if (payload.salaryAfter != null) empUpdatePayload.contract_rate_after = payload.salaryAfter;
     if (payload.division) empUpdatePayload.division = payload.division;
     if (payload.bu) {
       empUpdatePayload.company = payload.bu;
@@ -132,10 +134,10 @@ export async function saveMovementInfo(
     if (payload.salaryType) {
       empUpdatePayload.contract_rate_type = payload.salaryType;
     }
-    await updateEmployee(employee.id, empUpdatePayload);
-  } catch (err) {
-    console.warn("Could not sync employee profile fields:", err);
-  }
+    const employeeUpdate = await updateEmployee(employee.id, empUpdatePayload);
+    if (employeeUpdate.error) {
+      console.error("Movement saved, but employee profile sync failed:", employeeUpdate.error.message);
+    }
 
   return movementRecord;
 }

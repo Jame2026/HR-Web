@@ -18,6 +18,8 @@ interface SubmitParams {
   supervisor: string;
   salaryType: string;
   salary: string;
+  contractType: string;
+  salaryAfterProbation: string;
   remark: string;
   attachmentFile: File | null;
   allBuOptions: BranchOption[];
@@ -40,6 +42,8 @@ export async function submitChangeStatus({
   supervisor,
   salaryType,
   salary,
+  contractType,
+  salaryAfterProbation,
   remark,
   attachmentFile,
   allBuOptions,
@@ -82,11 +86,15 @@ export async function submitChangeStatus({
     designation: resolvedPosition,
     position: resolvedPosition,
     new_role: resolvedPosition,
+    contract_type: contractType || undefined,
+    salary_after: salaryAfterProbation !== "" ? Number(salaryAfterProbation) : undefined,
     employee_type: employeeType,
     employee_level: employeeLevel || undefined,
     supervisor: supervisor || undefined,
     salary: salary ? parseFloat(salary) : undefined,
     new_salary: salary ? parseFloat(salary) : undefined,
+    salary_type: salaryType,
+    contract_rate_type: salaryType,
   };
 
   const savedMovement = await recordEmployeeMovement({

@@ -1,3 +1,4 @@
+import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo, useState } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
@@ -57,38 +58,23 @@ export const PersonalTrainingSection = memo(function PersonalTrainingSection({
     <div className="pt-6 border-t border-slate-200 w-full">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
-          Tranning History Info
+          Training History Info
         </h3>
         <button
           type="button"
           onClick={handleAdd}
-          className="w-7 h-7 rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
-          title="Add Tranning History"
+          className="w-7 h-7 rounded-none border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
+          title="Add Training History"
         >
           <i className="ri-add-line" />
         </button>
       </div>
 
-      <div className="border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
-        <table className="w-full text-xs text-left min-w-[750px]">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold text-[11px]">
-            <tr>
-              <th className="py-2 px-3 w-12">No.</th>
-              <th className="py-2 px-3">Institue</th>
-              <th className="py-2 px-3">Subject</th>
-              <th className="py-2 px-3">Start Date</th>
-              <th className="py-2 px-3">End Date</th>
-              <th className="py-2 px-3">Remark</th>
-              <th className="py-2 px-3">Attachment</th>
-              <th className="py-2 px-3 w-12 text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+      <div className="space-y-4">
             {form.training_history && form.training_history.length > 0 ? (
               form.training_history.map((train, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                  <td className="py-2 px-3 text-slate-500 font-medium">{idx + 1}</td>
-                  <td className="py-2 px-3">
+                <HistoryEntry key={idx} title="Training" index={idx} onRemove={() => handleRemove(idx)}>
+                  <HistoryField label="Institute">
                     <input
                       type="text"
                       value={train.institue}
@@ -96,8 +82,8 @@ export const PersonalTrainingSection = memo(function PersonalTrainingSection({
                       placeholder="Institute / Organization"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3">
+                  </HistoryField>
+                  <HistoryField label="Subject">
                     <input
                       type="text"
                       value={train.subject}
@@ -105,31 +91,30 @@ export const PersonalTrainingSection = memo(function PersonalTrainingSection({
                       placeholder="Subject / Course"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3">
+                  </HistoryField>
+                  <HistoryField label="Start Date">
                     <DatePickerDMY
                       value={train.start_date}
                       onChange={(iso) => updateField(idx, "start_date", iso)}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3">
+                  </HistoryField>
+                  <HistoryField label="End Date">
                     <DatePickerDMY
                       value={train.end_date}
                       onChange={(iso) => updateField(idx, "end_date", iso)}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3">
-                    <input
-                      type="text"
+                  </HistoryField>
+                  <HistoryField label="Remark" wide>
+                    <textarea rows={2}
                       value={train.remark}
                       onChange={(e) => updateField(idx, "remark", e.target.value)}
                       placeholder="Remark"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
                     />
-                  </td>
-                  <td className="py-2 px-3">
+                  </HistoryField>
+                  <HistoryField label="Attachment" wide>
                     {uploadingIdx === idx ? (
                       <div className="flex items-center gap-1.5 text-blue-600 text-[10px] font-bold py-1">
                         <i className="ri-loader-4-line animate-spin text-sm" />
@@ -164,36 +149,21 @@ export const PersonalTrainingSection = memo(function PersonalTrainingSection({
                         className="w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
                       />
                     )}
-                  </td>
-                  <td className="py-2 px-3 text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(idx)}
-                      className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                      title="Remove"
-                    >
-                      <i className="ri-delete-bin-line text-sm" />
-                    </button>
-                  </td>
-                </tr>
+                  </HistoryField>
+                </HistoryEntry>
               ))
             ) : (
-              <tr>
-                <td colSpan={7} className="py-6 text-center text-slate-400 font-medium">Empty Tranning Histories</td>
-                <td className="py-6 text-center">
+              <div className="flex items-center justify-between gap-4 rounded-none border border-dashed border-slate-200 bg-slate-50 px-5 py-6 text-sm text-slate-400"><span>Empty Training Histories</span><div>
                   <button
                     type="button"
                     onClick={handleAdd}
-                    className="w-5 h-5 mx-auto rounded-full border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
+                    className="w-5 h-5 mx-auto rounded-none border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
                   >
                     <i className="ri-add-line" />
                   </button>
-                </td>
-              </tr>
+                </div></div>
             )}
-          </tbody>
-        </table>
-      </div>
+          </div>
     </div>
   );
 });

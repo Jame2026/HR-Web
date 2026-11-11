@@ -14,6 +14,8 @@ export function useChangeStatusFields() {
   const [isSupervisorDropdownOpen, setIsSupervisorDropdownOpen] = useState<boolean>(false);
   const [salaryType, setSalaryType] = useState<string>("Gross");
   const [salary, setSalary] = useState<string>("");
+  const [contractType, setContractType] = useState<string>("");
+  const [salaryAfterProbation, setSalaryAfterProbation] = useState<string>("");
   const [remark, setRemark] = useState<string>("");
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
 
@@ -42,6 +44,8 @@ export function useChangeStatusFields() {
     setSupervisor("");
     setSalaryType("Gross");
     setSalary("");
+    setContractType("");
+    setSalaryAfterProbation("");
     setRemark("");
     setAttachmentFile(null);
   }, []);
@@ -61,6 +65,8 @@ export function useChangeStatusFields() {
     supervisorDropdownRef,
     salaryType, setSalaryType,
     salary, setSalary,
+    contractType, setContractType,
+    salaryAfterProbation, setSalaryAfterProbation,
     remark, setRemark,
     attachmentFile, setAttachmentFile,
     resetFields,

@@ -10,7 +10,7 @@ import { buildMovementChanges, type MovementEmployeeInput } from "./movementPayl
 import { updateEmployeeOnMovement, persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
-import { api } from "@/shared/lib/apiClient";
+import { api, ApiClientError } from "@/shared/lib/apiClient";
 
 export { getStoredLocalMovements, saveLocalMovement, deleteLocalMovement, deleteLocalMovements, recordInitialJoiningMovement };
 
@@ -80,52 +80,46 @@ export async function fetchMovementsByEmployeeId(employeeId: string): Promise<Em
   return all.filter((m) => m.employee_id === employeeId || m.employees?.id === employeeId);
 }
 
-export async function deleteMovement(id: string): Promise<boolean> {
-  try {
-    deleteLocalMovement(id);
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+export class MovementDeletionError extends Error {
+  readonly failedIds: string[];
 
-    if (isUuid) {
-      await Promise.allSettled([
-        recordTable("employee_movements").update({ deleted_at: new Date().toISOString() }).eq("id", id),
-        recordTable("employee_movements").delete().eq("id", id),
-      ]);
-    } else {
-      await Promise.allSettled([
-      ]);
-    }
-    window.dispatchEvent(new CustomEvent("employee-movement-created"));
-    return true;
-  } catch (err) {
-    console.warn("Delete movement error:", err);
-    deleteLocalMovement(id);
-    window.dispatchEvent(new CustomEvent("employee-movement-created"));
-    return true;
+  constructor(message: string, failedIds: string[]) {
+    super(message);
+    this.name = 'MovementDeletionError';
+    this.failedIds = failedIds;
   }
 }
 
-export async function deleteMovements(ids: string[]): Promise<boolean> {
-  if (!ids || ids.length === 0) return true;
-  try {
-    deleteLocalMovements(ids);
-    const uuids = ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+export async function deleteMovement(id: string): Promise<boolean> {
+  await deleteMovements([id]);
+  return true;
+}
 
-    const promises: Promise<any>[] = [];
-    if (uuids.length > 0) {
-      promises.push(
-        Promise.resolve(recordTable("employee_movements").update({ deleted_at: new Date().toISOString() }).in("id", uuids)),
-        Promise.resolve(recordTable("employee_movements").delete().in("id", uuids)),
-      );
+export async function deleteMovements(ids: string[]): Promise<boolean> {
+  const uniqueIds = [...new Set(ids)];
+  if (uniqueIds.length === 0) return true;
+  const results = await Promise.allSettled(uniqueIds.map(async (id) => {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      try {
+        await api.delete(`/hr/movements/${encodeURIComponent(id)}`);
+      } catch (error) {
+        // A 404 means an earlier request already removed this soft-deleted row.
+        if (!(error instanceof ApiClientError) || error.statusCode !== 404) throw error;
+      }
+    } else if (!getStoredLocalMovements().some((movement) => movement.id === id)) {
+      throw new Error('This movement is read-only or is no longer available.');
     }
-    await Promise.allSettled(promises);
-    window.dispatchEvent(new CustomEvent("employee-movement-created"));
-    return true;
-  } catch (err) {
-    console.warn("Delete movements bulk error:", err);
-    deleteLocalMovements(ids);
-    window.dispatchEvent(new CustomEvent("employee-movement-created"));
-    return true;
+    deleteLocalMovement(id);
+  }));
+  window.dispatchEvent(new CustomEvent("employee-movement-created"));
+  const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+  if (failures.length) {
+    throw new MovementDeletionError(
+      `Failed to delete ${failures.length} of ${uniqueIds.length} selected record(s): ${failures[0].reason?.message || "Request failed"}`,
+      uniqueIds.filter((_, index) => results[index].status === 'rejected'),
+    );
   }
+  return true;
 }
 
 interface CreateMovementParams {

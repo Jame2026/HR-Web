@@ -8,7 +8,6 @@ interface EmployeeMovementCardProps {
   employee: Employee;
   isCurrent?: boolean;
   privacyHidden?: boolean;
-  onClickDetails?: (m: EmployeeMovement) => void;
 }
 
 const formatDateHyphen = (d?: string | null): string => {
@@ -104,7 +103,6 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
   employee,
   isCurrent = false,
   privacyHidden = false,
-  onClickDetails,
 }: EmployeeMovementCardProps) {
   const title = formatMovementTitle(m);
   const dateStr = formatDateHyphen(m.effective_date);
@@ -149,13 +147,7 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
   const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : salaryDisplay;
 
   const rawTaxMethod = m.new_values?.tax_method || (employee as any)?.tax_method;
-  const rawSalaryFreq = m.new_values?.contract_rate_frequency || (employee as any)?.contract_rate_frequency;
-  const salaryBadge =
-    rawTaxMethod && rawTaxMethod !== "Resident"
-      ? rawTaxMethod
-      : rawTaxMethod === "Resident"
-      ? "Gross"
-      : rawSalaryFreq || "Gross";
+  const salaryBadge = m.new_values?.salary_type || m.new_values?.contract_rate_type || (employee as any)?.contract_rate_type || (rawTaxMethod === "Non-Resident" ? "Net" : "Gross");
 
   const remarks = m.remarks || "";
   const hasRemark = Boolean(remarks.trim());
@@ -181,8 +173,7 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
 
   return (
     <div
-      onClick={() => onClickDetails && onClickDetails(m)}
-      className={`bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md pl-4 pr-5 py-3.5 relative shadow-xs hover:shadow-sm transition-all cursor-pointer ${accentBorder}`}
+      className={`bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md pl-4 pr-5 py-3.5 relative shadow-xs ${accentBorder}`}
     >
       {/* Card Header */}
       <div className="flex items-center gap-2 mb-3.5 flex-wrap">

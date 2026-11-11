@@ -3,6 +3,7 @@ import { api } from "@/shared/lib/apiClient";
 import { formatDMY } from "../dateUtils";
 import { formatKhmerFullName } from "../nameUtils";
 import { resolveReportEmploymentStatus } from "../constants";
+import { EMPLOYEE_FULL_REPORT_HEADERS } from "./employeeFullReportOrder";
 
 const getXLSX = async () => {
   return await import("xlsx");
@@ -26,6 +27,7 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
   const bankName = e.bank_name || (e.bank_accounts?.[0]?.payment_method ?? "—");
   const bankAccount = e.bank_account_number || (e.bank_accounts?.[0]?.account_number ?? "—");
   const emContact = e.emergency_contact_name || (e.emergency_contacts?.[0]?.contact_person ?? "—");
+  const emRelationship = e.emergency_contacts?.[0]?.relationship ?? "—";
   const emPhone = e.emergency_phone_number || (e.emergency_contacts?.[0]?.phone_number ?? "—");
   const fullAddr = [e.current_address, e.permanent_city, e.permanent_province, e.permanent_country].filter(Boolean).join(", ") || e.permanent_address || "—";
 
@@ -33,18 +35,16 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
     Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
 
   let managerName = "—";
-  const managerTarget = e.reports_to || (isUuid(e.line_manager) ? e.line_manager : null);
+  const managerTarget = e.reports_to !== e.id ? e.reports_to : null;
   if (managerTarget && isUuid(managerTarget)) {
     const [mgr] = await api
       .get<Pick<Employee, "id" | "first_name" | "last_name" | "full_name">[]>(
         `/employees/manager-names?ids=${encodeURIComponent(managerTarget)}`
       )
       .catch(() => []);
-    if (mgr) {
+    if (mgr?.id === managerTarget) {
       managerName = formatKhmerFullName(mgr);
     }
-  } else if (e.line_manager && !isUuid(e.line_manager)) {
-    managerName = e.line_manager;
   }
 
   // ── Sheet 1: Master Directory Format (All 49 Form Columns) ──
@@ -71,11 +71,13 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
     "Current Address": e.current_address || fullAddr,
     "Permanent Address": e.permanent_address || fullAddr,
     "Emergency Contact Name": emContact,
+    "Emergency Contact Relationship": emRelationship,
     "Emergency Contact Phone": emPhone,
     "Business Unit": branchName,
     "Division": e.division || "—",
     "Department": department,
     "Position / Role": position,
+    "Salary": e.basic_salary ?? e.contract_rate ?? 0,
     "Employee Level": e.employee_level || "—",
     "Employment Type": e.employment_type || "Full Time",
     "Work Location / Site": siteName,
@@ -97,8 +99,11 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
     "Bank Account Number": bankAccount,
   }];
 
-  const wsDirectory = XLSX.utils.json_to_sheet(directoryRow);
-  wsDirectory["!cols"] = Object.keys(directoryRow[0]).map(() => ({ wch: 22 }));
+  const directoryHeaders = EMPLOYEE_FULL_REPORT_HEADERS.filter((field) => field in directoryRow[0]);
+  const wsDirectory = XLSX.utils.aoa_to_sheet([directoryHeaders, ...directoryRow.map((row) => directoryHeaders.map((field) => row[field as keyof typeof row]))]);
+  wsDirectory["!cols"] = directoryHeaders.map(() => ({ wch: 22 }));
+  wsDirectory["!wrapText"] = true;
+  wsDirectory["!freezeRows"] = 1;
   XLSX.utils.book_append_sheet(wb, wsDirectory, "Directory Data");
 
   // ── Sheet 2: Structured Dossier & Sub-Tables ──
@@ -122,6 +127,7 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
     ["--- EMPLOYMENT & ORGANIZATIONAL TERMS ---"],
     ["Business Unit", branchName, "Division", e.division || "—"],
     ["Department", department, "Position", position],
+    ["Salary", e.basic_salary ?? e.contract_rate ?? 0, "Currency", currency],
     ["Employee Level", e.employee_level || "—", "Employment Type", e.employment_type || "Full Time"],
     ["Work Site Location", siteName, "Line Manager / Reports To", managerName],
     ["Biometric ID", e.biometric_user_id || "—", "Employment Status", status],
@@ -179,7 +185,18 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
     dossierRows.push(["—", "No prior employment recorded", "—", "—", "—"]);
   }
 
-  const wsDossier = XLSX.utils.aoa_to_sheet(dossierRows);
+  const sectionOrder = ['PERSONAL INFORMATION', 'CONTACT & RESIDENTIAL ADDRESS', 'EMERGENCY CONTACTS', 'FAMILY MEMBERS & DEPENDENTS', 'EDUCATION HISTORY', 'PRIOR WORK EXPERIENCE', 'EMPLOYMENT & ORGANIZATIONAL TERMS', 'PAYROLL, COMPENSATION & BANKING'];
+  const dossierSections: { title: string; rows: typeof dossierRows }[] = [];
+  const introduction: typeof dossierRows = [];
+  for (const row of dossierRows) {
+    const title = String(row[0] || '').match(/^--- (.+) ---$/)?.[1];
+    if (title) dossierSections.push({ title, rows: [row] });
+    else if (dossierSections.length) dossierSections[dossierSections.length - 1].rows.push(row);
+    else introduction.push(row);
+  }
+  dossierSections.sort((left, right) => sectionOrder.indexOf(left.title) - sectionOrder.indexOf(right.title));
+  const wsDossier = XLSX.utils.aoa_to_sheet([...introduction, ...dossierSections.flatMap((section) => section.rows)]);
+  wsDossier["!wrapText"] = true;
   wsDossier["!cols"] = [{ wch: 26 }, { wch: 30 }, { wch: 24 }, { wch: 32 }, { wch: 24 }];
   XLSX.utils.book_append_sheet(wb, wsDossier, "Detailed Dossier");
 

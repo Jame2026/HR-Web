@@ -1,10 +1,12 @@
-import { memo } from "react";
+import "./historyEntry.css";
+import { memo, useId } from "react";
 import type { PersonalSectionProps } from "./types";
 
 export const PersonalPermanentAddressSection = memo(function PersonalPermanentAddressSection({
   form,
   onChange,
 }: PersonalSectionProps) {
+  const addressId = useId();
   const handleCurrentAddressChange = (val: string) => {
     onChange("current_address", val);
     if (form.same_as_present_address !== false) {
@@ -20,11 +22,11 @@ export const PersonalPermanentAddressSection = memo(function PersonalPermanentAd
   };
 
   return (
-    <div className="pt-6 border-t border-slate-200 w-full space-y-5">
+    <div className="employee-history-entry pt-4 border-t border-slate-200 w-full space-y-3">
       {/* 1. Current / Present Address */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-lg bg-[#253C7D] text-white flex items-center justify-center text-xs shadow-2xs">
+          <span className="w-6 h-6 rounded-none bg-[#253C7D] text-white flex items-center justify-center text-xs ">
             <i className="ri-map-pin-line text-xs" />
           </span>
           <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
@@ -33,15 +35,16 @@ export const PersonalPermanentAddressSection = memo(function PersonalPermanentAd
         </div>
 
         <div>
-          <label className="block text-xs font-extrabold text-slate-700 mb-1">
+          <label htmlFor={`${addressId}-current`} className="block text-xs font-extrabold text-slate-700 mb-1">
             Current Address
           </label>
           <input
+            id={`${addressId}-current`}
             type="text"
             value={form.current_address || ""}
             onChange={(e) => handleCurrentAddressChange(e.target.value)}
             placeholder="e.g. Street 271, Sangkat Boeng Tumpun, Phnom Penh"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] transition-all shadow-2xs"
+            className="w-full px-3.5 py-2.5 rounded-none bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] transition-all "
           />
         </div>
       </div>
@@ -49,7 +52,7 @@ export const PersonalPermanentAddressSection = memo(function PersonalPermanentAd
       {/* 2. Permanent Address */}
       <div className="space-y-3 pt-2">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-lg bg-[#253C7D] text-white flex items-center justify-center text-xs shadow-2xs">
+          <span className="w-6 h-6 rounded-none bg-[#253C7D] text-white flex items-center justify-center text-xs ">
             <i className="ri-map-pin-user-line text-xs" />
           </span>
           <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
@@ -58,21 +61,22 @@ export const PersonalPermanentAddressSection = memo(function PersonalPermanentAd
         </div>
 
         <div>
-          <label className="block text-xs font-extrabold text-slate-700 mb-1">
+          <label htmlFor={`${addressId}-permanent`} className="block text-xs font-extrabold text-slate-700 mb-1">
             Permanent Address
           </label>
           <input
+            id={`${addressId}-permanent`}
             type="text"
             value={form.permanent_address || ""}
             onChange={(e) => onChange("permanent_address", e.target.value)}
             placeholder="e.g. Street 271, Sangkat Boeng Tumpun, Phnom Penh"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] transition-all shadow-2xs"
+            className="w-full px-3.5 py-2.5 rounded-none bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] transition-all "
           />
         </div>
 
         {/* Same as Present Address Toggle */}
         <div className="pt-1">
-          <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer select-none transition-colors shadow-2xs">
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-none cursor-pointer select-none transition-colors ">
             <input
               type="checkbox"
               checked={form.same_as_present_address !== false}

@@ -76,11 +76,12 @@ try {
   check('no site: work location is empty', rec?.work_location_id === null);
   check('second check-in is refused', await rejects(() => self.checkIn(EMP, {}, at(MON, '08:10')), 409));
 
-  check('early check-out without a reason is refused', await rejects(() => self.checkOut(EMP, {}, at(MON, '16:00')), 400, /30 characters/));
-  check('a short reason is refused', await rejects(() => self.checkOut(EMP, { earlyReason: 'doctor' }, at(MON, '16:00')), 400));
-  const reason = 'Doctor appointment for my child at the clinic';
+  check('early check-out without a reason is refused', await rejects(() => self.checkOut(EMP, {}, at(MON, '16:00')), 400, /reason for early check-out/));
+  check('a whitespace-only reason is refused', await rejects(() => self.checkOut(EMP, { earlyReason: '   ' }, at(MON, '16:00')), 400));
+  const reason = 'doctor';
   const outRes = await self.checkOut(EMP, { earlyReason: reason }, at(MON, '16:00'));
   const done = await today(EMP);
+  check('a short reason is accepted', outRes.earlyLeave === true && Boolean(done?.clock_out));
   check('check-out stores early minutes and hours minus lunch', done?.early_leave_minutes === 45 && Number(done?.hours_worked) === 6.92, { early: done?.early_leave_minutes, hours: done?.hours_worked });
   check('early reason is appended to the notes', done?.notes === `traffic\nEarly checkout reason: ${reason}` && outRes.earlyLeave === true);
   check('second check-out is refused', await rejects(() => self.checkOut(EMP, {}, at(MON, '17:00')), 409));
@@ -89,12 +90,18 @@ try {
   const siteRec = await today(SITE_EMP);
   check('site hours apply (09:00 start, grace 15 from defaults)', siteIn.record.status === 'ontime' && siteRec?.late_minutes === 0 && siteRec?.work_location_id === SITE, siteRec);
 
-  check('Sunday is not a working day', await rejects(() => self.checkIn(EMP, {}, at('2026-11-08', '08:00')), 400, /working day/));
+  check('Sunday check-in is accepted', Boolean((await self.checkIn(EMP, {}, at('2026-11-08', '08:00'))).record.clock_in));
   await prisma.system_settings.create({ data: { key: 'working_days', value: '[1,2,3,4,5]' } });
-  check('working days come from settings', await rejects(() => self.checkIn(EMP, {}, at('2026-11-07', '08:00')), 400, /working day/));
+  check('Saturday check-in is accepted despite weekday-only settings', Boolean((await self.checkIn(EMP, {}, at('2026-11-07', '08:00'))).record.clock_in));
   await prisma.system_settings.deleteMany({ where: { key: 'working_days' } });
 
   const TUE = '2026-11-03';
+  check('16-minute late arrival requires a reason with a 15-minute grace period', await rejects(() => self.checkIn(SITE_EMP, {}, at(TUE, '09:16')), 400, /reason for late check-in/));
+  check('late arrival rejects a whitespace-only reason', await rejects(() => self.checkIn(SITE_EMP, { notes: '   ' }, at(TUE, '09:16')), 400));
+  const lateArrival = await self.checkIn(SITE_EMP, { notes: 'Traffic' }, at(TUE, '09:16'));
+  check('late arrival accepts and saves a short reason', lateArrival.record.status === 'late' && lateArrival.record.notes === 'Traffic');
+  const withinGrace = await self.checkIn(SITE_EMP, {}, at('2026-11-06', '09:15'));
+  check('15-minute arrival stays within grace without a reason', withinGrace.record.status === 'ontime');
   await prisma.$executeRawUnsafe(`INSERT INTO public.attendance_records (employee_id, date, clock_in, status, deleted_at, deleted_by) VALUES ('${EMP}', '${TUE}', '07:00', 'ontime', now(), 'hr@test.local')`);
   await self.checkIn(EMP, {}, at(TUE, '07:40'));
   const revived = await today(EMP, TUE);
@@ -111,7 +118,7 @@ try {
   const site = await call('GET', '/attendance/my-site', token);
   check('my-site returns the branch schedule', site.status === 200 && site.body.data?.site?.work_start_time === '07:45' && site.body.data?.defaultWorkLocationId === null, site.body);
   check('an account without an employee record cannot clock in', (await call('POST', '/attendance/check-in', noEmpToken, {})).status === 403);
-  const forged = await call('POST', '/attendance/check-in', token, { employee_id: EMP, clock_in: '06:00', status: 'ontime', late_minutes: 0 });
+  const forged = await call('POST', '/attendance/check-in', token, { employee_id: EMP, clock_in: '06:00', status: 'ontime', late_minutes: 0, notes: 'HTTP smoke check-in' });
   const mine = await prisma.attendance_records.findFirst({ where: { employee_id: HTTP_EMP } });
   check('client-sent time, status and employee are ignored', (forged.status === 201 && mine?.clock_in?.toISOString().slice(11, 16) !== '06:00' && mine?.employee_id === HTTP_EMP)
     || (forged.status === 400 && /working day/.test(JSON.stringify(forged.body)) && !mine), { status: forged.status, body: forged.body });

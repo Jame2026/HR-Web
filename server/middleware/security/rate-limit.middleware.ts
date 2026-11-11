@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { tokenService } from '../../modules/auth/services/token.service.js';
 
 interface RateLimitOptions {
   windowMs: number;
@@ -32,7 +33,7 @@ export function createRateLimiter(options: RateLimitOptions) {
   const storage = new Map<string, ClientHistory>();
 
   // Cleanup expired hits every 5 minutes
-  setInterval(() => {
+  const cleanupTimer = setInterval(() => {
     const now = Date.now();
     const cutoff = now - windowMs;
     for (const [key, record] of storage.entries()) {
@@ -44,6 +45,7 @@ export function createRateLimiter(options: RateLimitOptions) {
       }
     }
   }, 5 * 60 * 1000);
+  cleanupTimer.unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
     if (skip(req)) {
@@ -81,14 +83,46 @@ export function createRateLimiter(options: RateLimitOptions) {
   };
 }
 
-/**
- * Standard API rate limiter: 120 requests per minute
- */
-export const generalApiLimiter = createRateLimiter({
-  windowMs: 60 * 1000,
-  max: 120,
-  message: 'API rate limit exceeded. Please wait a minute before making more requests.',
-});
+function positiveLimit(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** Allow navigation and polling without pooling all signed-in users behind one IP. */
+export function createGeneralApiLimiter({
+  windowMs = 60 * 1000,
+  authenticatedMax = positiveLimit(process.env.API_AUTHENTICATED_RATE_LIMIT, 600),
+  anonymousMax = positiveLimit(process.env.API_ANONYMOUS_RATE_LIMIT, 120),
+  verifyToken = (token: string) => tokenService.verifyAccessToken(token),
+}: {
+  windowMs?: number;
+  authenticatedMax?: number;
+  anonymousMax?: number;
+  verifyToken?: (token: string) => Promise<{ sub: string } | null>;
+} = {}) {
+  const subjects = new WeakMap<Request, string>();
+  const message = 'API rate limit exceeded. Please wait a minute before making more requests.';
+  const authenticatedLimiter = createRateLimiter({
+    windowMs, max: authenticatedMax, message,
+    keyGenerator: (req) => subjects.get(req)!,
+  });
+  const anonymousLimiter = createRateLimiter({ windowMs, max: anonymousMax, message });
+
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const authorization = req.headers.authorization;
+    const token = authorization?.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    // Verify the signature before using a claimed identity as a bucket key.
+    // Endpoint authentication still checks session validity and permissions.
+    const claims = token ? await verifyToken(token).catch(() => null) : null;
+    if (claims?.sub) {
+      subjects.set(req, claims.sub);
+      return authenticatedLimiter(req, res, next);
+    }
+    return anonymousLimiter(req, res, next);
+  };
+}
+
+export const generalApiLimiter = createGeneralApiLimiter();
 
 /**
  * Login endpoint flood limiter: protects server from automated flood attacks

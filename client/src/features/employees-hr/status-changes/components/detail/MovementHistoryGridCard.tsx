@@ -145,6 +145,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
   const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "150.00";
 
   const remark = m.remarks || `${typeLabel} Status`;
+  const salaryType = m.new_values?.salary_type || m.new_values?.contract_rate_type || (emp as any)?.contract_rate_type || "Gross";
 
   return (
     <div className="space-y-2 font-sans">
@@ -233,7 +234,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
                   <span>USD {salaryDisplay}</span>
-                  <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">Gross</span>
+                  <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">{salaryType}</span>
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
                   Salary
@@ -242,7 +243,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
                   <span>USD {salaryAfterDisplay}</span>
-                  <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">Gross</span>
+                  <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">{salaryType}</span>
                 </div>
                 <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
                   Salary After Probation

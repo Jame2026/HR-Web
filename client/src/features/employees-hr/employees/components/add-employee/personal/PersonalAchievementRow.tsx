@@ -1,3 +1,4 @@
+import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo, useRef } from "react";
 import type { EmployeeAchievementItem } from "../../../types";
 
@@ -31,11 +32,8 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
       : `https://${ach.attachment}`;
 
   return (
-    <tr className="hover:bg-slate-50/60 transition-colors">
-      <td className="py-2 px-2.5 text-slate-500 font-medium">{idx + 1}</td>
-
-      {/* Title */}
-      <td className="py-2 px-2.5">
+    <HistoryEntry title="Achievement" index={idx} onRemove={() => onRemove(idx)}>
+      <HistoryField label="Title">
         <input
           type="text"
           value={ach.title}
@@ -43,10 +41,8 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
           placeholder="Achievement Title"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-
-      {/* Year Awarded */}
-      <td className="py-2 px-2.5 w-24">
+      </HistoryField>
+      <HistoryField label="Year">
         <input
           type="number"
           value={ach.year_awarded}
@@ -54,10 +50,8 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
           placeholder="YYYY"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-
-      {/* Country */}
-      <td className="py-2 px-2.5 w-28">
+      </HistoryField>
+      <HistoryField label="Country">
         <input
           type="text"
           value={ach.country}
@@ -65,10 +59,8 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
           placeholder="Country"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-
-      {/* Program Name */}
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Program / System Name">
         <input
           type="text"
           value={ach.program_name}
@@ -76,10 +68,8 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
           placeholder="Program Name / System"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-
-      {/* Organizer */}
-      <td className="py-2 px-2.5">
+      </HistoryField>
+      <HistoryField label="Organizer / Issuer">
         <input
           type="text"
           value={ach.organizer_name}
@@ -87,21 +77,16 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
           placeholder="Organizer Name"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-
-      {/* Remark */}
-      <td className="py-2 px-2.5">
-        <input
-          type="text"
+      </HistoryField>
+      <HistoryField label="Remark" wide>
+        <textarea rows={2}
           value={ach.remark}
           onChange={(e) => onUpdateField(idx, "remark", e.target.value)}
           placeholder="Remark"
           className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#253C7D]"
         />
-      </td>
-
-      {/* Attachment / Website or System URL */}
-      <td className="py-2 px-2.5 min-w-[200px]">
+      </HistoryField>
+      <HistoryField label="Live URL / Attachment" wide>
         {uploading ? (
           <div className="flex items-center gap-1.5 text-blue-600 text-[10px] font-bold py-1">
             <i className="ri-loader-4-line animate-spin text-sm" />
@@ -152,19 +137,7 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
             )}
           </div>
         )}
-      </td>
-
-      {/* Action */}
-      <td className="py-2 px-2.5 text-center">
-        <button
-          type="button"
-          onClick={() => onRemove(idx)}
-          className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-          title="Remove"
-        >
-          <i className="ri-delete-bin-line text-sm" />
-        </button>
-      </td>
-    </tr>
+      </HistoryField>
+    </HistoryEntry>
   );
 });

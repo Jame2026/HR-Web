@@ -49,7 +49,7 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
             <i className="ri-download-2-line text-xs text-[#253C7D]" />
           </button>
 
-          <EmployeesExportMenu employees={employees} accountStatus={accountStatus} />
+          <EmployeesExportMenu employees={employees} accountStatus={accountStatus} showSalary={showSalary} />
           <EmployeesAllDateFilter selectedOption={filterDateOption} onApplyDateFilter={setFilterDateOption} />
           <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={setFilterContractType} />
           <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={setFilterJobStatus} />

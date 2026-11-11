@@ -48,6 +48,16 @@ export function useChangeStatusMasterData({
   const [dbPositions, setDbPositions] = useState<string[]>([]);
   const [dbEmployeeLevels, setDbEmployeeLevels] = useState<string[]>(BU_DEFAULT_EMPLOYEE_LEVELS);
   const [dbWorkLocations, setDbWorkLocations] = useState<Array<{ id: string; name: string; branch_id: string | null }>>([]);
+  const [dbContractTypes, setDbContractTypes] = useState<Array<{ name: string; branch_id?: string | null; status?: string | null }>>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    api.get<typeof dbContractTypes>("/reference/contract-types")
+      .then((data) => { if (active) setDbContractTypes(data); })
+      .catch(() => { if (active) setDbContractTypes([]); });
+    return () => { active = false; };
+  }, [isOpen]);
 
   const reloadBranches = useCallback(() => {
     api.get<BranchOption[]>("/reference/branches")
@@ -127,10 +137,17 @@ export function useChangeStatusMasterData({
   const allDepartmentOptions = useMemo(() => buildDepartmentOptions(departments, dbDepartments, employees, selectedEmployee, department), [departments, dbDepartments, employees, selectedEmployee, department]);
   const allPositionOptions = useMemo(() => buildPositionOptions(positions, dbPositions, employees, selectedEmployee, position), [positions, dbPositions, employees, selectedEmployee, position]);
   const allEmployeeLevelOptions = useMemo(() => buildEmployeeLevelOptions(dbEmployeeLevels, employees, employeeLevel), [dbEmployeeLevels, employees, employeeLevel]);
+  const contractTypes = useMemo(() => {
+    const branchId = allBuOptions.find((branch) => branch.name === bu || branch.id === bu)?.id;
+    return Array.from(new Set(dbContractTypes
+      .filter((type) => type.status?.toLowerCase() !== "disabled" && (!type.branch_id || !branchId || type.branch_id === branchId))
+      .map((type) => type.name?.trim()).filter(Boolean)));
+  }, [dbContractTypes, allBuOptions, bu]);
 
   return {
     buList,
     dbWorkLocations,
+    contractTypes,
     allBuOptions,
     allDivisionOptions,
     siteOptions,
