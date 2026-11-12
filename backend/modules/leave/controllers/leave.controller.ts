@@ -28,6 +28,23 @@ async function leaveScope(req: Request) {
   return { employee, global, branchId, branchAccess, role };
 }
 
+async function canViewPendingDecision(leaveId: string, actorId: string, days: number) {
+  try {
+    const snapshots = await prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
+      SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leaveId}::uuid`;
+    const candidate = (snapshots.length ? snapshots[0].policy_snapshot : await resolveLeavePolicy(prisma, leaveId)) as { steps: Array<ApprovalPolicyStep & { participants?: string[] }> };
+    const events = await prisma.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
+      SELECT step_id, actor_employee_id FROM public.leave_decision_events
+      WHERE leave_request_id = ${leaveId}::uuid AND action IN ('endorse', 'approve')`;
+    const current = evaluateApprovalStages(candidate.steps, events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id })), actorId,
+      (step) => candidate.steps.find((entry) => entry.id === step.id)?.participants || null, days);
+    return current.state === 'pending' && current.eligibleStepIds.length > 0;
+  } catch {
+    // Policy lookup failures must not grant out-of-scope visibility.
+    return false;
+  }
+}
+
 export class LeaveController extends BaseController {
   constructor(private service: LeaveService = leaveService) {
     super();
@@ -99,19 +116,7 @@ export class LeaveController extends BaseController {
       // Explicit and role-based approvers may not have branch-wide leave visibility.
       // Only grant access if the current server-resolved stage authorizes them.
       if (!visible && leave.status.toLowerCase() === 'pending') {
-        try {
-          const snapshots = await prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
-            SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
-          const candidate = (snapshots.length ? snapshots[0].policy_snapshot : await resolveLeavePolicy(prisma, leave.id)) as { steps: Array<ApprovalPolicyStep & { participants?: string[] }> };
-          const events = await prisma.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
-            SELECT step_id, actor_employee_id FROM public.leave_decision_events
-            WHERE leave_request_id = ${leave.id}::uuid AND action IN ('endorse', 'approve')`;
-          const current = evaluateApprovalStages(candidate.steps, events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id })), actorId,
-            (step) => candidate.steps.find((entry) => entry.id === step.id)?.participants || null, leave.days);
-          visible = current.state === 'pending' && current.eligibleStepIds.length > 0;
-        } catch {
-          // Do not expose policy details to users outside the normal leave scope.
-        }
+        visible = await canViewPendingDecision(leave.id, actorId, leave.days);
       }
       if (!visible) throw new ForbiddenError();
 

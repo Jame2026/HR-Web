@@ -19,13 +19,10 @@ export type ApprovalStageResult =
   | { state: 'complete' }
   | { state: 'pending'; step: number; eligibleStepIds: string[] };
 
-export function evaluateApprovalStages(
-  steps: ApprovalPolicyStep[],
-  decisions: ApprovalDecision[],
-  actorEmployeeId: string,
-  resolveParticipants: (step: ApprovalPolicyStep) => string[] | null,
-  leaveDays?: number,
-): ApprovalStageResult {
+type InvalidStageResult = Extract<ApprovalStageResult, { state: 'invalid' }>;
+type ResolvedStage = { number: number; operator: string; resolved: Array<{ step: ApprovalPolicyStep; participants: string[] }> };
+
+function selectActiveSteps(steps: ApprovalPolicyStep[], leaveDays?: number): ApprovalPolicyStep[] | InvalidStageResult {
   const active: ApprovalPolicyStep[] = [];
   for (const step of steps) {
     if (step.approvalCondition === 'CC' || step.conditionPrefix === 'CC') continue;
@@ -40,8 +37,12 @@ export function evaluateApprovalStages(
   }
   if (!active.length) return { state: 'invalid', reason: 'No approval steps configured' };
   if (new Set(active.map((step) => step.id)).size !== active.length) return { state: 'invalid', reason: 'Duplicate approval step ID' };
+  return active;
+}
+
+function resolveStages(active: ApprovalPolicyStep[], resolveParticipants: (step: ApprovalPolicyStep) => string[] | null): ResolvedStage[] | InvalidStageResult {
   const stageNumbers = [...new Set(active.map((step) => step.step))].sort((a, b) => a - b);
-  const stages: Array<{ number: number; operator: string; resolved: Array<{ step: ApprovalPolicyStep; participants: string[] }> }> = [];
+  const stages: ResolvedStage[] = [];
   for (const number of stageNumbers) {
     if (!Number.isInteger(number) || number < 1) return { state: 'invalid', reason: 'Invalid stage number' };
     const stage = active.filter((step) => step.step === number);
@@ -54,6 +55,20 @@ export function evaluateApprovalStages(
     if (resolved.some((item) => !item.participants?.length)) return { state: 'invalid', reason: 'Approval step has no resolvable approver' };
     stages.push({ number, operator, resolved: resolved as Array<{ step: ApprovalPolicyStep; participants: string[] }> });
   }
+  return stages;
+}
+
+export function evaluateApprovalStages(
+  steps: ApprovalPolicyStep[],
+  decisions: ApprovalDecision[],
+  actorEmployeeId: string,
+  resolveParticipants: (step: ApprovalPolicyStep) => string[] | null,
+  leaveDays?: number,
+): ApprovalStageResult {
+  const active = selectActiveSteps(steps, leaveDays);
+  if (!Array.isArray(active)) return active;
+  const stages = resolveStages(active, resolveParticipants);
+  if (!Array.isArray(stages)) return stages;
   for (const { number, operator, resolved } of stages) {
     const completed = resolved.filter(({ step, participants }) => decisions.some((decision) => decision.stepId === step.id && participants!.includes(decision.employeeId)));
     if (operator === 'OR' ? completed.length > 0 : completed.length === resolved.length) continue;
