@@ -60,6 +60,20 @@ export async function saveBranchWorkingHours(branchId: string, input: Record<str
     return { branchId, updatedWorkLocations: true };
   }
 
+function parseScheduleSetting(key: string, value: unknown, timeFields: Set<string>, numberFields: Set<string>) {
+    if (timeFields.has(key)) {
+      if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)) throw new ValidationError(`Invalid time value for ${key}`);
+      const [hours, minutes, seconds = '00'] = value.split(':');
+      return new Date(`1970-01-01T${hours}:${minutes}:${seconds}.000Z`);
+    }
+    if (numberFields.has(key)) {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1440) throw new ValidationError(`Invalid minute value for ${key}`);
+      return value;
+    }
+    if (typeof value !== 'boolean') throw new ValidationError(`Invalid boolean value for ${key}`);
+    return value;
+  }
+
 export async function updateScheduleSettings(scope: 'branch' | 'work-location', id: string, settings: Record<string, unknown>) {
     const timeFields = new Set([
       'work_start_time', 'work_end_time', 'break_start_time', 'break_end_time',
@@ -72,17 +86,7 @@ export async function updateScheduleSettings(scope: 'branch' | 'work-location', 
     const data: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(settings)) {
       if (!allowed.has(key)) throw new ValidationError(`Unsupported ${scope} schedule setting: ${key}`);
-      if (timeFields.has(key)) {
-        if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)) throw new ValidationError(`Invalid time value for ${key}`);
-        const [hours, minutes, seconds = '00'] = value.split(':');
-        data[key] = new Date(`1970-01-01T${hours}:${minutes}:${seconds}.000Z`);
-      } else if (numberFields.has(key)) {
-        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1440) throw new ValidationError(`Invalid minute value for ${key}`);
-        data[key] = value;
-      } else {
-        if (typeof value !== 'boolean') throw new ValidationError(`Invalid boolean value for ${key}`);
-        data[key] = value;
-      }
+      data[key] = parseScheduleSetting(key, value, timeFields, numberFields);
     }
     if (!Object.keys(data).length) throw new ValidationError('At least one schedule setting is required');
     const updated = scope === 'branch'

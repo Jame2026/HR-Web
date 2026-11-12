@@ -10,6 +10,7 @@ const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
+const { updateScheduleSettings } = await import('../reference/services/reference-schedule.service.js');
 const branchId = randomUUID();
 const employeeId = randomUUID();
 let staffToken;
@@ -28,6 +29,32 @@ beforeEach(async () => {
   });
   staffToken = (await tokenService.createSession({ id: employeeId, email })).accessToken;
   noAccessToken = (await tokenService.createSession({ id: randomUUID(), email: 'no-access@example.invalid' })).accessToken;
+});
+
+describe('schedule settings', () => {
+  test.each(['branch', 'work-location'])('updates validated settings for %s', async scope => {
+    if (scope === 'work-location') store.prisma.work_locations = { update: jest.fn() };
+    const model = scope === 'branch' ? store.prisma.branches : store.prisma.work_locations;
+    const update = jest.spyOn(model, 'update').mockResolvedValue({ id: branchId });
+    await updateScheduleSettings(scope, branchId, {
+      work_start_time: '08:30', late_grace_minutes: 0, is_four_punch_enabled: false,
+    });
+    expect(update).toHaveBeenCalledWith({ where: { id: branchId }, data: {
+      work_start_time: new Date('1970-01-01T08:30:00.000Z'), late_grace_minutes: 0, is_four_punch_enabled: false,
+    } });
+  });
+
+  test.each([
+    [{ work_start_time: '25:00' }, 'Invalid time value for work_start_time'],
+    [{ late_grace_minutes: 1441 }, 'Invalid minute value for late_grace_minutes'],
+    [{ is_four_punch_enabled: 'false' }, 'Invalid boolean value for is_four_punch_enabled'],
+    [{ unknown: true }, 'Unsupported branch schedule setting: unknown'],
+    [{}, 'At least one schedule setting is required'],
+  ])('rejects invalid settings before updating', async (settings, message) => {
+    const update = jest.spyOn(store.prisma.branches, 'update');
+    await expect(updateScheduleSettings('branch', branchId, settings)).rejects.toThrow(message);
+    expect(update).not.toHaveBeenCalled();
+  });
 });
 
 describe.each(['/api', '/api/v1'])('%s reference and tools', prefix => {

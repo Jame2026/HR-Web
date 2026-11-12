@@ -27,6 +27,14 @@ function assertCanDelete(access: ModuleAccess, leave: LeaveMutationRow) {
   if (leave.status === 'approved' && !access.global) throw new ForbiddenError('Only a global administrator can delete approved leave');
   if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
 }
+function assertCanCreate(access: ModuleAccess, target: { id: string; branch_id: string | null }, status: 'pending' | 'approved') {
+  if (status === 'approved') {
+    if (!access.global) throw new ForbiddenError('Only a global administrator can create approved leave');
+    if (target.id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
+    return;
+  }
+  if (target.id !== access.employeeId) assertRecordAccess(access, { employeeId: target.id, branchId: target.branch_id }, { allowOwn: false });
+}
 
 export class LeaveRequestMutationController {
   constructor(private service: LeaveRequestMutationService = leaveRequestMutationService) {}
@@ -51,10 +59,7 @@ export class LeaveRequestMutationController {
       const target = await this.service.findEmployee(input.employee_id);
       if (!target) throw new NotFoundError('Employee not found');
       const access = await getModuleAccess(req, 'leave');
-      if (input.status === 'approved') {
-        if (!access.global) throw new ForbiddenError('Only a global administrator can create approved leave');
-        if (target.id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
-      } else if (target.id !== access.employeeId) assertRecordAccess(access, { employeeId: target.id, branchId: target.branch_id }, { allowOwn: false });
+      assertCanCreate(access, target, input.status);
       const isAnnual = ['annual', 'annual leave', 'al'].includes(input.leave_type.trim().toLowerCase());
       if (input.period && !isAnnual) throw new ValidationError('Leave periods are supported for annual leave only');
       const period = isAnnual ? input.period ?? 'daily' : undefined;

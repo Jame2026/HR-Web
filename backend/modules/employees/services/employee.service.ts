@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { listAssetCatalog, listEmployeeAssets } from './employee-assets.service.js';
 import { getProfileRelations, getApprovalOptions } from './employee-profile-queries.js';
 import { EmployeeRepository, employeeRepository } from '../repositories/employee.repository.js';
@@ -172,29 +173,6 @@ export class EmployeeService {
       }
     }
 
-    // Persist the fields owned by the HR employee form. Do not pass UI-only
-    // fields (department_id, working_shift_id, or the normalized aliases) to Prisma.
-    const employeeColumns = [
-      'title', 'display_name', 'foreign_name', 'full_name', 'kh_name', 'gender', 'date_of_birth',
-      'marital_status', 'nationality', 'is_resident', 'fringe_benefit', 'blood_group', 'religion',
-      'employee_tax_number', 'national_id_number', 'bank_accounts', 'identifications',
-      'permanent_address', 'permanent_city', 'permanent_province', 'permanent_postal_code',
-      'permanent_country', 'same_as_present_address', 'home_phone', 'office_phone',
-      'emergency_contacts', 'family_members', 'education_history', 'training_history',
-      'employment_history', 'achievement_history', 'personal_attachments', 'code_bu', 'bu_full_name',
-      'handle_bu', 'division', 'department', 'position', 'site', 'working_location', 'working_hour',
-      'total_working_days', 'employment_type', 'employee_level', 'start_date', 'join_date', 'line_manager',
-      'reports_to', 'head_of_department', 'head_of_department_id', 'leave_approval_condition',
-      'contract_type', 'fdc_end_date', 'contract_effective_date', 'contract_end_date', 'contract_rate',
-      'contract_rate_currency', 'contract_rate_frequency', 'contract_rate_after',
-      'contract_rate_after_currency', 'contract_rate_after_frequency', 'contract_remark', 'hiring_status',
-      'status', 'basic_salary', 'tax_method', 'allowance', 'bank_account_number', 'bank_name',
-      'nssf_number', 'register_nssf', 'hiring_info', 'payroll_structure', 'apply_day_in_month',
-      'apply_working_hours_per_day', 'tax_salary', 'tax_salary_currency', 'tax_salary_frequency',
-      'rate_items', 'payroll_attachments', 'asset_bookings', 'asset_attachments', 'current_address',
-      'emergency_contact_name', 'emergency_phone_number', 'avatar_url', 'documents',
-      'default_work_location_id', 'biometric_user_id',
-    ] as const;
     const employeeData: Record<string, unknown> = {
       employee_code: employeeCode,
       first_name: firstName,
@@ -205,47 +183,14 @@ export class EmployeeService {
       branch_id: dto.branch_id ?? dto.branchId ?? null,
       telegram_username: dto.telegram_username ?? dto.telegramUsername ?? null,
       telegram_chat_id: dto.telegram_chat_id ?? dto.telegramChatId ?? null,
+      ...mapEmployeeFormFields(dto),
     };
     const scheduleTemplateId = dto.schedule_template_id || null;
-    const dateColumns = new Set(['date_of_birth', 'start_date', 'join_date', 'fdc_end_date', 'contract_effective_date', 'contract_end_date']);
-    for (const column of employeeColumns) {
-      const value = dto[column];
-      if (value === undefined) continue;
-      if (dateColumns.has(column) && typeof value === 'string' && value) {
-        employeeData[column] = new Date(`${value}T00:00:00.000Z`);
-      } else {
-        employeeData[column] = value;
-      }
-    }
 
     const created = await prisma.$transaction(async (tx) => {
-      let configuredTemplates: any[] | null = null;
-      if (scheduleTemplateId) {
-        const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
-        try {
-          const parsed = setting?.value ? JSON.parse(setting.value) : [];
-          if (Array.isArray(parsed)) configuredTemplates = parsed;
-        } catch { /* Fall back to legacy database templates below. */ }
-        const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId && template?.status !== 'Disabled');
-        if (!selected && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scheduleTemplateId)) {
-          const template = await tx.schedule_templates.findFirst({ where: { id: scheduleTemplateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
-          if (!template) throw new NotFoundError('Working schedule not found');
-        } else if (!selected) {
-          throw new NotFoundError('Working schedule not found');
-        }
-      }
+      const configuredTemplates = scheduleTemplateId ? await validateScheduleTemplate(tx, scheduleTemplateId) : null;
       const employee = await tx.employees.create({ data: employeeData as any });
-      if (scheduleTemplateId) {
-        const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId);
-        if (selected && configuredTemplates) {
-          const employeeIds: string[] = Array.isArray(selected.assigned_employee_ids) ? selected.assigned_employee_ids : [];
-          selected.assigned_employee_ids = [...new Set([...employeeIds, employee.id])];
-          selected.total_employee = selected.assigned_employee_ids.length;
-          await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(configuredTemplates), updated_at: new Date() } });
-        } else {
-          await tx.schedule_template_assignments.create({ data: { template_id: scheduleTemplateId, employee_id: employee.id } });
-        }
-      }
+      if (scheduleTemplateId) await assignEmployeeSchedule(tx, scheduleTemplateId, employee.id, configuredTemplates);
       return employee;
     });
 
@@ -254,6 +199,72 @@ export class EmployeeService {
 
     return created;
   }
+}
+
+function mapEmployeeFormFields(dto: CreateEmployeeDTO) {
+  // UI-only fields and normalized aliases must not be passed to Prisma.
+  const employeeColumns = [
+    'title', 'display_name', 'foreign_name', 'full_name', 'kh_name', 'gender', 'date_of_birth',
+    'marital_status', 'nationality', 'is_resident', 'fringe_benefit', 'blood_group', 'religion',
+    'employee_tax_number', 'national_id_number', 'bank_accounts', 'identifications',
+    'permanent_address', 'permanent_city', 'permanent_province', 'permanent_postal_code',
+    'permanent_country', 'same_as_present_address', 'home_phone', 'office_phone',
+    'emergency_contacts', 'family_members', 'education_history', 'training_history',
+    'employment_history', 'achievement_history', 'personal_attachments', 'code_bu', 'bu_full_name',
+    'handle_bu', 'division', 'department', 'position', 'site', 'working_location', 'working_hour',
+    'total_working_days', 'employment_type', 'employee_level', 'start_date', 'join_date', 'line_manager',
+    'reports_to', 'head_of_department', 'head_of_department_id', 'leave_approval_condition',
+    'contract_type', 'fdc_end_date', 'contract_effective_date', 'contract_end_date', 'contract_rate',
+    'contract_rate_currency', 'contract_rate_frequency', 'contract_rate_after',
+    'contract_rate_after_currency', 'contract_rate_after_frequency', 'contract_remark', 'hiring_status',
+    'status', 'basic_salary', 'tax_method', 'allowance', 'bank_account_number', 'bank_name',
+    'nssf_number', 'register_nssf', 'hiring_info', 'payroll_structure', 'apply_day_in_month',
+    'apply_working_hours_per_day', 'tax_salary', 'tax_salary_currency', 'tax_salary_frequency',
+    'rate_items', 'payroll_attachments', 'asset_bookings', 'asset_attachments', 'current_address',
+    'emergency_contact_name', 'emergency_phone_number', 'avatar_url', 'documents',
+    'default_work_location_id', 'biometric_user_id',
+  ] as const;
+  const dateColumns = new Set(['date_of_birth', 'start_date', 'join_date', 'fdc_end_date', 'contract_effective_date', 'contract_end_date']);
+  const fields: Record<string, unknown> = {};
+  for (const column of employeeColumns) {
+    const value = dto[column];
+    if (value === undefined) continue;
+    if (dateColumns.has(column) && typeof value === 'string' && value) {
+      fields[column] = new Date(`${value}T00:00:00.000Z`);
+    } else {
+      fields[column] = value;
+    }
+  }
+  return fields;
+}
+
+async function validateScheduleTemplate(tx: Prisma.TransactionClient, scheduleTemplateId: string) {
+  let configuredTemplates: any[] | null = null;
+  const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
+  try {
+    const parsed = setting?.value ? JSON.parse(setting.value) : [];
+    if (Array.isArray(parsed)) configuredTemplates = parsed;
+  } catch { /* Fall back to legacy database templates below. */ }
+  const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId && template?.status !== 'Disabled');
+  if (selected) return configuredTemplates;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scheduleTemplateId)) {
+    throw new NotFoundError('Working schedule not found');
+  }
+  const template = await tx.schedule_templates.findFirst({ where: { id: scheduleTemplateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
+  if (!template) throw new NotFoundError('Working schedule not found');
+  return configuredTemplates;
+}
+
+async function assignEmployeeSchedule(tx: Prisma.TransactionClient, scheduleTemplateId: string, employeeId: string, configuredTemplates: any[] | null) {
+  const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId);
+  if (selected && configuredTemplates) {
+    const employeeIds: string[] = Array.isArray(selected.assigned_employee_ids) ? selected.assigned_employee_ids : [];
+    selected.assigned_employee_ids = [...new Set([...employeeIds, employeeId])];
+    selected.total_employee = selected.assigned_employee_ids.length;
+    await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(configuredTemplates), updated_at: new Date() } });
+    return;
+  }
+  await tx.schedule_template_assignments.create({ data: { template_id: scheduleTemplateId, employee_id: employeeId } });
 }
 
 export const employeeService = new EmployeeService();
