@@ -5,7 +5,7 @@ import { queryParameters } from './openapi-query-parameters.js';
 
 const routes = [...coreRoutes, ...featureRoutes];
 
-export function addMissingOperations(existing: Record<string, unknown>) {
+function addMissingOperations(existing: Record<string, unknown>) {
   const paths: Record<string, Record<string, unknown>> = { ...existing } as Record<string, Record<string, unknown>>;
   const includeDeletedListPaths = new Set([
     '/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks',
@@ -39,6 +39,8 @@ export function addMissingOperations(existing: Record<string, unknown>) {
   }
   return paths;
 }
+
+export default addMissingOperations
 
 export function addOperationDescriptions(documentedPaths: Record<string, unknown>) {
   const paths = { ...documentedPaths } as Record<string, Record<string, any>>;
