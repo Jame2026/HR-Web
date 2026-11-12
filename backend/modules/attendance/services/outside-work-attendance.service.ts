@@ -1,4 +1,5 @@
 import { prisma } from '../../../config/database.js';
+import type { Prisma, attendance_records } from '@prisma/client';
 import { hoursWorked, settingsFromRows, WORK_SCHEDULE_KEYS, zonedParts } from './web-attendance-rules.js';
 
 const day0 = (value: string) => new Date(`${value}T00:00:00.000Z`);
@@ -17,6 +18,80 @@ const seconds = (value: string) => {
   return hour * 3600 + minute * 60 + second;
 };
 const timeOfDay = (value: string) => new Date(`1970-01-01T${value}Z`);
+type Transaction = Prisma.TransactionClient;
+type Settings = ReturnType<typeof settingsFromRows>;
+type Task = { title: string; work_checked_in_at: Date | null };
+type TodayUpdate = { clock_in?: Date; clock_out?: Date; late_minutes?: number; hours_worked?: number | null; notes?: string };
+
+function initialClockIn(date: string, start: ReturnType<typeof zonedParts>): string {
+  return date === start.ymd
+    ? `${String(start.hh).padStart(2, '0')}:${String(start.mm).padStart(2, '0')}:${String(start.ss).padStart(2, '0')}`
+    : '08:00:00';
+}
+
+async function syncPastDay(tx: Transaction, employeeId: string, date: string, task: Task, existing: attendance_records | null, clockIn: string, settings: Settings) {
+  const autoNote = `Outside work: ${task.title} (Auto checkout at 6:00 PM, shift end 5:00 PM)`;
+  const actualClockIn = existing?.clock_in?.toISOString().slice(11, 19) || clockIn;
+  const worked = hoursWorked(seconds(actualClockIn), 18 * 3600, settings.breakStartTime, settings.breakEndTime);
+  if (!existing) return tx.attendance_records.create({ data: {
+    employee_id: employeeId, date: day0(date), clock_in: timeOfDay(clockIn), clock_out: timeOfDay('18:00:00'),
+    status: 'ontime', late_minutes: 0, hours_worked: worked, notes: autoNote,
+  } });
+  if (existing.clock_out) return null;
+  return tx.attendance_records.update({ where: { id: existing.id }, data: {
+    clock_out: timeOfDay('18:00:00'), hours_worked: worked,
+    notes: existing.notes ? `${existing.notes}\n${autoNote}` : autoNote,
+  } });
+}
+
+function todayUpdate(existing: attendance_records, task: Task, clockIn: string, isContinuation: boolean, autoCheckout: boolean, settings: Settings): TodayUpdate {
+  const data: TodayUpdate = {};
+  if (isContinuation && existing.clock_in?.toISOString().slice(11, 19) !== '08:00:00' && !existing.clock_out) {
+    data.clock_in = timeOfDay('08:00:00'); data.late_minutes = 0;
+    if (!existing.notes?.includes('Outside working')) data.notes = `Outside work: ${task.title} (Outside working)`;
+  }
+  if (autoCheckout && !existing.clock_out) {
+    const clockInValue = data.clock_in?.toISOString().slice(11, 19) || existing.clock_in?.toISOString().slice(11, 19) || clockIn;
+    data.clock_out = timeOfDay('18:00:00');
+    data.hours_worked = hoursWorked(seconds(clockInValue), 18 * 3600, settings.breakStartTime, settings.breakEndTime);
+    data.notes = existing.notes ? `${existing.notes}\nAuto checkout at 6:00 PM (shift end 5:00 PM)` : `Outside work: ${task.title} (Auto checkout at 6:00 PM, shift end 5:00 PM)`;
+  }
+  return data;
+}
+
+async function syncToday(tx: Transaction, employeeId: string, date: string, task: Task, existing: attendance_records | null, clockIn: string, isContinuation: boolean, autoCheckout: boolean, settings: Settings) {
+  const todayClockIn = isContinuation ? '08:00:00' : clockIn;
+  if (!existing) {
+    const worked = autoCheckout ? hoursWorked(seconds(`${todayClockIn.slice(0, 5)}:00`), 18 * 3600, settings.breakStartTime, settings.breakEndTime) : null;
+    return tx.attendance_records.create({ data: {
+      employee_id: employeeId, date: day0(date), clock_in: timeOfDay(todayClockIn),
+      clock_out: autoCheckout ? timeOfDay('18:00:00') : null,
+      status: 'ontime', late_minutes: 0, hours_worked: worked,
+      notes: autoCheckout ? `Outside work: ${task.title} (Auto checkout at 6:00 PM, shift end 5:00 PM)` : `Outside work: ${task.title} (Outside working)`,
+    } });
+  }
+  const data = todayUpdate(existing, task, todayClockIn, isContinuation, autoCheckout, settings);
+  if (!Object.keys(data).length) return null;
+  return tx.attendance_records.update({ where: { id: existing.id }, data });
+}
+
+async function syncTaskDays(tx: Transaction, employeeId: string, task: Task, byDate: Map<string, attendance_records>, minDate: string, today: string, autoCheckout: boolean, settings: Settings): Promise<boolean> {
+  if (!task.work_checked_in_at) return false;
+  const start = zonedParts(task.work_checked_in_at, settings.timezone);
+  let date = start.ymd < minDate ? minDate : start.ymd;
+  let days = 0;
+  let changed = false;
+  while (date <= today && days++ < 60) {
+    const existing = byDate.get(date) ?? null;
+    const clockIn = initialClockIn(date, start);
+    const updated = date < today
+      ? await syncPastDay(tx, employeeId, date, task, existing, clockIn, settings)
+      : await syncToday(tx, employeeId, date, task, existing, clockIn, start.ymd < today, autoCheckout, settings);
+    if (updated) { byDate.set(date, updated); changed = true; }
+    date = addDay(date);
+  }
+  return changed;
+}
 
 /** Rebuilds attendance for an employee's currently checked-in outside-work tasks. */
 export async function syncOutsideWorkAttendance(employeeId: string, now = new Date()): Promise<boolean> {
@@ -39,71 +114,8 @@ export async function syncOutsideWorkAttendance(employeeId: string, now = new Da
     });
     const byDate = new Map(records.map((record) => [record.date.toISOString().slice(0, 10), record]));
     let changed = false;
-
     for (const task of tasks) {
-      if (!task.work_checked_in_at) continue;
-      const startParts = zonedParts(task.work_checked_in_at, settings.timezone);
-      let date = startParts.ymd < minDate ? minDate : startParts.ymd;
-      let days = 0;
-      while (date <= today && days++ < 60) {
-        const existing = byDate.get(date) ?? null;
-        const isPast = date < today;
-        const isToday = date === today;
-        const isContinuation = startParts.ymd < today;
-        const initialClockIn = date === startParts.ymd
-          ? `${String(startParts.hh).padStart(2, '0')}:${String(startParts.mm).padStart(2, '0')}:${String(startParts.ss).padStart(2, '0')}`
-          : '08:00:00';
-        const autoNote = `Outside work: ${task.title} (Auto checkout at 6:00 PM, shift end 5:00 PM)`;
-
-        if (isPast) {
-          const clockIn = existing?.clock_in?.toISOString().slice(11, 19) || initialClockIn;
-          const worked = hoursWorked(seconds(clockIn), 18 * 3600, settings.breakStartTime, settings.breakEndTime);
-          if (!existing) {
-            const created = await tx.attendance_records.create({ data: {
-              employee_id: employeeId, date: day0(date), clock_in: timeOfDay(initialClockIn), clock_out: timeOfDay('18:00:00'),
-              status: 'ontime', late_minutes: 0, hours_worked: worked,
-              notes: autoNote,
-            } });
-            byDate.set(date, created); changed = true;
-          } else if (!existing.clock_out) {
-            const updated = await tx.attendance_records.update({ where: { id: existing.id }, data: {
-              clock_out: timeOfDay('18:00:00'), hours_worked: worked,
-              notes: existing.notes ? `${existing.notes}\n${autoNote}` : autoNote,
-            } });
-            byDate.set(date, updated); changed = true;
-          }
-        } else if (isToday) {
-          const clockIn = isContinuation ? '08:00:00' : initialClockIn;
-          const autoCheckout = todayParts.minutesOfDay >= 18 * 60;
-          if (!existing) {
-            const worked = autoCheckout ? hoursWorked(seconds(`${clockIn.slice(0, 5)}:00`), 18 * 3600, settings.breakStartTime, settings.breakEndTime) : null;
-            const created = await tx.attendance_records.create({ data: {
-              employee_id: employeeId, date: day0(date), clock_in: timeOfDay(clockIn),
-              clock_out: autoCheckout ? timeOfDay('18:00:00') : null,
-              status: 'ontime', late_minutes: 0, hours_worked: worked,
-              notes: autoCheckout ? autoNote : `Outside work: ${task.title} (Outside working)`,
-            } });
-            byDate.set(date, created); changed = true;
-          } else {
-            const data: { clock_in?: Date; clock_out?: Date; late_minutes?: number; hours_worked?: number | null; notes?: string } = {};
-            if (isContinuation && existing.clock_in?.toISOString().slice(11, 19) !== '08:00:00' && !existing.clock_out) {
-              data.clock_in = timeOfDay('08:00:00'); data.late_minutes = 0;
-              if (!existing.notes?.includes('Outside working')) data.notes = `Outside work: ${task.title} (Outside working)`;
-            }
-            if (autoCheckout && !existing.clock_out) {
-              const clockInValue = data.clock_in?.toISOString().slice(11, 19) || existing.clock_in?.toISOString().slice(11, 19) || clockIn;
-              data.clock_out = timeOfDay('18:00:00');
-              data.hours_worked = hoursWorked(seconds(clockInValue), 18 * 3600, settings.breakStartTime, settings.breakEndTime);
-              data.notes = existing.notes ? `${existing.notes}\nAuto checkout at 6:00 PM (shift end 5:00 PM)` : `Outside work: ${task.title} (Auto checkout at 6:00 PM, shift end 5:00 PM)`;
-            }
-            if (Object.keys(data).length) {
-              const updated = await tx.attendance_records.update({ where: { id: existing.id }, data });
-              byDate.set(date, updated); changed = true;
-            }
-          }
-        }
-        date = addDay(date);
-      }
+      if (await syncTaskDays(tx, employeeId, task, byDate, minDate, today, todayParts.minutesOfDay >= 18 * 60, settings)) changed = true;
     }
     return changed;
   }, { timeout: 30000 });

@@ -36,6 +36,85 @@ type Schedule = {
   start: number; end: number; grace: number; overnight: boolean; checkInRequired: boolean; checkOutRequired: boolean;
 };
 
+async function loadBaseData(dateValues: Date[]) {
+  const [employees, shifts, settings] = await Promise.all([
+    prisma.employees.findMany({ where: { deleted_at: null, status: { in: ['active', 'onboarding'] }, OR: [{ telegram_chat_id: { not: null } }, { telegram_username: { not: null } }] }, select: { id: true, first_name: true, last_name: true, telegram_chat_id: true, branch_id: true, default_work_location_id: true } }),
+    prisma.shifts.findMany({ where: { shift_date: { in: dateValues }, deleted_at: null }, select: { id: true, name: true, shift_date: true, start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, is_overnight: true, must_mark_check_in: true, must_mark_check_out: true } }),
+    prisma.system_settings.findMany({ where: { key: { in: ['working_days', 'work_start_time', 'work_end_time', 'saturday_start_time', 'saturday_end_time', 'late_grace_minutes'] } }, select: { key: true, value: true } }),
+  ]);
+  return { employees, shifts, settings };
+}
+type BaseData = Awaited<ReturnType<typeof loadBaseData>>;
+
+async function loadDetailData({ employees, shifts }: BaseData, dateValues: Date[]) {
+  const empIds = employees.map((row) => row.id);
+  const shiftIds = shifts.map((row) => row.id);
+  const [assignments, records, leave, branches, locations] = await Promise.all([
+    shiftIds.length ? prisma.shift_assignments.findMany({ where: { shift_id: { in: shiftIds }, deleted_at: null, status: 'scheduled' }, select: { id: true, shift_id: true, employee_id: true } }) : [],
+    prisma.attendance_records.findMany({ where: { employee_id: { in: empIds }, date: { in: dateValues }, deleted_at: null }, select: { employee_id: true, date: true, clock_in: true, clock_out: true } }),
+    prisma.leave_requests.findMany({ where: { employee_id: { in: empIds }, status: 'approved', deleted_at: null, start_date: { lte: dateValues[1] }, end_date: { gte: dateValues[0] } }, select: { employee_id: true, start_date: true, end_date: true } }),
+    prisma.branches.findMany({ where: { id: { in: [...new Set(employees.map((e) => e.branch_id).filter((id): id is string => Boolean(id)))] } }, select: { id: true, name: true, work_start_time: true, work_end_time: true, late_grace_minutes: true } }),
+    prisma.work_locations.findMany({ where: { id: { in: [...new Set(employees.map((e) => e.default_work_location_id).filter((id): id is string => Boolean(id)))] }, deleted_at: null }, select: { id: true, name: true, work_start_time: true, work_end_time: true, late_grace_minutes: true } }),
+  ]);
+  return { assignments, records, leave, branches, locations };
+}
+type DetailData = Awaited<ReturnType<typeof loadDetailData>>;
+
+function assignedSchedules(base: BaseData, details: DetailData, today: string) {
+  const employeeById = new Map(base.employees.map((row) => [row.id, row]));
+  const shiftById = new Map(base.shifts.map((row) => [row.id, row]));
+  const assigned = new Set<string>();
+  const schedules: Schedule[] = [];
+  for (const assignment of details.assignments) {
+    const shift = shiftById.get(assignment.shift_id);
+    if (!shift || !employeeById.has(assignment.employee_id)) continue;
+    const date = dateText(shift.shift_date);
+    const start = minutes(shift.start_time); const end = minutes(shift.end_time);
+    if (start === null || end === null) continue;
+    const overnight = shift.is_overnight || end <= start;
+    if (date !== today && !(overnight && addDays(date, 1) === today)) continue;
+    schedules.push({ key: `assignment:${assignment.id}`, employeeId: assignment.employee_id, date, name: shift.name, start, end, grace: Math.max(0, shift.late_grace_minutes ?? 15), overnight, checkInRequired: shift.must_mark_check_in !== false, checkOutRequired: shift.must_mark_check_out !== false });
+    assigned.add(assignment.employee_id);
+  }
+  return { schedules, assigned };
+}
+
+function workingDaysFrom(config: Record<string, string>): number[] {
+  try {
+    const value = JSON.parse(config.working_days || '[]');
+    if (Array.isArray(value) && value.length) return value.map(Number);
+  } catch { /* use Monday-Saturday default */ }
+  return [1, 2, 3, 4, 5, 6];
+}
+
+function defaultSchedule(employee: BaseData['employees'][number], branch: DetailData['branches'][number] | undefined, location: DetailData['locations'][number] | undefined, date: string, today: string, config: Record<string, string>, workingDays: number[]): Schedule | null {
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay();
+  if (!workingDays.includes(day)) return null;
+  const saturday = day === 6;
+  const startDate = location?.work_start_time ?? branch?.work_start_time;
+  const endDate = location?.work_end_time ?? branch?.work_end_time;
+  const start = saturday ? parseClock(config.saturday_start_time || '08:00') : minutes(startDate) ?? parseClock(config.work_start_time || '08:00');
+  const end = saturday ? parseClock(config.saturday_end_time || '12:00') : minutes(endDate) ?? parseClock(config.work_end_time || '17:00');
+  if (date !== today && end > start) return null;
+  return { key: `employee:${employee.id}`, employeeId: employee.id, date, name: location?.name || branch?.name || 'your scheduled work location', start, end, grace: Math.max(0, location?.late_grace_minutes ?? branch?.late_grace_minutes ?? Number(config.late_grace_minutes || 15)), overnight: end <= start, checkInRequired: true, checkOutRequired: true };
+}
+
+function defaultSchedules(base: BaseData, details: DetailData, assigned: Set<string>, dates: string[], today: string): Schedule[] {
+  const config = Object.fromEntries(base.settings.map((row) => [row.key, row.value || '']));
+  const workingDays = workingDaysFrom(config);
+  const schedules: Schedule[] = [];
+  for (const employee of base.employees) {
+    if (assigned.has(employee.id)) continue;
+    const branch = details.branches.find((row) => row.id === employee.branch_id);
+    const location = details.locations.find((row) => row.id === employee.default_work_location_id);
+    for (const date of dates) {
+      const schedule = defaultSchedule(employee, branch, location, date, today, config, workingDays);
+      if (schedule) schedules.push(schedule);
+    }
+  }
+  return schedules;
+}
+
 export class TelegramAttendanceReminderService {
   async sendMessage(chatId: string, text: string, link: string) {
     const token = env.TELEGRAM_BOT_TOKEN || (await prisma.system_settings.findUnique({ where: { key: 'telegram_bot_token' }, select: { value: true } }))?.value?.trim();
@@ -79,65 +158,10 @@ export class TelegramAttendanceReminderService {
     }
   }
 
-  async run() {
-    const enabled = await prisma.system_settings.findUnique({ where: { key: 'telegram_notify_enabled' }, select: { value: true } });
-    if (enabled?.value !== 'true') return;
-    const now = localNow();
-    const dates = [addDays(now.date, -1), now.date];
-    const dateValues = dates.map((date) => new Date(`${date}T00:00:00.000Z`));
-    const [employees, shifts, settings] = await Promise.all([
-      prisma.employees.findMany({ where: { deleted_at: null, status: { in: ['active', 'onboarding'] }, OR: [{ telegram_chat_id: { not: null } }, { telegram_username: { not: null } }] }, select: { id: true, first_name: true, last_name: true, telegram_chat_id: true, branch_id: true, default_work_location_id: true } }),
-      prisma.shifts.findMany({ where: { shift_date: { in: dateValues }, deleted_at: null }, select: { id: true, name: true, shift_date: true, start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, is_overnight: true, must_mark_check_in: true, must_mark_check_out: true } }),
-      prisma.system_settings.findMany({ where: { key: { in: ['working_days', 'work_start_time', 'work_end_time', 'saturday_start_time', 'saturday_end_time', 'late_grace_minutes'] } }, select: { key: true, value: true } }),
-    ]);
-    if (!employees.length) return;
-    const empIds = employees.map((row) => row.id);
-    const shiftIds = shifts.map((row) => row.id);
-    const [assignments, records, leave, branches, locations] = await Promise.all([
-      shiftIds.length ? prisma.shift_assignments.findMany({ where: { shift_id: { in: shiftIds }, deleted_at: null, status: 'scheduled' }, select: { id: true, shift_id: true, employee_id: true } }) : [],
-      prisma.attendance_records.findMany({ where: { employee_id: { in: empIds }, date: { in: dateValues }, deleted_at: null }, select: { employee_id: true, date: true, clock_in: true, clock_out: true } }),
-      prisma.leave_requests.findMany({ where: { employee_id: { in: empIds }, status: 'approved', deleted_at: null, start_date: { lte: dateValues[1] }, end_date: { gte: dateValues[0] } }, select: { employee_id: true, start_date: true, end_date: true } }),
-      prisma.branches.findMany({ where: { id: { in: [...new Set(employees.map((e) => e.branch_id).filter((id): id is string => Boolean(id)))] } }, select: { id: true, name: true, work_start_time: true, work_end_time: true, late_grace_minutes: true } }),
-      prisma.work_locations.findMany({ where: { id: { in: [...new Set(employees.map((e) => e.default_work_location_id).filter((id): id is string => Boolean(id)))] }, deleted_at: null }, select: { id: true, name: true, work_start_time: true, work_end_time: true, late_grace_minutes: true } }),
-    ]);
-    const employeeById = new Map(employees.map((row) => [row.id, row]));
-    const shiftById = new Map(shifts.map((row) => [row.id, row]));
-    const assigned = new Set<string>();
-    const schedules: Schedule[] = [];
-    for (const assignment of assignments) {
-      const shift = shiftById.get(assignment.shift_id);
-      if (!shift || !employeeById.has(assignment.employee_id)) continue;
-      const date = dateText(shift.shift_date);
-      const start = minutes(shift.start_time); const end = minutes(shift.end_time);
-      if (start === null || end === null) continue;
-      const overnight = shift.is_overnight || end <= start;
-      if (date !== now.date && !(overnight && addDays(date, 1) === now.date)) continue;
-      schedules.push({ key: `assignment:${assignment.id}`, employeeId: assignment.employee_id, date, name: shift.name, start, end, grace: Math.max(0, shift.late_grace_minutes ?? 15), overnight, checkInRequired: shift.must_mark_check_in !== false, checkOutRequired: shift.must_mark_check_out !== false });
-      assigned.add(assignment.employee_id);
-    }
-
-    const config = Object.fromEntries(settings.map((row) => [row.key, row.value || '']));
-    let workingDays = [1, 2, 3, 4, 5, 6];
-    try { const value = JSON.parse(config.working_days || '[]'); if (Array.isArray(value) && value.length) workingDays = value.map(Number); } catch { /* use Monday-Saturday default */ }
-    for (const employee of employees) {
-      if (assigned.has(employee.id)) continue;
-      const branch = branches.find((row) => row.id === employee.branch_id);
-      const location = locations.find((row) => row.id === employee.default_work_location_id);
-      for (const date of dates) {
-        const day = new Date(`${date}T12:00:00Z`).getUTCDay();
-        if (!workingDays.includes(day)) continue;
-        const saturday = day === 6;
-        const startDate = location?.work_start_time ?? branch?.work_start_time;
-        const endDate = location?.work_end_time ?? branch?.work_end_time;
-        const start = saturday ? parseClock(config.saturday_start_time || '08:00') : minutes(startDate) ?? parseClock(config.work_start_time || '08:00');
-        const end = saturday ? parseClock(config.saturday_end_time || '12:00') : minutes(endDate) ?? parseClock(config.work_end_time || '17:00');
-        if (date !== now.date && end > start) continue;
-        schedules.push({ key: `employee:${employee.id}`, employeeId: employee.id, date, name: location?.name || branch?.name || 'your scheduled work location', start, end, grace: Math.max(0, location?.late_grace_minutes ?? branch?.late_grace_minutes ?? Number(config.late_grace_minutes || 15)), overnight: end <= start, checkInRequired: true, checkOutRequired: true });
-      }
-    }
-
-    const attendance = new Map(records.map((row) => [`${row.employee_id}:${dateText(row.date)}`, row]));
-    const onLeave = (employeeId: string, date: string) => leave.some((row) => row.employee_id === employeeId && date >= dateText(row.start_date) && date <= dateText(row.end_date));
+  private async sendDueReminders(schedules: Schedule[], base: BaseData, details: DetailData, now: ReturnType<typeof localNow>) {
+    const employeeById = new Map(base.employees.map((row) => [row.id, row]));
+    const attendance = new Map(details.records.map((row) => [`${row.employee_id}:${dateText(row.date)}`, row]));
+    const onLeave = (employeeId: string, date: string) => details.leave.some((row) => row.employee_id === employeeId && date >= dateText(row.start_date) && date <= dateText(row.end_date));
     const nowAbsolute = ordinal(now.date) * 1440 + now.minute;
     for (const sched of schedules) {
       const employee = employeeById.get(sched.employeeId);
@@ -149,6 +173,20 @@ export class TelegramAttendanceReminderService {
       const endAbsolute = ordinal(sched.date) * 1440 + sched.end + (sched.overnight && sched.end <= sched.start ? 1440 : 0) + sched.grace;
       if (sched.checkOutRequired && !record?.clock_out) await this.reminder(sched, employee, 'check_out', endAbsolute, nowAbsolute);
     }
+  }
+
+  async run() {
+    const enabled = await prisma.system_settings.findUnique({ where: { key: 'telegram_notify_enabled' }, select: { value: true } });
+    if (enabled?.value !== 'true') return;
+    const now = localNow();
+    const dates = [addDays(now.date, -1), now.date];
+    const dateValues = dates.map((date) => new Date(`${date}T00:00:00.000Z`));
+    const base = await loadBaseData(dateValues);
+    if (!base.employees.length) return;
+    const details = await loadDetailData(base, dateValues);
+    const assigned = assignedSchedules(base, details, now.date);
+    const schedules = [...assigned.schedules, ...defaultSchedules(base, details, assigned.assigned, dates, now.date)];
+    await this.sendDueReminders(schedules, base, details, now);
   }
 }
 

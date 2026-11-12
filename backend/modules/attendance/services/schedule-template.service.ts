@@ -1,10 +1,43 @@
 import { prisma } from '../../../config/database.js';
 import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { NotFoundError } from '../../../utils/http-error.js';
+import type { Prisma } from '@prisma/client';
 
 const day0 = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const time = (value: Date | null) => (value ? value.toISOString().slice(11, 19) : null);
 const day = (value: Date) => value.toISOString().slice(0, 10);
+
+function configuredTemplates(value: string | null | undefined): any[] {
+  try {
+    const parsed = value ? JSON.parse(value) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { /* Use legacy relational assignments if the setting is malformed. */
+    return [];
+  }
+}
+
+async function legacyTemplate(tx: Prisma.TransactionClient, templateId: string | null, selected: unknown): Promise<string | null> {
+  if (!templateId || selected) return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(templateId)) throw new NotFoundError('Working schedule not found');
+  const legacy = await tx.schedule_templates.findFirst({ where: { id: templateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
+  if (!legacy) throw new NotFoundError('Working schedule not found');
+  return legacy.id;
+}
+
+function assignConfiguredTemplate(templates: any[], selected: unknown, employeeId: string): boolean {
+  let changed = false;
+  for (const template of templates) {
+    const ids: string[] = Array.isArray(template?.assigned_employee_ids) ? template.assigned_employee_ids : [];
+    const nextIds = ids.filter((id) => id !== employeeId);
+    if (template === selected) nextIds.push(employeeId);
+    if (nextIds.length !== ids.length || nextIds.some((id, index) => id !== ids[index])) {
+      template.assigned_employee_ids = nextIds;
+      template.total_employee = nextIds.length;
+      changed = true;
+    }
+  }
+  return changed;
+}
 
 export class ScheduleTemplateService {
   getSetting(key: string) {
@@ -55,30 +88,10 @@ export class ScheduleTemplateService {
       const employee = await tx.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true } });
       if (!employee) throw new NotFoundError('Employee not found');
       const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
-      let templates: any[] = [];
-      try {
-        const parsed = setting?.value ? JSON.parse(setting.value) : [];
-        if (Array.isArray(parsed)) templates = parsed;
-      } catch { /* Use legacy relational assignments if the setting is malformed. */ }
+      const templates = configuredTemplates(setting?.value);
       const selected = templateId ? templates.find((template) => template?.id === templateId && template?.status !== 'Disabled') : null;
-      let legacyTemplateId: string | null = null;
-      if (templateId && !selected) {
-        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(templateId)) throw new NotFoundError('Working schedule not found');
-        const legacy = await tx.schedule_templates.findFirst({ where: { id: templateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
-        if (!legacy) throw new NotFoundError('Working schedule not found');
-        legacyTemplateId = legacy.id;
-      }
-      let settingChanged = false;
-      for (const template of templates) {
-        const ids: string[] = Array.isArray(template?.assigned_employee_ids) ? template.assigned_employee_ids : [];
-        const nextIds = ids.filter((id) => id !== employeeId);
-        if (template === selected) nextIds.push(employeeId);
-        if (nextIds.length !== ids.length || nextIds.some((id, index) => id !== ids[index])) {
-          template.assigned_employee_ids = nextIds;
-          template.total_employee = nextIds.length;
-          settingChanged = true;
-        }
-      }
+      const legacyTemplateId = await legacyTemplate(tx, templateId, selected);
+      const settingChanged = assignConfiguredTemplate(templates, selected, employeeId);
       if (settingChanged && setting) {
         await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(templates), updated_at: new Date() } });
       }
