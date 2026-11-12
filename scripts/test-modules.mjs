@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { resolve, relative } from "node:path";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const clientRoot = resolve(root, "client");
+const clientRoot = resolve(root, "frontend");
 const sourceRoot = resolve(clientRoot, "src");
 const routerFile = resolve(sourceRoot, "router", "config.tsx");
 const failures = [];
@@ -46,7 +46,7 @@ function collectFeaturePages(directory) {
     else if (entry === "page.tsx") featureModules.push(relative(featureRoot, entryPath));
   }
 }
-if (!existsSync(featureRoot)) fail("Feature directory is missing: client/src/features");
+if (!existsSync(featureRoot)) fail("Feature directory is missing: frontend/src/features");
 else {
   collectFeaturePages(featureRoot);
   if (featureModules.length === 0) fail("No feature page modules were found");

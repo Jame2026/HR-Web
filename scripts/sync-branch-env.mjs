@@ -25,7 +25,7 @@ if (branch !== 'local-testing') {
 
 const sources = [
   [path.join(rootDir, '.env.docker.local-testing'), path.join(rootDir, '.env.docker.local')],
-  [path.join(rootDir, 'server', '.env.docker.local-testing'), path.join(rootDir, 'server', '.env.docker.local')],
+  [path.join(rootDir, 'backend', '.env.docker.local-testing'), path.join(rootDir, 'backend', '.env.docker.local')],
 ];
 const missing = sources.filter(([source]) => !fs.existsSync(source)).map(([source]) => path.relative(rootDir, source));
 if (missing.length) {

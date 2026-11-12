@@ -1,0 +1,140 @@
+---
+- name: Deploy hrmsystem to staging
+  hosts: all
+  gather_facts: false
+
+  vars:
+    deploy_dir: /opt/hrmsystem
+    repo_root: "{{ playbook_dir }}/.."
+    compose_file: docker-compose.yaml
+    compose_cmd: "docker compose -f {{ compose_file }}"
+    compose_wait_seconds: 180
+
+    harbor_registry: "{{ lookup('ansible.builtin.env', 'HARBOR_REGISTRY') }}"
+    harbor_user: "{{ lookup('ansible.builtin.env', 'HARBOR_USER') }}"
+    harbor_pass: "{{ lookup('ansible.builtin.env', 'HARBOR_PASS') }}"
+    app_image: "{{ lookup('ansible.builtin.env', 'APP_IMAGE') }}"
+    image_tag: "{{ lookup('ansible.builtin.env', 'IMAGE_TAG') }}"
+
+  tasks:
+    - name: Check non-secret deployment inputs
+      ansible.builtin.assert:
+        that:
+          - harbor_registry is match('^[A-Za-z0-9.-]+(:[0-9]+)?$')
+          - app_image is match('^' ~ (harbor_registry | regex_escape) ~ '/[a-z0-9._/-]+:[0-9a-f]{5}$')
+          - image_tag is match('^[0-9a-f]{5}$')
+        fail_msg: HARBOR_REGISTRY, APP_IMAGE, or IMAGE_TAG is missing or invalid.
+        quiet: true
+
+    - name: Check Harbor credentials
+      ansible.builtin.assert:
+        that:
+          - harbor_user | length > 0
+          - harbor_pass | length > 0
+        fail_msg: HARBOR_USER and HARBOR_PASS must be provided by Jenkins credentials.
+        quiet: true
+      no_log: true
+
+    - name: Create deploy directory
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Check staging environment file
+      ansible.builtin.stat:
+        path: "{{ deploy_dir }}/.env"
+      register: staging_env
+
+    - name: Require staging environment file
+      ansible.builtin.assert:
+        that:
+          - staging_env.stat.exists
+          - staging_env.stat.isreg
+        fail_msg: "{{ deploy_dir }}/.env must exist on the staging host before deployment."
+        quiet: true
+
+    - name: Copy Compose file
+      ansible.builtin.copy:
+        src: "{{ repo_root }}/{{ compose_file }}"
+        dest: "{{ deploy_dir }}/{{ compose_file }}"
+        mode: "0640"
+
+    - name: Read the currently deployed image
+      ansible.builtin.command:
+        cmd: cat .deployed.env
+        chdir: "{{ deploy_dir }}"
+      register: deployed_env
+      changed_when: false
+      failed_when: false
+
+    - name: Remember the current image for rollback
+      ansible.builtin.set_fact:
+        previous_app_image: "{{ deployed_env.stdout | default('') | regex_findall('(?m)^APP_IMAGE=(.+)$') | first | default('') }}"
+
+    - name: Show deployment version
+      ansible.builtin.debug:
+        msg: "Deploying {{ image_tag }} (currently running: {{ previous_app_image | default('nothing', true) }})"
+
+    - name: Deploy immutable image
+      block:
+        - name: Log in to Harbor
+          ansible.builtin.command:
+            cmd: "docker login {{ harbor_registry }} --username {{ harbor_user }} --password-stdin"
+            stdin: "{{ harbor_pass }}"
+          no_log: true
+          changed_when: false
+
+        - name: Pull new image
+          ansible.builtin.command:
+            cmd: "{{ compose_cmd }} pull app"
+            chdir: "{{ deploy_dir }}"
+          environment:
+            APP_IMAGE: "{{ app_image }}"
+          changed_when: true
+
+        - name: Start container and wait until healthy
+          ansible.builtin.command:
+            cmd: "{{ compose_cmd }} up -d --no-build --remove-orphans --wait --wait-timeout {{ compose_wait_seconds }} app"
+            chdir: "{{ deploy_dir }}"
+          environment:
+            APP_IMAGE: "{{ app_image }}"
+          changed_when: true
+
+        - name: Record deployed image
+          ansible.builtin.copy:
+            dest: "{{ deploy_dir }}/.deployed.env"
+            content: "APP_IMAGE={{ app_image }}\n"
+            mode: "0640"
+
+        - name: Remove dangling images
+          ansible.builtin.command:
+            cmd: docker image prune -f
+          changed_when: false
+
+      rescue:
+        - name: Roll back to previous image
+          ansible.builtin.command:
+            cmd: "{{ compose_cmd }} up -d --no-build --remove-orphans --wait --wait-timeout {{ compose_wait_seconds }} app"
+            chdir: "{{ deploy_dir }}"
+          environment:
+            APP_IMAGE: "{{ previous_app_image }}"
+          when: previous_app_image | length > 0
+          changed_when: true
+          register: rollback
+          ignore_errors: true
+
+        - name: Fail deployment
+          ansible.builtin.fail:
+            msg: >-
+              Deploy of {{ image_tag }} failed.
+              {% if previous_app_image | length == 0 %}No previous deploy was available for rollback.
+              {% elif rollback is failed %}Rollback also failed; inspect the staging host immediately.
+              {% else %}Rolled back to {{ previous_app_image }}.{% endif %}
+
+      always:
+        - name: Log out of Harbor
+          ansible.builtin.command:
+            cmd: "docker logout {{ harbor_registry }}"
+          changed_when: false
+          failed_when: false

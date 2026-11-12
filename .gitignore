@@ -20,7 +20,7 @@ out/
 !**/.env.example
 !.env.docker.example
 !**/.env.docker.example
-!.env.local.example
+!.env.sample
 !**/.env.local.example
 .env.keys
 .env.vault
@@ -58,7 +58,7 @@ supabase/query.sql
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
+npm-debug.log*
 
 # OS & Editor files
 .DS_Store

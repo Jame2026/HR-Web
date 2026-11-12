@@ -18,7 +18,7 @@ const ignoredDirectories = new Set([
   // they must remain intact and are not candidates for source-file splitting.
   'prisma',
 ]);
-const sourceRoots = ['client/src', 'server', 'scripts'];
+const sourceRoots = ['frontend/src', 'backend', 'scripts'];
 const sourceExtensions = new Set([
   '.css', '.js', '.jsx', '.mjs', '.prisma', '.sql', '.ts', '.tsx',
 ]);
@@ -59,8 +59,8 @@ const files = (await Promise.all(sourceRoots.map((directory) => collectSourceFil
 const rows = await Promise.all(files.map(async (file) => {
   const counts = countLines(await readFile(file, 'utf8'));
   const filePath = relative(projectRoot, file).split(sep).join('/');
-  const group = filePath.startsWith('client/src/') ? 'Client source (client/src)'
-    : filePath.startsWith('server/') ? 'Server source (server)'
+  const group = filePath.startsWith('frontend/src/') ? 'Frontend source (frontend/src)'
+    : filePath.startsWith('backend/') ? 'Backend source (backend)'
       : 'Project scripts (scripts)';
   return { file: filePath, group, ...counts };
 }));

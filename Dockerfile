@@ -1,0 +1,86 @@
+FROM node:22.14.0-bookworm-slim AS build
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package.json
+COPY backend/package.json backend/package.json
+
+RUN npm ci --ignore-scripts \
+    && npm rebuild esbuild
+
+COPY frontend frontend
+COPY backend backend
+
+ARG VITE_API_BASE_URL=/api/v1
+ARG VITE_APP_URL=http://localhost:3002
+ARG VITE_FIREBASE_API_KEY=
+ARG VITE_FIREBASE_VAPID_KEY=
+ARG VITE_GOOGLE_MAPS_API_KEY=
+ARG VITE_S3_PUBLIC_URL=
+ARG VITE_BOOTSTRAP_ADMIN_EMAILS=
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
+    VITE_APP_URL=$VITE_APP_URL \
+    VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY \
+    VITE_FIREBASE_VAPID_KEY=$VITE_FIREBASE_VAPID_KEY \
+    VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY \
+    VITE_S3_PUBLIC_URL=$VITE_S3_PUBLIC_URL \
+    VITE_BOOTSTRAP_ADMIN_EMAILS=$VITE_BOOTSTRAP_ADMIN_EMAILS
+
+RUN npm run build --workspace=frontend \
+    && npm run prisma:generate --workspace=backend \
+    && npm run build --workspace=backend \
+    && npm prune --omit=dev \
+    && mkdir -p /runtime \
+    && cp package.json /runtime/package.json \
+    && cp -a node_modules /runtime/node_modules
+
+FROM node:22.14.0-bookworm-slim AS api
+
+ENV NODE_ENV=production \
+    PORT=4000 \
+    DISABLE_EMBEDDED_REDIS=true
+
+WORKDIR /app
+
+RUN groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid appuser --create-home --home-dir /home/appuser appuser
+
+COPY --from=build --chown=appuser:appuser /runtime/node_modules ./node_modules
+COPY --from=build --chown=appuser:appuser /runtime/package.json ./package.json
+COPY --from=build --chown=appuser:appuser /app/backend/dist ./backend/dist
+COPY --from=build --chown=appuser:appuser /app/backend/prisma ./backend/prisma
+
+USER 10001
+EXPOSE 4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4000/health/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
+
+CMD ["node", "backend/dist/server.js"]
+
+FROM node:22.14.0-bookworm-slim AS runtime
+
+ENV NODE_ENV=production \
+    PORT=4000 \
+    WEB_ROOT=/app/out \
+    DISABLE_EMBEDDED_REDIS=true
+
+WORKDIR /app
+
+RUN groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid appuser --create-home --home-dir /home/appuser appuser
+
+COPY --from=build --chown=appuser:appuser /runtime/node_modules ./node_modules
+COPY --from=build --chown=appuser:appuser /runtime/package.json ./package.json
+COPY --from=build --chown=appuser:appuser /app/backend/dist ./backend/dist
+COPY --from=build --chown=appuser:appuser /app/backend/prisma ./backend/prisma
+COPY --from=build --chown=appuser:appuser /app/out ./out
+
+USER 10001
+EXPOSE 4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4000/health/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
+
+CMD ["node", "backend/dist/server.js"]

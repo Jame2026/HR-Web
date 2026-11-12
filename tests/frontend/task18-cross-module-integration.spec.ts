@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DRAWER_GROUPS } from "../../client/src/components/layout/topbar/constants";
+import { DRAWER_GROUPS } from "../../frontend/src/components/layout/topbar/constants";
 
 const expectedGroupNames = ["Core", "Workforce", "Operations", "Mission Management & CRM", "Insights", "System"];
 
