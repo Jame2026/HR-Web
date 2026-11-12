@@ -5,11 +5,7 @@ import { formatMovementTitle } from "./movementDisplayUtils";
 
 interface EmployeeMovementCardProps {
   movement: EmployeeMovement;
-<<<<<<< HEAD
-  employee: Partial<Employee>;
-=======
   employee?: Partial<Employee> | null;
->>>>>>> 5d3166603460c9752e2264a656549f159c954f66
   isCurrent?: boolean;
   privacyHidden?: boolean;
 }
