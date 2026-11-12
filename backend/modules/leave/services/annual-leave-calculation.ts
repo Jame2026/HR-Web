@@ -10,17 +10,35 @@ export type AnnualLeavePeriod =
   | { kind: 'half' }
   | { kind: 'hourly'; startMinute: number; endMinute: number };
 
+function normalizeEnd(start: number, end: number) {
+  return end <= start ? end + 1440 : end;
+}
+
+function isMinuteOfDay(value: number) {
+  return Number.isInteger(value) && value >= 0 && value < 1440;
+}
+
+function calculateHourlyLeaveMinutes(working: Array<[number, number]>, start: number, end: number, period: Extract<AnnualLeavePeriod, { kind: 'hourly' }>) {
+  if (![period.startMinute, period.endMinute].every(isMinuteOfDay) || period.startMinute === period.endMinute) throw new Error('Invalid leave time');
+  let from = period.startMinute;
+  if (from < start && end > 1440) from += 1440;
+  const to = normalizeEnd(from, period.endMinute + (from >= 1440 ? 1440 : 0));
+  if (from < start || to > end) throw new Error('Leave time must be within the shift');
+  const minutes = working.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0);
+  if (!minutes) throw new Error('Leave must include working time');
+  return minutes;
+}
+
 /** Deduct one day for eight working hours; times may cross midnight. */
 export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualLeavePeriod) {
-  const normalizeEnd = (start: number, end: number) => end <= start ? end + 1440 : end;
   const start = shift.startMinute;
   const end = normalizeEnd(start, shift.endMinute);
-  if (![start, shift.endMinute].every(Number.isInteger) || start < 0 || start >= 1440 || shift.endMinute < 0 || shift.endMinute >= 1440 || end - start > 1440) {
+  if (![start, shift.endMinute].every(isMinuteOfDay) || end - start > 1440) {
     throw new Error('Invalid shift time');
   }
   let working: Array<[number, number]> = [[start, end]];
   for (const item of shift.breaks ?? []) {
-    if (![item.startMinute, item.endMinute].every(Number.isInteger) || item.startMinute < 0 || item.startMinute >= 1440 || item.endMinute < 0 || item.endMinute >= 1440) throw new Error('Invalid break time');
+    if (![item.startMinute, item.endMinute].every(isMinuteOfDay)) throw new Error('Invalid break time');
     let from = item.startMinute;
     if (from < start && end > 1440) from += 1440;
     const to = normalizeEnd(from, item.endMinute + (from >= 1440 ? 1440 : 0));
@@ -30,15 +48,7 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
   if (!total) throw new Error('Shift has no working time');
   let minutes = total;
   if (period.kind === 'half') minutes = total / 2;
-  if (period.kind === 'hourly') {
-    if (![period.startMinute, period.endMinute].every(Number.isInteger) || period.startMinute < 0 || period.startMinute >= 1440 || period.endMinute < 0 || period.endMinute >= 1440 || period.startMinute === period.endMinute) throw new Error('Invalid leave time');
-    let from = period.startMinute;
-    if (from < start && end > 1440) from += 1440;
-    const to = normalizeEnd(from, period.endMinute + (from >= 1440 ? 1440 : 0));
-    if (from < start || to > end) throw new Error('Leave time must be within the shift');
-    minutes = working.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0);
-    if (!minutes) throw new Error('Leave must include working time');
-  }
+  if (period.kind === 'hourly') minutes = calculateHourlyLeaveMinutes(working, start, end, period);
   return { workingMinutes: minutes, days: minutes / 480 };
 }
 

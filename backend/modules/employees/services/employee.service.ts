@@ -159,19 +159,7 @@ export class EmployeeService {
     const email = typeof dto.email === 'string' && dto.email.trim() ? dto.email.trim().toLowerCase() : null;
     const phone = typeof dto.phone === 'string' && dto.phone.trim() ? dto.phone.trim() : null;
 
-    if (employeeCode) {
-      const existing = await this.employeeRepo.findByCode(employeeCode);
-      if (existing) {
-        throw new ConflictError(`Employee with code ${employeeCode} already exists`);
-      }
-    }
-
-    if (email) {
-      const emailMatch = await this.employeeRepo.findByEmail(email);
-      if (emailMatch) {
-        throw new ConflictError(`Employee with email ${email} already exists`);
-      }
-    }
+    await this.assertUniqueEmployee(employeeCode, email);
 
     const employeeData: Record<string, unknown> = {
       employee_code: employeeCode,
@@ -198,6 +186,15 @@ export class EmployeeService {
     cacheService.invalidatePrefix('http:');
 
     return created;
+  }
+
+  private async assertUniqueEmployee(employeeCode: string | null, email: string | null) {
+    if (employeeCode && await this.employeeRepo.findByCode(employeeCode)) {
+      throw new ConflictError(`Employee with code ${employeeCode} already exists`);
+    }
+    if (email && await this.employeeRepo.findByEmail(email)) {
+      throw new ConflictError(`Employee with email ${email} already exists`);
+    }
   }
 }
 
