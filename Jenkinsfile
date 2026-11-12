@@ -22,8 +22,7 @@ pipeline {
         HARBOR_REGISTRY      = 'harbor.opssolution.tech'
         SONAR_HOST_URL       = 'https://sonar.opssolution.tech'
         SONAR_CREDENTIAL_ID  = 'sonarqube-token'
-        HARBOR_PUSH_CREDENTIAL_ID = 'harbor-robot-push'
-        HARBOR_PULL_CREDENTIAL_ID = 'harbor-robot-pull'
+        HARBOR_CREDENTIAL_ID = 'harbor-robot'
         SSH_CREDENTIAL_ID    = 'staging-server'
         HOST_CREDENTIAL_ID   = 'staging-host'
         HOST_KEYS_CREDENTIAL_ID = 'staging-known-hosts'
@@ -256,7 +255,7 @@ sh scripts/ci/send-telegram-reports.sh \
 
         stage('Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: env.HARBOR_PUSH_CREDENTIAL_ID, usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS')]) {
+                withCredentials([usernamePassword(credentialsId: env.HARBOR_CREDENTIAL_ID, usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS')]) {
                     sh '''#!/bin/sh
 set -eu
 DOCKER_CONFIG=$(mktemp -d)
@@ -299,7 +298,7 @@ docker push "$APP_IMAGE"
                             sshUserPrivateKey(credentialsId: env.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER'),
                             string(credentialsId: env.HOST_CREDENTIAL_ID, variable: 'STAGING_HOST'),
                             file(credentialsId: env.HOST_KEYS_CREDENTIAL_ID, variable: 'KNOWN_HOSTS_FILE'),
-                            usernamePassword(credentialsId: env.HARBOR_PULL_CREDENTIAL_ID, usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS')
+                            usernamePassword(credentialsId: env.HARBOR_CREDENTIAL_ID, usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS')
                     ]) {
                         sh '''#!/bin/sh
 set -eu
