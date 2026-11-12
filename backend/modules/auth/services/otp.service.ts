@@ -34,6 +34,33 @@ function syntheticEmailToPhone(email: string): string {
   return email.slice(0, -PHONE_EMAIL_DOMAIN.length);
 }
 
+function otpTarget(identifierRaw: string) {
+  const raw = (identifierRaw || '').trim();
+  if (!raw) throw new AppError('Email or phone number is required', 400);
+  const isPhone = isPhoneSyntheticEmail(raw) || !raw.includes('@');
+  const cleanPhoneDigits = isPhone ? normalizePhone(isPhoneSyntheticEmail(raw) ? syntheticEmailToPhone(raw) : raw) : undefined;
+  const normalizedEmail = isPhone
+    ? isPhoneSyntheticEmail(raw) ? raw.toLowerCase() : `${cleanPhoneDigits}${PHONE_EMAIL_DOMAIN}`
+    : raw.toLowerCase();
+  return { isPhone, cleanPhoneDigits, normalizedEmail };
+}
+
+async function assertOtpSendLimits(clientIp: string, email: string): Promise<void> {
+  const ipLimit = await checkRateLimit(`otp:ip:${clientIp}`, 10, 600);
+  if (!ipLimit.allowed) throw new AppError(`Too many requests. Please wait ${ipLimit.retryAfterSeconds} seconds.`, 429);
+  const cooldown = await checkRateLimit(`otp:cooldown:${email}`, 1, 60);
+  if (!cooldown.allowed) throw new AppError(`Please wait ${cooldown.retryAfterSeconds} seconds before requesting another code.`, 429);
+  const targetLimit = await checkRateLimit(`otp:target:${email}`, 4, 900);
+  if (!targetLimit.allowed) throw new AppError(`Too many OTP requests for this account. Please wait ${Math.ceil(targetLimit.retryAfterSeconds / 60)} minutes before trying again.`, 429);
+}
+
+async function findOtpAccount(email: string, phone: string | undefined) {
+  const account = await prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, deleted_at: null } });
+  if (account || !phone) return account;
+  const variants = [`${phone}${PHONE_EMAIL_DOMAIN}`.toLowerCase(), `0${phone.replace(/^0+/, '')}${PHONE_EMAIL_DOMAIN}`.toLowerCase()];
+  return prisma.users.findFirst({ where: { email: { in: variants }, deleted_at: null } });
+}
+
 async function loadTelegramSettings(): Promise<TelegramSettings> {
   const keys = ['telegram_bot_token', 'telegram_otp_chat_id', 'telegram_group_chat_id', 'telegram_gateway_token', 'telegram_otp_enabled'];
   const rows = await prisma.system_settings.findMany({ where: { key: { in: keys } } });
@@ -57,36 +84,8 @@ export class OtpService {
    * send-otp edge function, backed by the public.email_otps table.
    */
   async send(identifierRaw: string, clientIp = 'unknown-ip') {
-    const raw = (identifierRaw || '').trim();
-    if (!raw) throw new AppError('Email or phone number is required', 400);
-
-    const isPhone = isPhoneSyntheticEmail(raw) || !raw.includes('@');
-    const cleanPhoneDigits = isPhone ? normalizePhone(isPhoneSyntheticEmail(raw) ? syntheticEmailToPhone(raw) : raw) : undefined;
-    const normalizedEmail = isPhone
-      ? isPhoneSyntheticEmail(raw)
-        ? raw.toLowerCase()
-        : `${cleanPhoneDigits}${PHONE_EMAIL_DOMAIN}`
-      : raw.toLowerCase();
-
-    const ipLimit = await checkRateLimit(`otp:ip:${clientIp}`, 10, 600);
-    if (!ipLimit.allowed) {
-      throw new AppError(`Too many requests. Please wait ${ipLimit.retryAfterSeconds} seconds.`, 429);
-    }
-    const cooldown = await checkRateLimit(`otp:cooldown:${normalizedEmail}`, 1, 60);
-    if (!cooldown.allowed) {
-      throw new AppError(
-        `Please wait ${cooldown.retryAfterSeconds} seconds before requesting another code.`,
-        429
-      );
-    }
-    const targetLimit = await checkRateLimit(`otp:target:${normalizedEmail}`, 4, 900);
-    if (!targetLimit.allowed) {
-      throw new AppError(
-        `Too many OTP requests for this account. Please wait ${Math.ceil(targetLimit.retryAfterSeconds / 60)} minutes before trying again.`,
-        429
-      );
-    }
-
+    const { isPhone, cleanPhoneDigits, normalizedEmail } = otpTarget(identifierRaw);
+    await assertOtpSendLimits(clientIp, normalizedEmail);
     const settings = await loadTelegramSettings();
 
     if (isPhone && !settings.otpEnabled) {
@@ -97,21 +96,7 @@ export class OtpService {
       throw err;
     }
 
-    // Resolve the account: employee-linked user by email, or synthetic phone email
-    let account = await prisma.users.findFirst({
-      where: { email: { equals: normalizedEmail, mode: 'insensitive' }, deleted_at: null },
-    });
-
-    if (!account && cleanPhoneDigits) {
-      const variants = [
-        `${cleanPhoneDigits}${PHONE_EMAIL_DOMAIN}`.toLowerCase(),
-        `0${cleanPhoneDigits.replace(/^0+/, '')}${PHONE_EMAIL_DOMAIN}`.toLowerCase(),
-      ];
-      account = await prisma.users.findFirst({
-        where: { email: { in: variants }, deleted_at: null },
-      });
-    }
-
+    const account = await findOtpAccount(normalizedEmail, cleanPhoneDigits);
     if (!account) {
       throw new AppError(
         isPhone ? 'No account found with this phone number' : 'No account found with this email',

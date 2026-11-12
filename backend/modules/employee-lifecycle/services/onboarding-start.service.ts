@@ -1,9 +1,4 @@
-/**
- * Starting onboarding, for an existing employee or by hiring a candidate (POST /onboarding/start).
- * Ported from client/src/lib/onboarding.ts and onboardingCandidate.ts so that the employee, the
- * candidate's hired stage, the request, its documents and its checklist are written in one transaction.
- * The builders below are pure; startOnboarding runs them inside the caller's transaction.
- */
+
 import type { Prisma } from '@prisma/client';
 import { hasModelField } from '../../../services/model-fields.js';
 import {
@@ -91,6 +86,20 @@ export function fillFromCandidate(emp: Partial<CandidateLike> & { candidate_code
   };
 }
 
+function classifyCandidateDoc(doc: CandidateDoc): { name: string; completedTask?: string } {
+  const name = (doc.name || '').toLowerCase();
+  if (doc.doc_slot_key?.includes('national_id') || name.includes('national id') || name.includes('id card')) {
+    return { name: 'ID Verification', completedTask: 'Verify National ID / Passport & Proof of Address' };
+  }
+  if (doc.doc_slot_key === 'bank_account_proof' || name.includes('bank')) {
+    return { name: 'Bank Details Form', completedTask: 'Submit Bank Account & Tax Filing Details' };
+  }
+  if (name.includes('offer') || name.includes('acceptance')) {
+    return { name: 'Offer Letter', completedTask: 'Sign Offer Letter & Employment Terms' };
+  }
+  return { name: doc.name || 'Candidate document' };
+}
+
 /** Initial onboarding documents and checklist tasks for a new request. */
 export function buildInitialItems(input: {
   requestId: string;
@@ -113,20 +122,10 @@ export function buildInitialItems(input: {
   }
   for (const doc of input.candidateDocs) {
     if (!doc.url || doc.url.startsWith('#')) continue;
-    const name = (doc.name || '').toLowerCase();
-    let template: string | null = null;
-    if (doc.doc_slot_key?.includes('national_id') || name.includes('national id') || name.includes('id card')) {
-      template = 'ID Verification';
-      completedTasks.add('Verify National ID / Passport & Proof of Address');
-    } else if (doc.doc_slot_key === 'bank_account_proof' || name.includes('bank')) {
-      template = 'Bank Details Form';
-      completedTasks.add('Submit Bank Account & Tax Filing Details');
-    } else if (name.includes('offer') || name.includes('acceptance')) {
-      template = 'Offer Letter';
-      completedTasks.add('Sign Offer Letter & Employment Terms');
-    }
+    const classification = classifyCandidateDoc(doc);
+    if (classification.completedTask) completedTasks.add(classification.completedTask);
     documents.push({
-      onboarding_request_id: requestId, employee_id: employeeId, document_name: template || doc.name || 'Candidate document', stage: 'document',
+      onboarding_request_id: requestId, employee_id: employeeId, document_name: classification.name, stage: 'document',
       status: 'complete', file_url: doc.url, file_name: doc.name || null, notes: 'Transferred from Candidate Pre-boarding Portal', due_date: addDays(startedAt, 3),
     });
   }

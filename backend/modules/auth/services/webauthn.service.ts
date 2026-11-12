@@ -23,6 +23,86 @@ function resolveEmployeeId(userId: string, email?: string): Promise<{ id: string
   });
 }
 
+type Employee = NonNullable<Awaited<ReturnType<typeof resolveEmployeeId>>>;
+type Credential = NonNullable<Awaited<ReturnType<typeof prisma.public_webauthn_credentials.findFirst>>>;
+type ChallengeRow = NonNullable<Awaited<ReturnType<typeof prisma.public_webauthn_challenges.findFirst>>>;
+type AuthenticateBody = { step?: string; rpID?: string; origin?: string; response?: any };
+
+async function registrationOptions(employee: Employee, email: string, rpID: string) {
+  const existing = await prisma.public_webauthn_credentials.findMany({ where: { employee_id: employee.id }, select: { credential_id: true } });
+  const options = await generateRegistrationOptions({
+    rpName: RP_NAME, rpID, userID: new TextEncoder().encode(employee.id), userName: email,
+    userDisplayName: `${employee.first_name} ${employee.last_name}`, attestationType: 'none',
+    authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
+    excludeCredentials: existing.map((credential) => ({ id: credential.credential_id })),
+  });
+  await prisma.public_webauthn_challenges.deleteMany({ where: { employee_id: employee.id, purpose: 'register' } });
+  await prisma.public_webauthn_challenges.create({ data: { employee_id: employee.id, challenge: options.challenge, purpose: 'register' } });
+  return { options };
+}
+
+async function authenticationOptions(employee: Employee, rpID: string) {
+  const creds = await prisma.public_webauthn_credentials.findMany({ where: { employee_id: employee.id }, select: { credential_id: true } });
+  if (creds.length === 0) throw new AppError('No fingerprint registered for this device yet.', 404);
+  const options = await generateAuthenticationOptions({ rpID, userVerification: 'required', allowCredentials: creds.map((credential) => ({ id: credential.credential_id })) });
+  await prisma.public_webauthn_challenges.deleteMany({ where: { employee_id: employee.id, purpose: 'authenticate' } });
+  await prisma.public_webauthn_challenges.create({ data: { employee_id: employee.id, challenge: options.challenge, purpose: 'authenticate' } });
+  return { options };
+}
+
+// ---------- authenticate: verify step ----------
+
+function findLiveChallenge(employeeId: string, purpose: 'register' | 'authenticate') {
+  return prisma.public_webauthn_challenges.findFirst({
+    where: { employee_id: employeeId, purpose, expires_at: { gt: new Date() } },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+async function runAuthenticationVerification(body: AuthenticateBody, rpID: string, challengeRow: ChallengeRow, cred: Credential) {
+  try {
+    return await verifyAuthenticationResponse({
+      response: body.response,
+      expectedChallenge: challengeRow.challenge,
+      expectedOrigin: body.origin || '',
+      expectedRPID: rpID,
+      credential: {
+        id: cred.credential_id,
+        publicKey: new Uint8Array(Buffer.from(cred.public_key, 'base64')),
+        counter: Number(cred.counter),
+      },
+      requireUserVerification: true,
+    });
+  } catch (err: any) {
+    logger.warn('[WebAuthn] Authentication verification failed:', err?.message || err);
+    throw new AppError('Verification failed.', 400);
+  }
+}
+
+async function authenticationVerify(employee: Employee, rpID: string, body: AuthenticateBody) {
+  const challengeRow = await findLiveChallenge(employee.id, 'authenticate');
+  if (!challengeRow) throw new AppError('Verification expired — please try again.', 400);
+
+  const credId = body.response?.id as string | undefined;
+  if (!credId) throw new AppError('Malformed request.', 400);
+
+  const cred = await prisma.public_webauthn_credentials.findFirst({
+    where: { credential_id: credId, employee_id: employee.id },
+  });
+  if (!cred) throw new AppError('Unknown device.', 400);
+
+  const verification = await runAuthenticationVerification(body, rpID, challengeRow, cred);
+  if (!verification.verified) throw new AppError('Verification failed.', 400);
+
+  await prisma.public_webauthn_credentials.update({
+    where: { id: cred.id },
+    data: { counter: verification.authenticationInfo.newCounter, last_used_at: new Date() },
+  });
+  await prisma.public_webauthn_challenges.delete({ where: { id: challengeRow.id } });
+
+  return { verified: true };
+}
+
 export class WebAuthnService {
   /**
    * Passkey/device-fingerprint registration (ported from the webauthn-register
@@ -37,46 +117,10 @@ export class WebAuthnService {
     const rpID = body.rpID;
     if (!rpID) throw new AppError('Missing rpID', 400);
 
-    if (body.step === 'options') {
-      const existing = await prisma.public_webauthn_credentials.findMany({
-        where: { employee_id: employee.id },
-        select: { credential_id: true },
-      });
-
-      const options = await generateRegistrationOptions({
-        rpName: RP_NAME,
-        rpID,
-        userID: new TextEncoder().encode(employee.id),
-        userName: email,
-        userDisplayName: `${employee.first_name} ${employee.last_name}`,
-        attestationType: 'none',
-        authenticatorSelection: {
-          authenticatorAttachment: 'platform',
-          residentKey: 'preferred',
-          userVerification: 'required',
-        },
-        excludeCredentials: existing.map((c) => ({ id: c.credential_id })),
-      });
-
-      await prisma.public_webauthn_challenges.deleteMany({
-        where: { employee_id: employee.id, purpose: 'register' },
-      });
-      await prisma.public_webauthn_challenges.create({
-        data: { employee_id: employee.id, challenge: options.challenge, purpose: 'register' },
-      });
-
-      return { options };
-    }
+    if (body.step === 'options') return registrationOptions(employee, email, rpID);
 
     if (body.step === 'verify') {
-      const challengeRow = await prisma.public_webauthn_challenges.findFirst({
-        where: {
-          employee_id: employee.id,
-          purpose: 'register',
-          expires_at: { gt: new Date() },
-        },
-        orderBy: { created_at: 'desc' },
-      });
+      const challengeRow = await findLiveChallenge(employee.id, 'register');
       if (!challengeRow) throw new AppError('Registration expired — please try again.', 400);
 
       let verification;
@@ -118,7 +162,7 @@ export class WebAuthnService {
    * Passkey authentication (ported from the webauthn-authenticate edge
    * function). Used for device-fingerprint step-up verification.
    */
-  async authenticate(userId: string, email: string | undefined, body: { step?: string; rpID?: string; origin?: string; response?: any }) {
+  async authenticate(userId: string, email: string | undefined, body: AuthenticateBody) {
     if (!email) throw new AppError('Not authenticated', 401);
     const employee = await resolveEmployeeId(userId, email);
     if (!employee) throw new AppError('No employee record linked to this account.', 404);
@@ -126,82 +170,8 @@ export class WebAuthnService {
     const rpID = body.rpID;
     if (!rpID) throw new AppError('Missing rpID', 400);
 
-    if (body.step === 'options') {
-      const creds = await prisma.public_webauthn_credentials.findMany({
-        where: { employee_id: employee.id },
-        select: { credential_id: true },
-      });
-      if (creds.length === 0) {
-        throw new AppError('No fingerprint registered for this device yet.', 404);
-      }
-
-      const options = await generateAuthenticationOptions({
-        rpID,
-        userVerification: 'required',
-        allowCredentials: creds.map((c) => ({ id: c.credential_id })),
-      });
-
-      await prisma.public_webauthn_challenges.deleteMany({
-        where: { employee_id: employee.id, purpose: 'authenticate' },
-      });
-      await prisma.public_webauthn_challenges.create({
-        data: { employee_id: employee.id, challenge: options.challenge, purpose: 'authenticate' },
-      });
-
-      return { options };
-    }
-
-    if (body.step === 'verify') {
-      const challengeRow = await prisma.public_webauthn_challenges.findFirst({
-        where: {
-          employee_id: employee.id,
-          purpose: 'authenticate',
-          expires_at: { gt: new Date() },
-        },
-        orderBy: { created_at: 'desc' },
-      });
-      if (!challengeRow) throw new AppError('Verification expired — please try again.', 400);
-
-      const credId = body.response?.id as string | undefined;
-      if (!credId) throw new AppError('Malformed request.', 400);
-
-      const cred = await prisma.public_webauthn_credentials.findFirst({
-        where: { credential_id: credId, employee_id: employee.id },
-      });
-      if (!cred) throw new AppError('Unknown device.', 400);
-
-      let verification;
-      try {
-        verification = await verifyAuthenticationResponse({
-          response: body.response,
-          expectedChallenge: challengeRow.challenge,
-          expectedOrigin: body.origin || '',
-          expectedRPID: rpID,
-          credential: {
-            id: cred.credential_id,
-            publicKey: new Uint8Array(Buffer.from(cred.public_key, 'base64')),
-            counter: Number(cred.counter),
-          },
-          requireUserVerification: true,
-        });
-      } catch (err: any) {
-        logger.warn('[WebAuthn] Authentication verification failed:', err?.message || err);
-        throw new AppError('Verification failed.', 400);
-      }
-
-      if (!verification.verified) throw new AppError('Verification failed.', 400);
-
-      await prisma.public_webauthn_credentials.update({
-        where: { id: cred.id },
-        data: {
-          counter: verification.authenticationInfo.newCounter,
-          last_used_at: new Date(),
-        },
-      });
-      await prisma.public_webauthn_challenges.delete({ where: { id: challengeRow.id } });
-
-      return { verified: true };
-    }
+    if (body.step === 'options') return authenticationOptions(employee, rpID);
+    if (body.step === 'verify') return authenticationVerify(employee, rpID, body);
 
     throw new AppError('Unknown step', 400);
   }
