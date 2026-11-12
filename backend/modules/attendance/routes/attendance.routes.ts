@@ -1,14 +1,14 @@
 import { Router, type Request } from 'express';
+import { overtimeRoutes } from './overtime.routes.js';
 import { attendanceController } from '../controllers/attendance.controller.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { CheckInSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { z } from 'zod';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { attendanceRecordAccess, authorizeAttendanceEmployee, getAttendanceScope } from '../../../middleware/guards/attendance-access.middleware.js';
-import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
-import { calcOvertimeHours } from '../../../services/overtime-hours.js';
+import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
 import { requireRoles } from '../../../middleware/guards/rbac.middleware.js';
 import * as selfAttendance from '../services/self-attendance.service.js';
@@ -206,135 +206,7 @@ router.get('/employees-with-records', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.get('/overtime', async (req, res, next) => {
-  try {
-    const parsed = z.object({ branchId: z.string().uuid().optional(), employeeId: z.string().uuid().optional() }).strict().safeParse(req.query);
-    if (!parsed.success) throw new ValidationError('Invalid overtime filters');
-    const input = parsed.data;
-    const scope = await getAttendanceScope(req);
-    if (input.branchId && !scope.global && input.branchId !== scope.branchId) throw new ForbiddenError('Overtime access to another branch is not permitted');
-    if (input.employeeId) await authorizeAttendanceEmployee(req, input.employeeId, false);
-    const employeeScope = scope.global ? {} : scope.branchView && scope.branchId
-      ? { branch_id: scope.branchId }
-      : scope.employeeId ? { OR: [{ id: scope.employeeId }, { reports_to: scope.employeeId }, { line_manager: scope.employeeId }] }
-      : { id: '00000000-0000-0000-0000-000000000000' };
-    const rows = await attendanceOperationsService.findMany('overtime_records', {
-      where: { deleted_at: null, ...(input.employeeId ? { employee_id: input.employeeId } : {}),
-        ...(scope.global && input.branchId ? { branch_id: input.branchId } : {}),
-        employees_overtime_records_employee_idToemployees: employeeScope },
-      orderBy: [{ from_date: 'desc' }, { created_at: 'desc' }], take: 500,
-      include: { employees_overtime_records_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true, department: true, role: true, avatar_url: true, branch_id: true, branches: { select: { id: true, name: true } } } } },
-    });
-    return res.json({ success: true, data: rows.map((row: any) => { const { employees_overtime_records_employee_idToemployees: employee, ...record } = row; return ({
-      ...record, employees: employee, overtime_hours: Number(record.overtime_hours),
-      from_date: record.from_date.toISOString().slice(0, 10), to_date: record.to_date.toISOString().slice(0, 10),
-      time_in: record.time_in.toISOString().slice(11, 19), time_out: record.time_out.toISOString().slice(11, 19),
-    }); }) });
-  } catch (error) { next(error); }
-});
-
-const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
-const overtimeCreateSchema = z.object({
-  employee_id: z.string().uuid(),
-  overtime_type: z.string().trim().min(1).max(100),
-  from_date: z.iso.date(), to_date: z.iso.date(),
-  time_in: clockTime, time_out: clockTime,
-  break_minutes: z.number().int().min(0).max(1440).default(0),
-  reason: z.string().trim().min(1).max(2000),
-  remark: z.string().trim().max(2000).nullable().optional(),
-  attachment_url: z.string().max(2048).regex(/^(https?:\/\/|\/(?!\/))/, 'Attachment must be an http(s) URL or a site path').nullable().optional(),
-  attachment_name: z.string().max(255).nullable().optional(),
-  status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
-  approver_employee_id: z.string().uuid().nullable().optional(),
-  approval_date: z.iso.date().nullable().optional(),
-  rejection_reason: z.string().trim().max(2000).nullable().optional(),
-}).strict().refine((value) => value.from_date <= value.to_date, { message: 'from_date must not be after to_date', path: ['to_date'] });
-const overtimeStatusSchema = z.object({
-  status: z.enum(['approved', 'rejected']),
-  rejection_reason: z.string().trim().max(2000).nullable().optional(),
-}).strict();
-
-async function auditOvertime(req: Request, action: string, recordId: string, branchId: string | null, details: string) {
-  const user = (req as any).user;
-  await attendanceOperationsService.auditOvertime({
-        module: 'attendance', action: `overtime_${action}`, entity_type: 'overtime_records', entity_id: recordId, branch_id: branchId,
-        actor_name: user?.email, description: details, metadata: { summary: details }, created_at: new Date(),
-      });
-}
-
-async function loadOvertime(id: string) {
-  const record = await attendanceOperationsService.findFirst('overtime_records', {
-    where: { id, deleted_at: null },
-    include: { employees_overtime_records_employee_idToemployees: { select: { branch_id: true } } },
-  });
-  if (!record) throw new NotFoundError('Overtime request not found');
-  return { ...record, branchId: record.employees_overtime_records_employee_idToemployees?.branch_id ?? null };
-}
-
-router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, next) => {
-  try {
-    const input = req.body as z.infer<typeof overtimeCreateSchema>;
-    const access = await getModuleAccess(req, 'attendance');
-    const isOwn = input.employee_id === access.employeeId;
-    const target = await attendanceOperationsService.findFirst('employees', { where: { id: input.employee_id, deleted_at: null }, select: { branch_id: true } });
-    if (!target) throw new NotFoundError('Employee not found');
-    assertRecordAccess(access, { employeeId: input.employee_id, branchId: target.branch_id }, { allowOwn: true });
-    if (isOwn && input.status !== 'pending') throw new ForbiddenError('Employees may only submit pending overtime requests');
-    const from = new Date(`${input.from_date}T00:00:00.000Z`);
-    const to = new Date(`${input.to_date}T00:00:00.000Z`);
-    const timeIn = new Date(`1970-01-01T${input.time_in.length === 5 ? `${input.time_in}:00` : input.time_in}Z`);
-    const timeOut = new Date(`1970-01-01T${input.time_out.length === 5 ? `${input.time_out}:00` : input.time_out}Z`);
-    const hours = calcOvertimeHours(input.from_date, input.to_date, input.time_in, input.time_out, input.break_minutes);
-    const created = await attendanceOperationsService.create('overtime_records', {
-      data: {
-        employee_id: input.employee_id, overtime_type: input.overtime_type,
-        from_date: from, to_date: to, time_in: timeIn, time_out: timeOut,
-        break_minutes: input.break_minutes, overtime_hours: hours,
-        reason: input.reason, remark: input.remark ?? null,
-        attachment_url: input.attachment_url ?? null, attachment_name: input.attachment_name ?? null,
-        status: input.status, approved_by: input.approver_employee_id ?? null,
-        approved_at: input.approval_date ? new Date(`${input.approval_date}T00:00:00.000Z`) : null,
-        rejection_reason: input.rejection_reason ?? null, branch_id: target.branch_id,
-        created_at: new Date(), updated_at: new Date(),
-      },
-    });
-    await auditOvertime(req, 'created', created.id, target.branch_id, `Created overtime request for employee ${input.employee_id} (${hours}h)`);
-    return res.status(201).json({ success: true, data: { ...created, overtime_hours: hours } });
-  } catch (error) { next(error); }
-});
-
-router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (req, res, next) => {
-  try {
-    const input = req.body as z.infer<typeof overtimeStatusSchema>;
-    const record = await loadOvertime((req.params.id as string));
-    const access = await getModuleAccess(req, 'attendance');
-    assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
-    if (record.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
-    if (record.status !== 'pending') throw new ConflictError(`Overtime request is already ${record.status}`);
-    // Conditional update so two approvers acting at once cannot both succeed.
-    const { count } = await attendanceOperationsService.updateMany('overtime_records', {
-      where: { id: record.id, status: 'pending', deleted_at: null },
-      data: input.status === 'approved'
-        ? { status: 'approved', approved_by: access.employeeId, approved_at: new Date(), rejection_reason: null, updated_at: new Date() }
-        : { status: 'rejected', rejection_reason: input.rejection_reason || null, updated_at: new Date() },
-    });
-    if (!count) throw new ConflictError('Overtime request was decided by someone else');
-    await auditOvertime(req, 'updated', record.id, record.branchId, `Updated overtime request #${record.id} to ${input.status}`);
-    return res.json({ success: true, data: { id: record.id, status: input.status } });
-  } catch (error) { next(error); }
-});
-
-router.delete('/overtime/:id', async (req, res, next) => {
-  try {
-    const record = await loadOvertime((req.params.id as string));
-    const access = await getModuleAccess(req, 'attendance');
-    const ownPending = record.employee_id === access.employeeId && record.status === 'pending';
-    if (!ownPending) assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
-    await attendanceOperationsService.update('overtime_records', { where: { id: record.id }, data: { deleted_at: new Date(), updated_at: new Date() } });
-    await auditOvertime(req, 'deleted', record.id, record.branchId, `Deleted overtime request #${record.id}`);
-    return res.json({ success: true, data: { id: record.id } });
-  } catch (error) { next(error); }
-});
+router.use(overtimeRoutes);
 
 const timeLogSchema = z.object({
   employeeId: z.string().uuid(), date: z.iso.date(),

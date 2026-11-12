@@ -26,7 +26,7 @@
     "build:backend": "npm --prefix backend run prisma:generate && npm --prefix backend run build",
     "build:all": "npm --prefix frontend run build && npm --prefix backend run prisma:generate && npm --prefix backend run build",
     "preview": "npm --prefix frontend run preview",
-    "start": "node serve.mjs",
+    "start": "npm --prefix backend run start",
     "backup:s3": "node scripts/backup-db-to-s3.mjs",
     "restore:s3": "node scripts/restore-db-from-s3.mjs",
     "zkteco:sync": "node scripts/zkteco-sync-agent.mjs",

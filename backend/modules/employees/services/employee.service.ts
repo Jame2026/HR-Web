@@ -1,3 +1,5 @@
+import { listAssetCatalog, listEmployeeAssets } from './employee-assets.service.js';
+import { getProfileRelations, getApprovalOptions } from './employee-profile-queries.js';
 import { EmployeeRepository, employeeRepository } from '../repositories/employee.repository.js';
 import { CreateEmployeeDTO } from '../validators/employee.validator.js';
 import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
@@ -7,38 +9,8 @@ import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 
 export class EmployeeService {
-  async getProfileRelations(id: string) {
-    const [employee, reports, employees, assignments, interviews, leaveRequests, payrollRecords] = await Promise.all([
-      prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, reports_to: true } }),
-      prisma.employees.findMany({ where: { reports_to: id, deleted_at: null }, select: { id: true, first_name: true, last_name: true, role: true } }),
-      prisma.employees.findMany({ where: { deleted_at: null }, select: { id: true, first_name: true, last_name: true, kh_name: true, role: true, position: true, department: true, branch_id: true, bu_full_name: true, code_bu: true, phone: true, biometric_user_id: true, employee_code: true, email: true, avatar_url: true, branches: { select: { id: true, name: true } } } }),
-      prisma.user_role_assignments.findMany({ where: { deleted_at: null }, select: { id: true, user_id: true, email: true, display_name: true, role_id: true, app_roles: { select: { id: true, name: true, is_admin: true, branch_id: true } } } }),
-      prisma.interviews.findMany({ where: { interviewer_id: id, deleted_at: null }, include: { candidates: { select: { full_name: true, job_postings: { select: { title: true } } } } }, orderBy: { scheduled_at: 'desc' } }),
-      prisma.leave_requests.findMany({ where: { employee_id: id }, orderBy: { created_at: 'desc' }, take: 5 }),
-      prisma.payroll_records.findMany({ where: { employee_id: id }, orderBy: { created_at: 'desc' }, take: 5 }),
-    ]);
-    if (!employee) return null;
-    const manager = employee.reports_to && employee.reports_to !== employee.id
-      ? await prisma.employees.findFirst({
-        where: { id: employee.reports_to, deleted_at: null },
-        select: { id: true, first_name: true, last_name: true, kh_name: true, role: true },
-      })
-      : null;
-    return { manager, reports, allEmployees: employees, assignments, interviews, leaveRequests, payrollRecords };
-  }
-
-  async getApprovalOptions(userId: string, email: string | undefined, userBranchId?: string | null) {
-    const assignment = await prisma.user_role_assignments.findFirst({ where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] }, include: { app_roles: true }, orderBy: { updated_at: 'desc' } });
-    const role = assignment?.app_roles;
-    const global = Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
-    const branchId = role?.branch_id || userBranchId;
-    if (!global && !branchId) return [];
-    return prisma.employees.findMany({
-      where: { deleted_at: null, ...(global ? {} : { branch_id: branchId }) },
-      select: { id: true, first_name: true, last_name: true, full_name: true, role: true, department: true, position: true, avatar_url: true, branch_id: true, site: true, bu_full_name: true },
-      orderBy: { first_name: 'asc' },
-    });
-  }
+  getProfileRelations = getProfileRelations;
+  getApprovalOptions = getApprovalOptions;
 
   async findCurrentEmployee(user: { id: string; employeeId?: string | null; email?: string | null }) {
     const syntheticEmail = user.email?.toLowerCase().endsWith('@phone.hrmsystem.local') ? user.email.toLowerCase() : null;
@@ -72,21 +44,8 @@ export class EmployeeService {
       await tx.audit_logs.create({ data: { module: 'employees', action: 'updated', entity_type: 'employee', entity_id: employee.id, branch_id: employee.branch_id, actor_name: actor.name, actor_role: actor.role, description: `Changed employee status from ${employee.status} to ${status}` } });
     });
   }
-  listAssetCatalog(branchId?: string | null) {
-    return prisma.it_assets.findMany({
-      where: { deleted_at: null, ...(branchId ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : {}) },
-      select: { id: true, name: true, asset_tag: true, type: true, category: true, status: true, serial_number: true, branch_id: true, branches: { select: { id: true, name: true } } },
-      orderBy: { name: 'asc' },
-    });
-  }
-
-  listEmployeeAssets(employeeId: string) {
-    return prisma.it_assets.findMany({
-      where: { employee_id: employeeId, deleted_at: null },
-      select: { id: true, name: true, asset_tag: true, type: true, serial_number: true, status: true, created_at: true, description: true },
-      orderBy: { created_at: 'desc' },
-    }).then((rows) => rows.map(({ description, ...row }) => ({ ...row, remark: description })));
-  }
+  listAssetCatalog = listAssetCatalog;
+  listEmployeeAssets = listEmployeeAssets;
 
   async importEmployees(rows: any[]) {
     return prisma.$transaction(async (tx) => {

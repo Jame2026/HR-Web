@@ -1,3 +1,5 @@
+import { getMissionTypes, saveMissionTypes } from './mission-types.service.js';
+import { getMission, getComments, addComment } from './mission-details.service.js';
 import { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
 import { getModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
@@ -8,19 +10,6 @@ import {
   type ListMissionsQuery,
   type MissionCreateDTO, type MissionUpdateDTO,
 } from '../../../../validators/missions.validator.js';
-
-const DEFAULT_MISSION_TYPES = [
-  { id: "1", code: "PRO", name: "Mission in Province", remark: "The employee is on duty in other provinces.", status: "Disabled" },
-  { id: "2", code: "CLO", name: "បិទហាង/Closing Store", remark: "When the finger scan machine is removed or electric cut off during closing store.", status: "Active" },
-  { id: "3", code: "RDO", name: "Replace Day Off", remark: "", status: "Disabled" },
-  { id: "4", code: "SP", name: "Suspension", remark: "", status: "Disabled" },
-  { id: "5", code: "OBT", name: "ចុះបេសកកម្ម/Official Business Trip", remark: "", status: "Active" },
-  { id: "6", code: "TRN", name: "ចូលរួមវគ្គបណ្តុះបណ្តាល/Training", remark: "The employee is attending training where there is no finger scan.", status: "Active" },
-  { id: "7", code: "MTG", name: "ចូលរួមកិច្ចប្រជុំ/Meeting", remark: "The employee is attending a meeting where there is no finger scan.", status: "Active" },
-  { id: "8", code: "SVY", name: "ចុះប្រមូលទិន្នន័យ/Survey", remark: "The employee is on a mission to conduct a survey.", status: "Active" },
-  { id: "9", code: "ENT", name: "ចូលរួមព្រឹត្តិការណ៍របស់ក្រុមហ៊ុន/Company Event", remark: "The employee is attending a company event where there is no finger scan.", status: "Active" },
-  { id: "10", code: "NSO", name: "ហាងទើបបើកថ្មី/New Store Opening", remark: "", status: "Active" },
-];
 
 async function resolveEmployeeId(value: string): Promise<string> {
   if (uuidSchema.safeParse(value).success) return value;
@@ -115,50 +104,8 @@ export class MissionsService {
       } })));
     });
   }
-  async getMissionTypes() {
-    const row = await prisma.system_settings.findUnique({
-      where: { key: 'mission_types' },
-      select: { value: true },
-    });
-    if (row?.value) {
-      try {
-        const parsed = JSON.parse(row.value);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch {
-        /* ignore */
-      }
-    }
-    const defaultJson = JSON.stringify(DEFAULT_MISSION_TYPES);
-    await prisma.system_settings.upsert({
-      where: { key: 'mission_types' },
-      create: { key: 'mission_types', value: defaultJson, type: 'json' },
-      update: {},
-    });
-    return DEFAULT_MISSION_TYPES;
-  }
-
-  async saveMissionTypes(req: Request, types: unknown[]) {
-    if (!req.user?.id) throw new ForbiddenError('Authentication required');
-    const assignment = await prisma.user_role_assignments.findFirst({
-      where: {
-        deleted_at: null,
-        OR: [
-          { user_id: req.user.id },
-          ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : []),
-        ],
-      },
-      select: { app_roles: { select: { is_admin: true } } },
-      orderBy: { updated_at: 'desc' },
-    });
-    if (!assignment?.app_roles?.is_admin) throw new ForbiddenError('Only administrators can change mission types');
-    const val = JSON.stringify(types);
-    await prisma.system_settings.upsert({
-      where: { key: 'mission_types' },
-      create: { key: 'mission_types', value: val, type: 'json' },
-      update: { value: val, updated_at: new Date() },
-    });
-    return types;
-  }
+  getMissionTypes = getMissionTypes;
+  saveMissionTypes = saveMissionTypes;
 
   async listMissions(req: Request, query: ListMissionsQuery) {
     const access = await getModuleAccess(req, 'missions');
@@ -179,180 +126,9 @@ export class MissionsService {
     return rows.map(serializeMission);
   }
 
-  async getMission(req: Request, id: string) {
-    const { mission, owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
-    const full = await prisma.missions.findFirst({
-      where: { id: mission.id },
-      include: {
-        employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
-        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
-      },
-    });
-    const serialized = serializeMission(full ?? mission);
-
-    // Resolve team employees
-    let teamEmployees: any[] = [];
-    if (Array.isArray(serialized.team_employee_ids) && serialized.team_employee_ids.length > 0) {
-      teamEmployees = await prisma.employees.findMany({
-        where: { id: { in: serialized.team_employee_ids }, deleted_at: null },
-        select: EMPLOYEE_SELECT,
-      });
-    }
-
-    // Resolve comments
-    let comments: any[] = [];
-    const commentsRow = await prisma.system_settings.findUnique({
-      where: { key: `mission_comments:${id}` },
-      select: { value: true },
-    });
-    if (commentsRow?.value) {
-      try {
-        const parsed = JSON.parse(commentsRow.value);
-        if (Array.isArray(parsed)) comments = parsed;
-      } catch {
-        // ignore
-      }
-    }
-
-    // Resolve approvers
-    const emp = (full ?? mission).employees_missions_employee_idToemployees as any;
-    let supervisorName = emp?.line_manager || '';
-    let supervisorAvatar = '';
-    let supervisorPosition = '';
-
-    if (emp?.employees) {
-      const sup = emp.employees;
-      supervisorName = sup.full_name || sup.display_name || `${sup.first_name} ${sup.last_name}`.trim();
-      supervisorAvatar = sup.avatar_url || '';
-      supervisorPosition = sup.position || '';
-    } else if (emp?.reports_to) {
-      const sup = await prisma.employees.findUnique({
-        where: { id: emp.reports_to },
-        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true, position: true },
-      });
-      if (sup) {
-        supervisorName = sup.full_name || sup.display_name || `${sup.first_name} ${sup.last_name}`.trim();
-        supervisorAvatar = sup.avatar_url || '';
-        supervisorPosition = sup.position || '';
-      }
-    }
-
-    let hodName = emp?.head_of_department || 'Head of Department / HR';
-    let hodAvatar = '';
-    let hodPosition = 'HR Admin';
-
-    if (emp?.head_of_department_id) {
-      const hod = await prisma.employees.findUnique({
-        where: { id: emp.head_of_department_id },
-        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true, position: true },
-      });
-      if (hod) {
-        hodName = hod.full_name || hod.display_name || `${hod.first_name} ${hod.last_name}`.trim();
-        hodAvatar = hod.avatar_url || '';
-        hodPosition = hod.position || 'Head of Department';
-      }
-    }
-
-    return {
-      ...serialized,
-      team_employees: teamEmployees,
-      comments,
-      approvers: {
-        supervisor: {
-          name: supervisorName,
-          avatar_url: supervisorAvatar,
-          position: supervisorPosition,
-        },
-        headOfDepartment: {
-          name: hodName,
-          avatar_url: hodAvatar,
-          position: hodPosition,
-        },
-      },
-    };
-  }
-
-  async getComments(req: Request, id: string) {
-    const { owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
-
-    const row = await prisma.system_settings.findUnique({
-      where: { key: `mission_comments:${id}` },
-      select: { value: true },
-    });
-    if (row?.value) {
-      try {
-        const parsed = JSON.parse(row.value);
-        if (Array.isArray(parsed)) return parsed;
-      } catch {
-        // ignore
-      }
-    }
-    return [];
-  }
-
-  async addComment(req: Request, id: string, content: string) {
-    const { owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
-    if (!content || !content.trim()) throw new ValidationError('Comment cannot be empty');
-
-    const settingKey = `mission_comments:${id}`;
-    return prisma.$transaction(async (tx) => {
-      // Ensure a row exists, then serialize concurrent append operations on it.
-      await tx.system_settings.upsert({
-        where: { key: settingKey },
-        create: { key: settingKey, value: '[]', type: 'json' },
-        update: { updated_at: new Date() },
-      });
-      await tx.$queryRaw`SELECT key FROM public.system_settings WHERE key = ${settingKey} FOR UPDATE`;
-
-      const row = await tx.system_settings.findUnique({ where: { key: settingKey }, select: { value: true } });
-      let comments: any[] = [];
-      if (row?.value) {
-        try {
-          const parsed = JSON.parse(row.value);
-          if (Array.isArray(parsed)) comments = parsed;
-        } catch {
-          // Ignore invalid legacy values; the next write repairs them as an array.
-        }
-      }
-
-      let authorName = req.user?.email || 'User';
-      let authorAvatar = '';
-      if (req.user?.id) {
-        const userEmp = await tx.employees.findFirst({
-          where: {
-            OR: [
-              { id: req.user.id },
-              ...(req.user.email ? [{ email: req.user.email }] : []),
-            ],
-            deleted_at: null,
-          },
-          select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true },
-        });
-        if (userEmp) {
-          authorName = userEmp.full_name || userEmp.display_name || `${userEmp.first_name} ${userEmp.last_name}`.trim();
-          authorAvatar = userEmp.avatar_url || '';
-        }
-      }
-
-      comments.push({
-        id: crypto.randomUUID(),
-        mission_id: id,
-        user_id: req.user?.id,
-        user_name: authorName,
-        user_avatar: authorAvatar,
-        content: content.trim(),
-        created_at: new Date().toISOString(),
-      });
-      await tx.system_settings.update({ where: { key: settingKey }, data: { value: JSON.stringify(comments), updated_at: new Date() } });
-      return comments;
-    });
-  }
+  getMission = getMission;
+  getComments = getComments;
+  addComment = addComment;
 
   async createMission(req: Request, dto: MissionCreateDTO) {
     const assignedTo = await resolveEmployeeId(dto.assigned_to);

@@ -5,7 +5,11 @@ import { formatMovementTitle } from "./movementDisplayUtils";
 
 interface EmployeeMovementCardProps {
   movement: EmployeeMovement;
+<<<<<<< HEAD
   employee: Partial<Employee>;
+=======
+  employee?: Partial<Employee> | null;
+>>>>>>> 5d3166603460c9752e2264a656549f159c954f66
   isCurrent?: boolean;
   privacyHidden?: boolean;
 }
@@ -100,10 +104,11 @@ const resolveNum = (...candidates: any[]): number => {
 
 export const EmployeeMovementCard = memo(function EmployeeMovementCard({
   movement: m,
-  employee,
+  employee: employeeData,
   isCurrent = false,
   privacyHidden = false,
 }: EmployeeMovementCardProps) {
+  const employee = employeeData ?? {};
   const title = formatMovementTitle(m);
   const dateStr = formatDateHyphen(m.effective_date);
 
