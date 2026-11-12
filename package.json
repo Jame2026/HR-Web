@@ -59,19 +59,10 @@
     "braces": "^3.0.3",
     "micromatch": "^4.0.8",
     "protobufjs": "^7.4.0",
-    "@grpc/grpc-js": "1.14.5",
-    "deepmerge-ts": ">=8.0.0",
+    "@grpc/grpc-js": "1.14.7",
     "mysql2": "^3.24.0",
     "shell-quote": "^1.11.0",
     "postcss-selector-parser": ">=7.1.6",
-    "@firebase/firestore": {
-      "@grpc/grpc-js": "^1.14.5"
-    },
-    "firebase": {
-      "@firebase/firestore": {
-        "@grpc/grpc-js": "^1.14.5"
-      }
-    },
     "tailwindcss": {
       "chokidar": {
         "braces": "^3.0.3"

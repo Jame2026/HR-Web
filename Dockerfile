@@ -1,4 +1,4 @@
-FROM node:22.14.0-bookworm-slim AS dependencies
+FROM node:22.23.4-bookworm-slim AS dependencies
 
 WORKDIR /app
 
@@ -40,13 +40,24 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
 
 RUN npm run build --workspace=frontend \
     && npm run prisma:generate --workspace=backend \
-    && npm run build --workspace=backend \
-    && npm prune --omit=dev \
+    && npm run build --workspace=backend
+
+FROM node:22.23.4-bookworm-slim AS production-dependencies
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package.json
+COPY backend/package.json backend/package.json
+
+RUN npm ci --ignore-scripts --omit=dev --workspace=backend --include-workspace-root --legacy-peer-deps \
     && mkdir -p /runtime \
     && cp package.json /runtime/package.json \
     && cp -a node_modules /runtime/node_modules
 
-FROM node:22.14.0-bookworm-slim AS api
+COPY --from=build /app/node_modules/.prisma /runtime/node_modules/.prisma
+
+FROM node:22.23.4-bookworm-slim AS api
 
 ENV NODE_ENV=production \
     PORT=4000 \
@@ -54,11 +65,16 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-RUN groupadd --system --gid 10001 appuser \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+    && groupadd --system --gid 10001 appuser \
     && useradd --system --uid 10001 --gid appuser --create-home --home-dir /home/appuser appuser
 
-COPY --from=build --chown=appuser:appuser /runtime/node_modules ./node_modules
-COPY --from=build --chown=appuser:appuser /runtime/package.json ./package.json
+COPY --from=production-dependencies --chown=appuser:appuser /runtime/node_modules ./node_modules
+COPY --from=production-dependencies --chown=appuser:appuser /runtime/package.json ./package.json
 COPY --from=build --chown=appuser:appuser /app/backend/dist ./backend/dist
 COPY --from=build --chown=appuser:appuser /app/backend/prisma ./backend/prisma
 
@@ -70,7 +86,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 CMD ["node", "backend/dist/server.js"]
 
-FROM node:22.14.0-bookworm-slim AS runtime
+FROM node:22.23.4-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=4000 \
@@ -79,11 +95,16 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-RUN groupadd --system --gid 10001 appuser \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+    && groupadd --system --gid 10001 appuser \
     && useradd --system --uid 10001 --gid appuser --create-home --home-dir /home/appuser appuser
 
-COPY --from=build --chown=appuser:appuser /runtime/node_modules ./node_modules
-COPY --from=build --chown=appuser:appuser /runtime/package.json ./package.json
+COPY --from=production-dependencies --chown=appuser:appuser /runtime/node_modules ./node_modules
+COPY --from=production-dependencies --chown=appuser:appuser /runtime/package.json ./package.json
 COPY --from=build --chown=appuser:appuser /app/backend/dist ./backend/dist
 COPY --from=build --chown=appuser:appuser /app/backend/prisma ./backend/prisma
 COPY --from=build --chown=appuser:appuser /app/out ./out

@@ -31,9 +31,6 @@ pipeline {
         TRIVY_TELEGRAM_BOT_CREDENTIAL_ID = 'telegram-trivy-bot-token'
         POST_TELEGRAM_BOT_CREDENTIAL_ID = 'telegram-post-bot-token'
         TELEGRAM_CHAT_CREDENTIAL_ID = 'telegram-chat-id'
-        SONAR_SCAN_STATUS = 'not-run'
-        TRIVY_SCAN_STATUS = 'not-run'
-
         TRIVY_IMAGE = 'aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c'
     }
 
@@ -137,10 +134,12 @@ python3 scripts/ci/render-security-reports.py sonar \
   --input-dir reports/sonar \
   --output reports/sonar/report.html || report_status=1
 
+final_status=$report_status
 if [ "$scanner_status" -ne 0 ]; then
-  exit "$scanner_status"
+  final_status=$scanner_status
 fi
-exit "$report_status"
+printf '%s\n' "$final_status" > reports/sonar/exit-code.txt
+exit "$final_status"
 ''', returnStatus: true)
                                 archiveArtifacts artifacts: 'reports/sonar/**', allowEmptyArchive: true
                                 withCredentials([
@@ -149,9 +148,14 @@ exit "$report_status"
                                 ]) {
                                     def telegramStatus = sh(script: '''#!/bin/sh
 set -eu
+if [ -s reports/sonar/report.html ]; then
+  set -- reports/sonar/report.html
+else
+  set -- reports/sonar/summary.txt reports/sonar/quality-gate.json reports/sonar/issues.json reports/sonar/security-hotspots.json
+fi
 sh scripts/ci/send-telegram-reports.sh \
   "Sonar report #$BUILD_NUMBER ($IMAGE_TAG)" \
-  reports/sonar/report.html
+  "$@"
 ''', returnStatus: true)
                                     if (telegramStatus != 0) {
                                         echo 'Warning: Sonar reports were archived, but Telegram delivery failed.'
@@ -160,7 +164,6 @@ sh scripts/ci/send-telegram-reports.sh \
                                 if (sonarStatus != 0) {
                                     echo "Sonar scan or report generation failed with exit code ${sonarStatus}. The security gate will block deployment after all scans finish."
                                 }
-                                env.SONAR_SCAN_STATUS = sonarStatus.toString()
                             }
                         }
                     }
@@ -213,13 +216,15 @@ docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
 report_status=$?
 
 cat reports/trivy/report.txt
-if [ "$scan_status" -ne 0 ]; then
-  exit "$scan_status"
-fi
+final_status=$report_status
 if [ "$html_status" -ne 0 ]; then
-  exit "$html_status"
+  final_status=$html_status
 fi
-exit "$report_status"
+if [ "$scan_status" -ne 0 ]; then
+  final_status=$scan_status
+fi
+printf '%s\n' "$final_status" > reports/trivy/exit-code.txt
+exit "$final_status"
 ''', returnStatus: true)
                         archiveArtifacts artifacts: 'reports/trivy/**', allowEmptyArchive: true
                         withCredentials([
@@ -228,9 +233,14 @@ exit "$report_status"
                         ]) {
                             def telegramStatus = sh(script: '''#!/bin/sh
 set -eu
+if [ -s reports/trivy/report.html ]; then
+  set -- reports/trivy/report.html
+else
+  set -- reports/trivy/report.txt reports/trivy/report.json
+fi
 sh scripts/ci/send-telegram-reports.sh \
   "Trivy report #$BUILD_NUMBER ($IMAGE_TAG)" \
-  reports/trivy/report.html
+  "$@"
 ''', returnStatus: true)
                             if (telegramStatus != 0) {
                                 echo 'Warning: Trivy reports were archived, but Telegram delivery failed.'
@@ -239,24 +249,6 @@ sh scripts/ci/send-telegram-reports.sh \
                         if (trivyStatus != 0) {
                             echo "Trivy scan or report generation failed with exit code ${trivyStatus}. The security gate will block deployment."
                         }
-                        env.TRIVY_SCAN_STATUS = trivyStatus.toString()
-                    }
-                }
-            }
-        }
-
-        stage('Security gate') {
-            steps {
-                script {
-                    def failedScans = []
-                    if (env.SONAR_SCAN_STATUS != '0') {
-                        failedScans.add("Sonar (${env.SONAR_SCAN_STATUS})")
-                    }
-                    if (env.TRIVY_SCAN_STATUS != '0') {
-                        failedScans.add("Trivy (${env.TRIVY_SCAN_STATUS})")
-                    }
-                    if (!failedScans.isEmpty()) {
-                        error("Security gate failed: ${failedScans.join(', ')}. Review the archived reports and Telegram attachments.")
                     }
                 }
             }
@@ -273,6 +265,29 @@ trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 printf '%s' "$HARBOR_PASS" | docker login "$HARBOR_REGISTRY" --username "$HARBOR_USER" --password-stdin
 docker push "$APP_IMAGE"
 '''
+                }
+            }
+        }
+
+        stage('Deployment security gate') {
+            steps {
+                script {
+                    def failedScans = []
+                    def sonarStatus = fileExists('source/reports/sonar/exit-code.txt')
+                            ? readFile('source/reports/sonar/exit-code.txt').trim()
+                            : 'not-run'
+                    def trivyStatus = fileExists('source/reports/trivy/exit-code.txt')
+                            ? readFile('source/reports/trivy/exit-code.txt').trim()
+                            : 'not-run'
+                    if (sonarStatus != '0') {
+                        failedScans.add("Sonar (${sonarStatus})")
+                    }
+                    if (trivyStatus != '0') {
+                        failedScans.add("Trivy (${trivyStatus})")
+                    }
+                    if (!failedScans.isEmpty()) {
+                        error("Deployment blocked after image push: ${failedScans.join(', ')}. Review the archived reports and Telegram attachments.")
+                    }
                 }
             }
         }
