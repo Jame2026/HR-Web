@@ -1,0 +1,59 @@
+"""Guard deployment order and opt-in while staging credentials are incomplete."""
+from pathlib import Path
+import json
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+PIPELINE = (ROOT / 'Jenkinsfile').read_text()
+DOCKERFILE = (ROOT / 'Dockerfile').read_text()
+LOCK = json.loads((ROOT / 'package-lock.json').read_text())
+
+
+class JenkinsPipelinePolicyTests(unittest.TestCase):
+    def test_failed_security_gate_cannot_publish_image(self):
+        self.assertLess(PIPELINE.index("stage('Deployment security gate')"), PIPELINE.index("stage('Push')"))
+
+    def test_image_scanner_cannot_control_docker_daemon(self):
+        self.assertNotIn('/var/run/docker.sock', PIPELINE)
+        self.assertIn('docker save "$APP_IMAGE"', PIPELINE)
+        self.assertIn('--input /scan/image.tar', PIPELINE)
+
+    def test_linux_rollup_native_binary_is_in_lockfile(self):
+        version = LOCK['packages']['node_modules/rollup']['version']
+        native = LOCK['packages'].get('node_modules/@rollup/rollup-linux-x64-gnu')
+        self.assertIsNotNone(native)
+        self.assertEqual(native['version'], version)
+        self.assertIn('integrity', native)
+
+    def test_check_image_runs_module_smoke_tests(self):
+        self.assertTrue('COPY scripts/test-modules.mjs scripts/test-modules.mjs' in DOCKERFILE)
+        self.assertTrue('npm run test:modules' in DOCKERFILE)
+
+    def test_ci_executes_pipeline_policy_regressions(self):
+        test_stage = PIPELINE.split("stage('Test')", 1)[1].split("stage('Scan code')", 1)[0]
+        self.assertIn('python3 scripts/ci/test_jenkinsfile_policy.py', test_stage)
+
+    def test_deploy_tooling_is_not_required_for_ci_only(self):
+        preflight = PIPELINE.split("stage('Preflight')", 1)[1].split("stage('Clone')", 1)[0]
+        deploy = PIPELINE.split("stage('Deploy staging')", 1)[1].split('post {', 1)[0]
+        self.assertNotIn('ansible-playbook', preflight)
+        self.assertIn('command -v ansible-playbook', deploy)
+
+    def test_e2e_roles_are_restored_when_setup_fails(self):
+        e2e = (ROOT / 'backend/scripts/e2e/scenarios-01.ts').read_text()
+        for title in ['branch-scoped users cannot change', 'self-submitted complaint cannot be assigned']:
+            block = e2e.split(title, 1)[1].split('    await step(', 1)[0]
+            self.assertLess(block.index('try {'), block.index('user_role_assignments.update'),
+                            'role mutation must be inside try/finally')
+            self.assertIn('finally {', block)
+
+    def test_staging_deployment_requires_explicit_opt_in(self):
+        self.assertTrue("booleanParam(name: 'DEPLOY_STAGING', defaultValue: false" in PIPELINE,
+                        'staging deployment must default off')
+        deploy = PIPELINE.split("stage('Deploy staging')", 1)[1]
+        self.assertTrue('when { expression { params.DEPLOY_STAGING } }' in deploy.split('post {', 1)[0],
+                        'deployment stage must require opt-in')
+
+
+if __name__ == '__main__':
+    unittest.main()

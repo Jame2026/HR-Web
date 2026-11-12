@@ -13,10 +13,12 @@ FROM dependencies AS checks
 
 COPY frontend frontend
 COPY backend backend
+COPY scripts/test-modules.mjs scripts/test-modules.mjs
 
 RUN npm run prisma:generate --workspace=backend \
     && npm run lint \
-    && npm run type
+    && npm run type \
+    && npm run test:modules
 
 FROM dependencies AS build
 

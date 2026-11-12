@@ -12,6 +12,7 @@ pipeline {
     parameters {
         choice(name: 'SONAR_PROJECT_KEY', choices: ['hrmsystem-staging'], description: 'SonarQube project key')
         choice(name: 'HARBOR_PROJECT', choices: ['hrm-system'], description: 'Harbor project name')
+        booleanParam(name: 'DEPLOY_STAGING', defaultValue: false, description: 'Deploy to staging only after the host and pinned host-key credentials are configured')
     }
 
     environment {
@@ -46,11 +47,6 @@ set -eu
 docker info >/dev/null
 git --version
 python3 --version
-command -v ansible-playbook >/dev/null 2>&1 || {
-  echo 'Blocked: ansible-playbook is not installed in the Jenkins controller.' >&2
-  exit 1
-}
-ansible-playbook --version | head -n 1
 '''
             }
         }
@@ -77,6 +73,7 @@ set -eu
 test -f Dockerfile
 test -f docker-compose.yaml
 test -f ansible/deploy_staging.yml
+python3 scripts/ci/test_jenkinsfile_policy.py
 docker build --pull --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
 '''
                 }
@@ -193,14 +190,17 @@ docker build --pull --target runtime --tag "$APP_IMAGE" \
                         def trivyStatus = sh(script: '''#!/bin/sh
 set -u
 mkdir -p reports/trivy
+scan_dir=$(mktemp -d)
+trap 'rm -rf "$scan_dir"' EXIT
+docker save "$APP_IMAGE" -o "$scan_dir/image.tar" || exit $?
 
 docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
-  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$scan_dir:/scan:ro" \
   -v trivy-cache:/root/.cache/trivy \
-  "$TRIVY_IMAGE" image --image-src docker \
+  "$TRIVY_IMAGE" image --input /scan/image.tar \
   --scanners vuln,secret --severity HIGH,CRITICAL \
   --exit-code 0 --timeout 10m --no-progress --skip-version-check \
-  --format json "$APP_IMAGE" > reports/trivy/report.json
+  --format json > reports/trivy/report.json
 full_report_status=$?
 
 python3 scripts/ci/render-security-reports.py trivy \
@@ -209,21 +209,21 @@ python3 scripts/ci/render-security-reports.py trivy \
 html_status=$?
 
 docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
-  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$scan_dir:/scan:ro" \
   -v trivy-cache:/root/.cache/trivy \
-  "$TRIVY_IMAGE" image --image-src docker \
+  "$TRIVY_IMAGE" image --input /scan/image.tar \
   --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
   --exit-code 1 --timeout 10m --no-progress --skip-version-check \
-  --format json "$APP_IMAGE" > reports/trivy/deployment-gate.json
+  --format json > reports/trivy/deployment-gate.json
 gate_status=$?
 
 docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
-  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$scan_dir:/scan:ro" \
   -v trivy-cache:/root/.cache/trivy \
-  "$TRIVY_IMAGE" image --image-src docker \
+  "$TRIVY_IMAGE" image --input /scan/image.tar \
   --scanners vuln,secret --severity HIGH,CRITICAL \
   --exit-code 0 --timeout 10m --no-progress --skip-version-check \
-  --format table "$APP_IMAGE" > reports/trivy/report.txt
+  --format table > reports/trivy/report.txt
 report_status=$?
 
 cat reports/trivy/report.txt
@@ -268,21 +268,6 @@ sh scripts/ci/send-telegram-reports.sh \
             }
         }
 
-        stage('Push') {
-            steps {
-                withCredentials([usernamePassword(credentialsId: env.HARBOR_CREDENTIAL_ID, usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS')]) {
-                    sh '''#!/bin/sh
-set -eu
-DOCKER_CONFIG=$(mktemp -d)
-export DOCKER_CONFIG
-trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-printf '%s' "$HARBOR_PASS" | docker login "$HARBOR_REGISTRY" --username "$HARBOR_USER" --password-stdin
-docker push "$APP_IMAGE"
-'''
-                }
-            }
-        }
-
         stage('Deployment security gate') {
             steps {
                 script {
@@ -300,13 +285,29 @@ docker push "$APP_IMAGE"
                         failedScans.add("Trivy (${trivyStatus})")
                     }
                     if (!failedScans.isEmpty()) {
-                        error("Deployment blocked after image push: ${failedScans.join(', ')}. Review the archived reports and Telegram attachments.")
+                        error("Image publish and deployment blocked: ${failedScans.join(', ')}. Review the archived reports and Telegram attachments.")
                     }
                 }
             }
         }
 
+        stage('Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: env.HARBOR_CREDENTIAL_ID, usernameVariable: 'HARBOR_USER', passwordVariable: 'HARBOR_PASS')]) {
+                    sh '''#!/bin/sh
+set -eu
+DOCKER_CONFIG=$(mktemp -d)
+export DOCKER_CONFIG
+trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+printf '%s' "$HARBOR_PASS" | docker login "$HARBOR_REGISTRY" --username "$HARBOR_USER" --password-stdin
+docker push "$APP_IMAGE"
+'''
+                }
+            }
+        }
+
         stage('Deploy staging') {
+            when { expression { params.DEPLOY_STAGING } }
             steps {
                 dir('source') {
                     withCredentials([
@@ -317,6 +318,10 @@ docker push "$APP_IMAGE"
                     ]) {
                         sh '''#!/bin/sh
 set -eu
+command -v ansible-playbook >/dev/null 2>&1 || {
+  echo 'Blocked: ansible-playbook is required for staging deployment.' >&2
+  exit 1
+}
 export ANSIBLE_HOST_KEY_CHECKING=true
 export ANSIBLE_SSH_ARGS="-o UserKnownHostsFile=$KNOWN_HOSTS_FILE -o StrictHostKeyChecking=yes -o ControlMaster=auto -o ControlPersist=60s"
 ansible-playbook ansible/deploy_staging.yml \
