@@ -1,6 +1,6 @@
 {
     "sonarlint.connectedMode.project": {
-        "connectionId": "sonar-opssolution-tech",
+        "connectionId": "https-sonar-opssolution-tech",
         "projectKey": "hrmsystem-staging"
     }
 }

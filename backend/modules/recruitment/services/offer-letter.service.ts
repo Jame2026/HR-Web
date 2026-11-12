@@ -30,6 +30,17 @@ async function updateCandidateOfferDocuments(tx: Prisma.TransactionClient, offer
   await tx.candidates.update({ where: { id: candidate.id }, data: { stage: stageKey, documents: [...preserved, document] } });
 }
 
+function prepareCandidateDecision(input: Decision, offer: Prisma.offer_lettersGetPayload<{}>, actorName: string, now: Date, update: Record<string, unknown>) {
+  if (input.action === 'issue') {
+    if (offer.status !== 'approved') throw new ConflictError('Only an approved offer can be issued');
+    Object.assign(update, { issued_by: actorName, issued_at: now, expiry_date: input.expiryDate ? new Date(`${input.expiryDate}T00:00:00.000Z`) : new Date(now.getTime() + 7 * 86400000) });
+    return 'issued';
+  }
+  if (offer.status !== 'issued') throw new ConflictError('Only an issued offer can receive a candidate decision');
+  Object.assign(update, { decision_at: now, decision_notes: input.notes ?? null, rejection_reason: input.action === 'reject' ? input.rejectionReason : null });
+  return input.action === 'accept' ? 'accepted' : 'rejected';
+}
+
 export class OfferLetterService {
   private async scopedOffer(req: Request, id: string, includeDeleted = false) {
     if (!uuid.test(id)) throw new ValidationError('Invalid offer ID');
@@ -162,7 +173,6 @@ export class OfferLetterService {
 
   private async prepareDecision(req: Request, input: Decision, offer: Prisma.offer_lettersGetPayload<{}>, access: Awaited<ReturnType<typeof getModuleAccess>>, roles: NonNullable<Awaited<ReturnType<OfferLetterService['actorRole']>>>) {
     let nextStatus: string;
-    let permission: boolean;
     let actorName = req.user?.email || req.user!.id;
     const now = new Date();
     const sigs = offer.signatories && typeof offer.signatories === 'object' && !Array.isArray(offer.signatories) ? offer.signatories as Record<string, any> : {};
@@ -171,19 +181,11 @@ export class OfferLetterService {
     if (input.action === 'approve') {
       ({ nextStatus, actorName } = await this.prepareApproval(req, input, offer, access, roles, now, actorName, sigs, update));
     } else {
-      permission = access.global || roles.is_admin || access.hasModule;
+      const permission = access.global || roles.is_admin || access.hasModule;
       if (!permission) throw new ForbiddenError('Recruitment access is required');
-      if (input.action === 'issue') {
-        if (offer.status !== 'approved') throw new ConflictError('Only an approved offer can be issued');
-        nextStatus = 'issued';
-        Object.assign(update, { issued_by: actorName, issued_at: now, expiry_date: input.expiryDate ? new Date(`${input.expiryDate}T00:00:00.000Z`) : new Date(now.getTime() + 7 * 86400000) });
-      } else {
-        if (offer.status !== 'issued') throw new ConflictError('Only an issued offer can receive a candidate decision');
-        nextStatus = input.action === 'accept' ? 'accepted' : 'rejected';
-        Object.assign(update, { decision_at: now, decision_notes: input.notes ?? null, rejection_reason: input.action === 'reject' ? input.rejectionReason : null });
-      }
+      nextStatus = prepareCandidateDecision(input, offer, actorName, now, update);
     }
-    update.status = nextStatus!;
+    update.status = nextStatus;
     return { update, nextStatus, actorName, now };
   }
 
