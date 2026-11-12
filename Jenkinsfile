@@ -27,6 +27,12 @@ pipeline {
         SSH_CREDENTIAL_ID    = 'staging-server'
         HOST_CREDENTIAL_ID   = 'staging-host'
         HOST_KEYS_CREDENTIAL_ID = 'staging-known-hosts'
+        SONAR_TELEGRAM_BOT_CREDENTIAL_ID = 'telegram-sonar-bot-token'
+        TRIVY_TELEGRAM_BOT_CREDENTIAL_ID = 'telegram-trivy-bot-token'
+        POST_TELEGRAM_BOT_CREDENTIAL_ID = 'telegram-post-bot-token'
+        TELEGRAM_CHAT_CREDENTIAL_ID = 'telegram-chat-id'
+        SONAR_SCAN_STATUS = 'not-run'
+        TRIVY_SCAN_STATUS = 'not-run'
 
         TRIVY_IMAGE = 'aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c'
     }
@@ -87,13 +93,72 @@ docker build --pull --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
                         def scannerHome = tool 'sonar-scanner'
                         withEnv(["SCANNER_HOME=${scannerHome}"]) {
                             withCredentials([string(credentialsId: env.SONAR_CREDENTIAL_ID, variable: 'SONAR_TOKEN')]) {
-                                sh '''#!/bin/sh
-set -eu
+                                def sonarStatus = sh(script: '''#!/bin/sh
+set -u
+mkdir -p reports/sonar
+
 "$SCANNER_HOME/bin/sonar-scanner" \
   -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
   -Dsonar.qualitygate.wait=true \
   -Dsonar.qualitygate.timeout=600
-'''
+scanner_status=$?
+
+report_status=0
+if [ -f .scannerwork/report-task.txt ]; then
+  cp .scannerwork/report-task.txt reports/sonar/report-task.txt
+  dashboard_url=$(sed -n 's/^dashboardUrl=//p' .scannerwork/report-task.txt)
+  {
+    printf 'project=%s\n' "$SONAR_PROJECT_KEY"
+    printf 'commit=%s\n' "$SOURCE_SHA"
+    printf 'dashboard=%s\n' "$dashboard_url"
+  } > reports/sonar/summary.txt
+
+  auth_config=$(mktemp)
+  chmod 600 "$auth_config"
+  trap 'rm -f "$auth_config"' EXIT
+  printf 'user = "%s:"\n' "$SONAR_TOKEN" > "$auth_config"
+
+  curl --config "$auth_config" --fail --silent --show-error \
+    "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY" \
+    --output reports/sonar/quality-gate.json || report_status=1
+  curl --config "$auth_config" --fail --silent --show-error \
+    "$SONAR_HOST_URL/api/issues/search?componentKeys=$SONAR_PROJECT_KEY&resolved=false&ps=500" \
+    --output reports/sonar/issues.json || report_status=1
+  curl --config "$auth_config" --fail --silent --show-error \
+    "$SONAR_HOST_URL/api/hotspots/search?projectKey=$SONAR_PROJECT_KEY&status=TO_REVIEW&ps=500" \
+    --output reports/sonar/security-hotspots.json || report_status=1
+else
+  printf 'Sonar did not create .scannerwork/report-task.txt.\n' > reports/sonar/report-error.txt
+  report_status=1
+fi
+
+if [ "$scanner_status" -ne 0 ]; then
+  exit "$scanner_status"
+fi
+exit "$report_status"
+''', returnStatus: true)
+                                archiveArtifacts artifacts: 'reports/sonar/**', allowEmptyArchive: true
+                                withCredentials([
+                                        string(credentialsId: env.SONAR_TELEGRAM_BOT_CREDENTIAL_ID, variable: 'TELEGRAM_BOT_TOKEN'),
+                                        string(credentialsId: env.TELEGRAM_CHAT_CREDENTIAL_ID, variable: 'TELEGRAM_CHAT_ID')
+                                ]) {
+                                    def telegramStatus = sh(script: '''#!/bin/sh
+set -eu
+sh scripts/ci/send-telegram-reports.sh \
+  "Sonar report #$BUILD_NUMBER ($IMAGE_TAG)" \
+  reports/sonar/summary.txt \
+  reports/sonar/quality-gate.json \
+  reports/sonar/issues.json \
+  reports/sonar/security-hotspots.json
+''', returnStatus: true)
+                                    if (telegramStatus != 0) {
+                                        echo 'Warning: Sonar reports were archived, but Telegram delivery failed.'
+                                    }
+                                }
+                                if (sonarStatus != 0) {
+                                    echo "Sonar scan or report generation failed with exit code ${sonarStatus}. The security gate will block deployment after all scans finish."
+                                }
+                                env.SONAR_SCAN_STATUS = sonarStatus.toString()
                             }
                         }
                     }
@@ -116,15 +181,75 @@ docker build --pull --target runtime --tag "$APP_IMAGE" \
 
         stage('Scan image') {
             steps {
-                sh '''#!/bin/sh
-set -eu
+                dir('source') {
+                    script {
+                        def trivyStatus = sh(script: '''#!/bin/sh
+set -u
+mkdir -p reports/trivy
+
 docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v trivy-cache:/root/.cache/trivy \
   "$TRIVY_IMAGE" image --image-src docker \
   --scanners vuln,secret --severity HIGH,CRITICAL \
-  --exit-code 1 --timeout 10m --no-progress "$APP_IMAGE"
-'''
+  --exit-code 1 --timeout 10m --no-progress --skip-version-check \
+  --format json "$APP_IMAGE" > reports/trivy/report.json
+scan_status=$?
+
+docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v trivy-cache:/root/.cache/trivy \
+  "$TRIVY_IMAGE" image --image-src docker \
+  --scanners vuln,secret --severity HIGH,CRITICAL \
+  --exit-code 0 --timeout 10m --no-progress --skip-version-check \
+  --format table "$APP_IMAGE" > reports/trivy/report.txt
+report_status=$?
+
+cat reports/trivy/report.txt
+if [ "$scan_status" -ne 0 ]; then
+  exit "$scan_status"
+fi
+exit "$report_status"
+''', returnStatus: true)
+                        archiveArtifacts artifacts: 'reports/trivy/**', allowEmptyArchive: true
+                        withCredentials([
+                                string(credentialsId: env.TRIVY_TELEGRAM_BOT_CREDENTIAL_ID, variable: 'TELEGRAM_BOT_TOKEN'),
+                                string(credentialsId: env.TELEGRAM_CHAT_CREDENTIAL_ID, variable: 'TELEGRAM_CHAT_ID')
+                        ]) {
+                            def telegramStatus = sh(script: '''#!/bin/sh
+set -eu
+sh scripts/ci/send-telegram-reports.sh \
+  "Trivy report #$BUILD_NUMBER ($IMAGE_TAG)" \
+  reports/trivy/report.txt \
+  reports/trivy/report.json
+''', returnStatus: true)
+                            if (telegramStatus != 0) {
+                                echo 'Warning: Trivy reports were archived, but Telegram delivery failed.'
+                            }
+                        }
+                        if (trivyStatus != 0) {
+                            echo "Trivy scan or report generation failed with exit code ${trivyStatus}. The security gate will block deployment."
+                        }
+                        env.TRIVY_SCAN_STATUS = trivyStatus.toString()
+                    }
+                }
+            }
+        }
+
+        stage('Security gate') {
+            steps {
+                script {
+                    def failedScans = []
+                    if (env.SONAR_SCAN_STATUS != '0') {
+                        failedScans.add("Sonar (${env.SONAR_SCAN_STATUS})")
+                    }
+                    if (env.TRIVY_SCAN_STATUS != '0') {
+                        failedScans.add("Trivy (${env.TRIVY_SCAN_STATUS})")
+                    }
+                    if (!failedScans.isEmpty()) {
+                        error("Security gate failed: ${failedScans.join(', ')}. Review the archived reports and Telegram attachments.")
+                    }
+                }
             }
         }
 
@@ -169,6 +294,64 @@ ansible-playbook ansible/deploy_staging.yml \
 
     post {
         always {
+            script {
+                try {
+                    withCredentials([
+                            string(credentialsId: env.POST_TELEGRAM_BOT_CREDENTIAL_ID, variable: 'TELEGRAM_BOT_TOKEN'),
+                            string(credentialsId: env.TELEGRAM_CHAT_CREDENTIAL_ID, variable: 'TELEGRAM_CHAT_ID')
+                    ]) {
+                        withEnv(["PIPELINE_RESULT=${currentBuild.currentResult}"]) {
+                            def telegramStatus = sh(script: '''#!/bin/sh
+set -eu
+
+case "$TELEGRAM_BOT_TOKEN" in
+  *[!A-Za-z0-9:_-]*) exit 1 ;;
+esac
+case "$TELEGRAM_CHAT_ID" in
+  -*) numeric_chat_id=${TELEGRAM_CHAT_ID#-} ;;
+  *) numeric_chat_id=$TELEGRAM_CHAT_ID ;;
+esac
+case "$numeric_chat_id" in
+  '' | *[!0-9]*) exit 1 ;;
+esac
+
+notification_dir=$(mktemp -d)
+trap 'rm -rf "$notification_dir"' EXIT
+message_file="$notification_dir/message.txt"
+request_config="$notification_dir/request.conf"
+
+{
+  printf 'HR System CI/CD\n'
+  printf 'Status: %s\n' "$PIPELINE_RESULT"
+  printf 'Build: %s #%s\n' "$JOB_NAME" "$BUILD_NUMBER"
+  printf 'Image: %s\n' "${APP_IMAGE:-not-built}"
+  printf 'URL: %s\n' "$BUILD_URL"
+} > "$message_file"
+
+{
+  printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN"
+  printf 'silent\n'
+  printf 'show-error\n'
+  printf 'fail\n'
+  printf 'data-urlencode = "chat_id=%s"\n' "$TELEGRAM_CHAT_ID"
+  printf 'data-urlencode = "text@%s"\n' "$message_file"
+  printf 'output = "/dev/null"\n'
+} > "$request_config"
+chmod 600 "$request_config"
+
+curl --config "$request_config"
+''', returnStatus: true)
+                            if (telegramStatus != 0) {
+                                echo 'Warning: post-action Telegram notification failed.'
+                            }
+                        }
+                    }
+                } catch (Exception notificationError) {
+                    echo "Warning: post-action Telegram notification could not start: ${notificationError.message}"
+                }
+            }
+        }
+        cleanup {
             sh '''#!/bin/sh
 docker image rm -f "${APP_IMAGE:-none}" "hrmsystem-checks:${IMAGE_TAG:-none}" >/dev/null 2>&1 || true
 '''
