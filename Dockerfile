@@ -1,4 +1,4 @@
-FROM node:22.14.0-bookworm-slim AS build
+FROM node:22.14.0-bookworm-slim AS dependencies
 
 WORKDIR /app
 
@@ -8,6 +8,17 @@ COPY backend/package.json backend/package.json
 
 RUN npm ci --ignore-scripts \
     && npm rebuild esbuild
+
+FROM dependencies AS checks
+
+COPY frontend frontend
+COPY backend backend
+
+RUN npm run prisma:generate --workspace=backend \
+    && npm run lint \
+    && npm run type
+
+FROM dependencies AS build
 
 COPY frontend frontend
 COPY backend backend

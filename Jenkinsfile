@@ -43,7 +43,6 @@ pipeline {
 set -eu
 docker info >/dev/null
 git --version
-node --version
 ansible-playbook --version | head -n 1
 '''
             }
@@ -71,11 +70,7 @@ set -eu
 test -f Dockerfile
 test -f docker-compose.yaml
 test -f ansible/deploy_staging.yml
-npm ci --ignore-scripts
-npm rebuild esbuild
-npm run prisma:generate --workspace=backend
-npm run lint
-npm run type
+docker build --pull --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
 '''
                 }
             }
@@ -171,7 +166,7 @@ ansible-playbook ansible/deploy_staging.yml \
     post {
         always {
             sh '''#!/bin/sh
-docker image rm -f "${APP_IMAGE:-none}" >/dev/null 2>&1 || true
+docker image rm -f "${APP_IMAGE:-none}" "hrmsystem-checks:${IMAGE_TAG:-none}" >/dev/null 2>&1 || true
 '''
             deleteDir()
         }

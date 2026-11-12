@@ -65,6 +65,8 @@ export interface MovementFormData {
   position?: string;
   supervisor?: string;
   salary?: number;
+  salary_type?: string;
+  contract_rate_type?: string;
   salary_freq?: string;
   salary_after?: number;
   salary_after_freq?: string;
