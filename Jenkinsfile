@@ -10,9 +10,8 @@ pipeline {
     }
 
     parameters {
-        string(name: 'HARBOR_REGISTRY', defaultValue: '', description: 'Harbor host only, without https://')
-        string(name: 'HARBOR_PROJECT', defaultValue: 'hrm-system', description: 'Harbor project name')
-        booleanParam(name: 'DEPLOY_STAGING', defaultValue: true, description: 'Deploy the immutable image after CI passes')
+        choice(name: 'SONAR_PROJECT_KEY', choices: ['hrmsystem-staging'], description: 'SonarQube project key')
+        choice(name: 'HARBOR_PROJECT', choices: ['hrm-system'], description: 'Harbor project name')
     }
 
     environment {
@@ -20,8 +19,8 @@ pipeline {
         GIT_BRANCH        = 'docker-compose'
         GIT_CREDENTIAL_ID = 'github-credential'
 
+        HARBOR_REGISTRY      = 'harbor.opssolution.tech'
         SONAR_HOST_URL       = 'https://sonar.opssolution.tech'
-        SONAR_PROJECT_KEY    = 'hrmsystem-staging'
         SONAR_CREDENTIAL_ID  = 'sonarqube-token'
         HARBOR_PUSH_CREDENTIAL_ID = 'harbor-robot-push'
         HARBOR_PULL_CREDENTIAL_ID = 'harbor-robot-pull'
@@ -36,9 +35,6 @@ pipeline {
         stage('Preflight') {
             steps {
                 script {
-                    if (!(params.HARBOR_REGISTRY ==~ /^[a-zA-Z0-9.-]+(?::[0-9]+)?$/)) {
-                        error('HARBOR_REGISTRY must be a registry host, optionally with a port, and must not include a URL scheme.')
-                    }
                     if (!(params.HARBOR_PROJECT ==~ /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/)) {
                         error('HARBOR_PROJECT contains unsupported characters.')
                     }
@@ -48,9 +44,7 @@ set -eu
 docker info >/dev/null
 git --version
 node --version
-if [ "$DEPLOY_STAGING" = "true" ]; then
-  ansible-playbook --version | head -n 1
-fi
+ansible-playbook --version | head -n 1
 '''
             }
         }
@@ -62,7 +56,7 @@ fi
                     script {
                         env.SOURCE_SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                         env.IMAGE_TAG = env.SOURCE_SHA.takeRight(5)
-                        env.APP_IMAGE = "${params.HARBOR_REGISTRY}/${params.HARBOR_PROJECT}/hrmsystem:${env.IMAGE_TAG}"
+                        env.APP_IMAGE = "${env.HARBOR_REGISTRY}/${params.HARBOR_PROJECT}/hrmsystem:${env.IMAGE_TAG}"
                         currentBuild.description = "${env.GIT_BRANCH} @ ${env.IMAGE_TAG}"
                     }
                 }
@@ -151,7 +145,6 @@ docker push "$APP_IMAGE"
         }
 
         stage('Deploy staging') {
-            when { expression { params.DEPLOY_STAGING } }
             steps {
                 dir('source') {
                     withCredentials([
