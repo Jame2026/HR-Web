@@ -49,6 +49,7 @@ pipeline {
 set -eu
 docker info >/dev/null
 git --version
+python3 --version
 command -v ansible-playbook >/dev/null 2>&1 || {
   echo 'Blocked: ansible-playbook is not installed in the Jenkins controller.' >&2
   exit 1
@@ -132,6 +133,10 @@ else
   report_status=1
 fi
 
+python3 scripts/ci/render-security-reports.py sonar \
+  --input-dir reports/sonar \
+  --output reports/sonar/report.html || report_status=1
+
 if [ "$scanner_status" -ne 0 ]; then
   exit "$scanner_status"
 fi
@@ -146,10 +151,7 @@ exit "$report_status"
 set -eu
 sh scripts/ci/send-telegram-reports.sh \
   "Sonar report #$BUILD_NUMBER ($IMAGE_TAG)" \
-  reports/sonar/summary.txt \
-  reports/sonar/quality-gate.json \
-  reports/sonar/issues.json \
-  reports/sonar/security-hotspots.json
+  reports/sonar/report.html
 ''', returnStatus: true)
                                     if (telegramStatus != 0) {
                                         echo 'Warning: Sonar reports were archived, but Telegram delivery failed.'
@@ -196,6 +198,11 @@ docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
   --format json "$APP_IMAGE" > reports/trivy/report.json
 scan_status=$?
 
+python3 scripts/ci/render-security-reports.py trivy \
+  --input reports/trivy/report.json \
+  --output reports/trivy/report.html
+html_status=$?
+
 docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v trivy-cache:/root/.cache/trivy \
@@ -209,6 +216,9 @@ cat reports/trivy/report.txt
 if [ "$scan_status" -ne 0 ]; then
   exit "$scan_status"
 fi
+if [ "$html_status" -ne 0 ]; then
+  exit "$html_status"
+fi
 exit "$report_status"
 ''', returnStatus: true)
                         archiveArtifacts artifacts: 'reports/trivy/**', allowEmptyArchive: true
@@ -220,8 +230,7 @@ exit "$report_status"
 set -eu
 sh scripts/ci/send-telegram-reports.sh \
   "Trivy report #$BUILD_NUMBER ($IMAGE_TAG)" \
-  reports/trivy/report.txt \
-  reports/trivy/report.json
+  reports/trivy/report.html
 ''', returnStatus: true)
                             if (telegramStatus != 0) {
                                 echo 'Warning: Trivy reports were archived, but Telegram delivery failed.'
