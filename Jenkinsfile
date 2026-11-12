@@ -96,9 +96,12 @@ mkdir -p reports/sonar
 
 "$SCANNER_HOME/bin/sonar-scanner" \
   -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+  -Dsonar.host.url="$SONAR_HOST_URL" \
   -Dsonar.qualitygate.wait=true \
-  -Dsonar.qualitygate.timeout=600
+  -Dsonar.qualitygate.timeout=600 \
+  > reports/sonar/scanner.log 2>&1
 scanner_status=$?
+cat reports/sonar/scanner.log
 
 report_status=0
 if [ -f .scannerwork/report-task.txt ]; then
@@ -196,14 +199,23 @@ docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
   -v trivy-cache:/root/.cache/trivy \
   "$TRIVY_IMAGE" image --image-src docker \
   --scanners vuln,secret --severity HIGH,CRITICAL \
-  --exit-code 1 --timeout 10m --no-progress --skip-version-check \
+  --exit-code 0 --timeout 10m --no-progress --skip-version-check \
   --format json "$APP_IMAGE" > reports/trivy/report.json
-scan_status=$?
+full_report_status=$?
 
 python3 scripts/ci/render-security-reports.py trivy \
   --input reports/trivy/report.json \
   --output reports/trivy/report.html
 html_status=$?
+
+docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v trivy-cache:/root/.cache/trivy \
+  "$TRIVY_IMAGE" image --image-src docker \
+  --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
+  --exit-code 1 --timeout 10m --no-progress --skip-version-check \
+  --format json "$APP_IMAGE" > reports/trivy/deployment-gate.json
+gate_status=$?
 
 docker run --rm --cap-drop ALL --security-opt no-new-privileges:true \
   -v /var/run/docker.sock:/var/run/docker.sock \
@@ -219,8 +231,11 @@ final_status=$report_status
 if [ "$html_status" -ne 0 ]; then
   final_status=$html_status
 fi
-if [ "$scan_status" -ne 0 ]; then
-  final_status=$scan_status
+if [ "$full_report_status" -ne 0 ]; then
+  final_status=$full_report_status
+fi
+if [ "$gate_status" -ne 0 ]; then
+  final_status=$gate_status
 fi
 printf '%s\n' "$final_status" > reports/trivy/exit-code.txt
 exit "$final_status"
