@@ -214,7 +214,7 @@ export function useAttendanceScheduleMatrix() {
 
   const departmentList = useMemo(() => {
     const set = new Set(rawEmployees.map((e) => e.department).filter(Boolean));
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [rawEmployees]);
 
   const handleUpdateCell = useCallback((employeeId: string, dateString: string, newShiftCode: string) => {

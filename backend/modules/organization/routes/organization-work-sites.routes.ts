@@ -48,7 +48,7 @@ function parseInput(body: unknown, create: boolean): SiteInput {
   const parsed = (create ? siteSchema : updateSchema).safeParse(body);
   if (!parsed.success) throw new ValidationError('Invalid work site', parsed.error.flatten());
   return { ...parsed.data, ...(parsed.data.branch_id ? { branch_id: parsed.data.branch_id.toLowerCase() } : {}),
-    ...(parsed.data.additional_branch_ids ? { additional_branch_ids: [...new Set(parsed.data.additional_branch_ids.map((value) => value.toLowerCase()))].sort() } : {}) };
+    ...(parsed.data.additional_branch_ids ? { additional_branch_ids: [...new Set(parsed.data.additional_branch_ids.map((value) => value.toLowerCase()))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) } : {}) };
 }
 const toTime = (value: string | undefined) => value === undefined ? undefined : new Date(`1970-01-01T${value}Z`);
 function siteData(input: SiteInput) {
@@ -144,7 +144,7 @@ router.post('/work-sites', async (req, res, next) => {
   try {
     const access = await requireModuleAccess(req, 'branches');
     const input = parseInput(req.body, true);
-    const branchIds = [...new Set([input.branch_id!, ...(input.additional_branch_ids || [])])].sort();
+    const branchIds = [...new Set([input.branch_id!, ...(input.additional_branch_ids || [])])].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
     const receipt = requestReceipt(req, { action: 'create', input });
     const siteIds = await prisma.$transaction(async (tx) => {
       await lockWrites(tx);

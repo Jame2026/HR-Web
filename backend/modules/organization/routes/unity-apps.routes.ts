@@ -116,7 +116,7 @@ router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), asyncHan
   const appId = parseUnityId(routeParam(req.params.appId));
   const access = await requireModuleAccess(req, 'unity-apps');
   const input = unityGrantSchema.parse(req.body);
-  const employeeIds = [...new Set(input.employee_ids)].sort();
+  const employeeIds = [...new Set(input.employee_ids)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   const receipt = createAccessReceipt(req, { action: 'grant', app_id: String(appId), employee_ids: employeeIds, access_level: input.access_level });
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${receipt.id}, 0))`;

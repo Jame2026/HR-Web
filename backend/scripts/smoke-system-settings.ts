@@ -15,6 +15,7 @@ const express = (await import('express')).default;
 const { systemSettingsRoutes, settingsRoutes } = await import('../modules/system/index.js');
 const { errorHandler } = await import('../middleware/error.middleware.js');
 const { tokenService } = await import('../modules/auth/services/token.service.js');
+const { randomBytes } = await import('node:crypto');
 
 const ADMIN = '11111111-1111-4111-8111-111111111111';
 const COMPANY = '22222222-2222-4222-8222-222222222222';
@@ -26,6 +27,7 @@ const EMAILS = ['admin@test.local', 'company@test.local', 'branchset@test.local'
 const ROLE_IDS = [931, 932, 933, 934];
 const KEYS = ['smtp_pass', 'smtp_host', 'redis_url', 'redis_cache_enabled', 'smoke_flag'];
 const sid = (i: number) => `55555555-5555-4555-8555-55555555556${i}`;
+const redisPassword = randomBytes(24).toString('hex');
 
 let failures = 0;
 function check(name: string, cond: unknown, extra?: unknown) {
@@ -51,7 +53,7 @@ for (let i = 0; i < 4; i++) {
 await prisma.system_settings.deleteMany({ where: { key: { in: KEYS } } });
 await prisma.system_settings.createMany({ data: [
   { key: 'smtp_pass', value: 'secret-1' }, { key: 'smtp_host', value: 'mail.test.local' },
-  { key: 'redis_url', value: 'redis://default:redis-pw@cache.test.local:6379' }, { key: 'redis_cache_enabled', value: 'true' },
+  { key: 'redis_url', value: `redis://default:${redisPassword}@cache.test.local:6379` }, { key: 'redis_cache_enabled', value: 'true' },
 ] });
 
 const app = express();
@@ -76,7 +78,8 @@ try {
   check('any signed-in user reads plain settings', read.status === 200 && row('smtp_host').value === 'mail.test.local', read);
   check('SMTP password is never returned', row('smtp_pass').value === '' && row('smtp_pass').is_set === true, row('smtp_pass'));
   check('Redis URL is treated as a secret', row('redis_url').value === '' && row('redis_url').is_set === true, row('redis_url'));
-  check('full read leaks no secret', !JSON.stringify((await call('GET', '/settings/system', staff)).body).match(/secret-1|redis-pw/));
+  const fullRead = JSON.stringify((await call('GET', '/settings/system', staff)).body);
+  check('full read leaks no secret', !fullRead.includes('secret-1') && !fullRead.includes(redisPassword));
   check('invalid key list is rejected', (await call('GET', '/settings/system?keys=bad%20key', staff)).status === 400);
 
   const entry = { entries: [{ key: 'smoke_flag', value: 'on' }] };
@@ -97,7 +100,7 @@ try {
   check('staff cannot send invite emails', (await call('POST', '/settings/smtp/send-invite', staff, { email: 'x@test.local', invite_link: 'https://evil.test' })).status === 403);
   check('branch settings role cannot send test emails', (await call('POST', '/settings/smtp/test', branchSet, { to: 'x@test.local' })).status === 403);
   const config = await call('GET', '/settings/cache/config', admin);
-  check('admin sees Redis URL with password masked', config.status === 200 && !String(config.body.data?.redisUrl).includes('redis-pw') && String(config.body.data?.redisUrl).includes('cache.test.local'), config.body);
+  check('admin sees Redis URL with password masked', config.status === 200 && !String(config.body.data?.redisUrl).includes(redisPassword) && String(config.body.data?.redisUrl).includes('cache.test.local'), config.body);
 } finally {
   server.close();
   await prisma.system_settings.deleteMany({ where: { key: { in: KEYS } } });

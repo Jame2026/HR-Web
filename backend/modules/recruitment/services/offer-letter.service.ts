@@ -13,6 +13,23 @@ type UpdateOffer = z.infer<typeof UpdateOfferSchema>;
 type Decision = z.infer<typeof OfferDecisionSchema>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function buildOfferDocument(offer: Prisma.offer_lettersGetPayload<{}>, input: Decision, actorName: string, now: Date) {
+  const stageKey = input.action === 'issue' ? 'offer' : input.action === 'accept' ? 'accepted' : 'rejected';
+  const name = input.action === 'issue' ? `Official Offer Letter - ${offer.offer_number}` : input.action === 'accept' ? `Signed Offer Acceptance - ${offer.offer_number}` : `Offer Decline Record - ${offer.offer_number}`;
+  const url = input.action === 'issue' ? `#offer-letter-${offer.offer_number}` : input.signedDoc?.url || `#offer-decision-${offer.offer_number}`;
+  const document = { name, url, size: input.signedDoc?.size ?? 0, type: input.signedDoc?.type || 'application/pdf', uploaded_at: now.toISOString(), stage_key: stageKey, notes: input.action === 'issue' ? `Issued by ${actorName}. Valid until ${input.expiryDate || 'seven days from issue'}` : input.action === 'accept' ? `Candidate accepted offer. Confirmed start: ${offer.target_start_date.toISOString().slice(0, 10)}` : `Decline reason: ${input.rejectionReason || 'None specified'}` };
+  return { stageKey, document };
+}
+
+async function updateCandidateOfferDocuments(tx: Prisma.TransactionClient, offer: Prisma.offer_lettersGetPayload<{}>, input: Decision, actorName: string, now: Date) {
+  const candidate = await tx.candidates.findFirst({ where: { id: offer.candidate_id, deleted_at: null }, select: { id: true, documents: true } });
+  if (!candidate) throw new NotFoundError('Candidate not found');
+  const docs = Array.isArray(candidate.documents) ? candidate.documents as Array<Record<string, any>> : [];
+  const { stageKey, document } = buildOfferDocument(offer, input, actorName, now);
+  const preserved = docs.filter((doc) => doc.stage_key !== stageKey && !String(doc.name || '').includes(offer.offer_number));
+  await tx.candidates.update({ where: { id: candidate.id }, data: { stage: stageKey, documents: [...preserved, document] } });
+}
+
 export class OfferLetterService {
   private async scopedOffer(req: Request, id: string, includeDeleted = false) {
     if (!uuid.test(id)) throw new ValidationError('Invalid offer ID');
@@ -119,37 +136,40 @@ export class OfferLetterService {
     }).then((assignment) => assignment?.app_roles);
   }
 
-  async decide(req: Request, id: string, input: Decision) {
-    const { offer, branchId, access } = await this.scopedOffer(req, id);
-    const roles = await this.actorRole(req);
-    if (!roles) throw new ForbiddenError('A recruitment role is required');
+  private async prepareApproval(req: Request, input: Decision, offer: Prisma.offer_lettersGetPayload<{}>, access: Awaited<ReturnType<typeof getModuleAccess>>, roles: NonNullable<Awaited<ReturnType<OfferLetterService['actorRole']>>>, now: Date, actorName: string, sigs: Record<string, any>, update: Record<string, unknown>) {
+    const updatedSignatories = { ...sigs };
+    const step = {
+      salary_proposal: { key: 'bu_ceo', next: 'pending_hr_manager', ok: roles.candidate_approval_ceo_sign || roles.hiring_requests_branch_approve },
+      pending_bu_ceo: { key: 'bu_ceo', next: 'pending_hr_manager', ok: roles.candidate_approval_ceo_sign || roles.hiring_requests_branch_approve },
+      pending_hr_manager: { key: 'hr_manager', next: 'pending_hr_director', ok: roles.candidate_approval_hr_sign || roles.hiring_requests_hr_review },
+      pending_hr_director: { key: 'hr_director', next: 'pending_chairwoman', ok: roles.candidate_approval_director_sign || roles.hiring_requests_hr_admin_approve },
+      pending_chairwoman: { key: 'chairwoman', next: 'approved', ok: roles.candidate_approval_chairwoman_sign || roles.hiring_requests_chairman_approve },
+    }[offer.status];
+    if (!step) throw new ConflictError('This offer is not awaiting approval');
+    const permission = access.global || roles.is_admin || step.ok;
+    if (!permission) throw new ForbiddenError('You are not authorized to approve this offer stage');
+    const nextStatus = step.next;
+    const actor = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
+    actorName = actor?.display_name || actor?.full_name || `${actor?.first_name || ''} ${actor?.last_name || ''}`.trim() || actorName;
+    updatedSignatories[step.key] = { ...(sigs[step.key] || {}), name: actorName, status: 'approved', comment: input.notes ?? null, signed_at: now.toISOString() };
+    update.signatories = updatedSignatories;
+    if (offer.status === 'salary_proposal' || offer.status === 'pending_bu_ceo') Object.assign(update, { salary_approved_by: actorName, salary_approved_at: now, salary_approval_notes: input.notes ?? null });
+    if (offer.status === 'pending_hr_manager') Object.assign(update, { hr_reviewed_by: actorName, hr_reviewed_at: now, hr_review_notes: input.notes ?? null });
+    if (offer.status === 'pending_chairwoman') Object.assign(update, { management_approved_by: actorName, management_approved_at: now, management_approval_notes: input.notes ?? null });
+
+    return { nextStatus, actorName };
+  }
+
+  private async prepareDecision(req: Request, input: Decision, offer: Prisma.offer_lettersGetPayload<{}>, access: Awaited<ReturnType<typeof getModuleAccess>>, roles: NonNullable<Awaited<ReturnType<OfferLetterService['actorRole']>>>) {
     let nextStatus: string;
     let permission: boolean;
     let actorName = req.user?.email || req.user!.id;
     const now = new Date();
     const sigs = offer.signatories && typeof offer.signatories === 'object' && !Array.isArray(offer.signatories) ? offer.signatories as Record<string, any> : {};
-    const updatedSignatories = { ...sigs };
     const update: Record<string, unknown> = { updated_at: now };
 
     if (input.action === 'approve') {
-      const step = {
-        salary_proposal: { key: 'bu_ceo', next: 'pending_hr_manager', ok: roles.candidate_approval_ceo_sign || roles.hiring_requests_branch_approve },
-        pending_bu_ceo: { key: 'bu_ceo', next: 'pending_hr_manager', ok: roles.candidate_approval_ceo_sign || roles.hiring_requests_branch_approve },
-        pending_hr_manager: { key: 'hr_manager', next: 'pending_hr_director', ok: roles.candidate_approval_hr_sign || roles.hiring_requests_hr_review },
-        pending_hr_director: { key: 'hr_director', next: 'pending_chairwoman', ok: roles.candidate_approval_director_sign || roles.hiring_requests_hr_admin_approve },
-        pending_chairwoman: { key: 'chairwoman', next: 'approved', ok: roles.candidate_approval_chairwoman_sign || roles.hiring_requests_chairman_approve },
-      }[offer.status];
-      if (!step) throw new ConflictError('This offer is not awaiting approval');
-      permission = access.global || roles.is_admin || step.ok;
-      if (!permission) throw new ForbiddenError('You are not authorized to approve this offer stage');
-      nextStatus = step.next;
-      const actor = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
-      actorName = actor?.display_name || actor?.full_name || `${actor?.first_name || ''} ${actor?.last_name || ''}`.trim() || actorName;
-      updatedSignatories[step.key] = { ...(sigs[step.key] || {}), name: actorName, status: 'approved', comment: input.notes ?? null, signed_at: now.toISOString() };
-      update.signatories = updatedSignatories;
-      if (offer.status === 'salary_proposal' || offer.status === 'pending_bu_ceo') Object.assign(update, { salary_approved_by: actorName, salary_approved_at: now, salary_approval_notes: input.notes ?? null });
-      if (offer.status === 'pending_hr_manager') Object.assign(update, { hr_reviewed_by: actorName, hr_reviewed_at: now, hr_review_notes: input.notes ?? null });
-      if (offer.status === 'pending_chairwoman') Object.assign(update, { management_approved_by: actorName, management_approved_at: now, management_approval_notes: input.notes ?? null });
+      ({ nextStatus, actorName } = await this.prepareApproval(req, input, offer, access, roles, now, actorName, sigs, update));
     } else {
       permission = access.global || roles.is_admin || access.hasModule;
       if (!permission) throw new ForbiddenError('Recruitment access is required');
@@ -164,21 +184,21 @@ export class OfferLetterService {
       }
     }
     update.status = nextStatus!;
+    return { update, nextStatus, actorName, now };
+  }
+
+  async decide(req: Request, id: string, input: Decision) {
+    const { offer, branchId, access } = await this.scopedOffer(req, id);
+    const roles = await this.actorRole(req);
+    if (!roles) throw new ForbiddenError('A recruitment role is required');
+    const { update, nextStatus, actorName, now } = await this.prepareDecision(req, input, offer, access, roles);
     const auditAction = { approve: 'approved', issue: 'processed', accept: 'approved', reject: 'rejected' }[input.action];
 
     return prisma.$transaction(async (tx) => {
       const changed = await tx.offer_letters.updateMany({ where: { id, status: offer.status, deleted_at: null }, data: update as never });
       if (changed.count !== 1) throw new ConflictError('Another user changed this offer; reload and try again');
       if (['issue', 'accept', 'reject'].includes(input.action)) {
-        const candidate = await tx.candidates.findFirst({ where: { id: offer.candidate_id, deleted_at: null }, select: { id: true, documents: true } });
-        if (!candidate) throw new NotFoundError('Candidate not found');
-        const docs = Array.isArray(candidate.documents) ? candidate.documents as Array<Record<string, any>> : [];
-        const stageKey = input.action === 'issue' ? 'offer' : input.action === 'accept' ? 'accepted' : 'rejected';
-        const name = input.action === 'issue' ? `Official Offer Letter - ${offer.offer_number}` : input.action === 'accept' ? `Signed Offer Acceptance - ${offer.offer_number}` : `Offer Decline Record - ${offer.offer_number}`;
-        const url = input.action === 'issue' ? `#offer-letter-${offer.offer_number}` : input.signedDoc?.url || `#offer-decision-${offer.offer_number}`;
-        const document = { name, url, size: input.signedDoc?.size ?? 0, type: input.signedDoc?.type || 'application/pdf', uploaded_at: now.toISOString(), stage_key: stageKey, notes: input.action === 'issue' ? `Issued by ${actorName}. Valid until ${input.expiryDate || 'seven days from issue'}` : input.action === 'accept' ? `Candidate accepted offer. Confirmed start: ${offer.target_start_date.toISOString().slice(0, 10)}` : `Decline reason: ${input.rejectionReason || 'None specified'}` };
-        const preserved = docs.filter((doc) => doc.stage_key !== stageKey && !String(doc.name || '').includes(offer.offer_number));
-        await tx.candidates.update({ where: { id: candidate.id }, data: { stage: stageKey, documents: [...preserved, document] } });
+        await updateCandidateOfferDocuments(tx, offer, input, actorName, now);
       }
       const updated = await tx.offer_letters.findUniqueOrThrow({ where: { id } });
       await tx.audit_logs.create({ data: { module: 'hire', action: auditAction, entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `${input.action} offer ${offer.offer_number}`, metadata: { workflow_action: input.action, from_status: offer.status, to_status: nextStatus, notes: input.notes ?? null } } });

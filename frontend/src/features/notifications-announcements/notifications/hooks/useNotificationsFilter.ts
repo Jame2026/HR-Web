@@ -121,7 +121,7 @@ export function useNotificationsFilter(notifs: Notification[], userId?: string) 
   };
 
   const sources = useMemo(
-    () => Array.from(new Set(visibleNotifs.map((n) => n.source))).sort(),
+    () => Array.from(new Set(visibleNotifs.map((n) => n.source))).sort((a, b) => a.localeCompare(b)),
     [visibleNotifs]
   );
 

@@ -60,7 +60,7 @@ export function useShiftData() {
   const departments = useMemo(() => {
     const fromShifts = shifts.map((s) => s.department).filter(Boolean);
     const fromEmployees = employees.map((e) => e.department).filter(Boolean);
-    return [...new Set([...fromShifts, ...fromEmployees])].sort();
+    return [...new Set([...fromShifts, ...fromEmployees])].sort((a, b) => a.localeCompare(b));
   }, [shifts, employees]);
 
   useEffect(() => {

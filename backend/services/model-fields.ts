@@ -23,6 +23,32 @@ export const hasModelField = (model: string, name: string) => fields(model).has(
 const MAX_TEXT = 20_000;
 const MAX_JSON_BYTES = 500_000;
 
+function convertText(name: string, meta: FieldMeta, value: unknown) {
+  if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`${name} must be text`);
+  if (String(value).length > MAX_TEXT) throw new Error(`${name} is too long`);
+  if (meta.native === 'Uuid' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value))) throw new Error(`${name} must be a UUID`);
+  return String(value);
+}
+
+function convertNumber(name: string, value: unknown, integer: boolean) {
+  const number = typeof value === 'string' ? Number(value) : value;
+  if (integer) {
+    if (typeof number !== 'number' || !Number.isInteger(number) || Math.abs(number) > 2_147_483_647) throw new Error(`${name} must be a whole number`);
+  } else if (typeof number !== 'number' || !Number.isFinite(number) || Math.abs(number) >= 1e12) {
+    throw new Error(`${name} must be a number`);
+  }
+  return number;
+}
+
+function convertDate(name: string, meta: FieldMeta, value: unknown) {
+  if (typeof value !== 'string') throw new Error(`${name} must be a date`);
+  const dateOnly = meta.native === 'Date';
+  if (dateOnly && !/^\d{4}-\d{2}-\d{2}/.test(value)) throw new Error(`${name} must be a valid date`);
+  const date = new Date(dateOnly ? `${value.slice(0, 10)}T00:00:00.000Z` : value);
+  if (Number.isNaN(date.getTime())) throw new Error(`${name} must be a valid date`);
+  return date;
+}
+
 function convert(name: string, meta: FieldMeta, value: unknown): unknown {
   if (value === null || value === undefined || value === '') {
     if (meta.isRequired && !meta.isList) throw new Error(`${name} is required`);
@@ -33,32 +59,13 @@ function convert(name: string, meta: FieldMeta, value: unknown): unknown {
     return value;
   }
   switch (meta.type) {
-    case 'String':
-      if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`${name} must be text`);
-      if (String(value).length > MAX_TEXT) throw new Error(`${name} is too long`);
-      if (meta.native === 'Uuid' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value))) throw new Error(`${name} must be a UUID`);
-      return String(value);
-    case 'Int': case 'BigInt': {
-      const number = typeof value === 'string' ? Number(value) : value;
-      if (typeof number !== 'number' || !Number.isInteger(number) || Math.abs(number) > 2_147_483_647) throw new Error(`${name} must be a whole number`);
-      return number;
-    }
-    case 'Decimal': case 'Float': {
-      const number = typeof value === 'string' ? Number(value) : value;
-      if (typeof number !== 'number' || !Number.isFinite(number) || Math.abs(number) >= 1e12) throw new Error(`${name} must be a number`);
-      return number;
-    }
+    case 'String': return convertText(name, meta, value);
+    case 'Int': case 'BigInt': return convertNumber(name, value, true);
+    case 'Decimal': case 'Float': return convertNumber(name, value, false);
     case 'Boolean':
       if (typeof value !== 'boolean') throw new Error(`${name} must be true or false`);
       return value;
-    case 'DateTime': {
-      if (typeof value !== 'string') throw new Error(`${name} must be a date`);
-      const dateOnly = meta.native === 'Date';
-      if (dateOnly && !/^\d{4}-\d{2}-\d{2}/.test(value)) throw new Error(`${name} must be a valid date`);
-      const date = new Date(dateOnly ? `${value.slice(0, 10)}T00:00:00.000Z` : value);
-      if (Number.isNaN(date.getTime())) throw new Error(`${name} must be a valid date`);
-      return date;
-    }
+    case 'DateTime': return convertDate(name, meta, value);
     case 'Json':
       if (Buffer.byteLength(JSON.stringify(value)) > MAX_JSON_BYTES) throw new Error(`${name} is too large`);
       return value;
