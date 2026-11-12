@@ -1,4 +1,4 @@
-import { addMissingOperations } from './openapi-routes.js';
+import addMissingOperations from './openapi-routes.js';
 import { candidateOpenApiPaths } from './candidates.openapi.js';
 import { addRuntimeApiExamples } from './runtime-api-examples.js';
 

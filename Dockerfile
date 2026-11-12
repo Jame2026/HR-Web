@@ -1,6 +1,10 @@
-FROM node:22.23.4-bookworm-slim AS dependencies
+FROM node:24.22.3-bookworm-slim AS dependencies
 
 WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
@@ -44,7 +48,7 @@ RUN npm run build --workspace=frontend \
     && npm run prisma:generate --workspace=backend \
     && npm run build --workspace=backend
 
-FROM node:22.23.4-bookworm-slim AS production-dependencies
+FROM node:24.22.3-bookworm-slim AS production-dependencies
 
 WORKDIR /app
 
@@ -59,7 +63,7 @@ RUN npm ci --ignore-scripts --omit=dev --workspace=backend --include-workspace-r
 
 COPY --from=build /app/node_modules/.prisma /runtime/node_modules/.prisma
 
-FROM node:22.23.4-bookworm-slim AS api
+FROM node:24.22.3-bookworm-slim AS api
 
 ENV NODE_ENV=production \
     PORT=4000 \
@@ -69,6 +73,7 @@ WORKDIR /app
 
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/node_modules/npm \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx \
@@ -88,7 +93,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 CMD ["node", "backend/dist/server.js"]
 
-FROM node:22.23.4-bookworm-slim AS runtime
+FROM node:24.22.3-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=4000 \
@@ -99,6 +104,7 @@ WORKDIR /app
 
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/node_modules/npm \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx \
