@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../services/module-access-policy.js';
@@ -23,35 +23,39 @@ const candidateProfileSyncSchema = z.object({
   resume_name: z.string().max(500).nullable().optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, 'Provide a candidate profile field to update');
 
+function parseCandidateProfile(input: unknown) {
+  const result = candidateProfileSyncSchema.safeParse(input);
+  if (!result.success) throw new ValidationError('Invalid linked candidate profile update', result.error.flatten());
+  return result.data;
+}
+
 function parseUpdateBody(body: unknown) {
-  const requestBody = body && typeof body === 'object' && !Array.isArray(body) ? { ...body } : body;
-  let candidateProfile: Record<string, unknown> | undefined;
-  if (requestBody && typeof requestBody === 'object' && 'candidateProfile' in requestBody) {
-    const candidateInput = candidateProfileSyncSchema.safeParse((requestBody as Record<string, unknown>).candidateProfile);
-    if (!candidateInput.success) throw new ValidationError('Invalid linked candidate profile update', candidateInput.error.flatten());
-    candidateProfile = candidateInput.data;
-    delete (requestBody as Record<string, unknown>).candidateProfile;
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw new ValidationError('Invalid employee update', { errors: ['Body must be an object'] });
   }
-  const { data, errors } = parseEmployeePatch(requestBody);
+  const { candidateProfile: rawProfile, ...fields } = body as Record<string, unknown>;
+  const candidateProfile = 'candidateProfile' in body ? parseCandidateProfile(rawProfile) : undefined;
+  const { data, errors } = parseEmployeePatch(fields);
   if (errors.length) throw new ValidationError('Invalid employee update', { errors });
   return { data, candidateProfile };
 }
 
-type EmployeeTarget = { id: string; branch_id: string };
+type EmployeeTarget = { id: string; branch_id: string | null };
 
 async function assertEmployeeScope(req: Request, data: PatchData, target: EmployeeTarget) {
   const { payroll, selfOnly } = classifyFields(Object.keys(data));
   const access = await getModuleAccess(req, 'employees');
   const record = { employeeId: target.id, branchId: target.branch_id };
-  if (!(selfOnly && target.id === access.employeeId)) assertRecordAccess(access, record, { allowOwn: false });
+  const editingSelf = selfOnly && target.id === access.employeeId;
+  if (!editingSelf) assertRecordAccess(access, record, { allowOwn: false });
   if (payroll) await assertPayrollAccess(req, record);
   if ('branch_id' in data && data.branch_id !== target.branch_id) {
-    assertRecordAccess(access, { branchId: (data.branch_id as string | null) ?? null }, { allowOwn: false });
+    assertRecordAccess(access, { branchId: data.branch_id as string | null }, { allowOwn: false });
   }
   return access;
 }
 
-async function assertPayrollAccess(req: Request, record: { employeeId: string; branchId: string }) {
+async function assertPayrollAccess(req: Request, record: { employeeId: string; branchId: string | null }) {
   const payrollAccess = await getModuleAccess(req, 'payroll');
   if (!canAccessRecord(payrollAccess, record, { allowOwn: false })) throw new ForbiddenError('Payroll access is required to change pay details');
 }
