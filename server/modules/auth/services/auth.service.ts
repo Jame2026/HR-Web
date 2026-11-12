@@ -1,9 +1,12 @@
+import { refresh, logout } from './auth-session.service.js';
+import { phoneLoginVariants, assignedRoleName } from './auth-identifiers.js';
+import { changePassword, setPassword, updateProfileMetadata } from './auth-password.service.js';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../../config/database.js';
 import { AuthRepository, authRepository } from '../repositories/auth.repository.js';
 import { tokenService } from './token.service.js';
 import { passwordResetService } from './password-reset.service.js';
-import { LoginDTO, ForgotPasswordDTO, ResetPasswordDTO, ChangePasswordDTO } from '../validators/auth.validator.js';
+import { LoginDTO, ForgotPasswordDTO, ResetPasswordDTO } from '../validators/auth.validator.js';
 import { UnauthorizedError, TooManyRequestsError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 
@@ -15,37 +18,6 @@ interface LoginLockoutRecord {
 }
 
 const loginLockoutStore = new Map<string, LoginLockoutRecord>();
-const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
-
-function phoneLoginVariants(identifier: string): { emails: string[]; phones: string[] } | null {
-  if (identifier.includes('@')) return null;
-  const raw = identifier.replace(/\D/g, '');
-  if (raw.length < 6) return null;
-  const national = raw.startsWith('855') && raw.length >= 11
-    ? `0${raw.slice(3)}`
-    : raw.startsWith('0') ? raw : `0${raw}`;
-  const tail = national.slice(1);
-  return {
-    emails: [...new Set([`${national}${PHONE_EMAIL_DOMAIN}`, `${raw}${PHONE_EMAIL_DOMAIN}`])],
-    phones: [...new Set([identifier.trim(), national, tail, `855${tail}`, `+855${tail}`])],
-  };
-}
-
-async function assignedRoleName(userId: string, email?: string | null): Promise<string | null> {
-  const assignment = await prisma.user_role_assignments.findFirst({
-    where: {
-      deleted_at: null,
-      OR: [
-        { user_id: userId },
-        ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : []),
-      ],
-    },
-    select: { app_roles: { select: { name: true } } },
-    orderBy: { updated_at: 'desc' },
-  });
-  return assignment?.app_roles?.name || null;
-}
-
 export interface RequestMeta {
   userAgent?: string;
   ip?: string;
@@ -216,20 +188,8 @@ export class AuthService {
     };
   }
 
-  async refresh(refreshToken: string, meta: RequestMeta = {}) {
-    const tokens = await tokenService.rotateSession(refreshToken, meta.userAgent, meta.ip);
-    if (!tokens) {
-      throw new UnauthorizedError('Invalid or expired refresh token');
-    }
-    return tokens;
-  }
-
-  async logout(refreshToken: string) {
-    if (refreshToken) {
-      await tokenService.revokeSessionByRefreshToken(refreshToken);
-    }
-    return { success: true };
-  }
+  refresh = refresh;
+  logout = logout;
 
   /**
    * Request password reset. Creates an audit row and alerts admins via Telegram.
@@ -247,71 +207,8 @@ export class AuthService {
     return passwordResetService.resetWithToken(dto.token, dto.newPassword);
   }
 
-  /**
-   * Change password for logged-in user. Verifies the current password against
-   * the local account store and revokes every other active session.
-   */
-  async changePassword(userId: string, dto: ChangePasswordDTO, currentSessionId?: string) {
-    // (uses module-level prisma)
-    const account = await prisma.users.findUnique({ where: { id: userId } });
-    if (!account?.encrypted_password) {
-      throw new UnauthorizedError('Account not found');
-    }
-
-    const currentValid = await bcrypt.compare(dto.currentPassword, account.encrypted_password);
-    if (!currentValid) {
-      throw new UnauthorizedError('Current password is incorrect');
-    }
-
-    const newHash = await bcrypt.hash(dto.newPassword, 10);
-    await prisma.$transaction(async (tx) => {
-      await tx.users.update({
-        where: { id: userId },
-        data: {
-          encrypted_password: newHash,
-          recovery_token: '',
-          recovery_sent_at: null,
-        },
-      });
-      await tx.user_sessions.updateMany({
-        where: { user_id: userId, revoked_at: null, ...(currentSessionId ? { id: { not: currentSessionId } } : {}) },
-        data: { revoked_at: new Date() },
-      });
-    });
-
-    return {
-      success: true,
-      message: 'Password updated successfully.',
-    };
-  }
-
-  /**
-   * Self-service password set for a logged-in user (replaces the external auth provider's
-   * auth.updateUser({ password })). Revokes every other active session.
-   */
-  async setPassword(userId: string, newPassword: string, currentSessionId?: string) {
-    const account = await prisma.users.findUnique({ where: { id: userId } });
-    if (!account) throw new UnauthorizedError('Account not found');
-
-    const newHash = await bcrypt.hash(newPassword, 10);
-    await prisma.$transaction(async (tx) => {
-      await tx.users.update({
-        where: { id: userId },
-        data: {
-          encrypted_password: newHash,
-          email_confirmed_at: account.email_confirmed_at ?? new Date(),
-          recovery_token: '',
-          recovery_sent_at: null,
-        },
-      });
-      await tx.user_sessions.updateMany({
-        where: { user_id: userId, revoked_at: null, ...(currentSessionId ? { id: { not: currentSessionId } } : {}) },
-        data: { revoked_at: new Date() },
-      });
-    });
-
-    return { success: true, message: 'Password updated successfully.' };
-  }
+  changePassword = changePassword;
+  setPassword = setPassword;
 
   /**
    * Get current authenticated user profile
@@ -370,24 +267,8 @@ export class AuthService {
     };
   }
 
-  /**
-   * Merge profile metadata into the account's raw_user_meta_data (replaces the
-   * profile metadata update behavior).
-   */
-  async updateProfileMetadata(userId: string, updates: Record<string, unknown>) {
-    return prisma.$transaction(async (tx) => {
-      const account = await tx.users.findUnique({ where: { id: userId } });
-      if (!account) throw new UnauthorizedError('Account not found');
+  updateProfileMetadata = updateProfileMetadata;
 
-      const current = (account.raw_user_meta_data as Record<string, unknown>) || {};
-      const next = { ...current, ...updates };
-      await tx.users.update({
-        where: { id: userId },
-        data: { raw_user_meta_data: next as any },
-      });
-      return { id: userId, user_metadata: next };
-    });
-  }
 }
 
 export const authService = new AuthService();

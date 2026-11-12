@@ -1,0 +1,164 @@
+@keyframes powerpointFullScreenCover {
+  0% {
+    transform: translateX(100%);
+    box-shadow: -25px 0 50px -10px rgba(0, 0, 0, 0.35);
+  }
+  100% {
+    transform: translateX(0%);
+    box-shadow: none;
+  }
+}
+
+@keyframes powerpointCoverNext {
+  0% {
+    transform: translateX(100%);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes powerpointCoverPrev {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes powerpointCoverDown {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0.5;
+    box-shadow: 0 45px 75px -10px rgba(0, 0, 0, 0.55);
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.55);
+  }
+}
+
+@keyframes powerpointCoverUp {
+  0% {
+    transform: translateY(100%);
+    opacity: 0.7;
+    box-shadow: 0 -25px 50px -10px rgba(0, 0, 0, 0.45);
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+    box-shadow: 0 -10px 40px -5px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.animate-fullscreen-cover {
+  animation: powerpointFullScreenCover 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hireSlideFromRight {
+  0% {
+    transform: translate3d(100%, 0, 0);
+    box-shadow: -30px 0 50px -10px rgba(0, 0, 0, 0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+
+@keyframes hireSlideFromLeft {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    box-shadow: 30px 0 50px -10px rgba(0, 0, 0, 0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+
+.hire-tab-slide-right,
+.animate-cover-slide-right {
+  animation: hireSlideFromRight 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  will-change: transform, box-shadow;
+}
+
+.hire-tab-slide-left,
+.animate-cover-slide-left {
+  animation: hireSlideFromLeft 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  will-change: transform, box-shadow;
+}
+
+.animate-cover-next {
+  animation: powerpointCoverNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cover-prev {
+  animation: powerpointCoverPrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cover-down {
+  animation: powerpointCoverDown 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cover-up {
+  animation: powerpointCoverUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes powerpointCoverDownExit {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.animate-cover-down-exit {
+  animation: powerpointCoverDownExit 0.28s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes timeRequestPageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.time-request-page-enter {
+  opacity: 0;
+  transform: translate3d(100%, 0, 0);
+  will-change: transform, opacity;
+  animation: timeRequestPageEnter 500ms cubic-bezier(0.22, 1, 0.36, 1) 32ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-request-page-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}
+

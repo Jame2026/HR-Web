@@ -1,0 +1,182 @@
+import type { Request } from 'express';
+import { prisma } from '../../../../config/database.js';
+import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { canAccessRecord } from '../../../../services/module-access-policy.js';
+import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
+
+export async function getMission(req: Request, id: string) {
+    const { mission, owner } = await loadMission(id);
+    const access = await getModuleAccess(req, 'missions');
+    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    const full = await prisma.missions.findFirst({
+      where: { id: mission.id },
+      include: {
+        employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
+        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+      },
+    });
+    const serialized = serializeMission(full ?? mission);
+
+    // Resolve team employees
+    let teamEmployees: any[] = [];
+    if (Array.isArray(serialized.team_employee_ids) && serialized.team_employee_ids.length > 0) {
+      teamEmployees = await prisma.employees.findMany({
+        where: { id: { in: serialized.team_employee_ids }, deleted_at: null },
+        select: EMPLOYEE_SELECT,
+      });
+    }
+
+    // Resolve comments
+    let comments: any[] = [];
+    const commentsRow = await prisma.system_settings.findUnique({
+      where: { key: `mission_comments:${id}` },
+      select: { value: true },
+    });
+    if (commentsRow?.value) {
+      try {
+        const parsed = JSON.parse(commentsRow.value);
+        if (Array.isArray(parsed)) comments = parsed;
+      } catch {
+        // ignore
+      }
+    }
+
+    // Resolve approvers
+    const emp = (full ?? mission).employees_missions_employee_idToemployees as any;
+    let supervisorName = emp?.line_manager || '';
+    let supervisorAvatar = '';
+    let supervisorPosition = '';
+
+    if (emp?.employees) {
+      const sup = emp.employees;
+      supervisorName = sup.full_name || sup.display_name || `${sup.first_name} ${sup.last_name}`.trim();
+      supervisorAvatar = sup.avatar_url || '';
+      supervisorPosition = sup.position || '';
+    } else if (emp?.reports_to) {
+      const sup = await prisma.employees.findUnique({
+        where: { id: emp.reports_to },
+        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true, position: true },
+      });
+      if (sup) {
+        supervisorName = sup.full_name || sup.display_name || `${sup.first_name} ${sup.last_name}`.trim();
+        supervisorAvatar = sup.avatar_url || '';
+        supervisorPosition = sup.position || '';
+      }
+    }
+
+    let hodName = emp?.head_of_department || 'Head of Department / HR';
+    let hodAvatar = '';
+    let hodPosition = 'HR Admin';
+
+    if (emp?.head_of_department_id) {
+      const hod = await prisma.employees.findUnique({
+        where: { id: emp.head_of_department_id },
+        select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true, position: true },
+      });
+      if (hod) {
+        hodName = hod.full_name || hod.display_name || `${hod.first_name} ${hod.last_name}`.trim();
+        hodAvatar = hod.avatar_url || '';
+        hodPosition = hod.position || 'Head of Department';
+      }
+    }
+
+    return {
+      ...serialized,
+      team_employees: teamEmployees,
+      comments,
+      approvers: {
+        supervisor: {
+          name: supervisorName,
+          avatar_url: supervisorAvatar,
+          position: supervisorPosition,
+        },
+        headOfDepartment: {
+          name: hodName,
+          avatar_url: hodAvatar,
+          position: hodPosition,
+        },
+      },
+    };
+  }
+
+export async function getComments(req: Request, id: string) {
+    const { owner } = await loadMission(id);
+    const access = await getModuleAccess(req, 'missions');
+    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+
+    const row = await prisma.system_settings.findUnique({
+      where: { key: `mission_comments:${id}` },
+      select: { value: true },
+    });
+    if (row?.value) {
+      try {
+        const parsed = JSON.parse(row.value);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    return [];
+  }
+
+export async function addComment(req: Request, id: string, content: string) {
+    const { owner } = await loadMission(id);
+    const access = await getModuleAccess(req, 'missions');
+    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    if (!content || !content.trim()) throw new ValidationError('Comment cannot be empty');
+
+    const settingKey = `mission_comments:${id}`;
+    return prisma.$transaction(async (tx) => {
+      // Ensure a row exists, then serialize concurrent append operations on it.
+      await tx.system_settings.upsert({
+        where: { key: settingKey },
+        create: { key: settingKey, value: '[]', type: 'json' },
+        update: { updated_at: new Date() },
+      });
+      await tx.$queryRaw`SELECT key FROM public.system_settings WHERE key = ${settingKey} FOR UPDATE`;
+
+      const row = await tx.system_settings.findUnique({ where: { key: settingKey }, select: { value: true } });
+      let comments: any[] = [];
+      if (row?.value) {
+        try {
+          const parsed = JSON.parse(row.value);
+          if (Array.isArray(parsed)) comments = parsed;
+        } catch {
+          // Ignore invalid legacy values; the next write repairs them as an array.
+        }
+      }
+
+      let authorName = req.user?.email || 'User';
+      let authorAvatar = '';
+      if (req.user?.id) {
+        const userEmp = await tx.employees.findFirst({
+          where: {
+            OR: [
+              { id: req.user.id },
+              ...(req.user.email ? [{ email: req.user.email }] : []),
+            ],
+            deleted_at: null,
+          },
+          select: { first_name: true, last_name: true, display_name: true, full_name: true, avatar_url: true },
+        });
+        if (userEmp) {
+          authorName = userEmp.full_name || userEmp.display_name || `${userEmp.first_name} ${userEmp.last_name}`.trim();
+          authorAvatar = userEmp.avatar_url || '';
+        }
+      }
+
+      comments.push({
+        id: crypto.randomUUID(),
+        mission_id: id,
+        user_id: req.user?.id,
+        user_name: authorName,
+        user_avatar: authorAvatar,
+        content: content.trim(),
+        created_at: new Date().toISOString(),
+      });
+      await tx.system_settings.update({ where: { key: settingKey }, data: { value: JSON.stringify(comments), updated_at: new Date() } });
+      return comments;
+    });
+  }
+

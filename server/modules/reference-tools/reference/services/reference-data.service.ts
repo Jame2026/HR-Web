@@ -1,6 +1,8 @@
+import { getLeaveTypes, deleteLeaveType, getLeaveApprovalFlows, upsertLeaveApprovalFlow, getLeaveApprovalGroups, upsertLeaveApprovalGroup, deleteLeaveApprovalGroup } from './reference-leave.service.js';
+import { getDepartments, getDivisions, getBranches, getWorkLocations, getWorkLocationScope, createWorkLocation, updateWorkLocation, setDefaultWorkLocation, deleteWorkLocation } from './reference-locations.service.js';
+import { updateBranchProfile, saveBranchWorkingHours, updateScheduleSettings, getWorkScheduleSettings } from './reference-schedule.service.js';
 import { prisma } from '../../../../config/database.js';
 import { cacheService } from '../../../../services/cache.service.js';
-import { ValidationError } from '../../../../utils/http-error.js';
 import { Prisma } from '@prisma/client';
 
 export class ReferenceDataService {
@@ -77,113 +79,11 @@ export class ReferenceDataService {
     return deleted;
   }
 
-  async updateBranchProfile(branchId: string, profile: Record<string, unknown>) {
-    const { is_biometrics_enabled, ...branchData } = profile;
-    const result = await prisma.$transaction(async (tx) => {
-      const branch = await tx.branches.update({ where: { id: branchId }, data: branchData as Prisma.branchesUncheckedUpdateInput });
-      await tx.system_settings.upsert({
-        where: { key: `bu_profile_${branchId}` },
-        create: { key: `bu_profile_${branchId}`, value: JSON.stringify(profile), type: 'json' },
-        update: { value: JSON.stringify(profile), updated_at: new Date() },
-      });
-      return { ...branch, is_biometrics_enabled: Boolean(is_biometrics_enabled) };
-    });
-    cacheService.invalidatePrefix('ref:');
-    cacheService.invalidatePrefix('http:');
-    return result;
-  }
+  updateBranchProfile = updateBranchProfile;
+  saveBranchWorkingHours = saveBranchWorkingHours;
+  updateScheduleSettings = updateScheduleSettings;
+  getWorkScheduleSettings = getWorkScheduleSettings;
 
-  async saveBranchWorkingHours(branchId: string, input: Record<string, unknown>) {
-    const timeFields = [
-      'work_start_time', 'work_end_time', 'break_start_time', 'break_end_time',
-      'morning_check_in_start', 'morning_check_in_end', 'morning_check_out_start', 'morning_check_out_end',
-      'afternoon_check_in_start', 'afternoon_check_in_end', 'afternoon_check_out_start', 'afternoon_check_out_end',
-    ];
-    const data: Record<string, unknown> = {};
-    for (const key of timeFields) {
-      const value = input[key];
-      if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)) throw new ValidationError(`Invalid time value for ${key}`);
-      const [hours, minutes, seconds = '00'] = value.split(':');
-      data[key] = new Date(`1970-01-01T${hours}:${minutes}:${seconds}.000Z`);
-    }
-    for (const key of ['late_grace_minutes', 'early_leave_grace_minutes']) {
-      const value = input[key];
-      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1440) throw new ValidationError(`Invalid minute value for ${key}`);
-      data[key] = value;
-    }
-    if (typeof input.is_four_punch_enabled !== 'boolean') throw new ValidationError('is_four_punch_enabled must be boolean');
-    data.is_four_punch_enabled = input.is_four_punch_enabled;
-    const autoTime = input.auto_checkout_time;
-    if (typeof autoTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(autoTime)) throw new ValidationError('Invalid auto_checkout_time');
-    if (typeof input.is_auto_checkout_enabled !== 'boolean') throw new ValidationError('is_auto_checkout_enabled must be boolean');
-
-    await prisma.$transaction(async (tx) => {
-      await tx.branches.update({ where: { id: branchId }, data: data as Prisma.branchesUncheckedUpdateInput });
-      await tx.work_locations.updateMany({ where: { branch_id: branchId, deleted_at: null }, data: data as Prisma.work_locationsUncheckedUpdateManyInput });
-      const entries = [
-        { key: `bu_four_punch_${branchId}`, value: String(input.is_four_punch_enabled) },
-        { key: `bu_auto_checkout_time_${branchId}`, value: autoTime },
-        { key: `bu_auto_checkout_enabled_${branchId}`, value: String(input.is_auto_checkout_enabled) },
-      ];
-      for (const entry of entries) {
-        await tx.system_settings.upsert({ where: { key: entry.key }, create: { ...entry, type: 'string' }, update: { value: entry.value, updated_at: new Date() } });
-      }
-    });
-    cacheService.invalidatePrefix('ref:');
-    cacheService.invalidatePrefix('http:');
-    return { branchId, updatedWorkLocations: true };
-  }
-
-  async updateScheduleSettings(scope: 'branch' | 'work-location', id: string, settings: Record<string, unknown>) {
-    const timeFields = new Set([
-      'work_start_time', 'work_end_time', 'break_start_time', 'break_end_time',
-      'morning_check_in_start', 'morning_check_in_end', 'morning_check_out_start', 'morning_check_out_end',
-      'afternoon_check_in_start', 'afternoon_check_in_end', 'afternoon_check_out_start', 'afternoon_check_out_end',
-    ]);
-    const numberFields = new Set(['late_grace_minutes', 'early_leave_grace_minutes']);
-    const booleanFields = new Set(['is_four_punch_enabled']);
-    const allowed = new Set([...timeFields, ...numberFields, ...booleanFields]);
-    const data: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(settings)) {
-      if (!allowed.has(key)) throw new ValidationError(`Unsupported ${scope} schedule setting: ${key}`);
-      if (timeFields.has(key)) {
-        if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)) throw new ValidationError(`Invalid time value for ${key}`);
-        const [hours, minutes, seconds = '00'] = value.split(':');
-        data[key] = new Date(`1970-01-01T${hours}:${minutes}:${seconds}.000Z`);
-      } else if (numberFields.has(key)) {
-        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1440) throw new ValidationError(`Invalid minute value for ${key}`);
-        data[key] = value;
-      } else {
-        if (typeof value !== 'boolean') throw new ValidationError(`Invalid boolean value for ${key}`);
-        data[key] = value;
-      }
-    }
-    if (!Object.keys(data).length) throw new ValidationError('At least one schedule setting is required');
-    const updated = scope === 'branch'
-      ? await prisma.branches.update({ where: { id }, data })
-      : await prisma.work_locations.update({ where: { id }, data });
-    cacheService.invalidatePrefix('ref:');
-    cacheService.invalidatePrefix('http:');
-    return updated;
-  }
-
-  async getWorkScheduleSettings() {
-    const keys = [
-      'working_days', 'work_start_time', 'work_end_time',
-      'saturday_start_time', 'saturday_end_time', 'break_start_time', 'break_end_time',
-      'late_grace_minutes', 'early_leave_grace_minutes', 'checkout_reminder_minutes', 'timezone',
-    ];
-    const rows = await prisma.system_settings.findMany({
-      where: { OR: [
-        { key: { in: keys } },
-        { key: { startsWith: 'bu_auto_checkout_enabled_' } },
-        { key: { startsWith: 'bu_auto_checkout_time_' } },
-        { key: { startsWith: 'bu_four_punch_' } },
-      ] },
-      select: { key: true, value: true },
-    });
-    return rows.map((row) => ({ key: row.key, value: row.value ?? '' }));
-  }
   async getLeaveHrReviewerSetting() {
     const row = await prisma.system_settings.findUnique({ where: { key: 'leave_hr_reviewer_ids' }, select: { value: true } });
     return row?.value || null;
@@ -249,139 +149,30 @@ export class ReferenceDataService {
   /**
    * 1. Branches & Geofence Work Locations (TTL: 24 hours)
    */
-  async getBranches() {
-    return cacheService.getOrSet(
-      'ref:branches',
-      async () => {
-        return prisma.branches.findMany({
-          where: { deleted_at: null },
-          orderBy: { name: 'asc' },
-        });
-      },
-      86400
-    );
-  }
-
-  async getWorkLocations(branchId?: string) {
-    const key = branchId ? `ref:work_locations:${branchId}` : 'ref:work_locations:all';
-    return cacheService.getOrSet(
-      key,
-      async () => {
-        return prisma.work_locations.findMany({
-          where: {
-            deleted_at: null,
-            ...(branchId ? { branch_id: branchId } : {}),
-          },
-          orderBy: { name: 'asc' },
-        });
-      },
-      86400
-    );
-  }
-  getWorkLocationScope(id: string) {
-    return prisma.work_locations.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true } });
-  }
-
-  async createWorkLocation(input: Record<string, unknown>) {
-    const { auto_checkout_time, is_auto_checkout_enabled, additional_branch_ids: _additional, ...data } = input;
-    const site = await prisma.$transaction(async (tx) => {
-      const created = await tx.work_locations.create({ data: data as Prisma.work_locationsUncheckedCreateInput });
-      if (typeof auto_checkout_time === 'string') await tx.system_settings.upsert({ where: { key: `site_auto_checkout_time_${created.id}` }, create: { key: `site_auto_checkout_time_${created.id}`, value: auto_checkout_time, type: 'string' }, update: { value: auto_checkout_time, updated_at: new Date() } });
-      if (typeof is_auto_checkout_enabled === 'boolean') await tx.system_settings.upsert({ where: { key: `site_auto_checkout_enabled_${created.id}` }, create: { key: `site_auto_checkout_enabled_${created.id}`, value: String(is_auto_checkout_enabled), type: 'string' }, update: { value: String(is_auto_checkout_enabled), updated_at: new Date() } });
-      return created;
-    });
-    cacheService.invalidatePrefix('ref:work_locations');
-    return site;
-  }
-  async updateWorkLocation(id: string, input: Record<string, unknown>) {
-    const { auto_checkout_time, is_auto_checkout_enabled, additional_branch_ids: _additional, ...data } = input;
-    const site = await prisma.$transaction(async (tx) => {
-      const updated = await tx.work_locations.update({ where: { id }, data: data as Prisma.work_locationsUncheckedUpdateInput });
-      for (const [key, value] of [[`site_auto_checkout_time_${id}`, auto_checkout_time], [`site_auto_checkout_enabled_${id}`, is_auto_checkout_enabled === undefined ? undefined : String(is_auto_checkout_enabled)]] as const) {
-        if (value === undefined) continue;
-        await tx.system_settings.upsert({ where: { key }, create: { key, value: String(value), type: 'string' }, update: { value: String(value), updated_at: new Date() } });
-      }
-      return updated;
-    });
-    cacheService.invalidatePrefix('ref:work_locations');
-    return site;
-  }
-  async setDefaultWorkLocation(id: string) {
-    const site = await prisma.$transaction(async (tx) => {
-      const selected = await tx.work_locations.findUniqueOrThrow({ where: { id } });
-      await tx.work_locations.updateMany({ where: { branch_id: selected.branch_id, deleted_at: null }, data: { is_default: false } });
-      return tx.work_locations.update({ where: { id }, data: { is_default: true } });
-    });
-    cacheService.invalidatePrefix('ref:work_locations');
-    return site;
-  }
-  async deleteWorkLocation(id: string) {
-    const site = await prisma.work_locations.update({ where: { id }, data: { deleted_at: new Date() } });
-    cacheService.invalidatePrefix('ref:work_locations');
-    return site;
-  }
+  getBranches = getBranches;
+  getWorkLocations = getWorkLocations;
+  getWorkLocationScope = getWorkLocationScope;
+  createWorkLocation = createWorkLocation;
+  updateWorkLocation = updateWorkLocation;
+  setDefaultWorkLocation = setDefaultWorkLocation;
+  deleteWorkLocation = deleteWorkLocation;
 
   /**
    * 2. Departments & Divisions (TTL: 12 hours)
    */
-  async getDepartments(branchId?: string) {
-    const key = branchId ? `ref:departments:${branchId}` : 'ref:departments:all';
-    return cacheService.getOrSet(
-      key,
-      async () => {
-        return prisma.departments.findMany({
-          where: {
-            deleted_at: null,
-            ...(branchId ? { branch_id: branchId } : {}),
-          },
-          orderBy: { name: 'asc' },
-        });
-      },
-      43200
-    );
-  }
-
-  async getDivisions(branchId?: string) {
-    const key = branchId ? `ref:divisions:${branchId}` : 'ref:divisions:all';
-    return cacheService.getOrSet(
-      key,
-      async () => {
-        return prisma.divisions.findMany({
-          where: {
-            deleted_at: null,
-            ...(branchId ? { branch_id: branchId } : {}),
-          },
-          orderBy: { name: 'asc' },
-        });
-      },
-      43200
-    );
-  }
+  getDepartments = getDepartments;
+  getDivisions = getDivisions;
 
   /**
    * 3. Public Holidays & Leave Types (TTL: 24 hours)
    */
-  async getLeaveTypes() {
-    return cacheService.getOrSet(
-      'ref:leave_types',
-      async () => {
-        return prisma.leave_types.findMany({
-          where: { is_active: true },
-          orderBy: { name: 'asc' },
-        });
-      },
-      86400
-    );
-  }
-  async deleteLeaveType(id: string) { return prisma.leave_types.update({ where: { id }, data: { is_active: false } }); }
-  async getLeaveApprovalFlows(unitId?: string) {
-    if (unitId) return prisma.$queryRaw`SELECT * FROM public.leave_approval_flows WHERE unit_id = ${unitId} ORDER BY unit_name`;
-    return prisma.$queryRaw`SELECT * FROM public.leave_approval_flows ORDER BY unit_name`;
-  }
-  async upsertLeaveApprovalFlow(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_flows (id,unit_id,unit_name,is_site,flow_name,steps,apply_to,updated_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,now()) ON CONFLICT (unit_id) DO UPDATE SET unit_name=EXCLUDED.unit_name,is_site=EXCLUDED.is_site,flow_name=EXCLUDED.flow_name,steps=EXCLUDED.steps,apply_to=EXCLUDED.apply_to,updated_at=now() RETURNING *', data.id, data.unit_id, data.unit_name, data.is_site ?? false, data.flow_name ?? '', JSON.stringify(data.steps || []), JSON.stringify(data.apply_to || {})); }
-  async getLeaveApprovalGroups() { return prisma.$queryRawUnsafe('SELECT * FROM public.leave_approval_groups ORDER BY sort_order'); }
-  async upsertLeaveApprovalGroup(data: any) { return prisma.$queryRawUnsafe('INSERT INTO public.leave_approval_groups (id,flow_name,sort_order,business_units,sites,departments,positions,employee_types,steps,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,now()) ON CONFLICT (id) DO UPDATE SET flow_name=EXCLUDED.flow_name,sort_order=EXCLUDED.sort_order,business_units=EXCLUDED.business_units,sites=EXCLUDED.sites,departments=EXCLUDED.departments,positions=EXCLUDED.positions,employee_types=EXCLUDED.employee_types,steps=EXCLUDED.steps,updated_at=now() RETURNING *', data.id, data.flow_name, data.sort_order ?? 15, data.business_units || [], data.sites || [], data.departments || [], data.positions || [], data.employee_types || [], JSON.stringify(data.steps || [])); }
-  async deleteLeaveApprovalGroup(id: string) { return prisma.$executeRawUnsafe('DELETE FROM public.leave_approval_groups WHERE id = $1', id); }
+  getLeaveTypes = getLeaveTypes;
+  deleteLeaveType = deleteLeaveType;
+  getLeaveApprovalFlows = getLeaveApprovalFlows;
+  upsertLeaveApprovalFlow = upsertLeaveApprovalFlow;
+  getLeaveApprovalGroups = getLeaveApprovalGroups;
+  upsertLeaveApprovalGroup = upsertLeaveApprovalGroup;
+  deleteLeaveApprovalGroup = deleteLeaveApprovalGroup;
 
   async getHolidays(year: number, branchId?: string) {
     const key = branchId ? `ref:holidays:${year}:${branchId}` : `ref:holidays:${year}:all`;

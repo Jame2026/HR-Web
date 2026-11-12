@@ -1,4 +1,5 @@
 @import "./styles/base.css";
+@import "./styles/animations.css";
 @import "./styles/dark-surfaces.css";
 @import "./styles/dark-palettes.css";
 @import "./styles/dark-components.css";
