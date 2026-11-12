@@ -11,7 +11,7 @@ pipeline {
 
     parameters {
         string(name: 'HARBOR_REGISTRY', defaultValue: '', description: 'Harbor host only, without https://')
-        string(name: 'HARBOR_PROJECT', defaultValue: 'hrmsystem', description: 'Harbor project name')
+        string(name: 'HARBOR_PROJECT', defaultValue: 'hrm-system', description: 'Harbor project name')
         booleanParam(name: 'DEPLOY_STAGING', defaultValue: true, description: 'Deploy the immutable image after CI passes')
     }
 
