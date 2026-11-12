@@ -1,79 +1,49 @@
 import type { MissionRecord } from "../types";
 import type { MissionDateRange } from "@/features/missions";
 
+const acceptedStatuses = new Map<string, string[]>([
+  ["approved", ["in_progress", "approved", "completed", "done"]],
+  ["pending", ["blocked", "pending"]],
+  ["rejected", ["rejected", "cancelled"]],
+  ["voided", ["voided", "cancelled"]],
+]);
+
+function matchesStatus(record: MissionRecord, selectedStatus: string) {
+  const status = (record.status || "").toLowerCase();
+  const workStatus = (record.work_status || "").toLowerCase();
+  const accepted = acceptedStatuses.get(selectedStatus);
+  return !accepted || accepted.includes(status) || (selectedStatus === "approved" && ["checked_in", "checked_out"].includes(workStatus));
+}
+
+function matchesDate(record: MissionRecord, range: MissionDateRange) {
+  if (!range.start && !range.end) return true;
+  const date = record.work_date || record.work_checked_in_at || record.from_date || record.created_at;
+  if (!date) return false;
+  const day = date.includes("T") ? date.split("T")[0] : date;
+  return (!range.start || day >= range.start) && (!range.end || day <= range.end);
+}
+
+function matchesSearch(record: MissionRecord, query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const employee = record.employees;
+  return [
+    `${employee?.first_name || ""} ${employee?.last_name || ""} ${employee?.display_name || ""}`,
+    employee?.employee_code || "", employee?.position || employee?.role || "",
+    employee?.division || "", employee?.department || "", record.title || "",
+    record.work_address || record.work_check_out_address || "",
+  ].some((value) => value.toLowerCase().includes(q));
+}
+
+function matchesPeriod(record: MissionRecord, filter: string) {
+  return !["daily", "hourly", "half_day"].includes(filter) ||
+    record.mission_for === filter || (filter === "daily" && !record.mission_for);
+}
+
 export function filterOutsideRecords(scopedRecords: MissionRecord[], selectedType: string, selectedFilter: string, selectedStatus: string, dateRange: MissionDateRange, searchQuery: string) {
-    return scopedRecords.filter((m) => {
-      // 1. Work type filter
-      if (selectedType) {
-        const t = (m.work_type || m.mission_type || "Outside Work").trim();
-        if (t !== selectedType) return false;
-      }
-
-      // 2. Filter scope (daily / hourly / half_day)
-      if (selectedFilter !== "all") {
-        if (selectedFilter === "daily" && m.mission_for && m.mission_for !== "daily") return false;
-        if (selectedFilter === "hourly" && m.mission_for !== "hourly") return false;
-        if (selectedFilter === "half_day" && m.mission_for !== "half_day") return false;
-      }
-
-      // 3. Status filter
-      if (selectedStatus !== "all") {
-        const status = (m.status || "").toLowerCase();
-        const workStatus = (m.work_status || "").toLowerCase();
-
-        if (selectedStatus === "approved") {
-          const isApproved =
-            status === "in_progress" ||
-            status === "approved" ||
-            status === "completed" ||
-            status === "done" ||
-            workStatus === "checked_in" ||
-            workStatus === "checked_out";
-          if (!isApproved) return false;
-        } else if (selectedStatus === "pending") {
-          const isPending = status === "blocked" || status === "pending";
-          if (!isPending) return false;
-        } else if (selectedStatus === "rejected") {
-          const isRejected = status === "rejected" || status === "cancelled";
-          if (!isRejected) return false;
-        } else if (selectedStatus === "voided") {
-          const isVoided = status === "voided" || status === "cancelled";
-          if (!isVoided) return false;
-        }
-      }
-
-      // 4. Date range filter with custom range support
-      if (dateRange.start || dateRange.end) {
-        const checkInDate = m.work_date || m.work_checked_in_at || m.from_date || m.created_at;
-        if (!checkInDate) return false;
-        const d = checkInDate.includes("T") ? checkInDate.split("T")[0] : checkInDate;
-        if (dateRange.start && d < dateRange.start) return false;
-        if (dateRange.end && d > dateRange.end) return false;
-      }
-
-      // 5. Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        const empName = `${m.employees?.first_name || ""} ${m.employees?.last_name || ""} ${m.employees?.display_name || ""}`.toLowerCase();
-        const empCode = (m.employees?.employee_code || "").toLowerCase();
-        const pos = (m.employees?.position || m.employees?.role || "").toLowerCase();
-        const div = (m.employees?.division || "").toLowerCase();
-        const dept = (m.employees?.department || "").toLowerCase();
-        const title = (m.title || "").toLowerCase();
-        const address = (m.work_address || m.work_check_out_address || "").toLowerCase();
-        if (
-          !empName.includes(q) &&
-          !empCode.includes(q) &&
-          !pos.includes(q) &&
-          !div.includes(q) &&
-          !dept.includes(q) &&
-          !title.includes(q) &&
-          !address.includes(q)
-        ) {
-          return false;
-        }
-      }
-
-      return true;
-    });
+  return scopedRecords.filter((record) =>
+    (!selectedType || (record.work_type || record.mission_type || "Outside Work").trim() === selectedType) &&
+    matchesPeriod(record, selectedFilter) && matchesStatus(record, selectedStatus) &&
+    matchesDate(record, dateRange) && matchesSearch(record, searchQuery)
+  );
 }

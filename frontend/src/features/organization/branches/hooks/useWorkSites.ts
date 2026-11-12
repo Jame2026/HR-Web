@@ -10,6 +10,52 @@ const formatTimeSec = (t?: string, def = "08:00:00") => {
   return `${h.padStart(2, "0")}:${m.padStart(2, "0")}:${s.padStart(2, "0")}`;
 };
 
+function buildSitePayload(formData: WorkSiteFormState, branchId?: string) {
+  const targetBranchId = formData.branch_id || branchId || null;
+
+  const basePayload = {
+    branch_id: targetBranchId,
+    name: formData.name.trim(),
+    description: formData.address?.trim() || formData.description?.trim() || null,
+    site_type: formData.site_type || "Store",
+    address: formData.address?.trim() || null,
+    city: formData.city?.trim() || "Phnom Penh",
+    province: formData.province?.trim() || null,
+    postal_code: formData.postal_code?.trim() || null,
+    country: formData.country?.trim() || "Cambodia",
+    phone_number: formData.phone_number?.trim() || null,
+    email: formData.email?.trim() || null,
+    website: formData.website?.trim() || null,
+    status: formData.status || "active",
+    latitude: formData.latitude?.trim() ? parseFloat(formData.latitude) : null,
+    longitude: formData.longitude?.trim() ? parseFloat(formData.longitude) : null,
+    geofence_radius_m: parseInt(formData.geofence_radius_m || "100", 10) || 100,
+    work_start_time: formatTimeSec(formData.work_start_time, "07:30:00"),
+    work_end_time: formatTimeSec(formData.work_end_time, "17:00:00"),
+    break_start_time: formatTimeSec(formData.break_start_time, "11:30:00"),
+    break_end_time: formatTimeSec(formData.break_end_time, "13:00:00"),
+    late_grace_minutes: formData.late_grace_minutes?.trim() ? parseInt(formData.late_grace_minutes, 10) || 15 : 15,
+    early_leave_grace_minutes: formData.early_leave_grace_minutes?.trim() ? parseInt(formData.early_leave_grace_minutes, 10) || 15 : 15,
+    morning_check_in_start: formatTimeSec(formData.morning_check_in_start, "06:00:00"),
+    morning_check_in_end: formatTimeSec(formData.morning_check_in_end, "09:00:00"),
+    morning_check_out_start: formatTimeSec(formData.morning_check_out_start, "10:00:00"),
+    morning_check_out_end: formatTimeSec(formData.morning_check_out_end, "12:00:00"),
+    afternoon_check_in_start: formatTimeSec(formData.afternoon_check_in_start, "12:00:00"),
+    afternoon_check_in_end: formatTimeSec(formData.afternoon_check_in_end, "14:00:00"),
+    afternoon_check_out_start: formatTimeSec(formData.afternoon_check_out_start, "16:00:00"),
+    afternoon_check_out_end: formatTimeSec(formData.afternoon_check_out_end, "18:00:00"),
+    is_four_punch_enabled: formData.is_four_punch_enabled ?? false,
+  };
+
+  const fullPayload = {
+    ...basePayload,
+    auto_checkout_time: formatTimeSec(formData.auto_checkout_time, "18:00:00"),
+    is_auto_checkout_enabled: formData.is_auto_checkout_enabled ?? true,
+  };
+
+  return { targetBranchId, fullPayload };
+}
+
 export function useWorkSites(branchId?: string) {
   const [sites, setSites] = useState<WorkSite[]>([]);
   const [sitesLoading, setSitesLoading] = useState(false);
@@ -37,47 +83,7 @@ export function useWorkSites(branchId?: string) {
   const handleSubmitSite = async (formData: WorkSiteFormState) => {
     setSavingSite(true);
     try {
-      const targetBranchId = formData.branch_id || branchId || null;
-
-      const basePayload = {
-        branch_id: targetBranchId,
-        name: formData.name.trim(),
-        description: formData.address?.trim() || formData.description?.trim() || null,
-        site_type: formData.site_type || "Store",
-        address: formData.address?.trim() || null,
-        city: formData.city?.trim() || "Phnom Penh",
-        province: formData.province?.trim() || null,
-        postal_code: formData.postal_code?.trim() || null,
-        country: formData.country?.trim() || "Cambodia",
-        phone_number: formData.phone_number?.trim() || null,
-        email: formData.email?.trim() || null,
-        website: formData.website?.trim() || null,
-        status: formData.status || "active",
-        latitude: formData.latitude?.trim() ? parseFloat(formData.latitude) : null,
-        longitude: formData.longitude?.trim() ? parseFloat(formData.longitude) : null,
-        geofence_radius_m: parseInt(formData.geofence_radius_m || "100", 10) || 100,
-        work_start_time: formatTimeSec(formData.work_start_time, "07:30:00"),
-        work_end_time: formatTimeSec(formData.work_end_time, "17:00:00"),
-        break_start_time: formatTimeSec(formData.break_start_time, "11:30:00"),
-        break_end_time: formatTimeSec(formData.break_end_time, "13:00:00"),
-        late_grace_minutes: formData.late_grace_minutes?.trim() ? parseInt(formData.late_grace_minutes, 10) || 15 : 15,
-        early_leave_grace_minutes: formData.early_leave_grace_minutes?.trim() ? parseInt(formData.early_leave_grace_minutes, 10) || 15 : 15,
-        morning_check_in_start: formatTimeSec(formData.morning_check_in_start, "06:00:00"),
-        morning_check_in_end: formatTimeSec(formData.morning_check_in_end, "09:00:00"),
-        morning_check_out_start: formatTimeSec(formData.morning_check_out_start, "10:00:00"),
-        morning_check_out_end: formatTimeSec(formData.morning_check_out_end, "12:00:00"),
-        afternoon_check_in_start: formatTimeSec(formData.afternoon_check_in_start, "12:00:00"),
-        afternoon_check_in_end: formatTimeSec(formData.afternoon_check_in_end, "14:00:00"),
-        afternoon_check_out_start: formatTimeSec(formData.afternoon_check_out_start, "16:00:00"),
-        afternoon_check_out_end: formatTimeSec(formData.afternoon_check_out_end, "18:00:00"),
-        is_four_punch_enabled: formData.is_four_punch_enabled ?? false,
-      };
-
-      const fullPayload = {
-        ...basePayload,
-        auto_checkout_time: formatTimeSec(formData.auto_checkout_time, "18:00:00"),
-        is_auto_checkout_enabled: formData.is_auto_checkout_enabled ?? true,
-      };
+      const { targetBranchId, fullPayload } = buildSitePayload(formData, branchId);
 
       let targetSiteId = selectedSite?.id;
       if (selectedSite && (currentView === "edit" || currentView === "create")) {

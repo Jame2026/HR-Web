@@ -120,6 +120,27 @@ export function createZip(entries: ZipEntry[]): Uint8Array {
   return out;
 }
 
+async function inflateEntry(data: Uint8Array): Promise<Uint8Array> {
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  writer.write(data as any);
+  writer.close();
+  const reader = ds.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  while (true) {
+    const res = await reader.read();
+    if (res.done) break;
+    if (res.value) chunks.push(res.value);
+  }
+  const out = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
 export async function parseZipEntries(buffer: ArrayBuffer | Uint8Array): Promise<Record<string, Uint8Array>> {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   const entries: Record<string, Uint8Array> = {};
@@ -145,25 +166,7 @@ export async function parseZipEntries(buffer: ArrayBuffer | Uint8Array): Promise
       entries[name] = compData;
     } else if (compression === 8 && typeof DecompressionStream !== "undefined") {
       try {
-        const ds = new DecompressionStream("deflate-raw");
-        const writer = ds.writable.getWriter();
-        writer.write(compData as any);
-        writer.close();
-        const reader = ds.readable.getReader();
-        const chunks: Uint8Array[] = [];
-        while (true) {
-          const res = await reader.read();
-          if (res.done) break;
-          if (res.value) chunks.push(res.value);
-        }
-        const total = chunks.reduce((a, b) => a + b.length, 0);
-        const out = new Uint8Array(total);
-        let cur = 0;
-        for (const c of chunks) {
-          out.set(c, cur);
-          cur += c.length;
-        }
-        entries[name] = out;
+        entries[name] = await inflateEntry(compData);
       } catch (_e) {
         // Skip unparseable
       }

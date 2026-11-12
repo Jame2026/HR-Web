@@ -21,6 +21,40 @@ function colToLetter(colIndex: number): string {
   return letter;
 }
 
+function buildCellXml(cellVal: unknown, cellRef: string, styleAttr: string): string {
+  if (cellVal === null || cellVal === undefined || cellVal === "") {
+    return `<c r="${cellRef}"${styleAttr}/>`;
+  } else if (typeof cellVal === "number" && !isNaN(cellVal)) {
+    return `<c r="${cellRef}"${styleAttr} t="n"><v>${cellVal}</v></c>`;
+  } else if (typeof cellVal === "boolean") {
+    return `<c r="${cellRef}"${styleAttr} t="b"><v>${cellVal ? 1 : 0}</v></c>`;
+  } else {
+    const text = escapeXml(String(cellVal));
+    return `<c r="${cellRef}"${styleAttr} t="inlineStr"><is><t>${text}</t></is></c>`;
+  }
+}
+
+function buildRowXml(rows: WorkSheet["data"], r: number, ws: WorkSheet, cols: NonNullable<WorkSheet["cols"]>): string {
+  const row = rows[r] || [];
+  const rowIndex = r + 1;
+  const isHeader = rowIndex === 1;
+  const wrapText = ws['!wrapText'] === true;
+  const lineCount = Math.max(1, ...row.map((cell, column) => String(cell ?? '').split('\n')
+    .reduce((lines, text) => lines + Math.max(1, Math.ceil(text.length / (cols[column]?.wch || 15))), 0)));
+  const height = wrapText ? ` ht="${Math.min(409, Math.max(isHeader ? 30 : 15, lineCount * 15))}" customHeight="1"` : '';
+  let rowXml = `<row r="${rowIndex}"${height}>`;
+
+  for (let c = 0; c < row.length; c++) {
+    const cellVal = row[c];
+    const cellRef = `${colToLetter(c)}${rowIndex}`;
+    const styleAttr = wrapText ? ` s="${isHeader ? 3 : 2}"` : isHeader ? ' s="1"' : "";
+
+    rowXml += buildCellXml(cellVal, cellRef, styleAttr);
+  }
+  rowXml += "</row>";
+  return rowXml;
+}
+
 function buildSheetXml(ws: WorkSheet): string {
   const rows = ws.data || [];
   let maxCols = 0;
@@ -43,33 +77,7 @@ function buildSheetXml(ws: WorkSheet): string {
 
   let sheetDataXml = "<sheetData>";
   for (let r = 0; r < rows.length; r++) {
-    const row = rows[r] || [];
-    const rowIndex = r + 1;
-    const isHeader = rowIndex === 1;
-    const wrapText = ws['!wrapText'] === true;
-    const lineCount = Math.max(1, ...row.map((cell, column) => String(cell ?? '').split('\n')
-      .reduce((lines, text) => lines + Math.max(1, Math.ceil(text.length / (cols[column]?.wch || 15))), 0)));
-    const height = wrapText ? ` ht="${Math.min(409, Math.max(isHeader ? 30 : 15, lineCount * 15))}" customHeight="1"` : '';
-    let rowXml = `<row r="${rowIndex}"${height}>`;
-
-    for (let c = 0; c < row.length; c++) {
-      const cellVal = row[c];
-      const cellRef = `${colToLetter(c)}${rowIndex}`;
-      const styleAttr = wrapText ? ` s="${isHeader ? 3 : 2}"` : isHeader ? ' s="1"' : "";
-
-      if (cellVal === null || cellVal === undefined || cellVal === "") {
-        rowXml += `<c r="${cellRef}"${styleAttr}/>`;
-      } else if (typeof cellVal === "number" && !isNaN(cellVal)) {
-        rowXml += `<c r="${cellRef}"${styleAttr} t="n"><v>${cellVal}</v></c>`;
-      } else if (typeof cellVal === "boolean") {
-        rowXml += `<c r="${cellRef}"${styleAttr} t="b"><v>${cellVal ? 1 : 0}</v></c>`;
-      } else {
-        const text = escapeXml(String(cellVal));
-        rowXml += `<c r="${cellRef}"${styleAttr} t="inlineStr"><is><t>${text}</t></is></c>`;
-      }
-    }
-    rowXml += "</row>";
-    sheetDataXml += rowXml;
+    sheetDataXml += buildRowXml(rows, r, ws, cols);
   }
   sheetDataXml += "</sheetData>";
 

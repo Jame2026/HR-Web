@@ -31,7 +31,7 @@ export function useDeviceIdentities(_employees: TerminalEmployee[], onRefresh?: 
   }, [loadDevices]);
 
   const uniqueSites = useMemo(
-    () => Array.from(new Set(deviceList.map((device) => device.site_name))).filter(Boolean).sort(),
+    () => Array.from(new Set(deviceList.map((device) => device.site_name))).filter(Boolean).sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
     [deviceList]
   );
 

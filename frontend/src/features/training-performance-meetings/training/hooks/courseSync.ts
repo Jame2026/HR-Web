@@ -6,6 +6,41 @@ import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 
+async function notifyEnrolledEmployees(newCourse: CourseFormState, savedCourseId: string, resolvedBranchId: string | null, finalToEnroll: string[]) {
+  // Fetch employee info to resolve their user_id & branch
+  const { data: invitedEmps } = await asResult(api.get<any[]>("/employees/directory").then((rows) => rows.filter((e) => (finalToEnroll).includes(e.id))));
+
+  const emails = (invitedEmps || []).map((e) => e.email).filter(Boolean);
+  let userRolesMap = new Map<string, string>();
+  if (emails.length > 0) {
+    const { data: userRoles } = await asResult(Promise.all((emails).map((email: string) => api.post<string[]>("/reference/resolve-user-ids", { email }).then((ids) => ({ email, user_id: ids[0] || null })).catch(() => ({ email, user_id: null })))));
+    if (userRoles) {
+      userRolesMap = new Map(userRoles.map((ur) => [ur.email.toLowerCase(), ur.user_id]));
+    }
+  }
+
+  const scheduleDetails = newCourse.scheduled_date
+    ? ` scheduled on ${newCourse.scheduled_date}${newCourse.start_time ? ` at ${newCourse.start_time}` : ""}`
+    : "";
+  const locationDetails = newCourse.location ? ` at ${newCourse.location}` : "";
+
+  // Send individual notifications to each invited employee
+  await Promise.all(
+    (invitedEmps || []).map(async (emp) => {
+      const recipientUserId = emp.email ? userRolesMap.get(emp.email.toLowerCase()) || null : null;
+      return notify({
+        title: `Training Invitation: ${newCourse.title.trim()}`,
+        message: `You have been invited and enrolled in "${newCourse.title.trim()}"${scheduleDetails}${locationDetails}.`,
+        type: "info",
+        source: "training",
+        entityId: savedCourseId,
+        recipientUserId,
+        branchId: emp.branch_id || resolvedBranchId,
+      });
+    })
+  );
+}
+
 export async function syncCourseEnrollments(newCourse: CourseFormState, savedCourseId: string | null, resolvedBranchId: string | null) {
     // Sync invited / enrolled employees
     if (savedCourseId) {
@@ -40,41 +75,30 @@ export async function syncCourseEnrollments(newCourse: CourseFormState, savedCou
 
         await recordTable("training_enrollments").insert(enrollRecords);
 
-        // Fetch employee info to resolve their user_id & branch
-        const { data: invitedEmps } = await asResult(api.get<any[]>("/employees/directory").then((rows) => rows.filter((e) => (finalToEnroll).includes(e.id))));
-
-        const emails = (invitedEmps || []).map((e) => e.email).filter(Boolean);
-        let userRolesMap = new Map<string, string>();
-        if (emails.length > 0) {
-          const { data: userRoles } = await asResult(Promise.all((emails).map((email: string) => api.post<string[]>("/reference/resolve-user-ids", { email }).then((ids) => ({ email, user_id: ids[0] || null })).catch(() => ({ email, user_id: null })))));
-          if (userRoles) {
-            userRolesMap = new Map(userRoles.map((ur) => [ur.email.toLowerCase(), ur.user_id]));
-          }
-        }
-
-        const scheduleDetails = newCourse.scheduled_date
-          ? ` scheduled on ${newCourse.scheduled_date}${newCourse.start_time ? ` at ${newCourse.start_time}` : ""}`
-          : "";
-        const locationDetails = newCourse.location ? ` at ${newCourse.location}` : "";
-
-        // Send individual notifications to each invited employee
-        await Promise.all(
-          (invitedEmps || []).map(async (emp) => {
-            const recipientUserId = emp.email ? userRolesMap.get(emp.email.toLowerCase()) || null : null;
-            return notify({
-              title: `Training Invitation: ${newCourse.title.trim()}`,
-              message: `You have been invited and enrolled in "${newCourse.title.trim()}"${scheduleDetails}${locationDetails}.`,
-              type: "info",
-              source: "training",
-              entityId: savedCourseId,
-              recipientUserId,
-              branchId: emp.branch_id || resolvedBranchId,
-            });
-          })
-        );
+        await notifyEnrolledEmployees(newCourse, savedCourseId, resolvedBranchId, finalToEnroll);
       }
     }
 
+}
+
+async function notifyRoomBooking(newCourse: CourseFormState, matchedRoom: any, bookingId: string, actorName: string, resolvedBranchId: string | null) {
+  // Notify branch admins / managers of the pending room reservation
+  const floorText = `Floor ${matchedRoom.floor || 3}`;
+  const timeText = `${newCourse.start_time}–${newCourse.end_time}`;
+
+  await notify({
+    source: "meeting_rooms",
+    type: "info",
+    title: "New Training Room Booking (Pending Approval)",
+    message: `${actorName} reserved ${matchedRoom.name} (${floorText}) on ${newCourse.scheduled_date} (${timeText}) for training course "${newCourse.title.trim()}". Awaiting branch admin approval.`,
+    entityId: bookingId,
+    branchId: matchedRoom.branch_id || resolvedBranchId,
+  });
+
+  notifyTelegramEvent(
+    `🚪 <b>New Training Room Booking Request</b>\n\n👤 <b>Requested By:</b> ${escapeTelegramHtml(actorName)}\n🏢 <b>Room:</b> ${escapeTelegramHtml(matchedRoom.name)} (${floorText})\n📅 <b>When:</b> ${newCourse.scheduled_date}, ${timeText}\n🎓 <b>Course:</b> ${escapeTelegramHtml(newCourse.title.trim())}\n⏳ <b>Status:</b> Pending Branch Admin Approval`,
+    { text: "Open Meeting Rooms", url: hrNexusUrl("/meeting-rooms") }
+  );
 }
 
 export async function syncCourseRoom(newCourse: CourseFormState, savedCourseId: string | null, resolvedBranchId: string | null, actorName: string) {
@@ -129,23 +153,7 @@ export async function syncCourseRoom(newCourse: CourseFormState, savedCourseId: 
       if (syncErr) {
         toast("Room not booked", `The course was saved, but the room booking failed: ${syncErr.message}`, "error");
       } else if (matchedRoom && sync?.created && sync.booking) {
-        // Notify branch admins / managers of the pending room reservation
-        const floorText = `Floor ${matchedRoom.floor || 3}`;
-        const timeText = `${newCourse.start_time}–${newCourse.end_time}`;
-
-        await notify({
-          source: "meeting_rooms",
-          type: "info",
-          title: "New Training Room Booking (Pending Approval)",
-          message: `${actorName} reserved ${matchedRoom.name} (${floorText}) on ${newCourse.scheduled_date} (${timeText}) for training course "${newCourse.title.trim()}". Awaiting branch admin approval.`,
-          entityId: sync.booking.id,
-          branchId: matchedRoom.branch_id || resolvedBranchId,
-        });
-
-        notifyTelegramEvent(
-          `🚪 <b>New Training Room Booking Request</b>\n\n👤 <b>Requested By:</b> ${escapeTelegramHtml(actorName)}\n🏢 <b>Room:</b> ${escapeTelegramHtml(matchedRoom.name)} (${floorText})\n📅 <b>When:</b> ${newCourse.scheduled_date}, ${timeText}\n🎓 <b>Course:</b> ${escapeTelegramHtml(newCourse.title.trim())}\n⏳ <b>Status:</b> Pending Branch Admin Approval`,
-          { text: "Open Meeting Rooms", url: hrNexusUrl("/meeting-rooms") }
-        );
+        await notifyRoomBooking(newCourse, matchedRoom, sync.booking.id, actorName, resolvedBranchId);
       }
     }
 

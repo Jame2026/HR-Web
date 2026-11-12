@@ -32,20 +32,20 @@ function parseCsvText(text: string): any[][] {
       } else {
         curCell += ch;
       }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === "," || ch === "\t") {
+      curLine.push(curCell.trim());
+      curCell = "";
+    } else if (ch === "\n") {
+      curLine.push(curCell.trim());
+      if (curLine.some((c) => c !== "")) lines.push(curLine);
+      curLine = [];
+      curCell = "";
     } else {
-      if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === "," || ch === "\t") {
-        curLine.push(curCell.trim());
-        curCell = "";
-      } else if (ch === "\n") {
-        curLine.push(curCell.trim());
-        if (curLine.some((c) => c !== "")) lines.push(curLine);
-        curLine = [];
-        curCell = "";
-      } else {
-        curCell += ch;
-      }
+      curCell += ch;
     }
   }
   if (curCell || curLine.length > 0) {
@@ -55,26 +55,10 @@ function parseCsvText(text: string): any[][] {
   return lines;
 }
 
-export async function read(buffer: ArrayBuffer | Uint8Array, _options?: any): Promise<WorkBook> {
-  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-
-  if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-    const text = new TextDecoder("utf-8").decode(bytes);
-    const csvData = parseCsvText(text);
-    return {
-      SheetNames: ["Sheet1"],
-      Sheets: {
-        Sheet1: {
-          data: csvData,
-        },
-      },
-    };
-  }
-
-  const entries = await parseZipEntries(bytes);
+function parseSharedStrings(ssEntry: Uint8Array | undefined): string[] {
   const sharedStrings: string[] = [];
 
-  const ssEntry = entries["xl/sharedStrings.xml"];
+
   if (ssEntry) {
     const ssXml = new TextDecoder("utf-8").decode(ssEntry);
     const siRegex = /<si>(.*?)<\/si>/gs;
@@ -96,6 +80,86 @@ export async function read(buffer: ArrayBuffer | Uint8Array, _options?: any): Pr
     }
   }
 
+  return sharedStrings;
+}
+
+function parseCell(cellMatch: RegExpExecArray, sharedStrings: string[]): { colIdx: number; val: any } {
+  const colLetters = cellMatch[1];
+  const colIdx = letterToCol(colLetters);
+  const cellType = cellMatch[3];
+  const inlineText = cellMatch[4];
+  const vText = cellMatch[5];
+
+  let val: any = "";
+  if (inlineText !== undefined) {
+    val = inlineText
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'");
+  } else if (vText !== undefined) {
+    if (cellType === "s") {
+      const sIdx = parseInt(vText, 10);
+      val = sharedStrings[sIdx] ?? "";
+    } else {
+      val = vText;
+    }
+  }
+  return { colIdx, val };
+}
+
+function parseWorksheet(sheetXml: string, sharedStrings: string[]): any[][] {
+  const rows: any[][] = [];
+  const rowRegex = /<row[^>]*r="(\d+)"[^>]*>(.*?)<\/row>/gs;
+  let rowMatch;
+
+  while ((rowMatch = rowRegex.exec(sheetXml)) !== null) {
+    const rowIdx = parseInt(rowMatch[1], 10) - 1;
+    const rowContent = rowMatch[2];
+    const cellRegex = /<c\s+r="([A-Z]+)(\d+)"(?:\s+s="[^"]*")?(?:\s+t="([^"]*)")?[^>]*>(?:<is><t>([\s\S]*?)<\/t><\/is>|<v>([\s\S]*?)<\/v>)?<\/c>/g;
+    let cellMatch;
+
+    if (!rows[rowIdx]) rows[rowIdx] = [];
+
+    while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
+      const { colIdx, val } = parseCell(cellMatch, sharedStrings);
+      rows[rowIdx][colIdx] = val;
+    }
+  }
+
+  const dense: any[][] = [];
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r] || [];
+    const cleanRow: any[] = [];
+    for (let c = 0; c < row.length; c++) {
+      cleanRow.push(row[c] !== undefined ? row[c] : "");
+    }
+    dense.push(cleanRow);
+  }
+
+  return dense;
+}
+
+export async function read(buffer: ArrayBuffer | Uint8Array, _options?: any): Promise<WorkBook> {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+
+  if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+    const text = new TextDecoder("utf-8").decode(bytes);
+    const csvData = parseCsvText(text);
+    return {
+      SheetNames: ["Sheet1"],
+      Sheets: {
+        Sheet1: {
+          data: csvData,
+        },
+      },
+    };
+  }
+
+  const entries = await parseZipEntries(bytes);
+  const sharedStrings = parseSharedStrings(entries["xl/sharedStrings.xml"]);
+
   const sheetEntries = Object.keys(entries).filter((k) => k.startsWith("xl/worksheets/sheet") && k.endsWith(".xml"));
   const sheetNames: string[] = [];
   const sheets: Record<string, WorkSheet> = {};
@@ -105,54 +169,7 @@ export async function read(buffer: ArrayBuffer | Uint8Array, _options?: any): Pr
     const sheetName = `Sheet${s + 1}`;
     const sheetXml = new TextDecoder("utf-8").decode(entries[entryKey]);
 
-    const rows: any[][] = [];
-    const rowRegex = /<row[^>]*r="(\d+)"[^>]*>(.*?)<\/row>/gs;
-    let rowMatch;
-
-    while ((rowMatch = rowRegex.exec(sheetXml)) !== null) {
-      const rowIdx = parseInt(rowMatch[1], 10) - 1;
-      const rowContent = rowMatch[2];
-      const cellRegex = /<c\s+r="([A-Z]+)(\d+)"(?:\s+s="[^"]*")?(?:\s+t="([^"]*)")?[^>]*>(?:<is><t>([\s\S]*?)<\/t><\/is>|<v>([\s\S]*?)<\/v>)?<\/c>/g;
-      let cellMatch;
-
-      if (!rows[rowIdx]) rows[rowIdx] = [];
-
-      while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
-        const colLetters = cellMatch[1];
-        const colIdx = letterToCol(colLetters);
-        const cellType = cellMatch[3];
-        const inlineText = cellMatch[4];
-        const vText = cellMatch[5];
-
-        let val: any = "";
-        if (inlineText !== undefined) {
-          val = inlineText
-            .replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&quot;/g, '"')
-            .replace(/&apos;/g, "'");
-        } else if (vText !== undefined) {
-          if (cellType === "s") {
-            const sIdx = parseInt(vText, 10);
-            val = sharedStrings[sIdx] ?? "";
-          } else {
-            val = vText;
-          }
-        }
-        rows[rowIdx][colIdx] = val;
-      }
-    }
-
-    const dense: any[][] = [];
-    for (let r = 0; r < rows.length; r++) {
-      const row = rows[r] || [];
-      const cleanRow: any[] = [];
-      for (let c = 0; c < row.length; c++) {
-        cleanRow.push(row[c] !== undefined ? row[c] : "");
-      }
-      dense.push(cleanRow);
-    }
+    const dense = parseWorksheet(sheetXml, sharedStrings);
 
     sheetNames.push(sheetName);
     sheets[sheetName] = {

@@ -80,8 +80,9 @@ describe.each(['/api', '/api/v1'])('%s system routes', prefix => {
   });
 
   test('recycle-bin blocks access outside the matching module scope', async () => {
-    await request(app).post(`${prefix}/recycle-bin/it_assets/${randomUUID()}/restore`)
+    const response = await request(app).post(`${prefix}/recycle-bin/it_assets/${randomUUID()}/restore`)
       .auth(staffToken, { type: 'bearer' }).expect(403);
+    expect(response.status).toBe(403);
   });
 
   test('recycle-bin restore and permanent delete retain their data effects', async () => {

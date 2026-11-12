@@ -11,6 +11,40 @@ export interface AttendanceStatusDisplay {
   isPulse: boolean;
 }
 
+function getCurrentWorkStatus(r: AttendanceRecord, isFourPunchMode: boolean): AttendanceStatusDisplay | null {
+  if (isFourPunchMode && r.break_out && !r.break_in) {
+    return {
+      statusLabel: "Lunch Break",
+      statusBg: "bg-orange-50 dark:bg-orange-950/60",
+      statusText: "text-orange-700 dark:text-orange-300",
+      statusBorder: "border-orange-200 dark:border-orange-800/60",
+      statusIcon: "ri-restaurant-line",
+      isPulse: true,
+    };
+  }
+  if (isFourPunchMode && r.break_in && !r.clock_out) {
+    return {
+      statusLabel: "Working (PM)",
+      statusBg: "bg-sky-50 dark:bg-sky-950/60",
+      statusText: "text-sky-700 dark:text-sky-300",
+      statusBorder: "border-sky-200 dark:border-sky-800/60",
+      statusIcon: "ri-time-line",
+      isPulse: true,
+    };
+  }
+  if (r.clock_in && !r.clock_out && (!isFourPunchMode || !r.break_out)) {
+    return {
+      statusLabel: "Working Now",
+      statusBg: "bg-sky-50 dark:bg-sky-950/60",
+      statusText: "text-sky-700 dark:text-sky-300",
+      statusBorder: "border-sky-200 dark:border-sky-800/60",
+      statusIcon: "ri-time-line",
+      isPulse: true,
+    };
+  }
+  return null;
+}
+
 export function getAttendanceLiveStatus(
   r: AttendanceRecord,
   todayYMD: string,
@@ -32,38 +66,8 @@ export function getAttendanceLiveStatus(
     };
   }
 
-  if (isToday) {
-    if (isFourPunchMode && r.break_out && !r.break_in) {
-      return {
-        statusLabel: "Lunch Break",
-        statusBg: "bg-orange-50 dark:bg-orange-950/60",
-        statusText: "text-orange-700 dark:text-orange-300",
-        statusBorder: "border-orange-200 dark:border-orange-800/60",
-        statusIcon: "ri-restaurant-line",
-        isPulse: true,
-      };
-    }
-    if (isFourPunchMode && r.break_in && !r.clock_out) {
-      return {
-        statusLabel: "Working (PM)",
-        statusBg: "bg-sky-50 dark:bg-sky-950/60",
-        statusText: "text-sky-700 dark:text-sky-300",
-        statusBorder: "border-sky-200 dark:border-sky-800/60",
-        statusIcon: "ri-time-line",
-        isPulse: true,
-      };
-    }
-    if (r.clock_in && !r.clock_out && (!isFourPunchMode || !r.break_out)) {
-      return {
-        statusLabel: "Working Now",
-        statusBg: "bg-sky-50 dark:bg-sky-950/60",
-        statusText: "text-sky-700 dark:text-sky-300",
-        statusBorder: "border-sky-200 dark:border-sky-800/60",
-        statusIcon: "ri-time-line",
-        isPulse: true,
-      };
-    }
-  }
+  const liveStatus = isToday ? getCurrentWorkStatus(r, isFourPunchMode) : null;
+  if (liveStatus) return liveStatus;
 
   const holiday = holidayMap.get(r.date);
   if (r.status === "holiday" || (!r.clock_in && holiday)) {
