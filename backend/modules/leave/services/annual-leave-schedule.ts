@@ -37,6 +37,24 @@ export function templateBreaks(ctx: DayContext): Array<{ startMinute: number; en
   return breaks;
 }
 
+async function resolveScheduledLeaveShift(employeeId: string, day: Date): Promise<ScheduledLeaveShift | null> {
+  const date = day.toISOString().slice(0, 10);
+  const { ctx } = await loadDay(employeeId, new Date(`${date}T05:00:00Z`));
+  if (ctx.date !== date) throw new ValidationError('The work schedule timezone cannot resolve the selected date');
+  const schedule = resolveDailySchedule(ctx);
+  if (schedule.isOff || !schedule.startTime || !schedule.endTime) return null;
+  const assignment = await prisma.shift_assignments.findFirst({
+    where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: day, deleted_at: null } },
+    select: { shifts: { select: { break_start: true, break_end: true } } },
+  });
+  const format = (value: Date | null | undefined) => value ? value.getUTCHours() * 60 + value.getUTCMinutes() : undefined;
+  const times = dayTimes(ctx);
+  const breakStart = assignment ? format(assignment.shifts?.break_start) : toMin(times.breakStart);
+  const breakEnd = assignment ? format(assignment.shifts?.break_end) : toMin(times.breakEnd);
+  const breaks = templateBreaks(ctx) ?? (breakStart !== undefined && breakEnd !== undefined && breakStart !== breakEnd ? [{ startMinute: breakStart, endMinute: breakEnd }] : []);
+  return { startMinute: toMin(schedule.startTime), endMinute: toMin(schedule.endTime), breaks };
+}
+
 /** Resolve leave against the same assigned shifts and schedules used by check-in. */
 export async function calculateScheduledAnnualLeave(input: AnnualLeaveCalculationInput) {
   const start = new Date(`${input.start_date}T00:00:00Z`);
@@ -48,21 +66,8 @@ export async function calculateScheduledAnnualLeave(input: AnnualLeaveCalculatio
   const shifts: ScheduledLeaveShift[] = [];
   for (let offset = 0; offset < length; offset++) {
     const day = new Date(start.getTime() + offset * 86400000);
-    const date = day.toISOString().slice(0, 10);
-    const { ctx } = await loadDay(input.employee_id, new Date(`${date}T05:00:00Z`));
-    if (ctx.date !== date) throw new ValidationError('The work schedule timezone cannot resolve the selected date');
-    const schedule = resolveDailySchedule(ctx);
-    if (schedule.isOff || !schedule.startTime || !schedule.endTime) continue;
-    const assignment = await prisma.shift_assignments.findFirst({
-      where: { employee_id: input.employee_id, deleted_at: null, shifts: { shift_date: day, deleted_at: null } },
-      select: { shifts: { select: { break_start: true, break_end: true } } },
-    });
-    const format = (value: Date | null | undefined) => value ? value.getUTCHours() * 60 + value.getUTCMinutes() : undefined;
-    const times = dayTimes(ctx);
-    const breakStart = assignment ? format(assignment.shifts?.break_start) : toMin(times.breakStart);
-    const breakEnd = assignment ? format(assignment.shifts?.break_end) : toMin(times.breakEnd);
-    const breaks = templateBreaks(ctx) ?? (breakStart !== undefined && breakEnd !== undefined && breakStart !== breakEnd ? [{ startMinute: breakStart, endMinute: breakEnd }] : []);
-    shifts.push({ startMinute: toMin(schedule.startTime), endMinute: toMin(schedule.endTime), breaks });
+    const shift = await resolveScheduledLeaveShift(input.employee_id, day);
+    if (shift) shifts.push(shift);
   }
   if (!shifts.length) throw new ValidationError('The selected dates have no scheduled working time');
   const period: AnnualLeavePeriod = input.period === 'hourly'

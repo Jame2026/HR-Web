@@ -10,6 +10,14 @@ export interface TelegramActionInput {
   chat_id?: string;
 }
 
+function buildActionButton(input: TelegramActionInput) {
+  if (!input.buttonText || !input.buttonUrl) return undefined;
+  const target = new URL(input.buttonUrl);
+  const appOrigin = env.FRONTEND_URL ? new URL(env.FRONTEND_URL).origin : null;
+  if (target.protocol !== 'https:' || !appOrigin || target.origin !== appOrigin) return undefined;
+  return { inline_keyboard: [[{ text: input.buttonText, url: target.toString() }]] };
+}
+
 export class TelegramService {
   async setting(key: string): Promise<string | null> {
     const row = await prisma.system_settings.findUnique({ where: { key }, select: { value: true } });
@@ -71,12 +79,7 @@ export class TelegramService {
       throw new ForbiddenError('Telegram chat override requires an administrator role');
     }
 
-    let replyMarkup: { inline_keyboard: { text: string; url: string }[][] } | undefined;
-    if (input.buttonText && input.buttonUrl) {
-      const target = new URL(input.buttonUrl);
-      const appOrigin = env.FRONTEND_URL ? new URL(env.FRONTEND_URL).origin : null;
-      if (target.protocol === 'https:' && appOrigin && target.origin === appOrigin) replyMarkup = { inline_keyboard: [[{ text: input.buttonText, url: target.toString() }]] };
-    }
+    const replyMarkup = buildActionButton(input);
     const send = async (markup?: typeof replyMarkup, plain = false) => {
       let response: Response;
       try {

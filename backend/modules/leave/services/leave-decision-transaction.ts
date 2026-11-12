@@ -24,6 +24,21 @@ export interface LeaveDecisionInput {
 type Transaction = Prisma.TransactionClient;
 type SnapshotProvider = (tx: Transaction, leaveId: string) => Promise<ResolvedLeavePolicy>;
 
+function evaluateDecision(snapshot: ResolvedLeavePolicy, events: Array<{ step_id: string; actor_employee_id: string }>, input: LeaveDecisionInput, days: number) {
+  const decisions = events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id }));
+  const resolve = (step: ApprovalPolicyStep) => snapshot.steps.find((entry) => entry.id === step.id)?.participants || null;
+  const before = evaluateApprovalStages(snapshot.steps, decisions, input.actorEmployeeId, resolve, days);
+  if (before.state === 'invalid') throw new ConflictError(before.reason);
+  if (before.state !== 'pending' || !before.eligibleStepIds.includes(input.stepId)) throw new ForbiddenError('You cannot act on this approval stage');
+  const after = input.action === 'approve'
+    ? evaluateApprovalStages(snapshot.steps, [...decisions, { stepId: input.stepId, employeeId: input.actorEmployeeId }], input.actorEmployeeId, resolve, days)
+    : null;
+  if (after?.state === 'invalid') throw new ConflictError(after.reason);
+  const action = input.action === 'reject' ? 'reject' : after?.state === 'complete' ? 'approve' : 'endorse';
+  const status = action === 'reject' ? 'rejected' : action === 'approve' ? 'approved' : 'pending';
+  return { action, status };
+}
+
 /** Not exposed to HTTP: policy selection and participant resolution must be server-derived. */
 export async function recordLeaveDecision(client: PrismaClient, input: LeaveDecisionInput, makeSnapshot: SnapshotProvider) {
   const valid = z.object({
@@ -69,17 +84,7 @@ export async function recordLeaveDecision(client: PrismaClient, input: LeaveDeci
     const events = await tx.$queryRaw<Array<{ step_id: string; actor_employee_id: string }>>`
       SELECT step_id, actor_employee_id FROM public.leave_decision_events
       WHERE leave_request_id = ${input.leaveId}::uuid AND action IN ('endorse', 'approve')`;
-    const decisions = events.map((event) => ({ stepId: event.step_id, employeeId: event.actor_employee_id }));
-    const resolve = (step: ApprovalPolicyStep) => snapshot.steps.find((entry) => entry.id === step.id)?.participants || null;
-    const before = evaluateApprovalStages(snapshot.steps, decisions, input.actorEmployeeId, resolve, leave.days);
-    if (before.state === 'invalid') throw new ConflictError(before.reason);
-    if (before.state !== 'pending' || !before.eligibleStepIds.includes(input.stepId)) throw new ForbiddenError('You cannot act on this approval stage');
-    const after = input.action === 'approve'
-      ? evaluateApprovalStages(snapshot.steps, [...decisions, { stepId: input.stepId, employeeId: input.actorEmployeeId }], input.actorEmployeeId, resolve, leave.days)
-      : null;
-    if (after?.state === 'invalid') throw new ConflictError(after.reason);
-    const action = input.action === 'reject' ? 'reject' : after?.state === 'complete' ? 'approve' : 'endorse';
-    const status = action === 'reject' ? 'rejected' : action === 'approve' ? 'approved' : 'pending';
+    const { action, status } = evaluateDecision(snapshot, events, input, leave.days);
     if (!stored.length) {
       await tx.$executeRaw`INSERT INTO public.leave_decision_policies (leave_request_id, policy_snapshot) VALUES (${input.leaveId}::uuid, ${JSON.stringify(snapshot)}::jsonb)`;
     }

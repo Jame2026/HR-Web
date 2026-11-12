@@ -29,13 +29,7 @@ function calculateHourlyLeaveMinutes(working: Array<[number, number]>, start: nu
   return minutes;
 }
 
-/** Deduct one day for eight working hours; times may cross midnight. */
-export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualLeavePeriod) {
-  const start = shift.startMinute;
-  const end = normalizeEnd(start, shift.endMinute);
-  if (![start, shift.endMinute].every(isMinuteOfDay) || end - start > 1440) {
-    throw new Error('Invalid shift time');
-  }
+function subtractScheduledBreaks(shift: ScheduledLeaveShift, start: number, end: number): Array<[number, number]> {
   let working: Array<[number, number]> = [[start, end]];
   for (const item of shift.breaks ?? []) {
     if (![item.startMinute, item.endMinute].every(isMinuteOfDay)) throw new Error('Invalid break time');
@@ -44,6 +38,17 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
     const to = normalizeEnd(from, item.endMinute + (from >= 1440 ? 1440 : 0));
     working = working.flatMap(([a, b]) => to <= a || from >= b ? [[a, b]] : [[a, Math.max(a, from)], [Math.min(b, to), b]].filter(([x, y]) => y > x) as Array<[number, number]>);
   }
+  return working;
+}
+
+/** Deduct one day for eight working hours; times may cross midnight. */
+export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualLeavePeriod) {
+  const start = shift.startMinute;
+  const end = normalizeEnd(start, shift.endMinute);
+  if (![start, shift.endMinute].every(isMinuteOfDay) || end - start > 1440) {
+    throw new Error('Invalid shift time');
+  }
+  const working = subtractScheduledBreaks(shift, start, end);
   const total = working.reduce((sum, [a, b]) => sum + b - a, 0);
   if (!total) throw new Error('Shift has no working time');
   let minutes = total;

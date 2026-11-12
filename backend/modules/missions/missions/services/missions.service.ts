@@ -21,6 +21,18 @@ async function resolveEmployeeId(value: string): Promise<string> {
   return emp.id;
 }
 
+function buildMissionUpdate(dto: MissionUpdateDTO, mission: { from_date: Date; to_date: Date }) {
+  const fields = [
+    'title', 'description', 'mission_type', 'mission_for', 'from_time', 'to_time',
+    'total_days', 'remark', 'attachment_url', 'attachment_name', 'status', 'priority',
+  ] as const;
+  const data: Record<string, unknown> = Object.fromEntries(fields.filter((field) => dto[field] !== undefined).map((field) => [field, dto[field]]));
+  if (dto.from_date !== undefined) data.from_date = dto.from_date ? parseDate(dto.from_date) : mission.from_date;
+  if (dto.to_date !== undefined) data.to_date = dto.to_date ? parseDate(dto.to_date) : mission.to_date;
+  if (dto.team_employee_ids !== undefined) data.team_employee_ids = dto.team_employee_ids ?? [];
+  return { ...data, updated_at: new Date() };
+}
+
 export class MissionsService {
   private async validateTeamMembers(access: ModuleAccess, branchId: string | null, employeeIds: string[] | null | undefined) {
     const ids = [...new Set(employeeIds ?? [])];
@@ -180,24 +192,7 @@ export class MissionsService {
     if (dto.team_employee_ids !== undefined) await this.validateTeamMembers(access, owner.branchId, dto.team_employee_ids);
     const updated = await prisma.missions.update({
       where: { id: mission.id },
-      data: {
-        ...(dto.title !== undefined && { title: dto.title }),
-        ...(dto.description !== undefined && { description: dto.description }),
-        ...(dto.mission_type !== undefined && { mission_type: dto.mission_type }),
-        ...(dto.mission_for !== undefined && { mission_for: dto.mission_for }),
-        ...(dto.from_date !== undefined && { from_date: dto.from_date ? parseDate(dto.from_date) : mission.from_date }),
-        ...(dto.to_date !== undefined && { to_date: dto.to_date ? parseDate(dto.to_date) : mission.to_date }),
-        ...(dto.from_time !== undefined && { from_time: dto.from_time }),
-        ...(dto.to_time !== undefined && { to_time: dto.to_time }),
-        ...(dto.total_days !== undefined && { total_days: dto.total_days }),
-        ...(dto.remark !== undefined && { remark: dto.remark }),
-        ...(dto.attachment_url !== undefined && { attachment_url: dto.attachment_url }),
-        ...(dto.attachment_name !== undefined && { attachment_name: dto.attachment_name }),
-        ...(dto.team_employee_ids !== undefined && { team_employee_ids: dto.team_employee_ids ?? [] }),
-        ...(dto.status !== undefined && { status: dto.status }),
-        ...(dto.priority !== undefined && { priority: dto.priority }),
-        updated_at: new Date(),
-      },
+      data: buildMissionUpdate(dto, mission),
       include: {
         employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },

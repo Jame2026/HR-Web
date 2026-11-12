@@ -65,6 +65,38 @@ async function insertNotification(input: { recipientUserId: string | null; title
   }
 }
 
+type NotificationContext = {
+  input: { action: DecisionAction; note: string };
+  leave: { id: string; employees: { branch_id: string | null } };
+  requesterUserIds: string[]; requesterName: string; actorName: string; actorRole: string; duration: string;
+};
+
+async function notifyEndorsement({ leave, requesterUserIds, requesterName, actorName, actorRole, duration }: NotificationContext) {
+  const title = 'Leave Endorsed — Final Approval Pending';
+  const message = `${actorName} (${actorRole}) endorsed the ${duration} leave request of ${requesterName}. It now awaits final approval.`;
+  for (const uid of requesterUserIds) await insertNotification({ recipientUserId: uid, title, message, type: 'info', entityId: leave.id, branchId: leave.employees.branch_id });
+  for (const uid of await resolveHrReviewerUserIds()) {
+    if (!requesterUserIds.includes(uid)) {
+      await insertNotification({ recipientUserId: uid, title: 'Final HR Approval Required (CC)', message: `${requesterName}'s leave (${duration}) was endorsed by ${actorName}. Final approval is required.`, type: 'action_required', entityId: leave.id, branchId: leave.employees.branch_id });
+    }
+  }
+  await telegramService.sendNotification(`✅ <b>Leave Endorsed</b>\n${actorName} (${actorRole}) endorsed ${requesterName}'s leave (${duration}). Awaiting final approval.`);
+}
+
+async function notifyFinalDecision({ input, leave, requesterUserIds, requesterName, actorName, actorRole, duration }: NotificationContext) {
+  const approved = input.action === 'approve';
+  const title = approved ? 'Leave Approved' : 'Leave Rejected';
+  const message = approved
+    ? `Your ${duration} leave request was approved by ${actorName} (${actorRole}).`
+    : `Your ${duration} leave request was rejected by ${actorName} (${actorRole}).${input.note ? ` Reason: ${input.note}` : ''}`;
+  for (const uid of requesterUserIds) await insertNotification({ recipientUserId: uid, title, message, type: approved ? 'success' : 'warning', entityId: leave.id, branchId: leave.employees.branch_id });
+  await telegramService.sendNotification(
+    approved
+      ? `✅ <b>Leave Approved</b>\n${requesterName}'s leave (${duration}) was approved by ${actorName} (${actorRole}).`
+      : `❌ <b>Leave Rejected</b>\n${requesterName}'s leave (${duration}) was rejected by ${actorName} (${actorRole}).${input.note ? `\nReason: ${input.note}` : ''}`,
+  );
+}
+
 /**
  * Post-decision side effects: audit trail, in-app notifications, and a
  * Telegram channel message. Best-effort — never throws back into the request.
@@ -115,29 +147,9 @@ export async function recordLeaveDecisionSideEffects(input: {
     });
 
     const requesterUserIds = await resolveUserIdsForEmployee(leave.employee_id);
-    if (input.action === 'endorse') {
-      const title = 'Leave Endorsed — Final Approval Pending';
-      const message = `${actorName} (${actorRole}) endorsed the ${duration} leave request of ${requesterName}. It now awaits final approval.`;
-      for (const uid of requesterUserIds) await insertNotification({ recipientUserId: uid, title, message, type: 'info', entityId: leave.id, branchId: leave.employees.branch_id });
-      for (const uid of await resolveHrReviewerUserIds()) {
-        if (!requesterUserIds.includes(uid)) {
-          await insertNotification({ recipientUserId: uid, title: 'Final HR Approval Required (CC)', message: `${requesterName}'s leave (${duration}) was endorsed by ${actorName}. Final approval is required.`, type: 'action_required', entityId: leave.id, branchId: leave.employees.branch_id });
-        }
-      }
-      await telegramService.sendNotification(`✅ <b>Leave Endorsed</b>\n${actorName} (${actorRole}) endorsed ${requesterName}'s leave (${duration}). Awaiting final approval.`);
-    } else {
-      const approved = input.action === 'approve';
-      const title = approved ? 'Leave Approved' : 'Leave Rejected';
-      const message = approved
-        ? `Your ${duration} leave request was approved by ${actorName} (${actorRole}).`
-        : `Your ${duration} leave request was rejected by ${actorName} (${actorRole}).${input.note ? ` Reason: ${input.note}` : ''}`;
-      for (const uid of requesterUserIds) await insertNotification({ recipientUserId: uid, title, message, type: approved ? 'success' : 'warning', entityId: leave.id, branchId: leave.employees.branch_id });
-      await telegramService.sendNotification(
-        approved
-          ? `✅ <b>Leave Approved</b>\n${requesterName}'s leave (${duration}) was approved by ${actorName} (${actorRole}).`
-          : `❌ <b>Leave Rejected</b>\n${requesterName}'s leave (${duration}) was rejected by ${actorName} (${actorRole}).${input.note ? `\nReason: ${input.note}` : ''}`,
-      );
-    }
+    const context = { input, leave, requesterUserIds, requesterName, actorName, actorRole, duration };
+    if (input.action === 'endorse') await notifyEndorsement(context);
+    else await notifyFinalDecision(context);
   } catch (err: any) {
     logger.warn('[LeaveDecision] Side effects failed:', err?.message || err);
   }

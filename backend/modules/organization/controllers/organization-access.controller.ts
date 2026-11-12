@@ -95,7 +95,7 @@ router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), async (r
     const appId = validUnityId((req.params.appId as string));
     const access = await requireModuleAccess(req, 'unity-apps');
     const input = unityGrantSchema.parse(req.body);
-    const employeeIds = [...new Set(input.employee_ids)].sort();
+    const employeeIds = [...new Set(input.employee_ids)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
     const receipt = unityReceipt(req, { action: 'grant', app_id: String(appId), employee_ids: employeeIds, access_level: input.access_level });
     await organizationDataService.grantUnityAccess({
       receiptId: receipt.id, requestHash: receipt.hash, appId, employeeIds, employeeScope: employeeScopeWhere(access),

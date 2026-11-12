@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -28,6 +28,36 @@ router.get('/meeting-rooms/rooms', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+async function loadMeetingBookings(branchId: string | null, includeDeleted: boolean, dateRange: { gte?: Date; lte?: Date } | undefined) {
+  const [rooms, bookings, courses] = await Promise.all([
+    trainingRoomDataService.findMany('meeting_rooms', { where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, floor: true, branch_id: true } }),
+    trainingRoomDataService.findMany('room_bookings', {
+      where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(dateRange ? { date: dateRange } : {}),
+        meeting_rooms: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) } },
+      select: { id: true, room_id: true, title: true, booked_by: true, date: true, start_time: true, end_time: true, status: true,
+        attendees_count: true, special_requirements: true, refreshments: true, approved_requirements: true, declined_requirements: true,
+        approved_refreshments: true, declined_refreshments: true, approval_notes: true, approved_by: true, approved_at: true,
+        rejection_reason: true, cancelled_by: true, cancelled_at: true, created_at: true, deleted_at: true, deleted_by: true,
+        meeting_rooms: { select: { name: true, floor: true } },
+        employees_room_bookings_booked_byToemployees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, email: true, branch_id: true, branches: { select: { name: true } } } } },
+      orderBy: [{ date: 'asc' }, { start_time: 'asc' }],
+    }),
+    trainingRoomDataService.findMany('training_courses', { where: { deleted_at: null, ...(dateRange ? { scheduled_date: dateRange } : {}),
+      ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) },
+      select: { id: true, title: true, description: true, category: true, instructor: true, scheduled_date: true, start_time: true, end_time: true, location: true, created_by_name: true, branch_id: true } }),
+  ]);
+  const data = bookings.map(({ employees_room_bookings_booked_byToemployees, ...booking }) => ({
+    ...booking,
+    date: booking.date.toISOString().slice(0, 10),
+    start_time: booking.start_time.toISOString().slice(11, 19),
+    end_time: booking.end_time.toISOString().slice(11, 19),
+    created_at: booking.created_at.toISOString(),
+    deleted_at: booking.deleted_at?.toISOString() ?? null,
+    employees: employees_room_bookings_booked_byToemployees,
+  }));
+  return { rooms, bookings: data, training_courses: courses };
+}
+
 router.get('/meeting-rooms/bookings', async (req, res, next) => {
   try {
     const query = z.object({ from: dateOnly.optional(), to: dateOnly.optional(), branchId: uuid.optional(), includeDeleted: z.enum(['true', 'false']).optional(), scope: z.enum(['report']).optional() }).strict().safeParse(req.query);
@@ -43,33 +73,8 @@ router.get('/meeting-rooms/bookings', async (req, res, next) => {
       ...(query.data.from ? { gte: new Date(`${query.data.from}T00:00:00.000Z`) } : {}),
       ...(query.data.to ? { lte: new Date(`${query.data.to}T00:00:00.000Z`) } : {}),
     } : undefined;
-    const [rooms, bookings, courses] = await Promise.all([
-      trainingRoomDataService.findMany('meeting_rooms', { where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, floor: true, branch_id: true } }),
-      trainingRoomDataService.findMany('room_bookings', {
-        where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(dateRange ? { date: dateRange } : {}),
-          meeting_rooms: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) } },
-        select: { id: true, room_id: true, title: true, booked_by: true, date: true, start_time: true, end_time: true, status: true,
-          attendees_count: true, special_requirements: true, refreshments: true, approved_requirements: true, declined_requirements: true,
-          approved_refreshments: true, declined_refreshments: true, approval_notes: true, approved_by: true, approved_at: true,
-          rejection_reason: true, cancelled_by: true, cancelled_at: true, created_at: true, deleted_at: true, deleted_by: true,
-          meeting_rooms: { select: { name: true, floor: true } },
-          employees_room_bookings_booked_byToemployees: { select: { id: true, first_name: true, last_name: true, department: true, role: true, avatar_url: true, email: true, branch_id: true, branches: { select: { name: true } } } } },
-        orderBy: [{ date: 'asc' }, { start_time: 'asc' }],
-      }),
-      trainingRoomDataService.findMany('training_courses', { where: { deleted_at: null, ...(dateRange ? { scheduled_date: dateRange } : {}),
-        ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) },
-        select: { id: true, title: true, description: true, category: true, instructor: true, scheduled_date: true, start_time: true, end_time: true, location: true, created_by_name: true, branch_id: true } }),
-    ]);
-    const data = bookings.map(({ employees_room_bookings_booked_byToemployees, ...booking }) => ({
-      ...booking,
-      date: booking.date.toISOString().slice(0, 10),
-      start_time: booking.start_time.toISOString().slice(11, 19),
-      end_time: booking.end_time.toISOString().slice(11, 19),
-      created_at: booking.created_at.toISOString(),
-      deleted_at: booking.deleted_at?.toISOString() ?? null,
-      employees: employees_room_bookings_booked_byToemployees,
-    }));
-    return res.json({ success: true, data: { rooms, bookings: data, training_courses: courses } });
+    const data = await loadMeetingBookings(branchId, includeDeleted, dateRange);
+    return res.json({ success: true, data });
   } catch (error) { next(error); }
 });
 
@@ -193,6 +198,60 @@ router.post('/meeting-rooms/bookings/:bookingId/cancel', async (req, res, next) 
   } catch (error) { next(error); }
 });
 
+type BookingDecision = z.infer<typeof bookingDecision>;
+type BookingAccess = Awaited<ReturnType<typeof requireModuleAccess>>;
+type BookingActor = Awaited<ReturnType<typeof bookingActor>>;
+
+async function decideTrainingBooking(req: Request, bookingId: string, decision: BookingDecision, access: BookingAccess, actor: BookingActor) {
+  const courseId = bookingId.slice('training-'.length);
+  if (!uuid.safeParse(courseId).success || !decision.synthetic) throw new ValidationError('Invalid training booking decision');
+  const course = await trainingRoomDataService.findFirst('training_courses', { where: { id: courseId, deleted_at: null }, select: { id: true, title: true, branch_id: true } });
+  if (!course) throw new NotFoundError('Training course not found');
+  const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: decision.synthetic.room_id, deleted_at: null }, select: { id: true, branch_id: true } });
+  if (!room) throw new NotFoundError('Meeting room not found');
+  if (room.branch_id && course.branch_id && room.branch_id !== course.branch_id) throw new ForbiddenError('Room is outside the training branch');
+  const branchId = room.branch_id || course.branch_id;
+  assertRecordAccess(access, { branchId }, { allowOwn: false });
+  if (decision.synthetic.title !== `🎓 Training: ${course.title}`) throw new ValidationError('Training booking details do not match the course');
+  const input = decision.synthetic;
+  if (timeMinutes(input.end_time) <= timeMinutes(input.start_time)) throw new ValidationError('End time must be after start time');
+  const result = await trainingRoomDataService.transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${input.date}`}, 0))`;
+    const priorTrainingBooking = await tx.room_bookings.findFirst({ where: { room_id: room.id, title: input.title, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), deleted_at: null } });
+    if (priorTrainingBooking) {
+      if (priorTrainingBooking.status === decision.status) return priorTrainingBooking;
+      throw new ConflictError('A training booking already exists with a different decision');
+    }
+    const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date: new Date(`${input.date}T00:00:00.000Z`), deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
+    if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(input.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(input.start_time))) throw new ConflictError('Room is already booked during this time');
+    const created = await tx.room_bookings.create({ data: { room_id: room.id, title: input.title, booked_by: actor.id, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), attendees_count: input.attendees_count, status: decision.status, rejection_reason: decision.reason || null, approved_by: decision.status === 'approved' ? actor.id : null, approved_at: decision.status === 'approved' ? new Date() : null, approved_requirements: decision.approved_requirements, declined_requirements: decision.declined_requirements, approved_refreshments: decision.approved_refreshments, declined_refreshments: decision.declined_refreshments, approval_notes: decision.approval_notes } });
+    await tx.audit_logs.create({ data: bookingAudit(req, created.id, decision.status, `${decision.status} training room booking`, branchId) });
+    return created;
+  }, { timeout: 10000 });
+  return { result, bookingId: result.id };
+}
+
+async function decideRegularBooking(req: Request, bookingId: string, decision: BookingDecision, access: BookingAccess, actor: BookingActor) {
+  if (!uuid.safeParse(bookingId).success || decision.synthetic) throw new ValidationError('Invalid room booking ID');
+  const booking = await trainingRoomDataService.findFirst('room_bookings', { where: { id: bookingId, deleted_at: null }, select: { id: true, title: true, status: true, meeting_rooms: { select: { branch_id: true } } } });
+  if (!booking) throw new NotFoundError('Room booking not found');
+  if (booking.status !== 'pending' && !(booking.status === 'approved' && decision.status === 'cancelled')) throw new ConflictError('Only pending bookings can be reviewed');
+  const branchId = booking.meeting_rooms.branch_id;
+  assertRecordAccess(access, { branchId }, { allowOwn: false });
+  const result = await trainingRoomDataService.transaction(async (tx) => {
+    const update = await tx.room_bookings.updateMany({ where: { id: booking.id, status: booking.status, deleted_at: null }, data: {
+      status: decision.status, approved_by: decision.status === 'approved' ? actor.id : null, approved_at: decision.status === 'approved' ? new Date() : null,
+      cancelled_by: decision.status === 'cancelled' ? actor.id : null, cancelled_at: decision.status === 'cancelled' ? new Date() : null,
+      rejection_reason: decision.reason || null, approved_requirements: decision.approved_requirements, declined_requirements: decision.declined_requirements,
+      approved_refreshments: decision.approved_refreshments, declined_refreshments: decision.declined_refreshments, approval_notes: decision.approval_notes,
+    } });
+    if (!update.count) throw new ConflictError('Booking changed; reload and try again');
+    await tx.audit_logs.create({ data: bookingAudit(req, booking.id, decision.status, `${decision.status} room booking: ${booking.title}`, branchId) });
+    return tx.room_bookings.findUnique({ where: { id: booking.id } });
+  });
+  return { result, bookingId };
+}
+
 router.post('/meeting-rooms/bookings/:bookingId/decision', async (req, res, next) => {
   try {
     const parsed = bookingDecision.safeParse(req.body);
@@ -200,55 +259,9 @@ router.post('/meeting-rooms/bookings/:bookingId/decision', async (req, res, next
     const access = await requireModuleAccess(req, 'meeting-rooms');
     if (!(await canApproveBookings(req))) throw new ForbiddenError('Meeting room approval permission is required');
     const actor = await bookingActor(req);
-    let bookingId = req.params.bookingId;
-    let branchId: string | null = null;
-    let result;
-    if (bookingId.startsWith('training-')) {
-      const courseId = bookingId.slice('training-'.length);
-      if (!uuid.safeParse(courseId).success || !parsed.data.synthetic) throw new ValidationError('Invalid training booking decision');
-      const course = await trainingRoomDataService.findFirst('training_courses', { where: { id: courseId, deleted_at: null }, select: { id: true, title: true, branch_id: true } });
-      if (!course) throw new NotFoundError('Training course not found');
-      const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: parsed.data.synthetic.room_id, deleted_at: null }, select: { id: true, branch_id: true } });
-      if (!room) throw new NotFoundError('Meeting room not found');
-      if (room.branch_id && course.branch_id && room.branch_id !== course.branch_id) throw new ForbiddenError('Room is outside the training branch');
-      branchId = room.branch_id || course.branch_id;
-      assertRecordAccess(access, { branchId }, { allowOwn: false });
-      if (parsed.data.synthetic.title !== `🎓 Training: ${course.title}`) throw new ValidationError('Training booking details do not match the course');
-      const input = parsed.data.synthetic;
-      if (timeMinutes(input.end_time) <= timeMinutes(input.start_time)) throw new ValidationError('End time must be after start time');
-      result = await trainingRoomDataService.transaction(async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${input.date}`}, 0))`;
-        const priorTrainingBooking = await tx.room_bookings.findFirst({ where: { room_id: room.id, title: input.title, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), deleted_at: null } });
-        if (priorTrainingBooking) {
-          if (priorTrainingBooking.status === parsed.data.status) return priorTrainingBooking;
-          throw new ConflictError('A training booking already exists with a different decision');
-        }
-        const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date: new Date(`${input.date}T00:00:00.000Z`), deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
-        if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(input.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(input.start_time))) throw new ConflictError('Room is already booked during this time');
-        const created = await tx.room_bookings.create({ data: { room_id: room.id, title: input.title, booked_by: actor.id, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), attendees_count: input.attendees_count, status: parsed.data.status, rejection_reason: parsed.data.reason || null, approved_by: parsed.data.status === 'approved' ? actor.id : null, approved_at: parsed.data.status === 'approved' ? new Date() : null, approved_requirements: parsed.data.approved_requirements, declined_requirements: parsed.data.declined_requirements, approved_refreshments: parsed.data.approved_refreshments, declined_refreshments: parsed.data.declined_refreshments, approval_notes: parsed.data.approval_notes } });
-        await tx.audit_logs.create({ data: bookingAudit(req, created.id, parsed.data.status, `${parsed.data.status} training room booking`, branchId) });
-        return created;
-      }, { timeout: 10000 });
-      bookingId = result.id;
-    } else {
-      if (!uuid.safeParse(bookingId).success || parsed.data.synthetic) throw new ValidationError('Invalid room booking ID');
-      const booking = await trainingRoomDataService.findFirst('room_bookings', { where: { id: bookingId, deleted_at: null }, select: { id: true, title: true, status: true, meeting_rooms: { select: { branch_id: true } } } });
-      if (!booking) throw new NotFoundError('Room booking not found');
-      if (booking.status !== 'pending' && !(booking.status === 'approved' && parsed.data.status === 'cancelled')) throw new ConflictError('Only pending bookings can be reviewed');
-      branchId = booking.meeting_rooms.branch_id;
-      assertRecordAccess(access, { branchId }, { allowOwn: false });
-      result = await trainingRoomDataService.transaction(async (tx) => {
-        const update = await tx.room_bookings.updateMany({ where: { id: booking.id, status: booking.status, deleted_at: null }, data: {
-          status: parsed.data.status, approved_by: parsed.data.status === 'approved' ? actor.id : null, approved_at: parsed.data.status === 'approved' ? new Date() : null,
-          cancelled_by: parsed.data.status === 'cancelled' ? actor.id : null, cancelled_at: parsed.data.status === 'cancelled' ? new Date() : null,
-          rejection_reason: parsed.data.reason || null, approved_requirements: parsed.data.approved_requirements, declined_requirements: parsed.data.declined_requirements,
-          approved_refreshments: parsed.data.approved_refreshments, declined_refreshments: parsed.data.declined_refreshments, approval_notes: parsed.data.approval_notes,
-        } });
-        if (!update.count) throw new ConflictError('Booking changed; reload and try again');
-        await tx.audit_logs.create({ data: bookingAudit(req, booking.id, parsed.data.status, `${parsed.data.status} room booking: ${booking.title}`, branchId) });
-        return tx.room_bookings.findUnique({ where: { id: booking.id } });
-      });
-    }
+    const { result, bookingId } = req.params.bookingId.startsWith('training-')
+      ? await decideTrainingBooking(req, req.params.bookingId, parsed.data, access, actor)
+      : await decideRegularBooking(req, req.params.bookingId, parsed.data, access, actor);
     return res.json({ success: true, data: result, booking_id: bookingId });
   } catch (error) { next(error); }
 });
