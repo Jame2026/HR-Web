@@ -2,151 +2,210 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../../config/database.js';
 import { env } from '../../../config/env.js';
-import { AppError } from '../../../utils/http-error.js';
+import { AppError, NotFoundError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
-import { createSmtpTransporter } from '../../../services/smtp.service.js';
-import { sendTelegramNotification } from '../../notifications/index.js';
 
 import { PHONE_EMAIL_DOMAIN, INVITE_TOKEN_TTL_HOURS, normalizePhone, isPhoneSyntheticEmail, callerRole, assertUserManager, createLocalAccount, issueOneTimeToken, resolveRedirectBase } from './admin-auth-helpers.js';
 
-export async function createPhoneUser(callerUserId: string, callerEmail: string | undefined, input: {
-    employeeId?: string;
-    phone: string;
-    password?: string;
-    displayName?: string;
-    roleId?: string | number | null;
-    sendInvite?: boolean;
-    redirectTo?: string;
-  }) {
-    const role = await callerRole(callerUserId, callerEmail);
-    assertUserManager(role);
+const MIN_PHONE_DIGITS = 6;
+const MIN_PASSWORD_LENGTH = 6;
+const PASSWORD_ERROR = 'Password must be at least 6 characters long';
 
-    const cleanDigits = normalizePhone(input.phone || '');
-    if (cleanDigits.length < 6) {
-      throw new AppError('Please enter a valid phone number (minimum 6 digits)', 400);
-    }
+type CreatePhoneUserInput = {
+  employeeId?: string;
+  phone: string;
+  password?: string;
+  displayName?: string;
+  roleId?: string | number | null;
+  sendInvite?: boolean;
+  redirectTo?: string;
+};
 
-    const isInviteMode = Boolean(input.sendInvite);
-    let userPassword = (input.password || '').trim();
-    if (!userPassword) {
-      if (!isInviteMode) throw new AppError('Password must be at least 6 characters long', 400);
-      userPassword = 'P#' + crypto.randomBytes(12).toString('base64url').slice(0, 14);
-    } else if (userPassword.length < 6) {
-      throw new AppError('Password must be at least 6 characters long', 400);
-    }
+type PhoneProfile = {
+  display_name: string;
+  phone: string;
+  is_phone_account: true;
+  invite_pending: boolean;
+};
 
-    const syntheticEmail = `${cleanDigits}${PHONE_EMAIL_DOMAIN}`;
-    const displayName = (input.displayName || '').trim() || `Staff ${cleanDigits}`;
-    const parsedRoleId = input.roleId != null && input.roleId !== '' ? Number(input.roleId) : null;
+type ExistingUser = NonNullable<Awaited<ReturnType<typeof prisma.users.findFirst>>>;
 
-    const existingAccount = await prisma.users.findFirst({
-      where: { email: { equals: syntheticEmail, mode: 'insensitive' }, deleted_at: null },
-    });
+// ---------- small pure helpers ----------
 
-    let userId: string;
-    if (existingAccount) {
-      userId = existingAccount.id;
-      const meta = { ...((existingAccount.raw_user_meta_data as any) || {}), display_name: displayName, phone: cleanDigits, is_phone_account: true, invite_pending: isInviteMode };
-      const data: any = { raw_user_meta_data: meta };
-      if (isInviteMode) {
-        data.email_confirmed_at = existingAccount.email_confirmed_at ?? new Date();
-      } else if (input.password && input.password.length >= 6) {
-        data.encrypted_password = await bcrypt.hash(input.password, 10);
-        data.email_confirmed_at = existingAccount.email_confirmed_at ?? new Date();
-      }
-      await prisma.users.update({ where: { id: userId }, data });
-    } else {
-      userId = await createLocalAccount({
-        email: syntheticEmail,
-        password: userPassword,
-        confirmed: true,
-        metadata: { display_name: displayName, phone: cleanDigits, is_phone_account: true, invite_pending: isInviteMode },
-      });
-    }
+function parseRoleId(roleId: string | number | null | undefined): number | null {
+  if (roleId == null || roleId === '') return null;
+  return Number(roleId);
+}
 
-    const existingAssignment = await prisma.user_role_assignments.findFirst({
-      where: { email: { equals: syntheticEmail, mode: 'insensitive' } },
-    });
-    if (existingAssignment) {
-      await prisma.user_role_assignments.update({
-        where: { id: existingAssignment.id },
-        data: {
-          user_id: userId,
-          display_name: displayName,
-          role_id: parsedRoleId,
-          deleted_at: null,
-          deleted_by: null,
-        },
-      });
-    } else {
-      await prisma.user_role_assignments.create({
-        data: { email: syntheticEmail, user_id: userId, display_name: displayName, role_id: parsedRoleId },
-      });
-    }
+function generateTempPassword(): string {
+  return 'P#' + crypto.randomBytes(12).toString('base64url').slice(0, 14);
+}
 
-    if (input.employeeId) {
-      const stripped = cleanDigits.replace(/^0+/, '');
-      const duplicate = await prisma.employees.findFirst({
-        where: {
-          id: { not: input.employeeId },
-          deleted_at: null,
-          OR: [{ phone: cleanDigits }, { phone: `0${stripped}` }, { phone: stripped }, { phone: `855${stripped}` }],
-        },
-        select: { id: true, first_name: true, last_name: true },
-      });
-      if (duplicate) {
-        throw new AppError(
-          `Phone number ${input.phone} is already registered to another employee (${duplicate.first_name} ${duplicate.last_name}). Duplicate phone numbers are not allowed.`,
-          400
-        );
-      }
-      const currentEmp = await prisma.employees.findUnique({
-        where: { id: input.employeeId },
-        select: { email: true },
-      });
-      await prisma.employees.update({
-        where: { id: input.employeeId },
-        data: {
-          phone: cleanDigits,
-          ...(isPhoneSyntheticEmail(currentEmp?.email) ? { email: null } : {}),
-        },
-      });
-    }
+function resolvePassword(rawPassword: string | undefined, isInviteMode: boolean): string {
+  const provided = (rawPassword || '').trim();
+  if (!provided) {
+    if (!isInviteMode) throw new AppError(PASSWORD_ERROR, 400);
+    return generateTempPassword();
+  }
+  if (provided.length < MIN_PASSWORD_LENGTH) throw new AppError(PASSWORD_ERROR, 400);
+  return provided;
+}
 
-    if (isInviteMode) {
-      const base = resolveRedirectBase(input.redirectTo);
-      const token = await issueOneTimeToken(userId, 'invite', INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000);
-      const employee = input.employeeId
-        ? await prisma.employees.findUnique({ where: { id: input.employeeId }, select: { phone: true } })
-        : null;
-      const phoneForTelegram = employee?.phone || cleanDigits;
-      try {
-        const settings = await prisma.system_settings.findMany({
-          where: { key: { in: ['telegram_bot_token', 'telegram_otp_chat_id', 'telegram_group_chat_id'] } },
-        });
-        const map: Record<string, string> = {};
-        settings.forEach((s) => { if (s.value) map[s.key] = s.value; });
-        const botToken = env.TELEGRAM_BOT_TOKEN || map.telegram_bot_token;
-        const chatId = map.telegram_otp_chat_id || map.telegram_group_chat_id || env.TELEGRAM_CHAT_ID;
-        if (botToken && chatId) {
-          await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: chatId,
-              text: `📨 <b>Account Setup Link</b>\n\n👤 ${displayName}\n📱 ${phoneForTelegram}\n🔗 ${base}?token=${token}`,
-              parse_mode: 'HTML',
-            }),
-          });
-        }
-      } catch (err: any) {
-        logger.warn('[AdminAuth] Telegram invite notification failed:', err?.message || err);
-      }
-    }
+function phoneVariants(cleanDigits: string): string[] {
+  const stripped = cleanDigits.replace(/^0+/, '');
+  return [cleanDigits, `0${stripped}`, stripped, `855${stripped}`];
+}
 
-    return { success: true, user_id: userId };
+// ---------- account ----------
+
+async function buildExistingAccountUpdate(existing: ExistingUser, profile: PhoneProfile, password: string, hasProvidedPassword: boolean, isInviteMode: boolean) {
+  const data: any = {
+    raw_user_meta_data: { ...((existing.raw_user_meta_data as any) || {}), ...profile },
+  };
+  const hasNewPassword = !isInviteMode && hasProvidedPassword;
+  if (hasNewPassword) {
+    data.encrypted_password = await bcrypt.hash(password, 10);
+  }
+  if (isInviteMode || hasNewPassword) {
+    data.email_confirmed_at = existing.email_confirmed_at ?? new Date();
+  }
+  return data;
+}
+
+async function upsertPhoneAccount(syntheticEmail: string, profile: PhoneProfile, password: string, hasProvidedPassword: boolean, isInviteMode: boolean): Promise<string> {
+  const existing = await prisma.users.findFirst({
+    where: { email: { equals: syntheticEmail, mode: 'insensitive' }, deleted_at: null },
+  });
+
+  if (!existing) {
+    return createLocalAccount({ email: syntheticEmail, password, confirmed: true, metadata: profile });
   }
 
-  /**
-   * Role assignment management (ported from manage-user-role).
-   */
+  const data = await buildExistingAccountUpdate(existing, profile, password, hasProvidedPassword, isInviteMode);
+  await prisma.users.update({ where: { id: existing.id }, data });
+  return existing.id;
+}
+
+// ---------- role assignment ----------
+
+async function upsertRoleAssignment(syntheticEmail: string, userId: string, displayName: string, roleId: number | null) {
+  const existing = await prisma.user_role_assignments.findFirst({
+    where: { email: { equals: syntheticEmail, mode: 'insensitive' } },
+  });
+
+  if (!existing) {
+    await prisma.user_role_assignments.create({
+      data: { email: syntheticEmail, user_id: userId, display_name: displayName, role_id: roleId },
+    });
+    return;
+  }
+
+  await prisma.user_role_assignments.update({
+    where: { id: existing.id },
+    data: { user_id: userId, display_name: displayName, role_id: roleId, deleted_at: null, deleted_by: null },
+  });
+}
+
+// ---------- employee ----------
+
+async function assertPhoneNotDuplicated(employeeId: string, cleanDigits: string, rawPhone: string) {
+  const duplicate = await prisma.employees.findFirst({
+    where: {
+      id: { not: employeeId },
+      deleted_at: null,
+      OR: phoneVariants(cleanDigits).map((phone) => ({ phone })),
+    },
+    select: { id: true, first_name: true, last_name: true },
+  });
+  if (!duplicate) return;
+  throw new AppError(
+    `Phone number ${rawPhone} is already registered to another employee (${duplicate.first_name} ${duplicate.last_name}). Duplicate phone numbers are not allowed.`,
+    400
+  );
+}
+
+async function linkEmployeePhone(employeeId: string, cleanDigits: string, currentEmail: string | null) {
+  const clearSyntheticEmail = isPhoneSyntheticEmail(currentEmail);
+  await prisma.employees.update({
+    where: { id: employeeId },
+    data: { phone: cleanDigits, ...(clearSyntheticEmail ? { email: null } : {}) },
+  });
+}
+
+async function validateEmployeePhone(employeeId: string, cleanDigits: string, rawPhone: string): Promise<string | null> {
+  await assertPhoneNotDuplicated(employeeId, cleanDigits, rawPhone);
+  const employee = await prisma.employees.findUnique({ where: { id: employeeId }, select: { email: true } });
+  if (!employee) throw new NotFoundError('Employee not found');
+  return employee.email;
+}
+
+// ---------- telegram invite ----------
+
+async function loadTelegramConfig(): Promise<{ botToken?: string; chatId?: string }> {
+  const rows = await prisma.system_settings.findMany({
+    where: { key: { in: ['telegram_bot_token', 'telegram_otp_chat_id', 'telegram_group_chat_id'] } },
+  });
+  const map: Record<string, string> = {};
+  for (const row of rows) {
+    if (row.value) map[row.key] = row.value;
+  }
+  return {
+    botToken: env.TELEGRAM_BOT_TOKEN || map.telegram_bot_token,
+    chatId: map.telegram_otp_chat_id || map.telegram_group_chat_id || env.TELEGRAM_CHAT_ID,
+  };
+}
+
+async function sendSetupLinkToTelegram(displayName: string, phone: string, link: string) {
+  try {
+    const { botToken, chatId } = await loadTelegramConfig();
+    if (!botToken || !chatId) return;
+    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: `📨 <b>Account Setup Link</b>\n\n👤 ${displayName}\n📱 ${phone}\n🔗 ${link}`,
+        parse_mode: 'HTML',
+      }),
+    });
+  } catch (err: any) {
+    logger.warn('[AdminAuth] Telegram invite notification failed:', err?.message || err);
+  }
+}
+
+async function sendInvite(userId: string, displayName: string, cleanDigits: string, input: CreatePhoneUserInput) {
+  const base = resolveRedirectBase(input.redirectTo);
+  const token = await issueOneTimeToken(userId, 'invite', INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000);
+  const employee = input.employeeId
+    ? await prisma.employees.findUnique({ where: { id: input.employeeId }, select: { phone: true } })
+    : null;
+  await sendSetupLinkToTelegram(displayName, employee?.phone || cleanDigits, `${base}?token=${token}`);
+}
+
+// ---------- main ----------
+
+export async function createPhoneUser(callerUserId: string, callerEmail: string | undefined, input: CreatePhoneUserInput) {
+  assertUserManager(await callerRole(callerUserId, callerEmail));
+
+  const cleanDigits = normalizePhone(input.phone || '');
+  if (cleanDigits.length < MIN_PHONE_DIGITS) {
+    throw new AppError('Please enter a valid phone number (minimum 6 digits)', 400);
+  }
+
+  const isInviteMode = Boolean(input.sendInvite);
+  const password = resolvePassword(input.password, isInviteMode);
+  const syntheticEmail = `${cleanDigits}${PHONE_EMAIL_DOMAIN}`;
+  const displayName = (input.displayName || '').trim() || `Staff ${cleanDigits}`;
+  const roleId = parseRoleId(input.roleId);
+  const profile: PhoneProfile = { display_name: displayName, phone: cleanDigits, is_phone_account: true, invite_pending: isInviteMode };
+
+  // Validate before any writes so a duplicate phone doesn't leave a half-created user behind.
+  const employeeEmail = input.employeeId ? await validateEmployeePhone(input.employeeId, cleanDigits, input.phone) : null;
+
+  const userId = await upsertPhoneAccount(syntheticEmail, profile, password, Boolean(input.password?.trim()), isInviteMode);
+  await upsertRoleAssignment(syntheticEmail, userId, displayName, roleId);
+  if (input.employeeId) await linkEmployeePhone(input.employeeId, cleanDigits, employeeEmail);
+  if (isInviteMode) await sendInvite(userId, displayName, cleanDigits, input);
+
+  return { success: true, user_id: userId };
+}
