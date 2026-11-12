@@ -33,47 +33,83 @@ const FIELDS: Map<string, FieldMeta> = new Map(
 const MAX_TEXT = 20_000;
 const MAX_JSON_BYTES = 500_000;
 
+const MAX_LIST_ITEMS = 500;
+const MAX_LIST_ITEM_LENGTH = 500;
+const MAX_INT = 2_147_483_647;
+const MAX_DECIMAL = 1e12;
+
+type Converter = (name: string, value: unknown, meta: FieldMeta) => unknown;
+
+const toNumber = (value: unknown) => (typeof value === 'string' ? Number(value) : value);
+
+function toText(name: string, value: unknown) {
+  if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`${name} must be text`);
+  const text = String(value);
+  if (text.length > MAX_TEXT) throw new Error(`${name} is too long`);
+  return text;
+}
+
+function toInt(name: string, value: unknown) {
+  const number = toNumber(value);
+  if (typeof number !== 'number' || !Number.isInteger(number) || Math.abs(number) > MAX_INT) throw new Error(`${name} must be a whole number`);
+  return number;
+}
+
+function toDecimal(name: string, value: unknown) {
+  const number = toNumber(value);
+  if (typeof number !== 'number' || !Number.isFinite(number) || Math.abs(number) >= MAX_DECIMAL) throw new Error(`${name} must be a number`);
+  return number;
+}
+
+function toBoolean(name: string, value: unknown) {
+  if (typeof value !== 'boolean') throw new Error(`${name} must be true or false`);
+  return value;
+}
+
+function toDate(name: string, value: unknown, meta: FieldMeta) {
+  if (typeof value !== 'string') throw new Error(`${name} must be a date`);
+  const dateOnly = meta.native === 'Date';
+  if (dateOnly && !/^\d{4}-\d{2}-\d{2}/.test(value)) throw new Error(`${name} must be a valid date`);
+  const date = new Date(dateOnly ? `${value.slice(0, 10)}T00:00:00.000Z` : value);
+  if (Number.isNaN(date.getTime())) throw new Error(`${name} must be a valid date`);
+  return date;
+}
+
+function toJson(name: string, value: unknown) {
+  if (Buffer.byteLength(JSON.stringify(value)) > MAX_JSON_BYTES) throw new Error(`${name} is too large`);
+  return value;
+}
+
+const CONVERTERS = new Map<string, Converter>([
+  ['String', toText],
+  ['Int', toInt],
+  ['Decimal', toDecimal],
+  ['Boolean', toBoolean],
+  ['DateTime', toDate],
+  ['Json', toJson],
+]);
+
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value)
+    && value.length <= MAX_LIST_ITEMS
+    && value.every((item) => typeof item === 'string' && item.length <= MAX_LIST_ITEM_LENGTH);
+}
+
+function emptyValue(name: string, meta: FieldMeta) {
+  if (meta.isRequired) throw new Error(`${name} is required`);
+  // Empty strings from forms clear optional columns, as the old Supabase updates did.
+  return meta.isList ? [] : null;
+}
+
 function convert(name: string, meta: FieldMeta, value: unknown): unknown {
-  if (value === null || value === undefined || value === '') {
-    if (meta.isRequired) throw new Error(`${name} is required`);
-    // Empty strings from forms clear optional columns, as the old Supabase updates did.
-    return meta.isList ? [] : null;
-  }
+  if (value === null || value === undefined || value === '') return emptyValue(name, meta);
   if (meta.isList) {
-    if (!Array.isArray(value) || value.length > 500 || value.some((item) => typeof item !== 'string' || item.length > 500)) throw new Error(`${name} must be a list of strings`);
+    if (!isStringList(value)) throw new Error(`${name} must be a list of strings`);
     return value;
   }
-  switch (meta.type) {
-    case 'String':
-      if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`${name} must be text`);
-      if (String(value).length > MAX_TEXT) throw new Error(`${name} is too long`);
-      return String(value);
-    case 'Int': {
-      const number = typeof value === 'string' ? Number(value) : value;
-      if (typeof number !== 'number' || !Number.isInteger(number) || Math.abs(number) > 2_147_483_647) throw new Error(`${name} must be a whole number`);
-      return number;
-    }
-    case 'Decimal': {
-      const number = typeof value === 'string' ? Number(value) : value;
-      if (typeof number !== 'number' || !Number.isFinite(number) || Math.abs(number) >= 1e12) throw new Error(`${name} must be a number`);
-      return number;
-    }
-    case 'Boolean':
-      if (typeof value !== 'boolean') throw new Error(`${name} must be true or false`);
-      return value;
-    case 'DateTime': {
-      if (typeof value !== 'string') throw new Error(`${name} must be a date`);
-      const iso = meta.native === 'Date' ? `${value.slice(0, 10)}T00:00:00.000Z` : value;
-      const date = new Date(iso);
-      if (Number.isNaN(date.getTime()) || (meta.native === 'Date' && !/^\d{4}-\d{2}-\d{2}/.test(value))) throw new Error(`${name} must be a valid date`);
-      return date;
-    }
-    case 'Json':
-      if (Buffer.byteLength(JSON.stringify(value)) > MAX_JSON_BYTES) throw new Error(`${name} is too large`);
-      return value;
-    default:
-      throw new Error(`${name} cannot be updated`);
-  }
+  const converter = CONVERTERS.get(meta.type);
+  if (!converter) throw new Error(`${name} cannot be updated`);
+  return converter(name, value, meta);
 }
 
 /** Validates a partial employee update against the Prisma model; unknown and protected keys are rejected. */
