@@ -64,31 +64,41 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
     return row;
   }
 
+  function listWhere(query: Request['query']): Record<string, unknown> {
+    const includeDeleted = query.includeDeleted;
+    if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') throw new ValidationError('includeDeleted must be true or false');
+    if (includeDeleted === 'true' && !config.softDelete) throw new ValidationError('This record type does not support deleted rows');
+    const where: Record<string, unknown> = includeDeleted === 'true' ? {} : { ...notDeleted };
+    const { include: _include, includeDeleted: _includeDeleted, ...filters } = query;
+    for (const [key, value] of Object.entries(filters)) {
+      if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
+      const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
+      const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
+      const invalid = parsed.find((result) => result.errors.length);
+      if (invalid) throw new ValidationError(`Invalid filter value for ${key}`, { errors: invalid.errors });
+      const typed = parsed.map((result) => result.data[key]);
+      where[key] = typed.length > 1 ? { in: typed } : typed[0];
+    }
+    return where;
+  }
+
+  function listRelations(includeParam: unknown): Record<string, true> | undefined {
+    let relations: Record<string, true> | undefined;
+    if (includeParam !== undefined) {
+      if (typeof includeParam !== 'string') throw new ValidationError('Unsupported include');
+      relations = {};
+      for (const token of includeParam.split(',').map((item) => item.trim()).filter(Boolean)) {
+        if (!config.relations?.includes(token)) throw new ValidationError(`Unsupported include: ${token}`);
+        relations[token] = true;
+      }
+    }
+    return relations;
+  }
+
   router.get('/', async (req, res, next) => {
     try {
-      const includeDeleted = req.query.includeDeleted;
-      if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') throw new ValidationError('includeDeleted must be true or false');
-      if (includeDeleted === 'true' && !config.softDelete) throw new ValidationError('This record type does not support deleted rows');
-      const where: Record<string, unknown> = includeDeleted === 'true' ? {} : { ...notDeleted };
-      const { include: includeParam, includeDeleted: _includeDeleted, ...filters } = req.query;
-      for (const [key, value] of Object.entries(filters)) {
-        if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
-        const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
-        const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
-        const invalid = parsed.find((result) => result.errors.length);
-        if (invalid) throw new ValidationError(`Invalid filter value for ${key}`, { errors: invalid.errors });
-        const typed = parsed.map((result) => result.data[key]);
-        where[key] = typed.length > 1 ? { in: typed } : typed[0];
-      }
-      let relations: Record<string, true> | undefined;
-      if (includeParam !== undefined) {
-        if (typeof includeParam !== 'string') throw new ValidationError('Unsupported include');
-        relations = {};
-        for (const token of includeParam.split(',').map((item) => item.trim()).filter(Boolean)) {
-          if (!config.relations?.includes(token)) throw new ValidationError(`Unsupported include: ${token}`);
-          relations[token] = true;
-        }
-      }
+      const where = listWhere(req.query);
+      const relations = listRelations(req.query.include);
       const access = await getModuleAccess(req, config.module);
       let scope: Record<string, unknown> = {};
       if (!config.publicRead && !access.global) {

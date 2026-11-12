@@ -37,6 +37,15 @@ function assertShiftRows(access: ModuleAccess, rows: Array<{ id: string; branch_
   if (rows.length !== new Set(requestedIds).size) throw new NotFoundError('Shift not found');
   for (const row of rows) assertBranch(access, row.branch_id);
 }
+const shiftListQuery = z.object({ branchId: uuid.optional(), scope: z.enum(['master', 'report']).optional(), from: z.iso.date().optional(), to: z.iso.date().optional(), includeDeleted: z.enum(['true', 'false']).optional() }).strict();
+function parseShiftListQuery(query: Request['query']) {
+  const parsed = shiftListQuery.safeParse(query);
+  if (!parsed.success) throw new ValidationError('Invalid shift filters');
+  const filters = parsed.data;
+  if (filters.from && filters.to && filters.from > filters.to) throw new ValidationError('Shift date range is invalid');
+  if ((filters.from || filters.to || filters.includeDeleted === 'true') && filters.scope !== 'report') throw new ValidationError('Report filters require scope=report');
+  return filters;
+}
 
 export class ShiftController {
   constructor(private service: ShiftService = shiftService) {}
@@ -61,18 +70,15 @@ export class ShiftController {
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ branchId: uuid.optional(), scope: z.enum(['master', 'report']).optional(), from: z.iso.date().optional(), to: z.iso.date().optional(), includeDeleted: z.enum(['true', 'false']).optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid shift filters');
-      if (query.data.from && query.data.to && query.data.from > query.data.to) throw new ValidationError('Shift date range is invalid');
-      const reportScope = query.data.scope === 'report';
-      const includeDeleted = query.data.includeDeleted === 'true';
-      if ((query.data.from || query.data.to || includeDeleted) && !reportScope) throw new ValidationError('Report filters require scope=report');
+      const filters = parseShiftListQuery(req.query);
+      const reportScope = filters.scope === 'report';
+      const includeDeleted = filters.includeDeleted === 'true';
       const access = await requireModuleAccess(req, reportScope ? 'reports' : 'shifts');
-      const branchId = query.data.scope === 'master' ? null : (query.data.branchId || access.branchId);
-      if (!reportScope && query.data.scope !== 'master' && !branchId) throw new ValidationError('branchId is required');
+      const branchId = filters.scope === 'master' ? null : (filters.branchId || access.branchId);
+      if (!reportScope && filters.scope !== 'master' && !branchId) throw new ValidationError('branchId is required');
       if (branchId) assertBranch(access, branchId);
-      const where = query.data.from || query.data.to ? { shift_date: { ...(query.data.from ? { gte: asDate(query.data.from) } : {}), ...(query.data.to ? { lte: asDate(query.data.to) } : {}) } } : {};
-      const result = await this.service.list(branchId, where, query.data.scope === 'master', includeDeleted);
+      const where = filters.from || filters.to ? { shift_date: { ...(filters.from ? { gte: asDate(filters.from) } : {}), ...(filters.to ? { lte: asDate(filters.to) } : {}) } } : {};
+      const result = await this.service.list(branchId, where, filters.scope === 'master', includeDeleted);
       return res.json({ success: true, data: { shifts: result.shifts.map(serialize), assignments: result.assignments } });
     } catch (error) { next(error); }
   };
@@ -108,10 +114,12 @@ export class ShiftController {
       const input = parsed.data;
       const access = await requireModuleAccess(req, 'shifts');
       const sourceIds = input.shifts.map((shift) => shift.sourceId);
+      const sourceIdSet = new Set(sourceIds);
+      if (sourceIdSet.size !== sourceIds.length) throw new ValidationError('Duplicate source shift IDs');
       const sources = await this.service.findShifts(sourceIds);
       assertShiftRows(access, sources, sourceIds);
       for (const shift of input.shifts) assertBranch(access, shift.branch_id);
-      const assignments = input.assignments.filter((assignment) => sourceIds.includes(assignment.shift_id));
+      const assignments = input.assignments.filter((assignment) => sourceIdSet.has(assignment.shift_id));
       const employeeIds = [...new Set(assignments.map((assignment) => assignment.employee_id))];
       if (employeeIds.length) {
         const employees = await this.service.findEmployees(employeeIds);

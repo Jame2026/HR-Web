@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
-import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 export class TimeRequestController {
@@ -13,6 +13,7 @@ export class TimeRequestController {
     router.use(authenticate);
 
 const idParams = z.object({ id: z.string().uuid() });
+const listFilters = z.object({ branchId: z.string().uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
 const requestInput = z.object({
   employee_id: z.string().uuid(),
   branch_id: z.string().uuid().nullable().optional(),
@@ -66,6 +67,13 @@ async function getRequest(id: string) {
   return request;
 }
 
+function listScope(access: ModuleAccess): Record<string, string> | null {
+  if (access.global) return {};
+  if (access.hasModule) return access.branchId ? { branch_id: access.branchId } : {};
+  if (access.employeeId) return { employee_id: access.employeeId };
+  return null;
+}
+
 async function syncAttendance(request: any, approverName: string) {
   const inTime = request.requested_time_in?.toISOString().slice(11, 19) ?? null;
   const outTime = request.requested_time_out?.toISOString().slice(11, 19) ?? null;
@@ -93,15 +101,12 @@ async function syncAttendance(request: any, approverName: string) {
 
 router.get('/', async (req, res, next) => {
   try {
-    const input = z.object({ branchId: z.string().uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() }).safeParse(req.query);
+    const input = listFilters.safeParse(req.query);
     if (!input.success) throw new ValidationError('Invalid time-request filters');
     const access = await getModuleAccess(req, 'attendance');
-    const where: any = { deleted_at: null };
-    if (access.global) {}
-    else if (access.hasModule && access.branchId) where.branch_id = access.branchId;
-    else if (access.hasModule) {}
-    else if (access.employeeId) where.employee_id = access.employeeId;
-    else return res.json({ success: true, data: [] });
+    const scope = listScope(access);
+    if (scope === null) return res.json({ success: true, data: [] });
+    const where: any = { deleted_at: null, ...scope };
     if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
     if (input.data.status && input.data.status !== 'all') where.status = input.data.status;
     if (input.data.startDate || input.data.endDate) where.date = { ...(input.data.startDate ? { gte: new Date(`${input.data.startDate}T00:00:00.000Z`) } : {}), ...(input.data.endDate ? { lte: new Date(`${input.data.endDate}T00:00:00.000Z`) } : {}) };

@@ -8,6 +8,29 @@ import { logger } from '../../../../config/logger.js';
 import { prisma } from '../../../../config/database.js';
 import { ValidationError } from '../../../../utils/http-error.js';
 
+function punchLocalTime(timestamp: RawPunchRecord['timestamp']): { dateStr: string; timeStr: string; punchDate: Date } | null {
+  let dateStr: string;
+  let timeStr: string;
+  if (typeof timestamp === 'string' && timestamp.includes(' ') && !timestamp.includes('T') && !timestamp.includes('+') && !timestamp.endsWith('Z')) {
+    const [date, time] = timestamp.trim().split(/\s+/);
+    dateStr = date;
+    timeStr = time ? time.slice(0, 8) : '00:00:00';
+  } else {
+    const parsed = new Date(timestamp);
+    if (isNaN(parsed.getTime())) return null;
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    });
+    const parts: Record<string, string> = {};
+    formatter.formatToParts(parsed).forEach((part) => { parts[part.type] = part.value; });
+    dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+    timeStr = `${parts.hour}:${parts.minute}:${parts.second}`;
+  }
+  if (!dateStr || !timeStr) return null;
+  return { dateStr, timeStr, punchDate: new Date(`${dateStr}T${timeStr}+07:00`) };
+}
+
 export class BiometricService extends BiometricDirectory {
 
   constructor(
@@ -64,36 +87,9 @@ export class BiometricService extends BiometricDirectory {
     const recordDeviceActivity = options.recordDeviceActivity ?? true;
     const { userId, timestamp, punchType, verifyType, deviceSerial } = punch;
     if (!userId || !timestamp) return;
-
-    let dateStr = '';
-    let timeStr = '';
-
-    if (typeof timestamp === 'string' && timestamp.includes(' ') && !timestamp.includes('T') && !timestamp.includes('+') && !timestamp.endsWith('Z')) {
-      const [d, t] = timestamp.trim().split(/\s+/);
-      dateStr = d;
-      timeStr = t ? t.slice(0, 8) : '00:00:00';
-    } else {
-      const punchDate = new Date(timestamp);
-      if (isNaN(punchDate.getTime())) return;
-      const phnomPenhFormatter = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Phnom_Penh',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      });
-      const parts = phnomPenhFormatter.formatToParts(punchDate);
-      const partMap: Record<string, string> = {};
-      parts.forEach((p) => { partMap[p.type] = p.value; });
-      dateStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
-      timeStr = `${partMap.hour}:${partMap.minute}:${partMap.second}`;
-    }
-
-    if (!dateStr || !timeStr) return;
-    const punchDate = new Date(`${dateStr}T${timeStr}+07:00`);
+    const localTime = punchLocalTime(timestamp);
+    if (!localTime) return;
+    const { dateStr, timeStr, punchDate } = localTime;
 
     // 1. Look up device and employee
     const device = await this.getOrFetchDevice(deviceSerial || '');

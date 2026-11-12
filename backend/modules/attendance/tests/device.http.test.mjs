@@ -61,3 +61,27 @@ test('simulated punches are parsed, processed and duplicate check-in is ignored'
   expect(rawLog.mock.calls[0][0].processed).toBe(true);
   expect(rawLog.mock.calls[1][0].processed).toBe(false);
 });
+
+test('attendance log parser handles both formats and skips incomplete lines', () => {
+  const raw = [
+    'PIN=123\tCHECKTIME=2026-11-07 07:45:00\tCHECKTYPE=0\tVERIFYTYPE=1',
+    '456\t2026-11-07 17:00:00\t1\t2',
+    'PIN=789',
+    '456\t',
+  ].join('\r\n');
+  expect(biometricService.parseAttLogLines(raw, 'TEST')).toEqual([
+    { userId: '123', timestamp: '2026-11-07 07:45:00', punchType: 0, verifyType: 1, deviceSerial: 'TEST' },
+    { userId: '456', timestamp: '2026-11-07 17:00:00', punchType: 1, verifyType: 2, deviceSerial: 'TEST' },
+  ]);
+});
+
+test('punch processing keeps local timestamps and converts UTC timestamps to Cambodia time', async () => {
+  jest.spyOn(biometricService, 'getOrFetchDevice').mockResolvedValue(null);
+  jest.spyOn(biometricService, 'getOrFetchEmployees').mockResolvedValue([]);
+  const rawLog = jest.spyOn(biometricRepository, 'createRawLog').mockResolvedValue({});
+  await biometricService.processPunchRecord({ userId: '123', timestamp: '2026-11-07 08:00:00', deviceSerial: 'TEST' }, { recordDeviceActivity: false });
+  await biometricService.processPunchRecord({ userId: '123', timestamp: '2026-11-07T01:00:00.000Z', deviceSerial: 'TEST' }, { recordDeviceActivity: false });
+  expect(rawLog).toHaveBeenCalledTimes(2);
+  expect(rawLog.mock.calls[0][0].punch_time).toEqual(new Date('2026-11-07T01:00:00.000Z'));
+  expect(rawLog.mock.calls[1][0].punch_time).toEqual(new Date('2026-11-07T01:00:00.000Z'));
+});

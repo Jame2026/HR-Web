@@ -1,6 +1,31 @@
 import type { RawPunchRecord } from '../../types/biometric.types.js';
 import type { EmployeeWithRelations } from '../../types/attendance.types.js';
 
+function parseKeyValuePunch(line: string, deviceSerial: string): RawPunchRecord | null {
+  const data: Record<string, string> = {};
+  for (const part of line.split(/[\t,]+/)) {
+    const [key, value] = part.split('=');
+    if (key && value !== undefined) data[key.trim().toUpperCase()] = value.trim();
+  }
+  const userId = data.PIN || data.USERID || data.ID;
+  const timestamp = data.CHECKTIME || data.TIME;
+  if (!userId || !timestamp) return null;
+  const punchType = data.CHECKTYPE !== undefined ? parseInt(data.CHECKTYPE, 10) : 0;
+  const verifyType = data.VERIFYTYPE !== undefined ? parseInt(data.VERIFYTYPE, 10) : 1;
+  return { userId, timestamp, punchType, verifyType, deviceSerial };
+}
+
+function parseTabPunch(line: string, deviceSerial: string): RawPunchRecord | null {
+  const cols = line.split('\t');
+  if (cols.length < 2) return null;
+  const userId = cols[0].trim();
+  const timestamp = cols[1].trim();
+  if (!userId || !timestamp) return null;
+  const punchType = cols[2] ? parseInt(cols[2].trim(), 10) : 0;
+  const verifyType = cols[3] ? parseInt(cols[3].trim(), 10) : 1;
+  return { userId, timestamp, punchType, verifyType, deviceSerial };
+}
+
 export class BiometricProtocol {
   /**
    * Fuzzy matches biometric user ID against employee directory
@@ -66,35 +91,8 @@ export class BiometricProtocol {
     const punches: RawPunchRecord[] = [];
 
     for (const line of lines) {
-      // Format A: Key-Value pairs (PIN=1\tCHECKTIME=2026-09-03 09:30:00\tCHECKTYPE=0\tVERIFYTYPE=1)
-      if (line.includes('=')) {
-        const parts = line.split(/[\t,]+/);
-        const data: Record<string, string> = {};
-        for (const p of parts) {
-          const [k, v] = p.split('=');
-          if (k && v !== undefined) data[k.trim().toUpperCase()] = v.trim();
-        }
-        const userId = data.PIN || data.USERID || data.ID;
-        const timestamp = data.CHECKTIME || data.TIME;
-        const punchType = data.CHECKTYPE !== undefined ? parseInt(data.CHECKTYPE, 10) : 0;
-        const verifyType = data.VERIFYTYPE !== undefined ? parseInt(data.VERIFYTYPE, 10) : 1;
-        if (userId && timestamp) {
-          punches.push({ userId, timestamp, punchType, verifyType, deviceSerial });
-        }
-        continue;
-      }
-
-      // Format B: Tab or Space separated (1\t2026-09-03 09:30:00\t0\t1...)
-      const cols = line.split('\t');
-      if (cols.length >= 2) {
-        const userId = cols[0].trim();
-        const timestamp = cols[1].trim();
-        const punchType = cols[2] ? parseInt(cols[2].trim(), 10) : 0;
-        const verifyType = cols[3] ? parseInt(cols[3].trim(), 10) : 1;
-        if (userId && timestamp) {
-          punches.push({ userId, timestamp, punchType, verifyType, deviceSerial });
-        }
-      }
+      const punch = line.includes('=') ? parseKeyValuePunch(line, deviceSerial) : parseTabPunch(line, deviceSerial);
+      if (punch) punches.push(punch);
     }
 
     return punches;
