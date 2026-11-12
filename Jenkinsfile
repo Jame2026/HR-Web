@@ -43,6 +43,10 @@ pipeline {
 set -eu
 docker info >/dev/null
 git --version
+command -v ansible-playbook >/dev/null 2>&1 || {
+  echo 'Blocked: ansible-playbook is not installed in the Jenkins controller.' >&2
+  exit 1
+}
 ansible-playbook --version | head -n 1
 '''
             }
@@ -54,7 +58,7 @@ ansible-playbook --version | head -n 1
                     git url: env.REPO_URL, branch: env.GIT_BRANCH, credentialsId: env.GIT_CREDENTIAL_ID
                     script {
                         env.SOURCE_SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-                        env.IMAGE_TAG = env.SOURCE_SHA.takeRight(5)
+                        env.IMAGE_TAG = env.SOURCE_SHA.substring(env.SOURCE_SHA.length() - 5)
                         env.APP_IMAGE = "${env.HARBOR_REGISTRY}/${params.HARBOR_PROJECT}/hrmsystem:${env.IMAGE_TAG}"
                         currentBuild.description = "${env.GIT_BRANCH} @ ${env.IMAGE_TAG}"
                     }
