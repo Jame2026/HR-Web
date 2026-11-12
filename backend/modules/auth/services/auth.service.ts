@@ -18,6 +18,68 @@ interface LoginLockoutRecord {
 }
 
 const loginLockoutStore = new Map<string, LoginLockoutRecord>();
+function assertLoginNotLocked(emailKey: string, now: number): void {
+  const existing = loginLockoutStore.get(emailKey);
+  if (!existing || existing.lockoutUntil <= now) return;
+  const retryAfterSeconds = Math.ceil((existing.lockoutUntil - now) / 1000);
+  const minutes = Math.ceil(retryAfterSeconds / 60);
+  const timeStr = retryAfterSeconds > 60
+    ? `${minutes} minute${minutes !== 1 ? 's' : ''}`
+    : `${retryAfterSeconds} second${retryAfterSeconds !== 1 ? 's' : ''}`;
+  throw new TooManyRequestsError(`Too many failed login attempts. Please wait ${timeStr} before trying again.`,
+    { retryAfterSeconds, stage: existing.stage });
+}
+
+function rejectInvalidLogin(emailKey: string, now: number): never {
+  const rec = loginLockoutStore.get(emailKey) || { failedAttempts: 0, stage: 0, lockoutUntil: 0, lastFailedAt: 0 };
+  rec.failedAttempts += 1;
+  rec.lastFailedAt = now;
+  if (rec.stage === 0) {
+    if (rec.failedAttempts >= 5) {
+      rec.stage = 1;
+      rec.lockoutUntil = now + 60 * 1000;
+      loginLockoutStore.set(emailKey, rec);
+      throw new TooManyRequestsError('Too many failed login attempts. Please wait 1 minute before trying again.',
+        { retryAfterSeconds: 60, stage: 1 });
+    }
+    const remaining = 5 - rec.failedAttempts;
+    loginLockoutStore.set(emailKey, rec);
+    throw new UnauthorizedError(`Invalid credentials. You have ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining before temporary lockout.`);
+  }
+  const durationSec = rec.stage === 1 ? 5 * 60 : 25 * 60;
+  rec.stage += 1;
+  rec.lockoutUntil = now + durationSec * 1000;
+  loginLockoutStore.set(emailKey, rec);
+  throw new TooManyRequestsError(`Too many failed login attempts. Please wait ${Math.round(durationSec / 60)} minutes before trying again.`,
+    { retryAfterSeconds: durationSec, stage: rec.stage });
+}
+
+async function findLoginEmployee(repo: AuthRepository, email: string | null, phoneVariants: ReturnType<typeof phoneLoginVariants>) {
+  try {
+    const byEmail = email ? await repo.findEmployeeByEmail(email) : null;
+    if (byEmail || !phoneVariants) return byEmail;
+    return await prisma.employees.findFirst({ where: { deleted_at: null, phone: { in: phoneVariants.phones } } });
+  } catch (dbErr: any) {
+    logger.warn('[Auth] Employee database lookup failed during login:', dbErr?.message || dbErr);
+    return null;
+  }
+}
+
+async function isTelegramOtpEnabled(): Promise<boolean> {
+  try {
+    const setting = await prisma.system_settings.findUnique({ where: { key: 'telegram_otp_enabled' } });
+    return setting?.value !== 'false';
+  } catch (settingErr: any) {
+    logger.warn('[Auth] Failed to check telegram_otp_enabled setting:', settingErr?.message || settingErr);
+    return true;
+  }
+}
+
+async function recordLastSignIn(userId: string): Promise<void> {
+  try {
+    await prisma.users.update({ where: { id: userId }, data: { last_sign_in_at: new Date() } });
+  } catch { /* Non-fatal. */ }
+}
 export interface RequestMeta {
   userAgent?: string;
   ip?: string;
@@ -26,32 +88,12 @@ export interface RequestMeta {
 export class AuthService {
   constructor(private repo: AuthRepository = authRepository) {}
 
-  /**
-   * Authenticate user with Email & Password against the local account store
-   * (auth.users rows written by the Express auth stack) with escalating lockout:
-   * - 5 consecutive failures -> 1 minute lockout
-   * - 1 attempt allowed after 1 minute -> if failed, 5 minutes lockout (1x5)
-   * - 1 attempt allowed after 5 minutes -> if failed, 25 minutes lockout (5x5)
-   * - Successful login resets the lockout record
-   */
   async login(dto: LoginDTO, meta: RequestMeta = {}) {
     const identifier = dto.email.trim();
     const emailKey = identifier.toLowerCase();
     const phoneVariants = phoneLoginVariants(identifier);
     const now = Date.now();
-    const existing = loginLockoutStore.get(emailKey);
-
-    if (existing && existing.lockoutUntil > now) {
-      const retryAfterSeconds = Math.ceil((existing.lockoutUntil - now) / 1000);
-      const minutes = Math.ceil(retryAfterSeconds / 60);
-      const timeStr = retryAfterSeconds > 60
-        ? `${minutes} minute${minutes !== 1 ? 's' : ''}`
-        : `${retryAfterSeconds} second${retryAfterSeconds !== 1 ? 's' : ''}`;
-      throw new TooManyRequestsError(
-        `Too many failed login attempts. Please wait ${timeStr} before trying again.`,
-        { retryAfterSeconds, stage: existing.stage }
-      );
-    }
+    assertLoginNotLocked(emailKey, now);
 
     // (uses module-level prisma)
     const account = await prisma.users.findFirst({
@@ -71,88 +113,13 @@ export class AuthService {
         ? await bcrypt.compare(dto.password, account.encrypted_password)
         : false;
 
-    if (!account || !passwordValid) {
-      let rec = loginLockoutStore.get(emailKey) || {
-        failedAttempts: 0,
-        stage: 0,
-        lockoutUntil: 0,
-        lastFailedAt: 0,
-      };
-
-      rec.failedAttempts += 1;
-      rec.lastFailedAt = now;
-
-      if (rec.stage === 0) {
-        if (rec.failedAttempts >= 5) {
-          rec.stage = 1;
-          rec.lockoutUntil = now + 60 * 1000;
-          loginLockoutStore.set(emailKey, rec);
-          throw new TooManyRequestsError(
-            'Too many failed login attempts. Please wait 1 minute before trying again.',
-            { retryAfterSeconds: 60, stage: 1 }
-          );
-        }
-        const remaining = 5 - rec.failedAttempts;
-        loginLockoutStore.set(emailKey, rec);
-        throw new UnauthorizedError(
-          `Invalid credentials. You have ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining before temporary lockout.`
-        );
-      }
-
-      let durationSec = 60;
-      const nextStage = rec.stage + 1;
-      if (rec.stage === 1) {
-        durationSec = 5 * 60;
-      } else {
-        durationSec = 25 * 60;
-      }
-
-      rec.stage = nextStage;
-      rec.lockoutUntil = now + durationSec * 1000;
-      loginLockoutStore.set(emailKey, rec);
-      const minutes = Math.round(durationSec / 60);
-      throw new TooManyRequestsError(
-        `Too many failed login attempts. Please wait ${minutes} minutes before trying again.`,
-        { retryAfterSeconds: durationSec, stage: rec.stage }
-      );
-    }
+    if (!account || !passwordValid) rejectInvalidLogin(emailKey, now);
 
     loginLockoutStore.delete(emailKey);
 
-    let employee = null;
-    try {
-      employee = account?.email
-        ? await this.repo.findEmployeeByEmail(account.email)
-        : null;
-      if (!employee && phoneVariants) {
-        employee = await prisma.employees.findFirst({
-          where: { deleted_at: null, phone: { in: phoneVariants.phones } },
-        });
-      }
-    } catch (dbErr: any) {
-      logger.warn('[Auth] Employee database lookup failed during login:', dbErr?.message || dbErr);
-    }
-
-    let telegramOtpEnabled = true;
-    try {
-      // (uses module-level prisma)
-      const setting = await prisma.system_settings.findUnique({ where: { key: 'telegram_otp_enabled' } });
-      if (setting && setting.value === 'false') {
-        telegramOtpEnabled = false;
-      }
-    } catch (settingErr: any) {
-      logger.warn('[Auth] Failed to check telegram_otp_enabled setting:', settingErr?.message || settingErr);
-    }
-
-    try {
-      // (uses module-level prisma)
-      await prisma.users.update({
-        where: { id: account.id },
-        data: { last_sign_in_at: new Date() },
-      });
-    } catch {
-      // Non-fatal
-    }
+    const employee = await findLoginEmployee(this.repo, account.email, phoneVariants);
+    const telegramOtpEnabled = await isTelegramOtpEnabled();
+    await recordLastSignIn(account.id);
 
     const tokens = await tokenService.createSession(
       { id: account.id, email: account.email },
@@ -191,18 +158,10 @@ export class AuthService {
   refresh = refresh;
   logout = logout;
 
-  /**
-   * Request password reset. Creates an audit row and alerts admins via Telegram.
-   * The approval flow lives in PasswordResetService (admin approve/reject).
-   */
   async requestPasswordReset(dto: ForgotPasswordDTO, meta: RequestMeta = {}) {
     return passwordResetService.requestReset({ identifier: dto.email, ip: meta.ip });
   }
 
-  /**
-   * Reset user password using a one-time reset token (issued on admin approval)
-   * or, for backward compatibility during rollout, a pending request ID.
-   */
   async resetPassword(dto: ResetPasswordDTO) {
     return passwordResetService.resetWithToken(dto.token, dto.newPassword);
   }
@@ -210,9 +169,6 @@ export class AuthService {
   changePassword = changePassword;
   setPassword = setPassword;
 
-  /**
-   * Get current authenticated user profile
-   */
   async getCurrentUser(userId: string, email?: string) {
     const account = await prisma.users.findUnique({ where: { id: userId } });
     const assignedRole = await assignedRoleName(userId, email ?? account?.email);
@@ -222,8 +178,7 @@ export class AuthService {
         ? await this.repo.findEmployeeByEmail(email)
         : await this.repo.findEmployeeById(userId);
     } catch (dbErr: any) {
-      // Authentication accounts can exist without an employee profile. Keep
-      // /auth/me usable when the optional employee lookup fails, as login does.
+
       logger.warn('[Auth] Employee database lookup failed while loading current user:', dbErr?.message || dbErr);
     }
 
