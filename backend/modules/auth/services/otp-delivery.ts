@@ -35,99 +35,67 @@ async function sendTelegramMessage(botToken: string, chatId: string, text: strin
   }
 }
 
-export async function deliverPhoneOtp(
-    userId: string,
-    userMetadata: any,
-    normalizedEmail: string,
-    cleanPhone: string,
-    otp: string,
-    settings: TelegramSettings
-  ): Promise<string | null> {
-    const e164Phone = toE164(cleanPhone);
-    if (!settings.botToken) return null;
+async function phoneDisplayName(cleanPhone: string, userMetadata: any): Promise<string> {
+  const stripped = cleanPhone.replace(/^0+/, '');
+  const employee = await prisma.employees.findFirst({
+    where: { deleted_at: null, OR: [{ phone: cleanPhone }, { phone: `0${stripped}` }, { phone: stripped }, { phone: `855${stripped}` }] },
+    select: { first_name: true, last_name: true },
+  });
+  return (employee ? `${employee.first_name || ''} ${employee.last_name || ''}`.trim() : '') ||
+    userMetadata?.display_name ||
+    (userMetadata?.first_name ? `${userMetadata.first_name} ${userMetadata.last_name || ''}`.trim() : '') || cleanPhone;
+}
 
-    // Resolve display name from the employee record
-    const stripped = cleanPhone.replace(/^0+/, '');
-    const employee = await prisma.employees.findFirst({
-      where: {
-        deleted_at: null,
-        OR: [
-          { phone: cleanPhone },
-          { phone: `0${stripped}` },
-          { phone: stripped },
-          { phone: `855${stripped}` },
-        ],
-      },
-      select: { first_name: true, last_name: true },
+async function userTelegramChatId(userId: string, userMetadata: any, cleanPhone: string): Promise<string | null> {
+  if (userMetadata?.telegram_chat_id) return String(userMetadata.telegram_chat_id);
+  const stripped = cleanPhone.replace(/^0+/, '');
+  const phoneVariants = [`tg_chat_${cleanPhone}`, `tg_chat_0${cleanPhone}`, `tg_chat_${stripped}`];
+  const rows = await prisma.system_settings.findMany({ where: { key: { in: phoneVariants } } });
+  const chatId = rows.find((row) => row.value)?.value?.trim();
+  if (!chatId) return null;
+  await prisma.users.update({ where: { id: userId }, data: { raw_user_meta_data: { ...(userMetadata || {}), telegram_chat_id: chatId } } });
+  return chatId;
+}
+
+async function sendGatewayOtp(e164Phone: string, otp: string, token: string | null): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const res = await fetch('https://gatewayapi.telegram.org/sendVerificationMessage', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone_number: e164Phone, code: otp, ttl: OTP_EXPIRY_MINUTES * 60 }),
     });
-    const displayName =
-      (employee ? `${employee.first_name || ''} ${employee.last_name || ''}`.trim() : '') ||
-      userMetadata?.display_name ||
-      (userMetadata?.first_name ? `${userMetadata.first_name} ${userMetadata.last_name || ''}`.trim() : '') ||
-      cleanPhone;
-
-    // 1. Personal Telegram chat, if connected
-    let userChatId: string | null = userMetadata?.telegram_chat_id ? String(userMetadata.telegram_chat_id) : null;
-    if (!userChatId) {
-      const phoneVariants = [`tg_chat_${cleanPhone}`, `tg_chat_0${cleanPhone}`, `tg_chat_${stripped}`];
-      const rows = await prisma.system_settings.findMany({ where: { key: { in: phoneVariants } } });
-      const hit = rows.find((r) => r.value);
-      if (hit?.value) {
-        userChatId = hit.value.trim();
-        await prisma.users.update({
-          where: { id: userId },
-          data: {
-            raw_user_meta_data: {
-              ...(userMetadata || {}),
-              telegram_chat_id: userChatId,
-            },
-          },
-        });
-      }
-    }
-
-    let sent = 0;
-    if (userChatId) {
-      const ok = await sendTelegramMessage(
-        settings.botToken,
-        userChatId,
-        `🔐 <b>HRM_OPS Sign-In Code</b>\n\nYour verification code is: <code>${otp}</code>\n\n⏱ This code expires in ${OTP_EXPIRY_MINUTES} minutes.\n⚠️ Do not share this code with anyone.`
-      );
-      if (ok) sent += 1;
-    }
-
-    if (settings.otpChatId) {
-      const ok = await sendTelegramMessage(
-        settings.botToken,
-        settings.otpChatId,
-        `🔐 <b>HRM_OPS Login Verification Code</b>\n\n👤 <b>User:</b> ${displayName}\n📱 <b>Phone:</b> ${e164Phone}\n🔑 <b>Verification Code:</b> <code>${otp}</code>\n\n⏱ Expires in ${OTP_EXPIRY_MINUTES} minutes.`
-      );
-      if (ok) sent += 1;
-    }
-
-    if (sent > 0) return 'telegram';
-
-    // 2. Telegram Gateway fallback (official paid API)
-    if (settings.gatewayToken) {
-      try {
-        const res = await fetch('https://gatewayapi.telegram.org/sendVerificationMessage', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${settings.gatewayToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ phone_number: e164Phone, code: otp, ttl: OTP_EXPIRY_MINUTES * 60 }),
-        });
-        const data: any = await res.json().catch(() => ({}));
-        if (res.ok && data?.ok) return 'telegram_gateway';
-      } catch (err: any) {
-        logger.warn('[OTP] Telegram Gateway failed:', err?.message || err);
-      }
-    }
-
-    return null;
+    const data: any = await res.json().catch(() => ({}));
+    return res.ok && Boolean(data?.ok);
+  } catch (err: any) {
+    logger.warn('[OTP] Telegram Gateway failed:', err?.message || err);
+    return false;
   }
+}
 
+async function sendBotOtp(userId: string, userMetadata: any, cleanPhone: string, e164Phone: string, otp: string, settings: TelegramSettings): Promise<boolean> {
+  if (!settings.botToken) return false;
+  const displayName = await phoneDisplayName(cleanPhone, userMetadata);
+  const userChatId = await userTelegramChatId(userId, userMetadata, cleanPhone);
+  const personalSent = userChatId ? await sendTelegramMessage(settings.botToken, userChatId,
+    `🔐 <b>HRM_OPS Sign-In Code</b>\n\nYour verification code is: <code>${otp}</code>\n\n⏱ This code expires in ${OTP_EXPIRY_MINUTES} minutes.\n⚠️ Do not share this code with anyone.`) : false;
+  const groupSent = settings.otpChatId ? await sendTelegramMessage(settings.botToken, settings.otpChatId,
+    `🔐 <b>HRM_OPS Login Verification Code</b>\n\n👤 <b>User:</b> ${displayName}\n📱 <b>Phone:</b> ${e164Phone}\n🔑 <b>Verification Code:</b> <code>${otp}</code>\n\n⏱ Expires in ${OTP_EXPIRY_MINUTES} minutes.`) : false;
+  return personalSent || groupSent;
+}
+
+export async function deliverPhoneOtp(
+  userId: string,
+  userMetadata: any,
+  normalizedEmail: string,
+  cleanPhone: string,
+  otp: string,
+  settings: TelegramSettings
+): Promise<string | null> {
+  const e164Phone = toE164(cleanPhone);
+  if (await sendBotOtp(userId, userMetadata, cleanPhone, e164Phone, otp, settings)) return 'telegram';
+  if (await sendGatewayOtp(e164Phone, otp, settings.gatewayToken)) return 'telegram_gateway';
+  return null;
+}
 export async function deliverEmailOtp(email: string, otp: string) {
     try {
       const { transporter, from } = await createSmtpTransporter();
