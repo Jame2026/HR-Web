@@ -11,6 +11,47 @@ const stepsSchema = z.array(z.object({
   description: z.string().trim().min(1).max(256).optional(),
 }).passthrough()).min(1).max(100);
 
+type PolicyStep = z.infer<typeof stepsSchema>[number];
+type PolicyEmployee = { id: string; branch_id: string | null; department: string | null; reports_to: string | null };
+
+async function resolveRoleApprovers(tx: Prisma.TransactionClient, step: PolicyStep, employee: PolicyEmployee): Promise<string[]> {
+  if (!step.description || !employee.branch_id) throw new ConflictError('Role or branch is missing for approval');
+  const roles = await tx.app_roles.findMany({
+    where: { name: { equals: step.description, mode: 'insensitive' }, OR: [{ branch_id: employee.branch_id }, { branch_id: null }] },
+    select: { id: true }, take: 2,
+  });
+  if (roles.length !== 1) throw new ConflictError('Approval role cannot be resolved unambiguously');
+  const assignments = await tx.user_role_assignments.findMany({
+    where: { role_id: roles[0].id, deleted_at: null, user_id: { not: null } }, select: { email: true },
+  });
+  const emails = assignments.map((assignment) => assignment.email).filter(Boolean);
+  const approvers = emails.length ? await tx.employees.findMany({
+    where: { deleted_at: null, status: 'active', branch_id: employee.branch_id, id: { not: employee.id }, email: { in: emails, mode: 'insensitive' } },
+    select: { id: true }, take: 101,
+  }) : [];
+  if (!approvers.length || approvers.length > 100) throw new ConflictError('Approval role has no eligible approvers or exceeds the limit');
+  return approvers.map((approver) => approver.id);
+}
+
+async function resolveIndividualApprover(tx: Prisma.TransactionClient, step: PolicyStep, employee: PolicyEmployee): Promise<string> {
+  let participant: string | null = null;
+  if (step.flowType === 'Employee') participant = step.employeeId || null;
+  else if (step.flowType === 'Line Supervisor' || step.flowType === 'Supervisor' || step.flowType === 'Manager') participant = employee.reports_to;
+  else if (step.flowType === 'Head of Department') {
+    if (!employee.department || !employee.branch_id) throw new ConflictError('Department or branch is missing for head-of-department approval');
+    const departments = await tx.departments.findMany({
+      where: { deleted_at: null, branch_id: employee.branch_id, name: { equals: employee.department, mode: 'insensitive' } },
+      select: { head_of_department_id: true }, take: 2,
+    });
+    if (departments.length !== 1) throw new ConflictError('Department head cannot be resolved unambiguously');
+    participant = departments[0].head_of_department_id;
+  } else throw new ConflictError(`Unsupported approval step type: ${step.flowType}`);
+  if (!participant || participant === employee.id) throw new ConflictError('Approval step has no valid approver');
+  const approver = await tx.employees.findFirst({ where: { id: participant, deleted_at: null, status: 'active' }, select: { id: true } });
+  if (!approver) throw new ConflictError('Approval step refers to an unavailable employee');
+  return approver.id;
+}
+
 /** Resolve identities from the database; caller must run inside the decision transaction. */
 export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: string): Promise<ResolvedLeavePolicy> {
   const leave = await tx.leave_requests.findFirst({
@@ -28,43 +69,15 @@ export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: 
   for (const step of parsed.data) {
     // CC entries do not authorize decisions and are handled by notifications.
     if (step.approvalCondition === 'CC' || step.conditionPrefix === 'CC') continue;
-    let participant: string | null = null;
     if (step.flowType === 'Role') {
-      if (!step.description || !employee.branch_id) throw new ConflictError('Role or branch is missing for approval');
-      const roles = await tx.app_roles.findMany({
-        where: { name: { equals: step.description, mode: 'insensitive' }, OR: [{ branch_id: employee.branch_id }, { branch_id: null }] },
-        select: { id: true }, take: 2,
-      });
-      if (roles.length !== 1) throw new ConflictError('Approval role cannot be resolved unambiguously');
-      const assignments = await tx.user_role_assignments.findMany({
-        where: { role_id: roles[0].id, deleted_at: null, user_id: { not: null } }, select: { email: true },
-      });
-      const emails = assignments.map((assignment) => assignment.email).filter(Boolean);
-      const approvers = emails.length ? await tx.employees.findMany({
-        where: { deleted_at: null, status: 'active', branch_id: employee.branch_id, id: { not: employee.id }, email: { in: emails, mode: 'insensitive' } },
-        select: { id: true }, take: 101,
-      }) : [];
-      if (!approvers.length || approvers.length > 100) throw new ConflictError('Approval role has no eligible approvers or exceeds the limit');
+      const participants = await resolveRoleApprovers(tx, step, employee);
       steps.push({ id: step.id, step: step.step, flowType: step.flowType, approvalCondition: step.approvalCondition,
-        conditionPrefix: step.conditionPrefix, condition: step.condition, participants: approvers.map((approver) => approver.id) });
+        conditionPrefix: step.conditionPrefix, condition: step.condition, participants });
       continue;
     }
-    if (step.flowType === 'Employee') participant = step.employeeId || null;
-    else if (step.flowType === 'Line Supervisor' || step.flowType === 'Supervisor' || step.flowType === 'Manager') participant = employee.reports_to;
-    else if (step.flowType === 'Head of Department') {
-      if (!employee.department || !employee.branch_id) throw new ConflictError('Department or branch is missing for head-of-department approval');
-      const departments = await tx.departments.findMany({
-        where: { deleted_at: null, branch_id: employee.branch_id, name: { equals: employee.department, mode: 'insensitive' } },
-        select: { head_of_department_id: true }, take: 2,
-      });
-      if (departments.length !== 1) throw new ConflictError('Department head cannot be resolved unambiguously');
-      participant = departments[0].head_of_department_id;
-    } else throw new ConflictError(`Unsupported approval step type: ${step.flowType}`);
-    if (!participant || participant === employee.id) throw new ConflictError('Approval step has no valid approver');
-    const approver = await tx.employees.findFirst({ where: { id: participant, deleted_at: null, status: 'active' }, select: { id: true } });
-    if (!approver) throw new ConflictError('Approval step refers to an unavailable employee');
+    const participant = await resolveIndividualApprover(tx, step, employee);
     steps.push({ id: step.id, step: step.step, flowType: step.flowType, approvalCondition: step.approvalCondition,
-      conditionPrefix: step.conditionPrefix, condition: step.condition, employeeId: step.employeeId, participants: [approver.id] });
+      conditionPrefix: step.conditionPrefix, condition: step.condition, employeeId: step.employeeId, participants: [participant] });
   }
   if (!steps.length) throw new ConflictError('Leave approval policy has no decision steps');
   return { steps };
