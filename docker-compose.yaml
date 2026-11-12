@@ -11,7 +11,7 @@ services:
         VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
         VITE_S3_PUBLIC_URL: ${VITE_S3_PUBLIC_URL:-}
         VITE_BOOTSTRAP_ADMIN_EMAILS: ${VITE_BOOTSTRAP_ADMIN_EMAILS:-}
-    image: hrsystem:local
+    image: ${APP_IMAGE:-hrsystem:local}
     restart: unless-stopped
     env_file:
       - .env
