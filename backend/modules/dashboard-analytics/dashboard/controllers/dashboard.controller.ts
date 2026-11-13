@@ -3,7 +3,7 @@ import { BaseController } from '../../../../controllers/base.controller.js';
 import { dashboardService, DashboardService } from '../services/dashboard.service.js';
 
 export class DashboardController extends BaseController {
-  constructor(private service: DashboardService = dashboardService) { super(); }
+  constructor(private readonly service: DashboardService = dashboardService) { super(); }
 
   selfService = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -15,10 +15,14 @@ export class DashboardController extends BaseController {
 
   company = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const branchId = String(req.query.branchId || '');
-      const from = new Date(String(req.query.from || new Date().toISOString().slice(0, 10)));
-      const to = new Date(String(req.query.to || new Date().toISOString().slice(0, 10)));
+      const { branchId, from: fromQuery, to: toQuery } = req.query;
       if (!branchId) return res.status(400).json({ error: { code: 'BRANCH_REQUIRED', message: 'branchId is required' } });
+      if (typeof branchId !== 'string' || (fromQuery != null && typeof fromQuery !== 'string') || (toQuery != null && typeof toQuery !== 'string')) {
+        return res.status(400).json({ error: { code: 'INVALID_QUERY', message: 'branchId, from and to must be strings' } });
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const from = new Date(fromQuery || today);
+      const to = new Date(toQuery || today);
       return this.ok(res, await this.service.getCompany(branchId, from, to, req.user?.id));
     } catch (error) { next(error); }
   };

@@ -21,8 +21,8 @@ async function requireDocumentManager(req: Request) {
 export class DocumentFolderController {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const body = z.object({ id: idSchema, ...payloadSchema.shape, branch_id: z.string().uuid().nullable() }).strict().safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid document folder', body.error.flatten());
+      const body = z.object({ id: idSchema, ...payloadSchema.shape, branch_id: z.uuid().nullable() }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Invalid document folder', z.flattenError(body.error));
       const access = await requireDocumentManager(req);
       assertRecordAccess(access, { branchId: body.data.branch_id }, { allowOwn: false });
       res.status(201).json({ success: true, data: await documentFolderService.create(body.data) });

@@ -5,7 +5,7 @@ import { configureEnvironment, createTestApp } from '../../auth/tests/support/ht
 import { createStore } from '../../employees/tests/support/store.mjs';
 import { cacheService } from '../../../services/cache.service.js';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/documents_storage_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/documents_storage_http_test');
 const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();

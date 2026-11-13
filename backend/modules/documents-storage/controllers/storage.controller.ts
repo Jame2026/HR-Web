@@ -3,7 +3,7 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { StorageService, storageService } from '../../../shared/storage/storage.service.js';
 
 export class StorageController extends BaseController {
-  constructor(private service: StorageService = storageService) {
+  constructor(private readonly service: StorageService = storageService) {
     super();
   }
 

@@ -10,7 +10,7 @@ export const storageWorkingOutsideAccess: RequestHandler = async (req, _res, nex
   try {
     const segments = getStorageScopeSegments(req.body.key as string);
     if (segments[0] !== 'outside-work') return next();
-    if (!z.string().uuid().safeParse(segments[1]).success || !['in', 'out'].includes(segments[2]) || !segments[3]) {
+    if (!z.uuid().safeParse(segments[1]).success || !['in', 'out'].includes(segments[2]) || !segments[3]) {
       throw new ValidationError('Invalid outside-work object key');
     }
     const record = await prisma.working_outside.findFirst({

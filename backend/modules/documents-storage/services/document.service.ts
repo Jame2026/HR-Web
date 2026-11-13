@@ -51,11 +51,12 @@ export class DocumentService {
   }
   private async assertCategoryFolder(category: unknown, branchId: unknown) {
     if (category == null) return;
+    if (typeof category !== 'string') throw new ValidationError('Document category must reference an available folder');
     const branchScope = typeof branchId === 'string'
       ? { OR: [{ branch_id: null }, { branch_id: branchId }] }
       : { branch_id: null };
     const folder = await prisma.document_folders.findFirst({
-      where: { id: String(category), ...branchScope },
+      where: { id: category, ...branchScope },
       select: { id: true },
     });
     if (!folder) throw new ValidationError('Document category must reference an available folder');

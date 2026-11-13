@@ -4,7 +4,7 @@ jest.unstable_mockModule('dotenv', () => ({ default: { config: jest.fn() } }));
 const originalEnvironment = process.env;
 beforeEach(() => {
   jest.resetModules();
-  process.env = { ...originalEnvironment, DATABASE_URL: 'postgresql://unused:unused@127.0.0.1:1/config_test' };
+  process.env = { ...originalEnvironment, DATABASE_URL: 'postgresql://127.0.0.1:1/config_test' };
   for (const key of Object.keys(process.env)) if (key.startsWith('S3_') || key.startsWith('AWS_')) delete process.env[key];
 });
 afterEach(() => { process.env = originalEnvironment; });

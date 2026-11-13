@@ -9,7 +9,7 @@ import { getStorageScopeSegments } from '../../../utils/storage-key.js';
 export const storageEmployeeAccess: RequestHandler = async (req, _res, next) => {
   try {
     const segments = getStorageScopeSegments(req.body.key as string);
-    if (segments[0] !== 'employees' || !z.string().uuid().safeParse(segments[1]).success) return next();
+    if (segments[0] !== 'employees' || !z.uuid().safeParse(segments[1]).success) return next();
     const employee = await prisma.employees.findFirst({
       where: { id: segments[1], deleted_at: null },
       select: { id: true, branch_id: true },

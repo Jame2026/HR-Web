@@ -10,7 +10,7 @@ export const storageOnboardingAccess: RequestHandler = async (req, _res, next) =
   try {
     const segments = getStorageScopeSegments(req.body.key as string);
     // Existing objects have no request ID; their migration remains outstanding.
-    if (segments[0] !== 'onboarding-documents' || !z.string().uuid().safeParse(segments[1]).success) return next();
+    if (segments[0] !== 'onboarding-documents' || !z.uuid().safeParse(segments[1]).success) return next();
     const request = await prisma.onboarding_requests.findFirst({
       where: { id: segments[1], deleted_at: null, employees: { deleted_at: null } },
       select: { employee_id: true, employees: { select: { branch_id: true } } },

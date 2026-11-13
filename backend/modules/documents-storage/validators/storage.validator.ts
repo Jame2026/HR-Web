@@ -18,7 +18,7 @@ export const StorageUploadUrlSchema = z.object({
   const expectedCategory = contentType?.toLowerCase().startsWith('image/') ? 'avatars' : 'documents';
   if (category !== expectedCategory) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['key'],
       message: `Uploads with this content type must be stored under ${expectedCategory}/`,
     });
