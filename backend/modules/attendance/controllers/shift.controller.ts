@@ -4,7 +4,7 @@ import { requireModuleAccess, type ModuleAccess } from '../../../middleware/guar
 import { shiftService, ShiftService } from '../services/shift.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const shiftSchema = z.object({
   name: z.string().trim().min(1).max(200), branch_id: uuid.nullable().optional(), department: z.string().trim().max(200).nullable().optional(),
@@ -13,7 +13,10 @@ const shiftSchema = z.object({
   late_grace_minutes: z.number().int().min(0).max(1440).nullable().optional(), early_leave_grace_minutes: z.number().int().min(0).max(1440).nullable().optional(),
 }).strict();
 type ShiftInput = z.infer<typeof shiftSchema>;
-const asTime = (value: string) => new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}Z`);
+const asTime = (value: string) => {
+  const timeValue = value.length === 5 ? `${value}:00` : value;
+  return new Date(`1970-01-01T${timeValue}Z`);
+};
 const asDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const time = (value: Date | null) => value?.toISOString().slice(11, 19) ?? null;
 function toData(input: ShiftInput) {
@@ -48,7 +51,7 @@ function parseShiftListQuery(query: Request['query']) {
 }
 
 export class ShiftController {
-  constructor(private service: ShiftService = shiftService) {}
+  constructor(private readonly service: ShiftService = shiftService) {}
 
   setEmployeeAssignment = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -86,7 +89,7 @@ export class ShiftController {
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = shiftSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid shift', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid shift', z.flattenError(parsed.error));
       const access = await requireModuleAccess(req, 'shifts');
       assertBranch(access, parsed.data.branch_id);
       const row = await this.service.create(toData(parsed.data));
@@ -97,7 +100,7 @@ export class ShiftController {
   bulkDelete = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = z.object({ ids: z.array(uuid).min(1).max(500) }).strict().safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid shift IDs', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid shift IDs', z.flattenError(parsed.error));
       const access = await requireModuleAccess(req, 'shifts');
       const ids = [...new Set(parsed.data.ids)];
       const rows = await this.service.findShifts(ids);
@@ -110,7 +113,7 @@ export class ShiftController {
     try {
       const schema = z.object({ shifts: z.array(shiftSchema.extend({ sourceId: uuid })).min(1).max(500), assignments: z.array(z.object({ shift_id: uuid, employee_id: uuid }).strict()).max(5000).default([]) }).strict();
       const parsed = schema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid shift copy request', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid shift copy request', z.flattenError(parsed.error));
       const input = parsed.data;
       const access = await requireModuleAccess(req, 'shifts');
       const sourceIds = input.shifts.map((shift) => shift.sourceId);
@@ -152,7 +155,7 @@ export class ShiftController {
       const id = uuid.safeParse(req.params.shiftId);
       const parsed = shiftSchema.safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid shift ID');
-      if (!parsed.success) throw new ValidationError('Invalid shift', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid shift', z.flattenError(parsed.error));
       const access = await requireModuleAccess(req, 'shifts');
       const rows = await this.service.findShifts([id.data]);
       assertShiftRows(access, rows, [id.data]);
@@ -179,7 +182,7 @@ export class ShiftController {
       const id = uuid.safeParse(req.params.shiftId);
       const parsed = z.object({ employeeIds: z.array(uuid).min(1).max(500) }).strict().safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid shift ID');
-      if (!parsed.success) throw new ValidationError('Invalid employee IDs', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid employee IDs', z.flattenError(parsed.error));
       const access = await requireModuleAccess(req, 'shifts');
       const [shift] = await this.service.findShifts([id.data]);
       if (!shift) throw new NotFoundError('Shift not found');

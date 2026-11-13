@@ -5,7 +5,7 @@ import { holidayService, HolidayAccess } from '../services/holiday.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 const yearSchema = z.coerce.number().int().min(2000).max(2100);
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.uuid();
 const dateSchema = z.iso.date();
 const holidaySchema = z.object({ date: dateSchema, name: z.string().trim().min(1).max(200), local_name: z.string().trim().max(200).nullable().optional(), year: yearSchema, is_paid: z.boolean(), branch_id: uuidSchema.nullable().optional() }).strict()
   .refine((value) => Number(value.date.slice(0, 4)) === value.year, { message: 'Year must match the holiday date', path: ['year'] });
@@ -18,7 +18,7 @@ const defaultTypes = [
 ];
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new ValidationError('Invalid holiday request', result.error.flatten());
+  if (!result.success) throw new ValidationError('Invalid holiday request', z.flattenError(result.error));
   return result.data;
 }
 function serialize(row: { date: Date; [key: string]: unknown }) { return { ...row, date: row.date.toISOString().slice(0, 10) }; }

@@ -4,7 +4,7 @@ import { BiometricService, biometricService } from '../integrations/biometric/bi
 import { logger } from '../../../config/logger.js';
 
 export class BiometricController extends BaseController {
-  constructor(private service: BiometricService = biometricService) {
+  constructor(private readonly service: BiometricService = biometricService) {
     super();
   }
 

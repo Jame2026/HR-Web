@@ -3,15 +3,14 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { AttendanceService, attendanceService } from '../services/attendance.service.js';
 import { BiometricService, biometricService as defaultBiometricService } from '../integrations/biometric/biometric.service.js';
-import { ValidationError } from '../../../utils/http-error.js';
+import { AppError, ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { cacheService } from '../../../services/cache.service.js';
-import { AppError, ConflictError, NotFoundError } from '../../../utils/http-error.js';
 import { prisma } from '../../../config/database.js';
 
 export class AttendanceController extends BaseController {
   constructor(
-    private service: AttendanceService = attendanceService,
-    private biometricService: BiometricService = defaultBiometricService
+    private readonly service: AttendanceService = attendanceService,
+    private readonly biometricService: BiometricService = defaultBiometricService
   ) {
     super();
   }
@@ -43,7 +42,9 @@ export class AttendanceController extends BaseController {
   }
 
   private toTime(value?: string | null): Date | null {
-    return value ? new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}`) : null;
+    if (!value) return null;
+    const time = value.length === 5 ? `${value}:00` : value;
+    return new Date(`1970-01-01T${time}`);
   }
 
   createRecord = async (req: Request, res: Response, next: NextFunction) => {

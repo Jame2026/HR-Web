@@ -1,12 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
-import { assertRecordAccess, employeeScopeWhere, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { scheduleTemplateService, ScheduleTemplateService } from '../services/schedule-template.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const MAX_SETTING_BYTES = 1_000_000;
 const SETTINGS: Record<string, string> = { schedule_templates: 'shifts', overtime_types: 'attendance' };
 
@@ -19,7 +19,7 @@ function assertCompanyWide(access: ModuleAccess) {
 }
 
 export class ScheduleTemplateController extends BaseController {
-  constructor(private service: ScheduleTemplateService = scheduleTemplateService) { super(); }
+  constructor(private readonly service: ScheduleTemplateService = scheduleTemplateService) { super(); }
 
   getSetting = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -81,7 +81,7 @@ export class ScheduleTemplateController extends BaseController {
       const id = uuid.safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid template ID');
       const parsed = z.object({ employeeIds: z.array(uuid).max(5000) }).strict().safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid employee assignments', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid employee assignments', z.flattenError(parsed.error));
       const access = await requireModuleAccess(req, 'shifts');
       const template = await this.service.findTemplate(id.data);
       if (!template) throw new NotFoundError('Schedule template not found');

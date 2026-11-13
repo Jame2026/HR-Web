@@ -5,24 +5,17 @@ import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
-export class TimeRequestController {
-  readonly router = Router();
-
-  constructor() {
-    const router = this.router;
-    router.use(authenticate);
-
-const idParams = z.object({ id: z.string().uuid() });
-const listFilters = z.object({ branchId: z.string().uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
+const idParams = z.object({ id: z.uuid() });
+const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
 const requestInput = z.object({
-  employee_id: z.string().uuid(),
-  branch_id: z.string().uuid().nullable().optional(),
-  approver_id: z.string().uuid().nullable().optional(),
+  employee_id: z.uuid(),
+  branch_id: z.uuid().nullable().optional(),
+  approver_id: z.uuid().nullable().optional(),
   date: z.iso.date(),
   request_type: z.enum(['in', 'out', 'both']),
   requested_time_in: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/).nullable().optional(),
   requested_time_out: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/).nullable().optional(),
-  work_location_id: z.string().uuid().nullable().optional(),
+  work_location_id: z.uuid().nullable().optional(),
   reason: z.string().trim().min(1).max(4000),
   remark: z.string().trim().max(4000).nullable().optional(),
   attachment_url: z.string().max(4000).nullable().optional(),
@@ -37,7 +30,9 @@ const include = {
 } as const;
 
 function time(value: string | null | undefined) {
-  return value ? new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}Z`) : null;
+  if (!value) return null;
+  const timeValue = value.length === 5 ? `${value}:00` : value;
+  return new Date(`1970-01-01T${timeValue}Z`);
 }
 
 function serialize(request: any) {
@@ -98,6 +93,13 @@ async function syncAttendance(request: any, approverName: string) {
     hours_worked: hoursWorked, notes: tag,
   } });
 }
+
+export class TimeRequestController {
+  readonly router = Router();
+
+  constructor() {
+    const router = this.router;
+    router.use(authenticate);
 
 router.get('/', async (req, res, next) => {
   try {

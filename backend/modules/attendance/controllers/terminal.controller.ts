@@ -3,7 +3,7 @@ import { terminalService, TerminalService } from '../integrations/biometric/term
 import { requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 
 export class TerminalController {
-  constructor(private service: TerminalService = terminalService) {}
+  constructor(private readonly service: TerminalService = terminalService) {}
   dashboard = async (_req: Request, res: Response, next: NextFunction) => {
     try { return res.json({ success: true, data: await this.service.dashboard() }); } catch (error) { next(error); }
   };

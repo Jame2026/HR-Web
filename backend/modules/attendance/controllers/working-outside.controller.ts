@@ -4,7 +4,7 @@ import { WorkingOutsideService, workingOutsideService } from '../services/workin
 import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
 
 export class WorkingOutsideController extends BaseController {
-  constructor(private service: WorkingOutsideService = workingOutsideService) {
+  constructor(private readonly service: WorkingOutsideService = workingOutsideService) {
     super();
   }
 
