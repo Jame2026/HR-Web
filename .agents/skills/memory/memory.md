@@ -317,9 +317,25 @@ Target file:
 - Server finding: `typescript:S2933`, major severity, `Mark this member as readonly.`
 - Read the full SonarQube rule description. It requires fields assigned only in the constructor to be marked `readonly` so their intended immutable use is explicit.
 - Changed the constructor parameter from `private service` to `private readonly service`; no runtime behavior or public contract changed.
-- Verification passed: `npm run test:http -- --runTestsByPath modules/missions/tests/missions.http.test.mjs` reported 2/2 tests passed.
+- A local-screenshot scan then showed nine `typescript:S1874` deprecation diagnostics not present in the stale server result: three chained UUID validators, two chained date validators, one `ZodIssueCode` use, and three `error.flatten()` calls.
+- Replaced them with `z.uuid()`, `z.iso.date()`, the `'custom'` issue-code literal, and `z.flattenError(...)`, matching Zod's deprecation messages and existing project usage.
+- Verification passed after the fixes: `npm run test:http -- --runTestsByPath modules/missions/tests/missions.http.test.mjs` reported 2/2 tests passed.
 - Verification passed: `npm run type-check` from `backend/` completed successfully.
-- Final diff contains only the `readonly` modifier. No new SonarQube analysis was run, so server closure awaits the next scan.
+- The file no longer appeared in a later git-diff snapshot, so verify its current content before relying on the historical edit. No new SonarQube analysis was run; server closure awaits the next scan.
+
+### Announcement controller SonarQube remediation
+
+Target file:
+
+`backend/modules/notifications/announcements/controllers/announcement.controller.ts`
+
+- Server finding: `typescript:S2933` for the constructor-only service field. Read the full rule description and marked the field `private readonly`.
+- Read the full `typescript:S1874` deprecated-API rule description and checked Zod's installed deprecation annotations.
+- Replaced two `z.string().uuid()` calls with `z.uuid()` and two `error.flatten()` calls with `z.flattenError(...)`.
+- Verification passed: `npm run test:http -- --runTestsByPath modules/notifications/tests/notifications.http.test.mjs` reported 40/40 tests passed.
+- Verification passed: `npm run type-check` from `backend/` completed successfully.
+- A targeted source scan found no remaining chained UUID validators, deprecated `error.flatten()` calls, or non-readonly constructor service pattern in this file.
+- No new SonarQube analysis was run, so server closure awaits the next scan.
 
 ## SonarQube Connection and Unresolved Findings
 

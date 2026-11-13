@@ -36,3 +36,19 @@ test('Telegram action delivery retries plain text when Telegram rejects HTML ent
     fetchMock.mockRestore();
   }
 });
+
+test.each([
+  ['before <b>bold</b> after', 'before bold after'],
+  ['before <broken <<tag> after', 'before  after'],
+  ['before <<unfinished', 'before <<unfinished'],
+])('plain text fallback handles markup in %s', async (message, expected) => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce({ ok: false, json: async () => ({ ok: false, description: "can't parse entities" }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) });
+  try {
+    await new TelegramService().sendActionNotification({ message }, { id: 'user-1' });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).text).toBe(expected);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});

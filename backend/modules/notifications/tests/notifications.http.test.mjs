@@ -5,7 +5,7 @@ import { configureEnvironment, createTestApp } from '../../auth/tests/support/ht
 import { createStore } from '../../employees/tests/support/store.mjs';
 import { cacheService } from '../../../services/cache.service.js';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/notifications_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/notifications_http_test');
 process.env.TELEGRAM_WEBHOOK_SECRET = '';
 const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
@@ -43,7 +43,8 @@ describe.each(['/api', '/api/v1'])('%s notifications and announcements', prefix 
   });
 
   test('Telegram webhook remains public and reports an unconfigured secret', async () => {
-    await request(app).post(`${prefix}/notifications/telegram/webhook`).send({}).expect(503);
+    const response = await request(app).post(`${prefix}/notifications/telegram/webhook`).send({}).expect(503);
+    expect(response.body).toEqual({ success: false, message: 'Telegram webhook is not configured' });
   });
 
   test('notification list keeps branch and personal visibility', async () => {

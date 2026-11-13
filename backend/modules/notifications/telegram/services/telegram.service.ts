@@ -10,6 +10,20 @@ export interface TelegramActionInput {
   chat_id?: string;
 }
 
+function stripTags(message: string): string {
+  let result = '';
+  let position = 0;
+  while (position < message.length) {
+    const start = message.indexOf('<', position);
+    if (start === -1) break;
+    const end = message.indexOf('>', start + 1);
+    if (end === -1) break;
+    result += message.slice(position, start);
+    position = end + 1;
+  }
+  return result + message.slice(position);
+}
+
 function buildActionButton(input: TelegramActionInput) {
   if (!input.buttonText || !input.buttonUrl) return undefined;
   const target = new URL(input.buttonUrl);
@@ -85,7 +99,7 @@ export class TelegramService {
       try {
         response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
-          body: JSON.stringify({ chat_id: chatId, text: plain ? input.message.replace(/<[^>]*>/g, '') : input.message,
+          body: JSON.stringify({ chat_id: chatId, text: plain ? stripTags(input.message) : input.message,
             ...(plain ? {} : { parse_mode: 'HTML' }), disable_web_page_preview: true, ...(markup ? { reply_markup: markup } : {}) }),
         });
       } catch { throw new AppError('Telegram request timed out or failed', 504); }

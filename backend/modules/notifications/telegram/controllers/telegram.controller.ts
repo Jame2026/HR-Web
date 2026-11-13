@@ -14,7 +14,7 @@ const messageSchema = z.object({
 }).strict();
 
 export class TelegramController extends BaseController {
-  constructor(private service: TelegramService = telegramService) { super(); }
+  constructor(private readonly service: TelegramService = telegramService) { super(); }
 
   enabled = async (_req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, { enabled: await this.service.isActionNotificationsEnabled() }); }
@@ -24,7 +24,7 @@ export class TelegramController extends BaseController {
   send = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = messageSchema.safeParse(req.body);
-      if (!input.success) throw new ValidationError('Invalid Telegram message', input.error.flatten());
+      if (!input.success) throw new ValidationError('Invalid Telegram message', z.flattenError(input.error));
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
       await this.service.sendActionNotification(input.data, { id: req.user.id, email: req.user.email });
       return this.ok(res, { sent: true });

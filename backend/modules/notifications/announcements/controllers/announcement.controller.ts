@@ -7,7 +7,7 @@ import { getModuleAccess } from '../../../../middleware/guards/module-access.mid
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 
 export class AnnouncementController extends BaseController {
-  constructor(private service: AnnouncementService = announcementService) { super(); }
+  constructor(private readonly service: AnnouncementService = announcementService) { super(); }
 
   private async requireVisibleAnnouncement(req: Request, id: string) {
     const announcement = await this.service.getAccessMetadata(id);
@@ -22,8 +22,8 @@ export class AnnouncementController extends BaseController {
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ branchId: z.string().uuid() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('A valid branch ID is required', query.error.flatten());
+      const query = z.object({ branchId: z.uuid() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('A valid branch ID is required', z.flattenError(query.error));
       const access = await getModuleAccess(req, 'announcements');
       const allowedBranch = access.branchId ?? req.user?.branchId ?? null;
       if (!access.global && (!allowedBranch || query.data.branchId !== allowedBranch)) {
@@ -42,9 +42,9 @@ export class AnnouncementController extends BaseController {
 
   save = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const schema = z.object({ title: z.string().trim().min(1).max(300), content: z.string(), category: z.string(), priority: z.enum(['urgent', 'high', 'normal']), urgent_alert_hours: z.number().int().min(1).max(168), pinned: z.boolean(), visible_to: z.enum(['all', 'hq', 'management']), author_name: z.string(), author_role: z.string(), branch_id: z.string().uuid().nullable() }).strict();
+      const schema = z.object({ title: z.string().trim().min(1).max(300), content: z.string(), category: z.string(), priority: z.enum(['urgent', 'high', 'normal']), urgent_alert_hours: z.number().int().min(1).max(168), pinned: z.boolean(), visible_to: z.enum(['all', 'hq', 'management']), author_name: z.string(), author_role: z.string(), branch_id: z.uuid().nullable() }).strict();
       const body = schema.safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid announcement', body.error.flatten());
+      if (!body.success) throw new ValidationError('Invalid announcement', z.flattenError(body.error));
       const access = await getModuleAccess(req, 'announcements');
       if (!access.hasModule || !canAccessRecord(access, { branchId: body.data.branch_id }, { allowOwn: false })) throw new ForbiddenError();
       if ((req.params.id as string) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test((req.params.id as string))) throw new ValidationError('Invalid announcement ID');

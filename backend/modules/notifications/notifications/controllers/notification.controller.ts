@@ -8,17 +8,17 @@ import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js
 const schema = z.object({
   title: z.string().trim().min(1).max(500), message: z.string().max(4000).optional(),
   type: z.enum(['info', 'warning', 'success', 'error']).default('info'), source: z.string().trim().max(100).default('employees'),
-  entity_id: z.string().uuid().nullable().optional(), recipient_user_id: z.string().max(255).nullable().optional(),
-  branch_id: z.string().uuid().nullable().optional(),
+  entity_id: z.uuid().nullable().optional(), recipient_user_id: z.string().max(255).nullable().optional(),
+  branch_id: z.uuid().nullable().optional(),
 }).strict();
 
 export class NotificationController extends BaseController {
-  constructor(private service: NotificationService = notificationService) { super(); }
+  constructor(private readonly service: NotificationService = notificationService) { super(); }
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ unread: z.enum(['true', 'false']).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), entityId: z.string().uuid().optional(), since: z.string().datetime({ offset: true }).optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid notification filters', query.error.flatten());
+      const query = z.object({ unread: z.enum(['true', 'false']).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), entityId: z.uuid().optional(), since: z.iso.datetime({ offset: true }).optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid notification filters', z.flattenError(query.error));
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
       const rows = await this.service.list(req.user.id, req.user.branchId, { unread: query.data.unread === 'true', entityId: query.data.entityId, since: query.data.since ? new Date(query.data.since) : undefined, limit: query.data.limit || 40 });
       return this.ok(res, rows);
@@ -27,7 +27,7 @@ export class NotificationController extends BaseController {
 
   markOneRead = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid notification ID');
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
       return this.ok(res, await this.service.markRead(id.data, req.user.id));
@@ -36,7 +36,7 @@ export class NotificationController extends BaseController {
 
   markRead = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const idSchema = z.string().uuid();
+      const idSchema = z.uuid();
       const body = z.object({ ids: z.array(idSchema).max(1000).optional(), all: z.boolean().optional() }).strict().safeParse(req.body);
       if (!body.success || (!body.data.all && !body.data.ids?.length)) throw new ValidationError('Provide ids or all: true');
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
@@ -47,7 +47,7 @@ export class NotificationController extends BaseController {
 
   removeMany = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ ids: z.array(z.string().uuid()).min(1).max(1000) }).strict().safeParse(req.body);
+      const body = z.object({ ids: z.array(z.uuid()).min(1).max(1000) }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Provide notification ids');
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
       const access = await getModuleAccess(req, 'notifications');
