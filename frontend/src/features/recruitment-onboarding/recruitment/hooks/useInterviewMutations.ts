@@ -30,7 +30,7 @@ export function useInterviewMutations({ loadData }: UseInterviewMutationsProps) 
     async (interviewId: string, feedbackNotes: string, feedbackScore: number) => {
       setSavingFeedback(true);
       try {
-        await api.patch(`/recruitment/interviews/${encodeURIComponent(interviewId)}/feedback`, {
+        await api.post(`/recruitment/interviews/${encodeURIComponent(interviewId)}/feedback`, {
           feedback: feedbackNotes.trim(),
           score: feedbackScore,
         });

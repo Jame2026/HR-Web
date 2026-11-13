@@ -144,7 +144,7 @@ async function main() {
   });
   if (!firstTask) throw new Error('Onboarding checklist task was not created');
   const completedChecklist = await fetch(`${base}/onboarding/checklist-tasks/${firstTask.id}`, {
-    method: 'PATCH', headers, body: JSON.stringify({ completed: true }),
+    method: 'PUT', headers, body: JSON.stringify({ completed: true }),
   });
   const checklistBody = await completedChecklist.json() as { data?: { completed?: boolean }; message?: string };
   if (!completedChecklist.ok || checklistBody.data?.completed !== true) {
@@ -167,7 +167,7 @@ async function main() {
   console.log('PASS offboarding request creation');
 
   const requestStatus = await fetch(`${base}/offboarding/requests/${offboardingId}`, {
-    method: 'PATCH', headers, body: JSON.stringify({ status: 'completed' }),
+    method: 'PUT', headers, body: JSON.stringify({ status: 'completed' }),
   });
   const requestStatusBody = await requestStatus.json() as { data?: { status?: string }; message?: string };
   if (!requestStatus.ok || requestStatusBody.data?.status !== 'completed') {
@@ -184,7 +184,7 @@ async function main() {
   offboardingTaskId = taskBody.data.id;
 
   const completed = await fetch(`${base}/offboarding/tasks/${offboardingTaskId}`, {
-    method: 'PATCH', headers, body: JSON.stringify({ status: 'completed' }),
+    method: 'PUT', headers, body: JSON.stringify({ status: 'completed' }),
   });
   const completedBody = await completed.json() as { data?: { status?: string }; message?: string };
   if (!completed.ok || completedBody.data?.status !== 'completed') {

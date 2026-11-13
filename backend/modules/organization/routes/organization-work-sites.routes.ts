@@ -179,7 +179,7 @@ router.post('/work-sites', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch('/work-sites/:id', async (req, res, next) => {
+router.put('/work-sites/:id', async (req, res, next) => {
   try {
     const access = await requireModuleAccess(req, 'branches');
     const siteId = id(req.params.id);

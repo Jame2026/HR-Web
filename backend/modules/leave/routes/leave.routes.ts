@@ -20,6 +20,6 @@ router.post('/:id/decision', validateBody(z.object({
   note: z.string().max(2000).optional(),
 }).strict()), leaveController.decision);
 router.get('/:id/decision-state', leaveController.decisionState);
-router.patch('/:id/approve', leaveController.approve);
+router.post('/:id/approve', leaveController.approve);
 
 export const leaveRoutes = router;

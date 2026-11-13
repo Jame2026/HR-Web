@@ -32,7 +32,7 @@ export async function runScenarios02(context: E2EContext) {
         const headers = { ...authHeaders, Authorization: `Bearer ${currentSession.accessToken}` };
 
         const metadataResponse = await fetch(`${baseUrl}/api/v1/auth/me`, {
-          method: 'PATCH', headers,
+          method: 'PUT', headers,
           body: JSON.stringify({ metadata: { display_name: 'E2E Profile User', e2e_marker: suffix } }),
         });
         if (!metadataResponse.ok) throw new Error(`Profile metadata update returned HTTP ${metadataResponse.status}`);
@@ -68,7 +68,7 @@ export async function runScenarios02(context: E2EContext) {
       }
     });
 
-    await step('Profile', 'PATCH /api/v1/employees/:id persists profile name and linked account display name atomically', async () => {
+    await step('Profile', 'PUT /api/v1/employees/:id persists profile name and linked account display name atomically', async () => {
       const email = `e2e_profile_${Date.now()}_${randomSuffix()}@example.test`;
       let employeeId: string | null = null;
       let assignmentId: bigint | null = null;
@@ -85,7 +85,7 @@ export async function runScenarios02(context: E2EContext) {
         assignmentId = assignment.id;
 
         const response = await fetch(`${baseUrl}/api/v1/employees/${employee.id}`, {
-          method: 'PATCH',
+          method: 'PUT',
           headers: authHeaders,
           body: JSON.stringify({ first_name: 'E2E', last_name: 'After' }),
         });
@@ -122,7 +122,7 @@ export async function runScenarios02(context: E2EContext) {
         });
         employeeId = employee.id;
         const synced = await fetch(`${baseUrl}/api/v1/employees/${employee.id}`, {
-          method: 'PATCH', headers: authHeaders,
+          method: 'PUT', headers: authHeaders,
           body: JSON.stringify({ education: 'Updated education', candidateProfile: { education: 'Updated education', skills: ['SQL', 'Testing'] } }),
         });
         if (!synced.ok) throw new Error(`Atomic profile sync returned HTTP ${synced.status}: ${(await synced.text()).slice(0, 180)}`);
@@ -139,7 +139,7 @@ export async function runScenarios02(context: E2EContext) {
         });
         orphanEmployeeId = orphan.id;
         const rejected = await fetch(`${baseUrl}/api/v1/employees/${orphan.id}`, {
-          method: 'PATCH', headers: authHeaders,
+          method: 'PUT', headers: authHeaders,
           body: JSON.stringify({ education: 'Must rollback', candidateProfile: { education: 'Must rollback' } }),
         });
         if (rejected.status !== 404) throw new Error(`Missing linked candidate should return 404; got ${rejected.status}`);

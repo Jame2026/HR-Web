@@ -85,9 +85,9 @@ try {
   const crossTask = await call('POST', '/onboarding/checklist-tasks', tokens.hr, { onboarding_request_id: otherReq.id, task_name: 'X' });
   check('cannot add tasks to another branch onboarding', crossTask.status === 403, crossTask.body);
 
-  const done = await call('PATCH', `/onboarding/checklist-tasks/${taskId}`, tokens.staff, { completed: true, completed_at: new Date().toISOString(), completed_by: 'Sam' });
+  const done = await call('PUT', `/onboarding/checklist-tasks/${taskId}`, tokens.staff, { completed: true, completed_at: new Date().toISOString(), completed_by: 'Sam' });
   check('employee completes own checklist task', done.status === 200 && done.body.data?.completed === true, done.body);
-  const rename = await call('PATCH', `/onboarding/checklist-tasks/${taskId}`, tokens.staff, { task_name: 'Skip' });
+  const rename = await call('PUT', `/onboarding/checklist-tasks/${taskId}`, tokens.staff, { task_name: 'Skip' });
   check('employee cannot rename own checklist task', rename.status === 403, rename.body);
 
   const ownTasks = await call('GET', `/onboarding/checklist-tasks?onboarding_request_id=${reqId}`, tokens.staff);
@@ -120,7 +120,7 @@ try {
   check('branch HR opens offboarding; last_day as YYYY-MM-DD', off.status === 201 && off.body.data?.last_day === '2026-12-31', off.body);
   const offTask = await call('POST', '/offboarding/tasks', tokens.hr, { offboarding_id: off.body.data?.id, title: 'Return laptop', status: 'pending' });
   check('branch HR adds an offboarding task', offTask.status === 201, offTask.body);
-  const staffOff = await call('PATCH', `/offboarding/tasks/${offTask.body.data?.id}`, tokens.staff, { status: 'done' });
+  const staffOff = await call('PUT', `/offboarding/tasks/${offTask.body.data?.id}`, tokens.staff, { status: 'done' });
   check('employee cannot change offboarding tasks', staffOff.status === 403, staffOff.body);
 
   const activity = await call('GET', `/onboarding/requests/${reqId}/activity`, tokens.hr);

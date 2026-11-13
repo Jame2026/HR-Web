@@ -37,7 +37,7 @@ export function useHiringRequestDecision({
   const handleAssignHrOfficer = useCallback(
     async (requestId: string, hrId: string | null, hrName: string | null) => {
       try {
-        await api.patch(
+        await api.post(
           `/recruitment/hiring-requests/${encodeURIComponent(requestId)}/assignment`,
           { employeeId: hrId }
         );

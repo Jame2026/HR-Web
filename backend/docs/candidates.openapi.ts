@@ -77,7 +77,7 @@ export const candidateOpenApiPaths = {
     }, true),
   },
   '/recruitment/jobs/{id}': {
-    patch: operation('Update an in-scope job posting', [idParameter], {
+    put: operation('Update an in-scope job posting', [idParameter], {
       type: 'object', additionalProperties: false, minProperties: 1, properties: {
         title: { type: 'string', minLength: 1, maxLength: 500 }, department: { type: 'string', maxLength: 500, nullable: true },
         branch_id: { ...uuid, nullable: true }, description: text, location: { type: 'string', maxLength: 500, nullable: true },
@@ -89,7 +89,7 @@ export const candidateOpenApiPaths = {
     delete: operation('Soft-delete an in-scope job posting', [idParameter]),
   },
   '/recruitment/jobs/{id}/status': {
-    patch: operation('Change an in-scope job posting status', [idParameter], {
+    post: operation('Change an in-scope job posting status', [idParameter], {
       type: 'object', additionalProperties: false, required: ['status'],
       properties: { status: { type: 'string', enum: ['active', 'closed'] } },
     }),
@@ -112,10 +112,10 @@ export const candidateOpenApiPaths = {
     ]),
   },
   '/recruitment/candidates/{id}/profile': {
-    patch: operation('Update candidate profile fields; job and approval stage changes use dedicated workflows', [idParameter], patchProfile),
+    put: operation('Update candidate profile fields; job and approval stage changes use dedicated workflows', [idParameter], patchProfile),
   },
   '/recruitment/candidates/{id}/stage': {
-    patch: operation('Move a candidate to a recruitment stage and synchronize their application stage', [idParameter], {
+    post: operation('Move a candidate to a recruitment stage and synchronize their application stage', [idParameter], {
       type: 'object', additionalProperties: false, required: ['stage'], properties: { stage: { type: 'string', minLength: 1, maxLength: 80 } },
     }),
   },
@@ -127,14 +127,14 @@ export const candidateOpenApiPaths = {
     post: operation('Save a stage evaluation and append candidate evidence atomically', [idParameter], { type: 'object', additionalProperties: false, required: ['interviewerId', 'date', 'score', 'feedback', 'notes'], properties: { interviewId: uuid, interviewerId: { ...uuid, nullable: true }, date: { type: 'string', format: 'date-time' }, score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string' }, notes: { type: 'string', maxLength: 4000 }, documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } }, evidence: { type: 'object', additionalProperties: true } } }),
   },
   '/recruitment/interviews/{id}/feedback': {
-    patch: operation('Submit interview scorecard feedback', [idParameter], { type: 'object', additionalProperties: false, required: ['score', 'feedback'], properties: { score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string', nullable: true } } }),
+    post: operation('Submit interview scorecard feedback', [idParameter], { type: 'object', additionalProperties: false, required: ['score', 'feedback'], properties: { score: { type: 'number', minimum: 0, maximum: 5 }, feedback: { type: 'string', nullable: true } } }),
   },
   '/recruitment/interviews/{id}': {
-    patch: operation('Update a scheduled candidate interview', [idParameter], { type: 'object', additionalProperties: false, required: ['candidate_id', 'interviewer_id', 'scheduled_at', 'duration_minutes', 'type', 'notes'], properties: { candidate_id: uuid, interviewer_id: { ...uuid, nullable: true }, scheduled_at: { type: 'string', format: 'date-time' }, duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 }, type: { type: 'string', enum: ['video', 'in-person', 'phone'] }, notes: { type: 'string', nullable: true } } }),
+    put: operation('Update a scheduled candidate interview', [idParameter], { type: 'object', additionalProperties: false, required: ['candidate_id', 'interviewer_id', 'scheduled_at', 'duration_minutes', 'type', 'notes'], properties: { candidate_id: uuid, interviewer_id: { ...uuid, nullable: true }, scheduled_at: { type: 'string', format: 'date-time' }, duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 }, type: { type: 'string', enum: ['video', 'in-person', 'phone'] }, notes: { type: 'string', nullable: true } } }),
     delete: operation('Cancel and soft-delete a candidate interview', [idParameter]),
   },
   '/recruitment/candidates/{id}/rating': {
-    patch: operation('Rate a candidate', [idParameter], rating),
+    post: operation('Rate a candidate', [idParameter], rating),
   },
   '/recruitment/candidates/{id}/applications': {
     get: operation('List a candidate’s applications in caller scope', [idParameter]),
@@ -145,7 +145,7 @@ export const candidateOpenApiPaths = {
     }, true),
   },
   '/recruitment/candidates/{id}/resume': {
-    patch: operation('Update the candidate primary resume reference', [idParameter], {
+    put: operation('Update the candidate primary resume reference', [idParameter], {
       type: 'object', additionalProperties: false, required: ['resume_url', 'resume_name'], properties: {
         resume_url: { type: 'string', maxLength: 4000 },
         resume_name: { type: 'string', minLength: 1, maxLength: 500 },
@@ -154,6 +154,6 @@ export const candidateOpenApiPaths = {
   },
   '/recruitment/candidates/{id}/documents': {
     post: operation('Append a document without losing concurrent uploads', [idParameter], document, true),
-    patch: operation('Replace candidate document metadata and optional primary resume fields', [idParameter], { type: 'object', additionalProperties: false, required: ['documents'], properties: { documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } }, resume_url: { type: 'string', maxLength: 4000, nullable: true }, resume_name: { type: 'string', maxLength: 500, nullable: true } } }),
+    put: operation('Replace candidate document metadata and optional primary resume fields', [idParameter], { type: 'object', additionalProperties: false, required: ['documents'], properties: { documents: { type: 'array', maxItems: 200, items: { type: 'object', additionalProperties: true } }, resume_url: { type: 'string', maxLength: 4000, nullable: true }, resume_name: { type: 'string', maxLength: 500, nullable: true } } }),
   },
 };

@@ -3,13 +3,13 @@ import { api } from "@/shared/lib/apiClient";
 type Result<T> = { data: T | null; error: { message: string; status?: number; code?: string; details?: string } | null };
 
 /**
- * PATCH /employees/:id. Returns the { data, error } shape so existing callers keep their
+ * PUT /employees/:id. Returns the { data, error } shape so existing callers keep their
  * error handling. The server checks access per field: own contact details, 'employees' for the rest,
  * and 'payroll' for pay fields.
  */
 export async function updateEmployee<T = any>(id: string, patch: Record<string, unknown>): Promise<Result<T>> {
   try {
-    return { data: await api.patch<T>(`/employees/${encodeURIComponent(id)}`, patch), error: null };
+    return { data: await api.put<T>(`/employees/${encodeURIComponent(id)}`, patch), error: null };
   } catch (err: any) {
     const status = err?.statusCode;
     // 409 = duplicate email/phone; reported with Postgres's unique-violation code so existing checks still match.

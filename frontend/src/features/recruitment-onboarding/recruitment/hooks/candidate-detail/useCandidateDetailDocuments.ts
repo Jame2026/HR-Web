@@ -41,7 +41,7 @@ export function useCandidateDetailDocuments({
         const allDocs = [...existingDocs, ...newDocs];
         const primaryDoc = allDocs[0] || null;
 
-        await api.patch(`/recruitment/candidates/${id}/documents`, {
+        await api.put(`/recruitment/candidates/${id}/documents`, {
             documents: allDocs,
             resume_url: primaryDoc?.url || null,
             resume_name: primaryDoc?.name || null,
@@ -102,7 +102,7 @@ export function useCandidateDetailDocuments({
 
         const allDocs = [...existingDocs, newDoc];
 
-        await api.patch(`/recruitment/candidates/${id}/documents`, { documents: allDocs });
+        await api.put(`/recruitment/candidates/${id}/documents`, { documents: allDocs });
 
         setCandidate((prev) => (prev ? { ...prev, documents: allDocs } : prev));
         toast("Evidence Uploaded", `Document attached to "${stageKey}" stage.`, "success");
@@ -126,7 +126,7 @@ export function useCandidateDetailDocuments({
       const primaryDoc = remaining[0] || null;
 
       try {
-        await api.patch(`/recruitment/candidates/${id}/documents`, {
+        await api.put(`/recruitment/candidates/${id}/documents`, {
             documents: remaining,
             resume_url: primaryDoc?.url || null,
             resume_name: primaryDoc?.name || null,

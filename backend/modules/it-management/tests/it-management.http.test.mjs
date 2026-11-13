@@ -32,12 +32,12 @@ beforeEach(async () => {
 describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
   test.each([
     ['POST', '/it/tickets'],
-    ['PATCH', '/it/tickets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/status'],
+    ['POST', '/it/tickets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/status'],
     ['DELETE', '/it/tickets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['GET', '/it/management-data'],
     ['POST', '/it/assets'],
     ['POST', '/it/assets/assign-by-tags'],
-    ['PATCH', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
+    ['PUT', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['DELETE', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
   ])('%s %s remains mounted and requires authentication', async (method, path) => {
     await request(app)[method.toLowerCase()](prefix + path).send({}).expect(401);
@@ -49,7 +49,7 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     const id = create.body.data.id;
     expect(create.body.data.status).toBe('open');
 
-    const update = await request(app).patch(`${prefix}/it/tickets/${id}/status`).auth(staffToken, { type: 'bearer' })
+    const update = await request(app).post(`${prefix}/it/tickets/${id}/status`).auth(staffToken, { type: 'bearer' })
       .send({ status: 'resolved' }).expect(200);
     expect(update.body.data.status).toBe('resolved');
     expect(update.body.data.resolved_at).toBeTruthy();

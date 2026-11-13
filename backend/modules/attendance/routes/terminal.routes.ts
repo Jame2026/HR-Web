@@ -36,18 +36,18 @@ router.use(async (req, _res, next) => {
 
 router.get('/dashboard', terminalController.dashboard);
 router.post('/locations', validateBody(locationInput), terminalController.createLocation);
-router.patch('/locations/:id', validateBody(locationInput.partial()), terminalController.updateLocation);
+router.put('/locations/:id', validateBody(locationInput.partial()), terminalController.updateLocation);
 router.delete('/locations/:id', terminalController.deleteLocation);
 router.post('/devices', validateBody(deviceInput), terminalController.createDevice);
-router.patch('/devices/:id', validateBody(deviceInput.partial()), terminalController.updateDevice);
+router.put('/devices/:id', validateBody(deviceInput.partial()), terminalController.updateDevice);
 router.delete('/devices/:id', terminalController.deleteDevice);
 router.post('/devices/:id/ping', terminalController.pingDevice);
 router.post('/devices/:id/sync-employees', validateBody(z.object({ employeeIds: z.array(uuid).max(500).optional() }).strict()), terminalController.syncEmployees);
 router.post('/commands', validateBody(z.object({ commands: z.array(commandInput).min(1).max(1000) }).strict()), terminalController.queueCommands);
 router.get('/device-identifications', terminalController.deviceIdentifications);
 router.post('/device-identifications', validateBody(deviceIdentificationInput), terminalController.createDeviceIdentification);
-router.patch('/device-identifications/:id/status', validateBody(z.object({ status: z.enum(['approved', 'rejected']) }).strict()), terminalController.updateDeviceIdentificationStatus);
-router.patch('/employees/:id/biometric-pin', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), terminalController.updateEmployeePin);
-router.patch('/employees/:id/device-user-id', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), terminalController.updateEmployeePin);
+router.post('/device-identifications/:id/status', validateBody(z.object({ status: z.enum(['approved', 'rejected']) }).strict()), terminalController.updateDeviceIdentificationStatus);
+router.put('/employees/:id/biometric-pin', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), terminalController.updateEmployeePin);
+router.put('/employees/:id/device-user-id', validateBody(z.object({ biometric_user_id: z.string().trim().regex(/^\d{1,14}$/).nullable() }).strict()), terminalController.updateEmployeePin);
 
 export const terminalRoutes = router;

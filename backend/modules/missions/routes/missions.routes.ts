@@ -22,7 +22,7 @@ router.post('/scheduled-task', missionsController.submitScheduledTask);
 router.get('/:id', missionsController.getOne);
 router.get('/:id/comments', missionsController.getComments);
 router.post('/:id/comments', validateBody(MissionCommentSchema), missionsController.addComment);
-router.patch('/:id', validateBody(MissionUpdateSchema), missionsController.update);
+router.put('/:id', validateBody(MissionUpdateSchema), missionsController.update);
 router.delete('/:id', missionsController.remove);
 
 export const missionsRoutes = router;

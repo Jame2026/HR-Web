@@ -1,4 +1,4 @@
-﻿/* eslint-disable react-refresh/only-export-components */
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import {
@@ -164,7 +164,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const updateProfile = useCallback(async (updates: UserProfileUpdates) => {
-    const result = await api.patch<{ user_metadata: Record<string, any> }>("/auth/me", { metadata: updates });
+    const result = await api.put<{ user_metadata: Record<string, any> }>("/auth/me", { metadata: updates });
     setUser((prev) => (prev ? { ...prev, user_metadata: result.user_metadata ?? prev.user_metadata } : prev));
   }, []);
 

@@ -89,7 +89,7 @@ export function useTicketMutations({
   const updateTicketStatus = useCallback(
     async (id: string, status: string) => {
       try {
-        await api.patch(`/it/tickets/${id}/status`, { status });
+        await api.post(`/it/tickets/${id}/status`, { status });
       } catch {
         toast("Error", "Failed to update ticket status", "error");
         return;

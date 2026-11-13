@@ -45,7 +45,7 @@ router.post('/otp/verify', dynamicOtpLimiter, validate(OtpVerifySchema), authCon
 
 // Authenticated routes
 router.get('/me', authenticate, authController.me);
-router.patch('/me', authenticate, validate(UpdateProfileSchema), authController.updateProfile);
+router.put('/me', authenticate, validate(UpdateProfileSchema), authController.updateProfile);
 router.post('/change-password', authenticate, validate(ChangePasswordSchema), authController.changePassword);
 router.post('/update-password', authenticate, validate(ChangePasswordSchema), authController.updatePassword);
 

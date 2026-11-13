@@ -39,7 +39,7 @@ export function usePositions(branchId?: string) {
     try {
       const payload = { name: form.name.trim(), tax_position: form.tax_position.trim() || null, status: form.status };
       if (selectedPosition && (currentView === "edit" || currentView === "create")) {
-        await api.patch(`/organization/positions/${selectedPosition.id}`, payload);
+        await api.put(`/organization/positions/${selectedPosition.id}`, payload);
         toast(`Position "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/positions", { ...payload, sort_order: positions.length });
@@ -57,7 +57,7 @@ export function usePositions(branchId?: string) {
   const handleToggleStatus = async (pos: Position) => {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
-      await api.patch(`/organization/positions/${pos.id}`, { status: nextStatus });
+      await api.put(`/organization/positions/${pos.id}`, { status: nextStatus });
       toast(`Position "${pos.name}" is now ${nextStatus}`, "success");
       await fetchPositions();
     } catch (err) {

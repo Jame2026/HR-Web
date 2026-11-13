@@ -90,7 +90,7 @@ router.post('/meeting-rooms/rooms', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
+router.put('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
     const parsed = roomInput.partial().strict().safeParse(req.body);
@@ -142,7 +142,7 @@ router.post('/meeting-rooms/bookings', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
+router.put('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.bookingId).success) throw new ValidationError('Invalid booking ID');
     const parsed = bookingPatchInput.safeParse(req.body);

@@ -37,7 +37,7 @@ export async function executeAutoCheckout({
     ? `${todayRecord.notes}\nAuto checkout at ${autoCheckoutLabel} (forgot to check out at ${shiftEndLabel})`
     : `Auto checkout at ${autoCheckoutLabel} (forgot to check out at ${shiftEndLabel})`;
 
-  await api.patch(`/attendance/records/${todayRecord.id}/auto-checkout`, {
+  await api.post(`/attendance/records/${todayRecord.id}/auto-checkout`, {
     clock_out: autoCheckoutTimeStr,
     hours_worked: hoursWorked,
     notes: autoNote,

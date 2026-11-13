@@ -21,7 +21,7 @@ export function useExitTypesMutations(
             status: form.status,
             display_order: Number(form.display_order) || 0,
           };
-          await api.patch(`/hr/exit-types/${id}`, updatePayload);
+          await api.put(`/hr/exit-types/${id}`, updatePayload);
           toast("Exit Type Updated", "Exit type updated in database", "success");
         } else {
           const insertPayload = {
@@ -52,7 +52,7 @@ export function useExitTypesMutations(
     async (item: ExitTypeSetting) => {
       const nextStatus = item.status === "active" ? "inactive" : "active";
       try {
-        await api.patch(`/hr/exit-types/${item.id}`, { status: nextStatus });
+        await api.put(`/hr/exit-types/${item.id}`, { status: nextStatus });
         await loadData();
         toast("Status Updated", `Exit type is now ${nextStatus}`, "success");
       } catch (error: any) { toast("Error", error?.message || "Could not update exit type", "error"); }

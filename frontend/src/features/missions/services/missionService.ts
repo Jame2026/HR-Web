@@ -78,7 +78,7 @@ export async function addMissionComment(id: string, content: string) {
 }
 
 export async function updateMissionAttachment(id: string, payload: { attachment_url: string; attachment_name?: string }): Promise<void> {
-  await api.patch(`/missions/${id}`, payload);
+  await api.put(`/missions/${id}`, payload);
 }
 
 export async function deleteMission(id: string): Promise<void> {
@@ -86,7 +86,7 @@ export async function deleteMission(id: string): Promise<void> {
 }
 
 export async function updateMissionStatus(id: string, status: string): Promise<void> {
-  await api.patch(`/missions/${id}`, { status });
+  await api.put(`/missions/${id}`, { status });
 }
 
 export async function fetchMissionTypes(): Promise<MissionTypeOption[]> {

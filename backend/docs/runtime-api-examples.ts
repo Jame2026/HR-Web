@@ -18,7 +18,7 @@ export const runtimeRequestExamples: Record<string, Examples> = {
   'post /auth/password-reset/request': { request: example('Request administrator approval; leave honeypot fields empty', { identifier: 'tester@example.com', companyHp: '', honeypot: '', website: '' }) },
   'post /auth/otp/send': { email: example('Send an OTP to a configured test account', { identifier: 'tester@example.com' }) },
   'post /auth/otp/verify': { verify: example('Replace the sample OTP with the delivered code', { identifier: 'tester@example.com', otp: '123456' }) },
-  'patch /auth/me': { profile: example('Update the signed-in account metadata', { metadata: { display_name: 'API Tester' } }) },
+  'put /auth/me': { profile: example('Update the signed-in account metadata', { metadata: { display_name: 'API Tester' } }) },
   'post /auth/change-password': { change: example('Use the test account current password', { currentPassword: 'REPLACE_WITH_CURRENT_PASSWORD', newPassword: password }) },
   'post /auth/update-password': { update: example('Use the test account current password', { currentPassword: 'REPLACE_WITH_CURRENT_PASSWORD', newPassword: password }) },
   'post /auth/webauthn/register': {
@@ -41,7 +41,7 @@ export const runtimeRequestExamples: Record<string, Examples> = {
     reject: example('Reject an existing pending request', { requestId: id, action: 'reject', note: 'Rejected for API testing' }),
   },
   'post /auth/admin/app-roles': { create: example('Create a test role', { name: 'API Test Role', description: 'Disposable test role', is_admin: false, allowed_modules: ['employees'] }) },
-  'patch /auth/admin/app-roles/{id}': { update: example('Update a test role', { description: 'Updated in Swagger', allowed_modules: ['employees'] }) },
+  'put /auth/admin/app-roles/{id}': { update: example('Update a test role', { description: 'Updated in Swagger', allowed_modules: ['employees'] }) },
   'post /storage/upload-url': { upload: example('Create a URL for a new test object', { key: 'documents/api-tests/swagger-test.txt', contentType: 'text/plain' }) },
   'post /storage/download-url': { download: example('Sign an existing test object', { key: 'documents/api-tests/swagger-test.txt' }) },
   'post /storage/delete': { remove: example('Delete the disposable test object', { key: 'documents/api-tests/swagger-test.txt' }) },

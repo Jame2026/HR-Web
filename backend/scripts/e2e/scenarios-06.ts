@@ -44,9 +44,9 @@ export async function runScenarios06(context: E2EContext) {
       }
     });
 
-    await step('Missions', 'PATCH /api/v1/missions/:id updates the mission in Prisma', async () => {
+    await step('Missions', 'PUT /api/v1/missions/:id updates the mission in Prisma', async () => {
       const res = await fetch(`${baseUrl}/api/v1/missions/${context.createdMissionId}`, {
-        method: 'PATCH', headers: authHeaders,
+        method: 'PUT', headers: authHeaders,
         body: JSON.stringify({ title: 'E2E Updated Mission', status: 'in_progress' }),
       });
       if (!res.ok) throw new Error(`Mission update returned HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
@@ -56,12 +56,12 @@ export async function runScenarios06(context: E2EContext) {
       }
     });
 
-    await step('Missions', 'PATCH /api/v1/missions/:id rejects team members from another branch', async () => {
+    await step('Missions', 'PUT /api/v1/missions/:id rejects team members from another branch', async () => {
       const employees = await prisma.employees.findMany({ where: { deleted_at: null }, select: { id: true, branch_id: true } });
       const foreignEmployee = employees.find((employee) => employee.branch_id !== context.createdMissionBranchId);
       if (!foreignEmployee) throw new Error('No employee from another branch is available for the mission isolation check');
       const res = await fetch(`${baseUrl}/api/v1/missions/${context.createdMissionId}`, {
-        method: 'PATCH', headers: authHeaders, body: JSON.stringify({ team_employee_ids: [foreignEmployee.id] }),
+        method: 'PUT', headers: authHeaders, body: JSON.stringify({ team_employee_ids: [foreignEmployee.id] }),
       });
       if (res.status !== 403) throw new Error(`Cross-branch mission team update should return 403; got ${res.status}`);
       const persisted = await prisma.missions.findUnique({ where: { id: context.createdMissionId }, select: { team_employee_ids: true } });

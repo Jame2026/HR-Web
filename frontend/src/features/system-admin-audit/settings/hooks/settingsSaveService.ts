@@ -13,7 +13,7 @@ export async function saveSiteSingleSetting(siteId: string, key: string, val: st
   }
 
   try {
-    await api.patch(`/reference/work-locations/${encodeURIComponent(siteId)}/schedule`, { settings: updatePayload });
+    await api.put(`/reference/work-locations/${encodeURIComponent(siteId)}/schedule`, { settings: updatePayload });
     return { error: null };
   } catch (error) {
     return { error };
@@ -27,7 +27,7 @@ export async function saveBranchSingleSetting(branchId: string, key: string, val
       : formatTimeSeconds(val);
 
   try {
-    await api.patch(`/reference/branches/${encodeURIComponent(branchId)}/schedule`, { settings: { [key]: updateVal } });
+    await api.put(`/reference/branches/${encodeURIComponent(branchId)}/schedule`, { settings: { [key]: updateVal } });
     return { error: null };
   } catch (error) {
     return { error };
@@ -59,7 +59,7 @@ export async function saveSiteBatch(
   }
 
   if (Object.keys(sitePayload).length > 0) {
-    await api.patch(`/reference/work-locations/${encodeURIComponent(siteId)}/schedule`, { settings: sitePayload });
+    await api.put(`/reference/work-locations/${encodeURIComponent(siteId)}/schedule`, { settings: sitePayload });
   }
 
   for (const key of systemKeys) {
@@ -87,7 +87,7 @@ export async function saveBranchBatch(
   }
 
   if (Object.keys(branchPayload).length > 0) {
-    await api.patch(`/reference/branches/${encodeURIComponent(branchId)}/schedule`, { settings: branchPayload });
+    await api.put(`/reference/branches/${encodeURIComponent(branchId)}/schedule`, { settings: branchPayload });
   }
 
   for (const key of systemKeys) {

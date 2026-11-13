@@ -40,7 +40,7 @@ export function useContractTypes(branchId?: string) {
       }
       const payload = { name: form.name.trim(), term: form.term, period_months: periodMonths, alert_days_before: alertDays, status: form.status };
       if (selectedContractType && (currentView === "edit" || currentView === "create")) {
-        await api.patch(`/organization/contract-types/${selectedContractType.id}`, payload);
+        await api.put(`/organization/contract-types/${selectedContractType.id}`, payload);
         toast(`Contract type "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/contract-types", { ...payload, sort_order: contractTypes.length });
@@ -58,7 +58,7 @@ export function useContractTypes(branchId?: string) {
   const handleToggleStatus = async (pos: ContractType) => {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
-      await api.patch(`/organization/contract-types/${pos.id}`, { status: nextStatus });
+      await api.put(`/organization/contract-types/${pos.id}`, { status: nextStatus });
       toast(`Contract type "${pos.name}" is now ${nextStatus}`, "success");
       await fetchContractTypes();
     } catch (err) {

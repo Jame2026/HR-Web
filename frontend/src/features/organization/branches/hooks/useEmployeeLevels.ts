@@ -36,7 +36,7 @@ export function useEmployeeLevels(branchId?: string) {
     try {
       const payload = { name: form.name.trim(), remark: form.remark.trim() || null, status: form.status };
       if (selectedEmployeeLevel && (modalMode === "edit" || modalMode === "create")) {
-        await api.patch(`/organization/employee-levels/${selectedEmployeeLevel.id}`, payload);
+        await api.put(`/organization/employee-levels/${selectedEmployeeLevel.id}`, payload);
         toast(`Employee level "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/employee-levels", { ...payload, sort_order: employeeLevels.length });
@@ -54,7 +54,7 @@ export function useEmployeeLevels(branchId?: string) {
   const handleToggleStatus = async (pos: EmployeeLevel) => {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
-      await api.patch(`/organization/employee-levels/${pos.id}`, { status: nextStatus });
+      await api.put(`/organization/employee-levels/${pos.id}`, { status: nextStatus });
       toast(`Employee level "${pos.name}" is now ${nextStatus}`, "success");
       await fetchEmployeeLevels();
     } catch (err) {

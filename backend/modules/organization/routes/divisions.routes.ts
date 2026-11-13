@@ -48,7 +48,7 @@ router.post('/divisions', validateBody(createDivisionSchema), asyncHandler(async
   return res.status(201).json({ success: true, data: row });
 }));
 
-router.patch('/divisions/:id', validateBody(updateDivisionSchema), asyncHandler(async (req, res) => {
+router.put('/divisions/:id', validateBody(updateDivisionSchema), asyncHandler(async (req, res) => {
   const id = parseOrganizationId(req.params.id);
   await requireCompanyOrganizationAccess(req);
   const input: z.infer<typeof updateDivisionSchema> = req.body;

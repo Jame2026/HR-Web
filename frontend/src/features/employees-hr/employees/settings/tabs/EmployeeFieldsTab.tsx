@@ -68,7 +68,7 @@ export function EmployeeFieldsTab() {
     };
     try {
       setSaving(true);
-      await api.patch("/employees/settings/field-info", { field_info_config: updated });
+      await api.put("/employees/settings/field-info", { field_info_config: updated });
       setFieldSettings(updated);
       toast("Saved", "Field visibility setting updated", "success");
     } catch (error: any) {

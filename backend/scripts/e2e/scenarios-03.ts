@@ -11,7 +11,7 @@ export async function runScenarios03(context: E2EContext) {
   const { step, baseUrl, authHeaders, adminAssignment, adminUserId, adminEmail, adminToken } = context;
 
 
-    await step('Profile', 'PATCH /api/v1/employees/:id rejects duplicate email and normalized phone without changing the target', async () => {
+    await step('Profile', 'PUT /api/v1/employees/:id rejects duplicate email and normalized phone without changing the target', async () => {
       const suffix = `${Date.now()}_${randomSuffix()}`;
       const duplicateEmail = `e2e_duplicate_${suffix}@example.test`;
       const createdIds: string[] = [];
@@ -52,11 +52,11 @@ export async function runScenarios03(context: E2EContext) {
         }
 
         const duplicateEmailResponse = await fetch(`${baseUrl}/api/v1/employees/${target.id}`, {
-          method: 'PATCH', headers: authHeaders, body: JSON.stringify({ email: duplicateEmail }),
+          method: 'PUT', headers: authHeaders, body: JSON.stringify({ email: duplicateEmail }),
         });
         if (duplicateEmailResponse.status !== 409) throw new Error(`Duplicate email should return 409; got ${duplicateEmailResponse.status}`);
         const duplicatePhoneResponse = await fetch(`${baseUrl}/api/v1/employees/${target.id}`, {
-          method: 'PATCH', headers: authHeaders, body: JSON.stringify({ phone: '0123456789' }),
+          method: 'PUT', headers: authHeaders, body: JSON.stringify({ phone: '0123456789' }),
         });
         if (duplicatePhoneResponse.status !== 409) throw new Error(`Normalized duplicate phone should return 409; got ${duplicatePhoneResponse.status}`);
         const unchanged = await prisma.employees.findUnique({ where: { id: target.id }, select: { email: true, phone: true } });
@@ -154,14 +154,14 @@ export async function runScenarios03(context: E2EContext) {
         if (persisted?.branch_id !== branches[0].id || persisted.employee_id !== localEmployee.id) throw new Error('Created asset did not persist its branch and employee relation');
 
         const rejected = await fetch(`${baseUrl}/api/v1/it/assets/${assetId}`, {
-          method: 'PATCH', headers: authHeaders, body: JSON.stringify({ employee_id: foreignEmployee.id }),
+          method: 'PUT', headers: authHeaders, body: JSON.stringify({ employee_id: foreignEmployee.id }),
         });
         if (rejected.status !== 403) throw new Error(`Cross-branch employee assignment should return 403; got ${rejected.status}`);
         const afterRejected = await prisma.it_assets.findUnique({ where: { id: assetId }, select: { employee_id: true } });
         if (afterRejected?.employee_id !== localEmployee.id) throw new Error('Rejected cross-branch update changed the asset assignment');
 
         const updated = await fetch(`${baseUrl}/api/v1/it/assets/${assetId}`, {
-          method: 'PATCH', headers: authHeaders, body: JSON.stringify({ description: 'Updated by database E2E' }),
+          method: 'PUT', headers: authHeaders, body: JSON.stringify({ description: 'Updated by database E2E' }),
         });
         if (!updated.ok) throw new Error(`Asset update returned HTTP ${updated.status}`);
         const afterUpdate = await prisma.it_assets.findUnique({ where: { id: assetId }, select: { description: true } });

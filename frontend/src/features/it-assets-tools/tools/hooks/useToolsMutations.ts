@@ -69,7 +69,7 @@ export function useToolsMutations({
     async (assignmentId: number, empName: string, toolName: string) => {
       if (!canManage) return;
       try {
-        await api.patch(`/tools/assignments/${assignmentId}/revoke`);
+        await api.post(`/tools/assignments/${assignmentId}/revoke`);
         toast("Access Revoked", `Revoked access from ${empName}.`, "success");
         logActivity({
           module: "tools",
@@ -90,7 +90,7 @@ export function useToolsMutations({
       if (!canManage) return;
       const newStatus = tool.status === "active" ? "inactive" : "active";
       try {
-        await api.patch(`/tools/${tool.id}/status`, { status: newStatus });
+        await api.post(`/tools/${tool.id}/status`, { status: newStatus });
         toast("Status Updated", `${tool.name} is now ${newStatus.toUpperCase()}`, "success");
         logActivity({
           module: "tools", action: "updated", entityType: "tool", entityId: tool.id.toString(), actorName, actorRole: "HR",

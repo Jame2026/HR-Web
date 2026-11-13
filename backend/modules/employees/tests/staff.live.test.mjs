@@ -66,7 +66,7 @@ describe.each(['/api', '/api/v1'])('%s real PostgreSQL employee-account permissi
   test('protected employee fields are rejected before any write', async () => {
     const own = await read('/employees/me').expect(200);
     expect(own.body.data).not.toBeNull();
-    await request(app).patch(`${prefix}/employees/${own.body.data.id}`).auth(tokens.accessToken, { type: 'bearer' }).send({ id: own.body.data.id }).expect(400);
+    await request(app).put(`${prefix}/employees/${own.body.data.id}`).auth(tokens.accessToken, { type: 'bearer' }).send({ id: own.body.data.id }).expect(400);
   });
   test('a separate employee session rotates and is revoked by logout', async () => {
     const session = await login(prefix);

@@ -87,7 +87,7 @@ export function useWorkSites(branchId?: string) {
 
       let targetSiteId = selectedSite?.id;
       if (selectedSite && (currentView === "edit" || currentView === "create")) {
-        try { await api.patch(`/reference/work-locations/${encodeURIComponent(selectedSite.id)}`, fullPayload); }
+        try { await api.put(`/reference/work-locations/${encodeURIComponent(selectedSite.id)}`, fullPayload); }
         catch (error) { setSavingSite(false); return toast("Error", error instanceof Error ? error.message : "Could not update site", "error"); }
         toast("Saved", `"${formData.name}" updated successfully`, "success");
       } else {
@@ -106,7 +106,7 @@ export function useWorkSites(branchId?: string) {
       }
 
       if (targetSiteId) {
-        await api.patch(`/reference/work-locations/${encodeURIComponent(targetSiteId)}`, { auto_checkout_time: formData.auto_checkout_time || "18:00", is_auto_checkout_enabled: formData.is_auto_checkout_enabled ?? true });
+        await api.put(`/reference/work-locations/${encodeURIComponent(targetSiteId)}`, { auto_checkout_time: formData.auto_checkout_time || "18:00", is_auto_checkout_enabled: formData.is_auto_checkout_enabled ?? true });
       }
 
       closeForm();
@@ -120,7 +120,7 @@ export function useWorkSites(branchId?: string) {
 
   const handleToggleStatus = async (site: WorkSite) => {
     const nextStatus = site.status === "disabled" ? "active" : "disabled";
-    try { await api.patch(`/reference/work-locations/${encodeURIComponent(site.id)}`, { status: nextStatus }); }
+    try { await api.put(`/reference/work-locations/${encodeURIComponent(site.id)}`, { status: nextStatus }); }
     catch (error) { return toast("Error", error instanceof Error ? error.message : "Failed to update status", "error"); }
     toast("Status Updated", `"${site.name}" is now ${nextStatus}`, "success");
     fetchSites();
@@ -128,7 +128,7 @@ export function useWorkSites(branchId?: string) {
 
   const handleSetDefault = async (site: WorkSite) => {
     if (site.is_default) return;
-    await api.patch(`/reference/work-locations/${encodeURIComponent(site.id)}/default`, {});
+    await api.post(`/reference/work-locations/${encodeURIComponent(site.id)}/default`, {});
     toast("Updated", `"${site.name}" is now the default site`, "success");
     fetchSites();
   };

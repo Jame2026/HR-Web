@@ -1,5 +1,5 @@
 /**
- * Temporary HTTP smoke test for PATCH /employees/:id and the duplicate check.
+ * Temporary HTTP smoke test for PUT /employees/:id and the duplicate check.
  * Needs a scratch DB built from the full Prisma schema (see docs/MIGRATION_WORK_SPLIT.md):
  * SMOKE_DATABASE_URL, SMOKE_ALLOW_SCHEMA_CHANGES=1. It inserts and deletes its own rows.
  */
@@ -66,44 +66,44 @@ async function call(method: string, path: string, token: string, body?: object) 
 const byId = (rows: any[], id: string) => rows.find((row) => row.id === id) || {};
 
 try {
-  const own = await call('PATCH', `/${STAFF}`, tokens.staff, { phone: '099 111 222', current_address: 'Street 1' });
+  const own = await call('PUT', `/${STAFF}`, tokens.staff, { phone: '099 111 222', current_address: 'Street 1' });
   check('staff edits own contact details', own.status === 200 && own.body.data?.current_address === 'Street 1', own.body);
-  const ownRole = await call('PATCH', `/${STAFF}`, tokens.staff, { position: 'Director' });
+  const ownRole = await call('PUT', `/${STAFF}`, tokens.staff, { position: 'Director' });
   check('staff cannot change own position', ownRole.status === 403, ownRole.body);
-  const ownSalary = await call('PATCH', `/${STAFF}`, tokens.staff, { basic_salary: 99999 });
+  const ownSalary = await call('PUT', `/${STAFF}`, tokens.staff, { basic_salary: 99999 });
   check('staff cannot change own salary', ownSalary.status === 403, ownSalary.body);
-  const colleague = await call('PATCH', `/${HR}`, tokens.staff, { phone: '012 000 000' });
+  const colleague = await call('PUT', `/${HR}`, tokens.staff, { phone: '012 000 000' });
   check('staff cannot edit a colleague', colleague.status === 403, colleague.body);
 
-  const hrEdit = await call('PATCH', `/${STAFF}`, tokens.hr, { position: 'Lead', join_date: '2025-09-15', annual_leave_days: 18 });
+  const hrEdit = await call('PUT', `/${STAFF}`, tokens.hr, { position: 'Lead', join_date: '2025-09-15', annual_leave_days: 18 });
   check('branch HR edits own-branch employee; dates as YYYY-MM-DD', hrEdit.status === 200 && hrEdit.body.data?.join_date === '2025-09-15' && hrEdit.body.data?.position === 'Lead', hrEdit.body);
-  const hrSalary = await call('PATCH', `/${STAFF}`, tokens.hr, { basic_salary: 1000 });
+  const hrSalary = await call('PUT', `/${STAFF}`, tokens.hr, { basic_salary: 1000 });
   check('employees module without payroll cannot change salary', hrSalary.status === 403, hrSalary.body);
-  const paySalary = await call('PATCH', `/${STAFF}`, tokens.pay, { basic_salary: '1000.50' });
+  const paySalary = await call('PUT', `/${STAFF}`, tokens.pay, { basic_salary: '1000.50' });
   check('payroll HR changes salary', paySalary.status === 200 && Number(paySalary.body.data?.basic_salary) === 1000.5, paySalary.body);
-  const cross = await call('PATCH', `/${OTHER}`, tokens.hr, { position: 'X' });
+  const cross = await call('PUT', `/${OTHER}`, tokens.hr, { position: 'X' });
   check('branch HR cannot edit another branch', cross.status === 403, cross.body);
-  const move = await call('PATCH', `/${STAFF}`, tokens.hr, { branch_id: OTHER_BRANCH });
+  const move = await call('PUT', `/${STAFF}`, tokens.hr, { branch_id: OTHER_BRANCH });
   check('branch HR cannot move an employee to another branch', move.status === 403, move.body);
-  const selfManager = await call('PATCH', `/${STAFF}`, tokens.hr, { reports_to: STAFF });
+  const selfManager = await call('PUT', `/${STAFF}`, tokens.hr, { reports_to: STAFF });
   check('employee cannot report to themselves', selfManager.status === 400, selfManager.body);
-  const manager = await call('PATCH', `/${STAFF}`, tokens.hr, { reports_to: HR });
+  const manager = await call('PUT', `/${STAFF}`, tokens.hr, { reports_to: HR });
   check('branch HR sets a manager', manager.status === 200 && manager.body.data?.reports_to === HR, manager.body);
   const chart = await call('GET', `/directory?branchId=${BRANCH}`, tokens.staff);
   const chartRows = chart.body.data || [];
   check('org chart directory filters to requested branch', chart.status === 200 && chartRows.length === 3 && chartRows.every((row: any) => row.branch_id === BRANCH), chartRows.length);
   check('org chart directory returns the updated reporting relationship', byId(chartRows, STAFF).reports_to === HR);
   check('org chart hides colleague phone and pay data from staff', !('phone' in byId(chartRows, HR)) && !('basic_salary' in byId(chartRows, HR)));
-  const protectedField = await call('PATCH', `/${STAFF}`, tokens.hr, { deleted_at: null, id: OTHER });
+  const protectedField = await call('PUT', `/${STAFF}`, tokens.hr, { deleted_at: null, id: OTHER });
   check('protected fields rejected', protectedField.status === 400, protectedField.body);
-  const badType = await call('PATCH', `/${STAFF}`, tokens.hr, { annual_leave_days: 'lots' });
+  const badType = await call('PUT', `/${STAFF}`, tokens.hr, { annual_leave_days: 'lots' });
   check('badly typed field rejected', badType.status === 400, badType.body);
-  const required = await call('PATCH', `/${STAFF}`, tokens.hr, { first_name: '' });
+  const required = await call('PUT', `/${STAFF}`, tokens.hr, { first_name: '' });
   check('required name cannot be cleared', required.status === 400, required.body);
 
-  const dupEmail = await call('PATCH', `/${STAFF}`, tokens.hr, { email: 'HR@test.local' });
+  const dupEmail = await call('PUT', `/${STAFF}`, tokens.hr, { email: 'HR@test.local' });
   check('duplicate email (case-insensitive) rejected with 409', dupEmail.status === 409, dupEmail.body);
-  const dupPhone = await call('PATCH', `/${HR}`, tokens.hr, { phone: '+855 99 111 222' });
+  const dupPhone = await call('PUT', `/${HR}`, tokens.hr, { phone: '+855 99 111 222' });
   check('duplicate phone (normalized) rejected with 409', dupPhone.status === 409, dupPhone.body);
   const check1 = await call('POST', '/duplicate-check', tokens.staff, { excludeId: HR, email: 'other@test.local', phone: '099111222' });
   check('duplicate check returns names only', check1.status === 200 && check1.body.data?.email?.id === OTHER && check1.body.data?.phone?.id === STAFF && !('phone' in (check1.body.data?.phone || {})), check1.body);

@@ -16,7 +16,7 @@ const validators: Record<string, ZodType> = {
   'post /auth/password-reset/request': auth.PasswordResetRequestSchema,
   'post /auth/otp/send': auth.OtpSendSchema,
   'post /auth/otp/verify': auth.OtpVerifySchema,
-  'patch /auth/me': auth.UpdateProfileSchema,
+  'put /auth/me': auth.UpdateProfileSchema,
   'post /auth/change-password': auth.ChangePasswordSchema,
   'post /auth/update-password': auth.ChangePasswordSchema,
   'post /auth/webauthn/register': auth.WebAuthnSchema,
@@ -48,7 +48,7 @@ test('every auth, storage and Telegram route has an example or a no-body test en
     ['modules/notifications/telegram/routes/telegram.routes.ts', '/notifications/telegram'],
   ]) {
     const source = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
-    for (const match of source.matchAll(/router\.(get|post|put|patch|delete)\('([^']+)'/g)) {
+    for (const match of source.matchAll(/router\.(get|post|put|delete)\('([^']+)'/g)) {
       const path = `${prefix}${match[2] === '/' ? '' : match[2]}`.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
       const key = `${match[1]} ${path}`;
       assert.ok(covered.has(key), `Missing test example: ${key}`);

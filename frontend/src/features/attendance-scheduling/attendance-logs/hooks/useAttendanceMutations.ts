@@ -94,7 +94,7 @@ export function useAttendanceMutations({
         setEditingRecord(null);
         if (selectedRecord && selectedRecord.id === editingRecord.id) setSelectedRecord(null);
       } else {
-        await api.patch(`/attendance/records/${editingRecord.id}`, {
+        await api.put(`/attendance/records/${editingRecord.id}`, {
           clock_in: editingRecord.clock_in || null,
           clock_out: editingRecord.clock_out || null,
           break_out: editingRecord.break_out || null,

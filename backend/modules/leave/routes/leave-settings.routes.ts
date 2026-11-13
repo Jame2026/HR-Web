@@ -8,7 +8,7 @@ router.put('/leave-types', leaveSettingsDataController.saveType);
 router.get('/leave-type-policies', leaveSettingsDataController.listPolicies);
 router.get('/leave-entitlement-rules', leaveSettingsDataController.listRules);
 router.put('/leave-entitlement-rules', leaveSettingsDataController.saveRule);
-router.patch('/leave-entitlement-rules/:id/toggle', leaveSettingsDataController.toggleRule);
+router.post('/leave-entitlement-rules/:id/toggle', leaveSettingsDataController.toggleRule);
 router.delete('/leave-entitlement-rules/:id', leaveSettingsDataController.deleteRule);
 
 export const leaveSettingsRoutes = router;

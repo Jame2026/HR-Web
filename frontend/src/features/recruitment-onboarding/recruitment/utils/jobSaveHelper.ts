@@ -43,7 +43,7 @@ export async function executeSaveJob(
   };
 
   if (editingJob) {
-    await api.patch(`/recruitment/jobs/${editingJob.id}`, payload);
+    await api.put(`/recruitment/jobs/${editingJob.id}`, payload);
     toast("Job Updated", `"${jobForm.title}" saved.`, "success");
   } else {
     const key = createKeys.get(jobForm) || crypto.randomUUID();

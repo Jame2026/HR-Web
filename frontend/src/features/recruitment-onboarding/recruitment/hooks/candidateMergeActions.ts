@@ -13,7 +13,7 @@ export async function executeMergeCandidate(
     const parseArray = (value: string) => value ? value.split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean) : [];
     const salary = candidateForm.expected_salary ? Number(candidateForm.expected_salary) : null;
     if (salary !== null && (!Number.isFinite(salary) || salary < 0)) throw new Error("Expected salary must be a non-negative number");
-    await api.patch(`/recruitment/candidates/${existingCandidateId}/profile`, {
+    await api.put(`/recruitment/candidates/${existingCandidateId}/profile`, {
       full_name: candidateForm.full_name.trim(),
       email: candidateForm.email.trim(),
       phone: candidateForm.phone || null,

@@ -206,7 +206,7 @@ export function useRolePermissionMatrix({
       const updates = Object.entries(dirtyPermissions).map(async ([roleIdStr, allowed_modules]) => {
         const roleId = Number(roleIdStr);
         // Global administrators only; the server rejects the change otherwise.
-        return api.patch(`/auth/admin/app-roles/${roleId}`, { allowed_modules })
+        return api.put(`/auth/admin/app-roles/${roleId}`, { allowed_modules })
           .then(() => ({ error: null }))
           .catch((error) => ({ error }));
       });

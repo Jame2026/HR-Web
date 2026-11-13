@@ -79,18 +79,18 @@ try {
   check('employee sees only own payslips', own.status === 200 && own.body.data?.length === 1 && own.body.data[0].employee_id === STAFF, own.body);
   const hrList = await call('GET', '/payroll/records', tokens.hr);
   check('branch payroll does not see another branch', hrList.body.data?.every((r: any) => r.id !== OTHER_PAY.id), hrList.body);
-  const staffEdit = await call('PATCH', `/payroll/records/${mine.body.data?.id}`, tokens.staff, { net_pay: 99999 });
+  const staffEdit = await call('PUT', `/payroll/records/${mine.body.data?.id}`, tokens.staff, { net_pay: 99999 });
   check('employee cannot edit own payslip', staffEdit.status === 403, staffEdit.body);
 
   const run = await call('POST', '/payroll/runs', tokens.hr, { period: '2026-10', branch_id: BRANCH, total_base: 900, total_net: 850, employee_count: 1, status: 'pending_approval' });
   check('payroll staff create a run pending approval', run.status === 201, run.body);
   const preApproved = await call('POST', '/payroll/runs', tokens.hr, { period: '2026-11', branch_id: BRANCH, total_net: 1, employee_count: 1, status: 'approved' });
   check('payroll staff cannot create an approved run', preApproved.status === 403, preApproved.body);
-  const selfApprove = await call('PATCH', `/payroll/runs/${run.body.data?.id}`, tokens.hr, { status: 'approved' });
+  const selfApprove = await call('PUT', `/payroll/runs/${run.body.data?.id}`, tokens.hr, { status: 'approved' });
   check('payroll staff without approval module cannot approve a run', selfApprove.status === 403, selfApprove.body);
   const appr = await call('POST', '/payroll/approvals', tokens.hr, { run_id: run.body.data?.id, approver_name: 'CFO', status: 'pending' });
   check('payroll staff add an approval step', appr.status === 201, appr.body);
-  const decide = await call('PATCH', `/payroll/approvals/${appr.body.data?.id}`, tokens.hr, { status: 'approved', acted_at: new Date().toISOString() });
+  const decide = await call('PUT', `/payroll/approvals/${appr.body.data?.id}`, tokens.hr, { status: 'approved', acted_at: new Date().toISOString() });
   check('approval decision needs payroll-approval', decide.status === 403, decide.body);
   const crossRun = await call('POST', '/payroll/runs', tokens.hr, { period: '2026-10', branch_id: OTHER_BRANCH, total_net: 1, employee_count: 1, status: 'draft' });
   check('cannot create a run for another branch', crossRun.status === 403, crossRun.body);
@@ -105,9 +105,9 @@ try {
   check('employee enrols themselves', enrol.status === 201, enrol.body);
   const enrolOther = await call('POST', '/benefits/enrollments', tokens.staff, { plan_id: plan.body.data?.id, employee_id: HR, status: 'enrolled' });
   check('employee cannot enrol a colleague', enrolOther.status === 403, enrolOther.body);
-  const optOut = await call('PATCH', `/benefits/enrollments/${enrol.body.data?.id}`, tokens.staff, { status: 'opted_out' });
+  const optOut = await call('PUT', `/benefits/enrollments/${enrol.body.data?.id}`, tokens.staff, { status: 'opted_out' });
   check('employee opts out of own benefit', optOut.status === 200, optOut.body);
-  const staffPlan = await call('PATCH', `/benefits/plans/${plan.body.data?.id}`, tokens.staff, { name: 'Free money' });
+  const staffPlan = await call('PUT', `/benefits/plans/${plan.body.data?.id}`, tokens.staff, { name: 'Free money' });
   check('employee cannot edit a plan', staffPlan.status === 403, staffPlan.body);
 
   const exp = await call('POST', '/finance/expenses', tokens.hr, { category: 'Travel', amount: 120, date: '2026-10-30', status: 'pending', branch_id: BRANCH });

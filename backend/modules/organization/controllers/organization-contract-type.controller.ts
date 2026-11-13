@@ -66,7 +66,7 @@ router.post('/contract-types', validateBody(createContractTypeSchema), async (re
 });
 
 
-router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), async (req, res, next) => {
+router.put('/contract-types/:id', validateBody(updateContractTypeSchema), async (req, res, next) => {
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);

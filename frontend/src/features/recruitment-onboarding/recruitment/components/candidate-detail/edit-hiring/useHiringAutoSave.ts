@@ -78,7 +78,7 @@ export function useHiringAutoSave({
 
       try {
         const updatePayload = createHiringUpdatePayload(currentForm);
-        await api.patch(`/recruitment/candidates/${currentCand.id}/profile`, updatePayload);
+        await api.put(`/recruitment/candidates/${currentCand.id}/profile`, updatePayload);
 
         isDirtyRef.current = false;
         onSavedRef.current(updatePayload);

@@ -2,7 +2,7 @@ import { api } from '@/shared/lib/apiClient';
 
 // Keep the key after a failed response so a manual retry cannot duplicate a write.
 const pending = new Map<string, string>();
-export async function organizationMutation<T>(method: 'post' | 'patch' | 'put' | 'delete', path: string, body?: unknown): Promise<T> {
+export async function organizationMutation<T>(method: 'post' | 'put' | 'delete', path: string, body?: unknown): Promise<T> {
   const signature = JSON.stringify([method, path, body]);
   let key = pending.get(signature);
   if (!key) {

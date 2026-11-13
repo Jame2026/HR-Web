@@ -195,7 +195,7 @@ export function useShiftsManager(enabled: boolean = true) {
           await api.post("/reference/managed-shifts", dbRecord);
           toast.success("Shift created in database successfully");
         } else {
-          await api.patch(`/reference/managed-shifts/${shift.id}`, dbRecord);
+          await api.put(`/reference/managed-shifts/${shift.id}`, dbRecord);
           toast.success("Shift updated in database successfully");
         }
 

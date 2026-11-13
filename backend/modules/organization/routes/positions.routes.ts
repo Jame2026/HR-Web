@@ -79,7 +79,7 @@ router.post('/positions/bulk', validateBody(importPositionsSchema), asyncHandler
   return res.status(201).json({ success: true, data: rows });
 }));
 
-router.patch('/positions/:id', validateBody(updatePositionSchema), asyncHandler(async (req, res) => {
+router.put('/positions/:id', validateBody(updatePositionSchema), asyncHandler(async (req, res) => {
   const id = parseOrganizationId(req.params.id);
   await requireCompanyOrganizationAccess(req);
   const input: z.infer<typeof updatePositionSchema> = req.body;

@@ -32,10 +32,10 @@ beforeEach(async () => {
 describe.each(['/api', '/api/v1'])('%s notifications and announcements', prefix => {
   test.each([
     ['GET', '/notifications'], ['POST', '/notifications'], ['PUT', '/notifications/fcm-token'],
-    ['PATCH', `/notifications/${randomUUID()}/read`], ['POST', '/notifications/read'], ['POST', '/notifications/delete'],
+    ['POST', `/notifications/${randomUUID()}/read`], ['POST', '/notifications/read'], ['POST', '/notifications/delete'],
     ['GET', `/announcements?branchId=${branchId}`], ['GET', '/announcements/acknowledgements'], ['GET', '/announcements/urgent'],
-    ['POST', '/announcements'], ['PATCH', `/announcements/${randomUUID()}`], ['POST', `/announcements/${randomUUID()}/view`],
-    ['PATCH', `/announcements/${randomUUID()}/pin`], ['DELETE', `/announcements/${randomUUID()}`],
+    ['POST', '/announcements'], ['PUT', `/announcements/${randomUUID()}`], ['POST', `/announcements/${randomUUID()}/view`],
+    ['POST', `/announcements/${randomUUID()}/pin`], ['DELETE', `/announcements/${randomUUID()}`],
     ['POST', `/announcements/${randomUUID()}/acknowledge`],
     ['GET', '/notifications/telegram/enabled'], ['POST', '/notifications/telegram/send'],
   ])('%s %s remains mounted and authenticated', async (method, path) => {

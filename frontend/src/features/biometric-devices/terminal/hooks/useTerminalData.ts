@@ -204,7 +204,7 @@ export function useTerminalData() {
 
       const options = { headers: { "Idempotency-Key": crypto.randomUUID() } };
       if (editingLocation) {
-        await api.patch(`/organization/work-sites/${editingLocation.id}`, payload, options);
+        await api.put(`/organization/work-sites/${editingLocation.id}`, payload, options);
         toast("Success", `Clock location "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/work-sites", payload, options);
@@ -249,7 +249,7 @@ export function useTerminalData() {
 
     try {
       if (editingDevice) {
-        await api.patch(`/attendance/terminal/devices/${editingDevice.id}`, payload);
+        await api.put(`/attendance/terminal/devices/${editingDevice.id}`, payload);
         toast("Success", `Terminal "${form.device_name}" updated`, "success");
       } else {
         await api.post("/attendance/terminal/devices", payload);

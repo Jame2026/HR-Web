@@ -18,7 +18,7 @@ router.use('/contracts', employmentContractRoutes);
 router.get('/hire-data', hireDataController.get);
 router.get('/jd-templates', recruitmentTemplateController.list);
 router.post('/jd-templates', recruitmentTemplateController.create);
-router.patch('/jd-templates/:id', recruitmentTemplateController.update);
+router.put('/jd-templates/:id', recruitmentTemplateController.update);
 router.delete('/jd-templates/:id', recruitmentTemplateController.remove);
 
 export const recruitmentRoutes = router;

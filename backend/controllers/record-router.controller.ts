@@ -190,7 +190,7 @@ export function recordRouter(config: RecordConfig): Router {
     } catch (error) { next(error); }
   });
 
-  router.patch('/:id', async (req, res, next) => {
+  router.put('/:id', async (req, res, next) => {
     try {
       const { data, errors } = parseModelData(config.model, req.body, { mode: 'update', protected: blocked });
       if (errors.length) throw new ValidationError('Invalid update', { errors });

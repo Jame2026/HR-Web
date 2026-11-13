@@ -69,7 +69,7 @@ export function useDeviceIdentities(_employees: TerminalEmployee[], onRefresh?: 
 
   const changeStatus = useCallback(async (device: DeviceIdentification, status: "Approved" | "Rejected") => {
     try {
-      const updated = await api.patch<DeviceIdentification>(
+      const updated = await api.post<DeviceIdentification>(
         `/attendance/terminal/device-identifications/${device.id}/status`,
         { status: status.toLowerCase() }
       );

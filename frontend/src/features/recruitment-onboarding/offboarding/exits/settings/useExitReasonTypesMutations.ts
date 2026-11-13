@@ -21,7 +21,7 @@ export function useExitReasonTypesMutations(
             status: form.status,
             display_order: Number(form.display_order) || 0,
           };
-          await api.patch(`/hr/exit-reason-types/${id}`, updatePayload);
+          await api.put(`/hr/exit-reason-types/${id}`, updatePayload);
           toast("Reason Type Updated", "Reason type updated in database", "success");
         } else {
           const insertPayload = {
@@ -52,7 +52,7 @@ export function useExitReasonTypesMutations(
     async (item: ExitReasonTypeSetting) => {
       const nextStatus = item.status === "active" ? "inactive" : "active";
       try {
-        await api.patch(`/hr/exit-reason-types/${item.id}`, { status: nextStatus });
+        await api.put(`/hr/exit-reason-types/${item.id}`, { status: nextStatus });
         await loadData();
         toast("Status Updated", `Reason type is now ${nextStatus}`, "success");
       } catch (error: any) { toast("Error", error?.message || "Could not update reason type", "error"); }

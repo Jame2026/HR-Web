@@ -95,15 +95,15 @@ try {
   check('my-role returns the role (BigInt ids serialized)', myRole.status === 200 && myRole.body.data?.assignment?.app_roles?.id === 921, myRole.body);
   const invite = await call('POST', '/admin/invite', tokens.hr, { email: 'new@test.local', roleId: 921 });
   check('branch admin cannot invite someone as global admin', invite.status === 403, invite.body);
-  const star = await call('PATCH', '/admin/app-roles/923', tokens.hr, { allowed_modules: ['*'] });
+  const star = await call('PUT', '/admin/app-roles/923', tokens.hr, { allowed_modules: ['*'] });
   check('branch admin cannot give a role * access', star.status === 403, star.body);
   const staffRoles = await call('GET', '/admin/app-roles', tokens.staff);
   check('staff cannot list role definitions', staffRoles.status === 403, staffRoles.body);
   const create = await call('POST', '/admin/app-roles', tokens.hr, { name: 'Sneaky', is_admin: true });
   check('branch admin cannot create roles', create.status === 403, create.body);
-  const gEdit = await call('PATCH', '/admin/app-roles/923', tokens.superAdmin, { allowed_modules: ['leave', 'attendance'] });
+  const gEdit = await call('PUT', '/admin/app-roles/923', tokens.superAdmin, { allowed_modules: ['leave', 'attendance'] });
   check('global admin edits a role permission matrix', gEdit.status === 200 && gEdit.body.data?.allowed_modules?.includes('attendance'), gEdit.body);
-  const badField = await call('PATCH', '/admin/app-roles/923', tokens.superAdmin, { id: 1, hacker: true });
+  const badField = await call('PUT', '/admin/app-roles/923', tokens.superAdmin, { id: 1, hacker: true });
   check('unknown and system role fields rejected', badField.status === 400, badField.body);
   const inUse = await call('DELETE', '/admin/app-roles/923', tokens.superAdmin);
   check('a role still assigned cannot be deleted', inUse.status === 400, inUse.body);

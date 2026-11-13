@@ -72,14 +72,14 @@ router.get('/geofence-state', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
-router.patch('/records/:id/auto-checkout', validateBody(z.object({ clock_out: z.string().regex(/^\d{2}:\d{2}:\d{2}$/), hours_worked: z.number().min(0).max(24), notes: z.string().max(2000).nullable() }).strict()), attendanceRecordAccess('record'), async (req, res, next) => {
+router.post('/records/:id/auto-checkout', validateBody(z.object({ clock_out: z.string().regex(/^\d{2}:\d{2}:\d{2}$/), hours_worked: z.number().min(0).max(24), notes: z.string().max(2000).nullable() }).strict()), attendanceRecordAccess('record'), async (req, res, next) => {
   try {
     const row = await attendanceOperationsService.update('attendance_records', { where: { id: (req.params.id as string) }, data: req.body });
     clockedIn();
     res.json({ success: true, data: row });
   } catch (error) { next(error); }
 });
-router.patch('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);
+router.put('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);
 router.delete('/records/:id', attendanceRecordAccess('record'), attendanceController.deleteRecord);
 
 // Restricted because this deliberately replaces the selected employee's

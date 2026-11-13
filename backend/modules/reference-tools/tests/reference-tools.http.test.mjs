@@ -63,7 +63,7 @@ describe.each(['/api', '/api/v1'])('%s reference and tools', prefix => {
     ['GET', '/reference/employee-types'], ['GET', '/reference/employee-levels'], ['GET', '/reference/contract-types'],
     ['GET', '/reference/leave-types'], ['GET', '/reference/holidays'], ['GET', '/reference/shifts'],
     ['GET', '/reference/work-locations'], ['POST', '/reference/resolve-user-ids'], ['GET', '/tools'],
-    ['POST', `/tools/${1}/assignments`], ['PATCH', '/tools/assignments/1/revoke'], ['PATCH', '/tools/1/status'],
+    ['POST', `/tools/${1}/assignments`], ['POST', '/tools/assignments/1/revoke'], ['POST', '/tools/1/status'],
   ])('%s %s remains mounted and authenticated', async (method, path) => {
     await request(app)[method.toLowerCase()](`${prefix}${path}`).expect(401);
   });

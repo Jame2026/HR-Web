@@ -147,7 +147,7 @@ router.post('/branches', async (req, res, next) => {
     res.status(201).json({ success: true, data: await mutate(req, 'Create branch', input, 'created', (tx) => writeBranch(tx, input)) });
   } catch (error) { next(error); }
 });
-router.patch('/branches/:id', async (req, res, next) => {
+router.put('/branches/:id', async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id); const input = parse(branchPatch, req.body);
     const result = await mutate(req, `Update branch ${id}`, input, 'updated', async (tx) => { await branch(tx, id); return writeBranch(tx, input, id); });
@@ -222,7 +222,7 @@ router.post('/job-statuses', async (req, res, next) => {
     res.status(201).json({ success: true, data: result });
   } catch (error) { next(error); }
 });
-router.patch('/job-statuses/:id', async (req, res, next) => {
+router.put('/job-statuses/:id', async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id); const input = parse(jobPatch, req.body);
     const result = await mutate(req, `Update job status ${id}`, input, 'updated', async (tx) => {

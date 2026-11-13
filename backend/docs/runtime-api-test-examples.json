@@ -118,9 +118,9 @@
       }
     },
     {
-      "name": "patch /auth/me (profile)",
+      "name": "put /auth/me (profile)",
       "description": "Update the signed-in account metadata",
-      "method": "PATCH",
+      "method": "PUT",
       "path": "/auth/me",
       "headers": {
         "Content-Type": "application/json",
@@ -342,9 +342,9 @@
       }
     },
     {
-      "name": "patch /auth/admin/app-roles/{id} (update)",
+      "name": "put /auth/admin/app-roles/{id} (update)",
       "description": "Update a test role",
-      "method": "PATCH",
+      "method": "PUT",
       "path": "/auth/admin/app-roles/{id}",
       "headers": {
         "Content-Type": "application/json",

@@ -126,7 +126,7 @@ export function useCandidateDetailFeedback({
       if (!feedbackInterview || !candidateId) return;
       setSavingFeedback(true);
       try {
-        const result = await api.patch<{ candidates: { id: string; full_name: string; assigned_recruiter_id: string | null; job_postings: { title: string } | null }; employees: { first_name: string; last_name: string } | null }>(`/recruitment/interviews/${encodeURIComponent(feedbackInterview.id)}/feedback`, {
+        const result = await api.post<{ candidates: { id: string; full_name: string; assigned_recruiter_id: string | null; job_postings: { title: string } | null }; employees: { first_name: string; last_name: string } | null }>(`/recruitment/interviews/${encodeURIComponent(feedbackInterview.id)}/feedback`, {
             score: feedbackScore,
             feedback: feedbackText.trim() || null,
             status: "completed",

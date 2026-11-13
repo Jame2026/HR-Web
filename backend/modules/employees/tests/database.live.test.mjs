@@ -111,7 +111,7 @@ describe.each(['/api', '/api/v1'])('%s real PostgreSQL auth/employee reads', pre
     await request(app).post(`${prefix}/employees`).auth(tokens.accessToken, { type: 'bearer' }).send({}).expect(400);
   });
   test('protected employee fields are rejected before persistence', async () => {
-    await request(app).patch(`${prefix}/employees/${randomUUID()}`).auth(tokens.accessToken, { type: 'bearer' }).send({ id: randomUUID() }).expect(400);
+    await request(app).put(`${prefix}/employees/${randomUUID()}`).auth(tokens.accessToken, { type: 'bearer' }).send({ id: randomUUID() }).expect(400);
   });
   test('unknown refresh tokens are rejected by the database lookup', async () => {
     await request(app).post(`${prefix}/auth/refresh`).send({ refreshToken: randomUUID() }).expect(401);

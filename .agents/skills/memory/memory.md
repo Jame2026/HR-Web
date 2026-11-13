@@ -423,6 +423,20 @@ Scope: five files under `backend/services/`.
 - Verification passed: backend `npm run type-check` and `git diff --check` for all five files.
 - Live Redis and SMTP connections were not exercised. No new SonarQube analysis was run, so server closure awaits the next scan.
 
+### HTTP PATCH to PUT/POST migration
+
+- Replaced HTTP PATCH methods across backend routes, dynamic record routers, frontend callers, tests, E2E/smoke scripts, CORS, and current OpenAPI declarations.
+- Mapping chosen by the user: PUT for resource updates; POST for actions such as status changes, approvals, pin/read/revoke/toggle/default operations.
+- Generic record-router updates use PUT because those endpoints update resource fields rather than exposing separate action routes.
+- Removed the unused `api.patch` wrapper from `frontend/src/shared/lib/apiClient.ts` and removed PATCH from supported documentation method types and route scanners.
+- Regenerated `backend/docs/runtime-api-test-examples.json` with `node --import tsx scripts/export-runtime-api-examples.ts` (41 examples).
+- Final source scans found no backend PATCH method declarations or frontend `api.patch`/`method: PATCH` calls. Variables named `patch` remain only as update-payload data, not HTTP methods.
+- Historical route snapshots under `backend/docs/task01/`, `task02/`, and `task03/` were intentionally not rewritten because they are historical evidence.
+- Verification passed: root `npm run type:all`, frontend `npm run lint`, frontend production build, and CR-at-EOL-aware `git diff --check`.
+- Backend HTTP result: 386 passed and 3 unrelated failed. Failures were two employee role-case assertions and one biometric duplicate-upsert count.
+- Backend unit result: 68 passed and 1 failed. The remaining failure reads obsolete `backend/routes/documents/storage.routes.ts` instead of the current module path; this predates the migration.
+- The full root build reached backend Prisma generation after the frontend build, then failed because Windows could not replace the locked `query_engine-windows.dll.node`. Do not describe the full backend build as passed.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration

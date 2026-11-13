@@ -51,7 +51,7 @@ router.post('/employee-levels', validateBody(createEmployeeLevelSchema), asyncHa
   return res.status(201).json({ success: true, data: row });
 }));
 
-router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), asyncHandler(async (req, res) => {
+router.put('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), asyncHandler(async (req, res) => {
   const id = parseOrganizationId(req.params.id);
   await requireCompanyOrganizationAccess(req);
   const input: z.infer<typeof updateEmployeeLevelSchema> = req.body;

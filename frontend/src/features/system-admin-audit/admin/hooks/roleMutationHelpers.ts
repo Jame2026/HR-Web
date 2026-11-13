@@ -243,7 +243,7 @@ export async function executeRoleSave(
   // column the schema does not know; retry once without the optional columns.
   const save = async (body: Record<string, any>) =>
     editingRoleId
-      ? api.patch<{ id: number }>(`/auth/admin/app-roles/${editingRoleId}`, body)
+      ? api.put<{ id: number }>(`/auth/admin/app-roles/${editingRoleId}`, body)
       : api.post<{ id: number }>("/auth/admin/app-roles", body);
   try {
     let saved: { id: number };

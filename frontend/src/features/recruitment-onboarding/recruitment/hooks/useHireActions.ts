@@ -51,7 +51,7 @@ export function useHireActions({
       const id = typeof jobOrId === "string" ? jobOrId : jobOrId?.id;
       if (!id) return;
       try {
-        await api.patch(`/recruitment/jobs/${id}/status`, { status: "closed" });
+        await api.post(`/recruitment/jobs/${id}/status`, { status: "closed" });
       } catch {
         toast("Error", "Failed to close job posting.", "error");
         return;
@@ -67,7 +67,7 @@ export function useHireActions({
       try {
         const id = typeof jobOrId === "string" ? jobOrId : jobOrId?.id;
         if (!id) return;
-        await api.patch(`/recruitment/jobs/${id}/status`, { status: "active" });
+        await api.post(`/recruitment/jobs/${id}/status`, { status: "active" });
         toast("Job Reopened", "Job posting is now open.", "success");
         await loadData();
       } catch (err: any) {
@@ -96,7 +96,7 @@ export function useHireActions({
 
   const updateCandidateStage = useCallback(async (candidateId: string, stage: string) => {
     try {
-      await api.patch(`/recruitment/candidates/${encodeURIComponent(candidateId)}/stage`, { stage });
+      await api.post(`/recruitment/candidates/${encodeURIComponent(candidateId)}/stage`, { stage });
       if (stage === "hired") {
         await startOnboardingForCandidate(candidateId, actorName);
         toast("Enrolled in Onboarding", "Candidate moved to Hired and enrolled in Onboarding pipeline.", "success");
@@ -120,7 +120,7 @@ export function useHireActions({
 
   const rateCandidate = useCallback(async (candidateId: string, rating: number) => {
     try {
-      await api.patch(`/recruitment/candidates/${candidateId}/rating`, { rating });
+      await api.post(`/recruitment/candidates/${candidateId}/rating`, { rating });
       toast("Rating Saved", `Candidate rated ${rating} stars.`, "success");
       await loadData();
     } catch (err: any) {

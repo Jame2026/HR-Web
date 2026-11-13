@@ -41,7 +41,7 @@ export async function executeSaveCandidate(params: {
   }
   let candidateId = editingCandidate?.id || attempt.candidateId;
   if (candidateId) {
-    await api.patch(`/recruitment/candidates/${candidateId}/profile`, payload);
+    await api.put(`/recruitment/candidates/${candidateId}/profile`, payload);
   } else {
     const created = await api.post<Candidate>("/recruitment/candidates", payload, { headers: { "Idempotency-Key": attempt.key } });
     candidateId = created.id;

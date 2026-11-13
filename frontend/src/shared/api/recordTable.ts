@@ -130,7 +130,7 @@ class UpdateBuilder extends Builder<any> {
       await Promise.all(ids.map((id) => api.delete(`${TABLES[this.table]}/${id}`)));
       return { data: this.returning ? [] : null, error: null };
     }
-    const rows = await Promise.all(ids.map((id) => api.patch<Row>(`${TABLES[this.table]}/${id}`, rest)));
+    const rows = await Promise.all(ids.map((id) => api.put<Row>(`${TABLES[this.table]}/${id}`, rest)));
     return this.returning ? this.shape(rows) : { data: null, error: null };
   }
 }
@@ -171,7 +171,7 @@ class UpsertBuilder extends Builder<any> {
       const existing = key == null ? [] : await api.get<Row[]>(listUrl(TABLES[this.table], { [this.conflict]: [key] }, []));
       const { id: _id, created_at: _created, updated_at: _updated, ...patch } = row;
       saved.push(existing[0]
-        ? await api.patch<Row>(`${TABLES[this.table]}/${existing[0].id}`, patch)
+        ? await api.put<Row>(`${TABLES[this.table]}/${existing[0].id}`, patch)
         : await api.post<Row>(TABLES[this.table], patch));
     }
     return this.returning ? this.shape(saved) : { data: null, error: null };

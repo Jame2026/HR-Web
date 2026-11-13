@@ -89,5 +89,5 @@ export async function deleteLeaveEntitlementRule(id: string): Promise<boolean> {
 }
 
 export async function toggleLeaveEntitlementRuleStatus(id: string): Promise<LeaveEntitlementRule | null> {
-  return api.patch<LeaveEntitlementRule>(`/reference/leave-entitlement-rules/${encodeURIComponent(id)}/toggle`);
+  return api.post<LeaveEntitlementRule>(`/reference/leave-entitlement-rules/${encodeURIComponent(id)}/toggle`);
 }

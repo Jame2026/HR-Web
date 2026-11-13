@@ -89,7 +89,7 @@ export function useDepartments(branchId?: string) {
       };
 
       if (selectedDepartment && (currentView === "edit" || currentView === "create")) {
-        await api.patch(`/organization/departments/${selectedDepartment.id}`, payload);
+        await api.put(`/organization/departments/${selectedDepartment.id}`, payload);
         toast(`Department "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/departments", payload);
@@ -108,7 +108,7 @@ export function useDepartments(branchId?: string) {
   const handleToggleStatus = async (dept: Department) => {
     const nextStatus = dept.status === "disabled" ? "active" : "disabled";
     try {
-      await api.patch(`/organization/departments/${dept.id}`, { status: nextStatus });
+      await api.put(`/organization/departments/${dept.id}`, { status: nextStatus });
       toast(`Department "${dept.name}" is now ${nextStatus}`, "success");
       await fetchDepartments();
     } catch (err) {

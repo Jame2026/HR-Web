@@ -69,7 +69,7 @@ export function useBookingMutations({
       }
 
       try {
-        await api.patch(`/hr/meeting-rooms/bookings/${encodeURIComponent(editingBooking.id)}`, {
+        await api.put(`/hr/meeting-rooms/bookings/${encodeURIComponent(editingBooking.id)}`, {
         room_id: modalRoom.id,
         title: bookingForm.title.trim(),
         date: bookingForm.date,

@@ -5,6 +5,6 @@ import { itTicketController } from '../controllers/it-ticket.controller.js';
 const router = Router();
 router.use(authenticate);
 router.post('/', itTicketController.create);
-router.patch('/:id/status', itTicketController.setStatus);
+router.post('/:id/status', itTicketController.setStatus);
 router.delete('/:id', itTicketController.remove);
 export const itTicketRoutes = router;

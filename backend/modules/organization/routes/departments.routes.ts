@@ -56,7 +56,7 @@ router.post('/departments', validateBody(createDepartmentSchema), asyncHandler(a
   return res.status(201).json({ success: true, data: row });
 }));
 
-router.patch('/departments/:id', validateBody(updateDepartmentSchema), asyncHandler(async (req, res) => {
+router.put('/departments/:id', validateBody(updateDepartmentSchema), asyncHandler(async (req, res) => {
   const id = parseOrganizationId(req.params.id);
   await requireCompanyOrganizationAccess(req);
   const input: z.infer<typeof updateDepartmentSchema> = req.body;

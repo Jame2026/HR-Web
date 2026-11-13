@@ -4,7 +4,7 @@ const require = createRequire(import.meta.url);
 const express = require('express');
 const records = new WeakMap<object, any[]>();
 const originalRouter = express.Router;
-const methods = ['use', 'all', 'get', 'post', 'put', 'patch', 'delete', 'options', 'head'];
+const methods = ['use', 'all', 'get', 'post', 'put', 'delete', 'options', 'head'];
 function instrument(target: any) {
   const entries: any[] = [];
   records.set(target, entries);

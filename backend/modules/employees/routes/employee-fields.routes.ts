@@ -8,8 +8,8 @@ router.get('/field-settings', employeeSettingsController.getFieldSettings);
 
 router.get('/settings', employeeSettingsController.get);
 router.put('/settings', validateBody(employeeSettingsSchema), employeeSettingsController.update);
-router.patch('/settings/field-info', validateBody(employeeFieldInfoUpdateSchema), employeeSettingsController.updateFieldInfo);
+router.put('/settings/field-info', validateBody(employeeFieldInfoUpdateSchema), employeeSettingsController.updateFieldInfo);
 
-router.patch('/field-settings/:id', employeeSettingsController.updateFieldSetting);
+router.put('/field-settings/:id', employeeSettingsController.updateFieldSetting);
 
 export const employeeFieldRoutes = router;

@@ -65,7 +65,7 @@ export function useRoomsManagement({
   const updateRoom = useCallback(
     async (roomId: string, updates: Record<string, any>) => {
       try {
-        await api.patch(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`, updates);
+        await api.put(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`, updates);
         await loadRooms();
         return true;
       } catch (err: any) {

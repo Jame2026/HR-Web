@@ -104,7 +104,7 @@ export async function saveOfferLetter(offer: OfferLetter): Promise<OfferLetter> 
       rejectionReason: offer.rejection_reason || undefined,
     });
   } else {
-    saved = await api.patch<OfferLetter>(`/recruitment/offers/${encodeURIComponent(current.id)}`, updatePayload(offer));
+    saved = await api.put<OfferLetter>(`/recruitment/offers/${encodeURIComponent(current.id)}`, updatePayload(offer));
   }
 
   setLocalOffers([saved, ...offerCache.filter((item) => item.id !== saved.id)]);

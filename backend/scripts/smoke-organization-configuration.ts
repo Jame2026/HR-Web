@@ -114,9 +114,9 @@ try {
   check('time serialized as HH:MM:SS', first.data?.work_start_time === '08:00:00');
   check('biometrics setting committed with branch', (await prisma.system_settings.findUnique({ where: { key: `bu_profile_${createdId}` } }))?.value?.includes('"is_biometrics_enabled":true'));
   check('changed payload retry refused', (await request('POST', '/organization/branches', { ...create, name: 'Changed' }, tokens.company, key)).status === 409);
-  check('branch role cannot edit own branch configuration', (await request('PATCH', `/organization/branches/${branchA}`, { name: 'Denied' }, tokens.branch)).status === 403);
+  check('branch role cannot edit own branch configuration', (await request('PUT', `/organization/branches/${branchA}`, { name: 'Denied' }, tokens.branch)).status === 403);
   const patchKey = randomUUID();
-  check('company can edit profile', (await request('PATCH', `/organization/branches/${createdId}`, { company_name: 'Updated', is_biometrics_enabled: false }, tokens.company, patchKey)).status === 200);
+  check('company can edit profile', (await request('PUT', `/organization/branches/${createdId}`, { company_name: 'Updated', is_biometrics_enabled: false }, tokens.company, patchKey)).status === 200);
   const profile = await prisma.system_settings.findUnique({ where: { key: `bu_profile_${createdId}` } });
   check('profile updates preserve other settings and false values', profile?.value?.includes('Updated') && profile.value.includes('"is_biometrics_enabled":false'));
   check('branch can read own schedule', (await request('GET', `/organization/branches/${branchA}/schedule`, undefined, tokens.branch)).status === 200);
@@ -136,7 +136,7 @@ try {
   check('job create is idempotent', jobA.status === 201 && jobA.data?.id === jobB.data?.id);
   const jobId = jobA.data!.id as string;
   check('job metadata persists without missing columns', jobA.data?.code === job.code && jobA.data.color === job.color && jobA.data.status === 'active');
-  check('job status can be disabled', (await request('PATCH', `/organization/job-statuses/${jobId}`, { status: 'disabled' })).data?.status === 'disabled');
+  check('job status can be disabled', (await request('PUT', `/organization/job-statuses/${jobId}`, { status: 'disabled' })).data?.status === 'disabled');
   const foreignJob = await prisma.job_statuses.create({ data: { name: 'Foreign', branch_id: branchB } });
   const scopedJobs = await request('GET', '/organization/job-statuses', undefined, tokens.branch);
   check('job reads include shared statuses but exclude foreign-branch rows', Array.isArray(scopedJobs.data) && scopedJobs.data.some((row) => row.id === jobId) && !scopedJobs.data.some((row) => row.id === foreignJob.id));
@@ -156,7 +156,7 @@ try {
   check('audit failure rolls back branch and profile', await prisma.branches.count() === before && await prisma.system_settings.count({ where: { value: { contains: 'Must roll back' } } }) === 0);
   await prisma.$executeRawUnsafe('DROP TRIGGER fail_config_audit ON audit_logs');
   check('branch soft deletion works', (await request('DELETE', `/organization/branches/${createdId}`)).status === 200 && Boolean((await prisma.branches.findUnique({ where: { id: createdId } }))?.deleted_at));
-  check('deleted branch cannot be updated', (await request('PATCH', `/organization/branches/${createdId}`, { name: 'No resurrection' })).status === 404);
+  check('deleted branch cannot be updated', (await request('PUT', `/organization/branches/${createdId}`, { name: 'No resurrection' })).status === 404);
   const receipts = await prisma.audit_logs.findMany({ where: { entity_type: 'organization_config_request' } });
   check('audit actor is session-derived', receipts.length > 0 && receipts.every((row) => row.actor_name === 'company@test.local'));
   console.log(`Passed ${checks} configuration checks`);

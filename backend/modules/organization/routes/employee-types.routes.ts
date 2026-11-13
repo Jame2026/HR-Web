@@ -49,7 +49,7 @@ router.post('/employee-types', validateBody(createEmployeeTypeSchema), asyncHand
   return res.status(201).json({ success: true, data: row });
 }));
 
-router.patch('/employee-types/:id', validateBody(updateEmployeeTypeSchema), asyncHandler(async (req, res) => {
+router.put('/employee-types/:id', validateBody(updateEmployeeTypeSchema), asyncHandler(async (req, res) => {
   const id = parseOrganizationId(req.params.id);
   await requireCompanyOrganizationAccess(req);
   const input: z.infer<typeof updateEmployeeTypeSchema> = req.body;

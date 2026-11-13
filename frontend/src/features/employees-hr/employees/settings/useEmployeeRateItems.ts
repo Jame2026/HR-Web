@@ -38,7 +38,7 @@ export function useEmployeeRateItems() {
         };
 
         if (item.id) {
-          await api.patch(`/employees/rate-items/${item.id}`, payload);
+          await api.put(`/employees/rate-items/${item.id}`, payload);
         } else {
           await api.post("/employees/rate-items", payload);
         }
@@ -60,7 +60,7 @@ export function useEmployeeRateItems() {
     async (id: string, currentStatus: "active" | "inactive") => {
       try {
         const nextStatus = currentStatus === "active" ? "inactive" : "active";
-        await api.patch(`/employees/rate-items/${id}`, { status: nextStatus });
+        await api.put(`/employees/rate-items/${id}`, { status: nextStatus });
         setRateItems((prev) =>
           prev.map((r) => (r.id === id ? { ...r, status: nextStatus } : r))
         );

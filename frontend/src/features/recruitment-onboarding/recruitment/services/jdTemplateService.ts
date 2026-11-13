@@ -18,6 +18,6 @@ export const createJdTemplate = (input: JdTemplateInput) =>
   api.post<JobDescriptionTemplate>("/recruitment/jd-templates", input);
 
 export const updateJdTemplate = (id: string, input: JdTemplateInput) =>
-  api.patch<JobDescriptionTemplate>(`/recruitment/jd-templates/${id}`, input);
+  api.put<JobDescriptionTemplate>(`/recruitment/jd-templates/${id}`, input);
 
 export const deleteJdTemplate = (id: string) => api.delete<{ id: string }>(`/recruitment/jd-templates/${id}`);

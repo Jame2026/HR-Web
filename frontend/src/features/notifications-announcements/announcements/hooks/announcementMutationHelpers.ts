@@ -61,7 +61,7 @@ export async function saveAnnouncementRecord({
   authorRole?: string | null;
 }) {
   if (editingId) {
-    await api.patch(`/announcements/${encodeURIComponent(editingId)}`, payload);
+    await api.put(`/announcements/${encodeURIComponent(editingId)}`, payload);
     if (payload.priority === "urgent" && userId) {
       try {
         await api.post(`/announcements/${encodeURIComponent(editingId)}/acknowledge`);

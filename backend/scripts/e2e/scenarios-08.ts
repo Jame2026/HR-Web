@@ -10,9 +10,9 @@ export async function runScenarios08(context: E2EContext) {
   const { step, baseUrl, authHeaders, adminAssignment, adminUserId, adminEmail, adminToken } = context;
 
 
-    await step('EmployeeTypes', 'PATCH /api/v1/organization/employee-types/:id updates an employee type', async () => {
+    await step('EmployeeTypes', 'PUT /api/v1/organization/employee-types/:id updates an employee type', async () => {
       const res = await fetch(`${baseUrl}/api/v1/organization/employee-types/${context.createdTypeId}`, {
-        method: 'PATCH',
+        method: 'PUT',
         headers: authHeaders,
         body: JSON.stringify({ name: 'E2E Test Employee Type Updated', status: 'disabled' }),
       });
@@ -61,9 +61,9 @@ export async function runScenarios08(context: E2EContext) {
       context.createdLevelId = json.data.id;
     });
 
-    await step('EmployeeLevels', 'PATCH /api/v1/organization/employee-levels/:id updates an employee level', async () => {
+    await step('EmployeeLevels', 'PUT /api/v1/organization/employee-levels/:id updates an employee level', async () => {
       const res = await fetch(`${baseUrl}/api/v1/organization/employee-levels/${context.createdLevelId}`, {
-        method: 'PATCH',
+        method: 'PUT',
         headers: authHeaders,
         body: JSON.stringify({ name: 'E2E Test Level Updated', status: 'disabled' }),
       });

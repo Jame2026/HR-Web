@@ -9,7 +9,7 @@ router.use(authenticate);
 router.get('/', validateQuery(ContractListSchema), employmentContractController.list);
 router.post('/', validateBody(CreateContractSchema), employmentContractController.create);
 router.get('/:id', employmentContractController.get);
-router.patch('/:id', validateBody(UpdateContractSchema), employmentContractController.update);
+router.put('/:id', validateBody(UpdateContractSchema), employmentContractController.update);
 router.post('/:id/advance', validateBody(AdvanceContractSchema), employmentContractController.advance);
 
 export const employmentContractRoutes = router;

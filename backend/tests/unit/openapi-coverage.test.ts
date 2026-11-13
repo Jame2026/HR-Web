@@ -11,7 +11,7 @@ test('onboarding and offboarding routes are documented', () => {
     ['put', '/onboarding/requests/{id}/requirements'],
     ...['/onboarding/requests', '/onboarding/documents', '/onboarding/checklist-tasks', '/offboarding/requests', '/offboarding/tasks']
       .flatMap((base) => [
-        ['get', base], ['post', base], ['get', `${base}/{id}`], ['patch', `${base}/{id}`], ['delete', `${base}/{id}`],
+        ['get', base], ['post', base], ['get', `${base}/{id}`], ['put', `${base}/{id}`], ['delete', `${base}/{id}`],
       ]),
   ];
   const missing = expected.filter(([method, path]) => !paths[path]?.[method]);

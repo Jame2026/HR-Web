@@ -55,7 +55,7 @@ router.use('/performance/reviews', recordRouter({
 // ---- Complaints & suggestions: confidential ('complaints' module) ----
 router.get('/complaints', employeeRelationsController.listComplaints);
 router.post('/complaints', employeeRelationsController.createComplaint);
-router.patch('/complaints/:id', employeeRelationsController.updateComplaint);
+router.put('/complaints/:id', employeeRelationsController.updateComplaint);
 router.delete('/complaints/:id', employeeRelationsController.deleteComplaint);
 
 export const employeeRelationsRoutes = router;

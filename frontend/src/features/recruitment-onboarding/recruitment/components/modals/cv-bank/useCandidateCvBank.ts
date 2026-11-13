@@ -62,7 +62,7 @@ export function useCandidateCvBank(
       toast("Uploading", `Uploading ${file.name} to AWS S3 storage...`, "info");
       const uploaded = await uploadFileToS3(file, `resumes/${candidateId}`);
       const publicUrl = uploaded.url;
-      await api.patch(`/recruitment/candidates/${candidateId}/resume`, { resume_url: publicUrl, resume_name: file.name });
+      await api.put(`/recruitment/candidates/${candidateId}/resume`, { resume_url: publicUrl, resume_name: file.name });
 
       toast("CV Updated", `Updated resume for candidate.`, "success");
       if (onRefresh) await onRefresh();

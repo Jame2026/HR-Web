@@ -79,7 +79,7 @@ export const HireActiveTabContent = memo(function HireActiveTabContent({
               onUploadResume={async (id: string, file: File) => {
                 const url = await h.uploadCandidateResume(file);
                 if (url) {
-                  await api.patch(`/recruitment/candidates/${id}/resume`, { resume_url: url, resume_name: file.name });
+                  await api.put(`/recruitment/candidates/${id}/resume`, { resume_url: url, resume_name: file.name });
                   h.loadData();
                   toast("Resume Uploaded", "Candidate resume updated successfully.", "success");
                 }

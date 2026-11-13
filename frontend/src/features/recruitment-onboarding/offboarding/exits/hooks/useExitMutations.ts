@@ -73,7 +73,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
       return false;
     }
 
-    await asResult(api.patch(`/employees/${encodeURIComponent(form.employee_id)}/status`, { status: "inactive" }));
+    await asResult(api.post(`/employees/${encodeURIComponent(form.employee_id)}/status`, { status: "inactive" }));
 
     toast("Exit Recorded", "Employee exit requirement form saved successfully.", "success");
     logActivity({
@@ -151,7 +151,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
         .neq("status", "cancelled");
 
       if (!otherExits || otherExits.length === 0) {
-        await asResult(api.patch(`/employees/${encodeURIComponent(exitRow.employee_id)}/status`, { status: "active" }));
+        await asResult(api.post(`/employees/${encodeURIComponent(exitRow.employee_id)}/status`, { status: "active" }));
       }
     }
 

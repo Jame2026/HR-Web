@@ -138,7 +138,7 @@ export function useAssetMutations({
 
       let error: any = null;
       try {
-        await api.patch(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
+        await api.put(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
           name: assetForm.name,
           asset_tag: assetForm.asset_tag,
           type: resolvedType,

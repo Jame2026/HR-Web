@@ -129,7 +129,7 @@ export function useHiringRequests({
       if (editingRequest) {
         setSubmittingRequest(true);
         try {
-          await api.patch(`/recruitment/hiring-requests/${encodeURIComponent(editingRequest.id)}`, {
+          await api.put(`/recruitment/hiring-requests/${encodeURIComponent(editingRequest.id)}`, {
               title: requestForm.title.trim(),
               department: requestForm.department.trim(),
               division: requestForm.division || null,

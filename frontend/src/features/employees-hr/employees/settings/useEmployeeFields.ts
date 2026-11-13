@@ -27,7 +27,7 @@ export function useEmployeeFields() {
   const toggleRequired = useCallback(async (id: string, current: boolean) => {
     try {
       const next = !current;
-      await api.patch(`/employees/field-settings/${id}`, { is_required: next });
+      await api.put(`/employees/field-settings/${id}`, { is_required: next });
       setFields((prev) =>
         prev.map((f) => (f.id === id ? { ...f, is_required: next } : f))
       );
@@ -40,7 +40,7 @@ export function useEmployeeFields() {
   const toggleEnabled = useCallback(async (id: string, current: boolean) => {
     try {
       const next = !current;
-      await api.patch(`/employees/field-settings/${id}`, { is_enabled: next });
+      await api.put(`/employees/field-settings/${id}`, { is_enabled: next });
       setFields((prev) =>
         prev.map((f) => (f.id === id ? { ...f, is_enabled: next } : f))
       );

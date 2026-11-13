@@ -55,7 +55,7 @@ router.post('/contract-types', validateBody(createContractTypeSchema), asyncHand
   return res.status(201).json({ success: true, data: row });
 }));
 
-router.patch('/contract-types/:id', validateBody(updateContractTypeSchema), asyncHandler(async (req, res) => {
+router.put('/contract-types/:id', validateBody(updateContractTypeSchema), asyncHandler(async (req, res) => {
   const id = parseOrganizationId(req.params.id);
   await requireCompanyOrganizationAccess(req);
   const input: z.infer<typeof updateContractTypeSchema> = req.body;

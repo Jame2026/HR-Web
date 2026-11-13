@@ -108,7 +108,7 @@ const recordId = created.body?.data?.id as string;
 const dup = await call('POST', '/records', { employee_id: EMP, date: today, clock_in: '09:00', status: 'late' });
 check('duplicate record rejected with 409', dup.status === 409, dup.body);
 
-const updated = await call('PATCH', `/records/${recordId}`, { clock_in: '09:12', clock_out: '17:30', status: 'late', late_minutes: 12 });
+const updated = await call('PUT', `/records/${recordId}`, { clock_in: '09:12', clock_out: '17:30', status: 'late', late_minutes: 12 });
 check('record updated', updated.status === 200 && updated.body?.data?.status === 'late' && updated.body?.data?.late_minutes === 12, updated.body);
 
 const oldRec = await call('POST', '/records', { employee_id: EMP, date: old, clock_in: '08:00', status: 'ontime' });

@@ -72,7 +72,7 @@ router.post('/departments', validateBody(createDepartmentSchema), async (req, re
   } catch (error) { next(error); }
 });
 
-router.patch('/departments/:id', validateBody(updateDepartmentSchema), async (req, res, next) => {
+router.put('/departments/:id', validateBody(updateDepartmentSchema), async (req, res, next) => {
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
@@ -105,7 +105,7 @@ router.post('/divisions', validateBody(createSchema), async (req, res, next) => 
   } catch (error) { next(error); }
 });
 
-router.patch('/divisions/:id', validateBody(updateSchema), async (req, res, next) => {
+router.put('/divisions/:id', validateBody(updateSchema), async (req, res, next) => {
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);

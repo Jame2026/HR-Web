@@ -83,28 +83,28 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     await api('get', `/${ids.deleted}`).expect(404);
   });
   test('self-service update permits personal fields and rejects pay/job edits', async () => {
-    await api('patch', `/${ids.staff}`, 'staff').send({ current_address: 'New address' }).expect(200);
+    await api('put', `/${ids.staff}`, 'staff').send({ current_address: 'New address' }).expect(200);
     expect(store.tables.employees.find(row => row.id === ids.staff).current_address).toBe('New address');
-    await api('patch', `/${ids.staff}`, 'staff').send({ basic_salary: 10 }).expect(403);
-    await api('patch', `/${ids.staff}`, 'staff').send({ first_name: 'Changed' }).expect(403);
+    await api('put', `/${ids.staff}`, 'staff').send({ basic_salary: 10 }).expect(403);
+    await api('put', `/${ids.staff}`, 'staff').send({ first_name: 'Changed' }).expect(403);
   });
   test('manager updates require employee scope and separate payroll permission', async () => {
-    expect((await api('patch', `/${ids.peer}`, 'manager').send({ department: 'Engineering' })).status).toBe(200);
-    expect((await api('patch', `/${ids.other}`, 'manager').send({ department: 'Engineering' })).status).toBe(403);
-    expect((await api('patch', `/${ids.peer}`, 'manager').send({ basic_salary: 20 })).status).toBe(403);
+    expect((await api('put', `/${ids.peer}`, 'manager').send({ department: 'Engineering' })).status).toBe(200);
+    expect((await api('put', `/${ids.other}`, 'manager').send({ department: 'Engineering' })).status).toBe(403);
+    expect((await api('put', `/${ids.peer}`, 'manager').send({ basic_salary: 20 })).status).toBe(403);
   });
   test('protected fields, self-manager references and missing records are rejected', async () => {
-    expect((await api('patch', `/${ids.peer}`).send({ id: randomUUID() })).status).toBe(400);
-    expect((await api('patch', `/${ids.peer}`).send({ reports_to: ids.peer })).status).toBe(400);
-    expect((await api('patch', `/${randomUUID()}`).send({ department: 'Engineering' })).status).toBe(404);
+    expect((await api('put', `/${ids.peer}`).send({ id: randomUUID() })).status).toBe(400);
+    expect((await api('put', `/${ids.peer}`).send({ reports_to: ids.peer })).status).toBe(400);
+    expect((await api('put', `/${randomUUID()}`).send({ department: 'Engineering' })).status).toBe(404);
   });
   test('status update retains transaction and audit behavior', async () => {
-    await api('patch', `/${ids.peer}/status`).send({ status: 'inactive' }).expect(200);
+    await api('post', `/${ids.peer}/status`).send({ status: 'inactive' }).expect(200);
     expect(store.tables.employees.find(row => row.id === ids.peer).status).toBe('inactive');
     expect(store.tables.audit_logs.at(-1)).toMatchObject({ module: 'employees', entity_id: ids.peer, action: 'updated' });
   });
   test('status audit failure rolls back the employee write', async () => {
-    store.failAudit(); await api('patch', `/${ids.peer}/status`).send({ status: 'inactive' }).expect(500);
+    store.failAudit(); await api('post', `/${ids.peer}/status`).send({ status: 'inactive' }).expect(500);
     expect(store.tables.employees.find(row => row.id === ids.peer).status).toBe('active');
   });
   test('bulk delete deduplicates IDs, soft-deletes and audits', async () => {
@@ -127,15 +127,15 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
   });
   test('field settings route takes precedence over employee IDs', async () => {
     const res = await api('get', '/field-settings').expect(200); expect(res.body.data[0].id).toBe(fieldId);
-    await api('patch', `/field-settings/${fieldId}`).send({ is_required: true }).expect(200);
+    await api('put', `/field-settings/${fieldId}`).send({ is_required: true }).expect(200);
     expect(store.tables.employee_field_settings[0].is_required).toBe(true);
-    await api('patch', `/field-settings/${fieldId}`, 'manager').send({ is_enabled: false }).expect(403);
+    await api('put', `/field-settings/${fieldId}`, 'manager').send({ is_enabled: false }).expect(403);
   });
   test('company field visibility writes require global access', async () => {
     const body = { field_info_config: { phone: true } };
-    await api('patch', '/settings/field-info').send(body).expect(200);
+    await api('put', '/settings/field-info').send(body).expect(200);
     expect(store.tables.employee_settings[0].field_info_config).toEqual(body.field_info_config);
-    await api('patch', '/settings/field-info', 'manager').send(body).expect(403);
+    await api('put', '/settings/field-info', 'manager').send(body).expect(403);
   });
   test('general settings validate inputs and preserve global-write restrictions', async () => {
     const body = {
@@ -160,7 +160,7 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     const created = await api('post', '/rate-items').send({ name: 'Allowance', default_amount: 12.5, remark: '', status: 'active', display_order: 1 }).expect(201);
     expect(created.body.data.default_amount).toBe(12.5); const id = created.body.data.id;
     const list = await api('get', '/rate-items').expect(200); expect(list.body.data[0].id).toBe(id);
-    await api('patch', `/rate-items/${id}`).send({ default_amount: 20 }).expect(200);
+    await api('put', `/rate-items/${id}`).send({ default_amount: 20 }).expect(200);
     await api('delete', `/rate-items/${id}`).expect(200);
     expect(store.tables.employee_rate_items).toHaveLength(0);
     await api('post', '/rate-items').send({ name: 'Invalid', default_amount: -1 }).expect(400);

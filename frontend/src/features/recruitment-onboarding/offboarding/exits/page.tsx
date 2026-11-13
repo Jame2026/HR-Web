@@ -84,7 +84,7 @@ export default function ExitPage() {
     try {
       const requestedStatus = String(exit.reason_type || "active").toLowerCase();
       const status = requestedStatus === "active" ? "active" : requestedStatus;
-      await api.patch(`/employees/${encodeURIComponent(exit.employee_id)}`, { status });
+      await api.put(`/employees/${encodeURIComponent(exit.employee_id)}`, { status });
       toast("Employee Status Updated", `Employee status is now ${status}.`, "success");
       await loadData();
     } catch (error) {

@@ -30,7 +30,7 @@ router.get('/:id/assets', employeeController.assets);
 router.get('/approval-options', employeeController.approvalOptions);
 router.get('/me', employeeController.currentMe);
 router.get('/:id', employeeController.getById);
-router.patch('/:id/status', employeeController.updateStatus);
+router.post('/:id/status', employeeController.updateStatus);
 router.post('/', validateBody(CreateEmployeeSchema), employeeController.create);
 
 export const employeeRoutes = router;

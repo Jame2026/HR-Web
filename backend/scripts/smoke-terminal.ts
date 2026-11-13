@@ -96,15 +96,15 @@ try {
   const created = await call('POST', '/devices', tech, base);
   check('branch role adds a terminal to its branch', created.status === 201 && created.body.data?.branch_id === B1, created.body);
   check('duplicate serial is a conflict', (await call('POST', '/devices', admin, { ...base, branch_id: B1 })).status === 409);
-  check('site must belong to the branch', (await call('PATCH', `/devices/${created.body.data?.id}`, admin, { ...base, branch_id: B2, work_location_id: L1 })).status === 400);
-  check('branch role cannot edit another branch\'s terminal', (await call('PATCH', `/devices/${D2}`, tech, { ...base, device_serial: SERIALS[1] })).status === 403);
+  check('site must belong to the branch', (await call('PUT', `/devices/${created.body.data?.id}`, admin, { ...base, branch_id: B2, work_location_id: L1 })).status === 400);
+  check('branch role cannot edit another branch\'s terminal', (await call('PUT', `/devices/${D2}`, tech, { ...base, device_serial: SERIALS[1] })).status === 403);
 
   const noPin = await call('POST', `/devices/${D1}/sync-users`, tech, {});
   check('sync stops when someone has no Device User ID', noPin.status === 400 && /Bopha Kim/.test(JSON.stringify(noPin.body)) && (await cmds(SERIALS[0])).length === 0, noPin.body);
-  check('Device User ID must be a safe format', (await call('PATCH', `/employees/${E2}/device-user-id`, tech, { biometric_user_id: '1\n2' })).status === 400);
-  check('Device User IDs are unique', (await call('PATCH', `/employees/${E2}/device-user-id`, tech, { biometric_user_id: '007' })).status === 409);
-  check('cannot set another branch\'s employee', (await call('PATCH', `/employees/${E3}/device-user-id`, tech, { biometric_user_id: '77' })).status === 403);
-  check('branch role sets a Device User ID', (await call('PATCH', `/employees/${E2}/device-user-id`, tech, { biometric_user_id: '12' })).status === 200);
+  check('Device User ID must be a safe format', (await call('PUT', `/employees/${E2}/device-user-id`, tech, { biometric_user_id: '1\n2' })).status === 400);
+  check('Device User IDs are unique', (await call('PUT', `/employees/${E2}/device-user-id`, tech, { biometric_user_id: '007' })).status === 409);
+  check('cannot set another branch\'s employee', (await call('PUT', `/employees/${E3}/device-user-id`, tech, { biometric_user_id: '77' })).status === 403);
+  check('branch role sets a Device User ID', (await call('PUT', `/employees/${E2}/device-user-id`, tech, { biometric_user_id: '12' })).status === 200);
   const one = await call('POST', `/devices/${D1}/sync-users`, tech, { employeeIds: [E1] });
   const sent = await cmds(SERIALS[0]);
   check('sync queues server-built profiles', one.status === 200 && sent.length === 1 && sent[0].command === 'DATA UPDATE USERINFO PIN=7\tName=Sok Dara\tPri=0\tPasswd=\tCard=\tGrp=1', sent.map((c) => c.command));

@@ -56,7 +56,7 @@ router.post('/employee-levels', validateBody(createEmployeeLevelSchema), async (
 });
 
 
-router.patch('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), async (req, res, next) => {
+router.put('/employee-levels/:id', validateBody(updateEmployeeLevelSchema), async (req, res, next) => {
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);

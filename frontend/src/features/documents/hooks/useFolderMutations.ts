@@ -67,7 +67,7 @@ export function useFolderMutations({
 
       try {
         if (editingFolder) {
-          await api.patch(`/document-folders/${encodeURIComponent(editingFolder.id)}`, {
+          await api.put(`/document-folders/${encodeURIComponent(editingFolder.id)}`, {
               name: folderForm.label.trim(),
               description: folderForm.description.trim() || null,
               icon: folderForm.icon,

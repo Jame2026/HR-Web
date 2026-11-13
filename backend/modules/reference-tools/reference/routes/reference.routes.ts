@@ -57,15 +57,15 @@ router.get('/work-locations', (_req, res, next) => {
   next();
 }, referenceController.getWorkLocations);
 router.post('/work-locations', referenceController.createWorkLocation);
-router.patch('/work-locations/:id', referenceController.updateWorkLocation);
-router.patch('/work-locations/:id/default', referenceController.setDefaultWorkLocation);
+router.put('/work-locations/:id', referenceController.updateWorkLocation);
+router.post('/work-locations/:id/default', referenceController.setDefaultWorkLocation);
 router.delete('/work-locations/:id', referenceController.deleteWorkLocation);
 const scheduleSettingsBody = validateBody(z.object({
   settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).refine((settings) => Object.keys(settings).length > 0, 'At least one setting is required'),
 }).strict());
-router.patch('/branches/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
-router.patch('/branches/:id/profile', requireGlobalAdmin, referenceController.updateBranchProfile);
-router.patch('/work-locations/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
+router.put('/branches/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
+router.put('/branches/:id/profile', requireGlobalAdmin, referenceController.updateBranchProfile);
+router.put('/work-locations/:id/schedule', scheduleSettingsBody, requireGlobalAdmin, referenceController.updateScheduleSettings);
 router.put('/branches/:id/working-hours', validateBody(z.object({
   work_start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
   work_end_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
@@ -85,7 +85,7 @@ router.get('/employee-levels', referenceController.getEmployeeLevels);
 router.get('/contract-types', referenceController.getContractTypes);
 router.get('/job-statuses', referenceController.getJobStatuses);
 router.post('/job-statuses', referenceController.createJobStatus);
-router.patch('/job-statuses/:id', referenceController.updateJobStatus);
+router.put('/job-statuses/:id', referenceController.updateJobStatus);
 router.delete('/job-statuses/:id', referenceController.deleteJobStatus);
 router.get('/divisions', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDivisions);
 

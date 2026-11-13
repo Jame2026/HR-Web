@@ -97,9 +97,9 @@ check('global admin updates a leave type by id', edit.status === 200 && edit.bod
 check('unknown leave type fields rejected', (await call('PUT', '/leave-types', tokens.admin, { ...type, code: 'X1', hack: true })).status === 400);
 check('staff cannot save entitlement rules', (await call('PUT', '/leave-entitlement-rules', tokens.staff, rule)).status === 403);
 check('global admin saves an entitlement rule', (await call('PUT', '/leave-entitlement-rules', tokens.admin, rule)).status === 200);
-const toggled = await call('PATCH', '/leave-entitlement-rules/rule-local/toggle', tokens.admin);
+const toggled = await call('POST', '/leave-entitlement-rules/rule-local/toggle', tokens.admin);
 check('global admin toggles a rule', toggled.status === 200 && toggled.body.data?.status === 'Disabled', toggled.body);
-check('manager cannot toggle a rule', (await call('PATCH', '/leave-entitlement-rules/rule-local/toggle', tokens.manager)).status === 403);
+check('manager cannot toggle a rule', (await call('POST', '/leave-entitlement-rules/rule-local/toggle', tokens.manager)).status === 403);
 check('manager cannot delete a rule', (await call('DELETE', '/leave-entitlement-rules/rule-local', tokens.manager)).status === 403);
 check('global admin deletes a rule', (await call('DELETE', '/leave-entitlement-rules/rule-local', tokens.admin)).status === 200);
 check('deleting a missing rule returns 404', (await call('DELETE', '/leave-entitlement-rules/rule-local', tokens.admin)).status === 404);

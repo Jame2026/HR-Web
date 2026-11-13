@@ -86,7 +86,7 @@ export function useAnnouncementMutations({
 
       const newPinned = !a.pinned;
       try {
-        await api.patch(`/announcements/${encodeURIComponent(a.id)}/pin`, { pinned: newPinned });
+        await api.post(`/announcements/${encodeURIComponent(a.id)}/pin`, { pinned: newPinned });
         setAnnouncements((prev) =>
           prev.map((item) => (item.id === a.id ? { ...item, pinned: newPinned } : item))
         );

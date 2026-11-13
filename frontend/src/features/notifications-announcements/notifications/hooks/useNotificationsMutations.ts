@@ -23,7 +23,7 @@ export function useNotificationsMutations({
   const navigate = useNavigate();
 
   const markRead = useCallback(async (id: string) => {
-    const { error } = await asResult(api.patch(`/notifications/${id}/read`));
+    const { error } = await asResult(api.post(`/notifications/${id}/read`));
     if (error) {
       toast("Error", error.message, "error");
       return;

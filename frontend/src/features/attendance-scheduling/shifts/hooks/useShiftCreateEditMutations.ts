@@ -127,7 +127,7 @@ export function useShiftCreateEditMutations({
       e.preventDefault();
       if (!selectedShift) return;
       setSubmitting(true);
-      try { await api.patch(`/reference/managed-shifts/${selectedShift.id}`, {
+      try { await api.put(`/reference/managed-shifts/${selectedShift.id}`, {
           name: shiftForm.name.trim(),
           branch_id: shiftForm.branch_id || null,
           department: shiftForm.department.trim() || null,

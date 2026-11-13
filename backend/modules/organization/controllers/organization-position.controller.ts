@@ -70,7 +70,7 @@ router.post('/positions/bulk', validateBody(importPositionsSchema), async (req, 
   } catch (error) { next(error); }
 });
 
-router.patch('/positions/:id', validateBody(updatePositionSchema), async (req, res, next) => {
+router.put('/positions/:id', validateBody(updatePositionSchema), async (req, res, next) => {
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);

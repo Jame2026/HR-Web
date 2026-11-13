@@ -35,7 +35,7 @@ export function useEmployeeTypes(branchId?: string) {
     try {
       const payload = { name: form.name.trim(), status: form.status };
       if (selectedEmployeeType && (currentView === "edit" || currentView === "create")) {
-        await api.patch(`/organization/employee-types/${selectedEmployeeType.id}`, payload);
+        await api.put(`/organization/employee-types/${selectedEmployeeType.id}`, payload);
         toast(`Employee type "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/employee-types", { ...payload, sort_order: employeeTypes.length });
@@ -53,7 +53,7 @@ export function useEmployeeTypes(branchId?: string) {
   const handleToggleStatus = async (pos: EmployeeType) => {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
-      await api.patch(`/organization/employee-types/${pos.id}`, { status: nextStatus });
+      await api.put(`/organization/employee-types/${pos.id}`, { status: nextStatus });
       toast(`Employee type "${pos.name}" is now ${nextStatus}`, "success");
       await fetchEmployeeTypes();
     } catch (err) {

@@ -144,7 +144,7 @@ export function useBranchMutations({
 
       if (editingBranchId) {
         // Try updating full payload with company profile columns
-        try { await api.patch(`/reference/branches/${encodeURIComponent(editingBranchId)}/profile`, { ...basePayload, company_name: buName, ...companyProfilePayload }); }
+        try { await api.put(`/reference/branches/${encodeURIComponent(editingBranchId)}/profile`, { ...basePayload, company_name: buName, ...companyProfilePayload }); }
         catch (error) { toast("Error", error instanceof Error ? error.message : "Failed to update BU", "error"); setSubmitting(false); return; }
       } else {
         // Try inserting full payload
@@ -155,7 +155,7 @@ export function useBranchMutations({
       // Sync company profile in system_settings for rock-solid persistence
       if (entityId) {
         try {
-          await api.patch(`/reference/branches/${encodeURIComponent(entityId)}/profile`, companyProfilePayload);
+          await api.put(`/reference/branches/${encodeURIComponent(entityId)}/profile`, companyProfilePayload);
         } catch (_err) {
           // ignore background sync errors
         }
@@ -183,7 +183,7 @@ export function useBranchMutations({
   const toggleBranchStatus = useCallback(
     async (branch: Branch) => {
       const nextStatus = branch.status === "active" ? "inactive" : "active";
-      try { await api.patch(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, { status: nextStatus }); }
+      try { await api.put(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, { status: nextStatus }); }
       catch (error) {
         toast("Error", error instanceof Error ? error.message : "Failed to update BU status", "error");
         return;

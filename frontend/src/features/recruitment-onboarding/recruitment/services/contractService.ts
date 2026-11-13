@@ -31,7 +31,7 @@ export async function fetchCandidateContract(candidateId: string): Promise<Emplo
 }
 
 export async function saveContract(contract: EmploymentContract): Promise<EmploymentContract> {
-  const updated = await api.patch<EmploymentContract>(`/recruitment/contracts/${encodeURIComponent(contract.id)}`, {
+  const updated = await api.put<EmploymentContract>(`/recruitment/contracts/${encodeURIComponent(contract.id)}`, {
     position_title: contract.position_title,
     department: contract.department,
     business_unit_name: contract.business_unit_name,

@@ -88,7 +88,7 @@ export function EditCompanyProfileForm({
         is_biometrics_enabled: Boolean(form.is_biometrics_enabled),
       };
 
-      const data = await api.patch<Branch>(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, payload);
+      const data = await api.put<Branch>(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, payload);
 
       toast("Saved", "Company Profile updated successfully.", "success");
       onSaveSuccess({ ...(data as Branch), is_biometrics_enabled: Boolean(form.is_biometrics_enabled) });

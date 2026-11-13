@@ -74,7 +74,7 @@ describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
     jest.spyOn(employeeRelationsService, 'getComplaint').mockResolvedValue({ id: complaintId, employee_id: adminId, branch_id: otherBranch });
     const update = jest.spyOn(employeeRelationsService, 'updateComplaint');
     const remove = jest.spyOn(employeeRelationsService, 'deleteComplaint');
-    await request(app).patch(`${prefix}/hr/complaints/${complaintId}`).auth(staff, { type: 'bearer' }).send({ status: 'pending' }).expect(403);
+    await request(app).put(`${prefix}/hr/complaints/${complaintId}`).auth(staff, { type: 'bearer' }).send({ status: 'pending' }).expect(403);
     await request(app).delete(`${prefix}/hr/complaints/${complaintId}`).auth(staff, { type: 'bearer' }).expect(403);
     expect(update).not.toHaveBeenCalled(); expect(remove).not.toHaveBeenCalled();
   });

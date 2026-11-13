@@ -85,11 +85,11 @@ try {
   check('named entry shows basic submitter fields only', namedRow.employees?.first_name === 'Sam' && !('basic_salary' in (namedRow.employees || {})), namedRow.employees);
   const staffList = await call('GET', '/hr/complaints', tokens.staff);
   check('employee without module sees only their named entries', staffList.status === 200 && staffList.body.data?.every((r: any) => r.employee_id === STAFF || !('employee_id' in r)) && staffList.body.data?.length >= 1, staffList.body);
-  const staffEdit = await call('PATCH', `/hr/complaints/${named.body.data?.id}`, tokens.staff, { status: 'closed' });
+  const staffEdit = await call('PUT', `/hr/complaints/${named.body.data?.id}`, tokens.staff, { status: 'closed' });
   check('employee cannot change complaint status', staffEdit.status === 403, staffEdit.body);
-  const hrEdit = await call('PATCH', `/hr/complaints/${named.body.data?.id}`, tokens.hr, { status: 'closed' });
+  const hrEdit = await call('PUT', `/hr/complaints/${named.body.data?.id}`, tokens.hr, { status: 'closed' });
   check('HR updates an own-branch entry', hrEdit.status === 200 && hrEdit.body.data?.status === 'closed', hrEdit.body);
-  const crossEdit = await call('PATCH', `/hr/complaints/${otherBranch.id}`, tokens.hr, { status: 'closed' });
+  const crossEdit = await call('PUT', `/hr/complaints/${otherBranch.id}`, tokens.hr, { status: 'closed' });
   check('HR cannot update another branch entry', crossEdit.status === 403, crossEdit.body);
 
   // Disciplinary and performance: employee reads own only.
@@ -100,9 +100,9 @@ try {
   const ownWarn = await call('GET', '/hr/disciplinary/records', tokens.staff);
   check('employee reads own disciplinary records', ownWarn.status === 200 && ownWarn.body.data?.length === 1, ownWarn.body);
   const goal = await call('POST', '/hr/performance/goals', tokens.hr, { employee_id: STAFF, title: 'Ship v2', progress: 0, status: 'active' });
-  const progress = await call('PATCH', `/hr/performance/goals/${goal.body.data?.id}`, tokens.staff, { progress: 50 });
+  const progress = await call('PUT', `/hr/performance/goals/${goal.body.data?.id}`, tokens.staff, { progress: 50 });
   check('employee updates own goal progress', progress.status === 200 && progress.body.data?.progress === 50, progress.body);
-  const retitle = await call('PATCH', `/hr/performance/goals/${goal.body.data?.id}`, tokens.staff, { title: 'Easy goal' });
+  const retitle = await call('PUT', `/hr/performance/goals/${goal.body.data?.id}`, tokens.staff, { title: 'Easy goal' });
   check('employee cannot rewrite own goal', retitle.status === 403, retitle.body);
 
   const review = await call('POST', '/hr/performance/reviews', tokens.hr, { employee_id: STAFF, reviewer_id: HR, year: 2026, quarter: 'Q4', status: 'draft' });
@@ -119,7 +119,7 @@ try {
   check('employee enrols themselves', enrol.status === 201, enrol.body);
   const enrolInc = await call('GET', '/hr/training/enrollments?include=training_courses,employees', tokens.staff);
   check('enrolment embeds course and basic employee', enrolInc.body.data?.[0]?.training_courses?.title === 'Safety' && enrolInc.body.data?.[0]?.employees?.first_name === 'Sam', enrolInc.body);
-  const cert = await call('PATCH', `/hr/training/enrollments/${enrol.body.data?.id}`, tokens.staff, { certificate_issued: true });
+  const cert = await call('PUT', `/hr/training/enrollments/${enrol.body.data?.id}`, tokens.staff, { certificate_issued: true });
   check('employee cannot issue own certificate', cert.status === 403, cert.body);
 
   // Movements, exits, legacy.

@@ -277,7 +277,7 @@ export default function CandidateDetail() {
           const existingDocs = (candidate.documents || []).filter((d) => d.stage_key !== "salary_negotiation");
           const updatedDocs = [...existingDocs, newDoc];
 
-          await api.patch(`/recruitment/candidates/${candidate.id}/profile`, {
+          await api.put(`/recruitment/candidates/${candidate.id}/profile`, {
             documents: updatedDocs,
             expected_salary: Number(payload.base_salary),
           });

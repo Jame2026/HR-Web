@@ -31,7 +31,7 @@ export async function executeSaveFeedback(params: {
     throw new Error("Access Restricted: You can only submit feedback for candidates you were invited to interview by the recruiter.");
   }
 
-  await api.patch(`/recruitment/interviews/${interview.id}/feedback`, { score, feedback: notes || null });
+  await api.post(`/recruitment/interviews/${interview.id}/feedback`, { score, feedback: notes || null });
 
   toast("Feedback Submitted", "Interview feedback recorded.", "success");
 

@@ -16,7 +16,7 @@ test('every recruitment route is documented and authenticated in OpenAPI', () =>
   ]);
   for (const [filename, mount] of routes) {
     const source = readFileSync(new URL(`../../modules/recruitment/routes/${filename}`, import.meta.url), 'utf8');
-    for (const match of source.matchAll(/router\.(get|post|patch|delete)\('([^']+)'/g)) {
+    for (const match of source.matchAll(/router\.(get|post|put|delete)\('([^']+)'/g)) {
       const path = `/recruitment${mount}${match[2] === '/' ? '' : match[2]}`.replace(/:([a-zA-Z]+)/g, '{$1}');
       const operation = paths[path]?.[match[1]];
       if (!operation) missing.push(`${match[1].toUpperCase()} ${path}`);

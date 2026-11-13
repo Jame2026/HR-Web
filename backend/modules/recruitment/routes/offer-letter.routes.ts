@@ -9,7 +9,7 @@ router.use(authenticate);
 router.get('/', validateQuery(OfferListSchema), offerLetterController.list);
 router.post('/', validateBody(CreateOfferSchema), offerLetterController.create);
 router.get('/:id', offerLetterController.get);
-router.patch('/:id', validateBody(UpdateOfferSchema), offerLetterController.update);
+router.put('/:id', validateBody(UpdateOfferSchema), offerLetterController.update);
 router.post('/:id/decision', validateBody(OfferDecisionSchema), offerLetterController.decide);
 router.post('/:id/restore', offerLetterController.restore);
 router.delete('/:id', offerLetterController.remove);

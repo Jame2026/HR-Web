@@ -93,11 +93,11 @@ const otherId = otherShift.body.data?.id || '';
 check('global admin creates shifts in any branch', otherShift.status === 201, otherShift.body);
 const crossList = await call('GET', `/?branchId=${OTHER_BRANCH}`, tokens.scheduler);
 check('branch scheduler cannot list another branch', crossList.status === 403, crossList.body);
-const crossEdit = await call('PATCH', `/${otherId}`, tokens.scheduler, shift());
+const crossEdit = await call('PUT', `/${otherId}`, tokens.scheduler, shift());
 check('branch scheduler cannot edit another branch shift', crossEdit.status === 403, crossEdit.body);
-const moveAway = await call('PATCH', `/${shiftId}`, tokens.scheduler, shift({ branch_id: OTHER_BRANCH }));
+const moveAway = await call('PUT', `/${shiftId}`, tokens.scheduler, shift({ branch_id: OTHER_BRANCH }));
 check('branch scheduler cannot move a shift to another branch', moveAway.status === 403, moveAway.body);
-const edit = await call('PATCH', `/${shiftId}`, tokens.scheduler, shift({ name: 'Early', start_time: '08:00' }));
+const edit = await call('PUT', `/${shiftId}`, tokens.scheduler, shift({ name: 'Early', start_time: '08:00' }));
 check('branch scheduler edits own branch shift', edit.status === 200 && edit.body.data?.start_time === '08:00:00', edit.body);
 
 const crossAssign = await call('POST', `/${shiftId}/assignments`, tokens.scheduler, { employeeIds: [OTHER_STAFF] });

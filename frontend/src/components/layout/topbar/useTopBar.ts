@@ -75,7 +75,7 @@ export function useTopBar() {
 
   const markRead = useCallback(async (id: string) => {
     dismissUnread(id);
-    await api.patch(`/notifications/${encodeURIComponent(id)}/read`);
+    await api.post(`/notifications/${encodeURIComponent(id)}/read`);
     setNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
   }, [dismissUnread]);
 

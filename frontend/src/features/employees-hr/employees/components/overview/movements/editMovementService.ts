@@ -94,7 +94,7 @@ export async function saveMovementInfo(
     document_name: docName,
   };
   const saved = isUuid && movement?.id
-    ? await api.patch<EmployeeMovement>(`/hr/movements/${encodeURIComponent(movement.id)}`, movementPayload)
+    ? await api.put<EmployeeMovement>(`/hr/movements/${encodeURIComponent(movement.id)}`, movementPayload)
     : await api.post<EmployeeMovement>("/hr/movements", {
         ...movementPayload,
         employee_id: employee.id,

@@ -24,7 +24,7 @@ export function useCandidateMutations({
   const updateCandidateStage = useCallback(
     async (id: string, stage: string) => {
       try {
-        await api.patch(`/recruitment/candidates/${encodeURIComponent(id)}/stage`, { stage });
+        await api.post(`/recruitment/candidates/${encodeURIComponent(id)}/stage`, { stage });
       } catch (error) {
         console.error("Failed to update candidate stage:", error);
         toast("Error", `Failed to update candidate stage: ${error instanceof Error ? error.message : "Unknown error"}`, "error");
@@ -47,7 +47,7 @@ export function useCandidateMutations({
   const rateCandidate = useCallback(
     async (id: string, rating: number) => {
       try {
-        await api.patch(`/recruitment/candidates/${id}/rating`, { rating });
+        await api.post(`/recruitment/candidates/${id}/rating`, { rating });
       } catch {
         toast("Error", "Failed to save rating", "error");
         return;

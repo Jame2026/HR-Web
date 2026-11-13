@@ -13,4 +13,4 @@ export const activeEmployees = (branchId?: string | null) =>
 export const listBranches = () => api.get<any[]>("/reference/branches");
 
 /** Activates a hired employee (needs 'employees' access for their branch). */
-export const activateEmployee = (employeeId: string) => api.patch(`/employees/${encodeURIComponent(employeeId)}/status`, { status: "active" });
+export const activateEmployee = (employeeId: string) => api.post(`/employees/${encodeURIComponent(employeeId)}/status`, { status: "active" });

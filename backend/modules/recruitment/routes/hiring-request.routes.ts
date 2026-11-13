@@ -9,8 +9,8 @@ router.use(authenticate);
 router.get('/', validateQuery(HiringRequestListSchema), hiringRequestController.list);
 router.post('/', validateBody(CreateHiringRequestSchema), hiringRequestController.create);
 router.get('/:id', hiringRequestController.get);
-router.patch('/:id', validateBody(UpdateHiringRequestSchema), hiringRequestController.update);
-router.patch('/:id/assignment', validateBody(HiringRequestAssignmentSchema), hiringRequestController.assign);
+router.put('/:id', validateBody(UpdateHiringRequestSchema), hiringRequestController.update);
+router.post('/:id/assignment', validateBody(HiringRequestAssignmentSchema), hiringRequestController.assign);
 router.post('/:id/decision', validateBody(HiringRequestDecisionSchema), hiringRequestController.decide);
 router.delete('/:id', hiringRequestController.remove);
 

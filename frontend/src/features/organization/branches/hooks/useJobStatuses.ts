@@ -56,7 +56,7 @@ export function useJobStatuses(branchId?: string) {
     setSaving(true);
     try {
       if (selectedJobStatus) {
-        await api.patch(`/reference/job-statuses/${encodeURIComponent(selectedJobStatus.id)}`, {
+        await api.put(`/reference/job-statuses/${encodeURIComponent(selectedJobStatus.id)}`, {
           name: form.name.trim(),
           code: form.code.trim() || form.name.toLowerCase().replace(/\s+/g, "_"),
           color: form.color || "#3b82f6",
@@ -86,7 +86,7 @@ export function useJobStatuses(branchId?: string) {
   const handleToggleStatus = async (item: JobStatus) => {
     const nextStatus = item.status === "active" ? "disabled" : "active";
     try {
-      await api.patch(`/reference/job-statuses/${encodeURIComponent(item.id)}`, { status: nextStatus });
+      await api.put(`/reference/job-statuses/${encodeURIComponent(item.id)}`, { status: nextStatus });
       setJobStatuses((prev) =>
         prev.map((j) => (j.id === item.id ? { ...j, status: nextStatus } : j))
       );

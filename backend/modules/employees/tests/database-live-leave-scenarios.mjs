@@ -117,7 +117,7 @@ export function registerLeaveScenarios(context) {
     try {
       await request(app).put(`${prefix}/reference/leave-entitlement-rules`).auth(context.tokens.accessToken, { type: 'bearer' }).send(body).expect(200);
       expect((await prisma.leave_entitlement_rules.findUnique({ where: { id } })).name).toBe(body.name);
-      await request(app).patch(`${prefix}/reference/leave-entitlement-rules/${id}/toggle`).auth(context.tokens.accessToken, { type: 'bearer' }).expect(200);
+      await request(app).post(`${prefix}/reference/leave-entitlement-rules/${id}/toggle`).auth(context.tokens.accessToken, { type: 'bearer' }).expect(200);
       expect((await prisma.leave_entitlement_rules.findUnique({ where: { id } })).status).toBe('Disabled');
       await request(app).delete(`${prefix}/reference/leave-entitlement-rules/${id}`).auth(context.tokens.accessToken, { type: 'bearer' }).expect(200);
       expect(await prisma.leave_entitlement_rules.findUnique({ where: { id } })).toBeNull();

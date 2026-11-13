@@ -39,7 +39,7 @@ export async function runScenarios04(context: E2EContext) {
         const view = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}/view`, { method: 'POST', headers: authHeaders });
         const viewBody = await view.json() as any;
         if (!view.ok || viewBody.data?.view_count !== 1) throw new Error('Announcement view count was not incremented');
-        const pin = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}/pin`, { method: 'PATCH', headers: authHeaders, body: JSON.stringify({ pinned: true }) });
+        const pin = await fetch(`${baseUrl}/api/v1/announcements/${announcementId}/pin`, { method: 'POST', headers: authHeaders, body: JSON.stringify({ pinned: true }) });
         if (!pin.ok) throw new Error(`Announcement pin update returned HTTP ${pin.status}`);
         const persisted = await prisma.announcements.findUnique({ where: { id: announcementId }, select: { pinned: true, view_count: true } });
         if (!persisted?.pinned || persisted.view_count !== 1) throw new Error('Announcement pin or view count did not persist');
@@ -131,7 +131,7 @@ export async function runScenarios04(context: E2EContext) {
         if (!listed || listed.label !== 'E2E Document Folder') throw new Error('Created folder was not returned by the database-backed library list');
 
         const update = await fetch(`${baseUrl}/api/v1/document-folders/${folderId}`, {
-          method: 'PATCH',
+          method: 'PUT',
           headers: authHeaders,
           body: JSON.stringify({ name: 'E2E Updated Folder', description: 'Updated by E2E', icon: 'ri-folder-line', color: 'green', bg: 'bg-green-50', parent_id: null }),
         });
@@ -146,7 +146,7 @@ export async function runScenarios04(context: E2EContext) {
         });
         if (child.status !== 201) throw new Error(`Same-branch child folder returned HTTP ${child.status}: ${(await child.text()).slice(0, 180)}`);
         const cycle = await fetch(`${baseUrl}/api/v1/document-folders/${folderId}`, {
-          method: 'PATCH',
+          method: 'PUT',
           headers: authHeaders,
           body: JSON.stringify({ name: 'E2E Updated Folder', description: 'Updated by E2E', icon: 'ri-folder-line', color: 'green', bg: 'bg-green-50', parent_id: childId }),
         });

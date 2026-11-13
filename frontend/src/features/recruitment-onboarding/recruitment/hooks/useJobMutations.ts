@@ -13,7 +13,7 @@ export function useJobMutations({ loadData }: UseJobMutationsProps) {
   const closeJob = useCallback(
     async (id: string) => {
       try {
-        await api.patch(`/recruitment/jobs/${id}/status`, { status: "closed" });
+        await api.post(`/recruitment/jobs/${id}/status`, { status: "closed" });
       } catch {
         toast("Error", "Failed to close job posting", "error");
         return;
@@ -27,7 +27,7 @@ export function useJobMutations({ loadData }: UseJobMutationsProps) {
   const reopenJob = useCallback(
     async (id: string) => {
       try {
-        await api.patch(`/recruitment/jobs/${id}/status`, { status: "active" });
+        await api.post(`/recruitment/jobs/${id}/status`, { status: "active" });
       } catch {
         toast("Error", "Failed to reopen job posting", "error");
         return;

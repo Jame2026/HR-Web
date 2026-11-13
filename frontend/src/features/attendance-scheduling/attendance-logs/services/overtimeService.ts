@@ -95,7 +95,7 @@ export async function updateOvertimeStatus(
 ): Promise<boolean> {
   // The server records the signed-in employee as approver.
   try {
-    await api.patch(`/attendance/overtime/${id}/status`, { status, rejection_reason: rejectionReason || null });
+    await api.post(`/attendance/overtime/${id}/status`, { status, rejection_reason: rejectionReason || null });
     return true;
   } catch (error) {
     console.error("Error updating overtime status:", error);

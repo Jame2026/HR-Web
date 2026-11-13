@@ -42,7 +42,7 @@ export async function executeSaveInterview(params: {
   };
 
   if (editingInterview) {
-    await api.patch(`/recruitment/interviews/${encodeURIComponent(editingInterview.id)}`, payload);
+    await api.put(`/recruitment/interviews/${encodeURIComponent(editingInterview.id)}`, payload);
     toast("Interview Updated", "Interview details saved.", "success");
   } else {
     await api.post(`/recruitment/candidates/${encodeURIComponent(payload.candidate_id)}/interviews`, payload);

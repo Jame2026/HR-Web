@@ -99,17 +99,17 @@ check('unsafe attachment URL rejected', badUrl.status === 400, badUrl.body);
 const unknownApprover = await call('POST', '/overtime', tokens.manager, form(PEER, { status: 'approved', approver_employee_id: '99999999-9999-4999-8999-999999999999' }));
 check('unknown approver rejected with 400', unknownApprover.status === 400, unknownApprover.body);
 
-const staffDecides = await call('PATCH', `/overtime/${staffOt}/status`, tokens.peer, { status: 'approved' });
+const staffDecides = await call('POST', `/overtime/${staffOt}/status`, tokens.peer, { status: 'approved' });
 check('employee without attendance access cannot approve', staffDecides.status === 403, staffDecides.body);
-const approve = await call('PATCH', `/overtime/${staffOt}/status`, tokens.manager, { status: 'approved' });
+const approve = await call('POST', `/overtime/${staffOt}/status`, tokens.manager, { status: 'approved' });
 check('branch manager approves pending overtime', approve.status === 200 && approve.body.data?.status === 'approved', approve.body);
 const approver = await prisma.$queryRawUnsafe<Array<{ approved_by: string }>>(`SELECT approved_by FROM public.overtime_records WHERE id = '${staffOt}'`);
 check('approver is the signed-in manager', approver[0]?.approved_by === MANAGER, approver);
-const again = await call('PATCH', `/overtime/${staffOt}/status`, tokens.manager, { status: 'rejected' });
+const again = await call('POST', `/overtime/${staffOt}/status`, tokens.manager, { status: 'rejected' });
 check('decided overtime cannot be decided again', again.status === 409, again.body);
 
 const managerOwn = await call('POST', '/overtime', tokens.manager, form(MANAGER));
-const selfDecide = await call('PATCH', `/overtime/${managerOwn.body.data?.id}/status`, tokens.manager, { status: 'approved' });
+const selfDecide = await call('POST', `/overtime/${managerOwn.body.data?.id}/status`, tokens.manager, { status: 'approved' });
 check('manager cannot approve own overtime', selfDecide.status === 403, selfDecide.body);
 
 const second = await call('POST', '/overtime', tokens.staff, form(STAFF, { from_date: '2026-10-31', to_date: '2026-10-31' }));

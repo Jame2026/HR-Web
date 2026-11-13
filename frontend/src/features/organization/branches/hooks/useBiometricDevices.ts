@@ -52,7 +52,7 @@ export function useBiometricDevices(branchId: string) {
     };
 
     if (editingDevice) {
-      try { await api.patch(`/terminal/devices/${encodeURIComponent(editingDevice.id)}`, payload); }
+      try { await api.put(`/terminal/devices/${encodeURIComponent(editingDevice.id)}`, payload); }
       catch (error) {
         setSaving(false);
         toast("Error", error instanceof Error ? error.message : "Failed to update device", "error");

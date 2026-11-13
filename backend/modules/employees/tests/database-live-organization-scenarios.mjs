@@ -46,7 +46,7 @@ export function registerOrganizationScenarios(context) {
       const directory = await read('/organization/branches').expect(200);
       expect(directory.body.data.branches.every(branch => branch.id === branches[0].id)).toBe(true);
       expect(directory.body.data.branches.some(branch => branch.id === branches[1].id)).toBe(false);
-      await request(app).patch(`${prefix}/organization/departments/${foreignDepartment.id}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ name: 'e2e-denied' }).expect(403);
+      await request(app).put(`${prefix}/organization/departments/${foreignDepartment.id}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ name: 'e2e-denied' }).expect(403);
       const after = await prisma.departments.findUnique({ where: { id: foreignDepartment.id } });
       expect(after.name).toBe(foreignDepartment.name);
       expect(after.branch_id).toBe(branches[1].id);
@@ -68,7 +68,7 @@ export function registerOrganizationScenarios(context) {
       const created = await request(app).post(`${prefix}/organization/employee-levels`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ name }).expect(201);
       id = created.body.data.id;
       expect((await prisma.employee_levels.findUnique({ where: { id } })).name).toBe(name);
-      await request(app).patch(`${prefix}/organization/employee-levels/${id}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ remark: 'e2e updated' }).expect(200);
+      await request(app).put(`${prefix}/organization/employee-levels/${id}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ remark: 'e2e updated' }).expect(200);
       expect((await prisma.employee_levels.findUnique({ where: { id } })).remark).toBe('e2e updated');
       await request(app).delete(`${prefix}/organization/employee-levels/${id}`).auth(context.tokens.accessToken, { type: 'bearer' }).expect(200);
       expect((await prisma.employee_levels.findUnique({ where: { id } })).deleted_at).not.toBeNull();
@@ -90,7 +90,7 @@ export function registerOrganizationScenarios(context) {
       const child = await request(app).post(`${prefix}/organization/departments`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ ...body(`${marker}-child`), parent_department_id: ids[0], parent_department_name: `${marker}-parent` }).expect(201);
       ids.push(child.body.data.id);
       expect((await prisma.departments.findUnique({ where: { id: ids[1] } })).parent_department_id).toBe(ids[0]);
-      await request(app).patch(`${prefix}/organization/departments/${ids[1]}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ parent_department_id: ids[1] }).expect(400);
+      await request(app).put(`${prefix}/organization/departments/${ids[1]}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ parent_department_id: ids[1] }).expect(400);
       expect((await prisma.departments.findUnique({ where: { id: ids[1] } })).parent_department_id).toBe(ids[0]);
     } finally {
       ids.reverse();

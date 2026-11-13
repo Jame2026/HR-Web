@@ -55,7 +55,7 @@ export function useCandidateDetailStageActions({
       }
 
       try {
-        await api.patch(`/recruitment/candidates/${id}/stage`, { stage });
+        await api.post(`/recruitment/candidates/${id}/stage`, { stage });
       } catch (error) {
         console.error("Failed to update candidate stage:", error);
         toast("Error", `Failed to update candidate stage: ${error instanceof Error ? error.message : "Unknown error"}`, "error");
@@ -124,7 +124,7 @@ export function useCandidateDetailStageActions({
     async (star: number) => {
       if (!id) return;
       try {
-        await api.patch(`/recruitment/candidates/${id}/rating`, { rating: star });
+        await api.post(`/recruitment/candidates/${id}/rating`, { rating: star });
       } catch {
         toast("Error", "Failed to save rating", "error");
         return;
@@ -139,7 +139,7 @@ export function useCandidateDetailStageActions({
     if (!id) return;
     setSavingNotes(true);
     try {
-      await api.patch(`/recruitment/candidates/${id}/profile`, { notes: notesText.trim() });
+      await api.put(`/recruitment/candidates/${id}/profile`, { notes: notesText.trim() });
     } catch {
       setSavingNotes(false);
       toast("Error", "Failed to save notes", "error");

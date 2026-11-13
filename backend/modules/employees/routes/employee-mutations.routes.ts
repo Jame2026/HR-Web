@@ -10,6 +10,6 @@ router.post('/bulk-delete', employeeBulkDeleteController.delete);
 /** Returns the names of other employees already using an email or phone; used by forms before saving. */
 router.post('/duplicate-check', employeeDuplicateController.check);
 
-router.patch('/:id', employeeMutationController.update);
+router.put('/:id', employeeMutationController.update);
 
 export const employeeMutationRoutes = router;

@@ -89,22 +89,22 @@ try {
   check('staff cannot create employees', staffCreate.status === 403, staffCreate.body);
   const crossCreate = await call('POST', '/', tokens.hr, { employeeCode: 'E8', firstName: 'X', lastName: 'Y', branchId: OTHER_BRANCH });
   check('branch HR cannot create employees in another branch', crossCreate.status === 403, crossCreate.body);
-  const staffStatus = await call('PATCH', `/${STAFF}/status`, tokens.staff, { status: 'suspended' });
+  const staffStatus = await call('POST', `/${STAFF}/status`, tokens.staff, { status: 'suspended' });
   check('staff cannot change their own status without the employees module', staffStatus.status === 403, staffStatus.body);
-  const crossStatus = await call('PATCH', `/${OTHER}/status`, tokens.hr, { status: 'suspended' });
+  const crossStatus = await call('POST', `/${OTHER}/status`, tokens.hr, { status: 'suspended' });
   check('branch HR cannot change another branch status', crossStatus.status === 403, crossStatus.body);
-  const invalidStatus = await call('PATCH', `/${STAFF}/status`, tokens.hr, { status: 'invalid' });
+  const invalidStatus = await call('POST', `/${STAFF}/status`, tokens.hr, { status: 'invalid' });
   check('invalid status is rejected', invalidStatus.status === 400, invalidStatus.body);
-  const hrStatus = await call('PATCH', `/${STAFF}/status`, tokens.hr, { status: 'suspended' });
+  const hrStatus = await call('POST', `/${STAFF}/status`, tokens.hr, { status: 'suspended' });
   check('branch HR can change status in their branch', hrStatus.status === 200, hrStatus.body);
   const updated = await prisma.employees.findUnique({ where: { id: STAFF }, select: { status: true } });
   const audit = await prisma.audit_logs.findFirst({ where: { entity_type: 'employee', entity_id: STAFF, module: 'employees' } });
   check('status and audit log are persisted', updated?.status === 'suspended' && Boolean(audit));
   check('staff cannot read employee field settings', (await call('GET', '/field-settings', tokens.staff)).status === 403);
   check('branch HR can read employee field settings', (await call('GET', '/field-settings', tokens.hr)).status === 200);
-  check('branch HR cannot change company field settings', (await call('PATCH', `/field-settings/${FIELD}`, tokens.hr, { is_required: true })).status === 403);
-  check('unknown field setting properties are rejected', (await call('PATCH', `/field-settings/${FIELD}`, tokens.global, { field_key: 'changed' })).status === 400);
-  check('global HR can change field settings', (await call('PATCH', `/field-settings/${FIELD}`, tokens.global, { is_required: true })).status === 200);
+  check('branch HR cannot change company field settings', (await call('PUT', `/field-settings/${FIELD}`, tokens.hr, { is_required: true })).status === 403);
+  check('unknown field setting properties are rejected', (await call('PUT', `/field-settings/${FIELD}`, tokens.global, { field_key: 'changed' })).status === 400);
+  check('global HR can change field settings', (await call('PUT', `/field-settings/${FIELD}`, tokens.global, { is_required: true })).status === 200);
   check('field setting and audit are persisted', (await prisma.employee_field_settings.findUnique({ where: { id: FIELD } }))?.is_required === true && Boolean(await prisma.audit_logs.findFirst({ where: { entity_type: 'employee_field_setting', entity_id: FIELD } })));
   check('employees access alone cannot read rate items', (await call('GET', '/rate-items', tokens.hr)).status === 403);
   const ratePayload = { name: 'Smoke rate', default_amount: 12.5, remark: '', status: 'active', display_order: 0 };
@@ -114,7 +114,7 @@ try {
   const rateId = rate.body.data?.id;
   check('global HR can create rate items', rate.status === 201 && typeof rateId === 'string', rate.body);
   if (rateId) {
-    check('global HR can update a rate item', (await call('PATCH', `/rate-items/${rateId}`, tokens.global, { status: 'inactive' })).status === 200);
+    check('global HR can update a rate item', (await call('PUT', `/rate-items/${rateId}`, tokens.global, { status: 'inactive' })).status === 200);
     const rates = await call('GET', '/rate-items', tokens.global);
     check('rate item values are returned as numbers', (rates.body.data as any[])?.some((row) => row.id === rateId && row.default_amount === 12.5 && row.status === 'inactive'));
     check('global HR can delete a rate item', (await call('DELETE', `/rate-items/${rateId}`, tokens.global)).status === 200);

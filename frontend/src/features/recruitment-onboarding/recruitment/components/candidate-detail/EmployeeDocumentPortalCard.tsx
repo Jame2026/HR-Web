@@ -42,7 +42,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
         const filteredDocs = existingDocs.filter((d: any) => d.doc_slot_key !== slot.key && !findSlotDocument(slot.key, [d]));
         const updatedDocs = [...filteredDocs, newDoc];
 
-        await api.patch(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
+        await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
         if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
         toast("Document Uploaded", `${slot.title} uploaded to AWS S3.`, "success");
       } catch (err: any) {
@@ -61,7 +61,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
         const existingDocs = candidate.documents || [];
         const remainingDocs = existingDocs.filter((d: any) => (slotKey && d.doc_slot_key ? d.doc_slot_key !== slotKey : d.url !== url));
 
-        await api.patch(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: remainingDocs });
+        await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: remainingDocs });
         if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: remainingDocs } : prev));
         if (onDeleteDocument) onDeleteDocument(url);
         toast("Document Removed", "Document removed from slot.", "success");
@@ -82,7 +82,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
             : d
         );
 
-        await api.patch(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
+        await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
         if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
 
         // Canonical Notification Engine Dispatch (Event 13: Document missing on rejection)
@@ -128,7 +128,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
     try {
       const existingDocs = candidate.documents || [];
       const updatedDocs = existingDocs.map((d: any) => ({ ...d, verification_status: "verified", reviewed_at: new Date().toISOString() }));
-      await api.patch(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
+      await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
       if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
       toast("All Documents Verified", "All uploaded documents marked as Verified.", "success");
     } catch (err: any) {

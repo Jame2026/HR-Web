@@ -115,7 +115,7 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
   } catch (error) { next(error); }
 });
 
-router.patch('/overtime/:id/status', validateBody(overtimeStatusSchema), async (req, res, next) => {
+router.post('/overtime/:id/status', validateBody(overtimeStatusSchema), async (req, res, next) => {
   try {
     const input = req.body as z.infer<typeof overtimeStatusSchema>;
     const record = await loadOvertime((req.params.id as string));

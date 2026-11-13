@@ -14,7 +14,7 @@ router.post('/', shiftController.create);
 router.post('/bulk-delete', shiftController.bulkDelete);
 router.post('/copy-week', shiftController.copyWeek);
 router.delete('/assignments/:assignmentId', shiftController.deleteAssignment);
-router.patch('/:shiftId', shiftController.update);
+router.put('/:shiftId', shiftController.update);
 router.delete('/:shiftId', shiftController.delete);
 router.post('/:shiftId/assignments', shiftController.addAssignments);
 

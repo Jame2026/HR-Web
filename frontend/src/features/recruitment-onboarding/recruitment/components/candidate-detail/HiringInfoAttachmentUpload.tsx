@@ -39,7 +39,7 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
         const existing = candidate.documents || [];
         const allDocs = [...existing, ...newDocs];
 
-        await api.patch(`/recruitment/candidates/${candidate.id}/documents`, { documents: allDocs });
+        await api.put(`/recruitment/candidates/${candidate.id}/documents`, { documents: allDocs });
 
         onCandidateUpdated?.({ documents: allDocs });
         toast("Files Attached", `Uploaded ${files.length} document(s) to Hiring Record.`, "success");
@@ -56,7 +56,7 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
       if (!candidate.id) return;
       const updatedDocs = (candidate.documents || []).filter((d: CandidateDocument) => d.url !== docUrl);
       try {
-        await api.patch(`/recruitment/candidates/${candidate.id}/documents`, { documents: updatedDocs });
+        await api.put(`/recruitment/candidates/${candidate.id}/documents`, { documents: updatedDocs });
         onCandidateUpdated?.({ documents: updatedDocs });
         toast("Removed", "File removed from hiring attachments", "info");
       } catch (error) { toast("Error", error instanceof Error ? error.message : "Could not remove file", "error"); }

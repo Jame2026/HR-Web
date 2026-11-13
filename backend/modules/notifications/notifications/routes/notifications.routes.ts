@@ -7,7 +7,7 @@ router.use(authenticate);
 router.post('/', notificationController.create);
 router.put('/fcm-token', notificationController.registerFcmToken);
 router.get('/', notificationController.list);
-router.patch('/:id/read', notificationController.markOneRead);
+router.post('/:id/read', notificationController.markOneRead);
 router.post('/read', notificationController.markRead);
 router.post('/delete', notificationController.removeMany);
 

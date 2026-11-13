@@ -32,7 +32,7 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
   const handleSaveCredentials = async () => {
     setSavingCredentials(true);
     try {
-      await api.patch(`/recruitment/candidates/${candidate.id}/profile`, {
+      await api.put(`/recruitment/candidates/${candidate.id}/profile`, {
         education: eduValue.trim() || null,
         work_experience: expValue.trim() || null,
       });

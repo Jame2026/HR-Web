@@ -110,7 +110,7 @@ export async function runScenarios01(context: E2EContext) {
         const session = await tokenService.createSession({ id: scopedUser.user_id, email: scopedUser.email }, 'E2E-Branch-Location-Scope', '127.0.0.1');
         sessionId = session.sessionId;
         const response = await fetch(`${baseUrl}/api/v1/reference/work-locations/${location.id}/default`, {
-          method: 'PATCH', headers: { ...authHeaders, Authorization: `Bearer ${session.accessToken}` },
+          method: 'POST', headers: { ...authHeaders, Authorization: `Bearer ${session.accessToken}` },
         });
         if (response.status !== 403) throw new Error(`Cross-branch location update should return 403; got ${response.status}`);
         const unchanged = await prisma.work_locations.findUnique({ where: { id: location.id }, select: { is_default: true } });

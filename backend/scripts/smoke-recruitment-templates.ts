@@ -84,14 +84,14 @@ check('duplicate title and department rejected with 409', duplicate.status === 4
 const staffList = await call('GET', '/jd-templates', undefined, staffToken);
 check('staff can list templates', staffList.status === 200 && staffList.body.data?.length === 1, staffList.body);
 
-const staffEdit = await call('PATCH', `/jd-templates/${id}`, { ...template, job_summary: 'Changed' }, staffToken);
+const staffEdit = await call('PUT', `/jd-templates/${id}`, { ...template, job_summary: 'Changed' }, staffToken);
 check('staff without hire access cannot edit', staffEdit.status === 403, staffEdit.body);
 const staffDelete = await call('DELETE', `/jd-templates/${id}`, undefined, staffToken);
 check('staff without hire access cannot delete', staffDelete.status === 403, staffDelete.body);
 
-const hrEdit = await call('PATCH', `/jd-templates/${id}`, { ...template, job_summary: 'Runs monthly payroll' });
+const hrEdit = await call('PUT', `/jd-templates/${id}`, { ...template, job_summary: 'Runs monthly payroll' });
 check('hire module user can edit', hrEdit.status === 200 && hrEdit.body.data?.version === 1, hrEdit.body);
-const missing = await call('PATCH', `/jd-templates/${crypto.randomUUID()}`, template);
+const missing = await call('PUT', `/jd-templates/${crypto.randomUUID()}`, template);
 check('editing a missing template returns 404', missing.status === 404, missing.body);
 const badId = await call('DELETE', '/jd-templates/not-a-uuid');
 check('invalid template ID rejected with 400', badId.status === 400, badId.body);

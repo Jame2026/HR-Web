@@ -69,7 +69,7 @@ export function useDocumentMutations({
   const handleQuickMoveFolder = useCallback(
     async (doc: Document, newCategoryId: string) => {
       try {
-        await api.patch(`/documents/${encodeURIComponent(doc.id)}`, { category: newCategoryId });
+        await api.put(`/documents/${encodeURIComponent(doc.id)}`, { category: newCategoryId });
         toast("Moved", "Document moved successfully.", "success");
         if (selectedDoc?.id === doc.id) {
           setSelectedDoc((prev) => (prev ? { ...prev, category: newCategoryId } : null));
@@ -112,7 +112,7 @@ export function useDocumentMutations({
         };
 
         if (editingDoc) {
-          await api.patch(`/documents/${encodeURIComponent(editingDoc.id)}`, basePayload);
+          await api.put(`/documents/${encodeURIComponent(editingDoc.id)}`, basePayload);
           toast("Document Updated", `"${form.title}" saved.`, "success");
         } else {
           await api.post("/documents", {
@@ -136,7 +136,7 @@ export function useDocumentMutations({
   const handleArchive = useCallback(
     async (doc: Document) => {
       const nextStatus = doc.status === "archived" ? "active" : "archived";
-      try { await api.patch(`/documents/${encodeURIComponent(doc.id)}`, { status: nextStatus }); }
+      try { await api.put(`/documents/${encodeURIComponent(doc.id)}`, { status: nextStatus }); }
       catch (error) {
         toast("Error", error instanceof Error ? error.message : "Failed to update status", "error");
         return;

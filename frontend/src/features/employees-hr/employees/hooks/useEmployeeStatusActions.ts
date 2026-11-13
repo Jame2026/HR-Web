@@ -49,7 +49,7 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
       if (!confirm(`Are you sure you want to ${actionLabel} ${emp.last_name || ""} ${emp.first_name || ""}?`)) return;
 
       try {
-        await api.patch(`/employees/${emp.id}/status`, { status: newStatus });
+        await api.post(`/employees/${emp.id}/status`, { status: newStatus });
 
         toast(
           "Status Updated",
@@ -73,7 +73,7 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
       if (!confirm(`Are you sure you want to ${actionLabel} ${emp.last_name || ""} ${emp.first_name || ""}?`)) return;
 
       try {
-        await api.patch(`/employees/${emp.id}/status`, { status: newStatus });
+        await api.post(`/employees/${emp.id}/status`, { status: newStatus });
 
         toast(
           "Status Updated",

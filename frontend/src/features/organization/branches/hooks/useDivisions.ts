@@ -74,7 +74,7 @@ export function useDivisions(branchId?: string) {
       };
 
       if (selectedDivision && (currentView === "edit" || currentView === "create")) {
-        await api.patch(`/organization/divisions/${selectedDivision.id}`, payload);
+        await api.put(`/organization/divisions/${selectedDivision.id}`, payload);
         toast(`Division "${form.name}" updated`, "success");
       } else {
         await api.post("/organization/divisions", payload);
@@ -92,7 +92,7 @@ export function useDivisions(branchId?: string) {
   const handleToggleStatus = async (div: Division) => {
     const nextStatus = div.status === "disabled" ? "active" : "disabled";
     try {
-      await api.patch(`/organization/divisions/${div.id}`, { status: nextStatus });
+      await api.put(`/organization/divisions/${div.id}`, { status: nextStatus });
       toast(`Division "${div.name}" is now ${nextStatus}`, "success");
       await fetchDivisions();
     } catch (err) {

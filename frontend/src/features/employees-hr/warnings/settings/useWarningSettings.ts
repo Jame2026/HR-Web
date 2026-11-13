@@ -53,7 +53,7 @@ export function useWarningSettings() {
         };
 
         if (id) {
-          await api.patch(`/hr/disciplinary/warning-types/${id}`, payload);
+          await api.put(`/hr/disciplinary/warning-types/${id}`, payload);
           toast("Warning Type Updated", "Warning type saved to database", "success");
         } else {
           await api.post("/hr/disciplinary/warning-types", payload);
@@ -77,7 +77,7 @@ export function useWarningSettings() {
     async (id: string, current: "active" | "inactive") => {
       const next = current === "active" ? "inactive" : "active";
       try {
-        await api.patch(`/hr/disciplinary/warning-types/${id}`, { status: next });
+        await api.put(`/hr/disciplinary/warning-types/${id}`, { status: next });
         await loadData();
         toast("Status Updated", `Warning type set to ${next}`, "success");
       } catch (error: any) { toast("Error", error?.message || "Could not update warning type", "error"); }
