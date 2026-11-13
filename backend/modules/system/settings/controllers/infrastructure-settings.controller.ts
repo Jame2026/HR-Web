@@ -6,10 +6,19 @@ import { infrastructureSettingsService } from '../services/infrastructure-settin
 
 const MASK = '********';
 function maskRedisUrl(raw: string) {
-  try { const url = new URL(raw); if (url.password) url.password = MASK; return url.toString(); } catch { return raw ? MASK : ''; }
+  try {
+    const url = new URL(raw);
+    if (url.password) url.password = MASK;
+    return url.toString();
+  } catch { return raw ? MASK : ''; }
 }
 function unmaskRedisUrl(sent: string, saved: string) {
-  try { const url = new URL(sent); if (decodeURIComponent(url.password) !== MASK) return sent; url.password = new URL(saved).password; return url.toString(); } catch { return sent; }
+  try {
+    const url = new URL(sent);
+    if (decodeURIComponent(url.password) !== MASK) return sent;
+    url.password = new URL(saved).password;
+    return url.toString();
+  } catch { return sent; }
 }
 async function resolveRedisUrl(sent: unknown) {
   if (typeof sent !== 'string' || !sent) return '';
@@ -50,9 +59,10 @@ export const infrastructureSettingsController = {
       if (isLive) { const start = Date.now(); await redisService.get('__latency_check__'); latencyMs = Date.now() - start; }
       const setting = await infrastructureSettingsService.get('redis_cache_enabled');
       const enabled = setting ? (setting.value === 'true' || setting.value === '1') : cacheService.enabled;
+      const redisProvider = process.env.REDIS_URL ? 'Cloud Redis' : 'Embedded Redis';
       return res.json({ ok: true, data: {
         enabled, connected: isLive,
-        provider: process.env.REDIS_URL?.includes('upstash') ? 'Upstash Serverless Redis (AWS)' : process.env.REDIS_URL ? 'Cloud Redis' : 'Embedded Redis',
+        provider: process.env.REDIS_URL?.includes('upstash') ? 'Upstash Serverless Redis (AWS)' : redisProvider,
         latencyMs, l1CachedItems: cacheService.l1KeysCount, clusterPubSub: true,
         endpoint: process.env.REDIS_URL ? process.env.REDIS_URL.replace(/:\/\/.*@/, '://***@') : '127.0.0.1:6379',
       } });

@@ -7,15 +7,15 @@ import { ValidationError } from '../../../../utils/http-error.js';
 import { auditService, AuditService } from '../services/audit.service.js';
 
 export class AuditController extends BaseController {
-  constructor(private service: AuditService = auditService) { super(); }
+  constructor(private readonly service: AuditService = auditService) { super(); }
 
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = z.object({
         module: z.string().trim().min(1).max(100), action: z.string().trim().min(1).max(100),
-        entity_type: z.string().max(100).nullable().optional(), entity_id: z.string().uuid().nullable().optional(),
+        entity_type: z.string().max(100).nullable().optional(), entity_id: z.uuid().nullable().optional(),
         description: z.string().max(4000).nullable().optional(), metadata: z.record(z.string(), z.unknown()).optional(),
-        branch_id: z.string().uuid().nullable().optional(),
+        branch_id: z.uuid().nullable().optional(),
       }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid audit activity');
       const access = await getModuleAccess(req, body.data.module);

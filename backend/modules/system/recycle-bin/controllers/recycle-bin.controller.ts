@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { adminAuthService } from '../../../auth/services/admin-auth.service.js';
 import { resolveModuleAccess } from '../../../../services/module-access-policy.js';
-import { BIN_TABLES, binScopeWhere, canPurge, isBinTable, type BinTable } from '../services/recycle-bin-registry.js';
+import { BIN_TABLES, binScopeWhere, canPurge, isBinTable } from '../services/recycle-bin-registry.js';
 import { isBranchAdmin } from '../../../auth/policies/role-grant-policy.js';
 import { recycleBinService, type RecycleBinService } from '../services/recycle-bin.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../../utils/http-error.js';
@@ -20,7 +20,7 @@ function isForeignKeyConstraintError(error: unknown): boolean {
 }
 
 export class RecycleBinController {
-  constructor(private service: RecycleBinService = recycleBinService) {}
+  constructor(private readonly service: RecycleBinService = recycleBinService) {}
 
   private parseTarget(req: Request) {
     const { table, id } = req.params as { table: string; id: string };
@@ -30,7 +30,7 @@ export class RecycleBinController {
       if (!/^\d{1,18}$/.test(id)) throw new ValidationError('Invalid ID');
       return { table, config, id: BigInt(id) as BinId };
     }
-    const uuid = z.string().uuid().safeParse(id);
+    const uuid = z.uuid().safeParse(id);
     if (!uuid.success) throw new ValidationError('Invalid ID');
     return { table, config, id: uuid.data as BinId };
   }
@@ -49,7 +49,7 @@ export class RecycleBinController {
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const branch = z.string().uuid().optional().safeParse(typeof req.query.branchId === 'string' && req.query.branchId ? req.query.branchId : undefined);
+      const branch = z.uuid().optional().safeParse(typeof req.query.branchId === 'string' && req.query.branchId ? req.query.branchId : undefined);
       if (!branch.success) throw new ValidationError('Invalid branchId');
       if (!req.user?.id) throw new UnauthorizedError();
       const role = await this.service.findCallerRole(req.user.id, req.user.email);

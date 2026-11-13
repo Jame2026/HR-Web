@@ -396,6 +396,19 @@ Target file:
 - Verification passed: backend `npm run type-check` and `git diff --check` for the file.
 - No new SonarQube analysis was run, so server closure awaits the next scan.
 
+### Recycle-bin controller SonarQube remediation
+
+Target file:
+
+`backend/modules/system/recycle-bin/controllers/recycle-bin.controller.ts`
+
+- Read the full `typescript:S1128` unused-import description and removed the unused `BinTable` type import.
+- Applied the full `typescript:S2933` guidance by marking the constructor-only service field `private readonly`.
+- Applied `typescript:S1874` to two chained UUID validators, replacing them with `z.uuid()`.
+- Verification passed: backend `npm run type-check`, targeted source scan, and `git diff --check`.
+- System HTTP suite result: 27 passed and 2 failed. Both failures are the previously observed audit-action mismatch expecting `restored` while the current restore path records `updated`; this task did not modify audit behavior.
+- No new SonarQube analysis was run, so server closure awaits the next scan.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration

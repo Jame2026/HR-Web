@@ -11,7 +11,7 @@ export const systemSettingsController = {
         ? req.query.keys.split(',').map((key) => key.trim()).filter(Boolean)
         : null;
       const keyName = z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/);
-      if (raw && raw.some((key) => !keyName.safeParse(key).success)) throw new ValidationError('Invalid setting key');
+      if (raw?.some((key) => !keyName.safeParse(key).success)) throw new ValidationError('Invalid setting key');
       const rows = await systemSettingsService.list(raw);
       const data = rows.map((row) => isSecretSetting(row.key)
         ? { key: row.key, value: '', type: row.type, updated_at: row.updated_at, is_set: Boolean(row.value) }
@@ -22,7 +22,7 @@ export const systemSettingsController = {
   update: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = systemSettingsUpdateSchema.safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid settings', body.error.flatten());
+      if (!body.success) throw new ValidationError('Invalid settings', z.flattenError(body.error));
       const result = await systemSettingsService.update(
         body.data,
         req.user?.email || req.user?.id || 'Unknown',

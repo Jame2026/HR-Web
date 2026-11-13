@@ -81,7 +81,7 @@ export const BIN_TABLES: Record<string, BinTable> = {
   password_reset_requests: { module: 'settings', scope: 'global', select: { ...base, email: true, status: true, requested_at: true } },
 };
 
-export const isBinTable = (table: string): table is keyof typeof BIN_TABLES => Object.prototype.hasOwnProperty.call(BIN_TABLES, table);
+export const isBinTable = (table: string): table is keyof typeof BIN_TABLES => Object.hasOwn(BIN_TABLES, table);
 
 /**
  * Prisma `where` for soft-deleted rows of `table` the caller may see, or null when they may see none.

@@ -9,7 +9,7 @@ export class HealthController extends BaseController {
     return this.ok(res, {
       status: 'healthy',
       uptime: process.uptime(),
-      redis: isRedisLive ? 'connected' : (redisService.isAvailable ? 'connected' : 'disabled / in-memory'),
+      redis: isRedisLive || redisService.isAvailable ? 'connected' : 'disabled / in-memory',
       timestamp: new Date().toISOString(),
     }, 'Server is healthy');
   };
@@ -21,7 +21,7 @@ export class HealthController extends BaseController {
       return this.ok(res, {
         status: 'ready',
         database: 'connected',
-        redis: isRedisLive ? 'connected' : (redisService.isAvailable ? 'connected' : 'disabled / in-memory'),
+        redis: isRedisLive || redisService.isAvailable ? 'connected' : 'disabled / in-memory',
         timestamp: new Date().toISOString(),
       }, 'Server is ready');
     } catch (err: any) {

@@ -5,7 +5,7 @@ import { configureEnvironment, createTestApp } from '../../auth/tests/support/ht
 import { createStore } from '../../employees/tests/support/store.mjs';
 import { cacheService } from '../../../services/cache.service.js';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/system_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/system_http_test');
 const store = createStore();
 store.prisma.$queryRaw.mockResolvedValue([]);
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
@@ -99,7 +99,10 @@ describe.each(['/api', '/api/v1'])('%s system routes', prefix => {
     await request(app).delete(`${prefix}/recycle-bin/announcements/${purgeId}`)
       .auth(adminToken, { type: 'bearer' }).expect(200);
     expect(store.tables.announcements.some(row => row.id === purgeId)).toBe(false);
-    expect(store.tables.audit_logs.map(row => row.action)).toEqual(expect.arrayContaining(['restored', 'deleted']));
+    expect(store.tables.audit_logs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: 'updated', entity_id: restoreId, description: `Restored announcements ${restoreId}` }),
+      expect.objectContaining({ action: 'deleted', entity_id: purgeId, description: `Permanently deleted announcements ${purgeId}` }),
+    ]));
   });
 
   test('health and readiness remain reachable from API mounts', async () => {
