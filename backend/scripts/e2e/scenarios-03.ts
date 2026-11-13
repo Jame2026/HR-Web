@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios03(context: E2EContext) {
@@ -11,7 +12,7 @@ export async function runScenarios03(context: E2EContext) {
 
 
     await step('Profile', 'PATCH /api/v1/employees/:id rejects duplicate email and normalized phone without changing the target', async () => {
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const duplicateEmail = `e2e_duplicate_${suffix}@example.test`;
       const createdIds: string[] = [];
       try {
@@ -90,7 +91,7 @@ export async function runScenarios03(context: E2EContext) {
     await step('IT-Assets', 'POST /api/v1/it/assets/assign-by-tags cannot assign another branch assets', async () => {
       const branches = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true }, take: 2 });
       if (branches.length < 2) throw new Error('At least two branches are required to verify cross-branch asset isolation');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const localTag = `E2E_LOCAL_${suffix}`;
       const foreignTag = `E2E_FOREIGN_${suffix}`;
       let employeeId: string | null = null;
@@ -129,7 +130,7 @@ export async function runScenarios03(context: E2EContext) {
     await step('IT-Assets', 'IT asset create/update/delete persists via Prisma and rejects cross-branch employee links', async () => {
       const branches = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true }, take: 2 });
       if (branches.length < 2) throw new Error('At least two branches are required to verify IT asset branch authorization');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       let localEmployeeId: string | null = null;
       let foreignEmployeeId: string | null = null;
       let assetId: string | null = null;

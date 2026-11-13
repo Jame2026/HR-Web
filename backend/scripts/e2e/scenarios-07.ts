@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios07(context: E2EContext) {
@@ -24,7 +25,7 @@ export async function runScenarios07(context: E2EContext) {
         select: { id: true },
       });
       if (!employee) throw new Error('Another active employee is required to verify request impersonation is denied');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const session = await tokenService.createSession({ id: nonAdmin.user_id, email: nonAdmin.email }, 'E2E-Outside-Request-Non-Admin', '127.0.0.1');
       try {
         const denied = await fetch(`${baseUrl}/api/v1/working-outside`, {
@@ -87,7 +88,7 @@ export async function runScenarios07(context: E2EContext) {
         if (linked) { nonAdmin = candidate; employee = linked; break; }
       }
       if (!nonAdmin?.user_id || !employee) throw new Error('No non-admin account is linked to an active employee profile for self-service verification');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const title = `E2E Self Request ${suffix}`;
       const session = await tokenService.createSession({ id: nonAdmin.user_id, email: nonAdmin.email }, 'E2E-Outside-Request-Self', '127.0.0.1');
       let recordId: string | null = null;

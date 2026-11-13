@@ -157,7 +157,7 @@ def render_trivy(input_file: Path) -> str:
     for target, finding in sorted(vulnerabilities, key=lambda item: SEVERITY_ORDER.get(str(item[1].get("Severity") or "UNKNOWN").upper(), 99)):
         identifier = text(finding.get("VulnerabilityID"))
         url = str(finding.get("PrimaryURL") or "")
-        linked_identifier = f'<a href="{html.escape(url, quote=True)}">{identifier}</a>' if url.startswith(("https://", "http://")) else identifier
+        linked_identifier = f'<a href="{html.escape(url, quote=True)}">{identifier}</a>' if url.startswith("https://") else identifier
         vulnerability_rows.append([
             severity_badge(finding.get("Severity")), linked_identifier, text(finding.get("PkgName")),
             text(finding.get("InstalledVersion")), text(finding.get("FixedVersion")), text(target), text(finding.get("Title")),

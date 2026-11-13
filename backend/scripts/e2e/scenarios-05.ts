@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios05(context: E2EContext) {
@@ -141,7 +142,7 @@ export async function runScenarios05(context: E2EContext) {
     await step('Missions', 'scheduled task batches validate branch membership and persist both mission and outside-work rows', async () => {
       const branches = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true }, take: 2 });
       if (branches.length < 2) throw new Error('At least two branches are required to verify scheduled-task branch isolation');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const missionTitle = `E2E Scheduled Mission ${suffix}`;
       const outsideTitle = `E2E Scheduled Outside ${suffix}`;
       const impersonatedTitle = `E2E Invalid Scheduled ${suffix}`;
