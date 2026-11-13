@@ -13,7 +13,7 @@ export interface GrantRole {
   allowed_modules: string[];
 }
 
-function isBranchAdminName(name?: string | null): boolean {
+export function isBranchAdminName(name?: string | null): boolean {
   if (!name) return false;
   if (/branch\s*admin|bu\s*ceo/i.test(name)) return true;
   const text = name.toLowerCase();

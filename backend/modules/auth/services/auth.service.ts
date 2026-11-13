@@ -23,9 +23,10 @@ function assertLoginNotLocked(emailKey: string, now: number): void {
   if (!existing || existing.lockoutUntil <= now) return;
   const retryAfterSeconds = Math.ceil((existing.lockoutUntil - now) / 1000);
   const minutes = Math.ceil(retryAfterSeconds / 60);
-  const timeStr = retryAfterSeconds > 60
-    ? `${minutes} minute${minutes !== 1 ? 's' : ''}`
-    : `${retryAfterSeconds} second${retryAfterSeconds !== 1 ? 's' : ''}`;
+  const useMinutes = retryAfterSeconds > 60;
+  const amount = useMinutes ? minutes : retryAfterSeconds;
+  const unit = useMinutes ? 'minute' : 'second';
+  const timeStr = `${amount} ${unit}${amount !== 1 ? 's' : ''}`;
   throw new TooManyRequestsError(`Too many failed login attempts. Please wait ${timeStr} before trying again.`,
     { retryAfterSeconds, stage: existing.stage });
 }
@@ -86,7 +87,7 @@ export interface RequestMeta {
 }
 
 export class AuthService {
-  constructor(private repo: AuthRepository = authRepository) {}
+  constructor(private readonly repo: AuthRepository = authRepository) {}
 
   async login(dto: LoginDTO, meta: RequestMeta = {}) {
     const identifier = dto.email.trim();

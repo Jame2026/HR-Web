@@ -64,7 +64,7 @@ export async function resetWithToken(token: string, newPassword: string) {
             encrypted_password: newHash,
             email_confirmed_at: account.email_confirmed_at ?? now,
             raw_user_meta_data: {
-              ...((account.raw_user_meta_data as any) || {}),
+              ...(account.raw_user_meta_data as any),
               invite_pending: false,
               account_activated: true,
               invite_completed_at: now.toISOString(),
