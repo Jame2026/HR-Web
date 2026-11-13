@@ -1,7 +1,7 @@
 import { expect, jest, test } from '@jest/globals';
 import { configureEnvironment } from '../../auth/tests/support/http-harness.mjs';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/reminder_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/reminder_http_test');
 const create = jest.fn();
 const update = jest.fn();
 const prisma = {

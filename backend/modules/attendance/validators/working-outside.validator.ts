@@ -12,7 +12,7 @@ export const CreateOutsideSchema = z.object({
   employeeId: uuidSchema.optional(),
   title: z.string().trim().min(1).max(200),
   description: z.string().max(20000).nullable().optional(),
-  workDate: z.string().date(),
+  workDate: z.iso.date(),
   address: z.string().trim().max(500).nullable().optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
@@ -31,8 +31,8 @@ const gpsFields = {
   longitude:     z.number().min(-180).max(180),
   accuracy_m:    z.number().int().min(0).nullable().optional(),
   address:       z.string().trim().max(500).nullable().optional(),
-  image_url:     z.string().url().nullable().optional(),
-  media_urls:    z.array(z.string().url()).max(20).optional(),
+  image_url:     z.url().nullable().optional(),
+  media_urls:    z.array(z.url()).max(20).optional(),
 };
 
 export const CheckInSchema  = z.object(gpsFields).strict().refine(

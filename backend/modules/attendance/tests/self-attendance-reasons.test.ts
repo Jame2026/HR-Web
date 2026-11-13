@@ -58,7 +58,7 @@ test('web attendance accepts every calendar day and time while enforcing late an
         const date = `2026-11-${String(day).padStart(2, '0')}`;
         const arrival = await checkIn('employee', { notes: 'Extra work' }, new Date(`${date}T${hour}:00:00+07:00`));
         assert.equal(arrival.date, date, 'Monday through Sunday use the correct attendance date');
-        existingForCheckout = { id: 'attendance', ...arrival.record };
+        existingForCheckout = { ...arrival.record, id: 'attendance' };
         await checkOut('employee', { earlyReason: 'Personal' }, new Date(`${date}T${hour}:01:00+07:00`));
         existingForCheckout = null;
       }

@@ -12,7 +12,7 @@ export const CheckInSchema = z.object({
 const timeOfDay = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional();
 
 export const AttendanceRecordCreateSchema = z.object({
-  employee_id: z.string().uuid(),
+  employee_id: z.uuid(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   clock_in: timeOfDay,
   clock_out: timeOfDay,
@@ -21,7 +21,7 @@ export const AttendanceRecordCreateSchema = z.object({
   status: z.string().trim().min(1).max(32),
   late_minutes: z.number().int().min(0).max(1440).optional(),
   notes: z.string().max(2000).nullable().optional(),
-  work_location_id: z.string().uuid().nullable().optional(),
+  work_location_id: z.uuid().nullable().optional(),
 }).strict();
 
 export const AttendanceRecordUpdateSchema = z.object({
@@ -32,7 +32,7 @@ export const AttendanceRecordUpdateSchema = z.object({
   status: z.string().trim().min(1).max(32),
   late_minutes: z.number().int().min(0).max(1440).optional(),
   notes: z.string().max(2000).nullable().optional(),
-  work_location_id: z.string().uuid().nullable().optional(),
+  work_location_id: z.uuid().nullable().optional(),
 }).strict();
 
 export type CheckInDTO = z.infer<typeof CheckInSchema>;
