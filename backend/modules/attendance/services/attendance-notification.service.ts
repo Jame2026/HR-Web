@@ -23,8 +23,9 @@ export class AttendanceNotificationService {
     }) : [];
     const recipientIds = [...new Set(assignments.map((assignment) => assignment.user_id).filter((id): id is string => Boolean(id)))];
     const action = input.type === 'in' ? 'checked in' : 'checked out';
+    const exceptionType = input.type === 'in' ? 'late' : 'early';
     const exceptionNote = input.isException && input.exceptionMinutes
-      ? input.type === 'in' ? ` (${input.exceptionMinutes} min late)` : ` (${input.exceptionMinutes} min early)`
+      ? ` (${input.exceptionMinutes} min ${exceptionType})`
       : '';
     const title = input.type === 'in' ? 'Employee checked in' : 'Employee checked out';
     const message = `${input.employeeName} ${action}${exceptionNote}.`;

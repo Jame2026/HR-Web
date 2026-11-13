@@ -18,7 +18,7 @@ function result(updatePayload: Record<string, any>, description: string): PunchR
   return { updatePayload, ignored: false, description };
 }
 function cappedHours(minutes: number, cap: number): number {
-  return Math.min(cap, Math.max(0, parseFloat((minutes / 60).toFixed(2))));
+  return Math.min(cap, Math.max(0, Number.parseFloat((minutes / 60).toFixed(2))));
 }
 function beyondGrace(minutes: number, grace: number): number {
   return minutes > grace ? minutes - grace : 0;
@@ -29,10 +29,14 @@ function punchContext(params: PunchCalculationParams): PunchContext {
   const site = employee.work_locations;
   const branch = employee.branches;
   const shift = employee.shifts;
-  const configuredTime = (shiftTime: Date | null | undefined, siteTime: Date | null | undefined, branchTime: Date | null | undefined, fallback: string) =>
-    shiftTime ? formatTimeStr(shiftTime) : siteTime ? formatTimeStr(siteTime) : branchTime ? formatTimeStr(branchTime) : fallback;
-  const siteTime = (siteValue: Date | null | undefined, branchValue: Date | null | undefined, fallback: string) =>
-    siteValue ? formatTimeStr(siteValue) : branchValue ? formatTimeStr(branchValue) : fallback;
+  const configuredTime = (shiftTime: Date | null | undefined, siteTime: Date | null | undefined, branchTime: Date | null | undefined, fallback: string) => {
+    const selected = shiftTime ?? siteTime ?? branchTime;
+    return selected ? formatTimeStr(selected) : fallback;
+  };
+  const siteTime = (siteValue: Date | null | undefined, branchValue: Date | null | undefined, fallback: string) => {
+    const selected = siteValue ?? branchValue;
+    return selected ? formatTimeStr(selected) : fallback;
+  };
   return {
     employeeName: `${employee.first_name} ${employee.last_name}`, timeStr, deviceSerial,
     punchMinutes: toMinutes(timeStr),
@@ -100,7 +104,7 @@ function finalOut(record: attendance_records, ctx: PunchContext): PunchResult {
   const morningHours = record.clock_in && record.break_out
     ? cappedHours(toMinutes(record.break_out) - toMinutes(record.clock_in), 4) : 0;
   const afternoonHours = record.break_in ? cappedHours(ctx.punchMinutes - toMinutes(record.break_in), 4) : 0;
-  const totalHours = parseFloat((morningHours + afternoonHours).toFixed(2));
+  const totalHours = Number.parseFloat((morningHours + afternoonHours).toFixed(2));
   const earlyLeaveMinutes = beyondGrace(Math.max(0, ctx.endMin - ctx.punchMinutes), ctx.earlyGraceMin);
   return result({ clock_out: timeStrToDate(ctx.timeStr), hours_worked: totalHours, early_leave_minutes: earlyLeaveMinutes },
     `[PUNCH 4: FINAL OUT] ${ctx.employeeName} at ${ctx.timeStr} (Morning: ${morningHours}h, Afternoon: ${afternoonHours}h, Total: ${totalHours}h)`);
@@ -114,8 +118,8 @@ function fourPunch(record: attendance_records | null, ctx: PunchContext): PunchR
 
 export class AttendanceService {
   constructor(
-    private attendanceRepo: AttendanceRepository = attendanceRepository,
-    private uow: UnitOfWork = unitOfWork
+    private readonly attendanceRepo: AttendanceRepository = attendanceRepository,
+    private readonly uow: UnitOfWork = unitOfWork
   ) {}
 
   /** Evaluates a biometric or digital punch against employee shift rules. */

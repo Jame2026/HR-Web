@@ -4,7 +4,7 @@ import { logger } from '../../../config/logger.js';
 
 const TIME_ZONE = 'Asia/Phnom_Penh';
 const INTERVAL_MINUTES = 5;
-const html = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const html = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function localNow(date = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {

@@ -69,9 +69,9 @@ export function scheduleForDate(settings: WorkScheduleSettings, ymd: string) {
 export function time12To24(timeStr?: string | null): string | null {
   if (!timeStr) return null;
   const trimmed = timeStr.trim();
-  const match = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i.exec(trimmed);
   if (!match) return /^\d{2}:\d{2}$/.test(trimmed) ? trimmed : null;
-  let h = parseInt(match[1], 10);
+  let h = Number.parseInt(match[1], 10);
   const ampm = match[3]?.toUpperCase();
   if (ampm === 'PM' && h < 12) h += 12;
   if (ampm === 'AM' && h === 12) h = 0;
@@ -84,8 +84,8 @@ function formatWindowTime(t?: string | null): string {
   if (/am|pm/i.test(trimmed)) return trimmed;
   const parts = trimmed.split(':');
   if (parts.length >= 2) {
-    const h = parseInt(parts[0], 10);
-    if (!isNaN(h)) return `${String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0')}:${parts[1].slice(0, 2)} ${h >= 12 ? 'PM' : 'AM'}`;
+    const h = Number.parseInt(parts[0], 10);
+    if (!Number.isNaN(h)) return `${String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0')}:${parts[1].slice(0, 2)} ${h >= 12 ? 'PM' : 'AM'}`;
   }
   return trimmed;
 }
@@ -97,7 +97,9 @@ export interface ShiftRow {
 type Extra = { code?: string; time_table?: unknown[]; late_grace_minutes?: number; early_leave_grace_minutes?: number; late_count_mode?: string };
 function shiftExtra(shift: ShiftRow): Extra {
   if (!shift.notes) return {};
-  try { return (typeof shift.notes === 'object' ? shift.notes : JSON.parse(String(shift.notes))) as Extra; } catch { return {}; }
+  if (typeof shift.notes === 'object') return shift.notes as Extra;
+  if (typeof shift.notes !== 'string') return {};
+  try { return JSON.parse(shift.notes) as Extra; } catch { return {}; }
 }
 
 interface Resolved {
@@ -113,7 +115,7 @@ function fromShift(shift: ShiftRow): Resolved {
   if (rawWindows?.length) windows = rawWindows.map((w) => ({ time_in: formatWindowTime(w.time_in), time_out: formatWindowTime(w.time_out) }));
   else windows = [{ time_in: '08:00 AM', time_out: '05:00 PM' }];
   return {
-    startTime: time12To24(windows[0]?.time_in) || '08:00', endTime: time12To24(windows[windows.length - 1]?.time_out) || '17:00', isOff: false,
+    startTime: time12To24(windows[0]?.time_in) || '08:00', endTime: time12To24(windows.at(-1)?.time_out) || '17:00', isOff: false,
     lateGraceMinutes: shift.late_grace_minutes ?? extra.late_grace_minutes ?? 15,
     earlyLeaveGraceMinutes: shift.early_leave_grace_minutes ?? extra.early_leave_grace_minutes ?? 0,
     lateCountMode: extra.late_count_mode ?? 'from_start',
@@ -122,8 +124,8 @@ function fromShift(shift: ShiftRow): Resolved {
 function fromCode(code: string): Resolved | null {
   const upper = code.trim().toUpperCase();
   if (!/^\d{4}$/.test(upper)) return null;
-  const sH = parseInt(upper.slice(0, 2), 10);
-  let eH = parseInt(upper.slice(2, 4), 10);
+  const sH = Number.parseInt(upper.slice(0, 2), 10);
+  let eH = Number.parseInt(upper.slice(2, 4), 10);
   if (eH <= 12 && eH < sH) eH += 12;
   // Same 12-hour round trip as the browser (so "1224" ends at 12:00, not 24:00).
   const as12 = (h: number) => `${String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
@@ -205,7 +207,8 @@ export function clockInLateness(ctx: DayContext, clockInMin: number) {
     const rawLate = Math.max(0, clockInMin - toMin(sched.startTime));
     const grace = sched.lateGraceMinutes ?? ctx.site?.late_grace_minutes ?? 15;
     const isLate = rawLate > grace;
-    lateMinutes = isLate ? (sched.lateCountMode === 'after_grace' ? Math.max(0, rawLate - grace) : rawLate) : 0;
+    const countedLate = sched.lateCountMode === 'after_grace' ? Math.max(0, rawLate - grace) : rawLate;
+    lateMinutes = isLate ? countedLate : 0;
     if (status === 'late' && !isLate) status = 'ontime';
     else if (status === 'ontime' && isLate) status = 'late';
   }
@@ -219,7 +222,7 @@ export function hoursWorked(clockInSec: number, clockOutSec: number, breakStart:
   const bs = toMin(breakStart) * 60;
   const be = toMin(breakEnd) * 60;
   const brk = be > bs && clockInSec < bs && clockOutSec > be ? be - bs : 0;
-  return parseFloat(((span - brk) / 3600).toFixed(2));
+  return Number.parseFloat(((span - brk) / 3600).toFixed(2));
 }
 
 /** Early-leave minutes stored at clock-out (raw, as the browser stored them) and whether a reason is required. */

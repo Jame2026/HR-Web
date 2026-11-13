@@ -24,7 +24,9 @@ export class HolidayService {
     });
   }
   countEmployees(access: HolidayAccess, user: HolidayActor) {
-    return prisma.employees.count({ where: { deleted_at: null, ...(access.global ? {} : access.branchId ? { branch_id: access.branchId } : { id: user.employeeId || user.id }) } });
+    if (access.global) return prisma.employees.count({ where: { deleted_at: null } });
+    if (access.branchId) return prisma.employees.count({ where: { deleted_at: null, branch_id: access.branchId } });
+    return prisma.employees.count({ where: { deleted_at: null, id: user.employeeId || user.id } });
   }
   listTypes() { return prisma.holiday_types.findMany({ where: { deleted_at: null }, orderBy: { created_at: 'asc' } }); }
   upsertDefaultTypes(values: { code: string; name: string; remark: string | null }[]) {

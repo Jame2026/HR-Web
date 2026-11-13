@@ -89,7 +89,8 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
 
   const record = await prisma.$transaction(async (tx) => {
     // One check-in at a time per employee and day.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${employeeId}:${ctx.date}`}))`;
+    const lockKey = `check-in:${employeeId}:${ctx.date}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
     const existing = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true } });
     if (existing?.clock_in) throw new ConflictError('You have already checked in today');
     const data = {
@@ -118,7 +119,8 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
   }
 
   const record = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${employeeId}:${ctx.date}`}))`;
+    const lockKey = `check-in:${employeeId}:${ctx.date}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
     const today = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null } });
     if (!today?.clock_in) throw new ValidationError('Cannot check out without checking in first');
     if (today.clock_out) throw new ConflictError('You have already checked out today');

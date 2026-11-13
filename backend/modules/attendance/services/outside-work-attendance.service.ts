@@ -59,7 +59,10 @@ function todayUpdate(existing: attendance_records, task: Task, clockIn: string, 
   return data;
 }
 
-async function syncToday(tx: Transaction, employeeId: string, date: string, task: Task, existing: attendance_records | null, clockIn: string, isContinuation: boolean, autoCheckout: boolean, settings: Settings) {
+async function syncToday({ tx, employeeId, date, task, existing, clockIn, isContinuation, autoCheckout, settings }: {
+  tx: Transaction; employeeId: string; date: string; task: Task; existing: attendance_records | null;
+  clockIn: string; isContinuation: boolean; autoCheckout: boolean; settings: Settings;
+}) {
   const todayClockIn = isContinuation ? '08:00:00' : clockIn;
   if (!existing) {
     const worked = autoCheckout ? hoursWorked(seconds(`${todayClockIn.slice(0, 5)}:00`), 18 * 3600, settings.breakStartTime, settings.breakEndTime) : null;
@@ -75,7 +78,10 @@ async function syncToday(tx: Transaction, employeeId: string, date: string, task
   return tx.attendance_records.update({ where: { id: existing.id }, data });
 }
 
-async function syncTaskDays(tx: Transaction, employeeId: string, task: Task, byDate: Map<string, attendance_records>, minDate: string, today: string, autoCheckout: boolean, settings: Settings): Promise<boolean> {
+async function syncTaskDays({ tx, employeeId, task, byDate, minDate, today, autoCheckout, settings }: {
+  tx: Transaction; employeeId: string; task: Task; byDate: Map<string, attendance_records>;
+  minDate: string; today: string; autoCheckout: boolean; settings: Settings;
+}): Promise<boolean> {
   if (!task.work_checked_in_at) return false;
   const start = zonedParts(task.work_checked_in_at, settings.timezone);
   let date = start.ymd < minDate ? minDate : start.ymd;
@@ -86,7 +92,7 @@ async function syncTaskDays(tx: Transaction, employeeId: string, task: Task, byD
     const clockIn = initialClockIn(date, start);
     const updated = date < today
       ? await syncPastDay(tx, employeeId, date, task, existing, clockIn, settings)
-      : await syncToday(tx, employeeId, date, task, existing, clockIn, start.ymd < today, autoCheckout, settings);
+      : await syncToday({ tx, employeeId, date, task, existing, clockIn, isContinuation: start.ymd < today, autoCheckout, settings });
     if (updated) { byDate.set(date, updated); changed = true; }
     date = addDay(date);
   }
@@ -107,7 +113,8 @@ export async function syncOutsideWorkAttendance(employeeId: string, now = new Da
 
   const minDate = subtractDays(today, 59);
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`outside-work-attendance:${employeeId}`}))`;
+    const lockKey = `outside-work-attendance:${employeeId}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
     const records = await tx.attendance_records.findMany({
       where: { employee_id: employeeId, date: { gte: day0(minDate), lte: day0(today) } },
       orderBy: { date: 'asc' },
@@ -115,7 +122,7 @@ export async function syncOutsideWorkAttendance(employeeId: string, now = new Da
     const byDate = new Map(records.map((record) => [record.date.toISOString().slice(0, 10), record]));
     let changed = false;
     for (const task of tasks) {
-      if (await syncTaskDays(tx, employeeId, task, byDate, minDate, today, todayParts.minutesOfDay >= 18 * 60, settings)) changed = true;
+      if (await syncTaskDays({ tx, employeeId, task, byDate, minDate, today, autoCheckout: todayParts.minutesOfDay >= 18 * 60, settings })) changed = true;
     }
     return changed;
   }, { timeout: 30000 });

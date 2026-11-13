@@ -21,11 +21,16 @@ export function serializeWorkingOutside(row: any) {
     employees_working_outside_assigned_byToemployees: by,
     ...rest
   } = row;
+  let workDate = '';
+  if (rest.work_date) {
+    const date = typeof rest.work_date === 'string' ? rest.work_date : rest.work_date.toISOString();
+    workDate = date.slice(0, 10);
+  }
   return {
     ...rest,
     assigned_to: rest.employee_id,
-    from_date: rest.work_date ? (typeof rest.work_date === 'string' ? rest.work_date.slice(0, 10) : rest.work_date.toISOString().slice(0, 10)) : '',
-    to_date: rest.work_date ? (typeof rest.work_date === 'string' ? rest.work_date.slice(0, 10) : rest.work_date.toISOString().slice(0, 10)) : '',
+    from_date: workDate,
+    to_date: workDate,
     work_status: rest.work_status ?? 'pending',
     work_lat: rest.work_lat != null ? Number(rest.work_lat) : null,
     work_lng: rest.work_lng != null ? Number(rest.work_lng) : null,
@@ -141,11 +146,8 @@ export class WorkingOutsideService {
   async list(req: Request, query: ListOutsideQuery) {
     const access = await getModuleAccess(req, 'working-outside');
     const resolvedId = query.employeeId ? await resolveEmployeeId(query.employeeId) : undefined;
-    const statusFilter = query.work_status === 'pending'
-      ? { work_status: null }
-      : query.work_status
-      ? { work_status: query.work_status }
-      : {};
+    let statusFilter: { work_status?: string | null } = {};
+    if (query.work_status) statusFilter = { work_status: query.work_status === 'pending' ? null : query.work_status };
     const rows = await prisma.working_outside.findMany({
       where: {
         deleted_at: null,
