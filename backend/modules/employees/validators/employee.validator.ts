@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 const nullableText = z.string().trim().nullable().optional();
-const nullableDate = z.string().date().nullable().optional();
-const nullableNumber = z.number().finite().nullable().optional();
+const nullableDate = z.iso.date().nullable().optional();
+const nullableNumber = z.number().nullable().optional();
 const optionalJson = z.unknown().optional();
 
 /**
@@ -14,11 +14,11 @@ const createEmployeeFields = z.object({
   employeeCode: z.union([z.string().trim().min(1), z.null()]).optional(),
   firstName: z.string().trim().min(1, 'First name is required'),
   lastName: z.string().trim().min(1, 'Last name is required'),
-  email: z.union([z.string().email('Invalid email address'), z.null()]).optional(),
+  email: z.union([z.email('Invalid email address'), z.null()]).optional(),
   phone: nullableText,
   role: nullableText,
-  branchId: z.union([z.string().uuid(), z.null()]).optional(),
-  departmentId: z.union([z.string().uuid(), z.null()]).optional(),
+  branchId: z.union([z.uuid(), z.null()]).optional(),
+  departmentId: z.union([z.uuid(), z.null()]).optional(),
   telegramUsername: z.string().trim().max(64).nullable().optional(),
   telegramChatId: z.string().trim().max(64).nullable().optional(),
   title: nullableText,
@@ -69,9 +69,9 @@ const createEmployeeFields = z.object({
   start_date: nullableDate,
   join_date: nullableDate,
   line_manager: nullableText,
-  reports_to: z.union([z.string().uuid(), z.null()]).optional(),
+  reports_to: z.union([z.uuid(), z.null()]).optional(),
   head_of_department: nullableText,
-  head_of_department_id: z.union([z.string().uuid(), z.null()]).optional(),
+  head_of_department_id: z.union([z.uuid(), z.null()]).optional(),
   leave_approval_condition: nullableText,
   contract_type: nullableText,
   fdc_end_date: nullableDate,
@@ -109,10 +109,10 @@ const createEmployeeFields = z.object({
   emergency_phone_number: nullableText,
   avatar_url: nullableText,
   documents: optionalJson,
-  branch_id: z.union([z.string().uuid(), z.null()]).optional(),
-  default_work_location_id: z.union([z.string().uuid(), z.null()]).optional(),
+  branch_id: z.union([z.uuid(), z.null()]).optional(),
+  default_work_location_id: z.union([z.uuid(), z.null()]).optional(),
   biometric_user_id: nullableText,
-}).passthrough();
+}).loose();
 
 export const CreateEmployeeSchema = z.preprocess((input) => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
@@ -138,8 +138,8 @@ export const EmployeeQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1).optional(),
   limit: z.coerce.number().int().positive().max(100).default(20).optional(),
   search: z.string().optional(),
-  branchId: z.string().uuid().optional(),
-  departmentId: z.string().uuid().optional(),
+  branchId: z.uuid().optional(),
+  departmentId: z.uuid().optional(),
 });
 
 export type EmployeeQueryDTO = z.infer<typeof EmployeeQuerySchema>;

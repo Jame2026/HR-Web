@@ -8,7 +8,7 @@ import { z } from 'zod';
 export class ItAssetController {
   async assignByTags(req: Request, res: Response, next: NextFunction) {
     try {
-      const input = z.object({ employee_id: z.string().uuid(), asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100) }).strict().safeParse(req.body);
+      const input = z.object({ employee_id: z.uuid(), asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100) }).strict().safeParse(req.body);
       if (!input.success) return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
       const employeeBranchId = await itAssetService.getEmployeeBranchId(input.data.employee_id);
       const access = await getModuleAccess(req, 'it-management');

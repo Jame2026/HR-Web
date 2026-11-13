@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { configureEnvironment, createTestApp } from '../../auth/tests/support/http-harness.mjs';
 import { createStore } from './support/store.mjs';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/employees_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/employees_http_test');
 const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();
@@ -46,11 +46,13 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     expect(res.body).toMatchObject({ success: true, data: { employee_code: 'NEW', first_name: 'New', role: 'STAFF' } });
     expect(store.prisma.employees.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ branch_id: branchA }) }));
   });
-  test('duplicate employee code returns conflict', async () => { await api('post').send({ employeeCode: 'PEER', firstName: 'New', lastName: 'Person' }).expect(409); });
+  test('duplicate employee code returns conflict', async () => {
+    expect((await api('post').send({ employeeCode: 'PEER', firstName: 'New', lastName: 'Person' })).status).toBe(409);
+  });
   test('creation rejects malformed data and unauthorized callers', async () => {
-    await api('post').send({}).expect(400);
-    await api('post', '', 'staff').send({ employeeCode: 'NEW', firstName: 'New', lastName: 'Person', branchId: branchA }).expect(403);
-    await api('post', '', 'manager').send({ employeeCode: 'NEW', firstName: 'New', lastName: 'Person', branchId: branchB }).expect(403);
+    expect((await api('post').send({})).status).toBe(400);
+    expect((await api('post', '', 'staff').send({ employeeCode: 'NEW', firstName: 'New', lastName: 'Person', branchId: branchA })).status).toBe(403);
+    expect((await api('post', '', 'manager').send({ employeeCode: 'NEW', firstName: 'New', lastName: 'Person', branchId: branchB })).status).toBe(403);
   });
   test('list preserves search and pagination metadata', async () => {
     const res = await api('get', '?search=peer&page=1&limit=1').expect(200);
@@ -87,14 +89,14 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     await api('patch', `/${ids.staff}`, 'staff').send({ first_name: 'Changed' }).expect(403);
   });
   test('manager updates require employee scope and separate payroll permission', async () => {
-    await api('patch', `/${ids.peer}`, 'manager').send({ department: 'Engineering' }).expect(200);
-    await api('patch', `/${ids.other}`, 'manager').send({ department: 'Engineering' }).expect(403);
-    await api('patch', `/${ids.peer}`, 'manager').send({ basic_salary: 20 }).expect(403);
+    expect((await api('patch', `/${ids.peer}`, 'manager').send({ department: 'Engineering' })).status).toBe(200);
+    expect((await api('patch', `/${ids.other}`, 'manager').send({ department: 'Engineering' })).status).toBe(403);
+    expect((await api('patch', `/${ids.peer}`, 'manager').send({ basic_salary: 20 })).status).toBe(403);
   });
   test('protected fields, self-manager references and missing records are rejected', async () => {
-    await api('patch', `/${ids.peer}`).send({ id: randomUUID() }).expect(400);
-    await api('patch', `/${ids.peer}`).send({ reports_to: ids.peer }).expect(400);
-    await api('patch', `/${randomUUID()}`).send({ department: 'Engineering' }).expect(404);
+    expect((await api('patch', `/${ids.peer}`).send({ id: randomUUID() })).status).toBe(400);
+    expect((await api('patch', `/${ids.peer}`).send({ reports_to: ids.peer })).status).toBe(400);
+    expect((await api('patch', `/${randomUUID()}`).send({ department: 'Engineering' })).status).toBe(404);
   });
   test('status update retains transaction and audit behavior', async () => {
     await api('patch', `/${ids.peer}/status`).send({ status: 'inactive' }).expect(200);

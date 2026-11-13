@@ -47,7 +47,7 @@ export const employeeSettingsController = {
   },
   updateFieldSetting: async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const input = z.object({ is_required: z.boolean().optional(), is_enabled: z.boolean().optional() }).strict()
         .refine((value) => Object.keys(value).length > 0, 'Provide a field setting to update').safeParse(req.body);
       if (!id.success || !input.success) throw new ValidationError('Invalid employee field setting');

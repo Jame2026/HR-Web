@@ -5,7 +5,7 @@ import { configureEnvironment, createTestApp } from '../../auth/tests/support/ht
 import { createStore } from '../../employees/tests/support/store.mjs';
 import { cacheService } from '../../../services/cache.service.js';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/it_management_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/it_management_http_test');
 const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();
@@ -60,9 +60,11 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
 
   test('ticket submission and reporting require the IT management module', async () => {
     store.tables.user_role_assignments[0].app_roles.allowed_modules = [];
-    await request(app).post(`${prefix}/it/tickets`).auth(staffToken, { type: 'bearer' })
-      .send({ title: 'Laptop setup', requester_name: 'A Staff Member', priority: 'high', category: 'hardware', branch_id: branchId }).expect(403);
-    await request(app).get(`${prefix}/it/management-data`).auth(staffToken, { type: 'bearer' }).expect(403);
+    const ticket = await request(app).post(`${prefix}/it/tickets`).auth(staffToken, { type: 'bearer' })
+      .send({ title: 'Laptop setup', requester_name: 'A Staff Member', priority: 'high', category: 'hardware', branch_id: branchId });
+    const report = await request(app).get(`${prefix}/it/management-data`).auth(staffToken, { type: 'bearer' });
+    expect(ticket.status).toBe(403);
+    expect(report.status).toBe(403);
   });
 
   test('management report returns the authorized branch collections', async () => {

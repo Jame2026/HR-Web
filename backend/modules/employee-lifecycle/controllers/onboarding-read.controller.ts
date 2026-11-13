@@ -6,10 +6,10 @@ import { onboardingReadService, OnboardingReadService } from '../services/onboar
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 
 export class OnboardingReadController extends BaseController {
-  constructor(private service: OnboardingReadService = onboardingReadService) { super(); }
+  constructor(private readonly service: OnboardingReadService = onboardingReadService) { super(); }
   activity = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid ID');
       const rows = await this.service.activity(id.data, await getModuleAccess(req, 'onboarding'));
       if (rows === null) throw new ForbiddenError();
@@ -18,7 +18,9 @@ export class OnboardingReadController extends BaseController {
   };
   candidateFiles = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const ids = z.array(z.string().uuid()).max(500).safeParse(String(req.query.requestIds || '').split(',').map((value) => value.trim()).filter(Boolean));
+      const requestIds = req.query.requestIds;
+      if (requestIds !== undefined && typeof requestIds !== 'string') throw new ValidationError('Invalid requestIds');
+      const ids = z.array(z.uuid()).max(500).safeParse((requestIds ?? '').split(',').map((value) => value.trim()).filter(Boolean));
       if (!ids.success) throw new ValidationError('Invalid requestIds');
       if (!ids.data.length) return this.ok(res, {});
       return this.ok(res, await this.service.candidateFiles(ids.data, await getModuleAccess(req, 'onboarding')));

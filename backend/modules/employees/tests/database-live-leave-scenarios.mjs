@@ -3,7 +3,7 @@ import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 
 export function registerLeaveScenarios(context) {
-  const { app, prisma, prefix, read, tokenService, refreshTokens } = context;
+  const { app, prisma, prefix, read, refreshTokens } = context;
   (process.env.E2E_ANNUAL_PREVIEW === '1' ? test : test.skip)('annual leave preview follows assigned weekend shifts', async () => {
     const marker = randomUUID();
     let employee, leave;
@@ -212,7 +212,8 @@ export function registerLeaveScenarios(context) {
       leave = await prisma.leave_requests.create({ data: { employee_id: owner.id, leave_type: 'E2E', start_date: new Date('2099-06-17T00:00:00Z'), end_date: new Date('2099-06-17T00:00:00Z'), days: 1, status: 'pending', reason: marker } });
       const attendanceBefore = await prisma.attendance_records.count({ where: { employee_id: owner.id } });
       const steps = [{ id: 'first', step: 1, flowType: 'Employee', employeeId: approverId }];
-      await prisma.$executeRaw`INSERT INTO public.leave_approval_groups (id, flow_name, sort_order, departments, steps) VALUES (${marker}, 'E2E policy', -2147483648, ARRAY[${`E2E-${marker}`} ]::text[], ${JSON.stringify(steps)}::jsonb)`;
+      const department = `E2E-${marker}`;
+      await prisma.$executeRaw`INSERT INTO public.leave_approval_groups (id, flow_name, sort_order, departments, steps) VALUES (${marker}, 'E2E policy', -2147483648, ARRAY[${department} ]::text[], ${JSON.stringify(steps)}::jsonb)`;
       const key = randomUUID();
       const post = () => request(app).post(`${prefix}/leaves/${leave.id}/decision`).auth(secondary.body.data.accessToken, { type: 'bearer' }).set('Idempotency-Key', key).send({ stepId: 'first', action: 'approve' });
       const first = await post().expect(200);

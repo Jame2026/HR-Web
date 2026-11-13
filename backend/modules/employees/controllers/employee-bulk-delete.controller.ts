@@ -7,7 +7,7 @@ import { ValidationError } from '../../../utils/http-error.js';
 export const employeeBulkDeleteController = {
   delete: async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).strict().safeParse(req.body);
+      const body = z.object({ ids: z.array(z.uuid()).min(1).max(500) }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Provide between 1 and 500 valid employee IDs');
       const ids = [...new Set(body.data.ids)];
       const [access, targets] = await Promise.all([

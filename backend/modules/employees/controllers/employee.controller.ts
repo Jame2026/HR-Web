@@ -14,12 +14,12 @@ function project<T extends { id: string; branch_id?: string | null }>(access: Mo
 }
 
 export class EmployeeController extends BaseController {
-  constructor(private service: EmployeeService = employeeService) {
+  constructor(private readonly service: EmployeeService = employeeService) {
     super();
   }
   profileRelations = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid employee ID');
       const data = await this.service.getProfileRelations(id.data);
       if (!data) throw new NotFoundError('Employee not found');
@@ -49,7 +49,7 @@ export class EmployeeController extends BaseController {
   };
   updateStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.object({ status: z.string().trim().min(1).max(80) }).strict().safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid employee ID');
       if (!body.success) throw new ValidationError('Invalid employee status');
@@ -82,7 +82,7 @@ export class EmployeeController extends BaseController {
       const access = await getModuleAccess(req, 'employees');
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee directory access is required');
       const requestedBranchId = typeof req.query.branchId === 'string' ? req.query.branchId : undefined;
-      if (requestedBranchId && !z.string().uuid().safeParse(requestedBranchId).success) throw new ValidationError('Invalid branch ID');
+      if (requestedBranchId && !z.uuid().safeParse(requestedBranchId).success) throw new ValidationError('Invalid branch ID');
       if (requestedBranchId) assertRecordAccess(access, { branchId: requestedBranchId }, { allowOwn: false });
       const branchId = requestedBranchId || (access.global ? undefined : access.branchId || undefined);
       const rows = await this.service.listDirectory(
@@ -101,7 +101,7 @@ export class EmployeeController extends BaseController {
       const rawIds = z.string().min(36).max(18499).safeParse(req.query.ids);
       if (!rawIds.success) throw new ValidationError('Provide between 1 and 500 employee IDs');
       const ids = [...new Set(rawIds.data.split(',').map((id) => id.trim()))];
-      if (ids.length > 500 || ids.some((id) => !z.string().uuid().safeParse(id).success)) {
+      if (ids.length > 500 || ids.some((id) => !z.uuid().safeParse(id).success)) {
         throw new ValidationError('Employee IDs must be valid UUIDs, up to 500 IDs');
       }
       const [rows, access] = await Promise.all([
@@ -121,8 +121,8 @@ export class EmployeeController extends BaseController {
 
   assetCatalog = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid asset catalog filters', query.error.flatten());
+      const query = z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid asset catalog filters', z.flattenError(query.error));
       const access = await getModuleAccess(req, 'employees');
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
@@ -133,7 +133,7 @@ export class EmployeeController extends BaseController {
 
   assets = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid employee ID');
       const employee = await this.service.getEmployeeById(id.data);
       const access = await getModuleAccess(req, 'employees');

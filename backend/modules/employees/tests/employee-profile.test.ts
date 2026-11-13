@@ -42,6 +42,7 @@ test('profile preserves candidate matching precedence and enrichment', async () 
     employee.candidate_id = null;
     await new EmployeeProfileService().getProfile({ userId: 'user', email: '85512345678@phone.hrmsystem.local' });
     assert.deepEqual(candidateLookup, { phone: '012345678', deleted_at: null });
+    assert.ok('OR' in lookup && Array.isArray(lookup.OR));
     assert.ok(lookup.OR.some((item: any) => item.phone?.in.includes('+85512345678')));
   } finally {
     restores.reverse().forEach((restore) => restore());

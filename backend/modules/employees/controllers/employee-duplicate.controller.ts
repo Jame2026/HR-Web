@@ -6,7 +6,7 @@ import { ValidationError } from '../../../utils/http-error.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 
 const schema = z.object({
-  excludeId: z.string().uuid().nullable().optional(),
+  excludeId: z.uuid().nullable().optional(),
   email: z.string().trim().max(320).nullable().optional(),
   phone: z.string().trim().max(64).nullable().optional(),
   employeeCode: z.string().trim().max(64).nullable().optional(),
@@ -16,7 +16,7 @@ export class EmployeeDuplicateController extends BaseController {
   check = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = schema.safeParse(req.body);
-      if (!input.success) throw new ValidationError('Invalid employee duplicate check', input.error.flatten());
+      if (!input.success) throw new ValidationError('Invalid employee duplicate check', z.flattenError(input.error));
       const access = await getModuleAccess(req, 'employees');
       return this.ok(res, await employeeDuplicateService.check(input.data, access));
     } catch (error) { next(error); }

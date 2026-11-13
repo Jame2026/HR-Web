@@ -10,7 +10,7 @@ import { buildInitialItems, candidateDocs, employeeFromCandidate, fillFromCandid
 import { getOnboardingRequirements, saveOnboardingRequirements } from '../services/onboarding-requirements.service.js';
 
 async function authorizeOnboardingRequest(req: Request, requestId: string) {
-  if (!z.string().uuid().safeParse(requestId).success) throw new ValidationError('Invalid onboarding request ID');
+  if (!z.uuid().safeParse(requestId).success) throw new ValidationError('Invalid onboarding request ID');
   const request = await prisma.onboarding_requests.findFirst({
     where: { id: requestId, deleted_at: null },
     select: { id: true, employees: { select: { id: true, branch_id: true } } },
@@ -33,7 +33,7 @@ export async function saveOnboardingRequirementsController(req: Request, res: Re
   try {
     await authorizeOnboardingRequest(req, (req.params.id as string));
     const body = requirementsSchema.safeParse(req.body);
-    if (!body.success) throw new ValidationError('Invalid onboarding requirements', body.error.flatten());
+    if (!body.success) throw new ValidationError('Invalid onboarding requirements', z.flattenError(body.error));
     const result = await saveOnboardingRequirements((req.params.id as string), body.data.selectedNames, req.user?.email || req.user!.id);
     cacheService.invalidatePrefix('http:');
     res.json({ success: true, data: result });
@@ -41,11 +41,11 @@ export async function saveOnboardingRequirementsController(req: Request, res: Re
 }
 
 const startSchema = z.object({
-  employeeId: z.string().uuid().optional(),
-  candidateId: z.string().uuid().optional(),
+  employeeId: z.uuid().optional(),
+  candidateId: z.uuid().optional(),
   /** Candidate hires only: branch for the new employee (defaults to the job's branch). */
-  branchId: z.string().uuid().optional(),
-  defaultWorkLocationId: z.string().uuid().nullable().optional(),
+  branchId: z.uuid().optional(),
+  defaultWorkLocationId: z.uuid().nullable().optional(),
   joinDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   selectedDocNames: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
   requestedBy: z.string().trim().max(200).optional(),
@@ -242,7 +242,7 @@ async function startInTransaction(tx: TxClient, ctx: StartContext) {
 export const startOnboardingController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = startSchema.safeParse(req.body);
-    if (!body.success) throw new ValidationError('Invalid onboarding start', body.error.flatten());
+    if (!body.success) throw new ValidationError('Invalid onboarding start', z.flattenError(body.error));
     const data = body.data;
     const requestedBy = data.requestedBy || req.user?.email || req.user!.id;
 

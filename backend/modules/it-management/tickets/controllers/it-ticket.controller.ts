@@ -5,9 +5,9 @@ import { itTicketService, ItTicketService } from '../services/it-ticket.service.
 import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 export class ItTicketController extends BaseController {
-  constructor(private service: ItTicketService = itTicketService) { super(); }
+  constructor(private readonly service: ItTicketService = itTicketService) { super(); }
   private async check(req: Request, branchId: string | null) {
     const access = await getModuleAccess(req, 'it_management');
     if (!access.hasModule && !access.global) throw new ForbiddenError('IT management access required');

@@ -9,7 +9,7 @@ import { cacheService } from '../../../services/cache.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { employeeMutationService, EmployeeMutationService } from '../services/employee-mutation.service.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 type PatchData = ReturnType<typeof parseEmployeePatch>['data'];
 const candidateProfileSyncSchema = z.object({
   location: z.string().max(20000).nullable().optional(),
@@ -25,7 +25,7 @@ const candidateProfileSyncSchema = z.object({
 
 function parseCandidateProfile(input: unknown) {
   const result = candidateProfileSyncSchema.safeParse(input);
-  if (!result.success) throw new ValidationError('Invalid linked candidate profile update', result.error.flatten());
+  if (!result.success) throw new ValidationError('Invalid linked candidate profile update', z.flattenError(result.error));
   return result.data;
 }
 
@@ -78,7 +78,7 @@ async function assertNoDuplicates(service: EmployeeMutationService, employeeId: 
 }
 
 export class EmployeeMutationController extends BaseController {
-  constructor(private service: EmployeeMutationService = employeeMutationService) { super(); }
+  constructor(private readonly service: EmployeeMutationService = employeeMutationService) { super(); }
 
   update = async (req: Request, res: Response, next: NextFunction) => {
     try {

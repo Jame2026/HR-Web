@@ -55,7 +55,7 @@ export class EmployeeService {
       return inserted.map(({ id, full_name }) => ({ id, full_name }));
     });
   }
-  constructor(private employeeRepo: EmployeeRepository = employeeRepository) {}
+  constructor(private readonly employeeRepo: EmployeeRepository = employeeRepository) {}
 
   async listEmployees(pageReq: PageRequest, search?: string) {
     const where: any = { deleted_at: null };

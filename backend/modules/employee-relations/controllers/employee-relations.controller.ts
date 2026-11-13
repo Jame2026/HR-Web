@@ -8,7 +8,7 @@ import { projectEmployee } from '../../employees/mappers/employee-projection.js'
 import { employeeRelationsService, EmployeeRelationsService } from '../services/employee-relations.service.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const blocked = ['id', 'created_at', 'updated_at'];
 const changeStatusItemSchema = z.object({
   id: z.string().trim().min(1).max(100), name: z.string().trim().min(1).max(200), code: z.string().trim().max(100).nullable().optional(),
@@ -26,7 +26,7 @@ function redact(row: Record<string, any>) {
 }
 
 export class EmployeeRelationsController extends BaseController {
-  constructor(private service: EmployeeRelationsService = employeeRelationsService) { super(); }
+  constructor(private readonly service: EmployeeRelationsService = employeeRelationsService) { super(); }
 
   getMovementChangeStatusTypes = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -47,7 +47,7 @@ export class EmployeeRelationsController extends BaseController {
       const access = await getModuleAccess(req, 'employees');
       if (!access.global && !(access.hasModule && !access.branchId)) throw new ForbiddenError('Company-wide employee access is required');
       const parsed = z.object({ items: changeStatusItemsSchema }).strict().safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid movement status types', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid movement status types', z.flattenError(parsed.error));
       await this.service.saveMovementChangeStatusTypes(JSON.stringify(parsed.data.items), req.user?.email || req.user!.id, req.user?.role || 'Staff');
       return this.ok(res, parsed.data.items);
     } catch (error) { next(error); }
@@ -64,7 +64,12 @@ export class EmployeeRelationsController extends BaseController {
   listComplaints = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const access = await getModuleAccess(req, 'complaints');
-      const scope = access.global ? {} : access.hasModule ? (access.branchId ? { branch_id: access.branchId } : {}) : { employee_id: access.employeeId || '00000000-0000-0000-0000-000000000000' };
+      let scope: { branch_id?: string; employee_id?: string } = {};
+      if (!access.global && access.hasModule && access.branchId) {
+        scope = { branch_id: access.branchId };
+      } else if (!access.global && !access.hasModule) {
+        scope = { employee_id: access.employeeId || '00000000-0000-0000-0000-000000000000' };
+      }
       return this.ok(res, (await this.service.listComplaints(scope)).map((row) => redact(row as unknown as Record<string, any>)));
     } catch (error) { next(error); }
   };

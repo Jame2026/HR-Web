@@ -3,7 +3,7 @@ import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 
 export function registerAttendanceScenarios(context) {
-  const { app, prisma, prefix, read, tokenService, refreshTokens } = context;
+  const { app, prisma, prefix, read } = context;
   (process.env.E2E_ATTENDANCE_READS === '1' ? test : test.skip).each(['/holidays', '/working-outside', '/terminal/dashboard', '/attendance/employees-with-records?limit=1'])('attendance read %s uses PostgreSQL', async endpoint => {
     const response = await read(endpoint).expect(200);
     expect(response.body.success).toBe(true);

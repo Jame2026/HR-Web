@@ -3,7 +3,7 @@ import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 
 export function registerOrganizationScenarios(context) {
-  const { app, prisma, prefix, read, tokenService, refreshTokens } = context;
+  const { app, prisma, prefix, read, tokenService } = context;
   (process.env.E2E_ORGANIZATION_READS === '1' ? test : test.skip)('employee organization fields and report filters match PostgreSQL', async () => {
     const list = await read('/employees?page=1&limit=1').expect(200);
     expect(list.body.data.length).toBeGreaterThan(0);
@@ -24,7 +24,8 @@ export function registerOrganizationScenarios(context) {
     const assignment = await prisma.user_role_assignments.findFirst({ where: { deleted_at: null, OR: [{ user_id: claims.sub }, { email: { equals: process.env.E2E_LOGIN_EMAIL, mode: 'insensitive' } }] }, select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true } } }, orderBy: { updated_at: 'desc' } });
     expect(assignment?.app_roles).toBeTruthy();
     const response = await read('/organization/branches');
-    console.log(`Restricted branch directory: ${response.status === 200 ? 'branch-scoped' : `status ${response.status}`}; role ${assignment.app_roles.branch_id ? 'has branch' : 'has no branch'}`);
+    const directoryStatus = response.status === 200 ? 'branch-scoped' : `status ${response.status}`;
+    console.log(`Restricted branch directory: ${directoryStatus}; role ${assignment.app_roles.branch_id ? 'has branch' : 'has no branch'}`);
     if (response.status === 200) {
       const role = assignment.app_roles;
       expect(role.branch_id).toBeTruthy();
@@ -92,7 +93,8 @@ export function registerOrganizationScenarios(context) {
       await request(app).patch(`${prefix}/organization/departments/${ids[1]}`).auth(context.tokens.accessToken, { type: 'bearer' }).send({ parent_department_id: ids[1] }).expect(400);
       expect((await prisma.departments.findUnique({ where: { id: ids[1] } })).parent_department_id).toBe(ids[0]);
     } finally {
-      for (const id of ids.reverse()) {
+      ids.reverse();
+      for (const id of ids) {
         await prisma.audit_logs.deleteMany({ where: { entity_id: id, entity_type: 'department' } });
         await prisma.departments.deleteMany({ where: { id, name: { startsWith: marker } } });
       }
