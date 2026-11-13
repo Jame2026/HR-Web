@@ -77,7 +77,7 @@ export default function Sidebar() {
     <aside
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`hidden lg:flex flex-col h-screen fixed left-0 top-0 z-50 transition-all duration-300 ease-in-out ${
+      className={`desktop-sidebar flex flex-col h-screen fixed left-0 top-0 z-50 transition-all duration-300 ease-in-out ${
         isDark ? "bg-[#1A1A1A]" : `bg-white border-r ${borderClass} shadow-sm`
       } ${isExpanded ? "w-[260px]" : "w-[64px]"}`}
     >

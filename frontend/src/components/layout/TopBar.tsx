@@ -79,20 +79,20 @@ export default function TopBar() {
           {/* Left — Mobile Brand & Desktop Nav Links */}
           <div className="flex items-center gap-3">
             {/* Mobile Brand */}
-            <div className="flex md:hidden items-center gap-2">
+            <div className="topbar-mobile-brand items-center gap-2">
               <div
                 className="w-8 h-8 rounded-lg p-0.5 flex items-center justify-center shadow-xs border border-gray-200 dark:border-white/20 shrink-0"
                 style={{ backgroundColor: "#ffffff" }}
               >
-                <img src="/logo-mark.png" alt="HRSystem" className="w-full h-full object-contain" />
+                <img src="/logo-mark.png" alt="HRM_OPS" className="w-full h-full object-contain" />
               </div>
               <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-                HRSystem
+                HRM_OPS
               </span>
             </div>
 
             {/* Desktop Nav Links */}
-            <nav className="hidden md:flex items-center gap-5" aria-label="Primary">
+            <nav className="topbar-desktop-nav items-center gap-5" aria-label="Primary">
               {can("employees") && (
                 <Link to="/employees" className={`text-[13px] font-medium ${textColor} transition-colors`}>
                   Employment
@@ -107,7 +107,7 @@ export default function TopBar() {
           </div>
 
           {/* Centre — global search (Desktop only) */}
-          <div ref={searchContainerRef} className="hidden md:block flex-1 min-w-0">
+          <div ref={searchContainerRef} className="topbar-global-search flex-1 min-w-0">
             <GlobalSearch
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}

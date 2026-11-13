@@ -57,7 +57,7 @@ const ProfileDropdown = memo(function ProfileDropdown({
           ? <img src={avatarUrl} alt={displayName} className="w-8 h-8 rounded-lg object-cover" />
           : <div className="w-8 h-8 rounded-lg bg-[#253C7D] flex items-center justify-center text-white text-[12px] font-bold">{initials}</div>
         }
-        <span className="hidden md:block text-[13px] font-medium text-gray-700 dark:text-slate-200">{displayName}</span>
+        <span className="topbar-desktop-nav text-[13px] font-medium text-gray-700 dark:text-slate-200">{displayName}</span>
         <i className="ri-arrow-down-s-line text-sm text-gray-400 dark:text-slate-400" />
       </button>
 

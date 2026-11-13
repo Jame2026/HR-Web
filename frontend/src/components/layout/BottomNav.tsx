@@ -62,7 +62,7 @@ export default function BottomNav() {
   };
 
   return (
-    <div className="lg:hidden fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center pointer-events-none px-3" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+    <div className="mobile-bottom-nav fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center pointer-events-none px-3" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       <nav
         className="pointer-events-auto flex items-center gap-2 sm:gap-3.5 bg-gradient-to-r from-[#0B2358]/90 via-[#143987]/95 to-[#0D2866]/90 backdrop-blur-2xl border border-sky-300/40 shadow-[0_20px_40px_rgba(10,32,85,0.5),0_0_28px_rgba(41,171,226,0.25)] rounded-full px-3.5 py-2 sm:px-4 sm:py-2.5 transition-all"
         role="navigation"

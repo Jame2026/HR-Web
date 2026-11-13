@@ -8,3 +8,43 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Responsive layout controls: ensure sidebar & desktop controls are always active on desktop/laptop, and bottom nav is strictly mobile-only (< 480px) */
+@media (min-width: 480px) {
+  .desktop-sidebar {
+    display: flex !important;
+  }
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+  .topbar-mobile-brand {
+    display: none !important;
+  }
+  .topbar-desktop-nav {
+    display: flex !important;
+  }
+  .topbar-global-search {
+    display: block !important;
+  }
+  .app-main-body {
+    padding-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 479px) {
+  .desktop-sidebar {
+    display: none !important;
+  }
+  .mobile-bottom-nav {
+    display: flex !important;
+  }
+  .topbar-mobile-brand {
+    display: flex !important;
+  }
+  .topbar-desktop-nav {
+    display: none !important;
+  }
+  .topbar-global-search {
+    display: none !important;
+  }
+}

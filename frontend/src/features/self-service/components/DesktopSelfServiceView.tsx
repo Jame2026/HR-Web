@@ -29,7 +29,7 @@ export function DesktopSelfServiceView({
   checkInData,
 }: DesktopSelfServiceViewProps) {
   return (
-    <div className="hidden md:block max-w-6xl mx-auto space-y-4 sm:space-y-5">
+    <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-5">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
         <div>

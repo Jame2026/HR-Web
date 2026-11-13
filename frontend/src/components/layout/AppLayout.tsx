@@ -51,7 +51,7 @@ function NotInDirectoryScreen() {
 
 function LayoutContent() {
   const location = useLocation();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 480);
   const { collapsed } = useSidebar();
   const { user } = useAuth();
   const { role, loading: permsLoading } = usePermissions();
@@ -73,7 +73,7 @@ function LayoutContent() {
   }, [routeIdx]);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    const handleResize = () => setIsMobile(window.innerWidth < 480);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
@@ -93,7 +93,7 @@ function LayoutContent() {
       >
         <TopBar />
         <main
-          className="flex-1 min-w-0 w-full max-w-full overflow-x-hidden pb-20 lg:pb-0"
+          className="app-main-body flex-1 min-w-0 w-full max-w-full overflow-x-hidden pb-20 xs:pb-0"
           style={{ paddingBottom: isMobile ? "calc(4.5rem + env(safe-area-inset-bottom, 0px))" : undefined }}
         >
           <div
