@@ -10,8 +10,22 @@ LOCK = json.loads((ROOT / 'package-lock.json').read_text())
 
 
 class JenkinsPipelinePolicyTests(unittest.TestCase):
-    def test_failed_security_gate_cannot_publish_image(self):
+    def test_pipeline_stage_order(self):
+        stages = [
+            'Preflight', 'Cleanup', 'Clone', 'Test', 'Scan code', 'Build',
+            'Scan image', 'Deployment security gate', 'Push', 'Deploy staging',
+        ]
+        positions = [PIPELINE.index(f"stage('{stage}')") for stage in stages]
+        self.assertEqual(positions, sorted(positions))
+        cleanup = PIPELINE.split("stage('Cleanup')", 1)[1].split("stage('Clone')", 1)[0]
+        self.assertIn('deleteDir()', cleanup)
+
+    def test_deployment_gate_requires_review_before_publish(self):
         self.assertLess(PIPELINE.index("stage('Deployment security gate')"), PIPELINE.index("stage('Push')"))
+        gate = PIPELINE.split("stage('Deployment security gate')", 1)[1].split("stage('Push')", 1)[0]
+        self.assertIn('send-telegram-message.sh', gate)
+        self.assertIn('input message:', gate)
+        self.assertIn("ok: 'Approve and push'", gate)
 
     def test_image_scanner_cannot_control_docker_daemon(self):
         self.assertNotIn('/var/run/docker.sock', PIPELINE)
