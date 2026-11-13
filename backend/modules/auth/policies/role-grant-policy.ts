@@ -13,14 +13,27 @@ export interface GrantRole {
   allowed_modules: string[];
 }
 
-const isBranchAdminName = (name?: string | null) => !!name && /branch\s*admin|bu\s*.*admin|bu\s*ceo/i.test(name);
+export function isBranchAdminName(name?: string | null): boolean {
+  if (!name) return false;
+  if (/branch\s*admin|bu\s*ceo/i.test(name)) return true;
+  const text = name.toLowerCase();
+  let state: 'none' | 'whitespace' | 'content' = 'none';
+  for (let i = 0; i < text.length; i++) {
+    if (state !== 'none' && text.startsWith('admin', i)) return true;
+    const char = text[i];
+    if (state === 'whitespace' && !/\s/.test(char)) state = 'content';
+    if (state === 'content' && /[\r\n\u2028\u2029]/.test(char)) state = 'none';
+    if (i > 0 && text[i - 1] === 'b' && char === 'u') state = 'whitespace';
+  }
+  return false;
+}
 
 export function isGlobalAdmin(role: GrantRole | null | undefined): boolean {
   return Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
 }
 
 export function isBranchAdmin(role: GrantRole | null | undefined): boolean {
-  return Boolean(role && role.branch_id && (role.is_admin || isBranchAdminName(role.name)));
+  return Boolean(role?.branch_id && (role.is_admin || isBranchAdminName(role.name)));
 }
 
 /** Whether `caller` may give someone `target`. */

@@ -3,9 +3,9 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../../../config/database.js';
 import { env } from '../../../config/env.js';
 import { AppError } from '../../../utils/http-error.js';
-import { logger } from '../../../config/logger.js';
-import { createSmtpTransporter } from '../../../services/smtp.service.js';
-import { sendTelegramNotification } from '../../notifications/index.js';
+import { isBranchAdminName } from '../policies/role-grant-policy.js';
+
+export { isBranchAdminName } from '../policies/role-grant-policy.js';
 
 export const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
 export const INVITE_TOKEN_TTL_HOURS = 24;
@@ -39,10 +39,6 @@ export async function callerRole(userId: string, email?: string) {
     include: { app_roles: true },
   });
   return assignment?.app_roles ?? null;
-}
-
-export function isBranchAdminName(name?: string | null): boolean {
-  return !!name && (/branch\s*admin|bu\s*.*admin|bu\s*ceo/i.test(name));
 }
 
 export function assertUserManager(role: { is_admin?: boolean | null; name?: string | null } | null) {

@@ -53,7 +53,7 @@ async function userTelegramChatId(userId: string, userMetadata: any, cleanPhone:
   const rows = await prisma.system_settings.findMany({ where: { key: { in: phoneVariants } } });
   const chatId = rows.find((row) => row.value)?.value?.trim();
   if (!chatId) return null;
-  await prisma.users.update({ where: { id: userId }, data: { raw_user_meta_data: { ...(userMetadata || {}), telegram_chat_id: chatId } } });
+  await prisma.users.update({ where: { id: userId }, data: { raw_user_meta_data: { ...userMetadata, telegram_chat_id: chatId } } });
   return chatId;
 }
 

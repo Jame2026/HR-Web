@@ -60,7 +60,7 @@ function phoneVariants(cleanDigits: string): string[] {
 
 async function buildExistingAccountUpdate(existing: ExistingUser, profile: PhoneProfile, password: string, hasProvidedPassword: boolean, isInviteMode: boolean) {
   const data: any = {
-    raw_user_meta_data: { ...((existing.raw_user_meta_data as any) || {}), ...profile },
+    raw_user_meta_data: { ...(existing.raw_user_meta_data as any), ...profile },
   };
   const hasNewPassword = !isInviteMode && hasProvidedPassword;
   if (hasNewPassword) {

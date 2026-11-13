@@ -6,9 +6,8 @@ export function phoneLoginVariants(identifier: string): { emails: string[]; phon
   if (identifier.includes('@')) return null;
   const raw = identifier.replace(/\D/g, '');
   if (raw.length < 6) return null;
-  const national = raw.startsWith('855') && raw.length >= 11
-    ? `0${raw.slice(3)}`
-    : raw.startsWith('0') ? raw : `0${raw}`;
+  let national = raw.startsWith('0') ? raw : `0${raw}`;
+  if (raw.startsWith('855') && raw.length >= 11) national = `0${raw.slice(3)}`;
   const tail = national.slice(1);
   return {
     emails: [...new Set([`${national}${PHONE_EMAIL_DOMAIN}`, `${raw}${PHONE_EMAIL_DOMAIN}`])],

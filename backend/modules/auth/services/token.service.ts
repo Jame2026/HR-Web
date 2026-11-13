@@ -54,11 +54,11 @@ export class TokenService {
   async verifyAccessToken(token: string): Promise<AccessTokenPayload | null> {
     try {
       const { payload } = await jwtVerify(token, jwtKey());
-      if (!payload.sub || !payload.sid) return null;
+      if (!payload.sub || typeof payload.sid !== 'string' || !payload.sid) return null;
       return {
         sub: payload.sub,
         email: typeof payload.email === 'string' ? payload.email : '',
-        sid: String(payload.sid),
+        sid: payload.sid,
       };
     } catch {
       return null;

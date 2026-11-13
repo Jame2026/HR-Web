@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import { prisma } from '../../../config/database.js';
 import { env } from '../../../config/env.js';
 import { AppError } from '../../../utils/http-error.js';
-import { logger } from '../../../config/logger.js';
 import { checkRateLimit } from '../../../utils/rate-limit-db.js';
 import { deliverPhoneOtp, deliverEmailOtp, OTP_EXPIRY_MINUTES, type TelegramSettings } from './otp-delivery.js';
 
@@ -37,11 +36,11 @@ function syntheticEmailToPhone(email: string): string {
 function otpTarget(identifierRaw: string) {
   const raw = (identifierRaw || '').trim();
   if (!raw) throw new AppError('Email or phone number is required', 400);
-  const isPhone = isPhoneSyntheticEmail(raw) || !raw.includes('@');
-  const cleanPhoneDigits = isPhone ? normalizePhone(isPhoneSyntheticEmail(raw) ? syntheticEmailToPhone(raw) : raw) : undefined;
-  const normalizedEmail = isPhone
-    ? isPhoneSyntheticEmail(raw) ? raw.toLowerCase() : `${cleanPhoneDigits}${PHONE_EMAIL_DOMAIN}`
-    : raw.toLowerCase();
+  const isSyntheticEmail = isPhoneSyntheticEmail(raw);
+  const isPhone = isSyntheticEmail || !raw.includes('@');
+  const phoneInput = isSyntheticEmail ? syntheticEmailToPhone(raw) : raw;
+  const cleanPhoneDigits = isPhone ? normalizePhone(phoneInput) : undefined;
+  const normalizedEmail = isPhone && !isSyntheticEmail ? `${cleanPhoneDigits}${PHONE_EMAIL_DOMAIN}` : raw.toLowerCase();
   return { isPhone, cleanPhoneDigits, normalizedEmail };
 }
 
@@ -157,8 +156,7 @@ export class OtpService {
     if (isPhone) {
       const cleanDigits = syntheticEmailToPhone(normalizedEmail);
       const stripped = cleanDigits.replace(/^0+/, '');
-      emailVariants.push(`${stripped}${PHONE_EMAIL_DOMAIN}`.toLowerCase());
-      emailVariants.push(`0${stripped}${PHONE_EMAIL_DOMAIN}`.toLowerCase());
+      emailVariants.push(`${stripped}${PHONE_EMAIL_DOMAIN}`.toLowerCase(), `0${stripped}${PHONE_EMAIL_DOMAIN}`.toLowerCase());
     }
 
     const record = await prisma.email_otps.findFirst({

@@ -1,11 +1,7 @@
-import crypto from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import { prisma } from '../../../config/database.js';
-import { env } from '../../../config/env.js';
 import { AppError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 import { createSmtpTransporter } from '../../../services/smtp.service.js';
-import { sendTelegramNotification } from '../../notifications/index.js';
 
 import { INVITE_TOKEN_TTL_HOURS, MOBILE_BRIDGE_HOST, callerRole, assertUserManager, createLocalAccount, issueOneTimeToken, resolveRedirectBase, buildInviteEmail } from './admin-auth-helpers.js';
 

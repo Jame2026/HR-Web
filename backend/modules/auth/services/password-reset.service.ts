@@ -92,9 +92,7 @@ export class PasswordResetService {
       },
     });
 
-    let resetReq = existingPending;
-    if (!resetReq) {
-      resetReq = await prisma.password_reset_requests.create({
+    const resetReq = existingPending ?? await prisma.password_reset_requests.create({
         data: {
           email: normalizedEmail,
           user_id: assignment.user_id,
@@ -102,7 +100,6 @@ export class PasswordResetService {
           admin_note: 'Requested via web app',
         },
       });
-    }
 
     try {
       await prisma.notifications.create({
