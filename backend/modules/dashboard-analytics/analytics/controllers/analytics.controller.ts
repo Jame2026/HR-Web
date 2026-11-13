@@ -8,12 +8,12 @@ import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js
 export class AnalyticsController {
   private async reportRowFilters(req: Request) {
     const query = z.object({
-      branchId: z.string().uuid().optional(), dateFrom: z.iso.date().optional(), dateTo: z.iso.date().optional(),
+      branchId: z.uuid().optional(), dateFrom: z.iso.date().optional(), dateTo: z.iso.date().optional(),
       recordStatus: z.enum(['all', 'active', 'deleted']).default('all'),
     }).strict().refine((value) => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, {
       message: 'dateFrom must not be after dateTo', path: ['dateFrom'],
     }).safeParse(req.query);
-    if (!query.success) throw new ValidationError('Invalid report filters', query.error.flatten());
+    if (!query.success) throw new ValidationError('Invalid report filters', z.flattenError(query.error));
     const reportAccess = await getModuleAccess(req, 'reports');
     const analyticsAccess = await getModuleAccess(req, 'analytics');
     const access = reportAccess.global || reportAccess.hasModule ? reportAccess : analyticsAccess;
@@ -24,8 +24,8 @@ export class AnalyticsController {
 
   async getReportFilters(req: Request, res: Response, next: NextFunction) {
     try {
-      const query = z.object({ branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid report filters', query.error.flatten());
+      const query = z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid report filters', z.flattenError(query.error));
       const reportAccess = await getModuleAccess(req, 'reports');
       const analyticsAccess = await getModuleAccess(req, 'analytics');
       const access = reportAccess.global || reportAccess.hasModule ? reportAccess : analyticsAccess;
@@ -39,14 +39,14 @@ export class AnalyticsController {
   async getAttendanceReportRows(req: Request, res: Response, next: NextFunction) {
     try {
       const query = z.object({
-        branchId: z.string().uuid().optional(),
+        branchId: z.uuid().optional(),
         dateFrom: z.iso.date().optional(),
         dateTo: z.iso.date().optional(),
         recordStatus: z.enum(['all', 'active', 'deleted']).default('all'),
       }).strict().refine((value) => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, {
         message: 'dateFrom must not be after dateTo', path: ['dateFrom'],
       }).safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid attendance report filters', query.error.flatten());
+      if (!query.success) throw new ValidationError('Invalid attendance report filters', z.flattenError(query.error));
       const reportAccess = await getModuleAccess(req, 'reports');
       const analyticsAccess = await getModuleAccess(req, 'analytics');
       const access = reportAccess.global || reportAccess.hasModule ? reportAccess : analyticsAccess;
@@ -116,7 +116,7 @@ export class AnalyticsController {
 
   async getBranchAnalytics(req: Request, res: Response, next: NextFunction) {
     try {
-      const branchId = z.string().uuid().safeParse(req.query.branchId);
+      const branchId = z.uuid().safeParse(req.query.branchId);
       if (!branchId.success) throw new ValidationError('A valid branchId query parameter is required');
       const access = await requireModuleAccess(req, 'analytics');
       if (!canAccessRecord(access, { branchId: branchId.data }, { allowOwn: false })) throw new ForbiddenError();

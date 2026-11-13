@@ -7,7 +7,11 @@ type AttendanceReportFilters = {
   recordStatus?: 'all' | 'active' | 'deleted';
 };
 
-type ReportRowFilters = AttendanceReportFilters;
+function deletedStatusFilter(status: AttendanceReportFilters['recordStatus']) {
+  if (status === 'active') return { deleted_at: null };
+  if (status === 'deleted') return { deleted_at: { not: null } };
+  return {};
+}
 
 export class AnalyticsService {
   async getReportFilters(branchId?: string | null) {
@@ -27,7 +31,7 @@ export class AnalyticsService {
           ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
           ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
         } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: {
         id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
@@ -46,7 +50,7 @@ export class AnalyticsService {
     }));
   }
 
-  async getExpenseReportRows(filters: ReportRowFilters) {
+  async getExpenseReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const rows = await prisma.expense_records.findMany({
       where: {
@@ -55,7 +59,7 @@ export class AnalyticsService {
           ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
           ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
         } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, description: true, category: true, amount: true, submitted_by: true, status: true, created_at: true, deleted_at: true, deleted_by: true },
       orderBy: [{ created_at: 'desc' }, { id: 'asc' }], take: 10000,
@@ -63,7 +67,7 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, amount: Number(row.amount), created_at: row.created_at.toISOString(), deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getCandidateReportRows(filters: ReportRowFilters) {
+  async getCandidateReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const rows = await prisma.candidates.findMany({
       where: {
@@ -72,7 +76,7 @@ export class AnalyticsService {
           ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
           ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
         } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, full_name: true, stage: true, applied_at: true, deleted_at: true, deleted_by: true, job_postings: { select: { title: true } } },
       orderBy: [{ applied_at: 'desc' }, { id: 'asc' }], take: 10000,
@@ -80,14 +84,14 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, applied_at: row.applied_at?.toISOString() ?? null, deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getLeaveReportRows(filters: ReportRowFilters) {
+  async getLeaveReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const rows = await prisma.leave_requests.findMany({
       where: {
         ...(branchId ? { employees: { branch_id: branchId } } : {}),
         ...(dateFrom ? { end_date: { gte: new Date(`${dateFrom}T00:00:00.000Z`) } } : {}),
         ...(dateTo ? { start_date: { lte: new Date(`${dateTo}T00:00:00.000Z`) } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, leave_type: true, start_date: true, end_date: true, days: true, status: true, deleted_at: true, deleted_by: true,
         employees: { select: { first_name: true, last_name: true, department: true, branches: { select: { name: true } } } } },
@@ -96,7 +100,7 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, start_date: row.start_date.toISOString().slice(0, 10), end_date: row.end_date.toISOString().slice(0, 10), deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getPayrollReportRows(filters: ReportRowFilters) {
+  async getPayrollReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const monthRange = dateFrom || dateTo ? {
       ...(dateFrom ? { gte: dateFrom.slice(0, 7) } : {}),
@@ -106,7 +110,7 @@ export class AnalyticsService {
       where: {
         ...(branchId ? { OR: [{ branch_id: branchId }, { employees: { branch_id: branchId } }] } : {}),
         ...(monthRange ? { month: monthRange } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, month: true, base_salary: true, bonus: true, deductions: true, net_pay: true, status: true, deleted_at: true, deleted_by: true,
         employees: { select: { first_name: true, last_name: true, department: true, branches: { select: { name: true } } } } },
@@ -115,12 +119,12 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, base_salary: Number(row.base_salary), bonus: Number(row.bonus), deductions: Number(row.deductions), net_pay: Number(row.net_pay), deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getHeadcountReportRows(filters: ReportRowFilters) {
+  async getHeadcountReportRows(filters: AttendanceReportFilters) {
     const { branchId, recordStatus = 'all' } = filters;
     const rows = await prisma.employees.findMany({
       where: {
         ...(branchId ? { branch_id: branchId } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, department: true, status: true, deleted_at: true, deleted_by: true, branches: { select: { name: true } } },
       orderBy: [{ branch_id: 'asc' }, { department: 'asc' }, { id: 'asc' }], take: 10000,
@@ -128,7 +132,7 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getOnboardingReportRows(filters: ReportRowFilters) {
+  async getOnboardingReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const rows = await prisma.onboarding_requests.findMany({
       where: {
@@ -137,7 +141,7 @@ export class AnalyticsService {
           ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
           ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
         } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, stage: true, status: true, day_count: true, requested_by: true, created_at: true, deleted_at: true, deleted_by: true,
         employees: { select: { id: true, first_name: true, last_name: true, role: true, department: true, branches: { select: { name: true } } } },
@@ -147,7 +151,7 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, created_at: row.created_at.toISOString(), deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getOnboardingTaskReportRows(filters: ReportRowFilters) {
+  async getOnboardingTaskReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const rows = await prisma.onboarding_checklist_tasks.findMany({
       where: {
@@ -156,7 +160,7 @@ export class AnalyticsService {
           ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
           ...(dateTo ? { lte: new Date(`${dateTo}T00:00:00.000Z`) } : {}),
         } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, task_name: true, description: true, category: true, priority: true, assigned_to: true, assigned_to_role: true, due_date: true,
         completed: true, completed_by: true, completed_at: true, deleted_at: true, deleted_by: true, sort_order: true,
@@ -166,7 +170,7 @@ export class AnalyticsService {
     return rows.map((row) => ({ ...row, due_date: row.due_date?.toISOString().slice(0, 10) ?? null, completed_at: row.completed_at?.toISOString() ?? null, deleted_at: row.deleted_at?.toISOString() ?? null }));
   }
 
-  async getWorkLogReportRows(filters: ReportRowFilters) {
+  async getWorkLogReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
     const rows = await prisma.work_logs.findMany({
       where: {
@@ -175,7 +179,7 @@ export class AnalyticsService {
           ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
           ...(dateTo ? { lte: new Date(`${dateTo}T00:00:00.000Z`) } : {}),
         } } : {}),
-        ...(recordStatus === 'active' ? { deleted_at: null } : recordStatus === 'deleted' ? { deleted_at: { not: null } } : {}),
+        ...deletedStatusFilter(recordStatus),
       },
       select: { id: true, log_date: true, start_time: true, end_time: true, activity: true, notes: true, deleted_at: true, deleted_by: true,
         employees: { select: { first_name: true, last_name: true, department: true, branches: { select: { name: true } } } } },

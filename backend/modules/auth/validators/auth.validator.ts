@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const loginIdentifier = z.string().trim().min(1, 'Email or phone number is required').refine(
-  (value) => z.string().email().safeParse(value).success || (value.replace(/\D/g, '').length >= 6 && /^[\d\s+\-().]+$/.test(value)),
+  (value) => z.email().safeParse(value).success || (value.replace(/\D/g, '').length >= 6 && /^[\d\s+\-().]+$/.test(value)),
   'Enter a valid email address or phone number',
 );
 
@@ -14,7 +14,7 @@ export const LoginSchema = z.object({
 export type LoginDTO = z.infer<typeof LoginSchema>;
 
 export const ForgotPasswordSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.email('Invalid email address'),
 });
 
 export type ForgotPasswordDTO = z.infer<typeof ForgotPasswordSchema>;
@@ -87,7 +87,7 @@ export const ApprovePasswordResetSchema = z.object({
 });
 
 export const InviteUserSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.email('Invalid email address'),
   displayName: z.string().nullable().optional(),
   roleId: z.union([z.string(), z.number()]).nullable().optional(),
   redirectTo: z.string().optional(),

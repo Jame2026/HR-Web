@@ -1,10 +1,11 @@
-import { jest } from '@jest/globals';
+import { jest, test, expect } from '@jest/globals';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
+import { SignJWT } from 'jose';
 import { configureEnvironment, createTestApp } from './support/http-harness.mjs';
 import { authContract } from './support/auth-contract.mjs';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/auth_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/auth_http_test');
 const accounts = {};
 const users = [];
 const roles = [];
@@ -44,3 +45,12 @@ const prisma = {
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma }));
 const app = await createTestApp();
 authContract(app, accounts);
+
+test('rejects a signed access token with a non-string session ID', async () => {
+  const { tokenService } = await import('../services/token.service.js');
+  const token = await new SignJWT({ sid: { id: 'invalid' } })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(randomUUID())
+    .sign(new TextEncoder().encode(process.env.AUTH_JWT_SECRET));
+  expect(await tokenService.verifyAccessToken(token)).toBeNull();
+});
