@@ -46,7 +46,7 @@ export class BiometricRepository extends BaseRepository<
   /**
    * Fetch device by its serial number including branch info
    */
-  async findDeviceBySerial(deviceSerial: string, tx?: TransactionClient): Promise<any | null> {
+  async findDeviceBySerial(deviceSerial: string, tx?: TransactionClient) {
     const client = tx || prisma;
     return client.biometric_devices.findUnique({
       where: { device_serial: deviceSerial },

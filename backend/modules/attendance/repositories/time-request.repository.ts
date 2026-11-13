@@ -1,4 +1,4 @@
-import { Prisma, time_requests } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import type { TransactionClient } from '../../../models/base.repository.js';
 

@@ -9,18 +9,27 @@ import { attendanceOperationsService } from '../services/attendance-operations.s
 
 const router = Router();
 
+function overtimeEmployeeScope(scope: Awaited<ReturnType<typeof getAttendanceScope>>) {
+  if (scope.global) return {};
+  if (scope.branchView && scope.branchId) return { branch_id: scope.branchId };
+  if (scope.employeeId) return { OR: [{ id: scope.employeeId }, { reports_to: scope.employeeId }, { line_manager: scope.employeeId }] };
+  return { id: '00000000-0000-0000-0000-000000000000' };
+}
+
+function overtimeTime(value: string) {
+  const time = value.length === 5 ? `${value}:00` : value;
+  return new Date(`1970-01-01T${time}Z`);
+}
+
 router.get('/overtime', async (req, res, next) => {
   try {
-    const parsed = z.object({ branchId: z.string().uuid().optional(), employeeId: z.string().uuid().optional() }).strict().safeParse(req.query);
+    const parsed = z.object({ branchId: z.uuid().optional(), employeeId: z.uuid().optional() }).strict().safeParse(req.query);
     if (!parsed.success) throw new ValidationError('Invalid overtime filters');
     const input = parsed.data;
     const scope = await getAttendanceScope(req);
     if (input.branchId && !scope.global && input.branchId !== scope.branchId) throw new ForbiddenError('Overtime access to another branch is not permitted');
     if (input.employeeId) await authorizeAttendanceEmployee(req, input.employeeId, false);
-    const employeeScope = scope.global ? {} : scope.branchView && scope.branchId
-      ? { branch_id: scope.branchId }
-      : scope.employeeId ? { OR: [{ id: scope.employeeId }, { reports_to: scope.employeeId }, { line_manager: scope.employeeId }] }
-      : { id: '00000000-0000-0000-0000-000000000000' };
+    const employeeScope = overtimeEmployeeScope(scope);
     const rows = await attendanceOperationsService.findMany('overtime_records', {
       where: { deleted_at: null, ...(input.employeeId ? { employee_id: input.employeeId } : {}),
         ...(scope.global && input.branchId ? { branch_id: input.branchId } : {}),
@@ -38,7 +47,7 @@ router.get('/overtime', async (req, res, next) => {
 
 const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const overtimeCreateSchema = z.object({
-  employee_id: z.string().uuid(),
+  employee_id: z.uuid(),
   overtime_type: z.string().trim().min(1).max(100),
   from_date: z.iso.date(), to_date: z.iso.date(),
   time_in: clockTime, time_out: clockTime,
@@ -48,7 +57,7 @@ const overtimeCreateSchema = z.object({
   attachment_url: z.string().max(2048).regex(/^(https?:\/\/|\/(?!\/))/, 'Attachment must be an http(s) URL or a site path').nullable().optional(),
   attachment_name: z.string().max(255).nullable().optional(),
   status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
-  approver_employee_id: z.string().uuid().nullable().optional(),
+  approver_employee_id: z.uuid().nullable().optional(),
   approval_date: z.iso.date().nullable().optional(),
   rejection_reason: z.string().trim().max(2000).nullable().optional(),
 }).strict().refine((value) => value.from_date <= value.to_date, { message: 'from_date must not be after to_date', path: ['to_date'] });
@@ -85,8 +94,8 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
     if (isOwn && input.status !== 'pending') throw new ForbiddenError('Employees may only submit pending overtime requests');
     const from = new Date(`${input.from_date}T00:00:00.000Z`);
     const to = new Date(`${input.to_date}T00:00:00.000Z`);
-    const timeIn = new Date(`1970-01-01T${input.time_in.length === 5 ? `${input.time_in}:00` : input.time_in}Z`);
-    const timeOut = new Date(`1970-01-01T${input.time_out.length === 5 ? `${input.time_out}:00` : input.time_out}Z`);
+    const timeIn = overtimeTime(input.time_in);
+    const timeOut = overtimeTime(input.time_out);
     const hours = calcOvertimeHours(input.from_date, input.to_date, input.time_in, input.time_out, input.break_minutes);
     const created = await attendanceOperationsService.create('overtime_records', {
       data: {

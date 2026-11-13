@@ -7,7 +7,7 @@ import { scheduleTemplateController } from '../controllers/schedule-template.con
 const router = Router();
 // Mounted inside the attendance router, which authenticates every request.
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 router.get('/settings/:key', scheduleTemplateController.getSetting);
 router.put('/settings/:key', validateBody(z.object({ value: z.array(z.unknown()).max(5000) }).strict()), scheduleTemplateController.saveSetting);
 router.get('/schedule-template-names', scheduleTemplateController.listTemplateNames);

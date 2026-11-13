@@ -6,12 +6,12 @@ import { validateBody } from '../../../middleware/validation.middleware.js';
 import { terminalController } from '../controllers/terminal.controller.js';
 
 const router = Router();
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const locationInput = z.object({
   name: z.string().trim().min(1).max(160), branch_id: uuid,
   address: z.string().trim().max(500).nullable().optional(), city: z.string().trim().max(120).nullable().optional(),
   site_type: z.string().trim().max(80).optional(), status: z.string().trim().max(40).optional(),
-  latitude: z.number().finite().nullable().optional(), longitude: z.number().finite().nullable().optional(), geofence_radius_m: z.number().int().min(1).max(100000).optional(),
+  latitude: z.number().nullable().optional(), longitude: z.number().nullable().optional(), geofence_radius_m: z.number().int().min(1).max(100000).optional(),
 }).strict();
 const deviceInput = z.object({
   branch_id: uuid.nullable(), work_location_id: uuid.nullable(), device_name: z.string().trim().min(1).max(160),
