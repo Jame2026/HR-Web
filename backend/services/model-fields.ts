@@ -74,6 +74,14 @@ function convert(name: string, meta: FieldMeta, value: unknown): unknown {
   }
 }
 
+function requiredFieldErrors(meta: Map<string, FieldMeta>, data: Record<string, unknown>, blocked: ReadonlySet<string>) {
+  const errors: string[] = [];
+  for (const [name, field] of meta) {
+    if (field.isRequired && !field.hasDefault && !field.isList && !blocked.has(name) && data[name] === undefined) errors.push(`${name} is required`);
+  }
+  return errors;
+}
+
 /**
  * Validates request data against a Prisma model's scalar columns. Unknown and protected keys are rejected;
  * on create, required columns without a default must be present.
@@ -92,11 +100,7 @@ export function parseModelData(model: string, body: unknown, options: { mode: 'c
     if (!field || blocked.has(name)) { errors.push(`${name} cannot be written`); continue; }
     try { data[name] = convert(name, field, value); } catch (error) { errors.push((error as Error).message); }
   }
-  if (options.mode === 'create') {
-    for (const [name, field] of meta) {
-      if (field.isRequired && !field.hasDefault && !field.isList && !blocked.has(name) && data[name] === undefined) errors.push(`${name} is required`);
-    }
-  }
+  if (options.mode === 'create') errors.push(...requiredFieldErrors(meta, data, blocked));
   return { data, errors };
 }
 

@@ -6,8 +6,8 @@ interface CacheItem<T> {
 }
 
 export class CacheService {
-  private cache = new Map<string, CacheItem<any>>();
-  private timers = new Map<string, NodeJS.Timeout>();
+  private readonly cache = new Map<string, CacheItem<any>>();
+  private readonly timers = new Map<string, NodeJS.Timeout>();
   private isSubscribed = false;
   private isEnabled = true;
 

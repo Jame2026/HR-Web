@@ -409,6 +409,20 @@ Target file:
 - System HTTP suite result: 27 passed and 2 failed. Both failures are the previously observed audit-action mismatch expecting `restored` while the current restore path records `updated`; this task did not modify audit behavior.
 - No new SonarQube analysis was run, so server closure awaits the next scan.
 
+### Infrastructure services SonarQube remediation
+
+Scope: five files under `backend/services/`.
+
+- Read full rule descriptions for `typescript:S3776`, `S6606`, `S6582`, `S6647`, and `S7772`; applied previously read `S2933`, `S3358`, and `S7773` guidance.
+- `cache.service.ts`: marked the `cache` and `timers` maps readonly; their contents remain mutable as required.
+- `embedded-redis.service.ts`: changed the Node built-in import from `net` to `node:net`.
+- `model-fields.ts`: extracted required-field validation into `requiredFieldErrors`, reducing `parseModelData` cognitive complexity without changing validation messages or required-field behavior.
+- `redis.service.ts`: removed the empty constructor, used `Number.parseInt`, replaced the custom-TLS ternary with `??`, and used optional chaining for URL scheme detection.
+- `smtp.service.ts`: replaced the nested secure-port ternary with an equivalent boolean expression; ports 465, 587, and 25 retain their documented TLS behavior.
+- Verification passed: `node --import tsx --test tests/unit/model-fields.test.ts` reported 3/3 tests passed.
+- Verification passed: backend `npm run type-check` and `git diff --check` for all five files.
+- Live Redis and SMTP connections were not exercised. No new SonarQube analysis was run, so server closure awaits the next scan.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration

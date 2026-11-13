@@ -23,7 +23,7 @@ export async function getAttendanceScope(req: Request) {
 
 export async function authorizeAttendanceEmployee(req: Request, employeeId: string, write: boolean): Promise<void> {
   if (!req.user?.id) throw new UnauthorizedError();
-  if (!z.string().uuid().safeParse(employeeId).success) throw new ValidationError('Invalid employee ID');
+  if (!z.uuid().safeParse(employeeId).success) throw new ValidationError('Invalid employee ID');
   const [target, assignment] = await Promise.all([
     prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true } }),
     prisma.user_role_assignments.findFirst({
@@ -50,7 +50,7 @@ export function attendanceRecordAccess(source: 'body' | 'record'): RequestHandle
     try {
       let employeeId = typeof req.body?.employee_id === 'string' ? req.body.employee_id : '';
       if (source === 'record') {
-        if (!z.string().uuid().safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid attendance record ID');
+        if (!z.uuid().safeParse(routeParam(req.params.id)).success) throw new ValidationError('Invalid attendance record ID');
         const record = await prisma.attendance_records.findFirst({ where: { id: routeParam(req.params.id), deleted_at: null }, select: { employee_id: true } });
         if (!record) throw new NotFoundError('Attendance record not found');
         employeeId = record.employee_id;

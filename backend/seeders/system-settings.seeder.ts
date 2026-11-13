@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-export async function seedSystemSettings() {
+if (process.argv[1]?.includes('system-settings.seeder')) {
   console.log('🌱 Seeding initial system settings...');
   try {
     console.log('✅ System settings verified.');
@@ -11,8 +11,4 @@ export async function seedSystemSettings() {
   } finally {
     await prisma.$disconnect();
   }
-}
-
-if (process.argv[1]?.includes('system-settings.seeder')) {
-  seedSystemSettings();
 }

@@ -16,8 +16,6 @@ const STATIC_ALLOWED_ORIGINS: string[] = [
   'http://127.0.0.1:3000',
   'http://127.0.0.1:3002',
   'http://127.0.0.1:4000',
-  'http://13.229.227.173',
-  'http://13.229.227.173:3002',
   'https://13.229.227.173',
 ];
 
@@ -70,9 +68,15 @@ const corsOptions: CorsOptions = {
 
     // 3. Exact origin match or preview domain matching (*.opssolution.tech)
     const normalizedOrigin = requestOrigin.replace(/\/$/, '');
-    const isAllowed =
-      (allowed as string[]).includes(normalizedOrigin) ||
-      /\.opssolution\.tech$/.test(new URL(requestOrigin).hostname);
+    let isAllowed = (allowed as string[]).includes(normalizedOrigin);
+    if (!isAllowed) {
+      try {
+        const origin = new URL(requestOrigin);
+        isAllowed = origin.protocol === 'https:' && origin.hostname.endsWith('.opssolution.tech');
+      } catch {
+        isAllowed = false;
+      }
+    }
 
     if (isAllowed) {
       callback(null, true);

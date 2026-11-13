@@ -5,7 +5,19 @@ import { hasModelField, parseModelData, serializeModelRow } from '../services/mo
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { recordRouterService } from '../services/record-router.service.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
+
+async function allowed(req: Request, module: string, branchId: string | null) {
+  const access = await getModuleAccess(req, module);
+  if (access.global) return true;
+  if (!access.hasModule) return false;
+  return access.branchId ? branchId === access.branchId : true;
+}
+
+function parseFilterValue(value: string): string | boolean {
+  if (value === 'true') return true;
+  return value === 'false' ? false : value;
+}
 
 /**
  * CRUD for a table owned by a branch (configuration, expenses, payroll runs) under the module + branch rule.
@@ -37,12 +49,6 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
   const ownBranchOf = (row: Record<string, any>) => (config.parent ? row[config.parent.model]?.branch_id : row.branch_id) ?? null;
   const include = config.parent ? { [config.parent.model]: { select: { branch_id: true } } } : undefined;
 
-  async function allowed(req: Request, module: string, branchId: string | null) {
-    const access = await getModuleAccess(req, module);
-    if (access.global) return true;
-    if (!access.hasModule) return false;
-    return access.branchId ? branchId === access.branchId : true;
-  }
   async function assertWrite(req: Request, branchId: string | null, keys: string[]) {
     if (!(await allowed(req, config.module, branchId))) throw new ForbiddenError(`Access to ${config.module} is not permitted for this branch`);
     for (const key of keys) {
@@ -72,7 +78,7 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
     const { include: _include, includeDeleted: _includeDeleted, ...filters } = query;
     for (const [key, value] of Object.entries(filters)) {
       if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
-      const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
+      const values = value.split(',').slice(0, 500).map(parseFilterValue);
       const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
       const invalid = parsed.find((result) => result.errors.length);
       if (invalid) throw new ValidationError(`Invalid filter value for ${key}`, { errors: invalid.errors });

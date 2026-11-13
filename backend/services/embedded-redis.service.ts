@@ -1,4 +1,4 @@
-import net from 'net';
+import net from 'node:net';
 import { logger } from '../config/logger.js';
 
 let redisInstance: any = null;

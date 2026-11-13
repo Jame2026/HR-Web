@@ -45,7 +45,7 @@ export async function createSmtpTransporter() {
 
   const port = Number(cfg.smtp_port) || 587;
   // Port 465 is direct SSL/TLS. Port 587 and 25 must use STARTTLS (secure = false).
-  const isSecure = port === 465 ? true : (port === 587 || port === 25 ? false : cfg.smtp_secure === 'true');
+  const isSecure = port === 465 || (port !== 587 && port !== 25 && cfg.smtp_secure === 'true');
 
   const transporter = nodemailer.createTransport({
     host: cfg.smtp_host.trim(),

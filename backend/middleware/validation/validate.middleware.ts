@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema, ZodError } from 'zod';
+import { ZodError, type ZodType } from 'zod';
 import { ValidationError } from '../../utils/http-error.js';
 
 function extractZodDetails(error: ZodError) {
@@ -13,7 +13,7 @@ function extractZodDetails(error: ZodError) {
 /**
  * Validate request body against a Zod schema
  */
-export function validateBody(schema: ZodSchema) {
+export function validateBody(schema: ZodType) {
   return (req: Request, _res: Response, next: NextFunction) => {
     try {
       req.body = schema.parse(req.body);
@@ -36,7 +36,7 @@ export const validate = validateBody;
 /**
  * Validate query parameters against a Zod schema
  */
-export function validateQuery(schema: ZodSchema) {
+export function validateQuery(schema: ZodType) {
   return (req: Request, _res: Response, next: NextFunction) => {
     try {
       req.query = schema.parse(req.query) as any;
@@ -54,7 +54,7 @@ export function validateQuery(schema: ZodSchema) {
 /**
  * Validate URL route parameters against a Zod schema
  */
-export function validateParams(schema: ZodSchema) {
+export function validateParams(schema: ZodType) {
   return (req: Request, _res: Response, next: NextFunction) => {
     try {
       req.params = schema.parse(req.params) as any;

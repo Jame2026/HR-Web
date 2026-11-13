@@ -35,10 +35,10 @@ async function getDynamicRateLimitConfig(): Promise<DynamicLimitConfig> {
     });
 
     _dynamicConfigCache = {
-      otpCodesPerHour: Math.max(1, parseInt(map['otp_codes_per_hour'] ?? '3', 10) || 3),
-      otpResendWaitMs: Math.max(10_000, (parseInt(map['otp_resend_wait_seconds'] ?? '60', 10) || 60) * 1000),
-      resetPerHour: Math.max(1, parseInt(map['password_reset_per_hour'] ?? '3', 10) || 3),
-      resetResendWaitMs: Math.max(10_000, (parseInt(map['password_reset_resend_wait_seconds'] ?? '60', 10) || 60) * 1000),
+      otpCodesPerHour: Math.max(1, Number.parseInt(map['otp_codes_per_hour'] ?? '3', 10) || 3),
+      otpResendWaitMs: Math.max(10_000, (Number.parseInt(map['otp_resend_wait_seconds'] ?? '60', 10) || 60) * 1000),
+      resetPerHour: Math.max(1, Number.parseInt(map['password_reset_per_hour'] ?? '3', 10) || 3),
+      resetResendWaitMs: Math.max(10_000, (Number.parseInt(map['password_reset_resend_wait_seconds'] ?? '60', 10) || 60) * 1000),
     };
     _dynamicConfigFetchedAt = now;
   } catch {

@@ -7,10 +7,6 @@ class RedisService {
   private customUrl: string | null = null;
   private customTls: boolean | null = null;
 
-  constructor() {
-    // Lazy or explicit connection via connect()
-  }
-
   public async reconfigure(newUrl: string, isTls = true): Promise<boolean> {
     await this.disconnect();
     this.customUrl = newUrl;
@@ -68,12 +64,9 @@ class RedisService {
   private async init(): Promise<void> {
     const redisUrl = this.customUrl || process.env.REDIS_URL;
     const redisHost = process.env.REDIS_HOST || '127.0.0.1';
-    const redisPort = parseInt(process.env.REDIS_PORT || '6379', 10);
+    const redisPort = Number.parseInt(process.env.REDIS_PORT || '6379', 10);
     const redisPassword = process.env.REDIS_PASSWORD || undefined;
-    const isTls =
-      this.customTls !== null
-        ? this.customTls
-        : (redisUrl && redisUrl.startsWith('rediss://')) || process.env.REDIS_TLS === 'true';
+    const isTls = this.customTls ?? (redisUrl?.startsWith('rediss://') || process.env.REDIS_TLS === 'true');
 
     try {
       // @ts-ignore

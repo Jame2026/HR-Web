@@ -46,7 +46,12 @@ export interface RecordConfig {
 }
 
 type Owner = { employeeId: string; branchId: string | null };
-const uuid = z.string().uuid();
+const uuid = z.uuid();
+
+function parseFilterValue(value: string): string | boolean {
+  if (value === 'true') return true;
+  return value === 'false' ? false : value;
+}
 
 function nestedSelect(path: string[]): Record<string, unknown> {
   return path.reduceRight<Record<string, unknown>>((inner, relation) => ({ [relation]: { select: inner } }), { id: true, branch_id: true });
@@ -139,7 +144,7 @@ export function recordRouter(config: RecordConfig): Router {
       for (const [key, value] of Object.entries(filters)) {
         if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
         // Type-check each value against its column (UUIDs, booleans, numbers) so bad input is a 400, not a database error.
-        const values = value.split(',').slice(0, 500).map((item) => (item === 'true' ? true : item === 'false' ? false : item));
+        const values = value.split(',').slice(0, 500).map(parseFilterValue);
         const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
         const invalid = parsed.find((result) => result.errors.length);
         if (invalid) throw new ValidationError(`Invalid filter value for ${key}`, { errors: invalid.errors });

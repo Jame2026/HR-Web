@@ -26,11 +26,11 @@ async function main() {
   console.log('Database connected & seeded successfully!');
 }
 
-main()
-  .catch((e) => {
-    console.error('Seed error:', e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+try {
+  await main();
+} catch (error) {
+  console.error('Seed error:', error);
+  process.exitCode = 1;
+} finally {
+  await prisma.$disconnect();
+}

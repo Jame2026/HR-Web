@@ -7,7 +7,7 @@ function sanitizeValue(value: any): any {
   if (typeof value === 'string') {
     // Strip null bytes and remove active <script> tags
     return value
-      .replace(/\0/g, '')
+      .replaceAll('\0', '')
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
   }
   if (Array.isArray(value)) {

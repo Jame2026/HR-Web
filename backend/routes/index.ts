@@ -1,13 +1,11 @@
 import { Router } from 'express';
 import { authRoutes } from '../modules/auth/index.js';
 import { employeeRoutes } from '../modules/employees/index.js';
-import { attendanceRoutes } from '../modules/attendance/index.js';
+import { attendanceRoutes, biometricRoutes, holidaysRoutes, terminalRoutes, workingOutsideRoutes } from '../modules/attendance/index.js';
 import { leaveRoutes } from '../modules/leave/index.js';
-import { biometricRoutes } from '../modules/attendance/index.js';
 import { healthRoutes, settingsRoutes, publicRoutes, auditRoutes, recycleBinRoutes, systemSettingsRoutes } from '../modules/system/index.js';
 import { referenceRoutes, toolsRoutes } from '../modules/reference-tools/index.js';
-import { holidaysRoutes } from '../modules/attendance/index.js';
-import { storageRoutes } from '../modules/documents-storage/index.js';
+import { storageRoutes, documentFolderRoutes, documentRoutes } from '../modules/documents-storage/index.js';
 import { telegramRoutes, notificationsRoutes, announcementsRoutes } from '../modules/notifications/index.js';
 import { generalApiLimiter } from '../middleware/rate-limit.middleware.js';
 import { dashboardRoutes, analyticsRoutes } from '../modules/dashboard-analytics/index.js';
@@ -16,12 +14,9 @@ import { benefitsRoutes, financeRoutes, payrollRoutes, workLogRoutes } from '../
 import { employeeRelationsRoutes } from '../modules/employee-relations/index.js';
 import { recruitmentRoutes } from '../modules/recruitment/index.js';
 import { organizationRoutes } from '../modules/organization/index.js';
-import { terminalRoutes } from '../modules/attendance/index.js';
 import { missionsRoutes } from '../modules/missions/index.js';
-import { workingOutsideRoutes } from '../modules/attendance/index.js';
 import { meetingsTrainingRoutes } from '../modules/meetings-training/index.js';
 import { itTicketRoutes, itAssetRoutes, itManagementDataRoutes } from '../modules/it-management/index.js';
-import { documentFolderRoutes, documentRoutes } from '../modules/documents-storage/index.js';
 
 const apiRouter = Router();
 

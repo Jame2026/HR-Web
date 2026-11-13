@@ -95,7 +95,9 @@ async function shutdown(signal: string) {
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
-bootstrap().catch((err) => {
+try {
+  await bootstrap();
+} catch (err) {
   logger.error('[Bootstrap] Fatal startup error:', err);
   process.exit(1);
-});
+}

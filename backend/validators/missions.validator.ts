@@ -3,7 +3,7 @@ import { prisma } from '../config/database.js';
 import { NotFoundError, ValidationError } from '../utils/http-error.js';
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
-export const uuidSchema   = z.string().uuid();
+export const uuidSchema   = z.uuid();
 const statusEnum          = z.enum(['todo', 'in_progress', 'done', 'cancelled']);
 const priorityEnum        = z.enum(['low', 'medium', 'high', 'urgent']);
 
@@ -134,8 +134,13 @@ export const EMPLOYEE_SELECT = {
 export function parseDate(value: unknown): Date {
   const s = String(value);
   const d = new Date(s.length === 10 ? `${s}T00:00:00.000Z` : s);
-  if (isNaN(d.getTime())) throw new ValidationError(`Invalid date: ${s}`);
+  if (Number.isNaN(d.getTime())) throw new ValidationError(`Invalid date: ${s}`);
   return d;
+}
+
+function formatMissionDate(value: string | Date | null | undefined): string {
+  if (!value) return '';
+  return (typeof value === 'string' ? value : value.toISOString()).slice(0, 10);
 }
 
 export function serializeMission(m: any) {
@@ -160,8 +165,8 @@ export function serializeMission(m: any) {
   return {
     ...rest,
     assigned_to: rest.employee_id,
-    from_date: rest.from_date ? (typeof rest.from_date === 'string' ? rest.from_date.slice(0, 10) : rest.from_date.toISOString().slice(0, 10)) : '',
-    to_date: rest.to_date ? (typeof rest.to_date === 'string' ? rest.to_date.slice(0, 10) : rest.to_date.toISOString().slice(0, 10)) : '',
+    from_date: formatMissionDate(rest.from_date),
+    to_date: formatMissionDate(rest.to_date),
     total_days: rest.total_days != null ? Number(rest.total_days) : 1,
     team_employee_ids: parsedTeamIds,
     team_members: parsedTeamIds,

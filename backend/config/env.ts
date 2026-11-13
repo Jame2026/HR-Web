@@ -14,6 +14,12 @@ function required(name: string, value = process.env[name]): string {
   return value;
 }
 
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end--;
+  return value.slice(0, end);
+}
+
 function databaseUrlFromParts(): string | undefined {
   const host = process.env.DB_HOST?.trim();
   if (!host) return undefined;
@@ -52,7 +58,7 @@ export const env = {
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
   TELEGRAM_WEBHOOK_SECRET: process.env.TELEGRAM_WEBHOOK_SECRET || '',
-  APP_URL: (process.env.APP_URL || process.env.VITE_APP_URL || process.env.FRONTEND_URL || 'https://hrsystem.opssolution.tech').replace(/\/+$/, ''),
+  APP_URL: withoutTrailingSlashes(process.env.APP_URL || process.env.VITE_APP_URL || process.env.FRONTEND_URL || 'https://hrsystem.opssolution.tech'),
   FRONTEND_URL: process.env.FRONTEND_URL || process.env.VITE_APP_URL || process.env.CLIENT_URL || process.env.APP_URL || '',
   CORS_ORIGIN: process.env.CORS_ORIGIN || '',
   REDIS_URL: process.env.REDIS_URL || '',
@@ -76,7 +82,7 @@ export const env = {
   S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || '',
   S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY || '',
   S3_BUCKET: s3Bucket,
-  S3_PUBLIC_URL: s3PublicUrl.replace(/\/+$/, ''),
+  S3_PUBLIC_URL: withoutTrailingSlashes(s3PublicUrl),
   S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
   S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };
