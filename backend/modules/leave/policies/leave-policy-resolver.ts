@@ -7,9 +7,9 @@ import type { ResolvedLeavePolicy } from '../services/leave-decision-transaction
 const stepsSchema = z.array(z.object({
   id: z.string().min(1).max(256), step: z.number().int().positive(), flowType: z.string().min(1),
   approvalCondition: z.string().optional(), conditionPrefix: z.string().optional(),
-  condition: z.string().optional(), employeeId: z.string().uuid().optional(),
+  condition: z.string().optional(), employeeId: z.uuid().optional(),
   description: z.string().trim().min(1).max(256).optional(),
-}).passthrough()).min(1).max(100);
+}).loose()).min(1).max(100);
 
 type PolicyStep = z.infer<typeof stepsSchema>[number];
 type PolicyEmployee = { id: string; branch_id: string | null; department: string | null; reports_to: string | null };

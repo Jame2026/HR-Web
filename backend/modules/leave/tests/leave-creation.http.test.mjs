@@ -53,7 +53,7 @@ describe('leave creation', () => {
     calculateScheduledAnnualLeave.mockResolvedValue({ days: 0.5 });
     await create();
     expect(calculateScheduledAnnualLeave).toHaveBeenCalledWith(expect.objectContaining({ employee_id: otherId, period: 'daily' }));
-    expect(service.create).toHaveBeenCalledWith(otherId, 'annual', body.start_date, body.end_date, 0.5, '', 'approved', { period: 'daily', start_minute: null, end_minute: null });
+    expect(service.create).toHaveBeenCalledWith({ employeeId: otherId, leaveType: 'annual', startDate: body.start_date, endDate: body.end_date, days: 0.5, reason: '', status: 'approved', period: { period: 'daily', start_minute: null, end_minute: null } });
     expect(service.audit).toHaveBeenCalledWith(expect.anything(), 'approved', 'leave', expect.any(String), 'branch');
   });
 });

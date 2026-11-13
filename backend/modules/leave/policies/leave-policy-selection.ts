@@ -22,7 +22,7 @@ export type PolicySelection =
   | { state: 'invalid'; reason: string };
 
 function matches(values: string[] | null, actual: string | null): boolean {
-  if (!values || !values.length || values.some((value) => value.trim().toLowerCase() === 'all')) return true;
+  if (!values?.length || values.some((value) => value.trim().toLowerCase() === 'all')) return true;
   if (!actual) return false;
   const normalized = actual.trim().toLowerCase();
   return values.some((value) => value.trim().toLowerCase() === normalized);

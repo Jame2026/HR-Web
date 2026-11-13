@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import request from 'supertest';
 import { configureEnvironment, createTestApp } from '../../auth/tests/support/http-harness.mjs';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/missions_tasks_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/missions_tasks_http_test');
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: {} }));
 const app = await createTestApp();
 

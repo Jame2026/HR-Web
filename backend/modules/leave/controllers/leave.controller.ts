@@ -6,6 +6,7 @@ import { cacheService } from '../../../services/cache.service.js';
 import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
 import { prisma } from '../../../config/database.js';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { recordLeaveDecision } from '../services/leave-decision-transaction.js';
 import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notifier.js';
 import { resolveLeavePolicy } from '../policies/leave-policy-resolver.js';
@@ -46,7 +47,7 @@ async function canViewPendingDecision(leaveId: string, actorId: string, days: nu
 }
 
 export class LeaveController extends BaseController {
-  constructor(private service: LeaveService = leaveService) {
+  constructor(private readonly service: LeaveService = leaveService) {
     super();
   }
 
@@ -77,7 +78,7 @@ export class LeaveController extends BaseController {
     try {
       if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
       const key = req.get('Idempotency-Key');
-      if (!key || !z.string().uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
+      if (!key || !z.uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
       const result = await recordLeaveDecision(prisma, {
         leaveId: routeParam(req.params.id), actorEmployeeId: req.user.employeeId, idempotencyKey: key,
         stepId: req.body.stepId, action: req.body.action, note: req.body.note ?? '',
@@ -148,10 +149,10 @@ export class LeaveController extends BaseController {
     try {
       const { employee, global, branchId, branchAccess } = await leaveScope(req);
       const query = z.object({
-        branchId: z.string().uuid().optional(), employeeId: z.string().max(18499).optional(),
+        branchId: z.uuid().optional(), employeeId: z.string().max(18499).optional(),
         includeDeleted: z.enum(['true', 'false']).optional(),
       }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid leave list filters', query.error.flatten());
+      if (!query.success) throw new ValidationError('Invalid leave list filters', z.flattenError(query.error));
       const requestedBranch = query.data.branchId;
       const requestedEmployees = query.data.employeeId;
       const includeDeleted = query.data.includeDeleted === 'true';
@@ -177,10 +178,16 @@ export class LeaveController extends BaseController {
     try {
       const { employee, global, branchId, branchAccess } = await leaveScope(req);
       const requestedBranch = typeof req.query.branchId === 'string' ? req.query.branchId : '';
-      const scope = global ? (requestedBranch ? { branch_id: requestedBranch } : {})
-        : branchAccess && branchId ? { branch_id: branchId }
-        : employee ? { OR: [{ id: employee.id }, { reports_to: employee.id }, { line_manager: employee.id }] }
-        : { id: '00000000-0000-0000-0000-000000000000' };
+      let scope: Prisma.employeesWhereInput;
+      if (global) {
+        scope = requestedBranch ? { branch_id: requestedBranch } : {};
+      } else if (branchAccess && branchId) {
+        scope = { branch_id: branchId };
+      } else if (employee) {
+        scope = { OR: [{ id: employee.id }, { reports_to: employee.id }, { line_manager: employee.id }] };
+      } else {
+        scope = { id: '00000000-0000-0000-0000-000000000000' };
+      }
       const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
       const [employees, manager] = await Promise.all([
         prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' } }),

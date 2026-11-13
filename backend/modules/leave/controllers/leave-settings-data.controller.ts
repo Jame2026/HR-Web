@@ -7,7 +7,7 @@ import { leaveSettingsDataService } from '../services/leave-settings-data.servic
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 
 const leaveTypeSchema = z.object({
-  id: z.string().uuid().optional(), code: z.string().trim().min(1).max(20), name: z.string().trim().min(1).max(200),
+  id: z.uuid().optional(), code: z.string().trim().min(1).max(20), name: z.string().trim().min(1).max(200),
   period_type: z.enum(['daily', 'hourly']), rate: z.number().min(0).max(100), allow_compensatory: z.boolean(), is_unpaid: z.boolean(),
   eligible_for: z.enum(['both', 'male', 'female']), excluded_contract_types: z.array(z.string().trim().max(100)).max(100),
   request_in_advance: z.boolean(), require_attachment: z.boolean(), is_active: z.boolean().default(true),
@@ -35,7 +35,7 @@ export class LeaveSettingsDataController extends BaseController {
   saveType = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = leaveTypeSchema.safeParse(req.body);
-      if (!input.success) throw new ValidationError('Invalid leave type', input.error.flatten());
+      if (!input.success) throw new ValidationError('Invalid leave type', z.flattenError(input.error));
       await requireGlobalAdmin(req);
       return this.ok(res, await leaveSettingsDataService.saveType(input.data));
     } catch (error) { next(error); }
@@ -49,7 +49,7 @@ export class LeaveSettingsDataController extends BaseController {
   saveRule = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = ruleSchema.safeParse(req.body);
-      if (!input.success) throw new ValidationError('Invalid leave entitlement rule', input.error.flatten());
+      if (!input.success) throw new ValidationError('Invalid leave entitlement rule', z.flattenError(input.error));
       await requireGlobalAdmin(req);
       return this.ok(res, await leaveSettingsDataService.saveRule({ ...input.data, target_criteria: input.data.target_criteria as Prisma.InputJsonValue }));
     } catch (error) { next(error); }

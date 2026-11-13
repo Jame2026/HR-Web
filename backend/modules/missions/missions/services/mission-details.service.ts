@@ -124,7 +124,7 @@ export async function addComment(req: Request, id: string, content: string) {
     const { owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
     if (!canAccessRecord(access, owner)) throw new ForbiddenError();
-    if (!content || !content.trim()) throw new ValidationError('Comment cannot be empty');
+    if (!content?.trim()) throw new ValidationError('Comment cannot be empty');
 
     const settingKey = `mission_comments:${id}`;
     return prisma.$transaction(async (tx) => {

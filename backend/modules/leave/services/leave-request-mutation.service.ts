@@ -22,12 +22,15 @@ export class LeaveRequestMutationService {
       await prisma.audit_logs.create({ data: { module: 'leave', action, entity_type: 'leave_request', entity_id: entityId, branch_id: branchId, actor_name: await this.actorName(req), actor_role: req.user?.role || 'Staff', description } });
     } catch { /* Audit must never fail the mutation itself. */ }
   }
-  create(employeeId: string, leaveType: string, startDate: string, endDate: string, days: number, reason: string, status: string, period?: { period: string; start_minute?: number | null; end_minute?: number | null }) {
+  create({ employeeId, leaveType, startDate, endDate, days, reason, status, period }: {
+    employeeId: string; leaveType: string; startDate: string; endDate: string; days: number; reason: string; status: string;
+    period?: { period: string; start_minute?: number | null; end_minute?: number | null };
+  }) {
     return prisma.leave_requests.create({ data: {
       employee_id: employeeId, leave_type: leaveType,
       start_date: new Date(`${startDate}T00:00:00.000Z`), end_date: new Date(`${endDate}T00:00:00.000Z`),
       days: period ? days : Math.max(1, Math.round(days)), reason, status,
-      ...(period || {}),
+      ...period,
     } as any });
   }
   bulkDelete(ids: string[], deletedBy: string) {

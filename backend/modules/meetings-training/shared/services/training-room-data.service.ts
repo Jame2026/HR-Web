@@ -1,12 +1,15 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
-import { ConflictError, NotFoundError } from '../../../../utils/http-error.js';
+import { ConflictError } from '../../../../utils/http-error.js';
 
 type Delegate = Record<string, (...args: any[]) => Promise<any>>;
 const model = (name: string) => (prisma as unknown as Record<string, Delegate>)[name];
 const minutes = (value: string) => { const [hour, minute] = value.split(':').map(Number); return hour * 60 + minute; };
 const timeString = (value: Date | string) => value instanceof Date ? value.toISOString().slice(11, 16) : value.slice(0, 5);
-const timeDate = (value: string) => new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}.000Z`);
+const timeDate = (value: string) => {
+  const time = value.length === 5 ? `${value}:00` : value;
+  return new Date(`1970-01-01T${time}.000Z`);
+};
 
 /** Persistence boundary for meeting-room bookings, room configuration, and training schedules. */
 export class TrainingRoomDataService {
@@ -52,7 +55,8 @@ export class TrainingRoomDataService {
 
   createBooking(input: { actorId: string; idempotencyKey: string; requestHash: string; roomId: string; dateText: string; date: Date; startTime: string; endTime: string; data: Record<string, unknown>; branchId: string | null; auditBase: Record<string, unknown> }) {
     return prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.actorId}:${input.idempotencyKey}`}, 0))`;
+      const idempotencyLockKey = `${input.actorId}:${input.idempotencyKey}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${idempotencyLockKey}, 0))`;
       const previous = await tx.$queryRaw<Array<{ request_hash: string; booking_id: string }>>`SELECT request_hash, booking_id FROM public.room_booking_idempotency WHERE actor_employee_id = ${input.actorId}::uuid AND idempotency_key = ${input.idempotencyKey}::uuid`;
       if (previous.length) {
         if (previous[0].request_hash !== input.requestHash) throw new ConflictError('Idempotency key was already used with a different booking request');
@@ -60,7 +64,8 @@ export class TrainingRoomDataService {
         if (existing) return existing;
         throw new ConflictError('The original booking request is no longer available');
       }
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.roomId}:${input.dateText}`}, 0))`;
+      const roomLockKey = `${input.roomId}:${input.dateText}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${roomLockKey}, 0))`;
       const overlaps = await tx.room_bookings.findMany({ where: { room_id: input.roomId, date: input.date, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
       if (overlaps.some((row) => minutes(timeString(row.start_time)) < minutes(input.endTime) && minutes(timeString(row.end_time)) > minutes(input.startTime))) throw new ConflictError('Room is already booked during this time');
       const created = await tx.room_bookings.create({ data: { ...input.data, start_time: timeDate(input.startTime), end_time: timeDate(input.endTime), date: input.date, booked_by: input.actorId, status: 'pending' } as unknown as Prisma.room_bookingsCreateInput });
@@ -72,7 +77,8 @@ export class TrainingRoomDataService {
 
   editBooking(input: { id: string; roomId: string; dateText: string; date: Date; startTime: string; endTime: string; data: Record<string, unknown>; auditBase: Record<string, unknown> }) {
     return prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.roomId}:${input.dateText}`}, 0))`;
+      const roomLockKey = `${input.roomId}:${input.dateText}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${roomLockKey}, 0))`;
       const overlaps = await tx.room_bookings.findMany({ where: { room_id: input.roomId, date: input.date, id: { not: input.id }, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
       if (overlaps.some((row) => minutes(timeString(row.start_time)) < minutes(input.endTime) && minutes(timeString(row.end_time)) > minutes(input.startTime))) throw new ConflictError('Room is already booked during this time');
       const saved = await tx.room_bookings.update({ where: { id: input.id }, data: { ...input.data, date: input.date, start_time: timeDate(input.startTime), end_time: timeDate(input.endTime) } as Prisma.room_bookingsUpdateInput });

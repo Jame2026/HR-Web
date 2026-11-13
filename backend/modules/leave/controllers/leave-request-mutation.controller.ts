@@ -6,7 +6,7 @@ import { leaveRequestMutationService, LeaveRequestMutationService, type LeaveMut
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { calculateScheduledAnnualLeave } from '../services/annual-leave-schedule.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const createSchema = z.object({
   employee_id: uuid, leave_type: z.string().trim().min(1).max(100), start_date: z.iso.date(), end_date: z.iso.date(),
   days: z.number().positive().max(366), reason: z.string().max(20000).default(''), status: z.enum(['pending', 'approved']).default('pending'),
@@ -37,12 +37,12 @@ function assertCanCreate(access: ModuleAccess, target: { id: string; branch_id: 
 }
 
 export class LeaveRequestMutationController {
-  constructor(private service: LeaveRequestMutationService = leaveRequestMutationService) {}
+  constructor(private readonly service: LeaveRequestMutationService = leaveRequestMutationService) {}
 
   calculate = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = calculateSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid annual leave calculation', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid annual leave calculation', z.flattenError(parsed.error));
       const target = await this.service.findEmployee(parsed.data.employee_id);
       if (!target) throw new NotFoundError('Employee not found');
       const access = await getModuleAccess(req, 'leave');
@@ -54,7 +54,7 @@ export class LeaveRequestMutationController {
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = createSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid leave request', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid leave request', z.flattenError(parsed.error));
       const input = parsed.data;
       const target = await this.service.findEmployee(input.employee_id);
       if (!target) throw new NotFoundError('Employee not found');
@@ -64,8 +64,11 @@ export class LeaveRequestMutationController {
       if (input.period && !isAnnual) throw new ValidationError('Leave periods are supported for annual leave only');
       const period = isAnnual ? input.period ?? 'daily' : undefined;
       const calculated = period ? await calculateScheduledAnnualLeave({ employee_id: target.id, start_date: input.start_date, end_date: input.end_date, period, start_minute: input.start_minute, end_minute: input.end_minute }) : null;
-      const row = await this.service.create(target.id, input.leave_type, input.start_date, input.end_date, calculated?.days ?? input.days, input.reason, input.status,
-        period ? { period, start_minute: period === 'hourly' ? input.start_minute : null, end_minute: period === 'hourly' ? input.end_minute : null } : undefined);
+      const row = await this.service.create({
+        employeeId: target.id, leaveType: input.leave_type, startDate: input.start_date, endDate: input.end_date,
+        days: calculated?.days ?? input.days, reason: input.reason, status: input.status,
+        period: period ? { period, start_minute: period === 'hourly' ? input.start_minute : null, end_minute: period === 'hourly' ? input.end_minute : null } : undefined,
+      });
       await this.service.audit(req, input.status === 'approved' ? 'approved' : 'created', row.id, `${input.status === 'approved' ? 'Created and approved' : 'Submitted'} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
       invalidate();
       return res.status(201).json({ success: true, data: { ...row, start_date: input.start_date, end_date: input.end_date } });
@@ -75,7 +78,7 @@ export class LeaveRequestMutationController {
   bulkDelete = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = idsSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid leave request IDs', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid leave request IDs', z.flattenError(parsed.error));
       const ids = [...new Set(parsed.data.ids)];
       const access = await getModuleAccess(req, 'leave');
       const leaves = await this.service.loadLeaves(ids);
@@ -90,7 +93,7 @@ export class LeaveRequestMutationController {
   bulkApprove = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = idsSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid leave request IDs', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid leave request IDs', z.flattenError(parsed.error));
       const ids = [...new Set(parsed.data.ids)];
       const access = await getModuleAccess(req, 'leave');
       if (!access.global) throw new ForbiddenError('Only a global administrator can bulk approve leave');
@@ -110,7 +113,7 @@ export class LeaveRequestMutationController {
     try {
       if (!uuid.safeParse((req.params.id as string)).success) throw new ValidationError('Invalid leave request ID');
       const body = z.object({ reason: z.string().trim().max(2000).default('') }).strict().safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid cancellation reason', body.error.flatten());
+      if (!body.success) throw new ValidationError('Invalid cancellation reason', z.flattenError(body.error));
       const [leave] = await this.service.loadLeaves([(req.params.id as string)]);
       const access = await getModuleAccess(req, 'leave');
       if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
@@ -119,7 +122,8 @@ export class LeaveRequestMutationController {
       const reason = note ? `${leave.reason || ''}\n\n[Cancelled by employee: ${note}]`.trim() : leave.reason;
       const { count } = await this.service.cancel(leave.id, leave.status, reason);
       if (!count) throw new ConflictError('Leave request was changed by someone else');
-      await this.service.audit(req, 'cancelled', leave.id, `Cancelled leave request${note ? `: ${note}` : ''}`, leave.branchId);
+      const auditNote = note ? `: ${note}` : '';
+      await this.service.audit(req, 'cancelled', leave.id, `Cancelled leave request${auditNote}`, leave.branchId);
       invalidate();
       return res.json({ success: true, data: { id: leave.id, status: 'cancelled', reason } });
     } catch (error) { next(error); }

@@ -5,7 +5,7 @@ import { leaveRequestMutationController } from '../controllers/leave-request-mut
 
 /** Leave-request create, cancel, delete, and bulk actions, mounted on /leaves. */
 const router = Router();
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const createSchema = z.object({
   employee_id: uuid, leave_type: z.string().trim().min(1).max(100), start_date: z.iso.date(), end_date: z.iso.date(),
   days: z.number().positive().max(366), reason: z.string().max(20000).default(''), status: z.enum(['pending', 'approved']).default('pending'),

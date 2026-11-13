@@ -5,12 +5,12 @@ import { trainingRoomDataService } from '../../shared/services/training-room-dat
 import { assertRecordAccess, requireModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { projectEmployee } from '../../../employees/mappers/employee-projection.js';
-import { bookingDecision, bookingActor, bookingAudit, bookingTitle, dateOnly, minutes, syncSchema, timeDate, timeMinutes, timeString, uuid } from '../../shared/booking-helpers.js';
+import { bookingAudit, bookingTitle, dateOnly, minutes, syncSchema, timeDate, timeString, uuid } from '../../shared/booking-helpers.js';
 const roomLookupRouter = Router();
 roomLookupRouter.get('/training/rooms', async (req, res, next) => {
   try {
     const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
-    if (!query.success) throw new ValidationError('Invalid room query', query.error.flatten());
+    if (!query.success) throw new ValidationError('Invalid room query', z.flattenError(query.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
@@ -46,7 +46,7 @@ router.get('/training/rooms/:roomId/schedule', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
     const query = z.object({ date: dateOnly, branchId: uuid.optional(), excludeCourseId: uuid.optional() }).strict().safeParse(req.query);
-    if (!query.success) throw new ValidationError('Invalid room schedule query', query.error.flatten());
+    if (!query.success) throw new ValidationError('Invalid room schedule query', z.flattenError(query.error));
     const access = await requireModuleAccess(req, 'training');
     const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, name: true, branch_id: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
@@ -127,7 +127,7 @@ router.put('/training/courses/:courseId/room-booking', async (req, res, next) =>
   try {
     if (!uuid.safeParse(req.params.courseId).success) throw new ValidationError('Invalid training course ID');
     const parsed = syncSchema.safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid training room booking', parsed.error.flatten());
+    if (!parsed.success) throw new ValidationError('Invalid training room booking', z.flattenError(parsed.error));
     const access = await requireModuleAccess(req, 'training');
     const course = await trainingRoomDataService.findFirst('training_courses', { where: { id: req.params.courseId, deleted_at: null }, select: { id: true, title: true, branch_id: true, scheduled_date: true, start_time: true, end_time: true } });
     if (!course) throw new NotFoundError('Training course not found');
@@ -147,7 +147,8 @@ router.put('/training/courses/:courseId/room-booking', async (req, res, next) =>
       assertRecordAccess(access, { branchId: room.branch_id || course.branch_id }, { allowOwn: false });
       const employee = await findBookingEmployee(tx, req);
       const date = course.scheduled_date;
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${date.toISOString().slice(0, 10)}`}, 0))`;
+      const roomLockKey = `${room.id}:${date.toISOString().slice(0, 10)}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${roomLockKey}, 0))`;
       const activeExisting = existing.find((row) => !['rejected', 'cancelled'].includes(row.status));
       await assertTrainingRoomAvailable(tx, { ...course, start_time: course.start_time, end_time: course.end_time }, room, date, existing.map((row) => row.id));
 

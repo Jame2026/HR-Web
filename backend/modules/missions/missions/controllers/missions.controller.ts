@@ -13,14 +13,14 @@ import type {
 } from '../../../../validators/missions.validator.js';
 
 export class MissionsController extends BaseController {
-  constructor(private service: MissionsService = missionsService) {
+  constructor(private readonly service: MissionsService = missionsService) {
     super();
   }
 
   submitScheduledTask = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(100).superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Employee IDs must be unique' }); }), branchId: z.string().uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.string().date(), toDate: z.string().date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable(), address: z.string().trim().max(500).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional(), accuracyM: z.number().int().min(0).nullable().optional() }).strict().refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Latitude and longitude must be provided together', path: ['latitude'] }).safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid scheduled task', body.error.flatten());
+      const body = z.object({ employeeIds: z.array(z.uuid()).min(1).max(100).superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Employee IDs must be unique' }); }), branchId: z.uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.iso.date(), toDate: z.iso.date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable(), address: z.string().trim().max(500).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional(), accuracyM: z.number().int().min(0).nullable().optional() }).strict().refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Latitude and longitude must be provided together', path: ['latitude'] }).safeParse(req.body);
+      if (!body.success) throw new ValidationError('Invalid scheduled task', z.flattenError(body.error));
       const module = body.data.outsideWork ? 'attendance' : 'missions';
       const access = await getModuleAccess(req, module);
       assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
@@ -37,8 +37,8 @@ export class MissionsController extends BaseController {
 
   getCreationContext = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ outsideWork: z.enum(['true', 'false']).optional(), branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid mission creation context', query.error.flatten());
+      const query = z.object({ outsideWork: z.enum(['true', 'false']).optional(), branchId: z.uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid mission creation context', z.flattenError(query.error));
       const data = await this.service.getCreationEmployees(req, query.data.outsideWork === 'true', query.data.branchId);
       return this.ok(res, data);
     } catch (error) { next(error); }
@@ -96,7 +96,7 @@ export class MissionsController extends BaseController {
   addComment = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = MissionCommentSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid mission comment', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid mission comment', z.flattenError(parsed.error));
       const data = await this.service.addComment(req, (req.params.id as string), parsed.data.content);
       return this.ok(res, data);
     } catch (e) { next(e); }

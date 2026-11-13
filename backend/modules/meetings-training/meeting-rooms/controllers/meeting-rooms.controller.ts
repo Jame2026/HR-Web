@@ -5,12 +5,12 @@ import { Prisma } from '@prisma/client';
 import { trainingRoomDataService } from '../../shared/services/training-room-data.service.js';
 import { assertRecordAccess, requireModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { bookingInput, bookingPatchInput, bookingDecision, bookingActor, bookingAudit, canApproveBookings, dateOnly, minutes, roomInput, timeDate, timeMinutes, timeString, uuid } from '../../shared/booking-helpers.js';
+import { bookingInput, bookingPatchInput, bookingDecision, bookingActor, bookingAudit, canApproveBookings, dateOnly, roomInput, timeDate, timeMinutes, timeString, uuid } from '../../shared/booking-helpers.js';
 const router = Router();
 router.get('/meeting-rooms/rooms', async (req, res, next) => {
   try {
     const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
-    if (!query.success) throw new ValidationError('Invalid room query', query.error.flatten());
+    if (!query.success) throw new ValidationError('Invalid room query', z.flattenError(query.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
@@ -61,7 +61,7 @@ async function loadMeetingBookings(branchId: string | null, includeDeleted: bool
 router.get('/meeting-rooms/bookings', async (req, res, next) => {
   try {
     const query = z.object({ from: dateOnly.optional(), to: dateOnly.optional(), branchId: uuid.optional(), includeDeleted: z.enum(['true', 'false']).optional(), scope: z.enum(['report']).optional() }).strict().safeParse(req.query);
-    if (!query.success) throw new ValidationError('Invalid booking query', query.error.flatten());
+    if (!query.success) throw new ValidationError('Invalid booking query', z.flattenError(query.error));
     if (query.data.from && query.data.to && query.data.from > query.data.to) throw new ValidationError('Booking range is invalid');
     const reportScope = query.data.scope === 'report';
     const includeDeleted = query.data.includeDeleted === 'true';
@@ -81,7 +81,7 @@ router.get('/meeting-rooms/bookings', async (req, res, next) => {
 router.post('/meeting-rooms/rooms', async (req, res, next) => {
   try {
     const parsed = roomInput.safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid meeting room', parsed.error.flatten());
+    if (!parsed.success) throw new ValidationError('Invalid meeting room', z.flattenError(parsed.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     if (parsed.data.branch_id) assertRecordAccess(access, { branchId: parsed.data.branch_id }, { allowOwn: false });
     const { image_url, ...roomData } = parsed.data;
@@ -94,7 +94,7 @@ router.patch('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
     const parsed = roomInput.partial().strict().safeParse(req.body);
-    if (!parsed.success || !Object.keys(parsed.data || {}).length) throw new ValidationError('Invalid meeting room update', parsed.success ? undefined : parsed.error.flatten());
+    if (!parsed.success || !Object.keys(parsed.data || {}).length) throw new ValidationError('Invalid meeting room update', parsed.success ? undefined : z.flattenError(parsed.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     const existing = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, branch_id: true } });
     if (!existing) throw new NotFoundError('Meeting room not found');
@@ -121,8 +121,8 @@ router.delete('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
 router.post('/meeting-rooms/bookings', async (req, res, next) => {
   try {
     const parsed = bookingInput.safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid room booking', parsed.error.flatten());
-    const key = z.string().uuid().safeParse(req.get('Idempotency-Key'));
+    if (!parsed.success) throw new ValidationError('Invalid room booking', z.flattenError(parsed.error));
+    const key = z.uuid().safeParse(req.get('Idempotency-Key'));
     if (!key.success) throw new ValidationError('A UUID Idempotency-Key header is required');
     if (timeMinutes(parsed.data.end_time) <= timeMinutes(parsed.data.start_time)) throw new ValidationError('End time must be after start time');
     const access = await requireModuleAccess(req, 'meeting-rooms');
@@ -146,7 +146,7 @@ router.patch('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.bookingId).success) throw new ValidationError('Invalid booking ID');
     const parsed = bookingPatchInput.safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid room booking', parsed.error.flatten());
+    if (!parsed.success) throw new ValidationError('Invalid room booking', z.flattenError(parsed.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     const actor = await bookingActor(req);
     const existing = await trainingRoomDataService.findFirst('room_bookings', { where: { id: req.params.bookingId, deleted_at: null }, select: {
@@ -167,7 +167,7 @@ router.patch('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
       refreshments: parsed.data.refreshments === undefined ? existing.refreshments : parsed.data.refreshments,
     };
     const complete = bookingInput.safeParse(booking);
-    if (!complete.success) throw new ValidationError('Invalid room booking', complete.error.flatten());
+    if (!complete.success) throw new ValidationError('Invalid room booking', z.flattenError(complete.error));
     if (timeMinutes(complete.data.end_time) <= timeMinutes(complete.data.start_time)) throw new ValidationError('End time must be after start time');
     const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: complete.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
@@ -186,7 +186,7 @@ router.post('/meeting-rooms/bookings/:bookingId/cancel', async (req, res, next) 
   try {
     if (!uuid.safeParse(req.params.bookingId).success) throw new ValidationError('Invalid booking ID');
     const parsed = z.object({ reason: z.string().trim().max(1000).optional() }).strict().safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid cancellation request', parsed.error.flatten());
+    if (!parsed.success) throw new ValidationError('Invalid cancellation request', z.flattenError(parsed.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     const actor = await bookingActor(req);
     const booking = await trainingRoomDataService.findFirst('room_bookings', { where: { id: req.params.bookingId, deleted_at: null }, select: { id: true, title: true, booked_by: true, status: true, meeting_rooms: { select: { branch_id: true } } } });
@@ -215,8 +215,9 @@ async function decideTrainingBooking(req: Request, bookingId: string, decision: 
   if (decision.synthetic.title !== `🎓 Training: ${course.title}`) throw new ValidationError('Training booking details do not match the course');
   const input = decision.synthetic;
   if (timeMinutes(input.end_time) <= timeMinutes(input.start_time)) throw new ValidationError('End time must be after start time');
+  const lockKey = `${room.id}:${input.date}`;
   const result = await trainingRoomDataService.transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${room.id}:${input.date}`}, 0))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
     const priorTrainingBooking = await tx.room_bookings.findFirst({ where: { room_id: room.id, title: input.title, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), deleted_at: null } });
     if (priorTrainingBooking) {
       if (priorTrainingBooking.status === decision.status) return priorTrainingBooking;
@@ -255,7 +256,7 @@ async function decideRegularBooking(req: Request, bookingId: string, decision: B
 router.post('/meeting-rooms/bookings/:bookingId/decision', async (req, res, next) => {
   try {
     const parsed = bookingDecision.safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid booking decision', parsed.error.flatten());
+    if (!parsed.success) throw new ValidationError('Invalid booking decision', z.flattenError(parsed.error));
     const access = await requireModuleAccess(req, 'meeting-rooms');
     if (!(await canApproveBookings(req))) throw new ForbiddenError('Meeting room approval permission is required');
     const actor = await bookingActor(req);

@@ -20,7 +20,12 @@ export function templateBreaks(ctx: DayContext): Array<{ startMinute: number; en
   const value = template?.days?.[['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][weekday]]?.trim();
   if (!value) return null;
   const notes = (value: unknown): { code?: string; time_table?: unknown } => {
-    try { return (typeof value === 'object' && value ? value : JSON.parse(String(value || '{}'))) as { code?: string; time_table?: unknown }; } catch { return {}; }
+    if (value && typeof value === 'object') return value as { code?: string; time_table?: unknown };
+    if (typeof value !== 'string') return {};
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return parsed && typeof parsed === 'object' ? parsed as { code?: string; time_table?: unknown } : {};
+    } catch { return {}; }
   };
   const shift = ctx.shifts.find(item => item.id === value || item.code?.toLowerCase() === value.toLowerCase() || item.name?.toLowerCase() === value.toLowerCase() || notes(item.notes).code?.toLowerCase() === value.toLowerCase());
   if (!shift) return null;

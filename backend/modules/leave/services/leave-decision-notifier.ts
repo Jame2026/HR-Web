@@ -35,7 +35,7 @@ async function resolveHrReviewerUserIds(): Promise<string[]> {
   try { parsed = JSON.parse(setting?.value || '[]'); } catch { parsed = (setting?.value || '').split(','); }
   const ids = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string').map((id) => id.trim()).filter(Boolean) : [];
   if (!ids.length) return [];
-  const uuidIds = ids.filter((id) => z.string().uuid().safeParse(id).success);
+  const uuidIds = ids.filter((id) => z.uuid().safeParse(id).success);
   const employees = await prisma.employees.findMany({
     where: { deleted_at: null, OR: [...(uuidIds.length ? [{ id: { in: uuidIds } }] : []), { employee_code: { in: ids } }] },
     select: { id: true },
@@ -86,14 +86,16 @@ async function notifyEndorsement({ leave, requesterUserIds, requesterName, actor
 async function notifyFinalDecision({ input, leave, requesterUserIds, requesterName, actorName, actorRole, duration }: NotificationContext) {
   const approved = input.action === 'approve';
   const title = approved ? 'Leave Approved' : 'Leave Rejected';
+  const reason = input.note ? ` Reason: ${input.note}` : '';
+  const telegramReason = input.note ? `\nReason: ${input.note}` : '';
   const message = approved
     ? `Your ${duration} leave request was approved by ${actorName} (${actorRole}).`
-    : `Your ${duration} leave request was rejected by ${actorName} (${actorRole}).${input.note ? ` Reason: ${input.note}` : ''}`;
+    : `Your ${duration} leave request was rejected by ${actorName} (${actorRole}).${reason}`;
   for (const uid of requesterUserIds) await insertNotification({ recipientUserId: uid, title, message, type: approved ? 'success' : 'warning', entityId: leave.id, branchId: leave.employees.branch_id });
   await telegramService.sendNotification(
     approved
       ? `✅ <b>Leave Approved</b>\n${requesterName}'s leave (${duration}) was approved by ${actorName} (${actorRole}).`
-      : `❌ <b>Leave Rejected</b>\n${requesterName}'s leave (${duration}) was rejected by ${actorName} (${actorRole}).${input.note ? `\nReason: ${input.note}` : ''}`,
+      : `❌ <b>Leave Rejected</b>\n${requesterName}'s leave (${duration}) was rejected by ${actorName} (${actorRole}).${telegramReason}`,
   );
 }
 
@@ -126,21 +128,26 @@ export async function recordLeaveDecisionSideEffects(input: {
     const actorName = employeeName(actor);
     const actorRole = actor.role || 'Officer';
     const duration = `${leave.days} day(s)`;
+    const auditAction = { reject: 'rejected', approve: 'approved', endorse: 'updated' } as const;
+    let description: string;
+    if (input.action === 'endorse') {
+      description = `${actorName} endorsed the leave request of ${requesterName} (${duration}); forwarded to the next approval stage`;
+    } else if (input.action === 'approve') {
+      description = `${actorName} approved the leave request of ${requesterName} (${duration})`;
+    } else {
+      const reason = input.note ? `: ${input.note}` : '';
+      description = `${actorName} rejected the leave request of ${requesterName} (${duration})${reason}`;
+    }
 
     await prisma.audit_logs.create({
       data: {
         module: 'leave',
-        action: input.action === 'reject' ? 'rejected' : input.action === 'approve' ? 'approved' : 'updated',
+        action: auditAction[input.action],
         entity_type: 'leave_request',
         entity_id: leave.id,
         actor_name: actorName,
         actor_role: actorRole,
-        description:
-          input.action === 'endorse'
-            ? `${actorName} endorsed the leave request of ${requesterName} (${duration}); forwarded to the next approval stage`
-            : input.action === 'approve'
-              ? `${actorName} approved the leave request of ${requesterName} (${duration})`
-              : `${actorName} rejected the leave request of ${requesterName} (${duration})${input.note ? `: ${input.note}` : ''}`,
+        description,
         metadata: { note: input.note, status: leave.status, step_action: input.action },
         branch_id: leave.employees.branch_id || null,
       },

@@ -2,7 +2,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { ValidationError } from '../../../utils/http-error.js';
 import { trainingRoomDataService } from './services/training-room-data.service.js';
-export const uuid = z.string().uuid();
+export const uuid = z.uuid();
 export const dateOnly = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
@@ -14,7 +14,7 @@ export const syncSchema = z.object({
 }).strict();
 export const roomInput = z.object({ name: z.string().trim().min(1).max(120), capacity: z.number().int().min(1).max(10000).nullable(),
   floor: z.number().int().min(0).max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), amenities: z.array(z.string().trim().min(1).max(80)).max(50),
-  branch_id: uuid.nullable(), image_url: z.string().url().max(2048).nullable() }).strict();
+  branch_id: uuid.nullable(), image_url: z.url().max(2048).nullable() }).strict();
 export const bookingInput = z.object({ room_id: uuid, title: z.string().trim().min(1).max(200), date: dateOnly,
   start_time: timeOnly, end_time: timeOnly, attendees_count: z.number().int().min(1).max(10000),
   special_requirements: z.string().max(4000).nullable(), refreshments: z.string().max(4000).nullable() }).strict();
@@ -35,7 +35,10 @@ export function timeString(value: Date | string) {
   if (value instanceof Date) return value.toISOString().slice(11, 16);
   return value.slice(0, 5);
 }
-export function timeDate(value: string) { return new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}.000Z`); }
+export function timeDate(value: string) {
+  const time = value.length === 5 ? `${value}:00` : value;
+  return new Date(`1970-01-01T${time}.000Z`);
+}
 export function bookingTitle(title: string) { return `🎓 Training: ${title}`; }
 export function bookingAudit(req: Request, id: string, action: string, description: string, branchId: string | null) {
   return {

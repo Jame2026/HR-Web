@@ -7,8 +7,8 @@ import { calculateScheduledAnnualLeave } from './annual-leave-schedule.js';
 
 export class LeaveService {
   constructor(
-    private leaveRepo: LeaveRepository = leaveRepository,
-    private uow: UnitOfWork = unitOfWork
+    private readonly leaveRepo: LeaveRepository = leaveRepository,
+    private readonly uow: UnitOfWork = unitOfWork
   ) {}
 
   async applyLeave(employeeId: string, dto: CreateLeaveDTO) {
@@ -51,8 +51,9 @@ export class LeaveService {
 
   async listLeaves(branchId?: string, employeeId?: string, includeDeleted = false) {
     const employeeIds = employeeId?.split(',').map((id) => id.trim()).filter(Boolean) || [];
+    const employeeFilter = employeeIds.length > 1 ? { in: employeeIds } : employeeIds[0];
     return prisma.leave_requests.findMany({
-      where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(employeeIds.length === 1 ? { employee_id: employeeIds[0] } : employeeIds.length > 1 ? { employee_id: { in: employeeIds } } : {}), ...(branchId ? { employees: { branch_id: branchId } } : {}) },
+      where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(employeeIds.length ? { employee_id: employeeFilter } : {}), ...(branchId ? { employees: { branch_id: branchId } } : {}) },
       orderBy: { created_at: 'desc' },
       include: { employees: { select: {
         id: true, first_name: true, last_name: true, display_name: true, full_name: true,

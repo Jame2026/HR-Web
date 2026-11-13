@@ -4,7 +4,7 @@ import { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
 import { getModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { ForbiddenError, NotFoundError } from '../../../../utils/http-error.js';
 import {
   EMPLOYEE_SELECT, serializeMission, loadMission, parseDate, uuidSchema,
   type ListMissionsQuery,
@@ -31,6 +31,11 @@ function buildMissionUpdate(dto: MissionUpdateDTO, mission: { from_date: Date; t
   if (dto.to_date !== undefined) data.to_date = dto.to_date ? parseDate(dto.to_date) : mission.to_date;
   if (dto.team_employee_ids !== undefined) data.team_employee_ids = dto.team_employee_ids ?? [];
   return { ...data, updated_at: new Date() };
+}
+
+function resolveMissionDate(date: string | null | undefined, dueDate: string | null | undefined) {
+  if (date) return parseDate(date);
+  return dueDate ? parseDate(dueDate) : new Date();
 }
 
 export class MissionsService {
@@ -164,11 +169,11 @@ export class MissionsService {
         branch_id: targetOwner?.branch_id ?? null,
         mission_type: dto.mission_type ?? 'Official Mission',
         mission_for: dto.mission_for ?? 'daily',
-        from_date: dto.from_date ? parseDate(dto.from_date) : (dto.due_date ? parseDate(dto.due_date) : new Date()),
-        to_date: dto.to_date ? parseDate(dto.to_date) : (dto.due_date ? parseDate(dto.due_date) : new Date()),
+        from_date: resolveMissionDate(dto.from_date, dto.due_date),
+        to_date: resolveMissionDate(dto.to_date, dto.due_date),
         from_time: dto.from_time ?? null,
         to_time: dto.to_time ?? null,
-        total_days: dto.total_days != null ? dto.total_days : 1,
+        total_days: dto.total_days ?? 1,
         remark: dto.remark ?? null,
         attachment_url: dto.attachment_url ?? null,
         attachment_name: dto.attachment_name ?? null,

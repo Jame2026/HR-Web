@@ -5,7 +5,7 @@ import { configureEnvironment, createTestApp } from '../../auth/tests/support/ht
 import { createStore } from '../../employees/tests/support/store.mjs';
 import { cacheService } from '../../../services/cache.service.js';
 
-configureEnvironment('postgresql://unused:unused@127.0.0.1:1/meetings_training_http_test');
+configureEnvironment('postgresql://127.0.0.1:1/meetings_training_http_test');
 const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();
@@ -63,6 +63,7 @@ describe.each(['/api', '/api/v1'])('%s meeting rooms and training', prefix => {
       .auth(staffToken, { type: 'bearer' }).set('Idempotency-Key', randomUUID())
       .send({ room_id: roomId, title: 'Overlapping booking', date: '2026-11-12', start_time: '10:30', end_time: '11:30', attendees_count: 4, special_requirements: null, refreshments: null })
       .expect(409);
+    expect(store.tables.room_bookings).toHaveLength(1);
   });
 
   test('a staff member can cancel their active booking and preserve the reason', async () => {
