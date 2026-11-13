@@ -4,8 +4,8 @@ import { logger } from '../../../../config/logger.js';
 import { BiometricProtocol } from './biometric-protocol.js';
 
 export class BiometricMonitor extends BiometricProtocol {
-  private deviceHeartbeatThrottle = new Map<string, number>();
-  constructor(protected biometricRepo: BiometricRepository) { super(); }
+  private readonly deviceHeartbeatThrottle = new Map<string, number>();
+  constructor(protected readonly biometricRepo: BiometricRepository) { super(); }
 
   /**
    * Sends device alert via Telegram if enabled in system settings
@@ -86,7 +86,7 @@ export class BiometricMonitor extends BiometricProtocol {
       if (enabledSetting?.value === 'false') return;
 
       const threshSetting = await this.biometricRepo.getSystemSetting('biometric_offline_threshold_minutes');
-      const thresholdMinutes = parseInt(threshSetting?.value || '60', 10) || 60;
+      const thresholdMinutes = Number.parseInt(threshSetting?.value || '60', 10) || 60;
 
       // Guard: Check Cambodia working hours (06:00 to 19:00 UTC+7)
       const nowPnh = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Phnom_Penh' }));

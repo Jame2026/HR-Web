@@ -5,11 +5,11 @@ import type { EmployeeWithRelations } from '../../types/attendance.types.js';
 import { BiometricMonitor } from './biometric-monitor.js';
 
 export class BiometricDirectory extends BiometricMonitor {
-  private deviceCache = new Map<string, { data: DeviceMetadata; time: number }>();
+  private readonly deviceCache = new Map<string, { data: DeviceMetadata; time: number }>();
   protected employeeDirectoryCache: EmployeeWithRelations[] | null = null;
   private employeeDirectoryTime = 0;
 
-  constructor(biometricRepo: BiometricRepository, protected attendanceRepo: AttendanceRepository) { super(biometricRepo); }
+  constructor(biometricRepo: BiometricRepository, protected readonly attendanceRepo: AttendanceRepository) { super(biometricRepo); }
 
   /**
    * Cached device lookup (5 min TTL)

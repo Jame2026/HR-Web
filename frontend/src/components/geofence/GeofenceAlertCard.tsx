@@ -29,9 +29,9 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
   };
 
   return (
-    <div className="fixed bottom-24 lg:bottom-5 right-4 lg:right-5 left-4 sm:left-auto z-[70] sm:w-auto sm:max-w-md animate-in fade-in slide-in-from-bottom-3 duration-200 pointer-events-auto">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl p-4 flex items-start gap-3 text-slate-800 dark:text-slate-100 backdrop-blur-md">
-        <i className={`${getIcon()} text-xl shrink-0 mt-0.5`} />
+    <div className={`fixed right-3 left-3 sm:left-auto z-[70] sm:w-full sm:max-w-sm animate-in fade-in duration-200 pointer-events-auto ${isCheckin ? "top-3 sm:top-4 slide-in-from-top-3" : "bottom-24 lg:bottom-5 slide-in-from-bottom-3"}`}>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-lg p-3 flex items-start gap-2 text-slate-800 dark:text-slate-100 backdrop-blur-md">
+        <i className={`${getIcon()} text-base shrink-0 mt-0.5`} />
 
         <div className="flex-1 min-w-0 pr-1">
           <p className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
@@ -46,7 +46,7 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
           <button
             type="button"
             onClick={() => onAction(link)}
-            className={`px-3.5 py-2 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer shrink-0 active:scale-95 flex items-center gap-1 ${
+            className={`px-2.5 py-1.5 text-white text-[11px] font-bold rounded-lg shadow-xs transition-all cursor-pointer shrink-0 active:scale-95 flex items-center gap-1 ${
               alertState.mode === "checkout"
                 ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 ring-2 ring-amber-400/40 animate-pulse shadow-amber-500/25"
                 : "bg-[#29ABE2] hover:bg-[#2096C7]"
@@ -62,6 +62,7 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
           onClick={onDismiss}
           className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 p-1 cursor-pointer -mr-1"
           title="Close"
+          aria-label="Dismiss notification"
         >
           <i className="ri-close-line text-base" />
         </button>

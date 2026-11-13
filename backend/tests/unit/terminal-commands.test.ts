@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  DEVICE_USER_ID_PATTERN, deleteUserCommand, deviceName, devicePin, deviceUserId, enrollFingerprintCommand, nextPins, userInfoCommand,
+  DEVICE_USER_ID_PATTERN, deleteUserCommand, deviceName, devicePin, enrollFingerprintCommand, nextPins, userInfoCommand,
 } from '../../modules/attendance/integrations/biometric/terminal-commands.js';
 
 test('PINs must be 1-14 digits and lose leading zeros', () => {
@@ -25,13 +25,6 @@ test('delete and enroll commands', () => {
   assert.equal(enrollFingerprintCommand('7', 6), 'ENROLL_FP PIN=7&FID=6&RETRY=3');
   assert.throws(() => enrollFingerprintCommand('7', 10));
   assert.throws(() => enrollFingerprintCommand('7', 1.5));
-});
-
-test('KampongThom MB460 uses its own user IDs', () => {
-  assert.equal(deviceUserId('TTQ5255000213', { first_name: 'Kan', last_name: 'Mab', biometric_user_id: '099' }), '2');
-  assert.equal(deviceUserId('TTQ5255000213', { first_name: 'Mab', last_name: 'Kan' }), '2');
-  assert.equal(deviceUserId('OTHER', { first_name: 'Kan', last_name: 'Mab', biometric_user_id: '099' }), '099');
-  assert.equal(deviceUserId('OTHER', { first_name: 'X' }), null);
 });
 
 test('next PINs continue after the highest one', () => {

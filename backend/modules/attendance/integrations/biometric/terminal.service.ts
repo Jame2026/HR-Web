@@ -158,6 +158,9 @@ export class TerminalService {
     };
   }) {
     const employee = row.employees;
+    let status = 'Pending';
+    if (row.status === 'approved') status = 'Approved';
+    else if (row.status === 'rejected') status = 'Rejected';
     return {
       id: row.id,
       employee_id: row.employee_id,
@@ -169,7 +172,7 @@ export class TerminalService {
       os: row.os,
       model_info: row.model_info || '',
       request_date: row.created_at.toISOString(),
-      status: row.status === 'approved' ? 'Approved' : row.status === 'rejected' ? 'Rejected' : 'Pending',
+      status,
       employees: employee,
     };
   }

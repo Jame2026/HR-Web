@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import type { TerminalDevice, TerminalEmployee } from "../types";
-import { getDeviceUserId, usesAuthoritativeDeviceUserIds } from "../deviceUserIdMapping";
+import { getDeviceUserId } from "../deviceUserIdMapping";
 import { exportEmployeeDevicesPDF, exportEmployeeDevicesXLSX } from "../exports/employeeDevicesExport";
 import { RegisterFingerprintModal } from "./RegisterFingerprintModal";
 
@@ -107,7 +107,6 @@ export function EmployeeOnDevicesTab({
 
   const targetDevice = devices.find((d) => d.id === selectedTargetDeviceId) || devices[0];
   const isSyncing = targetDevice && syncingDeviceId === targetDevice.id;
-  const hasAuthoritativeDeviceIds = usesAuthoritativeDeviceUserIds(targetDevice);
 
   // Filtered employees by site & department
   const visibleEmployees = useMemo(() => {
@@ -147,7 +146,7 @@ export function EmployeeOnDevicesTab({
       department: employee.department || employee.departments?.name || "General",
       branch: employee.branches?.name || "PINEX AGRO CO., LTD",
       site: employee.site || employee.work_locations?.name || "KampongThom",
-      enrollmentStatus: deviceUserId ? "Mapped on terminal" : "Device ID required",
+      enrollmentStatus: deviceUserId ? "Device ID assigned" : "Device ID required",
       terminal: targetDevice?.device_name || "No terminal selected",
       terminalSerial: targetDevice?.device_serial || "",
     };
@@ -285,11 +284,6 @@ export function EmployeeOnDevicesTab({
             </button>
           )}
 
-          {hasAuthoritativeDeviceIds ? (
-            <span className="px-2.5 py-1.5 h-8 text-xs font-medium text-emerald-700 dark:text-emerald-300 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 inline-flex items-center">
-              Machine IDs loaded
-            </span>
-          ) : (
             <button
               type="button"
               onClick={onAutoAssignPins}
@@ -299,7 +293,6 @@ export function EmployeeOnDevicesTab({
               <i className="ri-magic-line text-[11px] text-purple-600" />
               <span className="hidden sm:inline">Auto-Assign PINs</span>
             </button>
-          )}
 
           {targetDevice && (
             <button
@@ -462,7 +455,7 @@ export function EmployeeOnDevicesTab({
                         {hasDeviceUserId ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Mapped on terminal
+                            Device ID assigned
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
@@ -696,7 +689,7 @@ export function EmployeeOnDevicesTab({
           </span>
 
           <span className="text-[10px] text-gray-400">
-            Mapped on terminal: <strong className="text-gray-700 dark:text-slate-300">{visibleEmployees.filter((e) => Boolean(getDeviceUserId(targetDevice, e))).length}</strong> / {visibleEmployees.length}
+            Device IDs assigned: <strong className="text-gray-700 dark:text-slate-300">{visibleEmployees.filter((e) => Boolean(getDeviceUserId(targetDevice, e))).length}</strong> / {visibleEmployees.length}
           </span>
         </div>
       </div>

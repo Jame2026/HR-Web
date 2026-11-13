@@ -17,7 +17,7 @@ function punchLocalTime(timestamp: RawPunchRecord['timestamp']): { dateStr: stri
     timeStr = time ? time.slice(0, 8) : '00:00:00';
   } else {
     const parsed = new Date(timestamp);
-    if (isNaN(parsed.getTime())) return null;
+    if (Number.isNaN(parsed.getTime())) return null;
     const formatter = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
@@ -36,8 +36,8 @@ export class BiometricService extends BiometricDirectory {
   constructor(
     biometricRepo: BiometricRepository = biometricRepository,
     attendanceRepo: AttendanceRepository = attendanceRepository,
-    private attendService: AttendanceService = attendanceService,
-    private _uow: UnitOfWork = unitOfWork
+    private readonly attendService: AttendanceService = attendanceService,
+    private readonly _uow: UnitOfWork = unitOfWork
   ) { super(biometricRepo, attendanceRepo); }
 
   /**
@@ -66,10 +66,10 @@ export class BiometricService extends BiometricDirectory {
   async handleCommandAck(_deviceSerial: string, rawBody: string): Promise<void> {
     const lines = rawBody.split('\n');
     for (const line of lines) {
-      const match = line.match(/ID=(\d+)&Return=(-?\d+)/);
+      const match = /ID=(\d+)&Return=(-?\d+)/.exec(line);
       if (match) {
-        const cmdId = parseInt(match[1], 10);
-        const returnCode = parseInt(match[2], 10);
+        const cmdId = Number.parseInt(match[1], 10);
+        const returnCode = Number.parseInt(match[2], 10);
         const status = returnCode === 0 ? 'success' : 'failed';
         await this.biometricRepo.updateCommandStatus(cmdId, status);
       }

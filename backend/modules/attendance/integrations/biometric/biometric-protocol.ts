@@ -10,8 +10,8 @@ function parseKeyValuePunch(line: string, deviceSerial: string): RawPunchRecord 
   const userId = data.PIN || data.USERID || data.ID;
   const timestamp = data.CHECKTIME || data.TIME;
   if (!userId || !timestamp) return null;
-  const punchType = data.CHECKTYPE !== undefined ? parseInt(data.CHECKTYPE, 10) : 0;
-  const verifyType = data.VERIFYTYPE !== undefined ? parseInt(data.VERIFYTYPE, 10) : 1;
+  const punchType = data.CHECKTYPE !== undefined ? Number.parseInt(data.CHECKTYPE, 10) : 0;
+  const verifyType = data.VERIFYTYPE !== undefined ? Number.parseInt(data.VERIFYTYPE, 10) : 1;
   return { userId, timestamp, punchType, verifyType, deviceSerial };
 }
 
@@ -21,8 +21,8 @@ function parseTabPunch(line: string, deviceSerial: string): RawPunchRecord | nul
   const userId = cols[0].trim();
   const timestamp = cols[1].trim();
   if (!userId || !timestamp) return null;
-  const punchType = cols[2] ? parseInt(cols[2].trim(), 10) : 0;
-  const verifyType = cols[3] ? parseInt(cols[3].trim(), 10) : 1;
+  const punchType = cols[2] ? Number.parseInt(cols[2].trim(), 10) : 0;
+  const verifyType = cols[3] ? Number.parseInt(cols[3].trim(), 10) : 1;
   return { userId, timestamp, punchType, verifyType, deviceSerial };
 }
 
@@ -38,10 +38,10 @@ export class BiometricProtocol {
   ): EmployeeWithRelations | null {
     if (!userId || !allEmployees || allEmployees.length === 0) return null;
     const cleanId = String(userId).trim();
-    const numMatch = cleanId.match(/\d+/);
-    const numVal = numMatch ? parseInt(numMatch[0], 10) : NaN;
-    const rawNumStr = !isNaN(numVal) ? String(numVal) : cleanId;
-    const padded3Str = !isNaN(numVal) ? String(numVal).padStart(3, '0') : cleanId;
+    const numMatch = /\d+/.exec(cleanId);
+    const numVal = numMatch ? Number.parseInt(numMatch[0], 10) : Number.NaN;
+    const rawNumStr = !Number.isNaN(numVal) ? String(numVal) : cleanId;
+    const padded3Str = !Number.isNaN(numVal) ? String(numVal).padStart(3, '0') : cleanId;
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
 
     const biometricMatch = (emp: EmployeeWithRelations) => {
@@ -76,11 +76,11 @@ export class BiometricProtocol {
       });
       // When a biometric terminal is installed at a specific branch/site,
       // NEVER cross-match employees from other companies/branches to prevent ID collisions.
-      return locationMatches.find(biometricMatch) || locationMatches.find(employeeCodeMatch) || null;
+      return locationMatches.find(biometricMatch) ?? locationMatches.find(employeeCodeMatch) ?? null;
     }
 
     // 2. Global directory match only for unassigned / floating devices
-    return allEmployees.find(biometricMatch) || allEmployees.find(employeeCodeMatch) || null;
+    return allEmployees.find(biometricMatch) ?? allEmployees.find(employeeCodeMatch) ?? null;
   }
 
   /**
