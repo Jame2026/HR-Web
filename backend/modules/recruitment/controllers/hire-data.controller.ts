@@ -7,7 +7,7 @@ import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/
 export const hireDataController = {
   get: async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      const query = z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid hiring data scope');
       const access = await getModuleAccess(req, 'hire');
       if (!access.global && !access.hasModule) throw new ForbiddenError('Hiring access is required');

@@ -1,8 +1,7 @@
 import { CandidateInterviewService } from './candidate-interview.service.js';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
-import { NotFoundError } from '../../../utils/http-error.js';
-import { ConflictError, ForbiddenError, ValidationError } from '../../../utils/http-error.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { assertRecordAccess } from '../../../middleware/guards/module-access.middleware.js';
 import type { ModuleAccess } from '../../../services/module-access-policy.js';
 
@@ -104,7 +103,8 @@ export class CandidateService extends CandidateInterviewService {
       const entry = { ...document, uploaded_at: new Date().toISOString() };
       if (item.documents !== null && !Array.isArray(item.documents)) throw new ValidationError('Existing candidate documents must be repaired before appending');
       const existing = Array.isArray(item.documents) ? item.documents : [];
-      const documents = existing.length ? existing : item.resume_url ? [{ name: item.resume_name || 'Resume', url: item.resume_url }] : [];
+      const legacyResume = item.resume_url ? [{ name: item.resume_name || 'Resume', url: item.resume_url }] : [];
+      const documents = existing.length ? existing : legacyResume;
       if (documents.some((current) => current && typeof current === 'object' && !Array.isArray(current) && current.url === entry.url)) return item;
       if (documents.length >= 100) throw new ValidationError('A candidate may have at most 100 documents');
       const updated = await tx.candidates.update({ where: { id }, data: { documents: [...documents, entry] as Prisma.InputJsonValue, resume_url: entry.url, resume_name: entry.name }, include: candidateRelations });

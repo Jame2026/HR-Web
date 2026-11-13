@@ -9,7 +9,7 @@ export class CandidateInterviewController extends BaseController {
   constructor(protected service: CandidateService = candidateService) { super(); }
   getCandidateInterviews = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid candidate ID');
       const access = await getModuleAccess(req, 'hire');
       const branchId = await this.service.getBranchId(id.data);
@@ -35,8 +35,8 @@ export class CandidateInterviewController extends BaseController {
 
   recordEvaluation = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
-      const body = z.object({ interviewId: z.string().uuid().optional(), interviewerId: z.string().uuid().nullable(), date: z.string().datetime(), score: z.number().min(0).max(5), feedback: z.string(), notes: z.string().max(4000), documents: z.array(z.record(z.string(), z.unknown())).max(200).optional(), evidence: z.record(z.string(), z.unknown()).optional() }).strict().refine((value) => Boolean(value.documents || value.evidence), 'Provide candidate documents or evaluation evidence').safeParse(req.body);
+      const id = z.uuid().safeParse(req.params.id);
+      const body = z.object({ interviewId: z.uuid().optional(), interviewerId: z.uuid().nullable(), date: z.iso.datetime(), score: z.number().min(0).max(5), feedback: z.string(), notes: z.string().max(4000), documents: z.array(z.record(z.string(), z.unknown())).max(200).optional(), evidence: z.record(z.string(), z.unknown()).optional() }).strict().refine((value) => Boolean(value.documents || value.evidence), 'Provide candidate documents or evaluation evidence').safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid candidate evaluation');
       const branchId = await this.service.getBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
@@ -57,8 +57,8 @@ export class CandidateInterviewController extends BaseController {
 
   createInterview = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
-      const body = z.object({ interviewer_id: z.string().uuid().nullable(), scheduled_at: z.string().datetime(), duration_minutes: z.number().int().min(1).max(1440), type: z.enum(['video', 'in-person', 'phone']), notes: z.string().nullable() }).strict().safeParse(req.body);
+      const id = z.uuid().safeParse(req.params.id);
+      const body = z.object({ interviewer_id: z.uuid().nullable(), scheduled_at: z.iso.datetime(), duration_minutes: z.number().int().min(1).max(1440), type: z.enum(['video', 'in-person', 'phone']), notes: z.string().nullable() }).strict().safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid interview details');
       const branchId = await this.service.getBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
@@ -69,8 +69,8 @@ export class CandidateInterviewController extends BaseController {
 
   updateInterview = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
-      const body = z.object({ candidate_id: z.string().uuid(), interviewer_id: z.string().uuid().nullable(), scheduled_at: z.string().datetime(), duration_minutes: z.number().int().min(1).max(1440), type: z.enum(['video', 'in-person', 'phone']), notes: z.string().nullable() }).strict().safeParse(req.body);
+      const id = z.uuid().safeParse(req.params.id);
+      const body = z.object({ candidate_id: z.uuid(), interviewer_id: z.uuid().nullable(), scheduled_at: z.iso.datetime(), duration_minutes: z.number().int().min(1).max(1440), type: z.enum(['video', 'in-person', 'phone']), notes: z.string().nullable() }).strict().safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid interview details');
       const currentBranchId = await this.service.getInterviewBranchId(id.data);
       const targetBranchId = await this.service.getBranchId(body.data.candidate_id);
@@ -83,7 +83,7 @@ export class CandidateInterviewController extends BaseController {
 
   deleteInterview = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid interview ID');
       const branchId = await this.service.getInterviewBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
@@ -94,7 +94,7 @@ export class CandidateInterviewController extends BaseController {
 
   saveInterviewFeedback = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.object({ score: z.number().min(0).max(5), feedback: z.string().nullable() }).strict().safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid interview feedback');
       const branchId = await this.service.getInterviewBranchId(id.data);

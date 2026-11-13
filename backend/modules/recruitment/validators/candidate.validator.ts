@@ -1,11 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const optionalText = z.string().trim().max(20000).nullable().optional();
 const stringList = z.array(z.string().trim().min(1).max(500)).max(100).optional();
 export const candidateProfileSchema = z.object({
-  full_name: z.string().trim().min(1).max(500), email: z.string().trim().email().max(320), job_posting_id: uuid,
+  full_name: z.string().trim().min(1).max(500), email: z.string().trim().pipe(z.email().max(320)), job_posting_id: uuid,
   phone: z.string().trim().max(100).nullable().optional(), location: optionalText, education: optionalText, work_experience: optionalText,
   skills: stringList, languages: stringList, expected_salary: z.number().min(0).max(9999999999.99).nullable().optional(),
   kh_name: z.string().trim().max(500).nullable().optional(), gender: z.string().trim().max(100).nullable().optional(), date_of_birth: z.iso.date().nullable().optional(),
@@ -31,23 +31,27 @@ export const candidateRatingSchema = z.object({ rating: z.number().int().min(0).
 export const candidateApplicationSchema = z.object({ job_posting_id: uuid, source: z.string().trim().max(200).nullable().optional(), notes: z.string().trim().max(20000).nullable().optional() }).strict();
 export const candidateAttachmentSchema = z.object({
   name: z.string().trim().min(1).max(500),
-  url: z.string().max(4000).refine((value) => /^\/(?!\/)/.test(value) || (/^https?:\/\//i.test(value) && z.string().url().safeParse(value).success), 'Use an HTTP URL or site path'),
+  url: z.string().max(4000).refine((value) => /^\/(?!\/)/.test(value) || (/^https?:\/\//i.test(value) && z.url().safeParse(value).success), 'Use an HTTP URL or site path'),
   size: z.number().int().min(0).max(2147483647), type: z.string().max(255),
 }).strict();
 export type CandidateProfileInput = z.infer<typeof candidateProfilePatchSchema>;
+function optionalDate(value: string | null | undefined): Date | null | undefined {
+  if (value === undefined) return undefined;
+  return value ? new Date(`${value}T00:00:00.000Z`) : null;
+}
 export function candidateProfileData(input: CandidateProfileInput): Prisma.candidatesUncheckedUpdateManyInput {
   return {
     full_name: input.full_name, email: input.email, phone: input.phone, location: input.location, education: input.education,
     work_experience: input.work_experience, skills: input.skills, languages: input.languages, expected_salary: input.expected_salary,
     kh_name: input.kh_name, gender: input.gender,
-    date_of_birth: input.date_of_birth === undefined ? undefined : input.date_of_birth ? new Date(`${input.date_of_birth}T00:00:00.000Z`) : null,
+    date_of_birth: optionalDate(input.date_of_birth),
     marital_status: input.marital_status, national_id_number: input.national_id_number, code_bu: input.code_bu,
     bu_full_name: input.bu_full_name, handle_bu: input.handle_bu, division: input.division, department: input.department,
     position: input.position, site: input.site, working_location: input.working_location, working_hour: input.working_hour,
     total_working_days: input.total_working_days, employment_type: input.employment_type,
-    start_date: input.start_date === undefined ? undefined : input.start_date ? new Date(`${input.start_date}T00:00:00.000Z`) : null,
+    start_date: optionalDate(input.start_date),
     line_manager: input.line_manager, contract_type: input.contract_type,
-    fdc_end_date: input.fdc_end_date === undefined ? undefined : input.fdc_end_date ? new Date(`${input.fdc_end_date}T00:00:00.000Z`) : null,
+    fdc_end_date: optionalDate(input.fdc_end_date),
     hiring_status: input.hiring_status, basic_salary: input.basic_salary, tax_method: input.tax_method, allowance: input.allowance,
     bank_account_number: input.bank_account_number, nssf_number: input.nssf_number, current_address: input.current_address,
     emergency_contact_name: input.emergency_contact_name, emergency_phone_number: input.emergency_phone_number,

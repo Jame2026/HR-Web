@@ -1,6 +1,7 @@
 import { prisma } from '../../../../config/database.js';
 import { cacheService } from '../../../../services/cache.service.js';
 import { Prisma } from '@prisma/client';
+import { ValidationError } from '../../../../utils/http-error.js';
 
 export async function getBranches() {
     return cacheService.getOrSet(
@@ -48,11 +49,15 @@ export async function createWorkLocation(input: Record<string, unknown>) {
   }
 export async function updateWorkLocation(id: string, input: Record<string, unknown>) {
     const { auto_checkout_time, is_auto_checkout_enabled, additional_branch_ids: _additional, ...data } = input;
+    if (auto_checkout_time !== undefined && typeof auto_checkout_time !== 'string') throw new ValidationError('auto_checkout_time must be a string');
+    if (is_auto_checkout_enabled !== undefined && typeof is_auto_checkout_enabled !== 'boolean') throw new ValidationError('is_auto_checkout_enabled must be a boolean');
+    const settings: Array<[string, string]> = [];
+    if (auto_checkout_time !== undefined) settings.push([`site_auto_checkout_time_${id}`, auto_checkout_time]);
+    if (is_auto_checkout_enabled !== undefined) settings.push([`site_auto_checkout_enabled_${id}`, String(is_auto_checkout_enabled)]);
     const site = await prisma.$transaction(async (tx) => {
       const updated = await tx.work_locations.update({ where: { id }, data: data as Prisma.work_locationsUncheckedUpdateInput });
-      for (const [key, value] of [[`site_auto_checkout_time_${id}`, auto_checkout_time], [`site_auto_checkout_enabled_${id}`, is_auto_checkout_enabled === undefined ? undefined : String(is_auto_checkout_enabled)]] as const) {
-        if (value === undefined) continue;
-        await tx.system_settings.upsert({ where: { key }, create: { key, value: String(value), type: 'string' }, update: { value: String(value), updated_at: new Date() } });
+      for (const [key, value] of settings) {
+        await tx.system_settings.upsert({ where: { key }, create: { key, value, type: 'string' }, update: { value, updated_at: new Date() } });
       }
       return updated;
     });

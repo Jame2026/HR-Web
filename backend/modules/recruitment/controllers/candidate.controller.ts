@@ -26,8 +26,8 @@ function presentCandidate(row: CandidateRow) {
 
 async function candidateScope(req: Request, allowDeleted = false): Promise<Prisma.candidatesWhereInput> {
   const access = await requireModuleAccess(req, 'hire');
-  const query = z.object({ branchId: z.string().uuid().optional(), includeDeleted: z.enum(['true', 'false']).optional() }).strict().safeParse(req.query);
-  if (!query.success) throw new ValidationError('Invalid candidate query', query.error.flatten());
+  const query = z.object({ branchId: z.uuid().optional(), includeDeleted: z.enum(['true', 'false']).optional() }).strict().safeParse(req.query);
+  if (!query.success) throw new ValidationError('Invalid candidate query', z.flattenError(query.error));
   if (query.data.includeDeleted === 'true' && !allowDeleted) throw new ValidationError('includeDeleted is only available on the candidate list');
   if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
   const branchId = query.data.branchId || (access.global ? null : access.branchId);
@@ -38,8 +38,8 @@ export class CandidateController extends CandidateInterviewController {
   createCandidate = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = candidateProfileSchema.safeParse(req.body);
-      const key = z.string().uuid().safeParse(req.get('Idempotency-Key'));
-      if (!input.success) throw new ValidationError('Invalid candidate profile', input.error.flatten());
+      const key = z.uuid().safeParse(req.get('Idempotency-Key'));
+      if (!input.success) throw new ValidationError('Invalid candidate profile', z.flattenError(input.error));
       if (!key.success) throw new ValidationError('Provide a UUID Idempotency-Key header');
       const access = await requireModuleAccess(req, 'hire');
       const where = await candidateScope(req);
@@ -54,9 +54,9 @@ export class CandidateController extends CandidateInterviewController {
   };
   updateCandidateProfile = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const input = candidateProfilePatchSchema.safeParse(req.body);
-      if (!id.success || !input.success) throw new ValidationError('Invalid candidate profile', input.success ? undefined : input.error.flatten());
+      if (!id.success || !input.success) throw new ValidationError('Invalid candidate profile', input.success ? undefined : z.flattenError(input.error));
       const where = { ...await candidateScope(req), id: id.data };
       const row = await this.service.updateCandidateProfile(id.data, where, candidateProfileData(input.data), { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
       cacheService.invalidatePrefix('http:');
@@ -65,7 +65,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   updateCandidateRating = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const input = candidateRatingSchema.safeParse(req.body);
       if (!id.success || !input.success) throw new ValidationError('Invalid candidate rating');
       const row = await this.service.updateCandidateRating(id.data, { ...await candidateScope(req), id: id.data }, input.data.rating, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
@@ -75,7 +75,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   createCandidateApplication = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const input = candidateApplicationSchema.safeParse(req.body);
       if (!id.success || !input.success) throw new ValidationError('Invalid candidate application');
       const where = await candidateScope(req);
@@ -87,7 +87,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   appendCandidateDocument = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const input = candidateAttachmentSchema.safeParse(req.body);
       if (!id.success || !input.success) throw new ValidationError('Invalid candidate document');
       const row = await this.service.appendCandidateDocument(id.data, await candidateScope(req), input.data, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
@@ -97,7 +97,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   deleteCandidate = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid candidate ID');
       await this.service.deleteCandidate(id.data, await candidateScope(req), { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
       cacheService.invalidatePrefix('http:');
@@ -112,7 +112,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   getCandidate = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid candidate ID');
       const row = await this.service.getCandidate(id.data, await candidateScope(req));
       if (!row) throw new NotFoundError('Candidate not found');
@@ -121,7 +121,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   listCandidateApplications = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid candidate ID');
       const where = await candidateScope(req);
       const access = await requireModuleAccess(req, 'hire');
@@ -139,7 +139,7 @@ export class CandidateController extends CandidateInterviewController {
   };
   getApproval = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid candidate ID');
       const branchId = await this.service.getBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
@@ -147,11 +147,20 @@ export class CandidateController extends CandidateInterviewController {
       return this.ok(res, await this.service.getApproval(id.data));
     } catch (error) { next(error); }
   };
-  getApprovalContext = async (req: Request, res: Response, next: NextFunction) => { try { const id=z.string().uuid().safeParse(req.params.jobId); if(!id.success) throw new ValidationError('Invalid job ID'); const access=await getModuleAccess(req,'hire'); const row=await this.service.getApprovalContext(id.data); assertRecordAccess(access,{branchId:row.job?.branch_id ?? null},{allowOwn:false}); return this.ok(res,row); } catch(error){next(error);} };
+  getApprovalContext = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.uuid().safeParse(req.params.jobId);
+      if (!id.success) throw new ValidationError('Invalid job ID');
+      const access = await getModuleAccess(req, 'hire');
+      const row = await this.service.getApprovalContext(id.data);
+      assertRecordAccess(access, { branchId: row.job?.branch_id ?? null }, { allowOwn: false });
+      return this.ok(res, row);
+    } catch (error) { next(error); }
+  };
   saveApproval = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
-      const p = z.object({ id: z.string().min(1), candidate_id: z.string().uuid(), form_number: z.string(), branch_id: z.string().uuid().nullable().optional(), status: z.string(), candidate_name: z.string(), gender: z.string().nullable().optional(), position_applied: z.string(), business_unit: z.string().nullable().optional(), department: z.string().nullable().optional(), hiring_manager: z.string().nullable().optional(), current_salary: z.string().nullable().optional(), expectation_salary: z.string().nullable().optional(), current_benefit: z.string().nullable().optional(), notice_period: z.string().nullable().optional(), education_and_skill: z.string().nullable().optional(), work_experience: z.string().nullable().optional(), strengths: z.string().nullable().optional(), improvement: z.string().nullable().optional(), overall_assessment: z.string().nullable().optional(), interview_panels: z.unknown().optional(), signatories: z.unknown().optional(), created_at: z.string().optional(), updated_at: z.string().optional(), completed_at: z.string().nullable().optional() }).strict().safeParse(req.body);
+      const id = z.uuid().safeParse(req.params.id);
+      const p = z.object({ id: z.string().min(1), candidate_id: z.uuid(), form_number: z.string(), branch_id: z.uuid().nullable().optional(), status: z.string(), candidate_name: z.string(), gender: z.string().nullable().optional(), position_applied: z.string(), business_unit: z.string().nullable().optional(), department: z.string().nullable().optional(), hiring_manager: z.string().nullable().optional(), current_salary: z.string().nullable().optional(), expectation_salary: z.string().nullable().optional(), current_benefit: z.string().nullable().optional(), notice_period: z.string().nullable().optional(), education_and_skill: z.string().nullable().optional(), work_experience: z.string().nullable().optional(), strengths: z.string().nullable().optional(), improvement: z.string().nullable().optional(), overall_assessment: z.string().nullable().optional(), interview_panels: z.unknown().optional(), signatories: z.unknown().optional(), created_at: z.string().optional(), updated_at: z.string().optional(), completed_at: z.string().nullable().optional() }).strict().safeParse(req.body);
       if (!id.success || !p.success || id.data !== p.data.candidate_id) throw new ValidationError('Invalid candidate approval');
       const branchId = await this.service.getBranchId(id.data);
       const access = await getModuleAccess(req, 'hire');
@@ -162,7 +171,7 @@ export class CandidateController extends CandidateInterviewController {
 
   getHiringModalData = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ branchId: z.string().uuid().optional() }).safeParse(req.query);
+      const query = z.object({ branchId: z.uuid().optional() }).safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid hiring modal scope');
       const access = await getModuleAccess(req, 'hire');
       if (!access.global && !access.hasModule) throw new ValidationError('Hiring access is required');
@@ -173,7 +182,7 @@ export class CandidateController extends CandidateInterviewController {
 
   updateResume = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.object({ resume_url: z.string().max(4000), resume_name: z.string().trim().min(1).max(500) }).strict().safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid candidate resume update');
       const branchId = await this.service.getBranchId(id.data);
@@ -185,7 +194,7 @@ export class CandidateController extends CandidateInterviewController {
 
   updateDocuments = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.object({
         documents: z.array(z.record(z.string(), z.unknown())).max(200),
         resume_url: z.string().max(4000).nullable().optional(),
@@ -201,7 +210,7 @@ export class CandidateController extends CandidateInterviewController {
 
   updateStage = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.object({ stage: z.string().trim().min(1).max(80) }).strict().safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid candidate stage update');
       const branchId = await this.service.getBranchId(id.data);
@@ -213,7 +222,7 @@ export class CandidateController extends CandidateInterviewController {
 
   getDocumentsForEmployee = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ candidateId: z.string().uuid().optional(), email: z.string().email().max(320).optional() })
+      const query = z.object({ candidateId: z.uuid().optional(), email: z.email().max(320).optional() })
         .refine((value) => Boolean(value.candidateId || value.email)).safeParse(req.query);
       if (!query.success) throw new ValidationError('Provide a candidate ID or email');
       const result = await this.service.findDocuments(query.data.candidateId, query.data.email);

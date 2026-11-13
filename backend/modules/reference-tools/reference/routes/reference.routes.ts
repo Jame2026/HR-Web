@@ -14,8 +14,8 @@ const stepSchema = z.object({
   step: z.number().int().min(1).max(100),
   condition: z.string().max(100), flowTitle: z.string().max(256),
   displayInPrint: z.boolean(),
-  employeeId: z.string().uuid().optional(),
-}).passthrough().superRefine((step, ctx) => {
+  employeeId: z.uuid().optional(),
+}).loose().superRefine((step, ctx) => {
   if (step.flowType === 'Employee' && !step.employeeId) {
     ctx.addIssue({ code: 'custom', path: ['employeeId'], message: 'Select an employee for this approval step' });
   }

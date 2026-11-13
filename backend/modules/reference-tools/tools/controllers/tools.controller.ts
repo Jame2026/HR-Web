@@ -6,7 +6,7 @@ import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guar
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
 export class ToolsController extends BaseController {
-  constructor(private service: ToolsService = toolsService) { super(); }
+  constructor(private readonly service: ToolsService = toolsService) { super(); }
   private async check(req: Request, branchId: string | null) {
     const access = await getModuleAccess(req, 'tools');
     if (!access.hasModule && !access.global) throw new ForbiddenError('Tools access required');
@@ -15,7 +15,7 @@ export class ToolsController extends BaseController {
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ branchId: z.string().uuid().optional() }).strict().safeParse(req.query);
+      const query = z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid tools branch filter');
       const access = await getModuleAccess(req, 'tools');
       if (!access.hasModule && !access.global) throw new ForbiddenError('Tools access required');
@@ -28,7 +28,7 @@ export class ToolsController extends BaseController {
 
   grant = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ employeeIds: z.array(z.string().uuid()).min(1).max(500) }).strict().safeParse(req.body);
+      const body = z.object({ employeeIds: z.array(z.uuid()).min(1).max(500) }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid tool assignment');
       await this.check(req, await this.service.toolBranch((req.params.toolId as string)));
       return this.ok(res, await this.service.grant((req.params.toolId as string), body.data.employeeIds));

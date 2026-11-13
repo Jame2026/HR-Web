@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const nullableText = (max = 2000) => z.string().trim().max(max).nullable().optional();
-const uuidOrNull = z.string().uuid().nullable().optional();
+const uuidOrNull = z.uuid().nullable().optional();
 
 export const HiringRequestFields = {
   title: z.string().trim().min(1).max(200),
@@ -15,7 +15,7 @@ export const HiringRequestFields = {
   replacement_for_id: uuidOrNull,
   replacement_for_name: nullableText(200),
   location: nullableText(300),
-  target_joining_date: z.string().date().nullable().optional(),
+  target_joining_date: z.iso.date().nullable().optional(),
   job_description: nullableText(20000),
   jd_summary: nullableText(10000),
   jd_responsibilities: nullableText(10000),
@@ -50,8 +50,8 @@ export const UpdateHiringRequestSchema = z.object(HiringRequestFields).partial()
   }
 });
 
-export const HiringRequestListSchema = z.object({ branchId: z.string().uuid().optional() }).strict();
+export const HiringRequestListSchema = z.object({ branchId: z.uuid().optional() }).strict();
 export const HiringRequestDecisionSchema = z.object({ action: z.enum(['approve', 'reject']), reason: z.string().trim().max(2000).optional() }).strict().superRefine((value, ctx) => {
   if (value.action === 'reject' && !value.reason?.trim()) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'A rejection reason is required' });
 });
-export const HiringRequestAssignmentSchema = z.object({ employeeId: z.string().uuid().nullable() }).strict();
+export const HiringRequestAssignmentSchema = z.object({ employeeId: z.uuid().nullable() }).strict();

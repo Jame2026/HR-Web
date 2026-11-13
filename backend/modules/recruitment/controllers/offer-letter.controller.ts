@@ -5,13 +5,13 @@ import { offerLetterService } from '../services/offer-letter.service.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import { CreateOfferSchema, OfferDecisionSchema, OfferListSchema, UpdateOfferSchema } from '../validators/offer-letter.validator.js';
 
-const idSchema = z.string().uuid();
+const idSchema = z.uuid();
 
 export class OfferLetterController extends BaseController {
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const query = OfferListSchema.safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid offer filters', query.error.flatten());
+      if (!query.success) throw new ValidationError('Invalid offer filters', z.flattenError(query.error));
       return this.ok(res, await offerLetterService.list(req, query.data));
     } catch (error) { next(error); }
   };
@@ -27,7 +27,7 @@ export class OfferLetterController extends BaseController {
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = CreateOfferSchema.safeParse(req.body);
-      if (!input.success) throw new ValidationError('Invalid salary proposal', input.error.flatten());
+      if (!input.success) throw new ValidationError('Invalid salary proposal', z.flattenError(input.error));
       return this.created(res, await offerLetterService.create(req, input.data));
     } catch (error) { next(error); }
   };
@@ -36,7 +36,7 @@ export class OfferLetterController extends BaseController {
     try {
       const id = idSchema.safeParse(req.params.id);
       const input = UpdateOfferSchema.safeParse(req.body);
-      if (!id.success || !input.success) throw new ValidationError('Invalid offer update', input.success ? undefined : input.error.flatten());
+      if (!id.success || !input.success) throw new ValidationError('Invalid offer update', input.success ? undefined : z.flattenError(input.error));
       return this.ok(res, await offerLetterService.update(req, id.data, input.data));
     } catch (error) { next(error); }
   };
@@ -45,7 +45,7 @@ export class OfferLetterController extends BaseController {
     try {
       const id = idSchema.safeParse(req.params.id);
       const input = OfferDecisionSchema.safeParse(req.body);
-      if (!id.success || !input.success) throw new ValidationError('Invalid offer decision', input.success ? undefined : input.error.flatten());
+      if (!id.success || !input.success) throw new ValidationError('Invalid offer decision', input.success ? undefined : z.flattenError(input.error));
       return this.ok(res, await offerLetterService.decide(req, id.data, input.data));
     } catch (error) { next(error); }
   };

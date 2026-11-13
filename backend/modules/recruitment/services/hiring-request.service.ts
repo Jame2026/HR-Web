@@ -70,8 +70,9 @@ export class HiringRequestService {
   async list(req: Request, branchId?: string) {
     const context = await this.context(req);
     if (branchId) this.assertBranch(context, branchId);
+    const requestedBranch = branchId ? { branch_id: branchId } : {};
     return prisma.hiring_requests.findMany({
-      where: { deleted_at: null, ...(context.allBranches ? (branchId ? { branch_id: branchId } : {}) : { branch_id: context.branchId }) },
+      where: { deleted_at: null, ...(context.allBranches ? requestedBranch : { branch_id: context.branchId }) },
       include: { branches: { select: { id: true, name: true } } },
       orderBy: [{ created_at: 'desc' }], take: 1000,
     });
@@ -150,7 +151,7 @@ export class HiringRequestService {
   async assignRecruiter(req: Request, id: string, employeeId: string | null) {
     const context = await this.context(req);
     if (!context.global && !context.role.hiring_requests_hr_review && !context.role.hiring_requests_hr_admin_approve && !this.canManage(context)) throw new ForbiddenError('HR assignment permission is required');
-    const existing = await this.get(req, id);
+    await this.get(req, id);
     if (employeeId) {
       const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, display_name: true, full_name: true, first_name: true, last_name: true, branch_id: true } });
       if (!employee) throw new ValidationError('Assigned recruiter was not found');

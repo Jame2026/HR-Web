@@ -41,7 +41,7 @@ export async function requireCompanyOrganizationAccess(req: Request): Promise<vo
 
 export function parseOrganizationId(value: unknown): string {
   const id = routeParam(value);
-  if (!z.string().uuid().safeParse(id).success) {
+  if (!z.uuid().safeParse(id).success) {
     throw new ValidationError('Invalid record ID');
   }
   return id;

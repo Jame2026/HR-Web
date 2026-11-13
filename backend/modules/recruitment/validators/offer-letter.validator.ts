@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 export const CreateOfferSchema = z.object({
-  candidate_id: z.string().uuid(),
-  hiring_request_id: z.string().uuid().nullable().optional(),
-  job_posting_id: z.string().uuid().nullable().optional(),
+  candidate_id: z.uuid(),
+  hiring_request_id: z.uuid().nullable().optional(),
+  job_posting_id: z.uuid().nullable().optional(),
   base_salary: z.number().min(0).max(1_000_000_000),
   probation_salary: z.number().min(0).max(1_000_000_000).nullable().optional(),
   probation_months: z.number().int().min(0).max(60).optional(),
-  target_start_date: z.string().date(),
+  target_start_date: z.iso.date(),
   allowances: z.array(z.unknown()).max(100).optional(),
   benefits_summary: z.string().max(10000).nullable().optional(),
   special_terms: z.string().max(10000).nullable().optional(),
@@ -22,7 +22,7 @@ export const UpdateOfferSchema = z.object({
   base_salary: z.number().min(0).max(1_000_000_000).optional(),
   probation_salary: z.number().min(0).max(1_000_000_000).nullable().optional(),
   probation_months: z.number().int().min(0).max(60).optional(),
-  target_start_date: z.string().date().optional(),
+  target_start_date: z.iso.date().optional(),
   allowances: z.array(z.unknown()).max(100).optional(),
   benefits_summary: z.string().max(10000).nullable().optional(),
   special_terms: z.string().max(10000).nullable().optional(),
@@ -44,13 +44,13 @@ export const OfferDecisionSchema = z.object({
   action: z.enum(['approve', 'issue', 'accept', 'reject']),
   notes: z.string().trim().max(2000).optional(),
   rejectionReason: z.string().trim().max(2000).optional(),
-  expiryDate: z.string().date().optional(),
-  signedDoc: z.object({ name: z.string().max(300), url: z.string().url(), size: z.number().int().min(0).optional(), type: z.string().max(200).optional() }).strict().optional(),
+  expiryDate: z.iso.date().optional(),
+  signedDoc: z.object({ name: z.string().max(300), url: z.url(), size: z.number().int().min(0).optional(), type: z.string().max(200).optional() }).strict().optional(),
 }).strict().superRefine((value, ctx) => {
   if (value.action === 'reject' && !value.rejectionReason?.trim()) ctx.addIssue({ code: 'custom', path: ['rejectionReason'], message: 'A rejection reason is required' });
 });
 
 export const OfferListSchema = z.object({
-  candidateId: z.string().uuid().optional(),
+  candidateId: z.uuid().optional(),
   offerNumber: z.string().trim().min(1).max(100).optional(),
 }).strict();

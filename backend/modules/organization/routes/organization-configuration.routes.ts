@@ -10,7 +10,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 
 // Authentication is inherited from organization.routes.ts.
 const router = Router();
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const text = (max = 200) => z.string().trim().max(max).nullable().optional();
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/, 'Use HH:MM or HH:MM:SS');
 const nullableTime = time.nullable().optional();
@@ -32,10 +32,10 @@ const profileShape = {
   currency: z.string().regex(/^[A-Z]{3}$/).optional(), rounding_digit: z.number().int().min(0).max(6).optional(),
   physical_address: text(2000), physical_city: text(), physical_province: text(), physical_postal_code: text(50), physical_country: text(),
   mailing_address: text(2000), mailing_city: text(), mailing_province: text(), mailing_postal_code: text(50), mailing_country: text(),
-  phone_number: text(100), email: z.string().email().max(320).nullable().optional(),
-  website: z.string().url().max(2000).refine((value) => /^https?:\/\//i.test(value), 'Use an HTTP(S) URL').nullable().optional(),
+  phone_number: text(100), email: z.email().max(320).nullable().optional(),
+  website: z.url().max(2000).refine((value) => /^https?:\/\//i.test(value), 'Use an HTTP(S) URL').nullable().optional(),
   legal_tax_number: text(), legal_name: text(), legal_business_activity: text(2000), legal_address: text(2000),
-  legal_phone_number: text(100), legal_email: z.string().email().max(320).nullable().optional(),
+  legal_phone_number: text(100), legal_email: z.email().max(320).nullable().optional(),
 };
 const branchSchema = z.object({
   name: z.string().trim().min(1).max(200), location: z.string().trim().max(2000), manager_name: text(),
@@ -54,7 +54,7 @@ const jobMetaSchema = jobSchema.pick({ code: true, color: true, status: true }).
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
-  if (!result.success) throw new ValidationError('Invalid organization input', result.error.flatten());
+  if (!result.success) throw new ValidationError('Invalid organization input', z.flattenError(result.error));
   return result.data;
 }
 async function companyAccess(req: Request) {
@@ -93,7 +93,12 @@ function timeData(input: z.infer<typeof scheduleSchema>) {
   for (const key of Object.keys(scheduleShape) as Array<keyof typeof scheduleShape>) {
     const value = input[key];
     if (value === undefined) continue;
-    result[key] = typeof value === 'string' ? new Date(`1970-01-01T${value.length === 5 ? `${value}:00` : value}Z`) : value;
+    if (typeof value === 'string') {
+      const timeValue = value.length === 5 ? `${value}:00` : value;
+      result[key] = new Date(`1970-01-01T${timeValue}Z`);
+    } else {
+      result[key] = value;
+    }
   }
   return result;
 }

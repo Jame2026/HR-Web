@@ -11,7 +11,7 @@ const router = Router();
 router.use(authenticate);const fields = {
   name: z.string().trim().min(1).max(200),
   code: z.string().trim().max(100).nullable(),
-  head_of_division_id: z.string().uuid().nullable(),
+  head_of_division_id: z.uuid().nullable(),
   head_of_division_name: z.string().trim().max(200).nullable(),
   status: z.enum(['active', 'disabled']),
 };
@@ -19,9 +19,9 @@ const createSchema = z.object(fields).strict();
 const updateSchema = z.object(fields).partial().strict().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
 const departmentFields = {
   name: z.string().trim().min(1).max(200),
-  parent_department_id: z.string().uuid().nullable(),
+  parent_department_id: z.uuid().nullable(),
   parent_department_name: z.string().trim().max(200).nullable(),
-  head_of_department_id: z.string().uuid().nullable(),
+  head_of_department_id: z.uuid().nullable(),
   head_of_department_name: z.string().trim().max(200).nullable(),
   sort_order: z.number().int().min(0).max(100000),
   status: z.enum(['active', 'disabled']),
@@ -40,7 +40,7 @@ async function requireCompanyOrganizationAccess(req: Request) {
   }
 }
 function validId(id: string) {
-  if (!z.string().uuid().safeParse(id).success) throw new ValidationError('Invalid record ID');
+  if (!z.uuid().safeParse(id).success) throw new ValidationError('Invalid record ID');
   return id;
 }
 function invalidate() {

@@ -73,7 +73,7 @@ router.get('/unity-apps', asyncHandler(async (req, res) => {
 }));
 
 const unityGrantSchema = z.object({
-  employee_ids: z.array(z.string().uuid()).min(1).max(100),
+  employee_ids: z.array(z.uuid()).min(1).max(100),
   access_level: z.enum(['user', 'admin', 'viewer']),
 }).strict();
 
@@ -85,7 +85,7 @@ function parseUnityId(id: string): bigint {
 // Durable receipts share the audit transaction with the mutation. A lost HTTP response
 // can be retried without duplicating grants or reapplying a subsequently revoked grant.
 function createAccessReceipt(req: Request, input: object) {
-  const parsed = z.string().uuid().safeParse(req.get('Idempotency-Key'));
+  const parsed = z.uuid().safeParse(req.get('Idempotency-Key'));
   if (!parsed.success) throw new ValidationError('Provide a UUID Idempotency-Key header');
   const digest = createHash('sha256').update(`${req.user!.id}:unity-access:${parsed.data.toLowerCase()}`).digest('hex');
   const id = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
@@ -116,7 +116,10 @@ router.put('/unity-apps/:appId/access', validateBody(unityGrantSchema), asyncHan
   const appId = parseUnityId(routeParam(req.params.appId));
   const access = await requireModuleAccess(req, 'unity-apps');
   const input = unityGrantSchema.parse(req.body);
-  const employeeIds = [...new Set(input.employee_ids)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  const employeeIds = [...new Set(input.employee_ids)].sort((a, b) => {
+    if (a === b) return 0;
+    return a < b ? -1 : 1;
+  });
   const receipt = createAccessReceipt(req, { action: 'grant', app_id: String(appId), employee_ids: employeeIds, access_level: input.access_level });
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${receipt.id}, 0))`;

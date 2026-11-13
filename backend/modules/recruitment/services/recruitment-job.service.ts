@@ -50,8 +50,10 @@ export class RecruitmentJobService {
     const current = await prisma.job_postings.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true, salary_min: true, salary_max: true } });
     if (!current) throw new NotFoundError('Job posting not found');
     assertRecordAccess(access, { branchId: current.branch_id }, { allowOwn: false });
-    const min = input.salary_min === undefined ? current.salary_min == null ? null : Number(current.salary_min) : input.salary_min;
-    const max = input.salary_max === undefined ? current.salary_max == null ? null : Number(current.salary_max) : input.salary_max;
+    const currentMin = current.salary_min == null ? null : Number(current.salary_min);
+    const currentMax = current.salary_max == null ? null : Number(current.salary_max);
+    const min = input.salary_min === undefined ? currentMin : input.salary_min;
+    const max = input.salary_max === undefined ? currentMax : input.salary_max;
     if (min !== null && max !== null && min > max) throw new ValidationError('Minimum salary cannot exceed maximum salary');
     const targetBranch = input.branch_id === undefined ? current.branch_id : input.branch_id;
     assertRecordAccess(access, { branchId: targetBranch }, { allowOwn: false });

@@ -337,6 +337,65 @@ Target file:
 - A targeted source scan found no remaining chained UUID validators, deprecated `error.flatten()` calls, or non-readonly constructor service pattern in this file.
 - No new SonarQube analysis was run, so server closure awaits the next scan.
 
+### Organization work-sites route SonarQube remediation
+
+Target file:
+
+`backend/modules/organization/routes/organization-work-sites.routes.ts`
+
+- Read the full `typescript:S3358` rule description. Replaced two nested ternary sort callbacks with a shared `compareText` function using explicit `if` statements, preserving lexicographic ordering.
+- Read the full `typescript:S6551` rule description. Added an explicit string/type check for the stored auto-checkout setting before using it in string operations, with the existing `18:00:00` fallback preserved.
+- Applied `typescript:S1874` using Zod's installed deprecation guidance: `z.uuid()`, `z.email()`, `z.url()`, and `z.flattenError(...)`.
+- Preserved email and website trimming by piping the trimmed string schema into the modern format validators rather than dropping normalization.
+- Verification passed: `npm run type-check` from `backend/`.
+- Full `npm run test:http` result: 366 passed and 5 unrelated failed across 371 tests. Failures were two employee role-case assertions (`STAFF` versus `Staff`), one biometric duplicate-upsert count, and two recycle-bin audit-action assertions (`updated` versus expected `restored`). These files were not changed by this task.
+- A targeted source scan found none of the deprecated Zod patterns or nested sort ternaries remaining. No new SonarQube analysis was run, so server closure awaits the next scan.
+
+### Recruitment controllers SonarQube remediation
+
+Scope: seven unique controllers under `backend/modules/recruitment/controllers/`; the duplicated `hiring-request.controller.ts` request was handled once.
+
+- Read full SonarQube descriptions for `typescript:S2681` (multiline blocks and misleading control flow), `typescript:S2933` (constructor-only fields should be readonly), and `typescript:S1874` (replace deprecated APIs using library guidance).
+- `candidate-interview.controller.ts`: replaced 11 chained UUID validators with `z.uuid()` and three chained datetime validators with `z.iso.datetime()`.
+- `candidate.controller.ts`: replaced 19 chained UUID validators, three `error.flatten()` calls, and one chained email validator; reformatted `getApprovalContext` into a normal multiline `try` block so the job-ID guard cannot be misread as covering later statements.
+- `employment-contract.controller.ts`: replaced four deprecated `error.flatten()` calls with `z.flattenError(...)`.
+- `hire-data.controller.ts`: replaced the branch UUID validator with `z.uuid()`.
+- `hiring-request.controller.ts`: replaced the ID schema with `z.uuid()` and four deprecated error-flattening calls with `z.flattenError(...)`.
+- `recruitment-job.controller.ts`: marked the service field readonly, modernized UUID/error handling, and removed two deprecated `z.number().finite()` calls because Zod 4 rejects non-finite numbers by default.
+- `recruitment-template.controller.ts`: marked the service field readonly and modernized UUID/error handling.
+- Verification passed: backend `npm run type-check`.
+- Verification passed: recruitment and candidate-interview HTTP suites, 9/9 tests across two suites.
+- `git diff --check -- backend/modules/recruitment/controllers` passed. Review found only the intended controller changes.
+- Other recruitment service edits and `candidate-interview.http.test.mjs` already present in the worktree were preserved rather than overwritten.
+- No new SonarQube analysis was run, so server closure awaits the next scan.
+
+### Offer-letter controller SonarQube remediation
+
+Target file:
+
+`backend/modules/recruitment/controllers/offer-letter.controller.ts`
+
+- The server analysis had no open entry for this file, but the current source contained five `typescript:S1874` deprecations.
+- Using the previously read full rule description and Zod guidance, replaced the chained UUID validator with `z.uuid()` and four `error.flatten()` calls with `z.flattenError(...)`.
+- Verification passed: recruitment and candidate-interview HTTP suites reported 9/9 tests passed.
+- Verification passed: backend `npm run type-check` and `git diff --check` for the file.
+- A targeted source scan found no chained UUID validator or deprecated error-flattening call remaining. No new SonarQube analysis was run.
+
+### Reference controller SonarQube remediation
+
+Target file:
+
+`backend/modules/reference-tools/reference/controllers/reference.controller.ts`
+
+- Read full rule descriptions for `typescript:S3863`, `typescript:S2681`, and `typescript:S7773`; applied the previously read `typescript:S1874` guidance to local Zod deprecations.
+- Merged the two `http-error.js` imports into one `ForbiddenError, ValidationError` import.
+- Reformatted `deleteJobStatus` into a clear multiline `try` block so the ID guard is visually separate from subsequent unconditional statements.
+- Replaced global `parseInt` with `Number.parseInt`, preserving the radix-10 behavior.
+- Replaced 12 chained Zod UUID validators with `z.uuid()` and three deprecated `error.flatten()` calls with `z.flattenError(...)`.
+- Verification passed: reference/tools HTTP suite reported 41/41 tests passed.
+- Verification passed: backend `npm run type-check` and `git diff --check` for the file.
+- No new SonarQube analysis was run, so server closure awaits the next scan.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration

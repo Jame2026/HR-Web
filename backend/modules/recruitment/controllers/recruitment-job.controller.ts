@@ -6,7 +6,7 @@ import { assertRecordAccess, requireModuleAccess } from '../../../middleware/gua
 import { recruitmentJobService, RecruitmentJobService } from '../services/recruitment-job.service.js';
 import { ValidationError } from '../../../utils/http-error.js';
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const statusSchema = z.object({ status: z.enum(['active', 'closed']) }).strict();
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -15,7 +15,7 @@ const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
 const jobFieldsSchema = z.object({
   title: z.string().trim().min(1).max(500), department: z.string().trim().max(500).nullable().optional(),
   branch_id: uuid.nullable().optional(), description: z.string().max(20000).nullable().optional(), location: z.string().trim().max(500).nullable().optional(),
-  salary_min: z.number().finite().min(0).max(9999999999.99).nullable().optional(), salary_max: z.number().finite().min(0).max(9999999999.99).nullable().optional(),
+  salary_min: z.number().min(0).max(9999999999.99).nullable().optional(), salary_max: z.number().min(0).max(9999999999.99).nullable().optional(),
   type: z.string().trim().max(100).nullable().optional(), closing_date: dateOnly,
 }).strict();
 const jobSchema = jobFieldsSchema.refine((value) => value.salary_min == null || value.salary_max == null || value.salary_min <= value.salary_max, { message: 'Minimum salary cannot exceed maximum salary', path: ['salary_max'] });
@@ -23,14 +23,14 @@ const jobPatchSchema = jobFieldsSchema.partial().refine((value) => Object.keys(v
   .refine((value) => value.salary_min == null || value.salary_max == null || value.salary_min <= value.salary_max, { message: 'Minimum salary cannot exceed maximum salary', path: ['salary_max'] });
 
 export class RecruitmentJobController extends BaseController {
-  constructor(private service: RecruitmentJobService = recruitmentJobService) { super(); }
+  constructor(private readonly service: RecruitmentJobService = recruitmentJobService) { super(); }
   private actor(req: Request) { return { id: req.user!.id, name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' }; }
   private async access(req: Request) { return requireModuleAccess(req, 'hire'); }
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const query = z.object({ branchId: uuid.optional(), status: z.enum(['active', 'closed']).optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid job query', query.error.flatten());
+      if (!query.success) throw new ValidationError('Invalid job query', z.flattenError(query.error));
       const access = await this.access(req);
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
       const branchId = query.data.branchId || (access.global ? null : access.branchId);
@@ -40,7 +40,7 @@ export class RecruitmentJobController extends BaseController {
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = jobSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid job posting', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid job posting', z.flattenError(parsed.error));
       const key = uuid.safeParse(req.get('Idempotency-Key'));
       if (!key.success) throw new ValidationError('Provide a UUID Idempotency-Key header');
       const access = await this.access(req);
@@ -55,7 +55,7 @@ export class RecruitmentJobController extends BaseController {
     try {
       const id = uuid.safeParse(req.params.id), parsed = jobPatchSchema.safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid job posting ID');
-      if (!parsed.success) throw new ValidationError('Invalid job posting update', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid job posting update', z.flattenError(parsed.error));
       await this.service.update(id.data, parsed.data, await this.access(req), this.actor(req));
       return this.ok(res, { id: id.data });
     } catch (error) { next(error); }
@@ -64,7 +64,7 @@ export class RecruitmentJobController extends BaseController {
     try {
       const id = uuid.safeParse(req.params.id), parsed = statusSchema.safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid job posting ID');
-      if (!parsed.success) throw new ValidationError('Invalid job status', parsed.error.flatten());
+      if (!parsed.success) throw new ValidationError('Invalid job status', z.flattenError(parsed.error));
       await this.service.setStatus(id.data, parsed.data.status, await this.access(req), this.actor(req));
       return this.ok(res, { id: id.data, status: parsed.data.status });
     } catch (error) { next(error); }

@@ -10,7 +10,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../../../utils/ht
 
 // Mounted by the already authenticated organization router.
 const router = Router();
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/, 'Use HH:MM:SS');
 const text = (max: number) => z.string().trim().max(max).nullable().optional();
 const siteSchema = z.object({
@@ -18,8 +18,8 @@ const siteSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: text(2000), site_type: text(100), address: text(2000), city: text(200),
   province: text(200), postal_code: text(50), country: text(200), phone_number: text(100),
-  email: z.string().trim().email().max(320).nullable().optional(),
-  website: z.string().trim().url().max(2000).refine((value) => /^https?:\/\//i.test(value), 'Use an HTTP(S) website').nullable().optional(),
+  email: z.string().trim().pipe(z.email().max(320)).nullable().optional(),
+  website: z.string().trim().pipe(z.url().max(2000).refine((value) => /^https?:\/\//i.test(value), 'Use an HTTP(S) website')).nullable().optional(),
   status: z.enum(['active', 'disabled']).optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
@@ -39,6 +39,12 @@ const siteSchema = z.object({
 const updateSchema = siteSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
 type SiteInput = Partial<z.infer<typeof siteSchema>>;
 
+function compareText(a: string, b: string) {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 function id(value: unknown): string {
   const result = uuid.safeParse(value);
   if (!result.success) throw new ValidationError('Invalid record ID');
@@ -46,9 +52,9 @@ function id(value: unknown): string {
 }
 function parseInput(body: unknown, create: boolean): SiteInput {
   const parsed = (create ? siteSchema : updateSchema).safeParse(body);
-  if (!parsed.success) throw new ValidationError('Invalid work site', parsed.error.flatten());
+  if (!parsed.success) throw new ValidationError('Invalid work site', z.flattenError(parsed.error));
   return { ...parsed.data, ...(parsed.data.branch_id ? { branch_id: parsed.data.branch_id.toLowerCase() } : {}),
-    ...(parsed.data.additional_branch_ids ? { additional_branch_ids: [...new Set(parsed.data.additional_branch_ids.map((value) => value.toLowerCase()))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) } : {}) };
+    ...(parsed.data.additional_branch_ids ? { additional_branch_ids: [...new Set(parsed.data.additional_branch_ids.map((value) => value.toLowerCase()))].sort(compareText) } : {}) };
 }
 const toTime = (value: string | undefined) => value === undefined ? undefined : new Date(`1970-01-01T${value}Z`);
 function siteData(input: SiteInput) {
@@ -132,7 +138,8 @@ router.get('/work-sites', async (req, res, next) => {
     const settings = keys.length ? await prisma.system_settings.findMany({ where: { key: { in: keys } }, select: { key: true, value: true } }) : [];
     const settingsMap = new Map(settings.map((setting) => [setting.key, setting.value]));
     return res.json({ success: true, data: rows.map((site) => {
-      const rawTime = settingsMap.get(`site_auto_checkout_time_${site.id}`) || '18:00:00';
+      const storedTime = settingsMap.get(`site_auto_checkout_time_${site.id}`);
+      const rawTime = typeof storedTime === 'string' && storedTime.length > 0 ? storedTime : '18:00:00';
       const checkoutTime = rawTime.length === 5 ? `${rawTime}:00` : rawTime;
       return { ...serializeModelRow('work_locations', site), auto_checkout_time: time.safeParse(checkoutTime).success ? checkoutTime : '18:00:00',
         is_auto_checkout_enabled: settingsMap.get(`site_auto_checkout_enabled_${site.id}`) !== 'false' };
@@ -144,7 +151,7 @@ router.post('/work-sites', async (req, res, next) => {
   try {
     const access = await requireModuleAccess(req, 'branches');
     const input = parseInput(req.body, true);
-    const branchIds = [...new Set([input.branch_id!, ...(input.additional_branch_ids || [])])].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    const branchIds = [...new Set([input.branch_id!, ...(input.additional_branch_ids || [])])].sort(compareText);
     const receipt = requestReceipt(req, { action: 'create', input });
     const siteIds = await prisma.$transaction(async (tx) => {
       await lockWrites(tx);

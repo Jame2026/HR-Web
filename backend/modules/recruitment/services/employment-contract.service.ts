@@ -23,8 +23,9 @@ export class EmploymentContractService {
 
   async list(req: Request, candidateId?: string) {
     const access = await requireModuleAccess(req, 'hire');
+    const branchFilter = !access.global && access.branchId ? { branch_id: access.branchId } : {};
     const rows = await prisma.employment_contracts.findMany({
-      where: { deleted_at: null, ...(candidateId ? { candidate_id: candidateId } : {}), ...(access.global ? {} : access.branchId ? { branch_id: access.branchId } : {}) },
+      where: { deleted_at: null, ...(candidateId ? { candidate_id: candidateId } : {}), ...branchFilter },
       orderBy: { created_at: 'desc' }, take: 1000,
     });
     return rows.map((row) => serializeModelRow('employment_contracts', row));

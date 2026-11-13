@@ -2,6 +2,27 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { NotFoundError } from '../../../utils/http-error.js';
 
+function extractPanelIds(notes: string): string[] {
+  const length = notes.length;
+  const nextNonSpace = new Uint32Array(length + 1);
+  const nextLineBreak = new Uint32Array(length + 1);
+  const nextClosingBracket = new Uint32Array(length + 1);
+  nextNonSpace[length] = nextLineBreak[length] = nextClosingBracket[length] = length;
+  for (let i = length - 1; i >= 0; i--) {
+    nextNonSpace[i] = /\s/.test(notes[i]) ? nextNonSpace[i + 1] : i;
+    nextLineBreak[i] = /[\r\n\u2028\u2029]/.test(notes[i]) ? i : nextLineBreak[i + 1];
+    nextClosingBracket[i] = notes[i] === ']' ? i : nextClosingBracket[i + 1];
+  }
+  for (const match of notes.matchAll(/\[PanelIds:/gi)) {
+    const start = nextNonSpace[match.index + match[0].length];
+    const end = nextClosingBracket[start];
+    if (end < length && end < nextLineBreak[start]) {
+      return notes.slice(start, end).split(',').map((id) => id.trim()).filter(Boolean);
+    }
+  }
+  return [];
+}
+
 export class CandidateInterviewService {
   async recordEvaluation(candidateId: string, input: { interviewId?: string; interviewerId: string | null; date: Date; score: number; feedback: string; notes: string; documents?: unknown[]; evidence?: Record<string, unknown> }) {
     return prisma.$transaction(async (tx) => {
@@ -35,8 +56,7 @@ export class CandidateInterviewService {
     });
     if (!interview) return false;
     if (interview.interviewer_id === employeeId) return true;
-    const panelIds = interview.notes?.match(/\[PanelIds:\s*(.*?)\]/i)?.[1]
-      .split(',').map((id) => id.trim()).filter(Boolean) || [];
+    const panelIds = interview.notes ? extractPanelIds(interview.notes) : [];
     return panelIds.includes(employeeId);
   }
   async isAssignedInterviewer(interviewId: string, employeeId?: string | null) {

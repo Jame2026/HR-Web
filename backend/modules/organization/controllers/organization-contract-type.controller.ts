@@ -15,7 +15,12 @@ async function requireCompanyOrganizationAccess(req: Request) {
   const role = assignment?.app_roles;
   if (!role || role.branch_id || !(role.is_admin || role.allowed_modules.includes('*') || role.allowed_modules.includes('branches') || role.allowed_modules.includes('organization'))) throw new ForbiddenError('Company-wide organization access is required');
 }
-function validId(id: string) { if (!z.string().uuid().safeParse(id).success) throw new ValidationError('Invalid record ID'); return id; }
+function validId(id: string) {
+  if (!z.uuid().safeParse(id).success) {
+    throw new ValidationError('Invalid record ID');
+  }
+  return id;
+}
 function organizationAudit(req: Request, entityType: string, description: string) { return { actorName: req.user?.email || req.user!.id, actorRole: req.user?.role || 'Staff', entityType, description }; }
 const contractTypeSchema = z.object({
   name: z.string().trim().min(1).max(200),

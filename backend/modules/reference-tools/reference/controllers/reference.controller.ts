@@ -2,10 +2,9 @@ import { routeParam } from '../../../../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../../../controllers/base.controller.js';
 import { referenceDataService } from '../services/reference-data.service.js';
-import { ValidationError } from '../../../../utils/http-error.js';
+import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { z } from 'zod';
 import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { ForbiddenError } from '../../../../utils/http-error.js';
 
 export class ReferenceController extends BaseController {
   private async assertBranchesAccess(req: Request) {
@@ -24,14 +23,14 @@ export class ReferenceController extends BaseController {
         status: z.enum(['active', 'disabled']),
         sort_order: z.number().int().min(0).max(10000),
       }).strict().safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid job status', body.error.flatten());
+      if (!body.success) throw new ValidationError('Invalid job status', z.flattenError(body.error));
       return this.created(res, await referenceDataService.createJobStatus(body.data));
     } catch (error) { next(error); }
   };
   updateJobStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.assertBranchesAccess(req);
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.object({
         name: z.string().trim().min(1).max(200).optional(),
         code: z.string().trim().max(100).optional(),
@@ -42,10 +41,17 @@ export class ReferenceController extends BaseController {
       return this.ok(res, await referenceDataService.updateJobStatus(id.data, body.data));
     } catch (error) { next(error); }
   };
-  deleteJobStatus = async (req: Request, res: Response, next: NextFunction) => { try { await this.assertBranchesAccess(req); const id = z.string().uuid().safeParse(req.params.id); if (!id.success) throw new ValidationError('Invalid job status ID'); return this.ok(res, await referenceDataService.deleteJobStatus(id.data)); } catch (error) { next(error); } };
+  deleteJobStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.assertBranchesAccess(req);
+      const id = z.uuid().safeParse(req.params.id);
+      if (!id.success) throw new ValidationError('Invalid job status ID');
+      return this.ok(res, await referenceDataService.deleteJobStatus(id.data));
+    } catch (error) { next(error); }
+  };
   saveBranchWorkingHours = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid branch ID');
       const result = await referenceDataService.saveBranchWorkingHours(id.data, req.body);
       return this.ok(res, result, 'Branch working hours saved');
@@ -54,7 +60,7 @@ export class ReferenceController extends BaseController {
 
   updateBranchProfile = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       const body = z.record(z.string(), z.unknown()).safeParse(req.body);
       if (!id.success || !body.success) throw new ValidationError('Invalid branch profile update');
       const allowed = new Set(['name','company_name','manager_name','status','location','registration_no','vat_no','industry','currency','rounding_digit','logo_url','physical_address','physical_city','physical_province','physical_postal_code','physical_country','mailing_address','mailing_city','mailing_province','mailing_postal_code','mailing_country','phone_number','email','website','legal_tax_number','legal_name','legal_business_activity','legal_address','legal_phone_number','legal_email','latitude','longitude','geofence_radius_m','is_biometrics_enabled']);
@@ -65,11 +71,11 @@ export class ReferenceController extends BaseController {
 
   updateScheduleSettings = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = z.string().uuid().safeParse(req.params.id);
+      const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid branch or work location ID');
       const scope = req.params.scope === 'branches' ? 'branch' : 'work-location';
       const body = z.object({ settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).strict().safeParse(req.body);
-      if (!body.success) throw new ValidationError('Invalid schedule settings', body.error.flatten());
+      if (!body.success) throw new ValidationError('Invalid schedule settings', z.flattenError(body.error));
       const updated = await referenceDataService.updateScheduleSettings(scope, id.data, body.data.settings);
       return this.ok(res, updated, 'Schedule settings updated');
     } catch (err) { next(err); }
@@ -128,19 +134,19 @@ export class ReferenceController extends BaseController {
   };
   createWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
     const access = await this.assertBranchesAccess(req);
-    const body = z.object({ branch_id: z.string().uuid() }).passthrough().safeParse(req.body);
+    const body = z.object({ branch_id: z.uuid() }).passthrough().safeParse(req.body);
     if (!body.success) throw new ValidationError('A valid branch_id is required for a work location');
     assertRecordAccess(access, { branchId: body.data.branch_id }, { allowOwn: false });
     return this.created(res, await referenceDataService.createWorkLocation(req.body));
   } catch (error) { next(error); } };
   updateWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
     const access = await this.assertBranchesAccess(req);
-    const id = z.string().uuid().parse(req.params.id);
+    const id = z.uuid().parse(req.params.id);
     const existing = await referenceDataService.getWorkLocationScope(id);
     if (!existing) throw new ValidationError('Work location not found');
     assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
     if (req.body?.branch_id !== undefined) {
-      const branchId = z.string().uuid().safeParse(req.body.branch_id);
+      const branchId = z.uuid().safeParse(req.body.branch_id);
       if (!branchId.success) throw new ValidationError('Invalid branch_id');
       assertRecordAccess(access, { branchId: branchId.data }, { allowOwn: false });
     }
@@ -148,7 +154,7 @@ export class ReferenceController extends BaseController {
   } catch (error) { next(error); } };
   setDefaultWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
     const access = await this.assertBranchesAccess(req);
-    const id = z.string().uuid().parse(req.params.id);
+    const id = z.uuid().parse(req.params.id);
     const existing = await referenceDataService.getWorkLocationScope(id);
     if (!existing) throw new ValidationError('Work location not found');
     assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
@@ -156,7 +162,7 @@ export class ReferenceController extends BaseController {
   } catch (error) { next(error); } };
   deleteWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
     const access = await this.assertBranchesAccess(req);
-    const id = z.string().uuid().parse(req.params.id);
+    const id = z.uuid().parse(req.params.id);
     const existing = await referenceDataService.getWorkLocationScope(id);
     if (!existing) throw new ValidationError('Work location not found');
     assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
@@ -196,8 +202,8 @@ export class ReferenceController extends BaseController {
   };
   getLeaveApprovalFlows = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ unitId: z.string().uuid().optional() }).strict().safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid approval flow scope', query.error.flatten());
+      const query = z.object({ unitId: z.uuid().optional() }).strict().safeParse(req.query);
+      if (!query.success) throw new ValidationError('Invalid approval flow scope', z.flattenError(query.error));
       const access = await getModuleAccess(req, 'branches');
       if (!access.hasModule) throw new ForbiddenError('Branch management access is required');
       if (query.data.unitId) assertRecordAccess(access, { branchId: query.data.unitId }, { allowOwn: false });
@@ -209,7 +215,7 @@ export class ReferenceController extends BaseController {
     try {
       const access = await getModuleAccess(req, 'branches');
       if (!access.hasModule) throw new ForbiddenError('Branch management access is required');
-      const unitId = z.string().uuid().safeParse(req.body?.unit_id);
+      const unitId = z.uuid().safeParse(req.body?.unit_id);
       if (!unitId.success) throw new ValidationError('Approval flow must reference a valid branch ID');
       assertRecordAccess(access, { branchId: unitId.data }, { allowOwn: false });
       return this.ok(res, await referenceDataService.upsertLeaveApprovalFlow(req.body));
@@ -221,7 +227,7 @@ export class ReferenceController extends BaseController {
 
   getHolidays = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const year = req.query.year ? parseInt(req.query.year as string, 10) : new Date().getFullYear();
+      const year = req.query.year ? Number.parseInt(req.query.year as string, 10) : new Date().getFullYear();
       const branchId = req.query.branchId as string | undefined;
       const holidays = await referenceDataService.getHolidays(year, branchId);
       return this.ok(res, holidays, 'Holidays retrieved');

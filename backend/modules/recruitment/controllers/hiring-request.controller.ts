@@ -5,13 +5,13 @@ import { hiringRequestService } from '../services/hiring-request.service.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import { CreateHiringRequestSchema, HiringRequestAssignmentSchema, HiringRequestDecisionSchema, HiringRequestListSchema, UpdateHiringRequestSchema } from '../validators/hiring-request.validator.js';
 
-const idSchema = z.string().uuid();
+const idSchema = z.uuid();
 
 export class HiringRequestController extends BaseController {
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const query = HiringRequestListSchema.safeParse(req.query);
-      if (!query.success) throw new ValidationError('Invalid hiring requisition filters', query.error.flatten());
+      if (!query.success) throw new ValidationError('Invalid hiring requisition filters', z.flattenError(query.error));
       return this.ok(res, await hiringRequestService.list(req, query.data.branchId));
     } catch (error) { next(error); }
   };
@@ -27,7 +27,7 @@ export class HiringRequestController extends BaseController {
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = CreateHiringRequestSchema.safeParse(req.body);
-      if (!input.success) throw new ValidationError('Invalid hiring requisition', input.error.flatten());
+      if (!input.success) throw new ValidationError('Invalid hiring requisition', z.flattenError(input.error));
       return this.created(res, await hiringRequestService.create(req, input.data));
     } catch (error) { next(error); }
   };
@@ -36,7 +36,7 @@ export class HiringRequestController extends BaseController {
     try {
       const id = idSchema.safeParse(req.params.id);
       const input = UpdateHiringRequestSchema.safeParse(req.body);
-      if (!id.success || !input.success) throw new ValidationError('Invalid hiring requisition update', input.success ? undefined : input.error.flatten());
+      if (!id.success || !input.success) throw new ValidationError('Invalid hiring requisition update', input.success ? undefined : z.flattenError(input.error));
       return this.ok(res, await hiringRequestService.update(req, id.data, input.data));
     } catch (error) { next(error); }
   };
@@ -45,7 +45,7 @@ export class HiringRequestController extends BaseController {
     try {
       const id = idSchema.safeParse(req.params.id);
       const input = HiringRequestAssignmentSchema.safeParse(req.body);
-      if (!id.success || !input.success) throw new ValidationError('Invalid recruiter assignment', input.success ? undefined : input.error.flatten());
+      if (!id.success || !input.success) throw new ValidationError('Invalid recruiter assignment', input.success ? undefined : z.flattenError(input.error));
       return this.ok(res, await hiringRequestService.assignRecruiter(req, id.data, input.data.employeeId));
     } catch (error) { next(error); }
   };
@@ -54,7 +54,7 @@ export class HiringRequestController extends BaseController {
     try {
       const id = idSchema.safeParse(req.params.id);
       const input = HiringRequestDecisionSchema.safeParse(req.body);
-      if (!id.success || !input.success) throw new ValidationError('Invalid hiring requisition decision', input.success ? undefined : input.error.flatten());
+      if (!id.success || !input.success) throw new ValidationError('Invalid hiring requisition decision', input.success ? undefined : z.flattenError(input.error));
       return this.ok(res, await hiringRequestService.decide(req, id.data, input.data.action, input.data.reason));
     } catch (error) { next(error); }
   };

@@ -16,7 +16,7 @@ const router = Router();
 const divisionFields = {
   name: z.string().trim().min(1).max(200),
   code: z.string().trim().max(100).nullable(),
-  head_of_division_id: z.string().uuid().nullable(),
+  head_of_division_id: z.uuid().nullable(),
   head_of_division_name: z.string().trim().max(200).nullable(),
   status: z.enum(['active', 'disabled']),
 };

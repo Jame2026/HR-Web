@@ -25,7 +25,7 @@ const updatePositionSchema = z.object(positionFields)
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
 const importPositionsSchema = z.object({ positions: z.array(createPositionSchema).min(1).max(100) }).strict();
-const bulkDeletePositionsSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }).strict();
+const bulkDeletePositionsSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100) }).strict();
 
 router.post('/positions', validateBody(createPositionSchema), asyncHandler(async (req, res) => {
   await requireCompanyOrganizationAccess(req);

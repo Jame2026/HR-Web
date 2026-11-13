@@ -16,7 +16,7 @@ router.use(authenticate);const positionFields = {
 const createPositionSchema = z.object(positionFields).strict();
 const updatePositionSchema = z.object(positionFields).partial().strict().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
 const importPositionsSchema = z.object({ positions: z.array(createPositionSchema).min(1).max(100) }).strict();
-const bulkDeletePositionsSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }).strict();
+const bulkDeletePositionsSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100) }).strict();
 
 async function requireCompanyOrganizationAccess(req: Request) {
   await requireModuleAccess(req, 'branches');
@@ -30,7 +30,7 @@ async function requireCompanyOrganizationAccess(req: Request) {
   }
 }
 function validId(id: string) {
-  if (!z.string().uuid().safeParse(id).success) throw new ValidationError('Invalid record ID');
+  if (!z.uuid().safeParse(id).success) throw new ValidationError('Invalid record ID');
   return id;
 }
 function invalidate() {

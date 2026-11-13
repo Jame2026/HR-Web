@@ -15,9 +15,9 @@ const router = Router();
 
 const departmentFields = {
   name: z.string().trim().min(1).max(200),
-  parent_department_id: z.string().uuid().nullable(),
+  parent_department_id: z.uuid().nullable(),
   parent_department_name: z.string().trim().max(200).nullable(),
-  head_of_department_id: z.string().uuid().nullable(),
+  head_of_department_id: z.uuid().nullable(),
   head_of_department_name: z.string().trim().max(200).nullable(),
   sort_order: z.number().int().min(0).max(100000),
   status: z.enum(['active', 'disabled']),
