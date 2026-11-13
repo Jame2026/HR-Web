@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios04(context: E2EContext) {
@@ -97,7 +98,7 @@ export async function runScenarios04(context: E2EContext) {
     // -------------------------------------------------------------------------
     console.log('\n▶ [5/13] Checking Documents & Folder Persistence...');
     await step('Documents', 'document folder create/list/update/delete round-trips through Prisma', async () => {
-      const folderId = `e2e_folder_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const folderId = `e2e_folder_${Date.now()}_${randomSuffix()}`;
       const childId = `${folderId}_child`;
       const branchId = adminAssignment?.app_roles?.branch_id ?? null;
       let created = false;

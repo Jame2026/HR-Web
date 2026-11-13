@@ -99,6 +99,7 @@ abstract class Builder<T> implements PromiseLike<Result<T>> {
 
   protected abstract run(): Promise<Result<T>>;
 
+  // NOSONAR: intentional thenable (Supabase-style builder) so callers can `await` the query directly.
   then<A = Result<T>, B = never>(onFulfilled?: ((value: Result<T>) => A | PromiseLike<A>) | null, onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null) {
     const run = this.unsupported ? Promise.resolve(fail<T>(new Error(this.unsupported))) : this.run().catch((err) => fail<T>(err));
     return run.then(onFulfilled, onRejected);

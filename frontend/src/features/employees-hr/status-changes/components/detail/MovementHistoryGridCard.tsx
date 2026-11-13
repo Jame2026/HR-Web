@@ -161,7 +161,10 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
       </div>
 
       <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse border border-black dark:border-slate-500 table-fixed bg-white dark:bg-slate-900">
+        <table
+          role="presentation"
+          className="w-full min-w-[720px] border-collapse border border-black dark:border-slate-500 table-fixed bg-white dark:bg-slate-900"
+        >
           <tbody>
             <tr>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">

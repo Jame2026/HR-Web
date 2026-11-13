@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios01(context: E2EContext) {
@@ -41,7 +42,7 @@ export async function runScenarios01(context: E2EContext) {
     await step('Reports', 'headcount report honors active/deleted and branch filters in Prisma', async () => {
       const branch = await prisma.branches.findFirst({ select: { id: true } });
       if (!branch) throw new Error('A branch is required for the report filter check');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       let employeeId: string | null = null;
       try {
         const employee = await prisma.employees.create({ data: {
@@ -62,7 +63,7 @@ export async function runScenarios01(context: E2EContext) {
     await step('Hiring', 'candidate profile update rejects recruiter assignment from a different job branch', async () => {
       const branches = await prisma.branches.findMany({ select: { id: true }, take: 2, orderBy: { id: 'asc' } });
       if (branches.length < 2) throw new Error('Two branches are required for the recruiter-scope check');
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       let jobId: string | null = null;
       let recruiterId: string | null = null;
       let candidateId: string | null = null;

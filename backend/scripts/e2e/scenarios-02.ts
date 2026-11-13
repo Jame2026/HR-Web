@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios02(context: E2EContext) {
@@ -11,7 +12,7 @@ export async function runScenarios02(context: E2EContext) {
 
 
     await step('Profile', 'auth profile metadata and password changes persist atomically with session revocation', async () => {
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const userId = crypto.randomUUID();
       const email = `e2e_auth_profile_${suffix}@example.test`;
       const initialPassword = `Initial-${suffix}-pw`;
@@ -68,7 +69,7 @@ export async function runScenarios02(context: E2EContext) {
     });
 
     await step('Profile', 'PATCH /api/v1/employees/:id persists profile name and linked account display name atomically', async () => {
-      const email = `e2e_profile_${Date.now()}_${Math.random().toString(36).slice(2, 7)}@example.test`;
+      const email = `e2e_profile_${Date.now()}_${randomSuffix()}@example.test`;
       let employeeId: string | null = null;
       let assignmentId: bigint | null = null;
       try {
@@ -104,7 +105,7 @@ export async function runScenarios02(context: E2EContext) {
     });
 
     await step('Profile', 'professional profile edits synchronize linked candidates atomically', async () => {
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       const candidateCode = `E2E_CANDIDATE_${suffix}`;
       let candidateId: string | null = null;
       let employeeId: string | null = null;

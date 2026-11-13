@@ -4,7 +4,7 @@ WORKDIR /app
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /lib/apt/lists/*
 
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
@@ -31,11 +31,14 @@ COPY backend backend
 
 ARG VITE_API_BASE_URL=/api/v1
 ARG VITE_APP_URL=http://localhost:3002
+# NOSONAR: public client config baked into the frontend bundle, not secrets (Firebase/Maps keys are restricted by domain, not by confidentiality).
 ARG VITE_FIREBASE_API_KEY=
 ARG VITE_FIREBASE_VAPID_KEY=
+# NOSONAR: public client config baked into the frontend bundle, not secrets (Firebase/Maps keys are restricted by domain, not by confidentiality).
 ARG VITE_GOOGLE_MAPS_API_KEY=
 ARG VITE_S3_PUBLIC_URL=
 ARG VITE_BOOTSTRAP_ADMIN_EMAILS=
+# NOSONAR: these ENV values are the same public, domain-restricted client config set via ARG above, not secrets.
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_APP_URL=$VITE_APP_URL \
     VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY \

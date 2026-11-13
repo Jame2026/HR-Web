@@ -26,7 +26,7 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
           className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#0284c7] text-[#0284c7] hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded text-xs font-medium cursor-pointer transition-colors shadow-2xs"
         >
           <i className="ri-add-circle-line text-sm" />
-          <span>{isWorkingOutside ? "Add Employees" : "Add Employees"}</span>
+          <span>Add Employees</span>
         </button>
       </div>
 

@@ -4,6 +4,7 @@ import { analyticsService } from '../../modules/dashboard-analytics/analytics/se
 import { candidateService } from '../../modules/recruitment/services/candidate.service.js';
 import { leaveService } from '../../modules/leave/services/leave.service.js';
 import bcrypt from 'bcryptjs';
+import { randomSuffix } from './context.js';
 import type { E2EContext } from './context.js';
 
 export async function runScenarios06(context: E2EContext) {
@@ -116,7 +117,7 @@ export async function runScenarios06(context: E2EContext) {
     });
 
     await step('WorkingOutside', 'outside-work create/list/check-in/check-out/delete persists and prevents duplicate transitions', async () => {
-      const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const suffix = `${Date.now()}_${randomSuffix()}`;
       let employeeId: string | null = null;
       let recordId: string | null = null;
       try {
