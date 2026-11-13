@@ -68,7 +68,6 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
 
 
       <AttendanceControlBar
-        canManage={canManage}
         filteredRecordsCount={filters.filteredRecords.length}
         searchQuery={filters.searchQuery}
         setSearchQuery={filters.setSearchQuery}
@@ -103,8 +102,6 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         setFilterBranch={filters.setFilterBranch}
         filterWorkLocation={filters.filterWorkLocation}
         setFilterWorkLocation={filters.setFilterWorkLocation}
-        viewMode={filters.viewMode}
-        setViewMode={filters.setViewMode}
         todayYMD={todayYMD}
         records={filters.filteredRecords}
         isFourPunchMode={isFourPunchMode}

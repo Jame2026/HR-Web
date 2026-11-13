@@ -1,11 +1,10 @@
 import { memo } from "react";
-import type { DatePreset, ViewMode, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
+import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
 import { AttendanceFilterSelects } from "./AttendanceFilterSelects";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
 
 interface AttendanceControlBarProps {
-  canManage: boolean;
   filteredRecordsCount: number;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -24,7 +23,6 @@ interface AttendanceControlBarProps {
   branches?: { id: string; name: string }[];
   filterBranch?: string; setFilterBranch?: (branch: string) => void;
   filterWorkLocation: string; setFilterWorkLocation: (id: string) => void;
-  viewMode?: ViewMode; setViewMode?: (mode: ViewMode) => void;
   todayYMD: string;
   records?: AttendanceRecord[];
   summaries?: EmployeeSummaryItem[];
@@ -52,13 +50,13 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
     searchQuery || (filterBranch && filterBranch !== "all") || (filterDivision && filterDivision !== "all") || (filterDepartment && filterDepartment !== "all") || (filterRole && filterRole !== "all") ||
     (filterEmploymentType && filterEmploymentType !== "all") || Boolean(filterEmployeeLevel) ||
     (filterStatus && filterStatus !== "all") || (filterWorkLocation && filterWorkLocation !== "all") ||
-    (filterDatePreset && filterDatePreset !== "this_month")
+    (filterDatePreset && filterDatePreset !== "today")
   );
 
   const handleResetFilters = () => {
     setSearchQuery(""); setFilterBranch?.(""); setFilterDivision?.("all"); setFilterDepartment("all"); setFilterRole?.("all");
     setFilterEmploymentType?.("all"); setFilterEmployeeLevel?.(""); setFilterStatus("all");
-    setFilterWorkLocation("all"); setFilterDatePreset("this_month"); setFromDate(""); setToDate(""); setSingleDate(todayYMD);
+    setFilterWorkLocation("all"); setFilterDatePreset("today"); setFromDate(""); setToDate(""); setSingleDate(todayYMD);
     if (typeof window !== "undefined") {
       localStorage.removeItem("hrm_attendance_filters_v3");
     }

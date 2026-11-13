@@ -2,7 +2,6 @@ import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, getModuleAccess, requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
-import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import type { z } from 'zod';
@@ -14,10 +13,20 @@ type Decision = z.infer<typeof OfferDecisionSchema>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function buildOfferDocument(offer: Prisma.offer_lettersGetPayload<{}>, input: Decision, actorName: string, now: Date) {
-  const stageKey = input.action === 'issue' ? 'offer' : input.action === 'accept' ? 'accepted' : 'rejected';
-  const name = input.action === 'issue' ? `Official Offer Letter - ${offer.offer_number}` : input.action === 'accept' ? `Signed Offer Acceptance - ${offer.offer_number}` : `Offer Decline Record - ${offer.offer_number}`;
+  let stageKey = 'rejected';
+  let name = `Offer Decline Record - ${offer.offer_number}`;
+  let notes = `Decline reason: ${input.rejectionReason || 'None specified'}`;
+  if (input.action === 'issue') {
+    stageKey = 'offer';
+    name = `Official Offer Letter - ${offer.offer_number}`;
+    notes = `Issued by ${actorName}. Valid until ${input.expiryDate || 'seven days from issue'}`;
+  } else if (input.action === 'accept') {
+    stageKey = 'accepted';
+    name = `Signed Offer Acceptance - ${offer.offer_number}`;
+    notes = `Candidate accepted offer. Confirmed start: ${offer.target_start_date.toISOString().slice(0, 10)}`;
+  }
   const url = input.action === 'issue' ? `#offer-letter-${offer.offer_number}` : input.signedDoc?.url || `#offer-decision-${offer.offer_number}`;
-  const document = { name, url, size: input.signedDoc?.size ?? 0, type: input.signedDoc?.type || 'application/pdf', uploaded_at: now.toISOString(), stage_key: stageKey, notes: input.action === 'issue' ? `Issued by ${actorName}. Valid until ${input.expiryDate || 'seven days from issue'}` : input.action === 'accept' ? `Candidate accepted offer. Confirmed start: ${offer.target_start_date.toISOString().slice(0, 10)}` : `Decline reason: ${input.rejectionReason || 'None specified'}` };
+  const document = { name, url, size: input.signedDoc?.size ?? 0, type: input.signedDoc?.type || 'application/pdf', uploaded_at: now.toISOString(), stage_key: stageKey, notes };
   return { stageKey, document };
 }
 
@@ -61,7 +70,7 @@ export class OfferLetterService {
       deleted_at: null,
       ...(filter.candidateId ? { candidate_id: filter.candidateId } : {}),
       ...(filter.offerNumber ? { offer_number: filter.offerNumber } : {}),
-      ...(access.global ? {} : access.branchId ? { OR: [{ branch_id: access.branchId }, { branch_id: null, candidates: { job_postings: { branch_id: access.branchId } } }] } : {}),
+      ...(!access.global && access.branchId ? { OR: [{ branch_id: access.branchId }, { branch_id: null, candidates: { job_postings: { branch_id: access.branchId } } }] } : {}),
     };
     const rows = await prisma.offer_letters.findMany({ where, orderBy: { created_at: 'desc' }, take: 1000 });
     return rows.map((row) => serializeModelRow('offer_letters', row));
@@ -147,7 +156,17 @@ export class OfferLetterService {
     }).then((assignment) => assignment?.app_roles);
   }
 
-  private async prepareApproval(req: Request, input: Decision, offer: Prisma.offer_lettersGetPayload<{}>, access: Awaited<ReturnType<typeof getModuleAccess>>, roles: NonNullable<Awaited<ReturnType<OfferLetterService['actorRole']>>>, now: Date, actorName: string, sigs: Record<string, any>, update: Record<string, unknown>) {
+  private async prepareApproval({ req, input, offer, access, roles, now, actorName, sigs, update }: {
+    req: Request;
+    input: Decision;
+    offer: Prisma.offer_lettersGetPayload<{}>;
+    access: Awaited<ReturnType<typeof getModuleAccess>>;
+    roles: NonNullable<Awaited<ReturnType<OfferLetterService['actorRole']>>>;
+    now: Date;
+    actorName: string;
+    sigs: Record<string, any>;
+    update: Record<string, unknown>;
+  }) {
     const updatedSignatories = { ...sigs };
     const step = {
       salary_proposal: { key: 'bu_ceo', next: 'pending_hr_manager', ok: roles.candidate_approval_ceo_sign || roles.hiring_requests_branch_approve },
@@ -162,7 +181,7 @@ export class OfferLetterService {
     const nextStatus = step.next;
     const actor = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
     actorName = actor?.display_name || actor?.full_name || `${actor?.first_name || ''} ${actor?.last_name || ''}`.trim() || actorName;
-    updatedSignatories[step.key] = { ...(sigs[step.key] || {}), name: actorName, status: 'approved', comment: input.notes ?? null, signed_at: now.toISOString() };
+    updatedSignatories[step.key] = { ...sigs[step.key], name: actorName, status: 'approved', comment: input.notes ?? null, signed_at: now.toISOString() };
     update.signatories = updatedSignatories;
     if (offer.status === 'salary_proposal' || offer.status === 'pending_bu_ceo') Object.assign(update, { salary_approved_by: actorName, salary_approved_at: now, salary_approval_notes: input.notes ?? null });
     if (offer.status === 'pending_hr_manager') Object.assign(update, { hr_reviewed_by: actorName, hr_reviewed_at: now, hr_review_notes: input.notes ?? null });
@@ -179,7 +198,7 @@ export class OfferLetterService {
     const update: Record<string, unknown> = { updated_at: now };
 
     if (input.action === 'approve') {
-      ({ nextStatus, actorName } = await this.prepareApproval(req, input, offer, access, roles, now, actorName, sigs, update));
+      ({ nextStatus, actorName } = await this.prepareApproval({ req, input, offer, access, roles, now, actorName, sigs, update }));
     } else {
       const permission = access.global || roles.is_admin || access.hasModule;
       if (!permission) throw new ForbiddenError('Recruitment access is required');

@@ -95,7 +95,6 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
               <OvertimeEmployeeSection
                 isEmployeeFixed={isEmployeeFixed}
                 selectedEmployee={selectedEmployee}
-                employeeId={employeeId}
                 isEmployeeDropdownOpen={isEmployeeDropdownOpen}
                 setIsEmployeeDropdownOpen={setIsEmployeeDropdownOpen}
                 employeeDropdownRef={employeeDropdownRef}

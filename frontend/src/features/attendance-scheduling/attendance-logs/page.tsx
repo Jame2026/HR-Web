@@ -318,9 +318,7 @@ export default function AttendancePage() {
           loading={timeRequestsLoading}
           currentEmployee={data.myEmployee}
           employees={data.employees}
-          isAdmin={isAdmin}
           isSuperAdmin={isSuperAdmin}
-          isLineManager={isLineManager}
           onApprove={handleApproveTimeRequest}
           onReject={handleRejectTimeRequest}
           onDelete={handleDeleteTimeRequest}
@@ -328,7 +326,6 @@ export default function AttendancePage() {
           onCreateNewRequest={() => handleSelectSubView("request")}
           canCreateTimeRequest={canCreateTimeRequest}
           onFilteredRequestsChange={setFilteredTimeRequests}
-          onBackToAttendanceLogs={() => handleSelectSubView("records")}
           branches={data.branches}
           workLocations={data.workLocations}
           divisions={data.divisions}
@@ -336,8 +333,6 @@ export default function AttendancePage() {
           positions={data.positions}
           employeeTypes={data.employeeTypes}
           employeeLevels={data.employeeLevels}
-          shifts={shiftsManager.shifts}
-          scheduleTemplates={scheduleTemplates.templates}
           onDetailViewChange={setIsTimeRequestDetailOpen}
         />
       ) : (

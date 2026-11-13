@@ -222,9 +222,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         record={r}
         hasClockIn={hasClockIn}
         hasClockOut={hasClockOut}
-        isRowFourPunch={isRowFourPunch}
         canManage={canManage}
-        isLate={isLate}
         onEditRecord={onEditRecord}
       />
 

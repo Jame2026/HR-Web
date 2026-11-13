@@ -176,7 +176,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
 
   const isInitialMountRef = useRef(true);
 
-  const [filterDatePreset, setFilterDatePreset] = useState<DatePreset>("this_month");
+  const [filterDatePreset, setFilterDatePreset] = useState<DatePreset>("today");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [singleDate, setSingleDate] = useState(toYMD(new Date()));
@@ -370,7 +370,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     (filterEmployeeId && filterEmployeeId !== "all") ||
     (filterStatus && filterStatus !== "all") ||
     (filterWorkLocation && filterWorkLocation !== "all") ||
-    (filterDatePreset && filterDatePreset !== "this_month")
+    (filterDatePreset && filterDatePreset !== "today")
   );
 
   const handleResetFilters = useCallback(() => {
@@ -384,7 +384,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     setFilterEmployeeId("all");
     setFilterStatus("all");
     setFilterWorkLocation("all");
-    setFilterDatePreset("this_month");
+    setFilterDatePreset("today");
     setFromDate("");
     setToDate("");
     setSingleDate(todayYMD);

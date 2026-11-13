@@ -13,8 +13,6 @@ interface TimeRequestDetailViewProps {
   onApprove?: (r: TimeRequest) => void;
   onRequestReject?: (r: TimeRequest) => void;
   onRequestDelete?: (r: TimeRequest) => void;
-  shifts?: any[];
-  scheduleTemplates?: any[];
 }
 
 export const TimeRequestDetailView = memo(function TimeRequestDetailView({

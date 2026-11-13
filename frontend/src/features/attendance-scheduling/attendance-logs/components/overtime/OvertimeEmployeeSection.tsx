@@ -6,7 +6,6 @@ import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../../
 interface OvertimeEmployeeSectionProps {
   isEmployeeFixed: boolean;
   selectedEmployee: Employee | null;
-  employeeId: string;
   isEmployeeDropdownOpen: boolean;
   setIsEmployeeDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
   employeeDropdownRef: React.RefObject<HTMLDivElement | null>;

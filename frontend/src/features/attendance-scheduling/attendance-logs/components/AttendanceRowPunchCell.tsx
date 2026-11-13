@@ -6,9 +6,7 @@ interface AttendanceRowPunchCellProps {
   record: AttendanceRecord;
   hasClockIn: boolean;
   hasClockOut: boolean;
-  isRowFourPunch?: boolean;
   canManage?: boolean;
-  isLate?: boolean;
   onEditRecord: (record: AttendanceRecord) => void;
 }
 

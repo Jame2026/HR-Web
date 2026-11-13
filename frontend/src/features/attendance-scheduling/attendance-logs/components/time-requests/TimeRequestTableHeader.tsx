@@ -1,8 +1,6 @@
 import { memo } from "react";
 
 interface TimeRequestTableHeaderProps {
-  allSelected?: boolean;
-  onToggleSelectAll?: () => void;
   sortField?: string;
   sortOrder?: "asc" | "desc";
   onSort?: (field: string) => void;

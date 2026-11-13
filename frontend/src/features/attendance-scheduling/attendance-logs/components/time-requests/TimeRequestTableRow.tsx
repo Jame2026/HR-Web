@@ -5,8 +5,6 @@ import { TimeRequestRowActionMenu } from "./TimeRequestRowActionMenu";
 interface TimeRequestTableRowProps {
   request: TimeRequest;
   index: number;
-  isSelected?: boolean;
-  onToggleSelect?: (id: string) => void;
   canApprove: boolean;
   isSuperAdmin?: boolean;
   isActioning: boolean;
@@ -14,8 +12,6 @@ interface TimeRequestTableRowProps {
   onRequestReject: (r: TimeRequest) => void;
   onRequestDelete?: (r: TimeRequest) => void;
   onViewDetails?: (r: TimeRequest) => void;
-  shifts?: any[];
-  scheduleTemplates?: any[];
 }
 
 export const TimeRequestTableRow = memo(function TimeRequestTableRow({

@@ -1,7 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
-import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
-import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { RejectTimeRequestModal } from "./RejectTimeRequestModal";
 import { TimeRequestTableHeader } from "./TimeRequestTableHeader";
 import { TimeRequestTableRow } from "./TimeRequestTableRow";
@@ -14,23 +12,22 @@ import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 
 interface TimeRequestsTableViewProps {
   requests: TimeRequest[]; loading: boolean; currentEmployee: Employee | null;
-  isAdmin: boolean; isSuperAdmin: boolean; isLineManager: boolean;
+  isSuperAdmin: boolean;
   onApprove: (request: TimeRequest) => Promise<void>;
   onReject: (requestId: string, reason: string) => Promise<void>;
   onDelete?: (requestId: string) => Promise<void>;
   onRefresh: () => void; onCreateNewRequest: () => void; canCreateTimeRequest: boolean;
-  onBackToAttendanceLogs?: () => void; onDetailViewChange?: (isOpen: boolean) => void;
+  onDetailViewChange?: (isOpen: boolean) => void;
   employees?: Employee[]; branches?: { id: string; name: string }[]; workLocations?: WorkLocation[];
   divisions?: string[]; departments?: string[]; positions?: string[];
   employeeTypes?: string[]; employeeLevels?: string[];
   onFilteredRequestsChange?: (requests: TimeRequest[]) => void;
-  shifts?: ManagedShift[]; scheduleTemplates?: ScheduleTemplate[];
 }
 
 export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
   const {
     requests, loading, currentEmployee, isSuperAdmin, onApprove, onReject, onDelete,
-    onRefresh, onCreateNewRequest, canCreateTimeRequest, shifts = [], scheduleTemplates = [],
+    onRefresh, onCreateNewRequest, canCreateTimeRequest,
     onDetailViewChange, onFilteredRequestsChange,
   } = props;
 
@@ -68,7 +65,6 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
     return list;
   }, [filtered, sortField, sortOrder]);
 
-  const allSelected = sorted.length > 0 && sorted.every((r) => selectedIds.has(r.id));
   const isSupervisorForRequest = (r: TimeRequest) => {
     const isTarget = currentEmployee?.id === r.employee_id;
     const isSupervisor = Boolean(currentEmployee && ((r.approver_id === currentEmployee.id) || (r.employees?.reports_to === currentEmployee.id)));
@@ -138,7 +134,7 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
           request={selectedDetailRequest} employee={empMap.get(selectedDetailRequest.employee_id)} onBack={() => setDetail(null)}
           canApprove={isSupervisorForRequest(selectedDetailRequest)} isSuperAdmin={isSuperAdmin}
           onApprove={handleApprove} onRequestReject={(req) => setSelectedForReject(req)}
-          onRequestDelete={(req) => setSelectedForDelete(req)} shifts={shifts} scheduleTemplates={scheduleTemplates}
+          onRequestDelete={(req) => setSelectedForDelete(req)}
         />
         <RejectTimeRequestModal isOpen={Boolean(selectedForReject)} request={selectedForReject} onClose={() => setSelectedForReject(null)} onConfirmReject={handleReject} />
         <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
@@ -158,7 +154,7 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <TimeRequestTableHeader allSelected={allSelected} onToggleSelectAll={() => setSelectedIds(allSelected ? new Set() : new Set(sorted.map((r) => r.id)))} sortField={sortField} sortOrder={sortOrder} onSort={(f) => { setSortField(f); setSortOrder((p) => sortField === f ? (p === "asc" ? "desc" : "asc") : "asc"); }} />
+            <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={(f) => { setSortField(f); setSortOrder((p) => sortField === f ? (p === "asc" ? "desc" : "asc") : "asc"); }} />
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {loading ? (
                 <tr><td colSpan={6} className="py-12 text-center text-gray-400"><div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>Loading time requests...</span></td></tr>
@@ -169,12 +165,10 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
                   const reqWithAvatar = enrich(r);
                   return (
                     <TimeRequestTableRow
-                      key={r.id} request={reqWithAvatar} index={idx} isSelected={selectedIds.has(r.id)}
-                      onToggleSelect={(id) => setSelectedIds((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
+                      key={r.id} request={reqWithAvatar} index={idx}
                       canApprove={isSupervisorForRequest(r)} isSuperAdmin={isSuperAdmin} isActioning={actioningId === r.id}
                       onApprove={handleApprove} onRequestReject={(req) => setSelectedForReject(req)}
                       onRequestDelete={(req) => setSelectedForDelete(req)} onViewDetails={(req) => setDetail(req)}
-                      shifts={shifts} scheduleTemplates={scheduleTemplates}
                     />
                   );
                 })
