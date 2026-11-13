@@ -10,7 +10,7 @@ const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, item)
 const ROLE_PROTECTED = ['id', 'created_at', 'updated_at'];
 
 export class AdminRolesController extends BaseController {
-  constructor(private service: AdminRolesService = adminRolesService) { super(); }
+  constructor(private readonly service: AdminRolesService = adminRolesService) { super(); }
 
   private async callerRole(req: Request): Promise<GrantRole | null> {
     if (!req.user?.id) throw new UnauthorizedError();
@@ -73,7 +73,7 @@ export class AdminRolesController extends BaseController {
   deletePasswordResetRequest = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.requireManager(req);
-      const id = z.string().uuid().safeParse((req.params.id as string));
+      const id = z.uuid().safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid request ID');
       await this.service.deletePasswordResetRequest(id.data, req.user?.email || req.user?.id || null);
       return this.ok(res, { id: id.data });

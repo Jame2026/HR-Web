@@ -8,8 +8,8 @@ import type {
 
 export class AdminAuthController extends BaseController {
   constructor(
-    private service: AdminAuthService = adminAuthService,
-    private passwordReset: PasswordResetService = passwordResetService,
+    private readonly service: AdminAuthService = adminAuthService,
+    private readonly passwordReset: PasswordResetService = passwordResetService,
   ) {
     super();
   }

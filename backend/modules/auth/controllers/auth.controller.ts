@@ -19,10 +19,10 @@ function requestMeta(req: Request) {
 
 export class AuthController extends BaseController {
   constructor(
-    private service: AuthService = authService,
-    private otp: OtpService = otpService,
-    private webauthn: WebAuthnService = webAuthnService,
-    private passwordReset: PasswordResetService = passwordResetService,
+    private readonly service: AuthService = authService,
+    private readonly otp: OtpService = otpService,
+    private readonly webauthn: WebAuthnService = webAuthnService,
+    private readonly passwordReset: PasswordResetService = passwordResetService,
   ) {
     super();
   }
