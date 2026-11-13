@@ -51,6 +51,12 @@ python3 --version
             }
         }
 
+        stage('Cleanup') {
+            steps {
+                deleteDir()
+            }
+        }
+
         stage('Clone') {
             steps {
                 dir('source') {
@@ -161,7 +167,7 @@ sh scripts/ci/send-telegram-reports.sh \
                                     }
                                 }
                                 if (sonarStatus != 0) {
-                                    echo "Sonar scan or report generation failed with exit code ${sonarStatus}. The security gate will block deployment after all scans finish."
+                                    echo "Sonar scan or report generation failed with exit code ${sonarStatus}. Review the failure at the deployment approval gate."
                                 }
                             }
                         }
@@ -261,7 +267,7 @@ sh scripts/ci/send-telegram-reports.sh \
                             }
                         }
                         if (trivyStatus != 0) {
-                            echo "Trivy scan or report generation failed with exit code ${trivyStatus}. The security gate will block deployment."
+                            echo "Trivy scan or report generation failed with exit code ${trivyStatus}. Review the failure at the deployment approval gate."
                         }
                     }
                 }
@@ -271,22 +277,31 @@ sh scripts/ci/send-telegram-reports.sh \
         stage('Deployment security gate') {
             steps {
                 script {
-                    def failedScans = []
                     def sonarStatus = fileExists('source/reports/sonar/exit-code.txt')
                             ? readFile('source/reports/sonar/exit-code.txt').trim()
                             : 'not-run'
                     def trivyStatus = fileExists('source/reports/trivy/exit-code.txt')
                             ? readFile('source/reports/trivy/exit-code.txt').trim()
                             : 'not-run'
-                    if (sonarStatus != '0') {
-                        failedScans.add("Sonar (${sonarStatus})")
+                    def approvalMessage = """HR System CI/CD approval required
+Build: ${env.JOB_NAME} #${env.BUILD_NUMBER}
+Image: ${env.APP_IMAGE}
+Sonar status: ${sonarStatus}
+Trivy status: ${trivyStatus}
+Review the archived reports and Telegram attachments, then approve or abort in Jenkins:
+${env.BUILD_URL}input/"""
+                    withCredentials([
+                            string(credentialsId: env.POST_TELEGRAM_BOT_CREDENTIAL_ID, variable: 'TELEGRAM_BOT_TOKEN'),
+                            string(credentialsId: env.TELEGRAM_CHAT_CREDENTIAL_ID, variable: 'TELEGRAM_CHAT_ID')
+                    ]) {
+                        withEnv(["TELEGRAM_MESSAGE=${approvalMessage}"]) {
+                            def telegramStatus = sh(script: 'sh source/scripts/ci/send-telegram-message.sh', returnStatus: true)
+                            if (telegramStatus != 0) {
+                                echo 'Warning: deployment approval request could not be sent to Telegram; approve or abort directly in Jenkins.'
+                            }
+                        }
                     }
-                    if (trivyStatus != '0') {
-                        failedScans.add("Trivy (${trivyStatus})")
-                    }
-                    if (!failedScans.isEmpty()) {
-                        error("Image publish and deployment blocked: ${failedScans.join(', ')}. Review the archived reports and Telegram attachments.")
-                    }
+                    input message: "Approve image publish and deployment? Sonar: ${sonarStatus}, Trivy: ${trivyStatus}. Review the reports before approving.", ok: 'Approve and push'
                 }
             }
         }
