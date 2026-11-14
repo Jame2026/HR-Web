@@ -38,9 +38,9 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+        <div className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
           Employee <span className="text-rose-500">*</span>
-        </label>
+        </div>
 
         {isEmployeeFixed && selectedEmployee ? (
           <div className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-slate-200 flex items-center justify-between">
@@ -76,6 +76,8 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
           <div className="w-full relative" ref={employeeDropdownRef}>
             <button
               type="button"
+              aria-label={selectedEmployee ? `Employee: ${getAttendanceEmployeeName(selectedEmployee)}` : "Select employee"}
+              aria-expanded={isEmployeeDropdownOpen}
               onClick={() => setIsEmployeeDropdownOpen((p) => !p)}
               className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 rounded-xl text-xs text-left font-medium text-gray-800 dark:text-slate-200 focus:outline-none focus:border-[#253C7D] flex items-center justify-between transition-all cursor-pointer shadow-2xs"
             >
@@ -92,11 +94,12 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
                     <i className="ri-fingerprint-line text-[10px]" />
                     {formatBiometricId(selectedEmployee.biometric_user_id, selectedEmployee.branches?.name)}
                   </span>
-                ) : selectedEmployee?.branches?.name ? (
+                ) : null}
+                {!selectedEmployee?.biometric_user_id && selectedEmployee?.branches?.name && (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#253C7D]/10 text-[#253C7D] dark:bg-sky-950 dark:text-sky-300 hidden sm:inline">
                     {selectedEmployee.branches.name}
                   </span>
-                ) : null}
+                )}
               </div>
               <i className="ri-arrow-down-s-line text-gray-400 text-sm shrink-0" />
             </button>

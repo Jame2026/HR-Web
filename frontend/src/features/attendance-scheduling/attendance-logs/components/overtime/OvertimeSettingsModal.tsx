@@ -138,7 +138,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-[#253C7D]/10 text-[#253C7D] dark:text-sky-400 rounded-lg text-[11px] font-bold hover:bg-[#253C7D]/20 cursor-pointer transition-colors"
                 >
                   <i className="ri-add-line text-xs" />
-                  Add Type
+                  <span>Add Type</span>
                 </button>
               )}
             </div>
@@ -146,7 +146,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
             <div className="space-y-2">
               {types.map((t, i) => (
                 <OvertimeTypeRow
-                  key={i}
+                  key={t.code}
                   item={t}
                   index={i}
                   canManage={canManage}
@@ -159,7 +159,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
               {types.length === 0 && (
                 <div className="text-center py-8 text-xs text-gray-400 dark:text-slate-500">
                   <i className="ri-timer-line text-2xl block mb-2 opacity-40" />
-                  No overtime types defined. Click "Add Type" to create one.
+                  <span>No overtime types defined. Click "Add Type" to create one.</span>
                 </div>
               )}
             </div>
@@ -174,7 +174,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
             className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
           >
             <i className="ri-close-line" />
-            Cancel
+            <span>Cancel</span>
           </button>
           {canManage && (
             <button
@@ -184,7 +184,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
               className="flex items-center gap-1.5 px-5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <i className="ri-checkbox-circle-line" />
-              {saving ? "Saving..." : "Done"}
+              <span>{saving ? "Saving..." : "Done"}</span>
             </button>
           )}
         </div>

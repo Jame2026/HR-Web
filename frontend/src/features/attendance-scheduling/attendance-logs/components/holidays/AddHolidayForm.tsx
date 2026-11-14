@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Holiday } from "@/features/leave-holidays";
 import { toast } from "@/components/Toast";
 
@@ -8,14 +8,16 @@ interface AddHolidayFormProps {
   onClose: () => void;
 }
 
-export function AddHolidayForm({ year, onAddHoliday, onClose }: AddHolidayFormProps) {
+export function AddHolidayForm({ year, onAddHoliday, onClose }: Readonly<AddHolidayFormProps>) {
+  const dateId = useId();
+  const nameId = useId();
   const [newDate, setNewDate] = useState("");
   const [newName, setNewName] = useState("");
   const [newKhName, setNewKhName] = useState("");
   const [newIsPaid, setNewIsPaid] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleCreate = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newDate || !newName.trim()) {
       toast("Error", "Please provide date and holiday name", "error");
@@ -28,7 +30,7 @@ export function AddHolidayForm({ year, onAddHoliday, onClose }: AddHolidayFormPr
         date: newDate,
         name: newName.trim(),
         local_name: newKhName.trim() || null,
-        year: parseInt(newDate.substring(0, 4), 10) || year,
+        year: Number.parseInt(newDate.substring(0, 4), 10) || year,
         is_paid: newIsPaid,
       });
 
@@ -51,14 +53,15 @@ export function AddHolidayForm({ year, onAddHoliday, onClose }: AddHolidayFormPr
     <form onSubmit={handleCreate} className="p-4 sm:p-5 bg-purple-50/40 dark:bg-purple-950/20 border-b border-purple-100 dark:border-purple-900/40 animate-in slide-in-from-top duration-150">
       <h4 className="text-xs font-bold text-purple-900 dark:text-purple-300 mb-3 flex items-center gap-1.5">
         <i className="ri-add-circle-fill text-purple-600" />
-        Add Custom Company Holiday / Compensatory Day
+        <span>Add Custom Company Holiday / Compensatory Day</span>
       </h4>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
         <div>
-          <label className="text-[10px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+          <label htmlFor={dateId} className="text-[10px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             Date <span className="text-rose-500">*</span>
           </label>
           <input
+            id={dateId}
             type="date"
             required
             value={newDate}
@@ -67,10 +70,11 @@ export function AddHolidayForm({ year, onAddHoliday, onClose }: AddHolidayFormPr
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+          <label htmlFor={nameId} className="text-[10px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             Holiday Name <span className="text-rose-500">*</span>
           </label>
           <input
+            id={nameId}
             type="text"
             required
             placeholder="e.g. Company Anniversary"

@@ -16,7 +16,7 @@ export function OvertimeTypeRow({
   isEditing,
   onEdit,
   onDelete,
-}: OvertimeTypeRowProps) {
+}: Readonly<OvertimeTypeRowProps>) {
   return (
     <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 dark:bg-slate-800/60 rounded-xl border border-gray-100 dark:border-slate-700/60 group">
       <div className="w-7 h-7 rounded-lg bg-[#253C7D]/10 dark:bg-sky-950/50 flex items-center justify-center shrink-0">

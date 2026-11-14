@@ -129,7 +129,6 @@ export function ToastContainer() {
         return (
           <div
             key={t.id}
-            role="status"
             className="pointer-events-auto w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.15)] py-3 px-3.5 flex items-start gap-2.5 transition-all"
             style={{
               animation: "toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -141,16 +140,16 @@ export function ToastContainer() {
             </div>
 
             {/* Content */}
-            <div className="flex-1 min-w-0 pr-1">
+            <output className="flex-1 min-w-0 pr-1">
               {hasTitle && (
-                <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-tight mb-0.5">
+                <span className="block text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-tight mb-0.5">
                   {t.title}
-                </p>
+                </span>
               )}
-              <p className="text-[12.5px] text-slate-700 dark:text-slate-200 leading-snug break-words">
+              <span className="block text-[12.5px] text-slate-700 dark:text-slate-200 leading-snug break-words">
                 {t.message || t.title}
-              </p>
-            </div>
+              </span>
+            </output>
 
             {/* Dismiss button */}
             <button

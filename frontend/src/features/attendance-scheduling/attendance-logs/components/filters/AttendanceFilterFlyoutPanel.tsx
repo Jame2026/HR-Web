@@ -41,7 +41,7 @@ export const AttendanceFilterFlyoutPanel = memo(function AttendanceFilterFlyoutP
     return items.filter(
       (i) =>
         i.label.toLowerCase().includes(q) ||
-        (i.fullLabel && i.fullLabel.toLowerCase().includes(q))
+        i.fullLabel?.toLowerCase().includes(q)
     );
   }, [items, searchTerm]);
 

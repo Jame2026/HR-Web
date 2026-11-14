@@ -1,4 +1,4 @@
-import { memo, useRef } from "react";
+import { memo, useId, useRef } from "react";
 
 interface OvertimeAttachmentSectionProps {
   attachmentFile: File | null;
@@ -10,10 +10,11 @@ export const OvertimeAttachmentSection = memo(function OvertimeAttachmentSection
   setAttachmentFile,
 }: OvertimeAttachmentSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+    if (e.dataTransfer.files?.[0]) {
       setAttachmentFile(e.dataTransfer.files[0]);
     }
   };
@@ -30,16 +31,17 @@ export const OvertimeAttachmentSection = memo(function OvertimeAttachmentSection
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+        <label htmlFor={fileInputId} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
           Upload Supporting Document or Signed Approval
         </label>
 
         <input
+          id={fileInputId}
           ref={fileInputRef}
           type="file"
           className="hidden"
           onChange={(e) => {
-            if (e.target.files && e.target.files[0]) {
+            if (e.target.files?.[0]) {
               setAttachmentFile(e.target.files[0]);
             }
           }}
@@ -48,7 +50,6 @@ export const OvertimeAttachmentSection = memo(function OvertimeAttachmentSection
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
           className="w-full border-2 border-dashed border-gray-200 dark:border-slate-700 hover:border-[#253C7D] dark:hover:border-sky-500 rounded-2xl p-5 text-center cursor-pointer transition-all bg-gray-50/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 group"
         >
           {attachmentFile ? (
@@ -62,12 +63,16 @@ export const OvertimeAttachmentSection = memo(function OvertimeAttachmentSection
                   <p className="text-[10px] text-gray-400">{(attachmentFile.size / 1024).toFixed(1)} KB</p>
                 </div>
               </div>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="text-xs text-[#253C7D] dark:text-sky-400 underline cursor-pointer">
+                Change
+              </button>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   setAttachmentFile(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
+                aria-label="Remove attachment"
                 className="text-gray-400 hover:text-rose-500 p-1 cursor-pointer"
               >
                 <i className="ri-close-line text-sm" />
@@ -79,7 +84,8 @@ export const OvertimeAttachmentSection = memo(function OvertimeAttachmentSection
                 <i className="ri-upload-cloud-2-line" />
               </div>
               <p className="text-xs font-bold text-gray-700 dark:text-slate-200">
-                Click to upload <span className="font-normal text-gray-400">or drag & drop</span>
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="underline cursor-pointer">Click to upload</button>{" "}
+                <span className="font-normal text-gray-400">or drag & drop</span>
               </p>
               <p className="text-[10px] text-gray-400">PDF, PNG, JPG up to 10MB</p>
             </div>

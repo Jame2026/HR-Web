@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 import type { Employee } from "../../types";
 import type { OvertimeStatus } from "../../types/overtimeTypes";
 import { formatBiometricId } from "@/lib/biometricUtils";
@@ -30,6 +30,7 @@ export const OvertimeApprovalSection = memo(function OvertimeApprovalSection({
   setApprovalDate,
 }: OvertimeApprovalSectionProps) {
   const isRequestMode = formMode === "request" || formMode === "request_for";
+  const id = useId();
 
   const statusOptions: { value: OvertimeStatus; label: string; color: string }[] = [
     { value: "pending", label: "Pending Review", color: "amber" },
@@ -44,8 +45,6 @@ export const OvertimeApprovalSection = memo(function OvertimeApprovalSection({
       "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300",
     rose: "border-rose-400 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300",
   };
-
-  const selectedColor = statusOptions.find((s) => s.value === approvalStatus)?.color || "amber";
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200/80 dark:border-slate-800 shadow-2xs space-y-4">
@@ -82,15 +81,16 @@ export const OvertimeApprovalSection = memo(function OvertimeApprovalSection({
         // Direct Entry Mode: full approval form
         <div className="space-y-4">
           {/* Approval Status */}
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-2">
+          <fieldset>
+            <legend className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-2">
               Approval Status <span className="text-rose-400">*</span>
-            </label>
+            </legend>
             <div className="flex gap-2 flex-wrap">
               {statusOptions.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
+                  aria-pressed={approvalStatus === opt.value}
                   onClick={() => setApprovalStatus(opt.value)}
                   className={`flex-1 min-w-[100px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer ${
                     approvalStatus === opt.value
@@ -105,16 +105,17 @@ export const OvertimeApprovalSection = memo(function OvertimeApprovalSection({
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
           {/* Approved By */}
           {approvalStatus === "approved" && (
             <>
               <div>
-                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+                <label htmlFor={`${id}-approver`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
                   Approved By <span className="text-rose-400">*</span>
                 </label>
                 <select
+                  id={`${id}-approver`}
                   value={approverEmployeeId}
                   onChange={(e) => setApproverEmployeeId(e.target.value)}
                   className="w-full px-3 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-medium text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#253C7D]/30 dark:focus:ring-sky-500/30 focus:border-[#253C7D] dark:focus:border-sky-500 transition-all appearance-none cursor-pointer"
@@ -134,10 +135,11 @@ export const OvertimeApprovalSection = memo(function OvertimeApprovalSection({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+                <label htmlFor={`${id}-approval-date`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
                   Approval Date
                 </label>
                 <input
+                  id={`${id}-approval-date`}
                   type="date"
                   value={approvalDate}
                   onChange={(e) => setApprovalDate(e.target.value)}
@@ -150,10 +152,11 @@ export const OvertimeApprovalSection = memo(function OvertimeApprovalSection({
           {/* Rejection Reason */}
           {approvalStatus === "rejected" && (
             <div>
-              <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+              <label htmlFor={`${id}-rejection`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
                 Rejection Reason <span className="text-rose-400">*</span>
               </label>
               <textarea
+                id={`${id}-rejection`}
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 rows={3}

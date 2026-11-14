@@ -35,6 +35,14 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -103,6 +111,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
     } else if (e.key === "ArrowRight" && index < PIN_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
     } else if (e.key === "Escape") {
+      e.preventDefault();
       onClose();
     } else if (e.key === "Enter") {
       checkPin(digits.join(""));
@@ -149,12 +158,15 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-100">
-      <div
-        role="dialog"
-        aria-modal="true"
+      <dialog
+        ref={dialogRef}
+        onCancel={(event) => {
+          event.preventDefault();
+          onClose();
+        }}
         aria-labelledby="privacy-pin-title"
         aria-describedby="privacy-pin-description"
-        className={`bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-[360px] overflow-hidden ${
+        className={`fixed inset-0 m-auto bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-[360px] overflow-hidden ${
           shake ? "animate-shake" : ""
         }`}
       >
@@ -270,7 +282,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
             Unlock
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 });

@@ -3,36 +3,7 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { ManagedShift } from "./types";
 import { INITIAL_MANAGED_SHIFTS } from "./types";
-
-function formatTime12(timeStr?: string | null): string {
-  if (!timeStr) return "";
-  const parts = timeStr.split(":");
-  if (parts.length < 2) return timeStr;
-  const h = parseInt(parts[0], 10);
-  const m = parts[1];
-  const ampm = h >= 12 ? "PM" : "AM";
-  const displayH = h % 12 === 0 ? 12 : h % 12;
-  return `${displayH}:${m} ${ampm}`;
-}
-
-function deriveTimeDisplay(startTime?: string | null, endTime?: string | null): string {
-  if (!startTime || !endTime) return "Flexible";
-  return `${formatTime12(startTime)} - ${formatTime12(endTime)}`;
-}
-
-function deriveCode(name: string, startTime?: string | null, endTime?: string | null): string {
-  const trimmed = name.trim();
-  const firstWord = trimmed.split(/[\s\-&_]+/)[0];
-  if (/^[A-Za-z0-9]{2,6}$/.test(firstWord)) {
-    return firstWord.toUpperCase();
-  }
-  if (startTime && endTime) {
-    const sH = startTime.slice(0, 2);
-    const eH = endTime.slice(0, 2);
-    return `${sH}${eH}`;
-  }
-  return trimmed.slice(0, 4).toUpperCase();
-}
+import { deriveCode, deriveTimeDisplay } from "./shiftFormatting";
 
 export function useShiftsManager(enabled: boolean = true) {
   const [shifts, setShifts] = useState<ManagedShift[]>(INITIAL_MANAGED_SHIFTS);
@@ -57,7 +28,7 @@ export function useShiftsManager(enabled: boolean = true) {
           if (row.notes) {
             try {
               const extra = typeof row.notes === "object" ? row.notes : JSON.parse(row.notes);
-              if (extra && extra.code) return true;
+              if (extra?.code) return true;
             } catch {
               // regular text
             }
@@ -150,7 +121,7 @@ export function useShiftsManager(enabled: boolean = true) {
         const isNew = !shift.id || shift.id.startsWith("shift-");
 
         const normalizeTime = (t?: string | null, fallback = "08:00:00") => {
-          if (!t || !t.trim()) return fallback;
+          if (!t?.trim()) return fallback;
           const cleaned = t.trim();
           const parts = cleaned.split(":");
           const h = (parts[0] || "00").padStart(2, "0");
@@ -160,7 +131,7 @@ export function useShiftsManager(enabled: boolean = true) {
         };
 
         const startTime = normalizeTime(shift.time_table?.[0]?.time_in, "08:00:00");
-        const endTime = normalizeTime(shift.time_table?.[shift.time_table.length - 1]?.time_out, "17:00:00");
+        const endTime = normalizeTime(shift.time_table?.at(-1)?.time_out, "17:00:00");
         const isOvernight = shift.is_overnight ?? (startTime > endTime);
 
         const notesPayload = JSON.stringify({
@@ -245,8 +216,8 @@ export function useShiftsManager(enabled: boolean = true) {
         const startTime = shift.time_table?.[0]?.time_in
           ? `${shift.time_table[0].time_in}:00`
           : "08:00:00";
-        const endTime = shift.time_table?.[shift.time_table.length - 1]?.time_out
-          ? `${shift.time_table[shift.time_table.length - 1].time_out}:00`
+        const endTime = shift.time_table?.at(-1)?.time_out
+          ? `${shift.time_table.at(-1)!.time_out}:00`
           : "17:00:00";
 
         const notesPayload = JSON.stringify({

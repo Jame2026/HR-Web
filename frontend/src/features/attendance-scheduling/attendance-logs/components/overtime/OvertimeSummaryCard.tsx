@@ -35,6 +35,7 @@ export const OvertimeSummaryCard = memo(function OvertimeSummaryCard({
 }: OvertimeSummaryCardProps) {
   const isRequest = formMode === "request";
   const isStaffRequest = formMode === "request_for";
+  const submitLabel = { direct: "Save Overtime Entry", request: "Submit Overtime Request", request_for: "Submit Staff Request" }[formMode];
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-gray-200/80 dark:border-slate-800 shadow-2xs space-y-4">
@@ -102,13 +103,7 @@ export const OvertimeSummaryCard = memo(function OvertimeSummaryCard({
         >
           <i className="ri-save-line text-sm" />
           <span>
-            {saving
-              ? "Submitting..."
-              : isRequest
-              ? "Submit Overtime Request"
-              : isStaffRequest
-              ? "Submit Staff Request"
-              : "Save Overtime Entry"}
+            {saving ? "Submitting..." : submitLabel}
           </span>
         </button>
 

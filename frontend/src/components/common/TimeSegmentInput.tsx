@@ -9,9 +9,9 @@ interface TimeSegmentInputProps {
 
 function parseVal(str?: string, defaultTime = "08:00 AM") {
   const raw = (str || defaultTime).trim();
-  const match = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(raw);
   if (match) {
-    let h = parseInt(match[1], 10);
+    let h = Number.parseInt(match[1], 10);
     let p = (match[3] || "AM").toUpperCase();
     if (h === 0) {
       h = 12;
@@ -56,7 +56,7 @@ export function TimeSegmentInput({
     const raw = e.target.value.replace(/\D/g, "").slice(0, 2);
     setHour(raw);
     if (raw.length === 2) {
-      const num = Math.min(12, Math.max(1, parseInt(raw, 10) || 1));
+      const num = Math.min(12, Math.max(1, Number.parseInt(raw, 10) || 1));
       const formattedH = String(num).padStart(2, "0");
       setHour(formattedH);
       update(formattedH, minute, period);
@@ -64,7 +64,7 @@ export function TimeSegmentInput({
   };
 
   const handleHourBlur = () => {
-    const num = Math.min(12, Math.max(1, parseInt(hour, 10) || 8));
+    const num = Math.min(12, Math.max(1, Number.parseInt(hour, 10) || 8));
     const formattedH = String(num).padStart(2, "0");
     setHour(formattedH);
     update(formattedH, minute, period);
@@ -74,7 +74,7 @@ export function TimeSegmentInput({
     const raw = e.target.value.replace(/\D/g, "").slice(0, 2);
     setMinute(raw);
     if (raw.length === 2) {
-      const num = Math.min(59, Math.max(0, parseInt(raw, 10) || 0));
+      const num = Math.min(59, Math.max(0, Number.parseInt(raw, 10) || 0));
       const formattedM = String(num).padStart(2, "0");
       setMinute(formattedM);
       update(hour, formattedM, period);
@@ -82,7 +82,7 @@ export function TimeSegmentInput({
   };
 
   const handleMinuteBlur = () => {
-    const num = Math.min(59, Math.max(0, parseInt(minute, 10) || 0));
+    const num = Math.min(59, Math.max(0, Number.parseInt(minute, 10) || 0));
     const formattedM = String(num).padStart(2, "0");
     setMinute(formattedM);
     update(hour, formattedM, period);

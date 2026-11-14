@@ -1,5 +1,7 @@
-importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging-compat.js");
+importScripts(
+  "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js",
+  "https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging-compat.js"
+);
 
 firebase.initializeApp({
   // nosemgrep: generic.secrets.security.detected-generic-api-key.detected-generic-api-key
@@ -39,8 +41,9 @@ self.addEventListener("notificationclick", (event) => {
   if (event.action === "close") return;
 
   const link = event.notification.data?.link || "/";
+  const separator = link.includes("?") ? "&" : "?";
   const targetLink = event.action === "accept"
-    ? `${link}${link.includes("?") ? "&" : "?"}accept=1`
+    ? `${link}${separator}accept=1`
     : link;
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {

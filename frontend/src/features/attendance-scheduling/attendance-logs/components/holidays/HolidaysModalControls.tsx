@@ -18,7 +18,7 @@ export function HolidaysModalControls({
   showAddForm,
   onSync,
   onToggleAddForm,
-}: HolidaysModalControlsProps) {
+}: Readonly<HolidaysModalControlsProps>) {
   return (
     <div className="p-3 sm:p-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-2">
       {/* Year selector pills */}

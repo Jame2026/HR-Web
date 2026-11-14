@@ -29,7 +29,7 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
   const employeeDropdownRef = useRef<HTMLDivElement>(null);
 
   const {
-    employeeId, setEmployeeId, employeeSearchQuery, setEmployeeSearchQuery,
+    setEmployeeId, employeeSearchQuery, setEmployeeSearchQuery,
     isEmployeeDropdownOpen, setIsEmployeeDropdownOpen, selectedEmployee, filteredEmployees,
     overtimeType, setOvertimeType, fromDate, setFromDate, toDate, setToDate,
     inHour, setInHour, inMinute, setInMinute, inPeriod, setInPeriod,
@@ -44,10 +44,14 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
     employees, initialEmployeeId, isEmployeeFixed, onSaved, onBack, activeBranchId,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     handleSave();
   };
+
+  const heading = { direct: "Create New Overtime", request: "Create Overtime Request", request_for: "Create Overtime Request For" }[formMode];
+  const modeLabel = { direct: "Direct Entry", request: "Self Request", request_for: "Staff Request" }[formMode];
+  const description = { direct: "Log overtime hours, rate multiplier, and approval attachments for staff.", request: "Submit an overtime request for yourself for manager/HR review and approval.", request_for: "Submit an overtime request on behalf of an employee for approval." }[formMode];
 
   return (
     <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-5 sm:p-7 lg:p-8 font-sans">
@@ -63,17 +67,13 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
               <span className="text-[#253C7D] dark:text-sky-400 font-bold">Overtime</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5">
-              {formMode === "request" ? "Create Overtime Request" : formMode === "request_for" ? "Create Overtime Request For" : "Create New Overtime"}
+              {heading}
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#253C7D]/10 text-[#253C7D] dark:bg-sky-950/60 dark:text-sky-300">
-                {formMode === "request" ? "Self Request" : formMode === "request_for" ? "Staff Request" : "Direct Entry"}
+                {modeLabel}
               </span>
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1">
-              {formMode === "request"
-                ? "Submit an overtime request for yourself for manager/HR review and approval."
-                : formMode === "request_for"
-                ? "Submit an overtime request on behalf of an employee for approval."
-                : "Log overtime hours, rate multiplier, and approval attachments for staff."}
+              {description}
             </p>
           </div>
 
@@ -83,7 +83,7 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-gray-50 border border-gray-200/80 dark:border-slate-800 text-gray-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
           >
             <i className="ri-arrow-left-line text-sm text-[#253C7D] dark:text-sky-400" />
-            Back to Hub
+            <span>Back to Hub</span>
           </button>
         </div>
 

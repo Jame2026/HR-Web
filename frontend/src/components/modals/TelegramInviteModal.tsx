@@ -22,7 +22,7 @@ export function TelegramInviteModal({
   phone,
   inviteLink,
   roleName,
-}: TelegramInviteModalProps) {
+}: Readonly<TelegramInviteModalProps>) {
   const [copiedMessage, setCopiedMessage] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 

@@ -122,7 +122,7 @@ export const ShiftsListView = memo(function ShiftsListView({
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-gray-400">
                     <i className="ri-calendar-event-line text-3xl mb-2 block" />
-                    No shifts found
+                    <span>No shifts found</span>
                   </td>
                 </tr>
               ) : (

@@ -42,7 +42,7 @@ export const HolidaysModal = memo(function HolidaysModal({
     return holidays.filter(
       (h) =>
         h.name.toLowerCase().includes(q) ||
-        (h.local_name && h.local_name.toLowerCase().includes(q)) ||
+        h.local_name?.toLowerCase().includes(q) ||
         h.date.includes(q)
     );
   }, [holidays, search]);
@@ -72,14 +72,15 @@ export const HolidaysModal = memo(function HolidaysModal({
 
   if (!isOpen) return null;
 
+  const showLoading = loading && holidays.length === 0;
+
   return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-6 pb-28 sm:pb-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto no-scrollbar"
-      onClick={onClose}
     >
+      <button type="button" aria-label="Close holidays" onClick={onClose} className="fixed inset-0 cursor-default" />
       <div
-        className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden flex flex-col max-h-[72vh] sm:max-h-[85vh] animate-in zoom-in-95 duration-150 my-auto"
-        onClick={(e) => e.stopPropagation()}
+        className="relative bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden flex flex-col max-h-[72vh] sm:max-h-[85vh] animate-in zoom-in-95 duration-150 my-auto"
       >
         {/* Header */}
         <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-gray-100 dark:border-slate-800 bg-gradient-to-r from-purple-50/50 via-white to-blue-50/30 dark:from-slate-900 dark:via-slate-900 dark:to-purple-950/20 flex items-center justify-between gap-2.5 shrink-0">
@@ -104,6 +105,7 @@ export const HolidaysModal = memo(function HolidaysModal({
 
           <button
             type="button"
+            aria-label="Close holidays"
             onClick={onClose}
             className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
@@ -153,17 +155,19 @@ export const HolidaysModal = memo(function HolidaysModal({
 
         {/* Holidays List */}
         <div className="overflow-y-auto p-4 sm:p-5 space-y-2.5 flex-1">
-          {loading && holidays.length === 0 ? (
+          {showLoading && (
             <div className="py-12 text-center text-gray-400 text-xs flex flex-col items-center gap-2">
               <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
               <span>Loading Cambodia holidays...</span>
             </div>
-          ) : filteredHolidays.length === 0 ? (
+          )}
+          {!showLoading && filteredHolidays.length === 0 && (
             <div className="py-12 text-center text-gray-400 text-xs">
               <i className="ri-calendar-close-line text-3xl text-gray-300 dark:text-slate-600 block mb-2" />
               No holidays found for {year}
             </div>
-          ) : (
+          )}
+          {!showLoading && filteredHolidays.length > 0 && (
             filteredHolidays.map((h) => (
               <HolidayCardItem
                 key={h.id || h.date}
