@@ -22,11 +22,8 @@ interface TimeRequestDetailContentProps {
 }
 
 export function TimeRequestDetailContent(props: Readonly<TimeRequestDetailContentProps>) {
-  const {
-    request: r, employee: emp, approver, employeeName: empName, initials, biometricId: bioId,
-    locationName, dateLabel: dmy, dayLabel: day, shiftTitle, windows, totalShiftHours,
-    hasIn, hasOut, netHours, requestedOn: formattedReqOn, requestedBy: requestedByName,
-  } = props;
+  const { request: r, employee: emp, approver, employeeName: empName, initials, biometricId: bioId } = props;
+  const { locationName, dateLabel: dmy, dayLabel: day, shiftTitle, windows, totalShiftHours, hasIn, hasOut, netHours, requestedOn: formattedReqOn, requestedBy: requestedByName } = props;
 
   return (
     <div className="p-5 space-y-5">
@@ -203,7 +200,7 @@ export function TimeRequestDetailContent(props: Readonly<TimeRequestDetailConten
       {r.rejection_reason && (
         <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/60 dark:bg-rose-950/20 text-xs">
           <p className="font-bold text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1">
-            <i className="ri-error-warning-line" />
+            <i className="ri-error-warning-line" />{" "}
             Rejection Reason
           </p>
           <p className="text-rose-900 dark:text-rose-200">{r.rejection_reason}</p>
