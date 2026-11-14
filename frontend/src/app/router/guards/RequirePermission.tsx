@@ -1,6 +1,5 @@
 ﻿import type { ReactNode } from "react";
-import { isBootstrapAdminEmail, usePermissions } from "@/features/auth";
-import { useAuth } from "@/features/auth";
+import { isBootstrapAdminEmail, useAuth, usePermissions } from "@/features/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 function LoadingScreen() {
@@ -11,7 +10,7 @@ function LoadingScreen() {
   );
 }
 
-function AccessDenied({ message }: { message: string }) {
+function AccessDenied({ message }: Readonly<{ message: string }>) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8F8F7] p-6">
       <div className="text-center">
@@ -25,7 +24,7 @@ function AccessDenied({ message }: { message: string }) {
   );
 }
 
-export function RequireAdmin({ children }: { children: ReactNode }) {
+export function RequireAdmin({ children }: Readonly<{ children: ReactNode }>) {
   const { isAdmin, isBranchAdmin, loading } = usePermissions();
   const { user } = useAuth();
 
@@ -36,7 +35,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   return <ErrorBoundary fallbackTitle="Admin Portal Error">{children}</ErrorBoundary>;
 }
 
-export function RequireRecycleBin({ children }: { children: ReactNode }) {
+export function RequireRecycleBin({ children }: Readonly<{ children: ReactNode }>) {
   const { user } = useAuth();
 
   if (!user) {
@@ -45,7 +44,7 @@ export function RequireRecycleBin({ children }: { children: ReactNode }) {
   return <ErrorBoundary fallbackTitle="Recycle Bin Error">{children}</ErrorBoundary>;
 }
 
-export function RequireModule({ module, children }: { module: string | string[]; children: ReactNode }) {
+export function RequireModule({ module, children }: Readonly<{ module: string | string[]; children: ReactNode }>) {
   const { can, loading, role, isSuperAdmin } = usePermissions();
 
   if (loading) return <LoadingScreen />;

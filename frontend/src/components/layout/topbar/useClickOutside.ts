@@ -18,7 +18,7 @@ export function useClickOutside(
   useEffect(() => {
     const listener = (e: MouseEvent) => {
       const clickedOutsideAll = refs.every(
-        (ref) => !ref.current || !ref.current.contains(e.target as Node)
+        (ref) => !ref.current?.contains(e.target as Node)
       );
       if (clickedOutsideAll) handlerRef.current();
     };

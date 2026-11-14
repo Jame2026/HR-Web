@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
   }
 
-  private handleReload = () => {
+  private readonly handleReload = () => {
     this.setState({ hasError: false, error: null });
     window.location.reload();
   };

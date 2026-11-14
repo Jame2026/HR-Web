@@ -70,7 +70,7 @@ async function cropImageToBlob(imageSrc: string, pixelCrop: Area): Promise<Blob>
   });
 }
 
-export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm, onError }: AvatarCropModalProps) {
+export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm, onError }: Readonly<AvatarCropModalProps>) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -125,10 +125,10 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60" onClick={saving ? undefined : onCancel}>
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60">
+      <button type="button" aria-label="Close photo editor" disabled={saving} onClick={onCancel} className="absolute inset-0" />
       <div
-        className="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        className="relative bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
@@ -137,6 +137,8 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
             <p className="text-[11px] text-gray-500 mt-0.5">Drag to reposition, use the slider to zoom, then save</p>
           </div>
           <button
+            type="button"
+            aria-label="Close photo editor"
             onClick={onCancel}
             disabled={saving}
             className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-40"
@@ -190,6 +192,7 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
           </div>
           <div className="flex gap-2 mt-5">
             <button
+              type="button"
               onClick={onCancel}
               disabled={saving}
               className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 text-[13px] font-semibold rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-40 cursor-pointer"
@@ -197,6 +200,7 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
               className="flex-1 px-4 py-2.5 bg-[#253C7D] text-white text-[13px] font-semibold rounded-lg hover:bg-[#1F336A] transition-colors disabled:opacity-40 cursor-pointer"

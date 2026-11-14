@@ -1,13 +1,26 @@
 import { useState, useRef, useEffect, memo } from "react";
 import { verifyPrivacyPin } from "@/lib/privacyPin";
 
+const PIN_LENGTH = 4;
+const PIN_SLOTS = ["pin-digit-1", "pin-digit-2", "pin-digit-3", "pin-digit-4"];
+
 interface PrivacyPinModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  userEmail?: string | null;
-  title?: string;
-  description?: string;
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  readonly onSuccess: () => void;
+  readonly userEmail?: string | null;
+  readonly title?: string;
+  readonly description?: string;
+}
+
+function getDigitClass(error: boolean, digit: string): string {
+  if (error) {
+    return "border-rose-400 bg-rose-50/40 text-rose-600 dark:bg-rose-950/30 dark:border-rose-600";
+  }
+  if (digit) {
+    return "border-[#253C7D] bg-slate-50 dark:bg-slate-800 text-[#253C7D] dark:text-sky-400 font-bold";
+  }
+  return "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]";
 }
 
 export const PrivacyPinModal = memo(function PrivacyPinModal({
@@ -18,15 +31,14 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
   title = "Privacy PIN Verification",
   description = "Enter your 4-digit security PIN to unmask confidential salary data.",
 }: PrivacyPinModalProps) {
-  const PIN_LENGTH = 4;
-  const [digits, setDigits] = useState<string[]>(Array(PIN_LENGTH).fill(""));
+  const [digits, setDigits] = useState<string[]>(new Array(PIN_LENGTH).fill(""));
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
     if (isOpen) {
-      setDigits(Array(PIN_LENGTH).fill(""));
+      setDigits(new Array(PIN_LENGTH).fill(""));
       setError(false);
       setShake(false);
       setTimeout(() => {
@@ -61,7 +73,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
       return;
     }
 
-    next[index] = clean[clean.length - 1];
+    next[index] = clean.at(-1)!;
     setDigits(next);
     setError(false);
 
@@ -98,7 +110,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
   };
 
   const handleKeypadPress = (num: string) => {
-    const firstEmptyIndex = digits.findIndex((d) => d === "");
+    const firstEmptyIndex = digits.indexOf("");
     if (firstEmptyIndex !== -1) {
       handleDigitChange(firstEmptyIndex, num);
     }
@@ -126,7 +138,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
       setError(true);
       setShake(true);
       setTimeout(() => {
-        setDigits(Array(PIN_LENGTH).fill(""));
+        setDigits(new Array(PIN_LENGTH).fill(""));
         setShake(false);
         inputRefs.current[0]?.focus();
       }, 400);
@@ -138,6 +150,10 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-100">
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="privacy-pin-title"
+        aria-describedby="privacy-pin-description"
         className={`bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-[360px] overflow-hidden ${
           shake ? "animate-shake" : ""
         }`}
@@ -146,56 +162,55 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded bg-[#253C7D]/10 text-[#253C7D] dark:bg-sky-950 dark:text-sky-400 flex items-center justify-center text-xs">
-              <i className="ri-shield-keyhole-line" />
+              <i aria-hidden="true" className="ri-shield-keyhole-line" />
             </div>
-            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+            <h3 id="privacy-pin-title" className="text-xs font-bold text-slate-800 dark:text-slate-100">
               {title}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close PIN verification"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base leading-none cursor-pointer"
           >
-            <i className="ri-close-line" />
+            <i aria-hidden="true" className="ri-close-line" />
           </button>
         </div>
 
         {/* Content Body */}
         <div className="p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400 text-center mb-5">
+          <p id="privacy-pin-description" className="text-xs text-slate-500 dark:text-slate-400 text-center mb-5">
             {description}
           </p>
 
           {/* 4 Digit Slots */}
           <div className="flex items-center justify-center gap-2.5 mb-4">
-            {digits.map((digit, index) => (
-              <input
-                key={index}
-                ref={(el) => {
-                  inputRefs.current[index] = el;
-                }}
-                type="password"
-                inputMode="numeric"
-                maxLength={1}
-                value={digit}
-                onChange={(e) => handleDigitChange(index, e.target.value)}
-                onKeyDown={(e) => handleKeyDown(index, e)}
-                className={`w-11 h-12 text-center text-lg font-bold font-mono rounded border transition-all focus:outline-none ${
-                  error
-                    ? "border-rose-400 bg-rose-50/40 text-rose-600 dark:bg-rose-950/30 dark:border-rose-600"
-                    : digit
-                    ? "border-[#253C7D] bg-slate-50 dark:bg-slate-800 text-[#253C7D] dark:text-sky-400 font-bold"
-                    : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
-                }`}
-              />
-            ))}
+            {PIN_SLOTS.map((slotId, index) => {
+              const digit = digits[index] ?? "";
+              return (
+                <input
+                  key={slotId}
+                  ref={(el) => {
+                    inputRefs.current[index] = el;
+                  }}
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={1}
+                  value={digit}
+                  aria-label={`PIN digit ${index + 1}`}
+                  onChange={(e) => handleDigitChange(index, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  className={`w-11 h-12 text-center text-lg font-bold font-mono rounded border transition-all focus:outline-none ${getDigitClass(error, digit)}`}
+                />
+              );
+            })}
           </div>
 
           {/* Error Message */}
           {error && (
-            <div className="text-[11px] text-rose-500 font-medium text-center mb-3 flex items-center justify-center gap-1">
-              <i className="ri-error-warning-fill text-xs" />
+            <div role="alert" className="text-[11px] text-rose-500 font-medium text-center mb-3 flex items-center justify-center gap-1">
+              <i aria-hidden="true" className="ri-error-warning-fill text-xs" />
               <span>Incorrect PIN. Please try again.</span>
             </div>
           )}
@@ -214,7 +229,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
             ))}
             <button
               type="button"
-              onClick={() => setDigits(Array(PIN_LENGTH).fill(""))}
+              onClick={() => setDigits(new Array(PIN_LENGTH).fill(""))}
               className="h-10 rounded border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 transition-colors cursor-pointer select-none uppercase"
             >
               Clear
@@ -229,9 +244,10 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
             <button
               type="button"
               onClick={handleKeypadBackspace}
+              aria-label="Delete last PIN digit"
               className="h-10 rounded border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 active:bg-slate-200 transition-colors flex items-center justify-center cursor-pointer select-none"
             >
-              <i className="ri-delete-back-2-line" />
+              <i aria-hidden="true" className="ri-delete-back-2-line" />
             </button>
           </div>
         </div>

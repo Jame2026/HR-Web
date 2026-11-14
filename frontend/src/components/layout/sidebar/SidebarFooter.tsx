@@ -1,17 +1,17 @@
 import { Link } from "react-router-dom";
 
 export interface SidebarFooterProps {
-  isDark: boolean;
-  borderClass: string;
-  isExpanded: boolean;
-  avatarUrl?: string;
-  displayName: string;
-  initials: string;
-  roleName?: string;
-  userEmail?: string;
-  collapsed: boolean;
-  setCollapsed: (v: boolean | ((prev: boolean) => boolean)) => void;
-  toggleTheme: () => void;
+  readonly isDark: boolean;
+  readonly borderClass: string;
+  readonly isExpanded: boolean;
+  readonly avatarUrl?: string;
+  readonly displayName: string;
+  readonly initials: string;
+  readonly roleName?: string;
+  readonly userEmail?: string;
+  readonly collapsed: boolean;
+  readonly setCollapsed: (v: boolean | ((prev: boolean) => boolean)) => void;
+  readonly toggleTheme: () => void;
 }
 
 export function SidebarFooter({
@@ -27,6 +27,19 @@ export function SidebarFooter({
   setCollapsed,
   toggleTheme,
 }: SidebarFooterProps) {
+  const avatarFallbackClass = isDark
+    ? "bg-white/10 text-white border-white/10"
+    : "bg-[#253C7D]/10 text-[#253C7D] border-[#253C7D]/15";
+  const displayNameClass = isDark ? "text-white" : "text-gray-900";
+  const roleClass = isDark
+    ? "bg-white/10 text-gray-300"
+    : "bg-gray-100 text-gray-600";
+  const actionColorClass = isDark
+    ? "text-gray-400 hover:text-white hover:bg-white/10"
+    : "text-gray-500 hover:text-gray-900 hover:bg-gray-100";
+  const themeTitle = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+  const collapseTitle = collapsed ? "Expand sidebar" : "Collapse sidebar";
+
   return (
     <>
       {/* User */}
@@ -45,31 +58,19 @@ export function SidebarFooter({
             />
           ) : (
             <div
-              className={`w-9 h-9 rounded-lg flex items-center justify-center text-[12px] font-bold shrink-0 border ${
-                isDark
-                  ? "bg-white/10 text-white border-white/10"
-                  : "bg-[#253C7D]/10 text-[#253C7D] border-[#253C7D]/15"
-              }`}
+              className={`w-9 h-9 rounded-lg flex items-center justify-center text-[12px] font-bold shrink-0 border ${avatarFallbackClass}`}
             >
               {initials}
             </div>
           )}
           {isExpanded && (
             <div className="min-w-0">
-              <p
-                className={`text-[13px] font-semibold truncate ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
+              <p className={`text-[13px] font-semibold truncate ${displayNameClass}`}>
                 {displayName}
               </p>
               {roleName ? (
                 <span
-                  className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded truncate max-w-full ${
-                    isDark
-                      ? "bg-white/10 text-gray-300"
-                      : "bg-gray-100 text-gray-600"
-                  }`}
+                  className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded truncate max-w-full ${roleClass}`}
                 >
                   {roleName}
                 </span>
@@ -88,18 +89,18 @@ export function SidebarFooter({
         className={`shrink-0 flex items-center justify-between border-t ${borderClass} px-3 py-2`}
       >
         <button
+          type="button"
           onClick={toggleTheme}
-          className={`flex items-center gap-2 p-2 rounded-lg transition-colors cursor-pointer ${
-            isDark
-              ? "text-gray-400 hover:text-white hover:bg-white/10"
-              : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
-          } ${!isExpanded ? "w-full justify-center" : ""}`}
-          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          aria-label={themeTitle}
+          className={`flex items-center gap-2 p-2 rounded-lg transition-colors cursor-pointer ${actionColorClass} ${
+            !isExpanded ? "w-full justify-center" : ""
+          }`}
+          title={themeTitle}
         >
           {isDark ? (
-            <i className="ri-sun-line text-lg text-amber-400" />
+            <i aria-hidden="true" className="ri-sun-line text-lg text-amber-400" />
           ) : (
-            <i className="ri-moon-line text-lg text-gray-500" />
+            <i aria-hidden="true" className="ri-moon-line text-lg text-gray-500" />
           )}
           {isExpanded && (
             <span className="text-[12px] font-medium">
@@ -109,15 +110,14 @@ export function SidebarFooter({
         </button>
         {isExpanded && (
           <button
-            onClick={() => setCollapsed(!collapsed)}
-            className={`p-2 rounded-lg transition-colors cursor-pointer ${
-              isDark
-                ? "text-gray-400 hover:text-white hover:bg-white/10"
-                : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
-            }`}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
+            aria-label={collapseTitle}
+            className={`p-2 rounded-lg transition-colors cursor-pointer ${actionColorClass}`}
+            title={collapseTitle}
           >
             <i
+              aria-hidden="true"
               className={`${
                 collapsed ? "ri-arrow-right-s-line" : "ri-arrow-left-s-line"
               } text-lg`}
@@ -128,4 +128,3 @@ export function SidebarFooter({
     </>
   );
 }
-

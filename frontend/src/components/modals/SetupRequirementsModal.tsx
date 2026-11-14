@@ -16,7 +16,7 @@ export function SetupRequirementsModal({
   onboardingRequestId,
   employeeName,
   onSaved,
-}: SetupRequirementsModalProps) {
+}: Readonly<SetupRequirementsModalProps>) {
   const {
     selectedItems,
     loading,
@@ -51,6 +51,8 @@ export function SetupRequirementsModal({
             </p>
           </div>
           <button
+            type="button"
+            aria-label="Close requirements setup"
             onClick={onClose}
             className="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-400 flex items-center justify-center transition-colors cursor-pointer"
           >

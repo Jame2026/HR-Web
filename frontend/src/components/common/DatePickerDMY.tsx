@@ -24,7 +24,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   max,
   id,
   name,
-}: DatePickerDMYProps) {
+}: Readonly<DatePickerDMYProps>) {
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
   const isoToDmy = (iso?: string | null): string => {
     if (!iso) return "";
@@ -61,9 +61,10 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     let raw = e.target.value.replace(/[^0-9/]/g, "");
     
     // Auto-insert slash when typing digits
-    if (raw.length === 2 && !raw.includes("/") && text.length < 2) {
-      raw = `${raw}/`;
-    } else if (raw.length === 5 && raw.split("/").length === 2 && text.length < 5) {
+    if (
+      (raw.length === 2 && !raw.includes("/") && text.length < 2) ||
+      (raw.length === 5 && raw.split("/").length === 2 && text.length < 5)
+    ) {
       raw = `${raw}/`;
     }
     

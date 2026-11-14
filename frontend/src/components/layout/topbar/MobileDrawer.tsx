@@ -17,6 +17,25 @@ interface MobileDrawerProps {
   canOpenRecycleBin: boolean;
 }
 
+function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: boolean) {
+  const groups = DRAWER_GROUPS.map((group) => ({
+    ...group,
+    items: group.items
+      .map((item) => item.children
+        ? { ...item, children: item.children.filter((child) => can(child.module || item.module)) }
+        : item)
+      .filter((item) => item.children ? item.children.length > 0 : can(item.module)),
+  })).filter((group) => group.items.length > 0);
+
+  if (canOpenRecycleBin) {
+    const systemGroup = groups.find((group) => group.label === "System");
+    if (systemGroup && !systemGroup.items.some((item) => item.path === "/recycle-bin")) {
+      systemGroup.items.push({ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" });
+    }
+  }
+  return groups;
+}
+
 const MobileDrawer = memo(function MobileDrawer({
   open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin,
 }: MobileDrawerProps) {
@@ -51,37 +70,8 @@ const MobileDrawer = memo(function MobileDrawer({
     setDragX(0);
   };
 
-  const visibleGroups = DRAWER_GROUPS
-    .map((g) => ({
-      ...g,
-      items: g.items
-        .map((i) => {
-          if (i.children) {
-            return {
-              ...i,
-              children: (() => {
-                const allowed = i.children.filter((c) => can(c.module || i.module));
-                return allowed;
-              })(),
-            };
-          }
-          return i;
-        })
-        .filter((i) => {
-          if (i.children) {
-            return i.children.length > 0;
-          }
-          return can(i.module);
-        }),
-    }))
-    .filter((g) => g.items.length > 0);
-
-  if (canOpenRecycleBin) {
-    const systemGroup = visibleGroups.find((group) => group.label === "System");
-    if (systemGroup && !systemGroup.items.some((item) => item.path === "/recycle-bin")) {
-      systemGroup.items.push({ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" });
-    }
-  }
+  const visibleGroups = getVisibleGroups(can, canOpenRecycleBin);
+  const canSwitchBranch = isSuperAdmin || isHrDivision || (isBranchAdmin && visibleBranches.length > 1);
 
   const handleDrawerClose = () => {
     setConfirmLogout(false);
@@ -90,7 +80,7 @@ const MobileDrawer = memo(function MobileDrawer({
 
   return (
     <div className={`lg:hidden fixed inset-0 z-[70] transition-all duration-300 ${open ? "pointer-events-auto" : "pointer-events-none invisible"}`}>
-      <div className={`fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity duration-300 ease-out ${open ? "opacity-100" : "opacity-0"}`} onClick={handleDrawerClose} />
+      <button type="button" aria-label="Close menu" tabIndex={open ? 0 : -1} className={`fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity duration-300 ease-out ${open ? "opacity-100" : "opacity-0"}`} onClick={handleDrawerClose} />
       <div
         className={`fixed top-0 right-0 h-full w-1/2 min-w-[190px] max-w-[55vw] flex flex-col overflow-hidden shadow-[-16px_0_40px_rgba(10,30,80,0.5)] transition-transform duration-300 ease-out bg-gradient-to-b from-[#0B2358]/95 via-[#0F2D6B]/95 to-[#071942]/98 backdrop-blur-2xl text-white border-l border-sky-400/30 ${open ? "translate-x-0" : "translate-x-full"}`}
         style={{
@@ -112,10 +102,10 @@ const MobileDrawer = memo(function MobileDrawer({
             <span className="text-xs font-bold tracking-wide text-white truncate">HRSystem</span>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={toggleTheme} className="w-6 h-6 flex items-center justify-center rounded-md text-sky-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}>
+            <button type="button" onClick={toggleTheme} className="w-6 h-6 flex items-center justify-center rounded-md text-sky-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}>
               <i className={isDark ? "ri-sun-line text-xs text-amber-300" : "ri-moon-line text-xs text-sky-200"} />
             </button>
-            <button onClick={handleDrawerClose} className="w-6 h-6 flex items-center justify-center rounded-md text-sky-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" aria-label="Close">
+            <button type="button" onClick={handleDrawerClose} className="w-6 h-6 flex items-center justify-center rounded-md text-sky-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" aria-label="Close">
               <i className="ri-close-line text-sm" />
             </button>
           </div>
@@ -123,7 +113,7 @@ const MobileDrawer = memo(function MobileDrawer({
 
         {/* Branch / BU Switcher */}
         <div className="px-3 py-2 border-b border-sky-400/20 bg-sky-950/40 text-[11px] text-sky-100">
-          {isSuperAdmin || isHrDivision || (isBranchAdmin && visibleBranches.length > 1) ? (
+          {canSwitchBranch && (
             <div className="flex items-center gap-1.5">
               <i className="ri-building-line text-[#29ABE2] text-xs shrink-0" />
               <select value={selectedBranchId} onChange={(e) => setSelectedBranchId(e.target.value)} className="w-full rounded-md px-1.5 py-1 text-[11px] font-semibold bg-sky-900/60 text-white border border-sky-400/30 focus:outline-none cursor-pointer truncate">
@@ -131,12 +121,13 @@ const MobileDrawer = memo(function MobileDrawer({
                 {visibleBranches.map((b) => (<option key={b.id} value={b.id}>{b.is_site ? `↳ ${b.name} (Site)` : b.name}</option>))}
               </select>
             </div>
-          ) : userBranchName ? (
+          )}
+          {!canSwitchBranch && userBranchName && (
             <div className="flex items-center gap-1.5 font-medium text-sky-200 truncate">
               <i className="ri-building-line text-[#29ABE2] text-xs shrink-0" />
               <span className="truncate">{userBranchName}</span>
             </div>
-          ) : null}
+          )}
         </div>
 
         {/* Modules Navigation List */}
@@ -146,7 +137,7 @@ const MobileDrawer = memo(function MobileDrawer({
               <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-sky-300/80 px-2 mb-1 block">{group.label}</span>
               <div className="space-y-1">
                 {group.items.map((raw) => {
-                  const item = raw.children && raw.children.length === 1 ? { ...raw.children[0], module: raw.children[0].module || raw.module } : raw;
+                  const item = raw.children?.length === 1 ? { ...raw.children[0], module: raw.children[0].module || raw.module } : raw;
                   const hasChildren = item.children && item.children.length > 1;
                   const isActive = location.pathname === item.path;
                   const isWorkingOutsideFlow = location.pathname === "/working-outside/create" || location.pathname === "/working-outside/request";
@@ -241,7 +232,7 @@ const MobileDrawer = memo(function MobileDrawer({
                   <p className="text-[9.5px] text-sky-300/70 truncate leading-tight">{displayContact}</p>
                 </div>
               </Link>
-              <button onClick={() => setConfirmLogout(true)} className="w-6 h-6 flex items-center justify-center rounded-md text-sky-200 hover:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors shrink-0" title="Sign out">
+              <button type="button" onClick={() => setConfirmLogout(true)} className="w-6 h-6 flex items-center justify-center rounded-md text-sky-200 hover:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors shrink-0" title="Sign out">
                 <i className="ri-logout-box-r-line text-xs" />
               </button>
             </div>

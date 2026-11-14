@@ -34,7 +34,7 @@ export function TimeSegmentInput({
   onChange,
   defaultTime = "08:00 AM",
   disabled = false,
-}: TimeSegmentInputProps) {
+}: Readonly<TimeSegmentInputProps>) {
   const parsed = parseVal(value, defaultTime);
   const [hour, setHour] = useState(parsed.h);
   const [minute, setMinute] = useState(parsed.m);
@@ -98,6 +98,7 @@ export function TimeSegmentInput({
     <div className="inline-flex items-center gap-1.5">
       <input
         type="text"
+        aria-label="Hour"
         disabled={disabled}
         value={hour}
         onChange={handleHourChange}
@@ -109,6 +110,7 @@ export function TimeSegmentInput({
       <span className="text-slate-500 font-bold text-xs">:</span>
       <input
         type="text"
+        aria-label="Minute"
         disabled={disabled}
         value={minute}
         onChange={handleMinuteChange}
@@ -118,6 +120,7 @@ export function TimeSegmentInput({
         className="w-12 h-9 text-center bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs font-normal text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500 shadow-2xs"
       />
       <select
+        aria-label="AM or PM"
         disabled={disabled}
         value={period}
         onChange={handlePeriodChange}

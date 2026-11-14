@@ -44,7 +44,7 @@ export function useGlobalSearch(can: (module: string) => boolean) {
 
       const results: SearchResult[] = [];
       try {
-        const cleanQuery = query.replace(/^(id\s*[:#\-]?|#)/i, "").trim();
+        const cleanQuery = query.replace(/^(id\s*[:#-]?|#)/i, "").trim();
         const employeeParams = new URLSearchParams({ search: cleanQuery });
         const candidateParams = new URLSearchParams({ q: query });
         const [employeeResponse, candidateResponse] = await Promise.allSettled([
@@ -59,7 +59,8 @@ export function useGlobalSearch(can: (module: string) => boolean) {
           const staffId = employee.biometric_user_id || employee.employee_code || "";
           const idPart = staffId ? `ID: ${staffId}` : "";
           const sublabel = [idPart, branchName, employee.role || "Staff"].filter(Boolean).join(" · ");
-          const label = `${formatKhmerFullName(employee)}${employee.kh_name ? ` (${employee.kh_name})` : ""}`.trim();
+          const khmerName = employee.kh_name ? ` (${employee.kh_name})` : "";
+          const label = `${formatKhmerFullName(employee)}${khmerName}`.trim();
           results.push({
             id: `emp-${employee.id}`,
             label,

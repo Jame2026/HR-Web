@@ -1,12 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
-import { useAuth } from "@/features/auth";
-import { usePermissions } from "@/features/auth";
+import { useAuth, usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { useUnreadNotifications } from "@/features/notifications-announcements";
-import { getNotificationTarget, canSeeNotification } from "@/features/notifications-announcements";
-import { toast } from "@/components/Toast";
+import { useUnreadNotifications, getNotificationTarget, canSeeNotification } from "@/features/notifications-announcements";
 import type { NotificationRow } from "./types";
 import { useGlobalSearch } from "./useGlobalSearch";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -20,7 +17,7 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 export function useTopBar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { can, isAdmin, isBranchAdmin, role } = usePermissions();
+  const { can, isAdmin, isBranchAdmin } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
   const { unreadCount, dismissUnread } = useUnreadNotifications();
 

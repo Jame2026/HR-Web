@@ -85,6 +85,7 @@ export const SetupRequirementsStageSection = memo(function SetupRequirementsStag
           return (
             <label
               key={name}
+              aria-label={name}
               className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer text-xs ${
                 isChecked
                   ? "bg-blue-50/40 border-blue-200 text-gray-900 font-bold"

@@ -9,6 +9,8 @@ export const DefaultAvatarSvg = memo(function DefaultAvatarSvg({
 }: DefaultAvatarSvgProps) {
   return (
     <svg
+      role="img"
+      aria-label="Default profile image"
       className={className}
       viewBox="0 0 200 200"
       fill="none"

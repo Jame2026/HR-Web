@@ -42,6 +42,7 @@ export default function ScrollToTopButton() {
       type="button"
       onClick={scrollToTop}
       aria-label="Scroll back to top"
+      tabIndex={visible ? 0 : -1}
       title="Back to top"
       className={`fixed z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full cursor-pointer flex items-center justify-center transition-all duration-300 transform select-none right-5 bottom-20 lg:bottom-8 lg:right-8 group shadow-lg hover:shadow-xl hover:-translate-y-1 active:scale-95 bg-white dark:bg-slate-900 border-none outline-none focus:outline-none focus:ring-0 ${
         visible
@@ -51,6 +52,7 @@ export default function ScrollToTopButton() {
     >
       {/* SVG Progress Ring */}
       <svg
+        aria-hidden="true"
         className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-0.5"
         viewBox="0 0 44 44"
       >
@@ -80,7 +82,7 @@ export default function ScrollToTopButton() {
       </svg>
 
       {/* Up Arrow Icon */}
-      <i className="ri-arrow-up-line text-lg sm:text-xl text-slate-700 dark:text-slate-200 group-hover:text-[#253C7D] dark:group-hover:text-[#29ABE2] transition-all duration-200 group-hover:-translate-y-0.5 relative z-10" />
+      <i aria-hidden="true" className="ri-arrow-up-line text-lg sm:text-xl text-slate-700 dark:text-slate-200 group-hover:text-[#253C7D] dark:group-hover:text-[#29ABE2] transition-all duration-200 group-hover:-translate-y-0.5 relative z-10" />
     </button>
   );
 }

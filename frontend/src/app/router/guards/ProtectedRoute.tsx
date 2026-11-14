@@ -1,9 +1,8 @@
 ﻿import { Navigate } from "react-router-dom";
-import { useAuth } from "@/features/auth";
-import { usePermissions } from "@/features/auth";
+import { useAuth, usePermissions } from "@/features/auth";
 import type { ReactNode } from "react";
 
-export default function ProtectedRoute({ children }: { children: ReactNode }) {
+export default function ProtectedRoute({ children }: Readonly<{ children: ReactNode }>) {
   const { user, loading: authLoading, logout } = useAuth();
   const { role, loading: permLoading } = usePermissions();
 

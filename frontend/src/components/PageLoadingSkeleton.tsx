@@ -1,4 +1,4 @@
-const SkeletonBlock = ({ className }: { className: string }) => (
+const SkeletonBlock = ({ className }: { readonly className: string }) => (
   <div className={`animate-pulse rounded-lg bg-slate-200/80 ${className}`} />
 );
 
@@ -8,8 +8,6 @@ export default function PageLoadingSkeleton() {
     <main
       className="w-full p-4 sm:p-6 lg:p-8"
       aria-busy="true"
-      aria-label="Loading page content"
-      role="status"
     >
       <div className="mx-auto max-w-screen-2xl space-y-6">
         <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -47,7 +45,7 @@ export default function PageLoadingSkeleton() {
           </div>
         </section>
       </div>
-      <span className="sr-only">Loading page content</span>
+      <output className="sr-only">Loading page content</output>
     </main>
   );
 }

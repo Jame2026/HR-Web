@@ -11,6 +11,7 @@ interface Toast {
 
 let toastListeners: ((toasts: Toast[]) => void)[] = [];
 let toasts: Toast[] = [];
+let nextToastId = 0;
 
 function emit() {
   toastListeners.forEach((fn) => fn([...toasts]));
@@ -22,14 +23,13 @@ export function toast(
   type: Toast["type"] = "info"
 ) {
   let finalTitle = stripEmojis(titleOrMessage);
-  let finalMessage = stripEmojis(messageOrType || "");
-  let finalType = type;
+  let finalMessage = stripEmojis(messageOrType ?? "");
+  let finalType = messageOrType === undefined ? "info" : type;
 
   // If only one argument is provided: toast("Item saved successfully")
   if (messageOrType === undefined) {
     finalTitle = "";
     finalMessage = stripEmojis(titleOrMessage);
-    finalType = "info";
   } else if (
     messageOrType === "info" ||
     messageOrType === "success" ||
@@ -38,10 +38,10 @@ export function toast(
   ) {
     finalTitle = "";
     finalMessage = stripEmojis(titleOrMessage);
-    finalType = messageOrType as Toast["type"];
+    finalType = messageOrType;
   }
 
-  const id = Math.random().toString(36).slice(2);
+  const id = String(++nextToastId);
   toasts = [
     ...toasts,
     { id, title: finalTitle, message: finalMessage, type: finalType },
@@ -129,6 +129,7 @@ export function ToastContainer() {
         return (
           <div
             key={t.id}
+            role="status"
             className="pointer-events-auto w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.15)] py-3 px-3.5 flex items-start gap-2.5 transition-all"
             style={{
               animation: "toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -136,7 +137,7 @@ export function ToastContainer() {
           >
             {/* Status Icon */}
             <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
-              <i className={`${cfg.icon} ${cfg.iconColor} text-sm`} />
+              <i aria-hidden="true" className={`${cfg.icon} ${cfg.iconColor} text-sm`} />
             </div>
 
             {/* Content */}
@@ -155,10 +156,11 @@ export function ToastContainer() {
             <button
               type="button"
               onClick={() => dismissToast(t.id)}
+              aria-label="Dismiss notification"
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 -mr-1 shrink-0 cursor-pointer rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
               title="Close"
             >
-              <i className="ri-close-line text-base" />
+              <i aria-hidden="true" className="ri-close-line text-base" />
             </button>
           </div>
         );

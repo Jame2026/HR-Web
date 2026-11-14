@@ -5,8 +5,7 @@ import TopBar from "./TopBar";
 import BottomNav from "./BottomNav";
 import { SidebarProvider, useSidebar } from "./SidebarContext";
 import { useFCM } from "@/hooks/useFCM";
-import { usePermissions, isBootstrapAdminEmail } from "@/features/auth";
-import { useAuth } from "@/features/auth";
+import { useAuth, usePermissions, isBootstrapAdminEmail } from "@/features/auth";
 import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
 import { UrgentAnnouncementAlert } from "@/features/notifications-announcements";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
@@ -84,12 +83,15 @@ function LayoutContent() {
     return <NotInDirectoryScreen />;
   }
 
+  const sidebarWidth = collapsed ? 64 : 260;
+  const slideClass = slideDirection === "prev" ? "animate-cover-prev" : "animate-cover-next";
+
   return (
     <div className="flex min-h-screen bg-white dark:bg-[#0b0f19] w-full max-w-full overflow-x-hidden">
       <Sidebar />
       <div
         className="flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden transition-all duration-300 ease-in-out"
-        style={{ marginLeft: isMobile ? 0 : (collapsed ? 64 : 260) }}
+        style={{ marginLeft: isMobile ? 0 : sidebarWidth }}
       >
         <TopBar />
         <main
@@ -98,7 +100,7 @@ function LayoutContent() {
         >
           <div
             key={location.pathname}
-            className={`w-full max-w-full overflow-x-hidden ${isMobile ? (slideDirection === "prev" ? "animate-cover-prev" : "animate-cover-next") : ""}`}
+            className={`w-full max-w-full overflow-x-hidden ${isMobile ? slideClass : ""}`}
           >
             <Outlet />
           </div>

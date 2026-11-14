@@ -32,13 +32,6 @@ const GlobalSearch = memo(function GlobalSearch({
 }: GlobalSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [focused, setFocused] = [
-    // local focused state — doesn't need to bubble up
-    // Using a module-local state pattern via useRef trick for performance:
-    // "focused" only affects the search icon colour, no parent re-render needed.
-    false,
-    (_: boolean) => {},
-  ];
 
   // Expose focus method via a data attribute so TopBar can call it via ref
   useEffect(() => {
@@ -81,6 +74,7 @@ const GlobalSearch = memo(function GlobalSearch({
         {/* Clear button */}
         {searchQuery && (
           <button
+            type="button"
             onClick={() => { onClear(); inputRef.current?.focus(); }}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 w-4 h-4 flex items-center justify-center cursor-pointer"
             aria-label="Clear search"
@@ -111,6 +105,7 @@ const GlobalSearch = memo(function GlobalSearch({
                   </div>
                   {catResults.map((result) => (
                     <button
+                      type="button"
                       key={result.id}
                       onClick={() => onSelectResult(result)}
                       className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-[#253C7D]/5 dark:hover:bg-slate-800/70 transition-colors text-left cursor-pointer"

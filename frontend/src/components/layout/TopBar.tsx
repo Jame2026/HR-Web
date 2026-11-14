@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTheme } from "@/app/providers/ThemeContext";
 import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
@@ -8,7 +8,6 @@ import NotificationDropdown from "./topbar/NotificationDropdown";
 import ProfileDropdown from "./topbar/ProfileDropdown";
 
 export default function TopBar() {
-  const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
@@ -125,6 +124,7 @@ export default function TopBar() {
 
             {/* Theme toggle */}
             <button
+              type="button"
               onClick={toggleTheme}
               className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-pointer flex items-center justify-center"
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}

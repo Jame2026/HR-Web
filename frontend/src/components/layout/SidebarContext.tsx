@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 interface SidebarContextType {
   collapsed: boolean;
@@ -25,19 +25,20 @@ export function useSidebar() {
   return useContext(SidebarContext);
 }
 
-export function SidebarProvider({ children }: { children: ReactNode }) {
+export function SidebarProvider({ children }: Readonly<{ children: ReactNode }>) {
   // Remembers the user's expand/collapse choice across reloads instead of
   // always resetting to collapsed — one less click every session.
-  const [collapsed, setCollapsedState] = useState(getInitialCollapsed);
+  const [isCollapsed, setIsCollapsed] = useState(getInitialCollapsed);
 
-  const setCollapsed = (v: boolean) => {
-    setCollapsedState(v);
+  const setCollapsed = useCallback((v: boolean) => {
+    setIsCollapsed(v);
     window.localStorage.setItem(STORAGE_KEY, v ? "1" : "0");
-  };
-  const toggle = () => setCollapsed(!collapsed);
+  }, []);
+  const toggle = useCallback(() => setCollapsed(!isCollapsed), [isCollapsed, setCollapsed]);
+  const value = useMemo(() => ({ collapsed: isCollapsed, setCollapsed, toggle }), [isCollapsed, setCollapsed, toggle]);
 
   return (
-    <SidebarContext.Provider value={{ collapsed, setCollapsed, toggle }}>
+    <SidebarContext.Provider value={value}>
       {children}
     </SidebarContext.Provider>
   );
