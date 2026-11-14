@@ -10,8 +10,8 @@ COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
 COPY backend/package.json backend/package.json
 
-RUN npm ci --ignore-scripts \
-    && npm rebuild esbuild
+RUN npm ci --include=optional --ignore-scripts \
+    && npm rebuild @rollup/rollup-linux-arm64-gnu rollup esbuild
 
 FROM dependencies AS checks
 
@@ -26,6 +26,10 @@ RUN npm run prisma:generate --workspace=backend \
 
 FROM dependencies AS build
 
+# Copy root configuration and dependency files
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package.json
+COPY backend/package.json backend/package.json
 COPY frontend frontend
 COPY backend backend
 
@@ -47,7 +51,10 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_S3_PUBLIC_URL=$VITE_S3_PUBLIC_URL \
     VITE_BOOTSTRAP_ADMIN_EMAILS=$VITE_BOOTSTRAP_ADMIN_EMAILS
 
-RUN npm run build --workspace=frontend \
+# Use --ignore-scripts to prevent redis-memory-server from trying to compile binaries via 'make'
+RUN npm ci --include=optional --ignore-scripts \
+    && npm rebuild @rollup/rollup-linux-arm64-gnu rollup esbuild \
+    && npm run build --workspace=frontend \
     && npm run prisma:generate --workspace=backend \
     && npm run build --workspace=backend
 
@@ -59,7 +66,7 @@ COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
 COPY backend/package.json backend/package.json
 
-RUN npm ci --ignore-scripts --omit=dev --workspace=backend --include-workspace-root --legacy-peer-deps \
+RUN npm ci --include=optional --ignore-scripts --omit=dev --workspace=backend --include-workspace-root --legacy-peer-deps \
     && mkdir -p /runtime \
     && cp package.json /runtime/package.json \
     && cp -a node_modules /runtime/node_modules
