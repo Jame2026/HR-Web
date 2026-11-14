@@ -82,12 +82,14 @@ export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request
             </h3>
           </div>
           <div className="flex items-center gap-3">
-            <img
-              src={r.attachment_url}
-              alt="Attachment"
+            <button
+              type="button"
+              aria-label="Preview attachment"
               onClick={() => setLightboxImg(r.attachment_url || null)}
-              className="w-20 h-20 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition-opacity"
-            />
+              className="w-20 h-20 rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              <img src={r.attachment_url} alt="" className="w-full h-full object-cover rounded-lg border border-slate-200" />
+            </button>
             <div>
               <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 {r.attachment_name || "Attachment"}
@@ -99,7 +101,7 @@ export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request
                 className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline mt-1 font-medium"
               >
                 <i className="ri-external-link-line" />
-                View original
+                <span>View original</span>
               </a>
             </div>
           </div>
@@ -110,12 +112,12 @@ export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request
       {lightboxImg && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 cursor-pointer"
-          onClick={() => setLightboxImg(null)}
         >
+          <button type="button" aria-label="Close attachment preview" onClick={() => setLightboxImg(null)} className="absolute inset-0 cursor-pointer" />
           <img
             src={lightboxImg}
             alt="Preview"
-            className="max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl object-contain"
+            className="relative max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl object-contain pointer-events-none"
           />
         </div>
       )}

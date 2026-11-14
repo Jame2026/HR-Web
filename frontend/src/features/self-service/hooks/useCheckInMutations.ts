@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { zonedParts } from "@/lib/date";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask } from "../types";
 import { useGeofenceCheckIn } from "./useGeofenceCheckIn";
 import { useClockInOutActions } from "./useClockInOutActions";
@@ -55,6 +56,7 @@ export function useCheckInMutations({
 }: UseCheckInMutationsProps) {
   const [toast, setToast] = useState<{ type: string; message: string } | null>(null);
   const [notes, setNotes] = useState("");
+  const [notesInvalid, setNotesInvalid] = useState(false);
   const [earlyCheckoutReason, setEarlyCheckoutReason] = useState("");
 
   const showToast = useCallback((type: string, message: string) => {
@@ -64,6 +66,11 @@ export function useCheckInMutations({
 
   const clearToast = useCallback(() => {
     setToast(null);
+  }, []);
+
+  const updateNotes = useCallback((value: string) => {
+    setNotes(value);
+    setNotesInvalid(false);
   }, []);
 
   const clockActions = useClockInOutActions({
@@ -79,7 +86,7 @@ export function useCheckInMutations({
     defaultWorkLocationId,
     todayOutsideWork,
     notes,
-    setNotes,
+    setNotes: updateNotes,
     earlyCheckoutReason,
     setEarlyCheckoutReason,
     resetCheckInFlow: () => geofence.resetCheckInFlow(),
@@ -94,20 +101,45 @@ export function useCheckInMutations({
     showToast,
   });
 
+  const validateLateReason = useCallback(() => {
+    const [startHour = 8, startMinute = 0] = workStartTime.split(":").map(Number);
+    const nowZ = zonedParts(new Date(), scheduleSettings.timezone);
+    const lateMinutes = nowZ.minutesOfDay - (startHour * 60 + startMinute);
+    if (lateMinutes <= scheduleSettings.lateGraceMinutes || notes.trim()) {
+      setNotesInvalid(false);
+      return true;
+    }
+
+    setNotesInvalid(true);
+    clockActions.setProcessing(false);
+    geofence.resetCheckInFlow();
+    const field = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      "#mobile-check-in-note, #attendance-check-in-note"
+    );
+    if (field) {
+      field.required = true;
+      field.focus();
+      field.reportValidity();
+    }
+    return false;
+  }, [workStartTime, scheduleSettings, notes, clockActions, geofence]);
+
   const handleRequestClockIn = useCallback(async () => {
     const hasOutsideWork = Boolean(todayOutsideWork && todayOutsideWork.work_status !== "checked_out");
+    if (!hasOutsideWork && !validateLateReason()) return;
     clockActions.setProcessing(true);
     try {
       await geofence.requestGeofenceVerification(hasOutsideWork);
     } finally {
       clockActions.setProcessing(false);
     }
-  }, [geofence, todayOutsideWork, clockActions]);
+  }, [geofence, todayOutsideWork, clockActions, validateLateReason]);
 
   const handleConfirmClockIn = useCallback(async () => {
+    if (!validateLateReason()) return;
     clockActions.setProcessing(true);
     await clockActions.handleClockIn();
-  }, [clockActions]);
+  }, [clockActions, validateLateReason]);
 
   const handleClockOut = useCallback(async (opts?: { skipLocationCheck?: boolean }) => {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
@@ -158,7 +190,8 @@ export function useCheckInMutations({
     toast,
     clearToast,
     notes,
-    setNotes,
+    notesInvalid,
+    setNotes: updateNotes,
     earlyCheckoutReason,
     setEarlyCheckoutReason,
     processing: clockActions.processing,

@@ -38,7 +38,7 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
   }, [open]);
 
   return (
-    <div className="relative inline-block text-left" ref={ref} onClick={(e) => e.stopPropagation()}>
+    <div className="relative inline-block text-left" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}

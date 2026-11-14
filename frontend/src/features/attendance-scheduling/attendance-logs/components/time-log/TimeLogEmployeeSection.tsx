@@ -44,9 +44,9 @@ export const TimeLogEmployeeSection = memo(function TimeLogEmployeeSection({
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+        <div className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
           Employee <span className="text-rose-500">*</span>
-        </label>
+        </div>
 
         <div className="w-full relative" ref={employeeDropdownRef}>
           {isEmployeeFixed && selectedEmployee ? (
@@ -88,6 +88,8 @@ export const TimeLogEmployeeSection = memo(function TimeLogEmployeeSection({
             <>
               <button
                 type="button"
+                aria-label={selectedEmployee ? `Employee: ${getAttendanceEmployeeName(selectedEmployee)}` : "Select employee"}
+                aria-expanded={isEmployeeDropdownOpen}
                 onClick={() => setIsEmployeeDropdownOpen((p) => !p)}
                 className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 rounded-xl text-xs text-left font-semibold text-gray-800 dark:text-slate-200 focus:outline-none focus:border-[#253C7D] flex items-center justify-between transition-all cursor-pointer shadow-2xs"
               >

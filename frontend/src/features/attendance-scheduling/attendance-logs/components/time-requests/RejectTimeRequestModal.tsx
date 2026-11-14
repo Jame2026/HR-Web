@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import type { TimeRequest } from "../../types";
 
 interface RejectTimeRequestModalProps {
@@ -13,13 +13,14 @@ export function RejectTimeRequestModal({
   request,
   onClose,
   onConfirmReject,
-}: RejectTimeRequestModalProps) {
+}: Readonly<RejectTimeRequestModalProps>) {
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
+  const reasonId = useId();
 
   if (!isOpen || !request) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!reason.trim()) return;
 
@@ -39,11 +40,10 @@ export function RejectTimeRequestModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
-      onClick={() => !rejecting && onClose()}
     >
+      <button type="button" aria-label="Close rejection form" disabled={rejecting} onClick={onClose} className="absolute inset-0" />
       <div
-        className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800 p-6 animate-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
+        className="relative bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800 p-6 animate-in zoom-in-95 duration-150"
       >
         <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-3">
           <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center">
@@ -57,10 +57,11 @@ export function RejectTimeRequestModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-gray-700 dark:text-slate-300">
+            <label htmlFor={reasonId} className="text-xs font-bold text-gray-700 dark:text-slate-300">
               Reason for Rejection <span className="text-rose-500">*</span>
             </label>
             <textarea
+              id={reasonId}
               required
               rows={3}
               value={reason}

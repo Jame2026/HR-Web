@@ -1,0 +1,116 @@
+import { useMemo } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type { AttendanceRecord, Employee } from "../../types";
+import { toast } from "@/components/Toast";
+import { formatClockTimeString, getShiftDetailsForDate, type TimeRequestRowItem } from "./timeRequestViewUtils";
+
+interface Props {
+  employeeAttendanceLogs: AttendanceRecord[]; browseSelectedIds: Record<string, boolean>;
+  setBrowseSelectedIds: Dispatch<SetStateAction<Record<string, boolean>>>;
+  rows: TimeRequestRowItem[]; setRows: Dispatch<SetStateAction<TimeRequestRowItem[]>>;
+  selectedEmployeeId: string; setChosenEmployeeId: Dispatch<SetStateAction<string>>; isSelfRequest: boolean;
+  setBrowseModalOpen: Dispatch<SetStateAction<boolean>>; customDateInput: string;
+}
+
+export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput }: Readonly<Props>) {
+  // Select/Unselect All in Browse Modal
+  const isAllBrowseSelected = useMemo(() => {
+    if (employeeAttendanceLogs.length === 0) return false;
+    return employeeAttendanceLogs.every((l) => browseSelectedIds[l.id.toString()]);
+  }, [employeeAttendanceLogs, browseSelectedIds]);
+
+  const handleToggleSelectAllBrowse = () => {
+    if (isAllBrowseSelected) {
+      setBrowseSelectedIds({});
+    } else {
+      const next: Record<string, boolean> = {};
+      employeeAttendanceLogs.forEach((l) => {
+        next[l.id.toString()] = true;
+      });
+      setBrowseSelectedIds(next);
+    }
+  };
+
+  // Add selected records from Browse Modal into the TIME REQUEST INFO table
+  const handleConfirmBrowseSelection = () => {
+    const newItems: TimeRequestRowItem[] = [];
+    let updatedEmployee: Employee | null = null;
+
+    Object.keys(browseSelectedIds).forEach((recId) => {
+      if (!browseSelectedIds[recId]) return;
+      const rec = employeeAttendanceLogs.find((r) => r.id.toString() === recId);
+      if (!rec) return;
+
+      if (!updatedEmployee && rec.employees && rec.employee_id !== selectedEmployeeId) {
+        updatedEmployee = rec.employees;
+      }
+
+      if (rows.some((existing) => existing.date === rec.date)) return;
+
+      const origIn = formatClockTimeString(rec.clock_in);
+      const origOut = formatClockTimeString(rec.clock_out);
+
+      const shiftInfo = (rec as any).shift_info || getShiftDetailsForDate(rec.date);
+
+      newItems.push({
+        id: `row-${rec.id}`,
+        date: rec.date,
+        schedule: rec.shift_name || shiftInfo.title,
+        originalClockIn: origIn,
+        originalClockOut: origOut,
+        newClockIn: origIn !== "N/A" ? origIn : shiftInfo.defaultIn,
+        newClockOut: origOut !== "N/A" ? origOut : shiftInfo.defaultOut,
+        remark: "",
+      });
+    });
+
+    if (updatedEmployee && !isSelfRequest) {
+      setChosenEmployeeId((updatedEmployee as Employee).id);
+    }
+
+    if (newItems.length > 0) {
+      setRows((prev) => [...prev, ...newItems]);
+      toast("Records Added", `Added ${newItems.length} attendance date(s) to adjustment list.`, "success");
+    }
+
+    setBrowseModalOpen(false);
+    setBrowseSelectedIds({});
+  };
+
+  // Add custom date manually if no punch log exists
+  const handleAddCustomDate = () => {
+    if (!customDateInput) return;
+    if (rows.some((r) => r.date === customDateInput)) {
+      toast("Duplicate Date", "This date is already added to the list.", "warning");
+      return;
+    }
+
+    const shiftInfo = getShiftDetailsForDate(customDateInput);
+
+    setRows((prev) => [
+      ...prev,
+      {
+        id: `row-custom-${Date.now()}`,
+        date: customDateInput,
+        schedule: shiftInfo.title,
+        originalClockIn: "N/A",
+        originalClockOut: "N/A",
+        newClockIn: shiftInfo.defaultIn,
+        newClockOut: shiftInfo.defaultOut,
+        remark: "",
+      },
+    ]);
+    setBrowseModalOpen(false);
+    toast("Custom Date Added", `Date ${customDateInput} added to adjustment list.`, "success");
+  };
+
+  const handleRemoveRow = (rowId: string) => {
+    setRows((prev) => prev.filter((r) => r.id !== rowId));
+  };
+
+  const handleUpdateRowTime = (rowId: string, field: "newClockIn" | "newClockOut" | "remark", val: string) => {
+    setRows((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: val } : r)));
+  };
+
+  return { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime };
+}

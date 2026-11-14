@@ -52,7 +52,7 @@ export const TimeLogActions = memo(function TimeLogActions({
                 className="w-full text-left px-3.5 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 cursor-pointer flex items-center gap-2 font-medium"
               >
                 <i className="ri-check-line text-[#253C7D] dark:text-sky-400" />
-                Save &amp; Close
+                <span>Save &amp; Close</span>
               </button>
               <button
                 type="button"
@@ -63,7 +63,7 @@ export const TimeLogActions = memo(function TimeLogActions({
                 className="w-full text-left px-3.5 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 cursor-pointer flex items-center gap-2 font-medium"
               >
                 <i className="ri-add-line text-emerald-600" />
-                Save &amp; New
+                <span>Save &amp; New</span>
               </button>
             </div>
           )}

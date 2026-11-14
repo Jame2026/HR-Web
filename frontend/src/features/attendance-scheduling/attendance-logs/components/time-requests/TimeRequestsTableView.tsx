@@ -24,10 +24,10 @@ interface TimeRequestsTableViewProps {
   onFilteredRequestsChange?: (requests: TimeRequest[]) => void;
 }
 
-export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
+export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps>) {
   const {
     requests, loading, currentEmployee, isSuperAdmin, onApprove, onReject, onDelete,
-    onRefresh, onCreateNewRequest, canCreateTimeRequest,
+    onRefresh,
     onDetailViewChange, onFilteredRequestsChange,
   } = props;
 
@@ -40,6 +40,13 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sortField, setSortField] = useState<string>("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const handleSort = (field: string) => {
+    setSortField(field);
+    setSortOrder((previous) => {
+      if (sortField !== field) return "asc";
+      return previous === "asc" ? "desc" : "asc";
+    });
+  };
 
   const empMap = useMemo(() => new Map((props.employees || []).map((e) => [e.id, e])), [props.employees]);
   const enrich = (r: TimeRequest) => {
@@ -154,13 +161,15 @@ export function TimeRequestsTableView(props: TimeRequestsTableViewProps) {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={(f) => { setSortField(f); setSortOrder((p) => sortField === f ? (p === "asc" ? "desc" : "asc") : "asc"); }} />
+            <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-              {loading ? (
+              {loading && (
                 <tr><td colSpan={6} className="py-12 text-center text-gray-400"><div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>Loading time requests...</span></td></tr>
-              ) : sorted.length === 0 ? (
+              )}
+              {!loading && sorted.length === 0 && (
                 <tr><td colSpan={6} className="py-12 text-center text-gray-400 dark:text-slate-500"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-gray-600 dark:text-slate-400">No Time Requests Found</p><p className="text-[11px] mt-0.5">There are no requests matching your search or filters.</p></td></tr>
-              ) : (
+              )}
+              {!loading && sorted.length > 0 && (
                 sorted.map((r, idx) => {
                   const reqWithAvatar = enrich(r);
                   return (

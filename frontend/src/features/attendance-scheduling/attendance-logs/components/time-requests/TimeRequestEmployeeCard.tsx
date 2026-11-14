@@ -18,7 +18,7 @@ function formatDMY(dateStr?: string | null): string {
       return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
     }
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
+    if (Number.isNaN(d.getTime())) return dateStr;
     return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
   } catch {
     return dateStr || "—";

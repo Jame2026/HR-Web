@@ -40,7 +40,7 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow({
   const formatRequestedOn = (dateStr?: string | null) => {
     if (!dateStr) return "—";
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return String(dateStr);
+    if (Number.isNaN(d.getTime())) return String(dateStr);
     const day = String(d.getDate()).padStart(2, "0");
     const month = String(d.getMonth() + 1).padStart(2, "0");
     const year = d.getFullYear();
@@ -48,7 +48,7 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow({
     const minutes = String(d.getMinutes()).padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
     hours = hours % 12;
-    hours = hours ? hours : 12;
+    hours ||= 12;
     const strHours = String(hours).padStart(2, "0");
     return `${day}/${month}/${year} ${strHours}:${minutes} ${ampm}`;
   };

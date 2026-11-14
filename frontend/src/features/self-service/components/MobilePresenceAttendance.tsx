@@ -83,7 +83,13 @@ function MobilePresenceAttendanceContent({
             placeholder="Enter a reason if checking in late..."
             maxLength={2000}
             rows={2}
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
+            required={d.notesInvalid}
+            aria-invalid={d.notesInvalid}
+            className={`w-full rounded-xl border bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 ${
+              d.notesInvalid
+                ? "border-rose-500 ring-2 ring-rose-500/20 focus:outline-none"
+                : "border-slate-300 dark:border-slate-700"
+            }`}
           />
           <p className="text-xs text-slate-500">A reason is required after the allowed grace period.</p>
         </div>

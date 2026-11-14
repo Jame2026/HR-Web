@@ -25,6 +25,13 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   onRequestReject,
   onRequestDelete,
 }: TimeRequestDetailViewProps) {
+  const statusStyles = {
+    approved: { label: "Approved", icon: "ri-checkbox-circle-fill text-emerald-600 text-xs", colors: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80" },
+    rejected: { label: "Rejected", icon: "ri-close-circle-fill text-rose-600 text-xs", colors: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/80" },
+    cancelled: { label: "Cancelled", icon: "ri-close-line text-[11px]", colors: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700" },
+    pending: { label: "Pending", icon: "ri-time-line text-[11px]", colors: "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/80" },
+  };
+  const status = statusStyles[r.status] ?? statusStyles.pending;
   return (
     <div className="w-full space-y-3 pb-8">
       {/* 1. Back button */}
@@ -35,7 +42,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-800 border border-blue-200/70 dark:border-slate-700 rounded-md hover:bg-blue-50/80 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer"
         >
           <i className="ri-arrow-left-line text-xs" />
-          Back to Time Requests
+          <span>Back to Time Requests</span>
         </button>
       </div>
 
@@ -54,7 +61,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md text-white bg-rose-600 hover:bg-rose-700 shadow-2xs transition-colors cursor-pointer"
               >
                 <i className="ri-close-line text-xs" />
-                Reject
+                <span>Reject</span>
               </button>
               <button
                 type="button"
@@ -62,7 +69,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md text-white bg-teal-600 hover:bg-teal-700 shadow-2xs transition-colors cursor-pointer"
               >
                 <i className="ri-check-line text-xs" />
-                Approve
+                <span>Approve</span>
               </button>
             </>
           )}
@@ -74,31 +81,14 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
               className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-800 shadow-2xs transition-colors cursor-pointer"
             >
               <i className="ri-delete-bin-line text-xs" />
-              Delete
+              <span>Delete</span>
             </button>
           )}
 
-          {r.status === "approved" ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80">
-              <i className="ri-checkbox-circle-fill text-emerald-600 text-xs" />
-              Approved
-            </span>
-          ) : r.status === "rejected" ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80">
-              <i className="ri-close-circle-fill text-rose-600 text-xs" />
-              Rejected
-            </span>
-          ) : r.status === "cancelled" ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-              <i className="ri-close-line text-[11px]" />
-              Cancelled
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/80">
-              <i className="ri-time-line text-[11px]" />
-              Pending
-            </span>
-          )}
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${status.colors}`}>
+            <i className={status.icon} />
+            <span>{status.label}</span>
+          </span>
         </div>
       </div>
 

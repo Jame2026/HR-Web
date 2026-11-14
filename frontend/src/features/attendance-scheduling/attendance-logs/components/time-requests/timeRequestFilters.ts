@@ -96,6 +96,10 @@ function parseCsvFilter(val?: string): Set<string> | null {
   return items.length > 0 ? new Set(items) : null;
 }
 
+function matchesCandidates(filter: Set<string> | null, values: unknown[]): boolean {
+  return !filter || values.filter(Boolean).some((value) => filter.has(String(value).trim().toLowerCase()));
+}
+
 export function filterTimeRequests(
   requests: TimeRequest[],
   filters: TimeRequestListFilterValue,
@@ -121,8 +125,7 @@ export function filterTimeRequests(
     const emp = request.employees;
 
     // 3. BU / Branch Filter
-    if (branchSet) {
-      const candidates = [
+    if (!matchesCandidates(branchSet, [
         request.branch_id,
         request.branches?.id,
         request.branches?.name,
@@ -131,57 +134,38 @@ export function filterTimeRequests(
         emp?.branches?.name,
         emp?.code_bu,
         emp?.bu_full_name,
-      ].filter(Boolean).map((s) => String(s).trim().toLowerCase());
-      if (!candidates.some((c) => branchSet.has(c))) return false;
-    }
+      ])) return false;
 
     // 4. Site / Work Location Filter
-    if (locationSet) {
-      const candidates = [
+    if (!matchesCandidates(locationSet, [
         request.work_location_id,
         request.work_locations?.id,
         request.work_locations?.name,
         emp?.default_work_location_id,
         emp?.site,
-      ].filter(Boolean).map((s) => String(s).trim().toLowerCase());
-      if (!candidates.some((c) => locationSet.has(c))) return false;
-    }
+      ])) return false;
 
     // 5. Division Filter
-    if (divisionSet) {
-      const div = emp?.division?.trim().toLowerCase();
-      if (!div || !divisionSet.has(div)) return false;
-    }
+    if (!matchesCandidates(divisionSet, [emp?.division])) return false;
 
     // 6. Department Filter
-    if (deptSet) {
-      const d = emp?.department?.trim().toLowerCase();
-      if (!d || !deptSet.has(d)) return false;
-    }
+    if (!matchesCandidates(deptSet, [emp?.department])) return false;
 
     // 7. Position / Role Filter
-    if (roleSet) {
-      const candidates = [emp?.role, emp?.position].filter(Boolean).map((s) => String(s).trim().toLowerCase());
-      if (!candidates.some((c) => roleSet.has(c))) return false;
-    }
+    if (!matchesCandidates(roleSet, [emp?.role, emp?.position])) return false;
 
     // 8. Employee Type Filter
-    if (typeSet) {
-      const candidates = [emp?.employment_type, emp?.contract_type]
-        .filter(Boolean)
-        .flatMap((s) => [String(s).trim().toLowerCase(), String(s).replace(/_/g, " ").trim().toLowerCase()]);
-      if (!candidates.some((c) => typeSet.has(c))) return false;
-    }
+    const types = [emp?.employment_type, emp?.contract_type]
+      .filter(Boolean)
+      .flatMap((value) => [String(value), String(value).replaceAll("_", " ")]);
+    if (!matchesCandidates(typeSet, types)) return false;
 
     // 9. Employee Level Filter
-    if (levelSet) {
-      const candidates = [
+    if (!matchesCandidates(levelSet, [
         (emp as any)?.employee_level,
         (emp as any)?.level,
         emp?.status,
-      ].filter(Boolean).map((s) => String(s).trim().toLowerCase());
-      if (!candidates.some((c) => levelSet.has(c))) return false;
-    }
+      ])) return false;
 
     // 10. Search Query
     if (!query) return true;

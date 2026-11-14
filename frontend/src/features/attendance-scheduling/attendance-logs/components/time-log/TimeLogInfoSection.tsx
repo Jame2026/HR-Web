@@ -1,5 +1,6 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 import type { WorkLocation } from "../../types";
+import { TimeLogStatusSection } from "./TimeLogStatusSection";
 
 interface TimeLogInfoSectionProps {
   date: string; setDate: (date: string) => void;
@@ -16,7 +17,7 @@ interface TimeLogInfoSectionProps {
     isLate: boolean; calcLateMin: number;
     effectiveStatus: "ontime" | "late"; effectiveLateMinutes: number;
   };
-  existingRecord?: any | null;
+  existingRecord?: { clock_in?: string | null; clock_out?: string | null; status?: string | null; notes?: string | null } | null;
   employeeBranchName?: string | null;
   sites?: WorkLocation[];
   logSiteId?: string;
@@ -25,17 +26,10 @@ interface TimeLogInfoSectionProps {
   handleRefreshSites?: () => void;
 }
 
-function formatGraceTime(start: string = "09:00", grace: number = 15): string {
-  const [h, m] = start.split(":").map(Number);
-  const total = (isNaN(h) ? 9 : h) * 60 + (isNaN(m) ? 0 : m) + grace;
-  const gh = Math.floor(total / 60) % 24, gm = total % 60;
-  return `${gh % 12 || 12}:${String(gm).padStart(2, "0")} ${gh >= 12 ? "PM" : "AM"}`;
-}
-
 function formatClock12(time24?: string | null): string {
   if (!time24) return "";
   const [h, m] = time24.slice(0, 5).split(":").map(Number);
-  if (isNaN(h)) return time24;
+  if (Number.isNaN(h)) return time24;
   return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 
@@ -47,6 +41,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
   employeeBranchName, sites = [], logSiteId = "", setLogSiteId,
   refreshingSites = false, handleRefreshSites,
 }: TimeLogInfoSectionProps) {
+  const id = useId();
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-gray-100 dark:border-slate-800 shadow-2xs space-y-5">
       <div className="flex items-center gap-2 pb-3 border-b border-gray-100 dark:border-slate-800">
@@ -88,10 +83,11 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
         {/* Row 1: Date & Work Site */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor={`${id}-date`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
               Date <span className="text-rose-500">*</span>
             </label>
             <input
+              id={`${id}-date`}
               type="date"
               required
               value={date}
@@ -102,7 +98,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-gray-700 dark:text-slate-300">
+              <label htmlFor={`${id}-site`} className="block text-xs font-bold text-gray-700 dark:text-slate-300">
                 Work Site
               </label>
               {handleRefreshSites && (
@@ -120,6 +116,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
             </div>
             <div className="relative">
               <select
+                id={`${id}-site`}
                 value={logSiteId}
                 onChange={(e) => setLogSiteId?.(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-slate-200 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer appearance-none transition-all pr-8 shadow-2xs"
@@ -138,13 +135,14 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
 
         {/* Row 2: Time & Punch Type */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+          <fieldset>
+            <legend className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
               Punch Time <span className="text-rose-500">*</span>
-            </label>
+            </legend>
             <div className="flex items-center gap-2">
               <div className="flex items-center bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-2 py-1 shadow-2xs">
                 <input
+                  aria-label="Punch hour"
                   type="text"
                   maxLength={2}
                   value={hour}
@@ -155,6 +153,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 />
                 <span className="text-gray-400 font-bold px-0.5">:</span>
                 <input
+                  aria-label="Punch minute"
                   type="text"
                   maxLength={2}
                   value={minute}
@@ -168,6 +167,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
               <div className="inline-flex bg-gray-100 dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700">
                 <button
                   type="button"
+                  aria-pressed={period === "AM"}
                   onClick={() => setPeriod("AM")}
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     period === "AM"
@@ -179,6 +179,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={period === "PM"}
                   onClick={() => setPeriod("PM")}
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     period === "PM"
@@ -190,15 +191,16 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 </button>
               </div>
             </div>
-          </div>
+          </fieldset>
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+          <fieldset>
+            <legend className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
               Punch Type <span className="text-rose-500">*</span>
-            </label>
+            </legend>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                aria-pressed={logType === "in"}
                 onClick={() => setLogType("in")}
                 className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                   logType === "in"
@@ -210,6 +212,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
               </button>
               <button
                 type="button"
+                aria-pressed={logType === "out"}
                 onClick={() => setLogType("out")}
                 className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                   logType === "out"
@@ -220,92 +223,18 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 <i className="ri-logout-circle-r-line text-sm text-sky-500" /> Time Out (Check Out)
               </button>
             </div>
-          </div>
+          </fieldset>
         </div>
 
-        {/* Schedule & Late Arrival Manager Controls */}
-        {logType === "in" && liveEvaluation && (
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
-              Work &amp; Late Status
-            </label>
-            <div className="w-full bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-gray-200 dark:border-slate-700 space-y-3 shadow-2xs">
-              <div className="flex items-center justify-between gap-3 flex-wrap text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="text-gray-500 dark:text-slate-400 font-semibold">Start:</span>
-                  <input
-                    type="time"
-                    value={workStartTime}
-                    onChange={(e) => setWorkStartTime?.(e.target.value)}
-                    className="px-2 py-1 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-lg font-bold text-gray-900 dark:text-slate-100 text-xs focus:outline-none"
-                    title="Configured shift start time"
-                  />
-                  <span className="text-[11px] text-gray-400">
-                    ({graceMinutes}m grace · on-time until {formatGraceTime(workStartTime, graceMinutes)})
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-gray-200 dark:border-slate-700 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Evaluation:</span>
-                  {liveEvaluation.effectiveStatus === "ontime" ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> On Time
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                      <i className="ri-time-line text-xs" /> Late Arrival ({liveEvaluation.effectiveLateMinutes}m)
-                    </span>
-                  )}
-                </div>
-
-                <div className="inline-flex bg-gray-200 dark:bg-slate-700 p-0.5 rounded-xl text-[10px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setStatusMode?.("auto")}
-                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                      statusMode === "auto"
-                        ? "bg-white dark:bg-slate-800 text-[#253C7D] dark:text-sky-400 shadow-2xs"
-                        : "text-gray-500"
-                    }`}
-                  >
-                    Auto
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusMode?.("ontime")}
-                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                      statusMode === "ontime"
-                        ? "bg-emerald-600 text-white shadow-2xs"
-                        : "text-gray-500"
-                    }`}
-                  >
-                    On Time
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusMode?.("late")}
-                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                      statusMode === "late"
-                        ? "bg-amber-600 text-white shadow-2xs"
-                        : "text-gray-500"
-                    }`}
-                  >
-                    Late
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <TimeLogStatusSection logType={logType} liveEvaluation={liveEvaluation} workStartTime={workStartTime} setWorkStartTime={setWorkStartTime} graceMinutes={graceMinutes} statusMode={statusMode} setStatusMode={setStatusMode} />
 
         {/* Remark */}
         <div>
-          <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+          <label htmlFor={`${id}-remark`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
             Remark
           </label>
           <textarea
+            id={`${id}-remark`}
             rows={3}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}

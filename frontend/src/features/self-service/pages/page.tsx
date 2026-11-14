@@ -1,12 +1,18 @@
+import { useState, useEffect } from "react";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { useSearchParams } from "react-router-dom";
 import { useSelfServiceData } from "../hooks/useSelfServiceData";
 import { useCheckInData } from "../hooks/useCheckInData";
+import { TabsNav } from "../components/TabsNav";
+import { TabContent } from "../components/TabContent";
+import { MobilePresenceAttendance } from "../components/MobilePresenceAttendance";
 import { DesktopSelfServiceView } from "../components/DesktopSelfServiceView";
 import { AttendanceToast } from "../components/attendance/AttendanceToast";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export default function SelfServicePage() {
+  const [searchParams] = useSearchParams();
   const {
     selectedEmployee,
     activeTab,
@@ -18,7 +24,27 @@ export default function SelfServicePage() {
     managerName,
     todayAttendance,
     user,
+    pendingLeaveCount,
+    unreadCount,
   } = useSelfServiceData();
+
+  const [mobileViewMode, setMobileViewMode] = useState<"presence" | "tab">("presence");
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam) {
+      setMobileViewMode("tab");
+    } else {
+      setMobileViewMode("presence");
+    }
+  }, [searchParams]);
 
   const employeeName = selectedEmployee ? formatKhmerFullName(selectedEmployee) : "";
 
@@ -53,24 +79,65 @@ export default function SelfServicePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] dark:bg-slate-950 px-3 sm:px-6 lg:px-8 pt-4 md:pt-8 pb-24 font-sans">
+    <div className="min-h-screen bg-[#F4F7FB] dark:bg-slate-950 px-0 md:px-6 lg:px-8 pt-0 md:pt-8 pb-24 font-sans">
       {/* Attendance status notification */}
       {checkInData.toast && (
         <AttendanceToast toast={checkInData.toast} onClose={checkInData.clearToast} />
       )}
 
-      {/* Main Self-Service Hub */}
-      <DesktopSelfServiceView
-        selectedEmployee={selectedEmployee}
-        employeeName={employeeName}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        managerName={managerName}
-        todayAttendance={todayAttendance}
-        quickCheckIn={quickCheckIn}
-        quickCheckOut={quickCheckOut}
-        checkInData={checkInData}
-      />
+      {/* Mobile View: Presence Structure (< md) */}
+      {isMobile && (
+        <div className="block md:hidden max-w-md mx-auto">
+          {selectedEmployee && mobileViewMode === "presence" ? (
+            <MobilePresenceAttendance
+              employee={selectedEmployee}
+              managerName={managerName}
+              activeTab={activeTab}
+              setActiveTab={(tab) => {
+                setActiveTab(tab);
+                setMobileViewMode("tab");
+              }}
+              unreadCount={unreadCount}
+              pendingLeaveCount={pendingLeaveCount}
+              checkInData={checkInData}
+            />
+          ) : (
+            <div className="space-y-4">
+              {/* Tab Navigation Strip */}
+              <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
+
+              {/* Tab Content Container */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs p-4">
+                {selectedEmployee && (
+                  <TabContent
+                    activeTab={activeTab}
+                    employee={selectedEmployee}
+                    employeeName={employeeName}
+                    quickCheckIn={quickCheckIn}
+                    quickCheckOut={quickCheckOut}
+                    checkInData={checkInData}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Desktop View (>= md) */}
+      {!isMobile && (
+        <DesktopSelfServiceView
+          selectedEmployee={selectedEmployee}
+          employeeName={employeeName}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          managerName={managerName}
+          todayAttendance={todayAttendance}
+          quickCheckIn={quickCheckIn}
+          quickCheckOut={quickCheckOut}
+          checkInData={checkInData}
+        />
+      )}
     </div>
   );
 }

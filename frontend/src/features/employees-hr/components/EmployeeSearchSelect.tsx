@@ -20,6 +20,7 @@ export interface SearchableEmployee {
 }
 
 interface Props {
+  id?: string;
   employees: SearchableEmployee[];
   value: string;
   onChange: (employeeId: string) => void;
@@ -46,6 +47,7 @@ export function getSearchableEmployeeInitials(e?: SearchableEmployee | null): st
  * Leave request modal and the Shifts assign-employee modal.
  */
 export default function EmployeeSearchSelect({
+  id,
   employees,
   value,
   onChange,
@@ -88,6 +90,7 @@ export default function EmployeeSearchSelect({
       <div className="relative">
         <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none" />
         <input
+          id={id}
           type="text"
           role="combobox"
           aria-expanded={open}

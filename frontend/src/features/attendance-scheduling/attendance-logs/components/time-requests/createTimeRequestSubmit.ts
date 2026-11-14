@@ -1,0 +1,126 @@
+import type { Dispatch, SetStateAction, SubmitEvent } from "react";
+import type { Employee } from "../../types";
+import { createTimeRequest } from "../../services/timeRequestService";
+import { toast } from "@/components/Toast";
+import { uploadFileToS3 } from "@/lib/s3-storage";
+import type { TimeRequestRowItem } from "./timeRequestViewUtils";
+
+async function uploadRequestAttachment(file: File | null): Promise<{ attachmentUrl: string | null; attachmentName: string | null }> {
+  if (!file) return { attachmentUrl: null, attachmentName: null };
+  try {
+    const uploaded = await uploadFileToS3(file, "time-requests");
+    return { attachmentUrl: uploaded.url, attachmentName: file.name };
+  } catch (error) {
+    console.warn("Attachment upload notice:", error);
+    return { attachmentUrl: null, attachmentName: file.name };
+  }
+}
+
+interface Props {
+  canCreateTimeRequest: boolean; selectedEmployeeId: string; selectedEmployee: Employee | null;
+  isSelfRequest: boolean; rows: TimeRequestRowItem[]; assignedApprover: Employee | null;
+  selectedFile: File | null; generalRemark: string; currentUserId?: string | null;
+  actorName: string; actorRole: string; setSubmitting: Dispatch<SetStateAction<boolean>>; onSuccess: () => void;
+}
+
+type SubmitProps = Readonly<Props>;
+
+function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover }: SubmitProps): string | null {
+  if (!canCreateTimeRequest) {
+    toast("Access Denied", "Employees cannot create Time Requests. Please contact HR.", "error");
+    return null;
+  }
+
+  if (!selectedEmployeeId || !selectedEmployee) {
+    const message = isSelfRequest
+      ? "No employee profile is linked to your account. Please contact HR."
+      : "Please select an employee.";
+    toast("Validation Error", message, "error");
+    return null;
+  }
+
+  if (rows.length === 0) {
+    toast("Validation Error", "Please add at least one date in Time Request Info via 'Browse'.", "error");
+    return null;
+  }
+
+  const approverId = assignedApprover?.id;
+  if (!approverId) {
+    toast("Approver Required", "No supervisor or approver found for this employee.", "error");
+    return null;
+  }
+
+  if (approverId === selectedEmployeeId) {
+    toast("Invalid Approver", "Target employee strictly cannot approve their own time request.", "error");
+    return null;
+  }
+
+  return approverId;
+}
+
+function getRowReason(remark: string, generalRemark: string, isSelfRequest: boolean): string {
+  const defaultReason = isSelfRequest
+    ? "Attendance adjustment requested by employee"
+    : "Manual adjustment requested by HR";
+  const trimmedRemark = remark.trim();
+  return trimmedRemark
+    ? `${generalRemark.trim()} (${trimmedRemark})`.trim()
+    : generalRemark.trim() || defaultReason;
+}
+
+async function submitRows(props: SubmitProps, approverId: string, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
+  const { selectedEmployeeId, selectedEmployee, rows, generalRemark, isSelfRequest, currentUserId, actorName, actorRole } = props;
+  for (const item of rows) {
+    const rowRemarkText = getRowReason(item.remark, generalRemark, isSelfRequest);
+    await createTimeRequest(
+      {
+        employee_id: selectedEmployeeId,
+        branch_id: selectedEmployee?.branch_id || null,
+        approver_id: approverId,
+        date: item.date,
+        request_type: "both",
+        requested_time_in: item.newClockIn ? `${item.newClockIn}:00` : null,
+        requested_time_out: item.newClockOut ? `${item.newClockOut}:00` : null,
+        reason: rowRemarkText,
+        remark: item.remark.trim() || null,
+        attachment_url: attachmentUrl,
+        attachment_name: attachmentName,
+        created_by: currentUserId || null,
+      },
+      actorName,
+      actorRole
+    );
+  }
+}
+
+export function createTimeRequestSubmit(props: SubmitProps) {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await submitTimeRequest(props);
+  };
+
+  return handleSubmit;
+}
+
+async function submitTimeRequest(props: SubmitProps): Promise<void> {
+  const approverId = validateSubmission(props);
+  if (!approverId) return;
+
+  props.setSubmitting(true);
+  try {
+    const { attachmentUrl, attachmentName } = await uploadRequestAttachment(props.selectedFile);
+    await submitRows(props, approverId, attachmentUrl, attachmentName);
+
+    toast(
+      "Time Request Created",
+      `Created ${props.rows.length} time adjustment request(s) queued for confirmation.`,
+      "success"
+    );
+    props.onSuccess();
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to create time requests.";
+    toast("Submission Failed", message, "error");
+  } finally {
+    props.setSubmitting(false);
+  }
+}

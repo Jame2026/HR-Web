@@ -33,7 +33,7 @@ interface UseClockInOutActionsProps {
 
 export function useClockInOutActions({
   employeeId, employeeName, today, todayRecord, branch, scheduleSettings,
-  workEndTime, todayOutsideWork,
+  workStartTime, workEndTime, todayOutsideWork,
   notes, setNotes, earlyCheckoutReason, setEarlyCheckoutReason,
   resetCheckInFlow, showToast, loadRecords,
 }: UseClockInOutActionsProps) {
@@ -48,11 +48,20 @@ export function useClockInOutActions({
       showToast("error", "You have an outside work task today. Please check in via Task Management.");
       return;
     }
+    const [startHour = 8, startMinute = 0] = workStartTime.split(":").map(Number);
+    const nowZ = zonedParts(new Date(), scheduleSettings.timezone);
+    const lateMinutes = nowZ.minutesOfDay - (startHour * 60 + startMinute);
+    if (lateMinutes > scheduleSettings.lateGraceMinutes && !notes.trim()) {
+      setProcessing(false);
+      resetCheckInFlow();
+      showToast("error", "Please enter a reason for late check-in.");
+      return;
+    }
     // The server takes the time from its own clock and decides status and late minutes.
     let result: { time: string; rawLateMinutes: number; record: { status: string; late_minutes: number | null } } | null = null;
     let error: any = null;
     try {
-      result = await api.post("/attendance/check-in", { notes: notes || undefined });
+      result = await api.post("/attendance/check-in", { notes: notes.trim() || undefined });
     } catch (err) {
       error = err;
     }
@@ -85,7 +94,7 @@ export function useClockInOutActions({
     } finally {
       clockInInFlight.current = false;
     }
-  }, [todayOutsideWork, notes, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, employeeId, today, branch]);
+  }, [todayOutsideWork, workStartTime, scheduleSettings, notes, resetCheckInFlow, showToast, setNotes, setEarlyCheckoutReason, loadRecords, employeeName, employeeId, today, branch]);
 
   const handleClockOut = useCallback(async (opts?: { distance?: number | null }) => {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {

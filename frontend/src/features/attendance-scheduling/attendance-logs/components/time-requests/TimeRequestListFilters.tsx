@@ -3,7 +3,6 @@ import type { TimeRequest, WorkLocation } from "../../types";
 import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
 import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 import {
-  EMPTY_EMPLOYEE_FILTERS,
   INITIAL_TIME_REQUEST_FILTERS,
   TIME_REQUEST_DATE_PRESETS,
   getTimeRequestDateRange,
@@ -44,7 +43,7 @@ export function TimeRequestListFilters({
   positions,
   employeeTypes,
   employeeLevels,
-}: Props) {
+}: Readonly<Props>) {
   const [open, setOpen] = useState<"date" | "status" | null>(null);
   const [draftPreset, setDraftPreset] = useState<TimeRequestDatePreset>("all");
   const [draftStart, setDraftStart] = useState("");
@@ -52,7 +51,7 @@ export function TimeRequestListFilters({
   const [dateError, setDateError] = useState("");
   const [draftStatuses, setDraftStatuses] = useState<TimeRequestStatus[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDialogElement>(null);
 
   const statusOptions = useMemo(() => {
     const options: { value: TimeRequestStatus; label: string }[] = [
@@ -235,11 +234,11 @@ export function TimeRequestListFilters({
         </button>
 
         {open === "date" && (
-          <div
+          <dialog
+            open
             ref={panelRef}
-            role="dialog"
             aria-label="Filter adjustment dates"
-            className={`${panelClass} w-64 max-w-[calc(100vw-3rem)] p-2 space-y-1`}
+            className={`${panelClass} m-0 w-64 max-w-[calc(100vw-3rem)] p-2 space-y-1`}
           >
             {TIME_REQUEST_DATE_PRESETS.map((preset) => (
               <button
@@ -260,7 +259,7 @@ export function TimeRequestListFilters({
             {draftPreset === "custom" && (
               <div className="space-y-2 px-1 py-2">
                 <label className="block">
-                  Start date
+                  <span>Start date</span>
                   <input
                     type="date"
                     value={draftStart}
@@ -269,7 +268,7 @@ export function TimeRequestListFilters({
                   />
                 </label>
                 <label className="block">
-                  End date
+                  <span>End date</span>
                   <input
                     type="date"
                     value={draftEnd}
@@ -289,7 +288,7 @@ export function TimeRequestListFilters({
                 Cancel
               </button>
             </div>
-          </div>
+          </dialog>
         )}
       </div>
 
@@ -307,11 +306,11 @@ export function TimeRequestListFilters({
         </button>
 
         {open === "status" && (
-          <div
+          <dialog
+            open
             ref={panelRef}
-            role="dialog"
             aria-label="Filter request statuses"
-            className={`${panelClass} w-44 p-3 space-y-2`}
+            className={`${panelClass} m-0 w-44 p-3 space-y-2`}
           >
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
@@ -356,7 +355,7 @@ export function TimeRequestListFilters({
                 Cancel
               </button>
             </div>
-          </div>
+          </dialog>
         )}
       </div>
 

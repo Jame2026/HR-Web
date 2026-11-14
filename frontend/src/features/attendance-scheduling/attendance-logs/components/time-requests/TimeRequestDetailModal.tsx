@@ -1,7 +1,7 @@
-import React, { useEffect } from "react";
+﻿import React, { useEffect } from "react";
 import type { TimeRequest } from "../../types";
 import { formatDMY } from "../../exports";
-import { formatTime, calcNetHours } from "../../constants";
+import { calcNetHours } from "../../constants";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../../utils/employeeNameUtils";
 import { resolveRecordSchedule } from "../../utils/scheduleDisplayUtils";
@@ -30,7 +30,7 @@ export function TimeRequestDetailModal({
   onRequestDelete,
   shifts = [],
   scheduleTemplates = [],
-}: TimeRequestDetailModalProps) {
+}: Readonly<TimeRequestDetailModalProps>) {
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -78,7 +78,7 @@ export function TimeRequestDetailModal({
   const formatRequestedOn = (dateStr?: string | null) => {
     if (!dateStr) return "—";
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return String(dateStr);
+    if (Number.isNaN(d.getTime())) return String(dateStr);
     const day = String(d.getDate()).padStart(2, "0");
     const month = String(d.getMonth() + 1).padStart(2, "0");
     const year = d.getFullYear();
@@ -86,7 +86,7 @@ export function TimeRequestDetailModal({
     const minutes = String(d.getMinutes()).padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
     hours = hours % 12;
-    hours = hours ? hours : 12;
+    hours = hours || 12;
     const strHours = String(hours).padStart(2, "0");
     return `${day}/${month}/${year} ${strHours}:${minutes} ${ampm}`;
   };
@@ -133,7 +133,9 @@ export function TimeRequestDetailModal({
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
-      <div
+      <button
+        type="button"
+        aria-label="Close time request details"
         className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />

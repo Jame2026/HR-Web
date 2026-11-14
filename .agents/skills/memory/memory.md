@@ -437,6 +437,16 @@ Scope: five files under `backend/services/`.
 - Backend unit result: 68 passed and 1 failed. The remaining failure reads obsolete `backend/routes/documents/storage.routes.ts` instead of the current module path; this predates the migration.
 - The full root build reached backend Prisma generation after the frontend build, then failed because Windows could not replace the locked `query_engine-windows.dll.node`. Do not describe the full backend build as passed.
 
+### Self-service responsive UI, attendance validation, and favicon
+
+- Fixed the responsive CSS build by pinning `postcss-selector-parser` to `7.1.8`; version `7.2.0` produced over-escaped Tailwind selectors. Verified valid `.sm`, `.md`, and `.lg` rules in the generated CSS and real Chrome desktop/mobile computed layouts.
+- Restored `MobilePresenceAttendance` below 768px in `frontend/src/features/self-service/pages/page.tsx`, while preserving `DesktopSelfServiceView` at wider widths and existing attendance/navigation behavior.
+- Late check-in validation in `frontend/src/features/self-service/hooks/useCheckInMutations.ts` now runs before geolocation and focuses the existing note field with the browser-native required-field prompt. Custom red inline/toast feedback was removed at the user's request. `frontend/src/features/self-service/hooks/useClockInOutActions.ts` retains server-call trimming and validation fallback. A later UI refinement adds only a red border/ring to the reason textarea after an invalid attempt (`notesInvalid` exposed through `useCheckInData.ts` and styled in `MobilePresenceAttendance.tsx`); typing clears it, and no red alert text was restored. Focused ESLint for those three files passed. `TimeRequestDetailModal.tsx` was subsequently repaired by removing its duplicated `formatRequestedOn`/`formattedReqOn`/`requestedByName` declarations and restoring two missing JSX closing `div`s after `TimeRequestRequestFacts`; focused ESLint and `git diff --check` passed for it. Full-project type-check remains blocked by unrelated syntax errors in `TimeRequestEmployeeSummary.tsx` and `TimeRequestRequestFacts.tsx`; those concurrent files were not changed.
+- Added a properly encoded 64x64 `frontend/public/favicon.ico` from the existing brand image. `GET http://localhost:3000/favicon.ico` returns 200 `image/x-icon`, and Chrome decoded it successfully at 64x64.
+- Verification passed repeatedly for frontend `npm run lint`, `npm run type-check`, and `npm run build`. `npx tsx --test modules/attendance/tests/self-attendance-reasons.test.ts` passed 1/1, covering blank late-reason rejection and trimmed reason acceptance.
+- `GET /api/v1/health/ready` returned 200 with database and Redis connected. An authenticated attendance write was not performed during verification, so no attendance record was created by these checks.
+- The local Vite server on port 3000 is running as background task `bash-8g8vn86s`. Unrelated attendance time-log/time-request worktree changes were preserved.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration
@@ -501,31 +511,15 @@ Resume conditions:
 
 ## Current Repository State
 
-Last observed `git status --short` snapshot:
+Latest observed `git status --short` snapshot after the self-service/favicon work:
 
-Modified files, not necessarily created by this agent:
+- Self-service modifications remain in `frontend/src/features/self-service/hooks/useCheckInMutations.ts`, `frontend/src/features/self-service/hooks/useClockInOutActions.ts`, and `frontend/src/features/self-service/pages/page.tsx`.
+- `frontend/public/favicon.ico` is newly created and verified.
+- Numerous attendance time-log/time-request files and components are modified or untracked; these are unrelated concurrent changes and must be preserved.
+- `.agents/skills/memory/` contains this project handoff.
+- Earlier package override changes are no longer shown as modified in the latest targeted status check.
 
-- `backend/modules/leave/controllers/leave-request-mutation.controller.ts`
-- `backend/modules/leave/controllers/leave-settings-data.controller.ts`
-- `backend/modules/leave/controllers/leave.controller.ts`
-- `backend/modules/leave/policies/leave-policy-resolver.ts`
-- `backend/modules/leave/policies/leave-policy-selection.ts`
-- `backend/modules/leave/routes/leave-request.routes.ts`
-- `backend/modules/leave/services/annual-leave-schedule.ts`
-- `backend/modules/leave/services/leave-decision-notifier.ts`
-- `backend/modules/leave/services/leave-decision-transaction.ts`
-- `backend/modules/leave/services/leave-request-mutation.service.ts`
-- `backend/modules/leave/services/leave.service.ts`
-- `backend/modules/leave/tests/annual-template.http.test.mjs`
-- `backend/modules/leave/tests/leave-creation.http.test.mjs`
-- `backend/modules/leave/validators/leave.validator.ts`
-- `backend/modules/meetings-training/meeting-rooms/controllers/meeting-rooms.controller.ts`
-
-Untracked:
-
-- `.agents/skills/memory/`
-
-This is only a snapshot and may already be stale. The modifications may belong to the user or another agent. Do not revert them. Run `git status --short` and inspect relevant diffs before making further changes.
+This is only a snapshot and may already be stale. Do not attribute or revert unrelated worktree changes. Run `git status --short` and inspect relevant diffs before making further changes.
 
 ## Outstanding Issues and Blockers
 

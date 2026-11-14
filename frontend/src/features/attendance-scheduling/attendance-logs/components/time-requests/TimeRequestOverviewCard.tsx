@@ -8,7 +8,7 @@ interface TimeRequestOverviewCardProps {
 function parseDateSegments(dateStr?: string | null) {
   if (!dateStr) return { weekday: "—", day: "—", monthYear: "—" };
   const d = new Date(dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`);
-  if (isNaN(d.getTime())) return { weekday: "—", day: "—", monthYear: "—" };
+  if (Number.isNaN(d.getTime())) return { weekday: "—", day: "—", monthYear: "—" };
   const weekday = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
   const day = String(d.getDate()).padStart(2, "0");
   const monthYear = d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -30,7 +30,7 @@ function calcDuration(timeIn?: string | null, timeOut?: string | null) {
   const [h1, m1] = timeIn.slice(0, 5).split(":").map(Number);
   const [h2, m2] = timeOut.slice(0, 5).split(":").map(Number);
   const diff = h2 * 60 + m2 - (h1 * 60 + m1);
-  if (isNaN(diff) || diff <= 0) return "—";
+  if (Number.isNaN(diff) || diff <= 0) return "—";
   const hours = Math.floor(diff / 60);
   const mins = diff % 60;
   return `${hours}h ${mins.toString().padStart(2, "0")}m`;
@@ -42,12 +42,8 @@ export const TimeRequestOverviewCard = memo(function TimeRequestOverviewCard({ r
   const outTimeFormatted = formatTime(r.requested_time_out);
   const duration = calcDuration(r.requested_time_in, r.requested_time_out);
 
-  const requestTypeLabel =
-    r.request_type === "both"
-      ? "Time In & Out Adjustment"
-      : r.request_type === "in"
-        ? "Time In Adjustment"
-        : "Time Out Adjustment";
+  const singleTimeLabel = r.request_type === "in" ? "Time In Adjustment" : "Time Out Adjustment";
+  const requestTypeLabel = r.request_type === "both" ? "Time In & Out Adjustment" : singleTimeLabel;
 
   return (
     <div className="space-y-2.5">
