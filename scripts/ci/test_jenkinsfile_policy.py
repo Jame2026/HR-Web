@@ -11,6 +11,11 @@ PACKAGE = json.loads((ROOT / 'package.json').read_text())
 
 
 class JenkinsPipelinePolicyTests(unittest.TestCase):
+    def test_preflight_shell_is_a_single_pipeline_step(self):
+        preflight = PIPELINE.split("stage('Preflight')", 1)[1].split("stage('Cleanup')", 1)[0]
+        self.assertRegex(preflight, r"(?m)^[ \t]*sh[ \t]+'''#!/bin/sh",
+                         'a newline after bare sh makes the script a separate, invalid declarative step')
+
     def test_pipeline_stage_order(self):
         stages = [
             'Preflight', 'Cleanup', 'Clone', 'Test', 'Scan code', 'Build',

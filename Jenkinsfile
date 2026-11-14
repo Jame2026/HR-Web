@@ -46,8 +46,7 @@ pipeline {
                         error('HARBOR_PROJECT contains unsupported characters.')
                     }
                 }
-                sh
-                '''#!/bin/sh
+                sh '''#!/bin/sh
                 set -eu
                 docker info >/dev/null
                 git --version
