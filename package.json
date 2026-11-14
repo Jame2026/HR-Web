@@ -59,6 +59,7 @@
     "@rollup/rollup-linux-x64-gnu": "4.68.2"
   },
   "overrides": {
+    "rollup": "4.68.2",
     "braces": "^3.0.3",
     "micromatch": "^4.0.8",
     "protobufjs": "^7.4.0",

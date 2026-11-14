@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PIPELINE = (ROOT / 'Jenkinsfile').read_text()
 DOCKERFILE = (ROOT / 'Dockerfile').read_text()
 LOCK = json.loads((ROOT / 'package-lock.json').read_text())
+PACKAGE = json.loads((ROOT / 'package.json').read_text())
 
 
 class JenkinsPipelinePolicyTests(unittest.TestCase):
@@ -33,11 +34,24 @@ class JenkinsPipelinePolicyTests(unittest.TestCase):
         self.assertIn('--input /scan/image.tar', PIPELINE)
 
     def test_linux_rollup_native_binary_is_in_lockfile(self):
+        rollup = LOCK['packages']['node_modules/rollup']
+        for architecture in ['x64', 'arm64']:
+            name = f'@rollup/rollup-linux-{architecture}-gnu'
+            with self.subTest(package=name):
+                native = LOCK['packages'].get(f'node_modules/{name}')
+                self.assertIsNotNone(native)
+                self.assertEqual(native['version'], rollup['version'])
+                self.assertEqual(rollup['optionalDependencies'][name], rollup['version'])
+                self.assertTrue(native.get('integrity'))
+
+    def test_rollup_and_linux_packages_share_an_exact_version_pin(self):
         version = LOCK['packages']['node_modules/rollup']['version']
-        native = LOCK['packages'].get('node_modules/@rollup/rollup-linux-x64-gnu')
-        self.assertIsNotNone(native)
-        self.assertEqual(native['version'], version)
-        self.assertIn('integrity', native)
+        self.assertEqual(PACKAGE['overrides'].get('rollup'), version)
+        for architecture in ['x64', 'arm64']:
+            name = f'@rollup/rollup-linux-{architecture}-gnu'
+            with self.subTest(package=name):
+                self.assertEqual(PACKAGE['optionalDependencies'][name], version)
+                self.assertEqual(LOCK['packages']['']['optionalDependencies'][name], version)
 
     def test_check_image_runs_module_smoke_tests(self):
         self.assertTrue('COPY scripts/test-modules.mjs scripts/test-modules.mjs' in DOCKERFILE)
