@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useCallback } from "react";
 import { uploadFile } from "@/lib/storage";
 import { toast } from "@/components/Toast";
@@ -67,7 +68,7 @@ export function useOnboardingDocMutations({
         fileUrl = await uploadFile("onboarding-documents", `${selectedRequest.id}/${Date.now()}_${file.name}`, file);
         fileName = file.name;
       } catch (err) {
-        toast("Upload Error", err instanceof Error ? err.message : "File upload failed", "error");
+        toast(appUiText("Upload Error"), err instanceof Error ? err.message : appUiText("File upload failed"), "error");
         setUploading(false);
         return;
       }
@@ -98,7 +99,7 @@ export function useOnboardingDocMutations({
     setShowDocModal(false);
 
     if (error) {
-      toast("Error", editingDocId ? "Failed to save document" : "Failed to add checklist item", "error");
+      toast(appUiText("Error"), editingDocId ? appUiText("Failed to save document") : appUiText("Failed to add checklist item"), "error");
     } else {
       if (!editingDocId && selectedRequest) {
         const stageToCat: Record<string, string> = {
@@ -119,7 +120,7 @@ export function useOnboardingDocMutations({
         }).then(() => {});
       }
 
-      toast("Saved", editingDocId ? "Document updated" : "Document added to checklist", "success");
+      toast(appUiText("Saved"), editingDocId ? appUiText("Document updated") : appUiText("Document added to checklist"), "success");
       setDocForm({ document_name: "", notes: "", due_date: "" });
       setSelectedFileName(null);
       setEditingDocId(null);
@@ -131,7 +132,7 @@ export function useOnboardingDocMutations({
   const bulkSetStageDeadline = useCallback(async (req: OnboardingRequest, stageKey: string, days: number) => {
     const target = getDocsForRequestAndStage(req.id, stageKey).filter((d) => d.status !== "complete" && !d.due_date);
     if (target.length === 0) {
-      toast("No Items to Update", "Every item in this step is already complete or has a due date.", "info");
+      toast(appUiText("No Items to Update"), appUiText("Every item in this step is already complete or has a due date."), "info");
       return;
     }
     const due = new Date();
@@ -140,10 +141,10 @@ export function useOnboardingDocMutations({
       .update({ due_date: due.toISOString() })
       .in("id", target.map((d) => d.id));
     if (error) {
-      toast("Error", "Failed to set deadlines", "error");
+      toast(appUiText("Error"), appUiText("Failed to set deadlines"), "error");
     } else {
       const stageLabel = STAGES.find((s) => s.key === stageKey)?.label || stageKey;
-      toast("Deadline Set", `${target.length} item${target.length > 1 ? "s" : ""} in "${stageLabel}" due ${due.toLocaleDateString()}`, "success");
+      toast(appUiText("Deadline Set"), appUiText("{{value0}} item{{value1}} in \"{{value2}}\" due {{value3}}", { value0: (target.length), value1: (target.length > 1 ? "s" : ""), value2: (stageLabel), value3: (due.toLocaleDateString()) }), "success");
       loadData();
     }
   }, [getDocsForRequestAndStage, loadData]);
@@ -153,7 +154,7 @@ export function useOnboardingDocMutations({
       const stageDocs = getDocsForRequestAndStage(req.id, "document");
       const matches = findUnsyncedMatchingHireDocs(stageDocs, hireDocs);
       if (matches.length === 0) {
-        toast("Up to Date", "No pending requirements matched hiring documents.", "info");
+        toast(appUiText("Up to Date"), appUiText("No pending requirements matched hiring documents."), "info");
         return;
       }
 
@@ -180,7 +181,7 @@ export function useOnboardingDocMutations({
       }
 
       if (updatedCount > 0) {
-        toast("Documents Synced", `Successfully imported ${updatedCount} document${updatedCount > 1 ? "s" : ""} from hiring records.`, "success");
+        toast(appUiText("Documents Synced"), appUiText("Successfully imported {{value0}} document{{value1}} from hiring records.", { value0: (updatedCount), value1: (updatedCount > 1 ? "s" : "") }), "success");
         loadData();
       }
     },
@@ -199,7 +200,7 @@ export function useOnboardingDocMutations({
         .eq("id", doc.id);
 
       if (error) {
-        toast("Error", "Failed to attach document", "error");
+        toast(appUiText("Error"), appUiText("Failed to attach document"), "error");
         return;
       }
 
@@ -210,7 +211,7 @@ export function useOnboardingDocMutations({
         .eq("task_name", taskName)
         .is("deleted_at", null);
 
-      toast("Document Attached", `Attached "${hireDoc.name}" to ${doc.document_name}`, "success");
+      toast(appUiText("Document Attached"), appUiText("Attached \"{{value0}}\" to {{value1}}", { value0: (hireDoc.name), value1: (doc.document_name) }), "success");
       loadData();
     },
     [loadData]
@@ -231,7 +232,7 @@ export function useOnboardingDocMutations({
       });
 
       if (error) {
-        toast("Error", "Failed to add document to checklist", "error");
+        toast(appUiText("Error"), appUiText("Failed to add document to checklist"), "error");
         return;
       }
 
@@ -253,7 +254,7 @@ export function useOnboardingDocMutations({
         due_date: new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0],
       });
 
-      toast("Added to Checklist", `"${hireDoc.name}" added to ${stageKey} stage as verified.`, "success");
+      toast(appUiText("Added to Checklist"), appUiText("\"{{value0}}\" added to {{value1}} stage as verified.", { value0: (hireDoc.name), value1: (stageKey) }), "success");
       loadData();
     },
     [loadData]

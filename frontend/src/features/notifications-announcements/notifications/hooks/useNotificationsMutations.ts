@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/Toast";
@@ -25,7 +26,7 @@ export function useNotificationsMutations({
   const markRead = useCallback(async (id: string) => {
     const { error } = await asResult(api.post(`/notifications/${id}/read`));
     if (error) {
-      toast("Error", error.message, "error");
+      toast(appUiText("Error"), error.message, "error");
       return;
     }
     setNotifs((prev) =>
@@ -44,25 +45,25 @@ export function useNotificationsMutations({
 
     setNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
     clearAllUnreadNotifications();
-    toast("All read", "All notifications have been marked as read.", "success");
+    toast(appUiText("All read"), appUiText("All notifications have been marked as read."), "success");
   }, [visibleNotifs, setNotifs, userId]);
 
   const markSelectedRead = useCallback(async (ids: string[]) => {
     if (ids.length === 0) return;
     const { error } = await asResult(api.post("/notifications/read", { ids: ids }));
     if (error) {
-      toast("Error", error.message, "error");
+      toast(appUiText("Error"), error.message, "error");
       return;
     }
     const idSet = new Set(ids);
     setNotifs((prev) => prev.map((n) => (idSet.has(n.id) ? { ...n, is_read: true } : n)));
-    toast("Marked as read", `${ids.length} notification${ids.length > 1 ? "s" : ""} marked as read.`, "success");
+    toast(appUiText("Marked as read"), appUiText("{{value0}} notification{{value1}} marked as read.", { value0: (ids.length), value1: (ids.length > 1 ? "s" : "") }), "success");
   }, [setNotifs]);
 
   const deleteNotification = useCallback(async (id: string) => {
     const { error } = await asResult(api.post("/notifications/delete", { ids: [id] }));
     if (error) {
-      toast("Error", error.message, "error");
+      toast(appUiText("Error"), error.message, "error");
       return;
     }
     setNotifs((prev) => prev.filter((n) => n.id !== id));
@@ -72,12 +73,12 @@ export function useNotificationsMutations({
     if (ids.length === 0) return;
     const { error } = await asResult(api.post("/notifications/delete", { ids: ids }));
     if (error) {
-      toast("Error", error.message, "error");
+      toast(appUiText("Error"), error.message, "error");
       return;
     }
     const idSet = new Set(ids);
     setNotifs((prev) => prev.filter((n) => !idSet.has(n.id)));
-    toast("Deleted", `${ids.length} notification${ids.length > 1 ? "s" : ""} deleted.`, "success");
+    toast(appUiText("Deleted"), appUiText("{{value0}} notification{{value1}} deleted.", { value0: (ids.length), value1: (ids.length > 1 ? "s" : "") }), "success");
   }, [setNotifs]);
 
   const openNotification = useCallback((n: Notification) => {

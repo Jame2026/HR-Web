@@ -52,7 +52,7 @@ export const AddEmployeeOrgTab = memo(function AddEmployeeOrgTab({
 }: AddEmployeeOrgTabProps) {
   return (
     <div className="w-full">
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-border shadow-2xs space-y-6">
         {/* 1. Joining Info with dynamic BU divisions, departments, positions, employeeTypes, and sites */}
         <OrgJoiningInfoSection
           form={form}

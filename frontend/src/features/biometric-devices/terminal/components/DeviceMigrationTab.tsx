@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import { toast } from "@/components/Toast";
 import type { TerminalDevice, MigrationLog } from "../types";
@@ -19,6 +21,7 @@ export function DeviceMigrationTab({
   migrating = false,
   onMigrate,
 }: DeviceMigrationTabProps) {
+  const $ui = useAppUiText();
   const [deviceMode, setDeviceMode] = useState<"existing" | "new">("existing");
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   const [ipAddress, setIpAddress] = useState<string>("");
@@ -33,15 +36,15 @@ export function DeviceMigrationTab({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) {
-      toast("Confirmation Required", "Please check the agreement box before proceeding.", "warning");
+      toast(appUiText("Confirmation Required"), appUiText("Please check the agreement box before proceeding."), "warning");
       return;
     }
     if (deviceMode === "existing" && !selectedDeviceId) {
-      toast("Selection Required", "Please select an existing device.", "warning");
+      toast(appUiText("Selection Required"), appUiText("Please select an existing device."), "warning");
       return;
     }
     if (deviceMode === "new" && (!ipAddress.trim() || !tcpPort.trim())) {
-      toast("Fields Required", "Please fill in IP Address and TCP Port.", "warning");
+      toast(appUiText("Fields Required"), appUiText("Please fill in IP Address and TCP Port."), "warning");
       return;
     }
 
@@ -52,30 +55,24 @@ export function DeviceMigrationTab({
         deleteFromSource: false,
       });
     } else {
-      toast("Migration Started", "Connecting to device and synchronizing fingerprint templates...", "success");
+      toast(appUiText("Migration Started"), appUiText("Connecting to device and synchronizing fingerprint templates..."), "success");
     }
   };
 
   return (
-    <div className="space-y-4 font-sans text-slate-700 dark:text-slate-200">
+    <div className="space-y-4 font-sans text-foreground">
       <div className="pb-1">
-        <h2 className="text-xl font-normal text-slate-700 dark:text-slate-100 tracking-tight">
-          Device Migration
-        </h2>
+        <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Device Migration")}</h2>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 p-6 sm:p-8">
-        <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase mb-6 pb-2 border-b border-gray-100 dark:border-slate-800">
-          DEVICE INFO
-        </h3>
+      <div className="bg-white rounded-lg border border-border p-6 sm:p-8">
+        <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase mb-6 pb-2 border-b border-border">{$ui("DEVICE INFO")}</h3>
 
         <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
           {/* Select Device Radio */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6">
-            <label className="text-xs text-gray-700 dark:text-slate-300 w-32 shrink-0 sm:text-right">
-              Select Device
-            </label>
-            <div className="flex items-center gap-6 text-xs text-gray-700 dark:text-slate-300">
+            <label className="text-xs text-foreground w-32 shrink-0 sm:text-right">{$ui("Select Device")}</label>
+            <div className="flex items-center gap-6 text-xs text-foreground">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="radio"
@@ -85,7 +82,7 @@ export function DeviceMigrationTab({
                   onChange={() => setDeviceMode("existing")}
                   className="accent-[#1976D2] w-3.5 h-3.5 cursor-pointer"
                 />
-                <span>Existing Device</span>
+                <span>{$ui("Existing Device")}</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
@@ -96,7 +93,7 @@ export function DeviceMigrationTab({
                   onChange={() => setDeviceMode("new")}
                   className="accent-[#1976D2] w-3.5 h-3.5 cursor-pointer"
                 />
-                <span>New Device</span>
+                <span>{$ui("New Device")}</span>
               </label>
             </div>
           </div>
@@ -104,16 +101,15 @@ export function DeviceMigrationTab({
           {/* Existing Device Name */}
           {deviceMode === "existing" && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6">
-              <label className="text-xs text-gray-700 dark:text-slate-300 w-32 shrink-0 sm:text-right">
-                Device Name <span className="text-red-500">*</span>
+              <label className="text-xs text-foreground w-32 shrink-0 sm:text-right">{$ui("Device Name")}<span className="text-red-500">*</span>
               </label>
               <div className="w-full max-w-md">
                 <select
                   value={selectedDeviceId}
                   onChange={(e) => setSelectedDeviceId(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs border border-gray-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-gray-700 dark:text-white focus:outline-none focus:border-[#2196F3] cursor-pointer"
+                  className="w-full px-3 py-1.5 text-xs border border-input rounded bg-white text-foreground focus:outline-none focus:border-[#2196F3] cursor-pointer"
                 >
-                  <option value="">Select</option>
+                  <option value="">{$ui("Select")}</option>
                   {devices.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.device_name} ({d.device_serial})
@@ -126,8 +122,7 @@ export function DeviceMigrationTab({
 
           {/* IP Address */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6">
-            <label className="text-xs text-gray-700 dark:text-slate-300 w-32 shrink-0 sm:text-right">
-              IP Address {deviceMode === "new" && <span className="text-red-500">*</span>}
+            <label className="text-xs text-foreground w-32 shrink-0 sm:text-right">{$ui("IP Address")}{deviceMode === "new" && <span className="text-red-500">*</span>}
             </label>
             <div className="w-full max-w-md">
               <input
@@ -135,11 +130,11 @@ export function DeviceMigrationTab({
                 readOnly={deviceMode === "existing"}
                 value={currentIp}
                 onChange={(e) => setIpAddress(e.target.value)}
-                placeholder="IP Address"
-                className={`w-full px-3 py-1.5 text-xs border border-gray-300 dark:border-slate-700 rounded ${
+                placeholder={$ui("IP Address")}
+                className={`w-full px-3 py-1.5 text-xs border border-input rounded ${
                   deviceMode === "existing"
-                    ? "bg-[#F1F3F6] dark:bg-slate-800/80 text-gray-500 dark:text-slate-400 cursor-not-allowed"
-                    : "bg-white dark:bg-slate-800 text-gray-700 dark:text-white focus:outline-none focus:border-[#2196F3]"
+                    ? "bg-[#F1F3F6] dark:bg-slate-800/80 text-muted-foreground cursor-not-allowed"
+                    : "bg-white text-foreground focus:outline-none focus:border-[#2196F3]"
                 }`}
               />
             </div>
@@ -166,11 +161,9 @@ export function DeviceMigrationTab({
                 id="migrationAgree"
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 rounded border-gray-300 text-[#1976D2] focus:ring-0 w-3.5 h-3.5 cursor-pointer"
+                className="mt-0.5 rounded border-input text-[#1976D2] focus:ring-0 w-3.5 h-3.5 cursor-pointer"
               />
-              <label htmlFor="migrationAgree" className="text-xs text-gray-600 dark:text-slate-400 leading-relaxed cursor-pointer select-none">
-                By clicking Go, you agree and understand that employees&apos; all existing fingerprint templates, enroll Id, device authroziations stored in the system will be deleted and replaced by those from the device.
-              </label>
+              <label htmlFor="migrationAgree" className="text-xs text-foreground leading-relaxed cursor-pointer select-none">{$ui("By clicking Go, you agree and understand that employees' all existing fingerprint templates, enroll Id, device authroziations stored in the system will be deleted and replaced by those from the device.")}</label>
             </div>
           </div>
 
@@ -182,7 +175,7 @@ export function DeviceMigrationTab({
               disabled={migrating}
               className="px-7 py-1.5 bg-[#54B4EB] hover:bg-[#3FA2DE] text-white text-xs font-semibold rounded shadow-2xs cursor-pointer disabled:opacity-50 transition-colors"
             >
-              {migrating ? "Processing..." : "Go"}
+              {migrating ? $ui("Processing...") : $ui("Go")}
             </button>
           </div>
         </form>

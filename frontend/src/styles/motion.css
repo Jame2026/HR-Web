@@ -1,0 +1,16 @@
+/* GSAP handles entrances; preserve Radix's CSS exit lifecycle and reduce it
+   when the user requests less motion. Loading indicators remain independent. */
+@media (prefers-reduced-motion: reduce) {
+  [data-motion],
+  [role="dialog"],
+  [role="alertdialog"],
+  [role="menu"],
+  [role="listbox"],
+  [role="tabpanel"],
+  div.fixed.inset-0,
+  div.fixed.top-0.bottom-0.right-0 {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

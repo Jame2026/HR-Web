@@ -1,88 +1,29 @@
-import { memo } from "react";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AppIcon } from '@/shared/components/ui/app-icon';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 
 interface EmployeesStatsRowProps {
-  stats: {
-    total: number;
-    active: number;
-    onboarding: number;
-    withAccounts: number;
-    invited: number;
-  };
+  stats: { total: number; active: number; onboarding: number; withAccounts: number; invited: number };
   branchCount: number;
+  loading?: boolean;
 }
 
-export const EmployeesStatsRow = memo(function EmployeesStatsRow({
-  stats,
-  branchCount,
-}: EmployeesStatsRowProps) {
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{stats.total}</p>
-          </div>
-          <div className="w-10 h-10 bg-[#253C7D]/10 rounded-xl flex items-center justify-center">
-            <i className="ri-team-line text-[#253C7D] text-lg" />
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Active</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-1">{stats.active}</p>
-          </div>
-          <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
-            <i className="ri-user-follow-line text-emerald-600 text-lg" />
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Onboarding</p>
-            <p className="text-2xl font-bold text-amber-600 mt-1">{stats.onboarding}</p>
-          </div>
-          <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center">
-            <i className="ri-user-add-line text-amber-600 text-lg" />
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Accounts</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-1">{stats.withAccounts}</p>
-          </div>
-          <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
-            <i className="ri-checkbox-circle-line text-emerald-600 text-lg" />
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Invited</p>
-            <p className="text-2xl font-bold text-[#253C7D] mt-1">{stats.invited}</p>
-          </div>
-          <div className="w-10 h-10 bg-[#253C7D]/10 rounded-xl flex items-center justify-center">
-            <i className="ri-mail-send-line text-[#253C7D] text-lg" />
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Branches</p>
-            <p className="text-2xl font-bold text-slate-700 mt-1">{branchCount}</p>
-          </div>
-          <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center">
-            <i className="ri-building-line text-slate-600 text-lg" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+export const EmployeesStatsRow = memo(function EmployeesStatsRow({ stats, branchCount, loading }: EmployeesStatsRowProps) {
+  const $ui = useAppUiText();
+  const { t } = useTranslation();
+  const metrics = [
+    { key: 'total', value: stats.total, icon: 'ri-team-line', hint: 'scope' },
+    { key: 'active', value: stats.active, icon: 'ri-user-line', hint: 'activeHint' },
+    { key: 'onboarding', value: stats.onboarding, icon: 'ri-user-add-line', hint: 'onboardingHint' },
+    { key: 'branches', value: branchCount, icon: 'ri-building-line', hint: 'branchesHint' },
+  ];
+  return <section aria-label={t('employees.summary')} className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {metrics.map(metric => <div key={metric.key} data-motion="card" className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-muted-foreground sm:text-sm">{t(`employees.${metric.key}`)}</p><AppIcon className={`${metric.icon} size-4 text-muted-foreground`} /></div>
+      {loading ? <Skeleton className="my-3 h-8 w-16" /> : <p className="my-2 text-3xl font-semibold tracking-tight text-foreground tabular-nums">{metric.value.toLocaleString()}</p>}
+      <p className="text-xs leading-5 text-muted-foreground">{t(`employees.${metric.hint}`)}</p>
+    </div>)}
+  </section>;
 });

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import { BranchTabType, TabItem, STRUCTURE_TABS } from "./tabs/types";
 import { BranchMobileTabsDropdown } from "./tabs/BranchMobileTabsDropdown";
@@ -20,6 +21,7 @@ export function BranchTabsNav({
   totalBranches,
   employeeCount,
 }: BranchTabsNavProps) {
+  const $ui = useAppUiText();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const allTabs: TabItem[] = [
@@ -52,7 +54,7 @@ export function BranchTabsNav({
   const currentTab = allTabs.find((t) => t.id === activeTab) || allTabs[0];
 
   return (
-    <div className="relative border-b border-slate-200">
+    <div className="relative border-b border-border">
       {/* 1. Mobile Custom Dropdown */}
       <BranchMobileTabsDropdown
         activeTab={activeTab}
@@ -72,14 +74,14 @@ export function BranchTabsNav({
             className={`pb-2.5 sm:pb-3 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "all"
                 ? "border-[#0088cc] text-[#0088cc]"
-                : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
             }`}
           >
             <i className="ri-layout-grid-line text-sm sm:text-base" />
-            <span>All Units</span>
+            <span>{$ui("All Units")}</span>
             <span
               className={`text-[10.5px] px-1.5 py-0.5 rounded-full font-bold ${
-                activeTab === "all" ? "bg-[#0088cc]/15 text-[#0088cc]" : "bg-slate-100 text-slate-600"
+                activeTab === "all" ? "bg-[#0088cc]/15 text-[#0088cc]" : "bg-muted text-foreground"
               }`}
             >
               {totalBranches}
@@ -93,11 +95,11 @@ export function BranchTabsNav({
           className={`pb-2.5 sm:pb-3 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === "profile"
               ? "border-[#0088cc] text-[#0088cc]"
-              : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+              : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
           }`}
         >
           <i className="ri-building-line text-sm sm:text-base" />
-          <span>Company Profile</span>
+          <span>{$ui("Company Profile")}</span>
         </button>
 
         <button
@@ -106,11 +108,11 @@ export function BranchTabsNav({
           className={`pb-2.5 sm:pb-3 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === "sites"
               ? "border-[#0088cc] text-[#0088cc]"
-              : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+              : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
           }`}
         >
           <i className="ri-map-pin-2-line text-sm sm:text-base" />
-          <span>Sites</span>
+          <span>{$ui("Sites")}</span>
         </button>
 
         {/* Dropdown Menu for Structure & Master Data */}

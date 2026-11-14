@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { Candidate, Job, CandidateApplication } from "../../types";
 import { CandidateApplicationsTable } from "./CandidateApplicationsTable";
@@ -14,6 +15,7 @@ export const CandidateApplicationsCard = memo(function CandidateApplicationsCard
   jobs = [],
   onAddApplication,
 }: CandidateApplicationsCardProps) {
+  const $ui = useAppUiText();
   const [showAddModal, setShowAddModal] = useState(false);
 
   // Combine applications from candidate_applications or fallback to primary application
@@ -42,31 +44,28 @@ export const CandidateApplicationsCard = memo(function CandidateApplicationsCard
     : [];
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-4">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs space-y-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-              <i className="ri-history-line text-[#253C7D]" />
-              <span>Full Candidate History &amp; Applications</span>
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <i className="ri-history-line text-primary" />
+              <span>{$ui("Full Candidate History & Applications")}</span>
             </h3>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
-              {applications.length} {applications.length === 1 ? "Application" : "Applications"}
+            <span className="px-2 py-0.5 rounded-sm bg-muted text-foreground text-[10px] font-bold">
+              {applications.length} {applications.length === 1 ? $ui("Application") : $ui("Applications")}
             </span>
           </div>
-          <p className="text-[11px] text-gray-400 mt-0.5">
-            Complete track record across all jobs this candidate applied for
-          </p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Complete track record across all jobs this candidate applied for")}</p>
         </div>
 
         {onAddApplication && jobs.length > 0 && (
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="px-3 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+            className="px-3 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
           >
-            <i className="ri-add-line" /> Submit for Another Job
-          </button>
+            <i className="ri-add-line" />{$ui("Submit for Another Job")}</button>
         )}
       </div>
 

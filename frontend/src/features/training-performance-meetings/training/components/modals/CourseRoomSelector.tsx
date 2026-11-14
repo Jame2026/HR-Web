@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CourseFormState, MeetingRoomOption, Branch } from "../../types";
 import type { LocationType } from "./courseModalUtils";
@@ -31,20 +32,19 @@ export const CourseRoomSelector = memo(function CourseRoomSelector({
   loadingSchedule,
   conflict,
 }: CourseRoomSelectorProps) {
+  const $ui = useAppUiText();
   if (availableRooms.length === 0) {
     return (
       <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <i className="ri-information-line text-base text-amber-600" />
-          <span>No meeting rooms registered for this branch yet.</span>
+          <span>{$ui("No meeting rooms registered for this branch yet.")}</span>
         </div>
         <button
           type="button"
           onClick={() => setLocType("custom")}
-          className="font-bold text-[#253C7D] hover:underline cursor-pointer"
-        >
-          Type custom location →
-        </button>
+          className="font-bold text-primary hover:underline cursor-pointer"
+        >{$ui("Type custom location →")}</button>
       </div>
     );
   }
@@ -52,21 +52,18 @@ export const CourseRoomSelector = memo(function CourseRoomSelector({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] text-gray-500 font-medium">
-          Select from registered branch rooms:
-        </span>
+        <span className="text-[11px] text-muted-foreground font-medium">{$ui("Select from registered branch rooms:")}</span>
         <span className="text-[11px] font-semibold text-blue-700 bg-blue-100/60 px-2 py-0.5 rounded-full">
-          {availableRooms.length} {availableRooms.length === 1 ? "room" : "rooms"} available
-        </span>
+          {availableRooms.length} {availableRooms.length === 1 ? $ui("room") : $ui("rooms")}{$ui("available")}</span>
       </div>
 
       <div className="space-y-2.5">
         <select
           value={selectedRoom?.id || ""}
           onChange={(e) => onRoomSelect(e.target.value)}
-          className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-xl text-xs sm:text-sm font-bold text-gray-900 focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 cursor-pointer shadow-xs"
+          className="w-full px-4 py-2.5 bg-white border border-input rounded-xl text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer shadow-xs"
         >
-          <option value="">-- Choose a Meeting Room --</option>
+          <option value="">{$ui("-- Choose a Meeting Room --")}</option>
           {availableRooms.map((room) => {
             const branchName = branches.find((b) => b.id === room.branch_id)?.name;
             const details = [
@@ -79,7 +76,7 @@ export const CourseRoomSelector = memo(function CourseRoomSelector({
 
             return (
               <option key={room.id} value={room.id}>
-                🏢 {room.name} {details ? `(${details})` : ""}
+                🏢 {room.name} {details ? $ui("({{value0}})", { value0: (details) }) : ""}
               </option>
             );
           })}
@@ -93,24 +90,20 @@ export const CourseRoomSelector = memo(function CourseRoomSelector({
                   className="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white shadow-xs"
                   style={{ backgroundColor: selectedRoom.color || "#253C7D" }}
                 />
-                <span className="font-extrabold text-sm text-gray-900">
+                <span className="font-extrabold text-sm text-foreground">
                   {selectedRoom.name}
                 </span>
                 {selectedRoom.floor && (
-                  <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md font-bold text-xs">
-                    Floor {selectedRoom.floor}
+                  <span className="px-2 py-0.5 bg-muted text-foreground rounded-md font-bold text-xs">{$ui("Floor")}{selectedRoom.floor}
                   </span>
                 )}
                 {selectedRoom.capacity && (
                   <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-bold text-xs flex items-center gap-1">
-                    <i className="ri-team-line" /> {selectedRoom.capacity} Seats
-                  </span>
+                    <i className="ri-team-line" /> {selectedRoom.capacity}{$ui("Seats")}</span>
                 )}
               </div>
               <span className="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
-                <i className="ri-checkbox-circle-fill text-emerald-500 text-sm" /> Reserved for
-                Training
-              </span>
+                <i className="ri-checkbox-circle-fill text-emerald-500 text-sm" />{$ui("Reserved for Training")}</span>
             </div>
 
             <CourseRoomScheduleView
@@ -120,7 +113,7 @@ export const CourseRoomSelector = memo(function CourseRoomSelector({
               roomBookings={roomBookings}
             />
 
-            <div className="pt-2.5 space-y-3.5 border-t border-slate-200/80">
+            <div className="pt-2.5 space-y-3.5 border-t border-border">
               <RequirementsSelectDropdown
                 selectedRequirements={form.special_requirements || []}
                 onToggleRequirement={(req) => {

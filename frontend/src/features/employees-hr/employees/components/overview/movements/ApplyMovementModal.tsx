@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useEffect } from "react";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
@@ -36,6 +38,7 @@ export const ApplyMovementModal: React.FC<Props> = ({
   employee,
   onSaved,
 }) => {
+  const $ui = useAppUiText();
   const [values, setValues] = useState<MovementFormValues>(DEFAULT_FORM);
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -71,7 +74,7 @@ export const ApplyMovementModal: React.FC<Props> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!values.title.trim()) {
-      toast("Validation Error", "Movement title is required", "error");
+      toast(appUiText("Validation Error"), appUiText("Movement title is required"), "error");
       return;
     }
     setSaving(true);
@@ -94,11 +97,11 @@ export const ApplyMovementModal: React.FC<Props> = ({
         remarks: values.remarks,
         file,
       });
-      toast("Movement Applied", "New employee movement recorded successfully.", "success");
+      toast(appUiText("Movement Applied"), appUiText("New employee movement recorded successfully."), "success");
       onSaved(created);
       onClose();
     } catch (err: any) {
-      toast("Save Error", err.message || "Failed to record movement", "error");
+      toast(appUiText("Save Error"), err.message || appUiText("Failed to record movement"), "error");
     } finally {
       setSaving(false);
     }
@@ -106,15 +109,14 @@ export const ApplyMovementModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-slate-800">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800 bg-sky-50/50 dark:bg-slate-800/40">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-sky-50/50 dark:bg-slate-800/40">
           <div className="flex items-center gap-2">
             <i className="ri-route-line text-sky-600 dark:text-sky-400 font-bold" />
-            <h3 className="text-sm font-bold text-gray-900 dark:text-slate-100">
-              Apply Employee Movement &mdash; {employee.last_name} {employee.first_name}
+            <h3 className="text-sm font-bold text-foreground">{$ui("Apply Employee Movement &mdash;")}{employee.last_name} {employee.first_name}
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 text-lg">
+          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 text-lg">
             <i className="ri-close-line" />
           </button>
         </div>
@@ -122,13 +124,11 @@ export const ApplyMovementModal: React.FC<Props> = ({
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <MovementFormFields values={values} onChange={handleChange} file={file} onFileChange={setFile} />
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
-            <button type="button" onClick={onClose} disabled={saving} className="px-3.5 py-1.5 rounded border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 text-xs">
-              Cancel
-            </button>
-            <button type="submit" disabled={saving} className="px-4 py-1.5 rounded bg-[#253C7D] hover:bg-[#1d2f60] text-white font-semibold flex items-center gap-1.5 text-xs shadow-xs">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border">
+            <button type="button" onClick={onClose} disabled={saving} className="px-3.5 py-1.5 rounded border border-input text-foreground hover:bg-accent text-xs">{$ui("Cancel")}</button>
+            <button type="submit" disabled={saving} className="px-4 py-1.5 rounded bg-primary hover:bg-[#1d2f60] text-primary-foreground font-semibold flex items-center gap-1.5 text-xs shadow-xs">
               {saving && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-              <span>{saving ? "Applying..." : "Apply Movement"}</span>
+              <span>{saving ? $ui("Applying...") : $ui("Apply Movement")}</span>
             </button>
           </div>
         </form>

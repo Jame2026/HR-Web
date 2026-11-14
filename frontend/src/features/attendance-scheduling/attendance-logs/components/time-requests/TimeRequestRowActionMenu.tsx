@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { TimeRequest } from "../../types";
 
@@ -22,6 +23,7 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
   onDelete,
   onViewDetails,
 }: TimeRequestRowActionMenuProps) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -42,25 +44,25 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-sky-400 hover:border-sky-500 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-sky-500 rounded text-[11px] font-medium shadow-2xs transition-colors cursor-pointer"
-        title="Actions"
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-sky-400 hover:border-sky-500 bg-white hover:bg-sky-50 dark:hover:bg-slate-700 text-sky-500 rounded text-[11px] font-medium shadow-2xs transition-colors cursor-pointer"
+        title={$ui("Actions")}
       >
         <i className="ri-settings-3-line text-xs" />
         <i className={`ri-arrow-down-s-line text-[10px] transition-transform duration-100 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-40 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-100 dark:border-slate-700 py-1 z-50 text-[11px]">
+        <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-xl border border-border py-1 z-50 text-[11px]">
           <button
             type="button"
             onClick={() => {
               setOpen(false);
               onViewDetails?.(r);
             }}
-            className="w-full px-2.5 py-1.5 text-left text-gray-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 cursor-pointer font-medium"
+            className="w-full px-2.5 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer font-medium"
           >
             <i className="ri-eye-line text-sky-600 text-xs" />
-            <span>View Details</span>
+            <span>{$ui("View Details")}</span>
           </button>
 
           {r.status === "pending" && canApprove && (
@@ -75,7 +77,7 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
                 className="w-full px-2.5 py-1.5 text-left text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center gap-2 cursor-pointer font-semibold disabled:opacity-50"
               >
                 <i className="ri-check-line text-emerald-600 text-xs" />
-                <span>Approve</span>
+                <span>{$ui("Approve")}</span>
               </button>
               <button
                 type="button"
@@ -87,7 +89,7 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
                 className="w-full px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer font-semibold disabled:opacity-50"
               >
                 <i className="ri-close-line text-rose-600 text-xs" />
-                <span>Reject</span>
+                <span>{$ui("Reject")}</span>
               </button>
             </>
           )}
@@ -100,10 +102,10 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
                 setOpen(false);
                 onDelete?.(r);
               }}
-              className="w-full px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer font-medium disabled:opacity-50 border-t border-gray-100 dark:border-slate-700/60"
+              className="w-full px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer font-medium disabled:opacity-50 border-t border-border"
             >
               <i className="ri-delete-bin-line text-rose-500 text-xs" />
-              <span>Delete</span>
+              <span>{$ui("Delete")}</span>
             </button>
           )}
         </div>

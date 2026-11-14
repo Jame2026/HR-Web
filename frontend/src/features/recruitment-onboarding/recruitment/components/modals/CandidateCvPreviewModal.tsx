@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useMemo } from "react";
 import { CandidateCvHeader } from "./cv-preview/CandidateCvHeader";
 import { CandidateCvVisualViewer } from "./cv-preview/CandidateCvVisualViewer";
@@ -26,6 +27,7 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
   fileObj,
   rawText,
 }: CandidateCvPreviewModalProps) {
+  const $ui = useAppUiText();
   const [activeTab, setActiveTab] = useState<"visual" | "text">("visual");
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [imageScale, setImageScale] = useState(1);
@@ -98,7 +100,7 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-2xl shadow-2xl border border-border w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <CandidateCvHeader
@@ -116,7 +118,7 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
           onClose={onClose}
         />
 
-        <div className="flex-1 bg-slate-100 relative overflow-hidden flex flex-col">
+        <div className="flex-1 bg-muted relative overflow-hidden flex flex-col">
           {activeTab === "visual" ? (
             <CandidateCvVisualViewer
               fileType={fileType}
@@ -135,18 +137,16 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
           )}
         </div>
 
-        <div className="px-5 py-2.5 bg-white border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0">
+        <div className="px-5 py-2.5 bg-white border-t border-border flex items-center justify-between text-xs text-muted-foreground shrink-0">
           <div className="flex items-center gap-2">
             <i className="ri-shield-check-line text-emerald-600 text-sm" />
-            <span className="font-semibold text-slate-600">Super Admin &amp; Recruiter Confidential CV Viewer</span>
+            <span className="font-semibold text-foreground">{$ui("Super Admin & Recruiter Confidential CV Viewer")}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs transition-colors cursor-pointer"
-          >
-            Close Viewer
-          </button>
+            className="px-4 py-1.5 rounded-xl bg-muted hover:bg-slate-200 font-bold text-foreground text-xs transition-colors cursor-pointer"
+          >{$ui("Close Viewer")}</button>
         </div>
       </div>
     </div>

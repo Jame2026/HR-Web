@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ITTicket } from "../../types";
 import { TicketCard } from "./TicketCard";
@@ -17,22 +18,19 @@ export const TicketsTabContent = memo(function TicketsTabContent({
   onDeleteTicket,
   onOpenTicketModal,
 }: TicketsTabContentProps) {
+  const $ui = useAppUiText();
   if (tickets.length === 0) {
     return (
-      <div className="text-center py-20 bg-white rounded-3xl border border-gray-200/80 shadow-2xs">
-        <div className="w-14 h-14 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
+      <div className="text-center py-20 bg-white rounded-3xl border border-border shadow-2xs">
+        <div className="w-14 h-14 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
           <i className="ri-customer-service-2-line" />
         </div>
-        <h3 className="text-base font-bold text-gray-900">No IT Tickets Found</h3>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-          No incident or support tickets match your search query or selected priority and category filters.
-        </p>
+        <h3 className="text-base font-bold text-foreground">{$ui("No IT Tickets Found")}</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No incident or support tickets match your search query or selected priority and category filters.")}</p>
         <button
           onClick={onOpenTicketModal}
-          className="mt-4 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#1E3064] transition-all cursor-pointer"
-        >
-          + Log IT Support Ticket
-        </button>
+          className="mt-4 px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs hover:bg-primary transition-all cursor-pointer"
+        >{$ui("+ Log IT Support Ticket")}</button>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
@@ -25,6 +26,7 @@ export const ITTab = memo(function ITTab({
   ticketsByPriority,
   ticketsByStatus,
 }: ITTabProps) {
+  const $ui = useAppUiText();
   const stats = [
     { label: "Total Assets", value: itAssets.length, color: "bg-sky-50 text-sky-700" },
     { label: "Assigned", value: assignedAssets, color: "bg-green-50 text-green-700" },
@@ -37,13 +39,13 @@ export const ITTab = memo(function ITTab({
         {stats.map((s) => (
           <div key={s.label} className={`${s.color} rounded-xl p-4`}>
             <p className="text-2xl font-bold">{s.value}</p>
-            <p className="text-[12px] font-medium mt-1">{s.label}</p>
+            <p className="text-[12px] font-medium mt-1">{$ui(s.label)}</p>
           </div>
         ))}
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Assets by Type</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Assets by Type")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -59,8 +61,8 @@ export const ITTab = memo(function ITTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Tickets by Priority</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Tickets by Priority")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={ticketsByPriority}>
@@ -74,8 +76,8 @@ export const ITTab = memo(function ITTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Asset Status</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Asset Status")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -91,8 +93,8 @@ export const ITTab = memo(function ITTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Ticket Status</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Ticket Status")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={ticketsByStatus} layout="vertical">

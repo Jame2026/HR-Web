@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { PayrollRecord, PayrollForm, Employee, BranchPayrollPolicy } from "../types";
@@ -46,10 +47,10 @@ export function usePayrollMutations({
     async (recordId: string, newStatus: "paid" | "processed" | "pending") => {
       const { error } = await recordTable("payroll_records").update({ status: newStatus }).eq("id", recordId);
       if (error) {
-        toast("Error", "Failed to update status: " + error.message, "error");
+        toast(appUiText("Error"), "Failed to update status: " + error.message, "error");
         return;
       }
-      toast("Status Updated", `Payroll marked as ${STATUS_CONFIG[newStatus]?.label || newStatus}`, "success");
+      toast(appUiText("Status Updated"), appUiText("Payroll marked as {{value0}}", { value0: (STATUS_CONFIG[newStatus]?.label || newStatus) }), "success");
       setAllRecords((prev) => prev.map((r) => (r.id === recordId ? { ...r, status: newStatus } : r)));
     },
     [setAllRecords]
@@ -112,10 +113,10 @@ export function usePayrollMutations({
         const { error } = await recordTable("payroll_records").update(updatePayload).eq("id", recordModal.record.id);
         setSavingRecord(false);
         if (error) {
-          toast("Error", "Failed to update record: " + error.message, "error");
+          toast(appUiText("Error"), "Failed to update record: " + error.message, "error");
           return;
         }
-        toast("Record Updated", "Payroll entry saved successfully.", "success");
+        toast(appUiText("Record Updated"), appUiText("Payroll entry saved successfully."), "success");
       } else {
         const insertPayload: Record<string, any> = {
           employee_id: recordForm.employee_id,
@@ -132,10 +133,10 @@ export function usePayrollMutations({
         const { error } = await recordTable("payroll_records").insert([insertPayload]);
         setSavingRecord(false);
         if (error) {
-          toast("Error", "Failed to create payroll record: " + error.message, "error");
+          toast(appUiText("Error"), "Failed to create payroll record: " + error.message, "error");
           return;
         }
-        toast("Record Created", "Payroll entry added successfully.", "success");
+        toast(appUiText("Record Created"), appUiText("Payroll entry added successfully."), "success");
       }
 
       setRecordModal({ open: false, record: null });
@@ -146,13 +147,13 @@ export function usePayrollMutations({
 
   const handleDeleteRecord = useCallback(
     async (id: string, empName: string) => {
-      if (!confirm(`Delete payroll entry for "${empName}"?`)) return;
+      if (!confirm(appUiText("Delete payroll entry for \"{{value0}}\"?", { value0: (empName) }))) return;
       const { error } = await recordTable("payroll_records").delete().eq("id", id);
       if (error) {
-        toast("Error", "Failed to delete record: " + error.message, "error");
+        toast(appUiText("Error"), "Failed to delete record: " + error.message, "error");
         return;
       }
-      toast("Record Deleted", "Payroll entry removed.", "success");
+      toast(appUiText("Record Deleted"), appUiText("Payroll entry removed."), "success");
       setAllRecords((prev) => prev.filter((r) => r.id !== id));
     },
     [setAllRecords]

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect, memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
@@ -38,6 +39,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   onLogTimeForEmployee,
   onRebuildBiometric,
 }: AttendanceRowActionsProps) {
+  const $ui = useAppUiText();
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
   const emp = r.employees;
@@ -64,15 +66,15 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
             e.stopPropagation();
             setActionMenuOpen((p) => !p);
           }}
-          className="inline-flex items-center justify-center gap-1 w-8 h-7 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-2xs transition-colors cursor-pointer"
-          title="Options"
+          className="inline-flex items-center justify-center gap-1 w-8 h-7 bg-white border border-border rounded-lg text-foreground hover:bg-accent shadow-2xs transition-colors cursor-pointer"
+          title={$ui("Options")}
         >
-          <i className="ri-settings-3-line text-xs text-[#253C7D] dark:text-sky-400" />
-          <i className="ri-arrow-down-s-line text-[10px] text-gray-400" />
+          <i className="ri-settings-3-line text-xs text-primary dark:text-sky-400" />
+          <i className="ri-arrow-down-s-line text-[10px] text-muted-foreground" />
         </button>
 
         {actionMenuOpen && (
-          <div className="absolute right-0 top-full mt-1 w-52 bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 rounded-xl shadow-lg py-1 z-30 text-xs">
+          <div className="absolute right-0 top-full mt-1 w-52 bg-white border border-border rounded-xl shadow-lg py-1 z-30 text-xs">
             {canManage && (
               <button
                 type="button"
@@ -80,10 +82,10 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
                   setActionMenuOpen(false);
                   onEditRecord(r);
                 }}
-                className="w-full px-3 py-1.5 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
               >
-                <i className="ri-edit-line text-[#253C7D] dark:text-sky-400" />
-                <span>Edit Log</span>
+                <i className="ri-edit-line text-primary dark:text-sky-400" />
+                <span>{$ui("Edit Log")}</span>
               </button>
             )}
 
@@ -93,15 +95,15 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
                 setActionMenuOpen(false);
                 onSelectRecord(r);
               }}
-              className="w-full px-3 py-1.5 text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center gap-2 cursor-pointer"
+              className="w-full px-3 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
             >
-              <i className="ri-file-list-3-line text-[#253C7D] dark:text-sky-400" />
-              <span>View Details</span>
+              <i className="ri-file-list-3-line text-primary dark:text-sky-400" />
+              <span>{$ui("View Details")}</span>
             </button>
 
             {canManage && onRebuildBiometric && emp?.id && (
               <>
-                <div className="border-t border-gray-100 dark:border-slate-700 my-1" />
+                <div className="border-t border-border my-1" />
                 <button
                   type="button"
                   onClick={() => {
@@ -109,17 +111,17 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
                     onRebuildBiometric(emp.id, recordMonth(r.date));
                   }}
                   className="w-full px-3 py-1.5 text-left text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 cursor-pointer"
-                  title="Re-replay biometric raw logs for this month after correcting the employee's enroll ID"
+                  title={$ui("Re-replay biometric raw logs for this month after correcting the employee's enroll ID")}
                 >
                   <i className="ri-refresh-line" />
-                  <span>Rebuild from Biometric ({recordMonth(r.date)})</span>
+                  <span>{$ui("Rebuild from Biometric (")}{$ui(recordMonth(r.date))})</span>
                 </button>
               </>
             )}
 
             {isDeletableToday && (
               <>
-                <div className="border-t border-gray-100 dark:border-slate-700 my-1" />
+                <div className="border-t border-border my-1" />
                 <button
                   type="button"
                   onClick={() => {
@@ -127,10 +129,10 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
                     onDeleteRecord(r.id);
                   }}
                   className="w-full px-3 py-1.5 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer"
-                  title="Delete today's record to allow employee to check in/out again"
+                  title={$ui("Delete today's record to allow employee to check in/out again")}
                 >
                   <i className="ri-delete-bin-line" />
-                  <span>Delete Record</span>
+                  <span>{$ui("Delete Record")}</span>
                 </button>
               </>
             )}

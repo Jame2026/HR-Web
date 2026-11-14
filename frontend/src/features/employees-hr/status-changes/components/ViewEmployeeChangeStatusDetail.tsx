@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import type { EmployeeMovement } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -30,7 +32,7 @@ const resolveSalaryNum = (...candidates: any[]): string => {
       if (match) {
         const parsed = parseFloat(match[0].replace(/,/g, ""));
         if (!isNaN(parsed) && parsed > 0) {
-          return parsed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          return parsed.toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
       }
     }
@@ -42,6 +44,7 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
   movement,
   onBack,
 }) => {
+  const $ui = useAppUiText();
   const [showRate, setShowRate] = useState(false);
   const [allMovements, setAllMovements] = useState<EmployeeMovement[]>([movement]);
   const [selectedRecordId, setSelectedRecordId] = useState<string>(movement.id);
@@ -112,21 +115,19 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-6">
-      <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-        <h1 className="text-xl font-normal text-slate-700 tracking-tight">
-          View Employee Change Status Detail
-        </h1>
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("View Employee Change Status Detail")}</h1>
         <button
           type="button"
           onClick={onBack}
-          className="px-3.5 py-1 rounded-sm bg-[#e2e8f0] hover:bg-[#cbd5e1] text-slate-700 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+          className="px-3.5 py-1 rounded-sm bg-[#e2e8f0] hover:bg-[#cbd5e1] text-foreground text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
         >
           <i className="ri-arrow-left-line text-xs" />
-          <span>Back</span>
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200/80 p-6 sm:p-8 space-y-8 rounded-none shadow-2xs">
+      <div className="bg-white border border-border p-6 sm:p-8 space-y-8 rounded-none shadow-2xs">
         <DetailEmployeeInfo
           emp={emp}
           fullName={fullName}
@@ -144,9 +145,8 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
         />
 
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
-            <h2 className="text-xs font-bold text-[#29ABE2] uppercase tracking-wider">
-              CHANGE STATUS INFO {allMovements.length > 1 && `(${allMovements.length} Records)`}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-2">
+            <h2 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("CHANGE STATUS INFO")}{allMovements.length > 1 && $ui("({{value0}} Records)", { value0: (allMovements.length) })}
             </h2>
 
             {allMovements.length > 1 && (
@@ -165,11 +165,11 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
                       }}
                       className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
                         isSelected
-                          ? "bg-[#253C7D] text-white font-semibold shadow-2xs"
-                          : "bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal"
+                          ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                          : "bg-muted hover:bg-slate-200 text-foreground font-normal"
                       }`}
                     >
-                      {label} ({date})
+                      {$ui(label)} ({date})
                     </button>
                   );
                 })}
@@ -178,12 +178,10 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
                   onClick={() => setViewAll(!viewAll)}
                   className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
                     viewAll
-                      ? "bg-[#253C7D] text-white font-semibold shadow-2xs"
-                      : "bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal"
+                      ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                      : "bg-muted hover:bg-slate-200 text-foreground font-normal"
                   }`}
-                >
-                  View All
-                </button>
+                >{$ui("View All")}</button>
               </div>
             )}
           </div>

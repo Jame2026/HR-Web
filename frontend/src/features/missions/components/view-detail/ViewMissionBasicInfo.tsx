@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MissionRecord } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -8,6 +9,7 @@ interface ViewMissionBasicInfoProps {
 }
 
 export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ mission }) => {
+  const $ui = useAppUiText();
   const emp = mission.employees as any;
   const empName = emp ? formatKhmerFullName(emp) : "—";
   const assignedByEmp = (mission as any).assigned_by_employee;
@@ -43,60 +45,58 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
 
   return (
     <div className="space-y-4 pt-4">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        MISSION INFO
-      </h2>
+      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("MISSION INFO")}</h2>
 
       <div className="grid grid-cols-[160px_1fr] sm:grid-cols-[200px_1fr] gap-y-3 text-xs">
         {/* Mission Type */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Mission Type</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{missionType}</div>
+        <div className="text-foreground font-normal">{$ui("Mission Type")}</div>
+        <div className="text-foreground font-normal">{missionType}</div>
 
         {/* Period Type */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Period Type</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{periodType}</div>
+        <div className="text-foreground font-normal">{$ui("Period Type")}</div>
+        <div className="text-foreground font-normal">{periodType}</div>
 
         {/* Mission Subject */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Mission Subject</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{subject}</div>
+        <div className="text-foreground font-normal">{$ui("Mission Subject")}</div>
+        <div className="text-foreground font-normal">{subject}</div>
 
         {/* From Date */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">From Date</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{fromDateStr}</div>
+        <div className="text-foreground font-normal">{$ui("From Date")}</div>
+        <div className="text-foreground font-normal">{fromDateStr}</div>
 
         {/* To Date */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">To Date</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{toDateStr}</div>
+        <div className="text-foreground font-normal">{$ui("To Date")}</div>
+        <div className="text-foreground font-normal">{toDateStr}</div>
 
         {/* Total Days */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Total Days</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{totalDays}</div>
+        <div className="text-foreground font-normal">{$ui("Total Days")}</div>
+        <div className="text-foreground font-normal">{totalDays}</div>
 
         {/* Deduction Period */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Deduction Period</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{deductionPeriod}</div>
+        <div className="text-foreground font-normal">{$ui("Deduction Period")}</div>
+        <div className="text-foreground font-normal">{deductionPeriod}</div>
 
         {/* Mission Detail */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Mission Detail</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal whitespace-pre-wrap">{detail}</div>
+        <div className="text-foreground font-normal">{$ui("Mission Detail")}</div>
+        <div className="text-foreground font-normal whitespace-pre-wrap">{detail}</div>
 
         {/* Requested on: */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Requested on:</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{requestedOn}</div>
+        <div className="text-foreground font-normal">{$ui("Requested on:")}</div>
+        <div className="text-foreground font-normal">{requestedOn}</div>
 
         {/* Requested by: */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Requested by:</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal">{requestedByName}</div>
+        <div className="text-foreground font-normal">{$ui("Requested by:")}</div>
+        <div className="text-foreground font-normal">{requestedByName}</div>
 
         {/* Remark */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal">Remark</div>
-        <div className="text-slate-800 dark:text-slate-200 font-normal whitespace-pre-wrap">{remark}</div>
+        <div className="text-foreground font-normal">{$ui("Remark")}</div>
+        <div className="text-foreground font-normal whitespace-pre-wrap">{remark}</div>
 
         {/* Status */}
-        <div className="text-slate-600 dark:text-slate-400 font-normal pt-1">Status</div>
+        <div className="text-foreground font-normal pt-1">{$ui("Status")}</div>
         <div className="pt-1">
           <span className="px-3 py-1 bg-[#06b6d4] text-white text-[11px] font-semibold rounded-xs shadow-2xs inline-block">
-            {statusText}
+            {$ui(statusText)}
           </span>
         </div>
       </div>

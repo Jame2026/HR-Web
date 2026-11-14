@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 export function renderSignatoryBox(
   title: string,
   assignedName: string,
@@ -11,7 +12,7 @@ export function renderSignatoryBox(
   const isApproved = sigData?.status === "approved";
   const comment = sigData?.comment || "";
   const dateStr = sigData?.signed_at
-    ? new Date(sigData.signed_at).toLocaleDateString("en-GB")
+    ? new Date(sigData.signed_at).toLocaleDateString(getUiLocale("en-GB"))
     : "____/_____/_____";
 
   return `

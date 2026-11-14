@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
 import { toast } from "@/components/Toast";
 import { recordEmployeeMovement } from "../../services/movementService";
@@ -21,7 +22,7 @@ export function useImportChangeStatus({
   const commitImport = async (parsedRows: ParsedMovementRow[]) => {
     const valid = parsedRows.filter((r) => r.isValid && r.matchedEmployee && !r.isDuplicate);
     if (valid.length === 0) {
-      toast("No Valid Records", "Please fix errors or duplicate entries before importing.", "error");
+      toast(appUiText("No Valid Records"), appUiText("Please fix errors or duplicate entries before importing."), "error");
       return;
     }
 
@@ -80,11 +81,11 @@ export function useImportChangeStatus({
 
     setIsImporting(false);
     if (successCount > 0) {
-      toast("Import Complete", `Successfully imported ${successCount} change status records.${failCount > 0 ? ` (${failCount} failed)` : ""}`, "success");
+      toast(appUiText("Import Complete"), appUiText("Successfully imported {{value0}} change status records.{{value1}}", { value0: (successCount), value1: (failCount > 0 ? ` (${failCount} failed)` : "") }), "success");
       onSuccess?.();
       onClose();
     } else {
-      toast("Import Failed", "Failed to create change status records.", "error");
+      toast(appUiText("Import Failed"), appUiText("Failed to create change status records."), "error");
     }
   };
 

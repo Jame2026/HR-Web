@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { PayrollRun, EmployeeItemRecord } from "../../types";
 import { initials } from "../../payrollApprovalUtils";
@@ -15,6 +16,7 @@ export const BatchItemizedDrilldownModal = memo(function BatchItemizedDrilldownM
   run,
   itemizedRecords,
 }: BatchItemizedDrilldownModalProps) {
+  const $ui = useAppUiText();
   // All hooks must be called before early returns
   const batchRecords = useMemo(
     () =>
@@ -33,29 +35,24 @@ export const BatchItemizedDrilldownModal = memo(function BatchItemizedDrilldownM
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
       <div className="relative w-full max-w-3xl bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150 max-h-[85vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
+        <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
           <div>
-            <h3 className="text-base font-extrabold text-gray-900">
-              {run.department} &middot; Batch Drilldown
-            </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Period: {run.period} &middot; {batchRecords.length} Employee Record(s) matched
-            </p>
+            <h3 className="text-base font-extrabold text-foreground">
+              {run.department}{$ui("&middot; Batch Drilldown")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{$ui("Period:")}{run.period}{" "}{$ui("&middot;")}{" "}{batchRecords.length}{$ui("Employee Record(s) matched")}</p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
         {batchRecords.length === 0 ? (
-          <div className="py-12 text-center text-xs text-gray-400">
-            No itemized payslip records linked to this exact department and period.
-          </div>
+          <div className="py-12 text-center text-xs text-muted-foreground">{$ui("No itemized payslip records linked to this exact department and period.")}</div>
         ) : (
-          <div className="divide-y divide-gray-100 text-xs">
+          <div className="divide-y divide-border text-xs">
             {batchRecords.map((r) => {
               const emp = r.employees;
               return (
@@ -68,28 +65,28 @@ export const BatchItemizedDrilldownModal = memo(function BatchItemizedDrilldownM
                         className="w-8 h-8 rounded-full object-cover shrink-0"
                       />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-[#253C7D]/10 text-[#253C7D] font-extrabold flex items-center justify-center text-[10px] shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary font-extrabold flex items-center justify-center text-[10px] shrink-0">
                         {initials(emp?.first_name, emp?.last_name)}
                       </div>
                     )}
                     <div>
-                      <p className="font-bold text-gray-900">
-                        {emp ? `${emp.last_name} ${emp.first_name}` : "Employee"}
+                      <p className="font-bold text-foreground">
+                        {emp ? $ui("{{value0}} {{value1}}", { value0: (emp.last_name), value1: (emp.first_name) }) : $ui("Employee")}
                       </p>
-                      <p className="text-[10px] text-gray-400">{emp?.role || "Staff"}</p>
+                      <p className="text-[10px] text-muted-foreground">{emp?.role || $ui("Staff")}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-4 text-right">
                     <div>
-                      <span className="text-[10px] text-gray-400 block">Base / Bonus</span>
-                      <span className="font-medium text-gray-600">
+                      <span className="text-[10px] text-muted-foreground block">{$ui("Base / Bonus")}</span>
+                      <span className="font-medium text-foreground">
                         ${Number(r.base_salary).toLocaleString()} + ${Number(r.bonus).toLocaleString()}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-gray-400 block">Net Pay</span>
-                      <span className="font-black text-[#253C7D] text-sm">
+                      <span className="text-[10px] text-muted-foreground block">{$ui("Net Pay")}</span>
+                      <span className="font-black text-primary text-sm">
                         ${Number(r.net_pay).toLocaleString()}
                       </span>
                     </div>
@@ -103,10 +100,8 @@ export const BatchItemizedDrilldownModal = memo(function BatchItemizedDrilldownM
         <div className="mt-5 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-          >
-            Close Drilldown
-          </button>
+            className="px-4 py-2 bg-muted hover:bg-accent text-foreground rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          >{$ui("Close Drilldown")}</button>
         </div>
       </div>
     </div>

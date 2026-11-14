@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect } from "react";
 import type { EmployeeRateItemSetting } from "../../types";
 
@@ -16,6 +17,7 @@ export function RateItemsTable({
   onToggleStatus,
   onDelete,
 }: RateItemsTableProps) {
+  const $ui = useAppUiText();
   const [openActionId, setOpenActionId] = useState<string | null>(null);
   const actionMenuRef = useRef<HTMLDivElement>(null);
 
@@ -33,18 +35,14 @@ export function RateItemsTable({
 
   if (loading && items.length === 0) {
     return (
-      <div className="py-16 text-center text-xs text-slate-400">
-        <i className="ri-loader-4-line animate-spin text-2xl text-[#1976D2] mb-2 block mx-auto" />
-        Loading rate items...
-      </div>
+      <div className="py-16 text-center text-xs text-muted-foreground">
+        <i className="ri-loader-4-line animate-spin text-2xl text-[#1976D2] mb-2 block mx-auto" />{$ui("Loading rate items...")}</div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="py-16 text-center text-xs text-slate-400 italic">
-        No rate items found matching criteria.
-      </div>
+      <div className="py-16 text-center text-xs text-muted-foreground italic">{$ui("No rate items found matching criteria.")}</div>
     );
   }
 
@@ -52,27 +50,27 @@ export function RateItemsTable({
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
-          <tr className="border-b border-gray-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold bg-gray-50/50 dark:bg-slate-800/40">
-            <th className="py-2.5 px-3 w-12">No.</th>
-            <th className="py-2.5 px-3 w-48">Rate Item Name</th>
-            <th className="py-2.5 px-3">Remark</th>
-            <th className="py-2.5 px-3 w-28">Status</th>
-            <th className="py-2.5 px-3 w-20 text-right">Actions</th>
+          <tr className="border-b border-border text-foreground font-semibold bg-muted">
+            <th className="py-2.5 px-3 w-12">{$ui("No.")}</th>
+            <th className="py-2.5 px-3 w-48">{$ui("Rate Item Name")}</th>
+            <th className="py-2.5 px-3">{$ui("Remark")}</th>
+            <th className="py-2.5 px-3 w-28">{$ui("Status")}</th>
+            <th className="py-2.5 px-3 w-20 text-right">{$ui("Actions")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+        <tbody className="divide-y divide-border">
           {items.map((item, idx) => (
             <tr
               key={item.id}
-              className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-colors"
+              className="hover:bg-accent transition-colors"
             >
-              <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
+              <td className="py-2.5 px-3 text-foreground">
                 {idx + 1}
               </td>
-              <td className="py-2.5 px-3 font-normal text-slate-800 dark:text-slate-100">
+              <td className="py-2.5 px-3 font-normal text-foreground">
                 {item.name}
               </td>
-              <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
+              <td className="py-2.5 px-3 text-foreground">
                 {item.remark || "—"}
               </td>
               <td className="py-2.5 px-3">
@@ -81,7 +79,7 @@ export function RateItemsTable({
                     item.status === "active" ? "bg-[#20c997]" : "bg-slate-400"
                   }`}
                 >
-                  {item.status === "active" ? "Active" : "Inactive"}
+                  {item.status === "active" ? $ui("Active") : $ui("Inactive")}
                 </span>
               </td>
               <td className="py-2.5 px-3 text-right">
@@ -95,7 +93,7 @@ export function RateItemsTable({
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors cursor-pointer ${
                       openActionId === item.id
                         ? "bg-[#2196F3] text-white border border-[#2196F3]"
-                        : "border border-[#2196F3] text-[#2196F3] hover:bg-blue-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-900"
+                        : "border border-[#2196F3] text-[#2196F3] hover:bg-blue-50 dark:hover:bg-slate-800 bg-white"
                     }`}
                   >
                     <i className="ri-settings-3-fill text-xs" />
@@ -103,17 +101,17 @@ export function RateItemsTable({
                   </button>
 
                   {openActionId === item.id && (
-                    <div className="absolute right-0 top-full mt-1 z-40 w-44 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 text-xs text-left animate-in fade-in zoom-in-95 font-sans">
+                    <div className="absolute right-0 top-full mt-1 z-40 w-44 rounded-lg bg-white border border-border shadow-xl py-1 text-xs text-left animate-in fade-in zoom-in-95 font-sans">
                       <button
                         type="button"
                         onClick={() => {
                           setOpenActionId(null);
                           onEdit(item);
                         }}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-accent text-foreground cursor-pointer"
                       >
-                        <i className="ri-edit-line text-slate-500" />
-                        <span>Edit this item</span>
+                        <i className="ri-edit-line text-muted-foreground" />
+                        <span>{$ui("Edit this item")}</span>
                       </button>
                       <button
                         type="button"
@@ -121,10 +119,10 @@ export function RateItemsTable({
                           setOpenActionId(null);
                           onToggleStatus(item.id, item.status);
                         }}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-accent text-foreground cursor-pointer"
                       >
-                        <i className="ri-toggle-line text-slate-500" />
-                        <span>Set to {item.status === "active" ? "Inactive" : "Active"}</span>
+                        <i className="ri-toggle-line text-muted-foreground" />
+                        <span>{$ui("Set to")}{" "}{item.status === "active" ? $ui("Inactive") : $ui("Active")}</span>
                       </button>
                       <button
                         type="button"
@@ -132,10 +130,10 @@ export function RateItemsTable({
                           setOpenActionId(null);
                           onDelete(item.id, item.name);
                         }}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 cursor-pointer border-t border-gray-100 dark:border-slate-800"
+                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 cursor-pointer border-t border-border"
                       >
                         <i className="ri-delete-bin-line" />
-                        <span>Delete this item</span>
+                        <span>{$ui("Delete this item")}</span>
                       </button>
                     </div>
                   )}

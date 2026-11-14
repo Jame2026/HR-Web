@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee, AttendanceRecord } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
 import { ProfileBanner } from "./ProfileBanner";
@@ -28,22 +29,19 @@ export function DesktopSelfServiceView({
   quickCheckOut,
   checkInData,
 }: DesktopSelfServiceViewProps) {
+  const $ui = useAppUiText();
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
         <div>
-          <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-            <span>WORKSPACE</span>
-            <span className="text-slate-300 dark:text-slate-600">/</span>
-            <span className="text-slate-600 dark:text-slate-400">SELF-SERVICE</span>
+          <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+            <span>{$ui("WORKSPACE")}</span>
+            <span className="text-slate-300 dark:text-foreground">/</span>
+            <span className="text-foreground">{$ui("SELF-SERVICE")}</span>
           </div>
-          <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mt-0.5">
-            Employee Self-Service
-          </h1>
-          <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Personal hub for payslips, leave requests, attendance logs, and benefits
-          </p>
+          <h1 className="text-lg sm:text-2xl font-bold text-foreground tracking-tight mt-0.5">{$ui("Employee Self-Service")}</h1>
+          <p className="text-xs sm:text-[13px] text-muted-foreground mt-0.5">{$ui("Personal hub for payslips, leave requests, attendance logs, and benefits")}</p>
         </div>
 
         {/* Export Action */}
@@ -72,13 +70,11 @@ export function DesktopSelfServiceView({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between">
-              <p className="font-bold text-rose-900 dark:text-rose-200 text-xs uppercase tracking-wide">
-                Outside 100m Building Area
-              </p>
+              <p className="font-bold text-rose-900 dark:text-rose-200 text-xs uppercase tracking-wide">{$ui("Outside 100m Building Area")}</p>
               <button
                 type="button"
                 onClick={checkInData.resetCheckInFlow}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
               >
                 <i className="ri-close-line text-sm" />
               </button>
@@ -89,7 +85,7 @@ export function DesktopSelfServiceView({
             {checkInData.checkInDistance != null && (
               <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-rose-100/80 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 text-[11px] font-semibold">
                 <i className="ri-compass-3-line text-xs" />
-                <span>Current: {checkInData.checkInDistance}m (Allowed: max {checkInData.branch?.geofence_radius_m || 100}m)</span>
+                <span>{$ui("Current:")}{" "}{checkInData.checkInDistance}{$ui("m (Allowed: max")}{" "}{checkInData.branch?.geofence_radius_m || 100}m)</span>
               </div>
             )}
           </div>
@@ -100,7 +96,7 @@ export function DesktopSelfServiceView({
       <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Tab Content Container */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-2xs p-4 sm:p-6">
+      <div className="bg-white border border-border rounded-xl shadow-2xs p-4 sm:p-6">
         {selectedEmployee && (
           <TabContent
             activeTab={activeTab}

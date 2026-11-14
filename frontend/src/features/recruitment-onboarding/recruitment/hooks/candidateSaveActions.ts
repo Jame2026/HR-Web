@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Candidate, Job, CandidateDocument, NewCandidateFormState } from "../types";
@@ -16,12 +17,12 @@ export async function executeSaveCandidate(params: {
 }): Promise<boolean> {
   const { candidateForm, editingCandidate, filesToUpload, jobs } = params;
   if (!candidateForm.full_name || !candidateForm.email || !candidateForm.job_posting_id) {
-    toast("Validation Error", "Name, email, and job are required.", "error");
+    toast(appUiText("Validation Error"), appUiText("Name, email, and job are required."), "error");
     return false;
   }
   const salary = candidateForm.expected_salary ? Number(candidateForm.expected_salary) : null;
   if (salary !== null && (!Number.isFinite(salary) || salary < 0)) {
-    toast("Validation Error", "Expected salary must be a non-negative number.", "error");
+    toast(appUiText("Validation Error"), appUiText("Expected salary must be a non-negative number."), "error");
     return false;
   }
   const parseArray = (value?: string) => value ? value.split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean) : [];
@@ -74,6 +75,6 @@ export async function executeSaveCandidate(params: {
     }).catch((error) => console.error("Candidate saved but notification failed:", error));
     attempt.notified = true;
   }
-  toast(editingCandidate ? "Candidate Profile Updated" : "Candidate Created", `"${candidateForm.full_name}" saved.`, "success");
+  toast(editingCandidate ? appUiText("Candidate Profile Updated") : appUiText("Candidate Created"), appUiText("\"{{value0}}\" saved.", { value0: (candidateForm.full_name) }), "success");
   return true;
 }

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { Branch } from "../../types";
 import { ASSET_CATEGORIES, ASSET_CONDITIONS } from "../../constants";
@@ -25,6 +26,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
   setAssetBranchFilter,
   branches,
 }: AssetFilterDropdownProps) {
+  const $ui = useAppUiText();
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -57,42 +59,36 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
       <button
         type="button"
         onClick={() => setShowFilterMenu((prev) => !prev)}
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#253C7D]/30 bg-white hover:bg-[#253C7D]/5 text-[#253C7D] text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7 ${
-          hasActiveFilters ? "ring-2 ring-[#253C7D]/20 font-bold" : ""
+        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7 ${
+          hasActiveFilters ? "ring-2 ring-primary/20 font-bold" : ""
         }`}
       >
-        <span>Filter</span>
+        <span>{$ui("Filter")}</span>
         <i className="ri-arrow-down-s-line text-xs" />
       </button>
 
       {showFilterMenu && (
-        <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-lg shadow-xl border border-slate-200 p-4 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-              Filter Assets
-            </span>
+        <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-lg shadow-xl border border-border p-4 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
+            <span className="font-bold text-foreground uppercase tracking-wider text-[11px]">{$ui("Filter Assets")}</span>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="text-[11px] font-semibold text-[#253C7D] hover:underline"
-              >
-                Reset
-              </button>
+                className="text-[11px] font-semibold text-primary hover:underline"
+              >{$ui("Reset")}</button>
             )}
           </div>
 
           {/* Category Filter */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
-              Asset Category
-            </label>
+            <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Asset Category")}</label>
             <select
               value={assetTypeFilter}
               onChange={(e) => setAssetTypeFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
             >
-              <option value="all">All Categories</option>
+              <option value="all">{$ui("All Categories")}</option>
               {ASSET_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -103,32 +99,30 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
 
           {/* Status Filter */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">Status</label>
+            <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Status")}</label>
             <select
               value={assetStatusFilter}
               onChange={(e) => setAssetStatusFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
             >
-              <option value="all">All Statuses</option>
-              <option value="active">Active / Deployed</option>
-              <option value="inventory">In Stock / Ready</option>
-              <option value="maintenance">Under Repair</option>
-              <option value="retired">Retired</option>
+              <option value="all">{$ui("All Statuses")}</option>
+              <option value="active">{$ui("Active / Deployed")}</option>
+              <option value="inventory">{$ui("In Stock / Ready")}</option>
+              <option value="maintenance">{$ui("Under Repair")}</option>
+              <option value="retired">{$ui("Retired")}</option>
             </select>
           </div>
 
           {/* Condition Filter */}
           {setAssetConditionFilter && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Condition
-              </label>
+              <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Condition")}</label>
               <select
                 value={assetConditionFilter}
                 onChange={(e) => setAssetConditionFilter(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
               >
-                <option value="all">All Conditions</option>
+                <option value="all">{$ui("All Conditions")}</option>
                 {ASSET_CONDITIONS.map((cond) => (
                   <option key={cond} value={cond}>
                     {cond}
@@ -141,15 +135,13 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
           {/* Site / Branch Filter */}
           {branches.length > 0 && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Work Site / Branch
-              </label>
+              <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Work Site / Branch")}</label>
               <select
                 value={assetBranchFilter}
                 onChange={(e) => setAssetBranchFilter(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
               >
-                <option value="all">All Sites</option>
+                <option value="all">{$ui("All Sites")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 
 interface ComplaintHeaderProps {
@@ -9,6 +10,7 @@ export const ComplaintHeader = memo(function ComplaintHeader({
   onNew,
   canManage = true,
 }: ComplaintHeaderProps) {
+  const $ui = useAppUiText();
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -27,8 +29,8 @@ export const ComplaintHeader = memo(function ComplaintHeader({
   return (
     <div className="flex items-center justify-between pt-1 pb-3">
       {/* Title */}
-      <h1 className="text-xl font-normal text-slate-700 tracking-tight">
-        Complaints/Suggestions
+      <h1 className="text-xl font-normal text-foreground tracking-tight">
+        {$ui("Complaints/Suggestions")}
       </h1>
 
       {/* Top Right Header Dropdown with Primary Logo Color #253C7D */}
@@ -37,9 +39,9 @@ export const ComplaintHeader = memo(function ComplaintHeader({
           <button
             type="button"
             onClick={() => setShowDropdown(!showDropdown)}
-            className="px-4 py-1.5 rounded-sm bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
+            className="px-4 py-1.5 rounded-sm bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
           >
-            <span>Complaints/Suggestions</span>
+            <span>{$ui("Complaints/Suggestions")}</span>
             <i
               className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
                 showDropdown ? "rotate-180" : ""
@@ -50,7 +52,7 @@ export const ComplaintHeader = memo(function ComplaintHeader({
           {showDropdown && canManage && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-8 w-56 rounded-md bg-white border border-slate-200/90 shadow-xl py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+              className="absolute right-0 top-8 w-56 rounded-md bg-white border border-border shadow-xl py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
             >
               <button
                 type="button"
@@ -58,10 +60,10 @@ export const ComplaintHeader = memo(function ComplaintHeader({
                   setShowDropdown(false);
                   onNew();
                 }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
               >
-                <i className="ri-add-circle-line text-sm text-[#253C7D] shrink-0 w-5 text-center" />
-                <span>Create New Complaint/Suggestion</span>
+                <i className="ri-add-circle-line text-sm text-primary shrink-0 w-5 text-center" />
+                <span>{$ui("Create New Complaint/Suggestion")}</span>
               </button>
             </div>
           )}

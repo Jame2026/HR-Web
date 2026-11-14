@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { formatDateShort } from "../../dateUtils";
@@ -45,6 +46,7 @@ export const LeaveCardView = memo(function LeaveCardView({
   onInspectRequest,
   onDeleteRequest,
 }: LeaveCardViewProps) {
+  const $ui = useAppUiText();
   return (
     <div className="lg:hidden space-y-3">
       {requests.map((r, idx) => {
@@ -81,7 +83,7 @@ export const LeaveCardView = memo(function LeaveCardView({
           ? { bg: "bg-emerald-50 text-emerald-700 border-emerald-200/90", dot: "bg-emerald-500", label: "Approved" }
           : r.status === "rejected"
           ? { bg: "bg-rose-50 text-rose-700 border-rose-200/90", dot: "bg-rose-500", label: "Rejected" }
-          : { bg: "bg-slate-100 text-slate-600 border-slate-200", dot: "bg-slate-400", label: "Cancelled" };
+          : { bg: "bg-muted text-foreground border-border", dot: "bg-slate-400", label: "Cancelled" };
 
         const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
 
@@ -89,28 +91,28 @@ export const LeaveCardView = memo(function LeaveCardView({
           <div
             key={r.id}
             id={`leave-request-card-${r.id}`}
-            className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3 sm:p-3.5 space-y-2 hover:shadow-xs transition-all cursor-pointer"
+            className="bg-white rounded-xl border border-border shadow-2xs p-3 sm:p-3.5 space-y-2 hover:shadow-xs transition-all cursor-pointer"
             onClick={() => onInspectRequest(r)}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 {r.employees?.avatar_url ? (
-                  <img src={r.employees.avatar_url} alt={empName} className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0" />
+                  <img src={r.employees.avatar_url} alt={empName} className="w-8 h-8 rounded-full object-cover border border-border shrink-0" />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-muted border border-border text-foreground font-bold text-[10px] flex items-center justify-center shrink-0">
                     {initials}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <h3 className="font-bold text-slate-900 text-xs sm:text-[13px] leading-tight truncate">{empName}</h3>
-                  <p className="text-[9px] sm:text-[10px] font-bold tracking-wider text-slate-400 uppercase mt-0.2 truncate">{deptName}</p>
+                  <h3 className="font-bold text-foreground text-xs sm:text-[13px] leading-tight truncate">{empName}</h3>
+                  <p className="text-[9px] sm:text-[10px] font-bold tracking-wider text-muted-foreground uppercase mt-0.2 truncate">{deptName}</p>
                 </div>
               </div>
 
               <div className="shrink-0">
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border shadow-2xs ${statusStyle.bg}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
-                  <span>{statusStyle.label}</span>
+                  <span>{$ui(statusStyle.label)}</span>
                 </span>
               </div>
             </div>
@@ -120,25 +122,23 @@ export const LeaveCardView = memo(function LeaveCardView({
                 <i className="ri-sun-line text-xs text-emerald-600 shrink-0" />
                 <span className="truncate">{simpleTypeName} ({typeInfo.code})</span>
               </span>
-              <span className="font-bold text-[11px] sm:text-xs text-slate-900 shrink-0">
-                {r.days} {r.days === 1 ? "day" : "days"} ({formatDateShort(r.start_date)} - {formatDateShort(r.end_date)})
+              <span className="font-bold text-[11px] sm:text-xs text-foreground shrink-0">
+                {r.days} {r.days === 1 ? $ui("day") : $ui("days")} ({formatDateShort(r.start_date)} - {formatDateShort(r.end_date)})
               </span>
             </div>
 
             {cleanReason && cleanReason !== "—" && (
-              <p className="text-[11px] sm:text-xs text-slate-600 italic leading-relaxed pt-0.2 line-clamp-2">
-                &ldquo;{cleanReason}&rdquo;
-              </p>
+              <p className="text-[11px] sm:text-xs text-foreground italic leading-relaxed pt-0.2 line-clamp-2">{$ui("&ldquo;")}{cleanReason}{$ui("&rdquo;")}</p>
             )}
 
             {cleanRemark && cleanRemark !== "—" && (
-              <div className="text-[10.5px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-md px-2 py-1">
-                <span className="font-semibold text-slate-600">Remark:</span> {cleanRemark}
+              <div className="text-[10.5px] text-muted-foreground bg-muted border border-border rounded-md px-2 py-1">
+                <span className="font-semibold text-foreground">{$ui("Remark:")}</span> {cleanRemark}
               </div>
             )}
 
-            <div className="border-t border-slate-100 pt-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-              <span className="text-[10px] font-mono font-medium text-slate-400 tracking-wider">{reqCode}</span>
+            <div className="border-t border-border pt-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+              <span className="text-[10px] font-mono font-medium text-muted-foreground tracking-wider">{reqCode}</span>
 
               <div className="flex items-center gap-1.5">
                 {canAct && (
@@ -146,20 +146,16 @@ export const LeaveCardView = memo(function LeaveCardView({
                     <button type="button" onClick={() => onOpenApprovalModal(r, "approved")} className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer shadow-2xs">
                       {actionLabel}
                     </button>
-                    <button type="button" onClick={() => onOpenApprovalModal(r, "rejected")} className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer">
-                      Reject
-                    </button>
+                    <button type="button" onClick={() => onOpenApprovalModal(r, "rejected")} className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer">{$ui("Reject")}</button>
                   </>
                 )}
 
                 {canCancel && (
-                  <button type="button" onClick={() => onOpenCancelModal(r)} className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer shadow-2xs">
-                    Cancel
-                  </button>
+                  <button type="button" onClick={() => onOpenCancelModal(r)} className="px-3 py-1 bg-muted hover:bg-slate-200 text-foreground text-[11px] font-semibold rounded-lg transition-colors cursor-pointer shadow-2xs">{$ui("Cancel")}</button>
                 )}
 
                 {canDelete && onDeleteRequest && (
-                  <button type="button" onClick={() => onDeleteRequest(r)} className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Delete Request">
+                  <button type="button" onClick={() => onDeleteRequest(r)} className="p-1 text-muted-foreground hover:text-rose-600 transition-colors cursor-pointer" title={$ui("Delete Request")}>
                     <i className="ri-delete-bin-line text-xs" />
                   </button>
                 )}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo, useEffect } from "react";
 import type { CourseFormState, Employee, MeetingRoomOption, Branch } from "../../types";
 import { calculateDurationHours, detectLocationType, type LocationType } from "./courseModalUtils";
@@ -20,6 +21,7 @@ export const CourseModalFields = memo(function CourseModalFields({
   meetingRooms = [],
   branches = [],
 }: CourseModalFieldsProps) {
+  const $ui = useAppUiText();
   const isTimeBasedDuration = Boolean(form.start_time && form.end_time);
 
   // Auto-sync duration from start_time & end_time
@@ -47,16 +49,15 @@ export const CourseModalFields = memo(function CourseModalFields({
     <div className="space-y-5">
       {/* Course Title */}
       <div>
-        <label className="block font-extrabold text-gray-900 text-xs sm:text-sm mb-1.5">
-          Course / Session Title <span className="text-rose-500">*</span>
+        <label className="block font-extrabold text-foreground text-xs sm:text-sm mb-1.5">{$ui("Course / Session Title")}<span className="text-rose-500">*</span>
         </label>
         <input
           type="text"
           required
           value={form.title}
           onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-          placeholder="e.g. Executive Leadership & Compliance Seminar 2026"
-          className="w-full px-4 py-2.5 bg-gray-50/80 border border-gray-200 rounded-2xl text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#253C7D] focus:bg-white focus:ring-2 focus:ring-[#253C7D]/10 transition-all"
+          placeholder={$ui("e.g. Executive Leadership & Compliance Seminar 2026")}
+          className="w-full px-4 py-2.5 bg-muted border border-border rounded-2xl text-xs sm:text-sm font-semibold text-foreground focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10 transition-all"
         />
       </div>
 
@@ -86,15 +87,13 @@ export const CourseModalFields = memo(function CourseModalFields({
 
       {/* Description / Syllabus */}
       <div>
-        <label className="block font-extrabold text-gray-900 text-xs sm:text-sm mb-1.5">
-          Description &amp; Syllabus
-        </label>
+        <label className="block font-extrabold text-foreground text-xs sm:text-sm mb-1.5">{$ui("Description & Syllabus")}</label>
         <textarea
           rows={3}
           value={form.description}
           onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-          placeholder="Brief description of training objectives, target audience, prerequisites, or topics covered..."
-          className="w-full px-4 py-2.5 bg-gray-50/80 border border-gray-200 rounded-2xl text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 resize-none transition-all"
+          placeholder={$ui("Brief description of training objectives, target audience, prerequisites, or topics covered...")}
+          className="w-full px-4 py-2.5 bg-muted border border-border rounded-2xl text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 resize-none transition-all"
         />
       </div>
     </div>

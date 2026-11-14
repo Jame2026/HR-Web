@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useMemo, useCallback } from "react";
 import type { Candidate, Interview, NewInterviewFormState } from "../../types";
 import {
@@ -32,6 +33,7 @@ export const InterviewModal = memo(function InterviewModal({
   onClose,
   onSubmit,
 }: InterviewModalProps) {
+  const $ui = useAppUiText();
   const [buEmployees, setBuEmployees] = useState<BuEmployeeOption[]>([]);
   const [buName, setBuName] = useState<string>("");
   const [loadingBuEmployees, setLoadingBuEmployees] = useState<boolean>(false);
@@ -256,22 +258,22 @@ export const InterviewModal = memo(function InterviewModal({
       onClick={() => !schedulingInterview && onClose()}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100/80 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 my-auto"
+        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-gray-100 bg-white flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[#253C7D] flex items-center justify-center font-bold text-sm">
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-primary flex items-center justify-center font-bold text-sm">
               <i className={editingInterview ? "ri-edit-line" : "ri-calendar-todo-line"} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-gray-900">
-                {editingInterview ? "Reschedule Interview" : "Schedule New Interview"}
+              <h3 className="text-base font-bold text-foreground">
+                {editingInterview ? $ui("Reschedule Interview") : $ui("Schedule New Interview")}
               </h3>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <p className="text-[11px] text-muted-foreground mt-0.5">
                 {editingInterview
-                  ? "Modify interview schedule & invited panel"
-                  : "Invite Business Unit interviewers to join with Recruiter"}
+                  ? $ui("Modify interview schedule & invited panel")
+                  : $ui("Invite Business Unit interviewers to join with Recruiter")}
               </p>
             </div>
           </div>
@@ -279,7 +281,7 @@ export const InterviewModal = memo(function InterviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -287,8 +289,7 @@ export const InterviewModal = memo(function InterviewModal({
 
         <form onSubmit={onSubmit} className="p-5 sm:p-6 space-y-4">
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Candidate <span className="text-rose-500">*</span>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Candidate")}<span className="text-rose-500">*</span>
             </label>
             <select
               required
@@ -304,36 +305,32 @@ export const InterviewModal = memo(function InterviewModal({
                   interviewer_names: [],
                 })
               }
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer disabled:opacity-60"
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer disabled:opacity-60"
             >
-              <option value="">Select candidate...</option>
+              <option value="">{$ui("Select candidate...")}</option>
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.full_name} ({c.job_postings?.title || "Applicant"})
+                  {c.full_name} ({c.job_postings?.title || $ui("Applicant")})
                 </option>
               ))}
             </select>
           </div>
 
           {/* Multiple BU Interviewers Invitation Section */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-3">
+          <div className="p-3.5 bg-muted border border-border rounded-2xl space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-xs font-bold">
+                <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
                   <i className="ri-team-line" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-gray-900 uppercase tracking-wider block">
-                    Invited Interview Panel (Requisition BU)
-                  </span>
-                  <span className="text-[10px] text-gray-500 block">
-                    Invite multiple employees from candidate's BU to join with Recruiter
-                  </span>
+                  <span className="text-[11px] font-bold text-foreground uppercase tracking-wider block">{$ui("Invited Interview Panel (Requisition BU)")}</span>
+                  <span className="text-[10px] text-muted-foreground block">{$ui("Invite multiple employees from candidate's BU to join with Recruiter")}</span>
                 </div>
               </div>
               {buName && (
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#253C7D] border border-blue-200/80 shrink-0 max-w-[170px] truncate"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-primary border border-blue-200/80 shrink-0 max-w-[170px] truncate"
                   title={buName}
                 >
                   <i className="ri-building-line text-xs" />
@@ -345,28 +342,28 @@ export const InterviewModal = memo(function InterviewModal({
             {/* List of currently invited interviewers (chips) */}
             {selectedPanelMembers.length > 0 && (
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                  <span>Invited BU Interviewers ({selectedPanelMembers.length})</span>
-                  <span className="text-emerald-600 font-medium">Will receive alert notifications</span>
+                <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                  <span>{$ui("Invited BU Interviewers (")}{selectedPanelMembers.length})</span>
+                  <span className="text-emerald-600 font-medium">{$ui("Will receive alert notifications")}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selectedPanelMembers.map((member, idx) => (
                     <div
                       key={member.id || idx}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-blue-200/80 shadow-xs rounded-xl text-xs text-gray-800 animate-in fade-in zoom-in-95 duration-100"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-blue-200/80 shadow-xs rounded-xl text-xs text-foreground animate-in fade-in zoom-in-95 duration-100"
                     >
-                      <i className="ri-user-follow-line text-[#253C7D] text-xs" />
-                      <span className="font-bold text-gray-900">{member.name}</span>
+                      <i className="ri-user-follow-line text-primary text-xs" />
+                      <span className="font-bold text-foreground">{member.name}</span>
                       {member.role && (
-                        <span className="text-[10px] text-gray-500 font-medium bg-gray-100 px-1.5 py-0.5 rounded-md">
+                        <span className="text-[10px] text-muted-foreground font-medium bg-muted px-1.5 py-0.5 rounded-md">
                           {member.role}
                         </span>
                       )}
                       <button
                         type="button"
                         onClick={() => handleRemoveInterviewer(idx)}
-                        className="ml-1 w-4 h-4 rounded-full flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        title="Remove interviewer"
+                        className="ml-1 w-4 h-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title={$ui("Remove interviewer")}
                       >
                         <i className="ri-close-line text-xs" />
                       </button>
@@ -378,16 +375,16 @@ export const InterviewModal = memo(function InterviewModal({
 
             {/* Dropdown to add another BU employee */}
             <div>
-              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider block mb-1">
+              <label className="text-[10px] font-bold text-foreground uppercase tracking-wider block mb-1">
                 {selectedPanelMembers.length > 0
-                  ? `+ Add Another Interviewer from ${buName || "BU"}`
-                  : `Select Interviewer from ${buName || "Business Unit"}`}
+                  ? $ui("+ Add Another Interviewer from {{value0}}", { value0: (buName || "BU") })
+                  : $ui("Select Interviewer from {{value0}}", { value0: (buName || "Business Unit") })}
               </label>
 
               {loadingBuEmployees ? (
-                <div className="flex items-center gap-2 text-xs text-gray-500 py-2">
-                  <i className="ri-loader-4-line animate-spin text-[#253C7D]" />
-                  <span>Loading employees from {buName || "Business Unit"}...</span>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
+                  <i className="ri-loader-4-line animate-spin text-primary" />
+                  <span>{$ui("Loading employees from")}{" "}{buName || $ui("Business Unit")}...</span>
                 </div>
               ) : (
                 <select
@@ -395,70 +392,64 @@ export const InterviewModal = memo(function InterviewModal({
                   onChange={(e) => {
                     handleAddInterviewer(e.target.value);
                   }}
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
                   <option value="">
                     {availableEmployees.length > 0
                       ? selectedPanelMembers.length > 0
-                        ? `+ Add another employee from ${buName || "Requesting BU"}...`
-                        : `-- Select interviewer from ${buName || "Requesting BU"} --`
+                        ? $ui("+ Add another employee from {{value0}}...", { value0: (buName || "Requesting BU") })
+                        : $ui("-- Select interviewer from {{value0}} --", { value0: (buName || "Requesting BU") })
                       : buEmployees.length > 0
-                      ? "All employees from this BU already invited"
-                      : `-- No employees found for ${buName || "Business Unit"} --`}
+                      ? $ui("All employees from this BU already invited")
+                      : $ui("-- No employees found for {{value0}} --", { value0: (buName || "Business Unit") })}
                   </option>
                   {availableEmployees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.name} — {emp.role} {emp.department ? `(${emp.department})` : ""}
+                      {emp.name} — {emp.role} {emp.department ? $ui("({{value0}})", { value0: (emp.department) }) : ""}
                     </option>
                   ))}
                 </select>
               )}
             </div>
 
-            <div className="flex items-center gap-2 pt-1 text-[11px] text-gray-600 bg-white/80 px-2.5 py-1.5 rounded-xl border border-gray-200/50">
-              <i className="ri-shield-user-line text-[#253C7D] text-sm" />
+            <div className="flex items-center gap-2 pt-1 text-[11px] text-foreground bg-white/80 px-2.5 py-1.5 rounded-xl border border-border">
+              <i className="ri-shield-user-line text-primary text-sm" />
               <span>
-                <strong>Recruiter Co-Host:</strong> Recruiter joins session as scheduler & facilitator. Alert notifications will be sent to all invited interviewers & recruiter via System and Telegram.
-              </span>
+                <strong>{$ui("Recruiter Co-Host:")}</strong>{$ui("Recruiter joins session as scheduler & facilitator. Alert notifications will be sent to all invited interviewers & recruiter via System and Telegram.")}</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Date & Time <span className="text-rose-500">*</span>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Date & Time")}<span className="text-rose-500">*</span>
               </label>
               <input
                 type="datetime-local"
                 required
                 value={form.scheduled_at}
                 onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Duration (minutes)
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Duration (minutes)")}</label>
               <select
                 value={form.duration_minutes}
                 onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="30">30 minutes</option>
-                <option value="45">45 minutes</option>
-                <option value="60">60 minutes (1 hour)</option>
-                <option value="90">90 minutes</option>
+                <option value="30">{$ui("30 minutes")}</option>
+                <option value="45">{$ui("45 minutes")}</option>
+                <option value="60">{$ui("60 minutes (1 hour)")}</option>
+                <option value="90">{$ui("90 minutes")}</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Interview Stage Round
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Interview Stage Round")}</label>
               <select
                 value={currentStageKey}
                 onChange={(e) => {
@@ -471,34 +462,30 @@ export const InterviewModal = memo(function InterviewModal({
                   });
                   setForm({ ...form, notes: updatedNotes });
                 }}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="hr_interview">Stage 4: HR Interview</option>
-                <option value="hiring_manager_interview">Stage 5: Hiring Manager Interview</option>
-                <option value="final_interview">Stage 6: Final Interview</option>
+                <option value="hr_interview">{$ui("Stage 4: HR Interview")}</option>
+                <option value="hiring_manager_interview">{$ui("Stage 5: Hiring Manager Interview")}</option>
+                <option value="final_interview">{$ui("Stage 6: Final Interview")}</option>
               </select>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Interview Format
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Interview Format")}</label>
               <select
                 value={["video", "in-person", "phone"].includes(form.type) ? form.type : "video"}
                 onChange={(e) => setForm({ ...form, type: e.target.value })}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="video">Online Video Call</option>
-                <option value="in-person">In-Person Office</option>
-                <option value="phone">Phone Screening</option>
+                <option value="video">{$ui("Online Video Call")}</option>
+                <option value="in-person">{$ui("In-Person Office")}</option>
+                <option value="phone">{$ui("Phone Screening")}</option>
               </select>
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Interview Notes & Agenda
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Interview Notes & Agenda")}</label>
             <textarea
               rows={2}
               value={parseInterviewPanelFromNotes(form.notes).cleanNotes}
@@ -511,25 +498,23 @@ export const InterviewModal = memo(function InterviewModal({
                 });
                 setForm({ ...form, notes: updatedNotes });
               }}
-              placeholder="Meeting link, interview focus topics, technical challenges to cover..."
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("Meeting link, interview focus topics, technical challenges to cover...")}
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-bold text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={schedulingInterview || !form.candidate_id || !form.scheduled_at}
-              className="px-5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
-              {schedulingInterview ? "Saving..." : editingInterview ? "Update Schedule" : "Book Interview"}
+              {schedulingInterview ? $ui("Saving...") : editingInterview ? $ui("Update Schedule") : $ui("Book Interview")}
             </button>
           </div>
         </form>

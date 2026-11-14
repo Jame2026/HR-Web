@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Course, Enrollment } from "../../../types";
 
 export interface CalendarEvent {
@@ -28,28 +30,27 @@ export function CalendarDayModal({
   canManage,
   onNewCourse,
 }: CalendarDayModalProps) {
+  const $ui = useAppUiText();
   if (!selectedDayEvents) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-2xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-gray-100 space-y-4">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+      <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-border space-y-4">
+        <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
-            <h3 className="text-base font-extrabold text-gray-900">
-              Training Schedule &amp; Deadlines
-            </h3>
-            <p className="text-xs text-gray-500 font-medium">
-              {new Date(selectedDayEvents.date).toLocaleDateString("en-US", {
+            <h3 className="text-base font-extrabold text-foreground">{$ui("Training Schedule & Deadlines")}</h3>
+            <p className="text-xs text-muted-foreground font-medium">
+              {$ui(new Date(selectedDayEvents.date).toLocaleDateString(getUiLocale("en-US"), {
                 weekday: "long",
                 month: "long",
                 day: "numeric",
                 year: "numeric",
-              })}
+              }))}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 cursor-pointer"
+            className="p-1 text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -68,10 +69,10 @@ export function CalendarDayModal({
                   onClose();
                 }
               }}
-              className="p-3 rounded-xl border border-gray-100 hover:border-[#253C7D]/30 bg-gray-50/60 hover:bg-white transition-all cursor-pointer space-y-1"
+              className="p-3 rounded-xl border border-border hover:border-primary/30 bg-muted hover:bg-white transition-all cursor-pointer space-y-1"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-900">{ev.title}</span>
+                <span className="text-xs font-bold text-foreground">{ev.title}</span>
                 {ev.type === "due" && (
                   <span
                     className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
@@ -82,17 +83,17 @@ export function CalendarDayModal({
                         : "bg-sky-100 text-sky-800"
                     }`}
                   >
-                    {ev.isOverdue ? "EXPIRED / OVERDUE" : ev.isDueSoon ? "DUE SOON" : "SCHEDULED"}
+                    {ev.isOverdue ? $ui("EXPIRED / OVERDUE") : ev.isDueSoon ? $ui("DUE SOON") : $ui("SCHEDULED")}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500">{ev.subtitle}</p>
+              <p className="text-xs text-muted-foreground">{ev.subtitle}</p>
             </div>
           ))}
         </div>
 
         {canManage && onNewCourse && (
-          <div className="pt-3 border-t border-gray-100">
+          <div className="pt-3 border-t border-border">
             <button
               type="button"
               onClick={() => {
@@ -100,11 +101,9 @@ export function CalendarDayModal({
                 onClose();
                 onNewCourse(dateToUse);
               }}
-              className="w-full py-2.5 bg-[#253C7D] text-white rounded-xl text-xs font-bold hover:bg-[#1E293B] transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:bg-[#1E293B] transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1.5"
             >
-              <i className="ri-add-line font-bold text-sm" />
-              Schedule Training Course on this Day
-            </button>
+              <i className="ri-add-line font-bold text-sm" />{$ui("Schedule Training Course on this Day")}</button>
           </div>
         )}
       </div>

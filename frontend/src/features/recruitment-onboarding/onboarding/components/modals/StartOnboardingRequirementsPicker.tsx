@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { ONBOARDING_DOCUMENT_TEMPLATES } from "@/lib/onboarding";
 
@@ -17,6 +18,7 @@ export const StartOnboardingRequirementsPicker = memo(function StartOnboardingRe
   selectedDocNames,
   setSelectedDocNames,
 }: StartOnboardingRequirementsPickerProps) {
+  const $ui = useAppUiText();
   const selectAll = () => {
     const all: string[] = [];
     Object.values(ONBOARDING_DOCUMENT_TEMPLATES).forEach((list) => all.push(...list));
@@ -28,24 +30,18 @@ export const StartOnboardingRequirementsPicker = memo(function StartOnboardingRe
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block">
-          Set Up Requirements ({selectedDocNames.length} selected)
-        </label>
+        <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block">{$ui("Set Up Requirements (")}{selectedDocNames.length}{$ui("selected)")}</label>
         <div className="flex items-center gap-2 text-[10px]">
-          <button type="button" onClick={selectAll} className="font-bold text-[#253C7D] hover:underline cursor-pointer">
-            Select All
-          </button>
+          <button type="button" onClick={selectAll} className="font-bold text-primary hover:underline cursor-pointer">{$ui("Select All")}</button>
           <span className="text-gray-300">|</span>
-          <button type="button" onClick={clearAll} className="font-bold text-rose-600 hover:underline cursor-pointer">
-            Clear All
-          </button>
+          <button type="button" onClick={clearAll} className="font-bold text-rose-600 hover:underline cursor-pointer">{$ui("Clear All")}</button>
         </div>
       </div>
 
-      <div className="border border-gray-200 rounded-2xl p-3 bg-gray-50/50 max-h-48 overflow-y-auto space-y-3">
+      <div className="border border-border rounded-2xl p-3 bg-muted max-h-48 overflow-y-auto space-y-3">
         {Object.entries(ONBOARDING_DOCUMENT_TEMPLATES).map(([stageKey, templates]) => (
           <div key={stageKey}>
-            <p className="text-[10px] font-black uppercase text-gray-500 mb-1.5">{STAGE_TITLES[stageKey] || stageKey}</p>
+            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1.5">{STAGE_TITLES[stageKey] || stageKey}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {templates.map((name) => {
                 const isChecked = selectedDocNames.includes(name);
@@ -53,7 +49,7 @@ export const StartOnboardingRequirementsPicker = memo(function StartOnboardingRe
                   <label
                     key={name}
                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                      isChecked ? "bg-white border-blue-200 text-gray-900 font-bold" : "bg-transparent border-gray-200 text-gray-500"
+                      isChecked ? "bg-white border-blue-200 text-foreground font-bold" : "bg-transparent border-border text-muted-foreground"
                     }`}
                   >
                     <input
@@ -64,7 +60,7 @@ export const StartOnboardingRequirementsPicker = memo(function StartOnboardingRe
                           prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]
                         );
                       }}
-                      className="rounded text-[#253C7D] focus:ring-[#253C7D]"
+                      className="rounded text-primary focus:ring-primary"
                     />
                     <span className="truncate">{name}</span>
                   </label>

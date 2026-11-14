@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -31,13 +32,13 @@ export function useBenefitsEnrollmentMutations({
     const { error } = await recordTable("benefit_enrollments").update({ status: nextStatus }).eq("id", enr.id);
 
     if (error) {
-      toast("Error", error.message || "Failed to update enrollment status", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to update enrollment status"), "error");
       return;
     }
 
     toast(
-      nextStatus === "enrolled" ? "Enrolled" : "Opted Out",
-      `${enr.employees?.first_name || "Employee"} is now ${nextStatus.replace("_", " ")}.`,
+      nextStatus === "enrolled" ? appUiText("Enrolled") : appUiText("Opted Out"),
+      appUiText("{{value0}} is now {{value1}}.", { value0: (enr.employees?.first_name || "Employee"), value1: (nextStatus.replace("_", " ")) }),
       "success"
     );
     logActivity({
@@ -66,12 +67,12 @@ export function useBenefitsEnrollmentMutations({
     setSaving(false);
 
     if (error) {
-      toast("Error", error.message || "Failed to enroll employees", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to enroll employees"), "error");
       return false;
     }
 
     const selectedPlanName = plans.find((p) => p.id === planId)?.name || "Plan";
-    toast("Enrolled Successfully", `${employeeIds.length} employees enrolled into ${selectedPlanName}.`, "success");
+    toast(appUiText("Enrolled Successfully"), appUiText("{{value0}} employees enrolled into {{value1}}.", { value0: (employeeIds.length), value1: (selectedPlanName) }), "success");
     logActivity({
       module: "benefits",
       action: "created",

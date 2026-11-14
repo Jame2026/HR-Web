@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface FloorBadgeProps {
@@ -11,6 +12,7 @@ export const FloorBadge = memo(function FloorBadge({
   size = "md",
   isVIP = false,
 }: FloorBadgeProps) {
+  const $ui = useAppUiText();
   const isFloor5 = floor === 5 || isVIP;
   return (
     <span
@@ -27,7 +29,7 @@ export const FloorBadge = memo(function FloorBadge({
       }`}
     >
       <i className={isFloor5 ? "ri-vip-crown-line text-purple-600" : "ri-building-line text-sky-600"} />
-      <span>{floor === undefined ? "Floor —" : `Floor ${floor}`}</span>
+      <span>{floor === undefined ? $ui("Floor —") : $ui("Floor {{value0}}", { value0: (floor) })}</span>
     </span>
   );
 });

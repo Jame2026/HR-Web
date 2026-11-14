@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { MeetingRoom, Booking } from "../../types";
 import { FloorBadge } from "../FloorBadge";
@@ -21,6 +23,7 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
   onOpenBookModal,
   onSelectBooking,
 }: MobileDayTimelineViewProps) {
+  const $ui = useAppUiText();
   // Generate 7-day week strip centered around selectedDate
   const weekDays = useMemo(() => {
     const cur = new Date(`${selectedDate}T00:00:00`);
@@ -45,7 +48,7 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
 
   const currentMonthTitle = useMemo(() => {
     const d = new Date(`${selectedDate}T00:00:00`);
-    return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    return d.toLocaleDateString(getUiLocale("en-US"), { month: "long", year: "numeric" });
   }, [selectedDate]);
 
   const shiftWeek = (deltaDays: number) => {
@@ -57,22 +60,22 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
   return (
     <div className="space-y-4 pb-20">
       {/* Top Week Strip Navigation Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs space-y-3">
+      <div className="bg-white rounded-3xl border border-border p-4 shadow-2xs space-y-3">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => shiftWeek(-7)}
-            className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer active:scale-95"
+            className="w-8 h-8 rounded-full hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer active:scale-95"
           >
             <i className="ri-arrow-left-s-line text-lg" />
           </button>
-          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            {currentMonthTitle}
+          <span className="text-sm font-bold text-foreground">
+            {$ui(currentMonthTitle)}
           </span>
           <button
             type="button"
             onClick={() => shiftWeek(7)}
-            className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer active:scale-95"
+            className="w-8 h-8 rounded-full hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer active:scale-95"
           >
             <i className="ri-arrow-right-s-line text-lg" />
           </button>
@@ -87,14 +90,14 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
               onClick={() => onSelectDate(w.dateStr)}
               className="flex flex-col items-center py-1.5 rounded-2xl transition-all cursor-pointer select-none active:scale-95"
             >
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">
                 {w.dayName}
               </span>
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
                   w.isSelected
-                    ? "bg-[#253C7D] dark:bg-sky-500 text-white dark:text-slate-950 font-bold shadow-md"
-                    : "text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-primary dark:bg-sky-500 text-primary-foreground dark:text-slate-950 font-bold shadow-md"
+                    : "text-foreground hover:bg-accent"
                 }`}
               >
                 {w.dayNum}
@@ -115,25 +118,23 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
           return (
             <div
               key={room.id}
-              className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs space-y-3"
+              className="bg-white rounded-3xl border border-border p-4 shadow-2xs space-y-3"
             >
               {/* Room Card Header */}
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {roomImg && <img
                     src={roomImg}
                     alt={room.name}
-                    className="w-10 h-10 rounded-xl object-cover border border-slate-200/60 shrink-0"
+                    className="w-10 h-10 rounded-xl object-cover border border-border shrink-0"
                   />}
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h4 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 truncate">
+                      <h4 className="font-extrabold text-xs text-foreground truncate">
                         {room.name}
                       </h4>
                     </div>
-                    <p className="text-[10.5px] text-slate-400">
-                      Max {room.capacity || "—"} ppl
-                    </p>
+                    <p className="text-[10.5px] text-muted-foreground">{$ui("Max")}{room.capacity || "—"}{$ui("ppl")}</p>
                   </div>
                 </div>
 
@@ -154,7 +155,7 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
                         onClick={() => onSelectBooking(b)}
                         className="flex items-center gap-2 text-xs cursor-pointer group"
                       >
-                        <span className="w-11 font-mono font-bold text-[11px] text-slate-500 shrink-0 text-right">
+                        <span className="w-11 font-mono font-bold text-[11px] text-muted-foreground shrink-0 text-right">
                           {fmtTime(b.start_time)}
                         </span>
                         <div
@@ -173,32 +174,28 @@ export const MobileDayTimelineView = memo(function MobileDayTimelineView({
                               </p>
                             </div>
                           </div>
-                          <i className="ri-arrow-right-s-line text-slate-400 text-sm shrink-0" />
+                          <i className="ri-arrow-right-s-line text-muted-foreground text-sm shrink-0" />
                         </div>
                       </div>
                     );
                   })
                 ) : (
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="w-11 font-mono font-bold text-[11px] text-slate-400 shrink-0 text-right">
+                    <span className="w-11 font-mono font-bold text-[11px] text-muted-foreground shrink-0 text-right">
                       15:00
                     </span>
                     <div
                       onClick={() => onOpenBookModal(room)}
-                      className="flex-1 p-2.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 text-slate-400 cursor-pointer hover:border-[#253C7D] transition-colors"
+                      className="flex-1 p-2.5 rounded-2xl bg-muted border border-dashed border-border flex items-center justify-between gap-2 text-muted-foreground cursor-pointer hover:border-primary transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <i className="ri-user-line text-xs text-slate-400" />
+                        <i className="ri-user-line text-xs text-muted-foreground" />
                         <div>
-                          <p className="font-semibold text-slate-500 dark:text-slate-400 text-[11px]">
-                            Available
-                          </p>
-                          <p className="text-[10px] text-slate-400">{room.name}</p>
+                          <p className="font-semibold text-muted-foreground text-[11px]">{$ui("Available")}</p>
+                          <p className="text-[10px] text-muted-foreground">{room.name}</p>
                         </div>
                       </div>
-                      <span className="text-[#253C7D] dark:text-sky-400 font-bold text-[10.5px]">
-                        + Book
-                      </span>
+                      <span className="text-primary dark:text-sky-400 font-bold text-[10.5px]">{$ui("+ Book")}</span>
                     </div>
                   </div>
                 )}

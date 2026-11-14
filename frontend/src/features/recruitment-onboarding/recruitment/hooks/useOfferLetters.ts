@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { OfferLetter, Candidate } from "../types";
 import {
@@ -83,10 +84,10 @@ export function useOfferLetters(currentUserName = "HR Operations", onCandidateSt
         });
         setOffers((prev) => [created, ...prev.filter((o) => o.id !== created.id)]);
         closeCreateProposal();
-        toast("Salary Proposal Created", `Proposal for ${created.candidate_name} submitted successfully.`, "success");
+        toast(appUiText("Salary Proposal Created"), appUiText("Proposal for {{value0}} submitted successfully.", { value0: (created.candidate_name) }), "success");
         return created;
       } catch (err) {
-        toast("Error", "Could not create salary proposal.", "error");
+        toast(appUiText("Error"), appUiText("Could not create salary proposal."), "error");
         throw err;
       }
     },
@@ -100,9 +101,9 @@ export function useOfferLetters(currentUserName = "HR Operations", onCandidateSt
   const handleExportWord = useCallback(async (offer: OfferLetter) => {
     try {
       await executeExportOfferWord(offer);
-      toast("Word Exported", `Offer letter for ${offer.candidate_name} downloaded as Word (.docx).`, "success");
+      toast(appUiText("Word Exported"), appUiText("Offer letter for {{value0}} downloaded as Word (.docx).", { value0: (offer.candidate_name) }), "success");
     } catch {
-      toast("Export Error", "Failed to generate Word document.", "error");
+      toast(appUiText("Export Error"), appUiText("Failed to generate Word document."), "error");
     }
   }, []);
 

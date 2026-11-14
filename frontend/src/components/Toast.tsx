@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import { stripEmojis } from "@/shared/lib/stripEmojis";
 
@@ -109,6 +110,7 @@ const typeConfig = {
 };
 
 export function ToastContainer() {
+  const $ui = useAppUiText();
   const toasts = useToasts();
 
   if (toasts.length === 0) return null;
@@ -129,25 +131,23 @@ export function ToastContainer() {
         return (
           <div
             key={t.id}
-            className="pointer-events-auto w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.15)] py-3 px-3.5 flex items-start gap-2.5 transition-all"
-            style={{
-              animation: "toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-            }}
+            data-motion="toast"
+            className="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-border rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.15)] py-3 px-3.5 flex items-start gap-2.5"
           >
             {/* Status Icon */}
-            <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
               <i aria-hidden="true" className={`${cfg.icon} ${cfg.iconColor} text-sm`} />
             </div>
 
             {/* Content */}
             <output className="flex-1 min-w-0 pr-1">
               {hasTitle && (
-                <span className="block text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-tight mb-0.5">
-                  {t.title}
+                <span className="block text-[13px] font-bold text-foreground leading-tight mb-0.5">
+                  {$ui(t.title)}
                 </span>
               )}
-              <span className="block text-[12.5px] text-slate-700 dark:text-slate-200 leading-snug break-words">
-                {t.message || t.title}
+              <span className="block text-[12.5px] text-foreground leading-snug break-words">
+                {$ui(t.message || t.title)}
               </span>
             </output>
 
@@ -155,9 +155,9 @@ export function ToastContainer() {
             <button
               type="button"
               onClick={() => dismissToast(t.id)}
-              aria-label="Dismiss notification"
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 -mr-1 shrink-0 cursor-pointer rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
-              title="Close"
+              aria-label={$ui("Dismiss notification")}
+              className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 transition-colors p-1 -mr-1 shrink-0 cursor-pointer rounded-full hover:bg-accent"
+              title={$ui("Close")}
             >
               <i aria-hidden="true" className="ri-close-line text-base" />
             </button>
@@ -165,18 +165,7 @@ export function ToastContainer() {
         );
       })}
 
-      <style>{`
-        @keyframes toastSlideIn {
-          from {
-            opacity: 0;
-            transform: translateY(-12px) scale(0.96);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-      `}</style>
+
     </div>
   );
 }

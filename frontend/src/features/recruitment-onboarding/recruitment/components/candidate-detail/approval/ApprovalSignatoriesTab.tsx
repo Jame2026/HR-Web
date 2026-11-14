@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CandidateApproval } from "../../../types";
 import type { StepGateStatus, ApprovalStepKey } from "../../../services/candidateApprovalPermissions";
@@ -24,34 +25,30 @@ export const ApprovalSignatoriesTab = memo(function ApprovalSignatoriesTab({
   onSignStep,
   onApproveAll,
 }: TabProps) {
+  const $ui = useAppUiText();
   const sigs = data.signatories;
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900">
-            Section III: Final Approval Signatories
-          </h3>
-          <p className="text-xs text-gray-500">
-            Sequential 4-step sign-off: CEO (by BU) → HR Manager (HR Division) → HR Admin Director → Chairwoman.
-          </p>
+          <h3 className="text-sm font-extrabold text-foreground">{$ui("Section III: Final Approval Signatories")}</h3>
+          <p className="text-xs text-muted-foreground">{$ui("Sequential 4-step sign-off: CEO (by BU) → HR Manager (HR Division) → HR Admin Director → Chairwoman.")}</p>
         </div>
         {!isCompleted && canFastSign && (
           <button
             type="button"
             onClick={onApproveAll}
-            className="px-3 py-1.5 bg-[#253C7D]/10 hover:bg-[#253C7D]/15 text-[#253C7D] border border-[#253C7D]/20 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <i className="ri-shield-check-line text-sm" /> Fast-Sign All (Admin)
-          </button>
+            <i className="ri-shield-check-line text-sm" />{$ui("Fast-Sign All (Admin)")}</button>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <SignatoryCard
           stepNumber={1}
-          subtitle="CEO OF BU"
+          subtitle={$ui("CEO OF BU")}
           signatory={sigs.ceo}
           isLocked={stepGates.ceo.isLocked}
           waitingForTitle={stepGates.ceo.waitingForRoleTitle}
@@ -63,7 +60,7 @@ export const ApprovalSignatoriesTab = memo(function ApprovalSignatoriesTab({
         />
         <SignatoryCard
           stepNumber={2}
-          subtitle="HR MANAGER AT HR DIVISION"
+          subtitle={$ui("HR MANAGER AT HR DIVISION")}
           signatory={sigs.hr_manager}
           isLocked={stepGates.hr_manager.isLocked}
           waitingForTitle={stepGates.hr_manager.waitingForRoleTitle}
@@ -75,7 +72,7 @@ export const ApprovalSignatoriesTab = memo(function ApprovalSignatoriesTab({
         />
         <SignatoryCard
           stepNumber={3}
-          subtitle="HR ADMIN DIRECTOR"
+          subtitle={$ui("HR ADMIN DIRECTOR")}
           signatory={sigs.division_director}
           isLocked={stepGates.division_director.isLocked}
           waitingForTitle={stepGates.division_director.waitingForRoleTitle}
@@ -87,7 +84,7 @@ export const ApprovalSignatoriesTab = memo(function ApprovalSignatoriesTab({
         />
         <SignatoryCard
           stepNumber={4}
-          subtitle="FINAL CHAIRWOMAN"
+          subtitle={$ui("FINAL CHAIRWOMAN")}
           signatory={sigs.chairwoman}
           isLocked={stepGates.chairwoman.isLocked}
           waitingForTitle={stepGates.chairwoman.waitingForRoleTitle}

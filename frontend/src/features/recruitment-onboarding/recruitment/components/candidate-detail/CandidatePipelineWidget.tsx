@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { Candidate, Interview } from "../../types";
 import { STAGE_CONFIG, STAGE_TIMELINE_ORDER } from "../../constants";
@@ -25,6 +26,7 @@ export const CandidatePipelineWidget = memo(function CandidatePipelineWidget({
   onOpenCandidateApproval,
   onOpenSalaryProposal,
 }: CandidatePipelineWidgetProps) {
+  const $ui = useAppUiText();
   const normStage =
     currentStage === "applied" ? "cv_received" : currentStage === "interview" ? "hr_interview" : currentStage;
   const currentIndex = STAGE_TIMELINE_ORDER.indexOf(normStage);
@@ -40,16 +42,13 @@ export const CandidatePipelineWidget = memo(function CandidatePipelineWidget({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-2xs space-y-4">
-      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+    <div className="bg-white rounded-sm border border-border p-5 shadow-2xs space-y-4">
+      <div className="flex items-center justify-between border-b border-border pb-3">
         <div>
-          <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">
-            RECRUITMENT PIPELINE
-          </span>
-          <span className="text-xs font-bold text-gray-800">Sequential Stages (14)</span>
+          <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider block">{$ui("RECRUITMENT PIPELINE")}</span>
+          <span className="text-xs font-bold text-foreground">{$ui("Sequential Stages (14)")}</span>
         </div>
-        <span className="text-[11px] font-bold text-[#253C7D] px-2 py-0.5 rounded-md bg-blue-50">
-          Stage {currentIndex >= 0 ? currentIndex + 1 : 1}/14
+        <span className="text-[11px] font-bold text-primary px-2 py-0.5 rounded-md bg-blue-50">{$ui("Stage")}{currentIndex >= 0 ? currentIndex + 1 : 1}/14
         </span>
       </div>
 
@@ -66,40 +65,40 @@ export const CandidatePipelineWidget = memo(function CandidatePipelineWidget({
           return (
             <div
               key={phase.id}
-              className={`rounded-2xl border transition-all overflow-hidden ${
+              className={`rounded-sm border transition-all overflow-hidden ${
                 isPhaseCurrent
-                  ? "border-[#253C7D]/30 bg-blue-50/20"
+                  ? "border-primary/30 bg-blue-50/20"
                   : isPhaseCompleted
                   ? "border-emerald-200/70 bg-emerald-50/10"
-                  : "border-gray-200/70 bg-gray-50/30"
+                  : "border-border bg-muted"
               }`}
             >
               {/* Phase Header Accordion Trigger */}
               <button
                 type="button"
                 onClick={() => togglePhase(phase.id)}
-                className="w-full flex items-center justify-between p-3 text-left cursor-pointer hover:bg-gray-100/50 transition-colors"
+                className="w-full flex items-center justify-between p-3 text-left cursor-pointer hover:bg-accent transition-colors"
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
+                    className={`w-5 h-5 rounded-sm flex items-center justify-center text-[10px] font-black ${
                       isPhaseCompleted
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-emerald-600 text-primary-foreground"
                         : isPhaseCurrent
-                        ? "bg-[#253C7D] text-white ring-2 ring-[#253C7D]/20"
-                        : "bg-gray-200 text-gray-500"
+                        ? "bg-primary text-primary-foreground ring-2 ring-primary/20"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {isPhaseCompleted ? <i className="ri-check-line" /> : pIdx + 1}
                   </span>
                   <div>
-                    <p className="text-xs font-black text-gray-800 leading-none">{phase.name}</p>
-                    <p className="text-[10px] text-gray-400 font-medium mt-0.5">{phase.subtitle}</p>
+                    <p className="text-xs font-black text-foreground leading-none">{phase.name}</p>
+                    <p className="text-[10px] text-muted-foreground font-medium mt-0.5">{phase.subtitle}</p>
                   </div>
                 </div>
 
                 <i
-                  className={`ri-arrow-down-s-line text-sm text-gray-400 transition-transform ${
+                  className={`ri-arrow-down-s-line text-sm text-muted-foreground transition-transform ${
                     isPhaseOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -107,7 +106,7 @@ export const CandidatePipelineWidget = memo(function CandidatePipelineWidget({
 
               {/* Sub-stages inside this phase */}
               {isPhaseOpen && (
-                <div className="px-3 pb-3 pt-1 space-y-1 border-t border-gray-100/80">
+                <div className="px-3 pb-3 pt-1 space-y-1 border-t border-border">
                   {phase.stages.map((stage) => {
                     const idx = STAGE_TIMELINE_ORDER.indexOf(stage);
                     const isCurrent = normStage === stage;
@@ -137,32 +136,32 @@ export const CandidatePipelineWidget = memo(function CandidatePipelineWidget({
                             onOpenSalaryProposal();
                           }
                         }}
-                        className={`w-full flex items-center justify-between p-2 rounded-xl text-left transition-all ${
+                        className={`w-full flex items-center justify-between p-2 rounded-sm text-left transition-all ${
                           isCurrent
-                            ? "bg-white border border-[#253C7D]/40 shadow-xs ring-1 ring-[#253C7D]/20"
+                            ? "bg-white border border-primary/40 shadow-xs ring-1 ring-primary/20"
                             : isPassed
-                            ? "hover:bg-white/80 text-gray-700"
+                            ? "hover:bg-white/80 text-foreground"
                             : isNext
-                            ? "hover:bg-white/80 text-gray-700 font-medium"
-                            : "opacity-50 hover:opacity-80 text-gray-400 cursor-not-allowed"
+                            ? "hover:bg-white/80 text-foreground font-medium"
+                            : "opacity-50 hover:opacity-80 text-muted-foreground cursor-not-allowed"
                         }`}
-                        title={isLocked ? "Complete previous stages first" : undefined}
+                        title={isLocked ? $ui("Complete previous stages first") : undefined}
                       >
                         <div className="flex items-center gap-2.5 truncate">
                           <span
-                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${
+                            className={`w-4 h-4 rounded-sm flex items-center justify-center text-[9px] shrink-0 ${
                               isCurrent
-                                ? "bg-[#253C7D] text-white"
+                                ? "bg-primary text-primary-foreground"
                                 : isPassed
-                                ? "bg-emerald-600 text-white"
-                                : "border border-gray-300 bg-white"
+                                ? "bg-emerald-600 text-primary-foreground"
+                                : "border border-input bg-white"
                             }`}
                           >
                             {isPassed ? <i className="ri-check-line" /> : idx + 1}
                           </span>
                           <span
                             className={`text-xs truncate ${
-                              isCurrent ? "font-black text-[#253C7D]" : isPassed ? "font-bold text-gray-800" : "font-medium"
+                              isCurrent ? "font-black text-primary" : isPassed ? "font-bold text-foreground" : "font-medium"
                             }`}
                           >
                             {STAGE_CONFIG[stage]?.label || stage}
@@ -176,10 +175,10 @@ export const CandidatePipelineWidget = memo(function CandidatePipelineWidget({
                                 ? "bg-emerald-100 text-emerald-800"
                                 : isCurrent
                                 ? "bg-purple-100 text-purple-800 animate-pulse"
-                                : "bg-gray-100 text-gray-400"
+                                : "bg-muted text-muted-foreground"
                             }`}
                           >
-                            {isFormVerified ? "Verified" : "Required"}
+                            {isFormVerified ? $ui("Verified") : $ui("Required")}
                           </span>
                         )}
                       </button>

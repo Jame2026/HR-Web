@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useMemo, useCallback, useRef, useEffect } from "react";
 import type { EmployeeRateItemSetting } from "../types";
 import { RateItemsTable } from "./rate-items/RateItemsTable";
@@ -20,6 +22,7 @@ export const RateItemsTab = memo(function RateItemsTab({
   onToggleStatus,
   onDelete,
 }: RateItemsTabProps) {
+  const $ui = useAppUiText();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<EmployeeRateItemSetting | null>(null);
   const [search, setSearch] = useState("");
@@ -59,7 +62,7 @@ export const RateItemsTab = memo(function RateItemsTab({
   }, []);
 
   const handleDelete = useCallback((id: string, name: string) => {
-    if (window.confirm(`Delete rate item "${name}"?`)) {
+    if (window.confirm(appUiText("Delete rate item \"{{value0}}\"?", { value0: (name) }))) {
       onDelete(id);
     }
   }, [onDelete]);
@@ -67,17 +70,15 @@ export const RateItemsTab = memo(function RateItemsTab({
   return (
     <div className="space-y-4 font-sans">
       {/* Top Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
-        <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase">
-          RATE ITEM INFO
-        </h3>
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase">{$ui("RATE ITEM INFO")}</h3>
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs border border-[#54B4EB] text-[#1976D2] hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer bg-white dark:bg-slate-900"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs border border-[#54B4EB] text-[#1976D2] hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer bg-white"
         >
           <i className="ri-add-circle-line text-sm text-[#2196F3]" />
-          <span>Add Rate Item</span>
+          <span>{$ui("Add Rate Item")}</span>
         </button>
       </div>
 
@@ -88,8 +89,8 @@ export const RateItemsTab = memo(function RateItemsTab({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search..."
-            className="px-3 py-1.5 text-xs border border-gray-300 dark:border-slate-700 rounded-l bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:border-[#2196F3] w-48 sm:w-60"
+            placeholder={$ui("Search...")}
+            className="px-3 py-1.5 text-xs border border-input rounded-l bg-white text-foreground focus:outline-none focus:border-[#2196F3] w-48 sm:w-60"
           />
           <button
             type="button"
@@ -103,16 +104,16 @@ export const RateItemsTab = memo(function RateItemsTab({
           <button
             type="button"
             onClick={() => setShowStatusMenu(!showStatusMenu)}
-            className="px-3.5 py-1 text-xs rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900"
+            className="px-3.5 py-1 text-xs rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer bg-white"
           >
             <span>
-              {statusFilter === "all" ? "Status" : statusFilter === "active" ? "Active" : "Inactive"}
+              {statusFilter === "all" ? $ui("Status") : statusFilter === "active" ? $ui("Active") : $ui("Inactive")}
             </span>
             <i className="ri-arrow-down-s-line text-xs" />
           </button>
 
           {showStatusMenu && (
-            <div className="absolute right-0 top-full mt-1 z-30 w-28 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 text-xs">
+            <div className="absolute right-0 top-full mt-1 z-30 w-28 bg-white border border-border rounded-lg shadow-lg py-1 text-xs">
               {(["all", "active", "inactive"] as const).map((st) => (
                 <button
                   key={st}
@@ -121,11 +122,11 @@ export const RateItemsTab = memo(function RateItemsTab({
                     setStatusFilter(st);
                     setShowStatusMenu(false);
                   }}
-                  className={`flex w-full px-3 py-1.5 text-left capitalize hover:bg-gray-50 dark:hover:bg-slate-800 ${
-                    statusFilter === st ? "text-[#1976D2] font-semibold" : "text-gray-700 dark:text-slate-300"
+                  className={`flex w-full px-3 py-1.5 text-left capitalize hover:bg-accent ${
+                    statusFilter === st ? "text-[#1976D2] font-semibold" : "text-foreground"
                   }`}
                 >
-                  {st === "all" ? "All" : st}
+                  {st === "all" ? $ui("All") : st}
                 </button>
               ))}
             </div>

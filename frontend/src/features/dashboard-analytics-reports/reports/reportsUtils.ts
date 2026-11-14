@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import { toYMD } from "@/lib/date";
 import { COLUMN_KEY_MAP } from "./constants";
 import type { ReportConfig } from "./types";
@@ -44,7 +45,7 @@ export const formatDateTime = (iso: string | null | undefined) => {
   try {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return iso;
-    return d.toLocaleString("en-US", {
+    return d.toLocaleString(getUiLocale("en-US"), {
       month: "short",
       day: "2-digit",
       year: "numeric",

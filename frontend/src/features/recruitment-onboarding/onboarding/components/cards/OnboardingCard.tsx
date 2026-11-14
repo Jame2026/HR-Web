@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo, useState } from "react";
 import type { OnboardingRequest, OnboardingDoc, HireDocument } from "../../types";
 import { STAGES } from "../../constants";
@@ -55,6 +56,7 @@ export const OnboardingCard = memo(function OnboardingCard({
   onAttachHireDoc,
   onAddHireDocToChecklist,
 }: OnboardingCardProps) {
+  const $ui = useAppUiText();
   const [showSetupModal, setShowSetupModal] = useState(false);
   const emp = request.employees;
   const fullName = formatKhmerFullName(emp);
@@ -77,7 +79,7 @@ export const OnboardingCard = memo(function OnboardingCard({
   }, [request.id, documents]);
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-5 sm:p-6 shadow-2xs hover:shadow-xs transition-all space-y-4">
+    <div className="bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs hover:shadow-xs transition-all space-y-4">
       {/* Profile & Main Controls */}
       <OnboardingCardHeader
         request={request}
@@ -91,11 +93,11 @@ export const OnboardingCard = memo(function OnboardingCard({
 
       {/* Progress Bar */}
       <div className="space-y-1">
-        <div className="flex justify-between items-center text-xs font-bold text-gray-700">
-          <span>Overall Progress ({totalVerified.verified} of {totalVerified.total} items verified)</span>
+        <div className="flex justify-between items-center text-xs font-bold text-foreground">
+          <span>{$ui("Overall Progress (")}{totalVerified.verified}{" "}{$ui("of")}{" "}{totalVerified.total}{" "}{$ui("items verified)")}</span>
           <span>{overallProgress}%</span>
         </div>
-        <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
           <div className="h-full bg-emerald-500 rounded-full transition-all duration-300" style={{ width: `${overallProgress}%` }} />
         </div>
       </div>
@@ -104,28 +106,24 @@ export const OnboardingCard = memo(function OnboardingCard({
       {request.status === "pending" && (
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-3 text-[11px]">
           <span className="text-amber-900 font-bold flex items-center gap-1.5">
-            <i className="ri-time-line text-sm text-amber-600" />
-            This onboarding request is awaiting formal approval to begin Step 1.
-          </span>
+            <i className="ri-time-line text-sm text-amber-600" />{$ui("This onboarding request is awaiting formal approval to begin Step 1.")}</span>
           <button
             type="button"
             onClick={() => onApprove(request)}
             className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl shadow-2xs cursor-pointer"
-          >
-            Approve Journey
-          </button>
+          >{$ui("Approve Journey")}</button>
         </div>
       )}
 
       {/* Horizontal Stage Progression Labels */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1.5 border-b border-gray-100">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1.5 border-b border-border">
         {stageList.map(({ stage, idx, stageProgress }) => {
           const isActive = idx === currentStageIdx;
           return (
             <span
               key={stage.key}
               className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border whitespace-nowrap ${
-                isActive ? "bg-[#253C7D]/5 border-[#253C7D] text-[#253C7D]" : "bg-gray-50 border-gray-100 text-gray-400"
+                isActive ? "bg-primary/5 border-primary text-primary" : "bg-muted border-border text-muted-foreground"
               }`}
             >
               {stage.shortLabel} ({stageProgress}%)

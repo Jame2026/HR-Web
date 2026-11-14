@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useEffect, useMemo } from "react";
 import type { Candidate } from "../../types";
 import { api } from "@/shared/lib/apiClient";
@@ -13,6 +15,7 @@ interface CandidateCredentialsSectionProps {
 export const CandidateCredentialsSection = memo(function CandidateCredentialsSection({
   candidate,
 }: CandidateCredentialsSectionProps) {
+  const $ui = useAppUiText();
   const [isEditingCredentials, setIsEditingCredentials] = useState(false);
   const [eduValue, setEduValue] = useState(candidate.education || "");
   const [expValue, setExpValue] = useState(candidate.work_experience || "");
@@ -39,9 +42,9 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
       candidate.education = eduValue.trim() || null;
       candidate.work_experience = expValue.trim() || null;
       setIsEditingCredentials(false);
-      toast("Credentials Saved", "Education and experience updated successfully.", "success");
+      toast(appUiText("Credentials Saved"), appUiText("Education and experience updated successfully."), "success");
     } catch (err: any) {
-      toast("Error", err.message || "Failed to save credentials", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to save credentials"), "error");
     } finally {
       setSavingCredentials(false);
     }
@@ -56,34 +59,33 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
       .join("\n");
     if (cleanEdu) setEduValue(cleanEdu);
     if (cleanExp) setExpValue(cleanExp);
-    toast("Auto-Formatted", "Cleaned raw text into structured items.", "info");
+    toast(appUiText("Auto-Formatted"), appUiText("Cleaned raw text into structured items."), "info");
   };
 
   return (
-    <div className="pt-6 border-t border-slate-100">
+    <div className="pt-6 border-t border-border">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="w-2 h-2 rounded-full bg-indigo-600" />
-            <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest">
+            <span className="w-2 h-2 rounded-sm bg-indigo-600" />
+            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest">
               {hasEducation && !hasExperience
-                ? "Academic Qualifications"
+                ? $ui("Academic Qualifications")
                 : !hasEducation && hasExperience
-                ? "Career & Professional Experience"
-                : "Academic Qualifications & Career History"}
+                ? $ui("Career & Professional Experience")
+                : $ui("Academic Qualifications & Career History")}
             </h3>
             {hasEducation && !hasExperience && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 inline-flex items-center gap-1">
-                <i className="ri-user-smile-line" /> Fresh Graduate / Entry Level
-              </span>
+              <span className="px-2.5 py-0.5 rounded-sm text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 inline-flex items-center gap-1">
+                <i className="ri-user-smile-line" />{$ui("Fresh Graduate / Entry Level")}</span>
             )}
           </div>
-          <p className="text-[12px] text-slate-500 font-medium mt-0.5">
+          <p className="text-[12px] text-muted-foreground font-medium mt-0.5">
             {hasEducation && !hasExperience
-              ? "Candidate educational background & credentials"
+              ? $ui("Candidate educational background & credentials")
               : !hasEducation && hasExperience
-              ? "Verified employment and commercial career history"
-              : "Structured background track extracted from candidate resume & CV submissions"}
+              ? $ui("Verified employment and commercial career history")
+              : $ui("Structured background track extracted from candidate resume & CV submissions")}
           </p>
         </div>
 
@@ -95,35 +97,33 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
               setExpValue(candidate.work_experience || "");
               setIsEditingCredentials(true);
             }}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-[#253C7D] border border-slate-200/80 text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs hover:shadow-xs"
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-sm bg-muted hover:bg-accent text-primary border border-border text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs hover:shadow-xs"
           >
             <i className="ri-edit-line text-sm" />
-            <span>Edit Credentials</span>
+            <span>{$ui("Edit Credentials")}</span>
           </button>
         ) : (
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIsEditingCredentials(false)}
-              className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors"
-            >
-              Cancel
-            </button>
+              className="px-3 py-1.5 text-xs font-bold text-muted-foreground hover:bg-accent rounded-sm cursor-pointer transition-colors"
+            >{$ui("Cancel")}</button>
             <button
               type="button"
               disabled={savingCredentials}
               onClick={handleSaveCredentials}
-              className="px-4 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl cursor-pointer flex items-center gap-1.5 shadow-xs transition-all disabled:opacity-50"
+              className="px-4 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-sm cursor-pointer flex items-center gap-1.5 shadow-xs transition-all disabled:opacity-50"
             >
               {savingCredentials ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Saving...</span>
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-sm animate-spin" />
+                  <span>{$ui("Saving...")}</span>
                 </>
               ) : (
                 <>
                   <i className="ri-check-line font-bold" />
-                  <span>Save Changes</span>
+                  <span>{$ui("Save Changes")}</span>
                 </>
               )}
             </button>
@@ -140,20 +140,18 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
           onAutoClean={handleAutoClean}
         />
       ) : !hasEducation && !hasExperience ? (
-        <div className="py-10 text-center bg-slate-50/60 rounded-3xl border border-dashed border-slate-200/90 p-6 space-y-2">
-          <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-lg">
+        <div className="py-10 text-center bg-muted rounded-sm border border-dashed border-border p-6 space-y-2">
+          <div className="w-10 h-10 rounded-sm bg-muted text-muted-foreground flex items-center justify-center mx-auto text-lg">
             <i className="ri-profile-line" />
           </div>
-          <p className="text-xs font-bold text-slate-700">No background credentials recorded yet</p>
-          <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-            Upload candidate resume/CV or click &ldquo;Edit Credentials&rdquo; above to record education and work history.
-          </p>
+          <p className="text-xs font-bold text-foreground">{$ui("No background credentials recorded yet")}</p>
+          <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">{$ui("Upload candidate resume/CV or click &ldquo;Edit Credentials&rdquo; above to record education and work history.")}</p>
         </div>
       ) : (
         <div className={`grid gap-6 ${hasEducation && hasExperience ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
           {hasEducation && (
             <CredentialColumn
-              title="Education & Degrees"
+              title={$ui("Education & Degrees")}
               badge="Academic"
               icon="ri-graduation-cap-line"
               colorTheme="purple"
@@ -162,7 +160,7 @@ export const CandidateCredentialsSection = memo(function CandidateCredentialsSec
           )}
           {hasExperience && (
             <CredentialColumn
-              title="Work & Career History"
+              title={$ui("Work & Career History")}
               badge="Employment"
               icon="ri-briefcase-line"
               colorTheme="blue"

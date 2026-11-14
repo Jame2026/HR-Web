@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface MissionDetailHeaderProps {
@@ -6,17 +7,18 @@ interface MissionDetailHeaderProps {
 }
 
 export const MissionDetailHeader: React.FC<MissionDetailHeaderProps> = ({ title, onClose }) => {
+  const $ui = useAppUiText();
   return (
-    <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900">
+    <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted">
       <div>
-        <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{title}</h2>
-        <p className="text-[11px] text-slate-400 mt-0.5">Mission &amp; Working Outside Details</p>
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Mission & Working Outside Details")}</p>
       </div>
       <button
         type="button"
         onClick={onClose}
-        className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-        aria-label="Close"
+        className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent transition-colors cursor-pointer"
+        aria-label={$ui("Close")}
       >
         <i className="ri-close-line text-lg" />
       </button>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo } from "react";
 import type { AssetLocation, AssetConditionItem } from "../../types";
 import { toast } from "@/components/Toast";
@@ -62,20 +63,20 @@ export function useInventorySettings() {
   };
 
   const handleDelete = (id: string) => {
-    if (!window.confirm("Are you sure you want to remove this entry?")) return;
+    if (!window.confirm(appUiText("Are you sure you want to remove this entry?"))) return;
     if (activeTab === "locations") {
       setLocations((prev) => prev.filter((l) => l.id !== id));
-      toast("Location Removed", "Location deleted successfully.", "success");
+      toast(appUiText("Location Removed"), appUiText("Location deleted successfully."), "success");
     } else {
       setConditions((prev) => prev.filter((c) => c.id !== id));
-      toast("Condition Removed", "Condition deleted successfully.", "success");
+      toast(appUiText("Condition Removed"), appUiText("Condition deleted successfully."), "success");
     }
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
-      toast("Required Field", "Please enter a name.", "error");
+      toast(appUiText("Required Field"), appUiText("Please enter a name."), "error");
       return;
     }
 
@@ -84,7 +85,7 @@ export function useInventorySettings() {
         setLocations((prev) =>
           prev.map((l) => (l.id === editingId ? { ...l, name: formName, remark: formRemark } : l))
         );
-        toast("Location Updated", "Location details saved.", "success");
+        toast(appUiText("Location Updated"), appUiText("Location details saved."), "success");
       } else {
         const newLoc: AssetLocation = {
           id: `loc-${Date.now()}`,
@@ -93,14 +94,14 @@ export function useInventorySettings() {
           status: "Active",
         };
         setLocations((prev) => [...prev, newLoc]);
-        toast("Location Created", "New location added successfully.", "success");
+        toast(appUiText("Location Created"), appUiText("New location added successfully."), "success");
       }
     } else {
       if (editingId) {
         setConditions((prev) =>
           prev.map((c) => (c.id === editingId ? { ...c, name: formName, remark: formRemark } : c))
         );
-        toast("Condition Updated", "Condition details saved.", "success");
+        toast(appUiText("Condition Updated"), appUiText("Condition details saved."), "success");
       } else {
         const newCond: AssetConditionItem = {
           id: `cond-${Date.now()}`,
@@ -109,7 +110,7 @@ export function useInventorySettings() {
           status: "Active",
         };
         setConditions((prev) => [...prev, newCond]);
-        toast("Condition Created", "New condition added successfully.", "success");
+        toast(appUiText("Condition Created"), appUiText("New condition added successfully."), "success");
       }
     }
 

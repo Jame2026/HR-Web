@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
@@ -128,7 +129,7 @@ export function useAttendanceData(
         attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees });
       } catch (err) {
         console.error("Failed to load attendance data:", err);
-        toast("Error", "Could not load attendance data", "error");
+        toast(appUiText("Error"), appUiText("Could not load attendance data"), "error");
       } finally {
         isFetchingRef.current = false;
         if (isMountedRef.current) setLoading(false);

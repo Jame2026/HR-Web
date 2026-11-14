@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo } from "react";
 import type { OvertimeRecord } from "../types/overtimeTypes";
 import { OVERTIME_STATUS_CONFIG } from "../types/overtimeTypes";
@@ -35,6 +36,7 @@ export const OvertimeTab = memo(function OvertimeTab({
   onReject,
   onDelete,
 }: OvertimeTabProps) {
+  const $ui = useAppUiText();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -77,42 +79,40 @@ export const OvertimeTab = memo(function OvertimeTab({
       />
 
       {filtered.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800 shadow-2xs">
-          <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
+        <div className="text-center py-16 bg-white rounded-3xl border border-border shadow-2xs">
+          <div className="w-14 h-14 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
             <i className="ri-time-line" />
           </div>
-          <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">No Overtime Records Found</h3>
-          <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-            No overtime entries match your filter criteria. Click "+ New Overtime" to submit an overtime record.
-          </p>
+          <h3 className="text-base font-bold text-foreground">{$ui("No Overtime Records Found")}</h3>
+          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No overtime entries match your filter criteria. Click \"+ New Overtime\" to submit an overtime record.")}</p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/90 text-[11px] font-bold text-gray-400 dark:text-slate-400 uppercase tracking-wider">
-                  <th className="px-5 py-3.5 whitespace-nowrap">Employee</th>
-                  <th className="px-5 py-3.5 whitespace-nowrap">Type &amp; Period</th>
-                  <th className="px-5 py-3.5 whitespace-nowrap">Date(s)</th>
-                  <th className="px-4 py-3.5 text-center whitespace-nowrap">Time In / Out</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Reason &amp; Remark</th>
-                  <th className="px-4 py-3.5 text-center whitespace-nowrap">Attachment</th>
-                  <th className="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
-                  {canManage && <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>}
+                <tr className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  <th className="px-5 py-3.5 whitespace-nowrap">{$ui("Employee")}</th>
+                  <th className="px-5 py-3.5 whitespace-nowrap">{$ui("Type & Period")}</th>
+                  <th className="px-5 py-3.5 whitespace-nowrap">{$ui("Date(s)")}</th>
+                  <th className="px-4 py-3.5 text-center whitespace-nowrap">{$ui("Time In / Out")}</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">{$ui("Reason & Remark")}</th>
+                  <th className="px-4 py-3.5 text-center whitespace-nowrap">{$ui("Attachment")}</th>
+                  <th className="px-4 py-3.5 text-center whitespace-nowrap">{$ui("Status")}</th>
+                  {canManage && <th className="px-4 py-3.5 text-right whitespace-nowrap">{$ui("Actions")}</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border">
                 {filtered.map((r) => {
                   const emp = r.employees;
                   const cfg = OVERTIME_STATUS_CONFIG[r.status] || OVERTIME_STATUS_CONFIG.pending;
 
                   return (
-                    <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr key={r.id} className="hover:bg-accent transition-colors">
                       {/* Employee */}
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#253C7D] to-[#17254E] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs">
+                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-[#17254E] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs">
                             {emp?.avatar_url ? (
                               <img src={emp.avatar_url} alt={getAttendanceEmployeeName(emp)} className="w-full h-full object-cover" />
                             ) : (
@@ -120,55 +120,54 @@ export const OvertimeTab = memo(function OvertimeTab({
                             )}
                           </div>
                           <div className="min-w-0 flex flex-col justify-center">
-                            <p className="font-bold text-gray-900 dark:text-slate-100 text-sm leading-tight truncate">
+                            <p className="font-bold text-foreground text-sm leading-tight truncate">
                               {getAttendanceEmployeeName(emp, "Unknown")}
                             </p>
                             {emp?.biometric_user_id ? (
                               <div className="mt-1">
                                 <span
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0"
-                                  title={`BU Biometric ID: ${emp.biometric_user_id}`}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-foreground dark:bg-slate-800 dark:text-slate-300 border border-border shrink-0"
+                                  title={$ui("BU Biometric ID: {{value0}}", { value0: (emp.biometric_user_id) })}
                                 >
-                                  <i className="ri-fingerprint-line text-[10.5px] text-[#253C7D] dark:text-sky-400" />
+                                  <i className="ri-fingerprint-line text-[10.5px] text-primary dark:text-sky-400" />
                                   <span>{formatBiometricId(emp.biometric_user_id, emp.branches?.name)}</span>
                                 </span>
                               </div>
                             ) : null}
-                            <p className="text-[10px] text-gray-400 mt-0.5 truncate">{emp?.role || emp?.department || "Staff"}</p>
+                            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{emp?.role || emp?.department || $ui("Staff")}</p>
                           </div>
                         </div>
                       </td>
 
                       {/* Type & Period */}
                       <td className="px-5 py-3.5 whitespace-nowrap">
-                        <span className="font-bold text-gray-900 dark:text-slate-100 block">{r.overtime_type}</span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#253C7D] dark:text-sky-300 bg-indigo-50/70 dark:bg-indigo-950/50 px-2 py-0.5 rounded-md mt-0.5">
-                          <i className="ri-timer-line text-xs" /> {r.overtime_hours} Hours
-                        </span>
+                        <span className="font-bold text-foreground block">{r.overtime_type}</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-primary dark:text-sky-300 bg-indigo-50/70 dark:bg-indigo-950/50 px-2 py-0.5 rounded-md mt-0.5">
+                          <i className="ri-timer-line text-xs" /> {r.overtime_hours}{$ui("Hours")}</span>
                       </td>
 
                       {/* Dates */}
                       <td className="px-5 py-3.5 whitespace-nowrap">
-                        <span className="font-semibold text-gray-800 dark:text-slate-200 block">{r.from_date}</span>
-                        {r.to_date !== r.from_date && <span className="text-[10px] text-gray-400">to {r.to_date}</span>}
+                        <span className="font-semibold text-foreground block">{r.from_date}</span>
+                        {r.to_date !== r.from_date && <span className="text-[10px] text-muted-foreground">{$ui("to")}{" "}{r.to_date}</span>}
                       </td>
 
                       {/* Time In / Out */}
                       <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-gray-200/60 dark:border-slate-700">
+                        <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-foreground bg-muted px-2.5 py-1 rounded-lg border border-border">
                           <span>{formatTime(r.time_in)}</span>
-                          <span className="text-gray-400">→</span>
+                          <span className="text-muted-foreground">→</span>
                           <span>{formatTime(r.time_out)}</span>
                         </div>
                         {r.break_minutes > 0 && (
-                          <span className="block text-[10px] text-gray-400 mt-0.5">Break: {r.break_minutes}m</span>
+                          <span className="block text-[10px] text-muted-foreground mt-0.5">{$ui("Break:")}{" "}{r.break_minutes}m</span>
                         )}
                       </td>
 
                       {/* Reason & Remark */}
                       <td className="px-4 py-3.5 max-w-xs">
-                        <p className="font-medium text-gray-800 dark:text-slate-200 line-clamp-2">{r.reason}</p>
-                        {r.remark && <p className="text-[10px] text-gray-400 italic truncate mt-0.5">"{r.remark}"</p>}
+                        <p className="font-medium text-foreground line-clamp-2">{r.reason}</p>
+                        {r.remark && <p className="text-[10px] text-muted-foreground italic truncate mt-0.5">"{r.remark}"</p>}
                       </td>
 
                       {/* Attachment */}
@@ -181,10 +180,10 @@ export const OvertimeTab = memo(function OvertimeTab({
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] hover:bg-emerald-100 transition-colors"
                           >
                             <i className="ri-file-download-line text-xs" />
-                            <span>{r.attachment_name || "File"}</span>
+                            <span>{r.attachment_name || $ui("File")}</span>
                           </a>
                         ) : (
-                          <span className="text-gray-300 dark:text-slate-600">—</span>
+                          <span className="text-gray-300 dark:text-foreground">—</span>
                         )}
                       </td>
 
@@ -192,10 +191,10 @@ export const OvertimeTab = memo(function OvertimeTab({
                       <td className="px-4 py-3.5 text-center whitespace-nowrap">
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
                           <i className={cfg.icon} />
-                          <span>{cfg.label}</span>
+                          <span>{$ui(cfg.label)}</span>
                         </span>
                         {r.status === "approved" && r.approved_at && (
-                          <p className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
+                          <p className="text-[10px] text-muted-foreground mt-0.5">
                             {new Date(r.approved_at).toLocaleDateString()}
                           </p>
                         )}
@@ -215,16 +214,16 @@ export const OvertimeTab = memo(function OvertimeTab({
                                 <button
                                   type="button"
                                   onClick={() => onApprove(r.id)}
-                                  className="p-1.5 hover:bg-emerald-50 text-gray-400 hover:text-emerald-600 rounded-lg transition-colors cursor-pointer"
-                                  title="Approve Overtime"
+                                  className="p-1.5 hover:bg-emerald-50 text-muted-foreground hover:text-emerald-600 rounded-lg transition-colors cursor-pointer"
+                                  title={$ui("Approve Overtime")}
                                 >
                                   <i className="ri-checkbox-circle-line text-base" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => onReject(r.id)}
-                                  className="p-1.5 hover:bg-rose-50 text-gray-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-                                  title="Reject Overtime"
+                                  className="p-1.5 hover:bg-rose-50 text-muted-foreground hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                                  title={$ui("Reject Overtime")}
                                 >
                                   <i className="ri-close-circle-line text-base" />
                                 </button>
@@ -233,8 +232,8 @@ export const OvertimeTab = memo(function OvertimeTab({
                             <button
                               type="button"
                               onClick={() => onDelete(r.id)}
-                              className="p-1.5 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-                              title="Delete Record"
+                              className="p-1.5 hover:bg-accent text-muted-foreground hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                              title={$ui("Delete Record")}
                             >
                               <i className="ri-delete-bin-line text-sm" />
                             </button>

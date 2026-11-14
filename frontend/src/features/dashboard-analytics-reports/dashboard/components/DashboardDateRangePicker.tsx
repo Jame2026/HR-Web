@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { DateRange } from "../types";
 
@@ -30,6 +31,7 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
   dateRange,
   onChange,
 }: DashboardDateRangePickerProps) {
+  const $ui = useAppUiText();
   const [showCustom, setShowCustom] = useState(dateRange.label === "Custom");
   const [customFrom, setCustomFrom] = useState(dateRange.from);
   const [customTo, setCustomTo] = useState(dateRange.to);
@@ -47,11 +49,11 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
   };
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs p-3 sm:p-3.5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="bg-white border border-border rounded-xl shadow-2xs p-3 sm:p-3.5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <div className="flex items-center gap-1.5 mr-1.5 shrink-0 text-slate-500">
+        <div className="flex items-center gap-1.5 mr-1.5 shrink-0 text-muted-foreground">
           <i className="ri-calendar-line text-sm" />
-          <span className="text-[10.5px] font-bold uppercase tracking-wider">Period</span>
+          <span className="text-[10.5px] font-bold uppercase tracking-wider">{$ui("Period")}</span>
         </div>
 
         {PRESETS.map((preset) => {
@@ -63,11 +65,11 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
               onClick={() => handlePreset(preset)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 active
-                  ? "bg-[#253C7D] text-white shadow-xs hover:bg-[#1E3064]"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60"
+                  ? "bg-primary text-primary-foreground shadow-xs hover:bg-primary"
+                  : "bg-muted text-foreground hover:bg-accent hover:text-foreground border border-border"
               }`}
             >
-              {preset.label}
+              {$ui(preset.label)}
             </button>
           );
         })}
@@ -77,40 +79,38 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
           onClick={() => setShowCustom((v) => !v)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 ${
             dateRange.label === "Custom" || showCustom
-              ? "bg-[#253C7D] text-white shadow-xs hover:bg-[#1E3064]"
-              : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/60"
+              ? "bg-primary text-primary-foreground shadow-xs hover:bg-primary"
+              : "bg-muted text-foreground hover:bg-accent border border-border"
           }`}
         >
           <i className="ri-calendar-2-line text-xs" />
-          <span>Custom</span>
+          <span>{$ui("Custom")}</span>
         </button>
       </div>
 
       {showCustom && (
-        <div className="flex items-center gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 flex-wrap">
+        <div className="flex items-center gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-border flex-wrap">
           <input
             type="date"
             value={customFrom}
             max={todayStr()}
             onChange={(e) => setCustomFrom(e.target.value)}
-            className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1 text-xs border border-border rounded-lg bg-white text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
           />
-          <span className="text-slate-400 text-xs">to</span>
+          <span className="text-muted-foreground text-xs">{$ui("to")}</span>
           <input
             type="date"
             value={customTo}
             max={todayStr()}
             onChange={(e) => setCustomTo(e.target.value)}
-            className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1 text-xs border border-border rounded-lg bg-white text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
           />
           <button
             type="button"
             onClick={handleCustomApply}
             disabled={!customFrom || !customTo}
-            className="px-3 py-1 text-xs bg-[#253C7D] hover:bg-[#1E3064] text-white font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-          >
-            Apply
-          </button>
+            className="px-3 py-1 text-xs bg-primary hover:bg-primary text-primary-foreground font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+          >{$ui("Apply")}</button>
         </div>
       )}
     </div>

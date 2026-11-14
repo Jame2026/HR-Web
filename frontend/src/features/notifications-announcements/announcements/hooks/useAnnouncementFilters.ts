@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { Announcement, AnnouncementTabKey, ViewMode } from "../types";
@@ -66,7 +68,7 @@ export function useAnnouncementFilters(announcements: Announcement[]) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast("Export Complete", `Exported ${filtered.length} announcements.`, "success");
+    toast(appUiText("Export Complete"), appUiText("Exported {{value0}} announcements.", { value0: (filtered.length) }), "success");
   }, [filtered]);
 
   const timeAgo = useCallback((dateStr: string) => {
@@ -74,18 +76,18 @@ export function useAnnouncementFilters(announcements: Announcement[]) {
     const d = Math.floor(diff / 86400000);
     const h = Math.floor(diff / 3600000);
     const m = Math.floor(diff / 60000);
-    if (d > 7) return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    if (d >= 1) return `${d}d ago`;
-    if (h >= 1) return `${h}h ago`;
-    if (m >= 1) return `${m}m ago`;
-    return "Just now";
+    if (d > 7) return new Date(dateStr).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", year: "numeric" });
+    if (d >= 1) return appUiText("{{value0}}d ago", {value0: (d)});
+    if (h >= 1) return appUiText("{{value0}}h ago", {value0: (h)});
+    if (m >= 1) return appUiText("{{value0}}m ago", {value0: (m)});
+    return appUiText("Just now");
   }, []);
 
   const handleCopyLink = useCallback((a: Announcement, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const link = `${window.location.origin}/announcements?highlight=${a.id}`;
     navigator.clipboard.writeText(link);
-    toast("Link Copied", "Announcement link copied to clipboard.", "success");
+    toast(appUiText("Link Copied"), appUiText("Announcement link copied to clipboard."), "success");
   }, []);
 
   return {

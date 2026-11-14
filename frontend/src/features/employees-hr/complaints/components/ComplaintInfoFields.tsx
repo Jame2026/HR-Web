@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 import type { ComplaintFormState } from "../types";
 import { RichTextEditor } from "@/features/employees-hr/warnings/components/RichTextEditor";
@@ -17,6 +18,7 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
   setForm,
   branchId,
 }: ComplaintInfoFieldsProps) {
+  const $ui = useAppUiText();
   const { buDepartments, buDivisions } = useComplaintOrgData(branchId);
 
   const updateField = <K extends keyof ComplaintFormState>(field: K, value: ComplaintFormState[K]) => {
@@ -43,23 +45,20 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
 
   return (
     <div>
-      <div className="text-sm font-bold text-[#253C7D] uppercase tracking-wide">
-        COMPLAINT/SUGGESTION INFO
-      </div>
-      <div className="border-b border-slate-200 mt-2 mb-6" />
+      <div className="text-sm font-bold text-primary uppercase tracking-wide">{$ui("COMPLAINT/SUGGESTION INFO")}</div>
+      <div className="border-b border-border mt-2 mb-6" />
 
       <div className="space-y-5">
         {/* Filing Date */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-slate-700 sm:text-right">
-            Filing Date <span className="text-rose-500">*</span>
+          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Filing Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="w-full sm:w-[350px]">
             <DatePickerDMY
               required
               value={form.entry_date}
               onChange={(iso) => updateField("entry_date", iso)}
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-sky-500"
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>
@@ -75,31 +74,29 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
 
         {/* Subject */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-slate-700 sm:text-right">
-            Complaint/Suggestion Subject <span className="text-rose-500">*</span>
+          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Complaint/Suggestion Subject")}<span className="text-rose-500">*</span>
           </label>
           <div className="flex-1 max-w-2xl">
             <input
               type="text"
               required
-              placeholder="Complaint/Suggestion Subject"
+              placeholder={$ui("Complaint/Suggestion Subject")}
               value={form.subject}
               onChange={(e) => updateField("subject", e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>
 
         {/* Detail */}
         <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-slate-700 sm:text-right sm:pt-2">
-            Complaint/Suggestion Detail <span className="text-rose-500">*</span>
+          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Complaint/Suggestion Detail")}<span className="text-rose-500">*</span>
           </label>
           <div className="flex-1 max-w-2xl">
             <RichTextEditor
               value={form.details}
               onChange={(val) => updateField("details", val)}
-              placeholder="Provide detailed description..."
+              placeholder={$ui("Provide detailed description...")}
               minHeight="140px"
             />
           </div>
@@ -107,14 +104,12 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
 
         {/* Suggestion */}
         <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-slate-700 sm:text-right sm:pt-2">
-            Suggestion
-          </label>
+          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Suggestion")}</label>
           <div className="flex-1 max-w-2xl">
             <RichTextEditor
               value={form.suggestion}
               onChange={(val) => updateField("suggestion", val)}
-              placeholder="Provide constructive suggestions..."
+              placeholder={$ui("Provide constructive suggestions...")}
               minHeight="140px"
             />
           </div>
@@ -122,16 +117,14 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
 
         {/* Remark */}
         <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-slate-700 sm:text-right sm:pt-2">
-            Remark
-          </label>
+          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Remark")}</label>
           <div className="flex-1 max-w-2xl">
             <textarea
               rows={2}
-              placeholder="Remark"
+              placeholder={$ui("Remark")}
               value={form.remark}
               onChange={(e) => updateField("remark", e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>

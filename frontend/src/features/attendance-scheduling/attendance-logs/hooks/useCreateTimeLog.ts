@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/features/auth";
@@ -271,8 +272,8 @@ export function useCreateTimeLog({
   }, [hour, minute, period, workStartTime, graceMinutes, statusMode]);
 
   const handleSave = async (andNew: boolean = false) => {
-    if (!employeeId) return toast("Validation Error", "Please select an employee.", "warning");
-    if (!date) return toast("Validation Error", "Please select a date.", "warning");
+    if (!employeeId) return toast(appUiText("Validation Error"), appUiText("Please select an employee."), "warning");
+    if (!date) return toast(appUiText("Validation Error"), appUiText("Please select a date."), "warning");
 
     setSaving(true);
     try {
@@ -284,7 +285,7 @@ export function useCreateTimeLog({
         customLateMinutes: liveEvaluation.effectiveLateMinutes,
         workStartTime, graceMinutes,
       });
-      toast("Time Log Saved", `${logType === "in" ? "Time In" : "Time Out"} (${liveEvaluation.effectiveStatus === "late" ? `Late ${liveEvaluation.effectiveLateMinutes}m` : "On Time"}) recorded.`, "success");
+      toast(appUiText("Time Log Saved"), appUiText("{{value0}} ({{value1}}) recorded.", { value0: (logType === "in" ? "Time In" : "Time Out"), value1: (liveEvaluation.effectiveStatus === "late" ? `Late ${liveEvaluation.effectiveLateMinutes}m` : "On Time") }), "success");
       await onSaved?.();
 
       if (andNew) {
@@ -298,7 +299,7 @@ export function useCreateTimeLog({
         onBack();
       }
     } catch (err: any) {
-      toast("Save Error", err?.message || "Failed to record time log.", "error");
+      toast(appUiText("Save Error"), err?.message || appUiText("Failed to record time log."), "error");
     } finally {
       setSaving(false);
     }

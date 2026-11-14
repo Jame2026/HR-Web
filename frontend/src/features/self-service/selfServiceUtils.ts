@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import { ATTENDANCE_STATUS_COLOR } from "./constants";
 
 export const toYMD = (d: Date) => {
@@ -76,7 +77,7 @@ export const fmtClock = (t: string) =>
   new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 export const getStatusColor = (status: string) =>
-  ATTENDANCE_STATUS_COLOR[status] || "bg-gray-100 text-gray-600";
+  ATTENDANCE_STATUS_COLOR[status] || "bg-muted text-foreground";
 
 export const fmtTime = (t: string | null) =>
   t ? new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "--";
@@ -90,7 +91,7 @@ export const hoursBetween = (start: string | null, end: string | null) => {
 };
 
 export const fmtDateLabel = (ymd: string) =>
-  new Date(`${ymd}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  new Date(`${ymd}T00:00:00`).toLocaleDateString(getUiLocale("en-US"), { weekday: "short", month: "short", day: "numeric" });
 
 export const rangesOverlap = (aStart: string, aEnd: string, bStart: string, bEnd: string) =>
   aStart <= bEnd && bStart <= aEnd;
@@ -102,7 +103,7 @@ export const calcDays = (from: string, to: string) => {
 };
 
 export const formatExact = (ts: string) =>
-  new Date(ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  new Date(ts).toLocaleString(getUiLocale("en-US"), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export const fmtDuration = (from: string, to: string | null) => {
   const ms = (to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime();

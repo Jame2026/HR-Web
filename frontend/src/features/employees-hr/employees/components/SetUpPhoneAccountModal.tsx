@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import type { SetUpPhoneAccountModalProps, SuccessData } from "./phone-account/types";
 import { SetUpPhoneAccountForm } from "./phone-account/SetUpPhoneAccountForm";
@@ -10,6 +11,7 @@ export function SetUpPhoneAccountModal({
   onClose,
   onSubmit,
 }: SetUpPhoneAccountModalProps) {
+  const $ui = useAppUiText();
   const [selectedRoleId, setSelectedRoleId] = useState<string>("");
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
 
@@ -32,28 +34,28 @@ export function SetUpPhoneAccountModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-800 rounded-lg max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
+      <div className="bg-white rounded-lg max-w-lg w-full shadow-2xl border border-border overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800/80">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-md bg-[#253C7D] text-white flex items-center justify-center text-sm shadow-2xs">
+            <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm shadow-2xs">
               <i className={successData ? "ri-checkbox-circle-line" : "ri-user-settings-line"} />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
-                {successData ? "User Account Configured" : "Update User Account"}
+              <h3 className="font-semibold text-foreground text-sm">
+                {successData ? $ui("User Account Configured") : $ui("Update User Account")}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-muted-foreground">
                 {successData
-                  ? "Access credentials ready to deliver"
-                  : "Configure access role and authentication method"}
+                  ? $ui("Access credentials ready to deliver")
+                  : $ui("Configure access role and authentication method")}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-7 h-7 rounded text-muted-foreground hover:text-foreground hover:bg-slate-200/60 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-base" />
           </button>

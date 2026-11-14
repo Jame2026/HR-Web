@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OfferMetrics } from "./OffersMetricsRow";
 
@@ -26,6 +27,7 @@ export const OffersFilterBar = memo(function OffersFilterBar({
   metrics,
   onOpenCreateProposal,
 }: OffersFilterBarProps) {
+  const $ui = useAppUiText();
   const filterPills = [
     { key: "all", label: "All Offers", count: totalOffersCount },
     { key: "in_review", label: "In Review", count: metrics.inReview },
@@ -36,17 +38,17 @@ export const OffersFilterBar = memo(function OffersFilterBar({
   ];
 
   return (
-    <div className="p-3 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div className="p-3 bg-white rounded-2xl border border-border shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
         {/* Search */}
         <div className="relative min-w-[200px] flex-1 max-w-xs">
-          <i className="ri-search-line absolute left-3 top-2.5 text-slate-400 text-xs" />
+          <i className="ri-search-line absolute left-3 top-2.5 text-muted-foreground text-xs" />
           <input
             type="text"
-            placeholder="Search candidate, role, or ref..."
+            placeholder={$ui("Search candidate, role, or ref...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden font-medium"
+            className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden font-medium"
           />
         </div>
 
@@ -61,14 +63,14 @@ export const OffersFilterBar = memo(function OffersFilterBar({
                 onClick={() => setStatusFilter(pill.key)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   isActive
-                    ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs"
-                    : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200/80"
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-white hover:bg-accent text-foreground border-border"
                 }`}
               >
-                <span>{pill.label}</span>
+                <span>{$ui(pill.label)}</span>
                 <span
                   className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
-                    isActive ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
+                    isActive ? "bg-white/20 text-white" : "bg-muted text-foreground"
                   }`}
                 >
                   {pill.count}
@@ -83,9 +85,9 @@ export const OffersFilterBar = memo(function OffersFilterBar({
           <select
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:outline-hidden cursor-pointer"
           >
-            <option value="all">All Departments</option>
+            <option value="all">{$ui("All Departments")}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -99,11 +101,9 @@ export const OffersFilterBar = memo(function OffersFilterBar({
       <button
         type="button"
         onClick={onOpenCreateProposal}
-        className="px-3.5 py-2 bg-[#253C7D] hover:bg-[#1e3066] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer shrink-0"
+        className="px-3.5 py-2 bg-primary hover:bg-[#1e3066] text-primary-foreground rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer shrink-0"
       >
-        <i className="ri-add-line text-sm" />
-        Create Salary Proposal
-      </button>
+        <i className="ri-add-line text-sm" />{$ui("Create Salary Proposal")}</button>
     </div>
   );
 });

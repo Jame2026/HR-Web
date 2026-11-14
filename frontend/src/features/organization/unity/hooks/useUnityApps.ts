@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -31,7 +32,7 @@ export function useUnityApps() {
       setAccesses([]);
       setUsageLogs([]);
       setEmployees([]);
-      toast("Could not load Unity apps", error instanceof Error ? error.message : "Please try again.", "error");
+      toast(appUiText("Could not load Unity apps"), error instanceof Error ? error.message : appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }

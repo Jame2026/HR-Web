@@ -1,8 +1,13 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { RoomGeometricIcon } from "@/components/icons/RoomGeometricIcon";
 
 export default function BottomNav() {
+  const $ui = useAppUiText();
+  const tx = useUiText();
   const location = useLocation();
   const { can } = usePermissions();
   const searchParams = new URLSearchParams(location.search);
@@ -64,26 +69,26 @@ export default function BottomNav() {
   return (
     <div className="mobile-bottom-nav fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center pointer-events-none px-3" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       <nav
-        className="pointer-events-auto flex items-center gap-2 sm:gap-3.5 bg-gradient-to-r from-[#0B2358]/90 via-[#143987]/95 to-[#0D2866]/90 backdrop-blur-2xl border border-sky-300/40 shadow-[0_20px_40px_rgba(10,32,85,0.5),0_0_28px_rgba(41,171,226,0.25)] rounded-full px-3.5 py-2 sm:px-4 sm:py-2.5 transition-all"
+        className="pointer-events-auto flex items-center gap-2 sm:gap-3.5 bg-card/95 backdrop-blur-2xl border border-border shadow-lg rounded-full px-3.5 py-2 sm:px-4 sm:py-2.5 transition-all"
         role="navigation"
-        aria-label="Mobile Navigation"
+        aria-label={tx("Mobile Navigation")}
       >
         {NAV_ITEMS.map((item) => (
           <Link
             key={item.id}
             to={item.path}
-            aria-label={item.label}
-            title={item.label}
+            aria-label={tx(item.label)}
+            title={tx(item.label)}
             className={`flex items-center justify-center transition-all duration-300 active:scale-80 ${
               item.isActive
-                ? "bg-white/25 text-white border border-white/40 rounded-full px-5 sm:px-6 py-2.5 sm:py-3 shadow-[inset_0_1px_4px_rgba(255,255,255,0.4),0_2px_12px_rgba(41,171,226,0.35)] scale-105"
-                : "text-sky-100/75 hover:text-white p-2.5 sm:p-3 rounded-full hover:bg-white/10"
+                ? "bg-accent text-accent-foreground rounded-full px-5 sm:px-6 py-2.5 sm:py-3 ring-1 ring-primary/10"
+                : "text-muted-foreground hover:text-foreground p-2.5 sm:p-3 rounded-full hover:bg-muted"
             }`}
           >
             {item.id === "meeting-rooms" ? (
               <RoomGeometricIcon className="w-[22px] h-[22px] sm:w-[24px] sm:h-[24px]" />
             ) : (
-              <i className={`${item.isActive ? item.activeIcon : item.icon} text-[22px] sm:text-[24px] leading-none transition-transform duration-200`} />
+              <AppIcon className={`${item.isActive ? item.activeIcon : item.icon} text-[22px] sm:text-[24px] leading-none transition-transform duration-200`} />
             )}
           </Link>
         ))}
@@ -92,11 +97,11 @@ export default function BottomNav() {
         <button
           type="button"
           onClick={handleOpenMore}
-          aria-label="More Apps & Modules"
-          title="More Apps & Modules"
-          className="flex items-center justify-center text-sky-100/75 hover:text-white p-2.5 sm:p-3 rounded-full hover:bg-white/10 active:scale-80 transition-all duration-200 cursor-pointer"
+          aria-label={tx("More Apps & Modules")}
+          title={tx("More Apps & Modules")}
+          className="flex items-center justify-center text-muted-foreground hover:text-foreground p-2.5 sm:p-3 rounded-full hover:bg-muted active:scale-95 transition-all duration-200 cursor-pointer"
         >
-          <i className="ri-apps-2-line text-[22px] sm:text-[24px] leading-none" />
+          <AppIcon className="ri-apps-2-line text-[22px] sm:text-[24px] leading-none" />
         </button>
       </nav>
     </div>

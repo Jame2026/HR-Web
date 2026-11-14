@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { Employee, EmployeeNssfInfo } from "../../types";
 
@@ -10,6 +11,7 @@ export const NssfInfoDetails: React.FC<NssfInfoDetailsProps> = ({
   employee,
   nssf,
 }) => {
+  const $ui = useAppUiText();
   const formatDisplayDate = (d?: string) => {
     if (!d) return "—";
     if (d.includes("-")) {
@@ -33,79 +35,59 @@ export const NssfInfoDetails: React.FC<NssfInfoDetailsProps> = ({
     <div className="space-y-6">
       {/* 1. NSSF INFO */}
       <div className="space-y-3">
-        <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
-          NSSF INFO
-        </h3>
+        <h3 className="text-xs font-black text-primary uppercase tracking-wider">{$ui("NSSF INFO")}</h3>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-y-3 text-xs">
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Identity Code of Worker
-          </div>
-          <div className="md:col-span-9 font-semibold text-slate-900 font-mono">
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Identity Code of Worker")}</div>
+          <div className="md:col-span-9 font-semibold text-foreground font-mono">
             {nssf.identity_code || employee.nssf_number || "—"}
           </div>
 
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            NSSF Joining Date
-          </div>
-          <div className="md:col-span-9 text-slate-900 font-medium">
-            {formatDisplayDate(nssf.joining_date)}
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("NSSF Joining Date")}</div>
+          <div className="md:col-span-9 text-foreground font-medium">
+            {$ui(formatDisplayDate(nssf.joining_date))}
           </div>
 
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Worker's Name in Khmer
-          </div>
-          <div className="md:col-span-9 font-semibold text-slate-900">
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Worker's Name in Khmer")}</div>
+          <div className="md:col-span-9 font-semibold text-foreground">
             {khmerName}
           </div>
 
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Worker's Name in Latin
-          </div>
-          <div className="md:col-span-9 font-medium text-slate-900">
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Worker's Name in Latin")}</div>
+          <div className="md:col-span-9 font-medium text-foreground">
             {latinName}
           </div>
 
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Monthly Wage Type
-          </div>
-          <div className="md:col-span-9 text-slate-900 font-medium">
-            {nssf.monthly_wage_type || "Formula"}
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Monthly Wage Type")}</div>
+          <div className="md:col-span-9 text-foreground font-medium">
+            {nssf.monthly_wage_type || $ui("Formula")}
           </div>
 
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Monthly Wage
-          </div>
-          <div className="md:col-span-9 text-slate-900 font-medium">
-            {nssf.monthly_wage || "Taxable Salary"}
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Monthly Wage")}</div>
+          <div className="md:col-span-9 text-foreground font-medium">
+            {nssf.monthly_wage || $ui("Taxable Salary")}
           </div>
 
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Remark
-          </div>
-          <div className="md:col-span-9 text-slate-700">
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Remark")}</div>
+          <div className="md:col-span-9 text-foreground">
             {nssf.remark || "—"}
           </div>
         </div>
       </div>
 
       {/* 2. STATUS INFO */}
-      <div className="pt-5 border-t border-slate-100 space-y-3">
-        <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
-          STATUS INFO
-        </h3>
+      <div className="pt-5 border-t border-border space-y-3">
+        <h3 className="text-xs font-black text-primary uppercase tracking-wider">{$ui("STATUS INFO")}</h3>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-y-3 text-xs">
-          <div className="md:col-span-3 text-slate-500 font-medium">
-            Status
-          </div>
+          <div className="md:col-span-3 text-muted-foreground font-medium">{$ui("Status")}</div>
           <div className="md:col-span-9">
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                 (nssf.status || "Active") === "Active"
                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-slate-100 text-slate-600 border border-slate-200"
+                  : "bg-muted text-foreground border border-border"
               }`}
             >
-              {nssf.status || "Active"}
+              {nssf.status || $ui("Active")}
             </span>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CellScheduleData } from "./types";
 
@@ -27,6 +28,7 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
   onClick,
   onHover,
 }: Props) {
+  const $ui = useAppUiText();
   const isOff = Boolean(cellData?.isOff || cellData?.shiftCode?.includes("OFF"));
   const leaveCode = cellData?.leaveCode;
   const isLeave = Boolean(leaveCode);
@@ -92,7 +94,7 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
         });
       }}
       onMouseLeave={() => onHover(null)}
-      className={`w-[66px] min-w-[66px] max-w-[66px] p-0.5 border-b border-r border-gray-100 cursor-pointer select-none transition-all hover:ring-2 hover:ring-blue-400 hover:z-10`}
+      className={`w-[66px] min-w-[66px] max-w-[66px] p-0.5 border-b border-r border-border cursor-pointer select-none transition-all hover:ring-2 hover:ring-blue-400 hover:z-10`}
     >
       <div className={`w-full rounded-[3px] overflow-hidden ${cellBg} text-white shadow-2xs font-mono`}>
         {/* Tier S: Scheduled */}
@@ -100,21 +102,21 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
           {!isOff && !isLeave && (
             <span className="absolute left-1 w-[2.5px] h-2.5 bg-sky-300 rounded-full" />
           )}
-          <span className="truncate">{sText}</span>
+          <span className="truncate">{$ui(sText)}</span>
         </div>
 
         {/* Tier C: Clocked / Actual */}
         <div className="h-[18px] flex items-center justify-center px-1 text-[10px] font-semibold border-t border-b border-white/20 bg-white/5">
-          <span>{cText}</span>
+          <span>{$ui(cText)}</span>
         </div>
 
         {/* Tier L: Lost / Late Deficit */}
         <div
           className={`h-[18px] flex items-center justify-center px-1 text-[10px] font-bold ${
-            hasLost ? "bg-[#1E3064] text-white border-t border-white/10" : "text-white/80"
+            hasLost ? "bg-primary text-primary-foreground border-t border-white/10" : "text-white/80"
           }`}
         >
-          <span>{lText}</span>
+          <span>{$ui(lText)}</span>
         </div>
       </div>
     </td>

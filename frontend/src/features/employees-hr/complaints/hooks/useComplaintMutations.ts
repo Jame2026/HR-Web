@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -22,11 +23,11 @@ export function useComplaintMutations({
   const createComplaint = useCallback(
     async (form: ComplaintFormState, branchId: string): Promise<string | null> => {
       if (!form.target_to.trim() || !form.subject.trim() || !form.details.trim()) {
-        toast("Validation Error", "Target recipient, subject, and details are required.", "error");
+        toast(appUiText("Validation Error"), appUiText("Target recipient, subject, and details are required."), "error");
         return null;
       }
       if (!branchId) {
-        toast("Error", "No Business Unit assigned.", "error");
+        toast(appUiText("Error"), appUiText("No Business Unit assigned."), "error");
         return null;
       }
 
@@ -55,12 +56,12 @@ export function useComplaintMutations({
         .single();
 
       if (error) {
-        toast("Error", error.message || "Failed to record entry.", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to record entry."), "error");
         setSaving(false);
         return null;
       }
 
-      toast("Recorded", "Record has been created successfully.", "success");
+      toast(appUiText("Recorded"), appUiText("Record has been created successfully."), "success");
       logActivity({
         module: "complaints",
         action: "created",
@@ -81,7 +82,7 @@ export function useComplaintMutations({
   const updateComplaint = useCallback(
     async (id: string, form: ComplaintFormState): Promise<boolean> => {
       if (!form.target_to.trim() || !form.subject.trim() || !form.details.trim()) {
-        toast("Validation Error", "Target recipient, subject, and details are required.", "error");
+        toast(appUiText("Validation Error"), appUiText("Target recipient, subject, and details are required."), "error");
         return false;
       }
 
@@ -108,12 +109,12 @@ export function useComplaintMutations({
         .eq("id", id);
 
       if (error) {
-        toast("Error", error.message || "Failed to update record.", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to update record."), "error");
         setSaving(false);
         return false;
       }
 
-      toast("Updated", "Record updated successfully.", "success");
+      toast(appUiText("Updated"), appUiText("Record updated successfully."), "success");
       logActivity({
         module: "complaints",
         action: "updated",
@@ -145,11 +146,11 @@ export function useComplaintMutations({
         .eq("id", id);
 
       if (error) {
-        toast("Error", error.message || "Failed to update status.", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to update status."), "error");
         return false;
       }
 
-      toast("Status Updated", `Record marked as ${status}.`, "success");
+      toast(appUiText("Status Updated"), appUiText("Record marked as {{value0}}.", { value0: (status) }), "success");
       await loadData();
       return true;
     },
@@ -161,10 +162,10 @@ export function useComplaintMutations({
     async (id: string): Promise<boolean> => {
       const { error } = await recordTable("complaints_suggestions").delete().eq("id", id);
       if (error) {
-        toast("Error", error.message || "Failed to delete record.", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to delete record."), "error");
         return false;
       }
-      toast("Deleted", "Record removed.", "success");
+      toast(appUiText("Deleted"), appUiText("Record removed."), "success");
       await loadData();
       return true;
     },
@@ -178,7 +179,7 @@ export function useComplaintMutations({
         const res = await uploadFileToS3(file, "complaints/attachments");
         return { url: res.url, name: file.name };
       } catch (s3Err: any) {
-        toast("Upload Failed", s3Err?.message || "Failed to upload file to AWS S3.", "error");
+        toast(appUiText("Upload Failed"), s3Err?.message || appUiText("Failed to upload file to AWS S3."), "error");
         return null;
       }
     },

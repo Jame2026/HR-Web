@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
@@ -70,7 +71,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
 
     if (newItems.length > 0) {
       setRows((prev) => [...prev, ...newItems]);
-      toast("Records Added", `Added ${newItems.length} attendance date(s) to adjustment list.`, "success");
+      toast(appUiText("Records Added"), appUiText("Added {{value0}} attendance date(s) to adjustment list.", { value0: (newItems.length) }), "success");
     }
 
     setBrowseModalOpen(false);
@@ -81,7 +82,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
   const handleAddCustomDate = () => {
     if (!customDateInput) return;
     if (rows.some((r) => r.date === customDateInput)) {
-      toast("Duplicate Date", "This date is already added to the list.", "warning");
+      toast(appUiText("Duplicate Date"), appUiText("This date is already added to the list."), "warning");
       return;
     }
 
@@ -101,7 +102,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
       },
     ]);
     setBrowseModalOpen(false);
-    toast("Custom Date Added", `Date ${customDateInput} added to adjustment list.`, "success");
+    toast(appUiText("Custom Date Added"), appUiText("Date {{value0}} added to adjustment list.", { value0: (customDateInput) }), "success");
   };
 
   const handleRemoveRow = (rowId: string) => {

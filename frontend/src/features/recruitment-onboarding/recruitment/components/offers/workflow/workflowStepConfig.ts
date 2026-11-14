@@ -27,7 +27,7 @@ export function getWorkflowStepMeta(
       subtitle: "Stage 2: HR Division verification of remuneration, policy & terms",
       icon: "ri-shield-check-line",
       actionBtn: "Endorse as HR Manager & Forward to Director",
-      color: "from-indigo-800 via-blue-900 to-[#253C7D]",
+      color: "from-indigo-800 via-blue-900 to-primary",
     },
     hr_director_approval: {
       title: "HR Admin Director Authorization",
@@ -62,7 +62,7 @@ export function getWorkflowStepMeta(
       subtitle: "Step 3: Review compiled letter, verify compliance, & endorse for executive approval",
       icon: "ri-shield-check-line",
       actionBtn: "Endorse as HR Manager & Forward to Management",
-      color: "from-indigo-800 via-blue-900 to-[#253C7D]",
+      color: "from-indigo-800 via-blue-900 to-primary",
     },
     management_approval: {
       title: "Final Management Authorization",

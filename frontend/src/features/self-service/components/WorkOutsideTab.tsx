@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { OutsideWorkCard, type OutsideWorkRecord } from "./outside-work/OutsideWorkCard";
@@ -12,6 +13,7 @@ interface Props {
 const MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 export default function WorkOutsideTab({ employeeId }: Props) {
+  const $ui = useAppUiText();
   const [records, setRecords] = useState<OutsideWorkRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterMonth, setFilterMonth] = useState<string>(() => {
@@ -71,7 +73,7 @@ export default function WorkOutsideTab({ employeeId }: Props) {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-40">
-        <div className="w-7 h-7 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -84,16 +86,16 @@ export default function WorkOutsideTab({ employeeId }: Props) {
       {/* Header + Month filter (Desktop/Tablet only) */}
       <div className="hidden sm:flex sm:flex-wrap sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <i className="ri-map-pin-user-line text-[#253C7D] dark:text-blue-400" />
-          <span className="text-sm font-bold text-gray-800 dark:text-slate-100">Outside Work History</span>
+          <i className="ri-map-pin-user-line text-primary dark:text-blue-400" />
+          <span className="text-sm font-bold text-foreground">{$ui("Outside Work History")}</span>
         </div>
         <select
           value={filterMonth}
           onChange={(e) => setFilterMonth(e.target.value)}
-          className="px-3 py-2 border border-gray-200 dark:border-slate-800 rounded-lg text-xs bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#253C7D]/30 dark:focus:ring-blue-500/30 cursor-pointer"
+          className="px-3 py-2 border border-border rounded-lg text-xs bg-white text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30 dark:focus:ring-blue-500/30 cursor-pointer"
         >
           {monthOptions.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
+            <option key={o.value} value={o.value}>{$ui(o.label)}</option>
           ))}
         </select>
       </div>
@@ -107,10 +109,10 @@ export default function WorkOutsideTab({ employeeId }: Props) {
 
       {/* Records */}
       {records.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 bg-slate-50/80 dark:bg-slate-800/40 rounded-2xl text-slate-400 dark:text-slate-500 border border-slate-100 dark:border-slate-800">
-          <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Coming Soon</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">No outside work records found for this period</p>
+        <div className="flex flex-col items-center justify-center py-10 bg-muted rounded-2xl text-muted-foreground border border-border">
+          <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-foreground" />
+          <p className="text-sm font-semibold text-foreground">{$ui("Coming Soon")}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("No outside work records found for this period")}</p>
         </div>
       ) : (
         <div className="space-y-3">

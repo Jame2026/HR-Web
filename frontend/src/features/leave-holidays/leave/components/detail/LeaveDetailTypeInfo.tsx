@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import {
@@ -26,6 +27,7 @@ function formatDateWithDay(dateStr?: string | null): string {
 export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
   request: r,
 }: LeaveDetailTypeInfoProps) {
+  const $ui = useAppUiText();
   const typeInfo = getLeaveTypeDisplay(r.leave_type);
   const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
@@ -35,98 +37,87 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
   const statusPill = (() => {
     if (r.status === "approved") {
       return (
-        <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">
-          Approved
-        </span>
+        <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">{$ui("Approved")}</span>
       );
     }
     if (r.status === "rejected") {
       return (
-        <span className="px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">
-          Rejected
-        </span>
+        <span className="px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">{$ui("Rejected")}</span>
       );
     }
     if (r.status === "cancelled") {
       return (
-        <span className="px-2.5 py-0.5 bg-slate-500 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">
-          Cancelled
-        </span>
+        <span className="px-2.5 py-0.5 bg-muted-foreground text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">{$ui("Cancelled")}</span>
       );
     }
     return (
-      <span className="px-2.5 py-0.5 bg-sky-500 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">
-        Pending
-      </span>
+      <span className="px-2.5 py-0.5 bg-sky-500 text-white text-[10px] font-extrabold uppercase rounded tracking-wider shadow-2xs">{$ui("Pending")}</span>
     );
   })();
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
+    <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-2xs space-y-3">
       {/* Header with Title & Status Pill */}
-      <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
-        <span className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase">
-          Leave Request Details
-        </span>
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <span className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase">{$ui("Leave Request Details")}</span>
         {statusPill}
       </div>
 
       {/* Top 2 Items */}
       <div className="space-y-1.5 text-xs">
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Leave Type</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{typeInfo.fullName}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Leave Type")}</span>
+          <span className="font-semibold text-foreground">{typeInfo.fullName}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Period Type</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">
-            {periodLabel}
+          <span className="text-muted-foreground text-[11px] block">{$ui("Period Type")}</span>
+          <span className="font-semibold text-foreground">
+            {$ui(periodLabel)}
           </span>
         </div>
       </div>
 
       {/* 2-Column Key-Value Grid */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs pt-1 border-t border-gray-100 dark:border-slate-800">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs pt-1 border-t border-border">
         {/* Row 1 */}
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Requested Date</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{formatDateTime(r.created_at)}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Requested Date")}</span>
+          <span className="font-semibold text-foreground">{$ui(formatDateTime(r.created_at))}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">From Date</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{formatDateWithDay(r.start_date)}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("From Date")}</span>
+          <span className="font-semibold text-foreground">{$ui(formatDateWithDay(r.start_date))}</span>
         </div>
 
         {/* Row 2 */}
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Leave Period</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{r.days} {r.days === 1 ? "Day" : "Days"}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Leave Period")}</span>
+          <span className="font-semibold text-foreground">{r.days} {r.days === 1 ? $ui("Day") : $ui("Days")}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Deduction Period</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Deduction Period")}</span>
           <span className="inline-block mt-0.5 px-2 py-0.5 bg-[#7e22ce] text-white text-[10px] font-bold rounded shadow-2xs">
-            {typeInfo.code} : - {r.days} Day
-          </span>
+            {typeInfo.code} : - {r.days}{$ui("Day")}</span>
         </div>
 
         {/* Row 3 */}
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Reason</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100 break-words">{cleanReason}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Reason")}</span>
+          <span className="font-semibold text-foreground break-words">{cleanReason}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Requested On</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{formatDateTime(r.created_at)}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Requested On")}</span>
+          <span className="font-semibold text-foreground">{$ui(formatDateTime(r.created_at))}</span>
         </div>
 
         {/* Row 4 */}
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Remark</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100 break-words">{cleanRemark}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Remark")}</span>
+          <span className="font-semibold text-foreground break-words">{cleanRemark}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-slate-500 text-[11px] block">Requested By</span>
-          <span className="font-semibold text-gray-900 dark:text-slate-100">{requestedBy}</span>
+          <span className="text-muted-foreground text-[11px] block">{$ui("Requested By")}</span>
+          <span className="font-semibold text-foreground">{requestedBy}</span>
         </div>
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { memo, useState } from "react";
 import type { BranchFormState } from "../types";
 import { CompanyInfoSection } from "./profile/CompanyInfoSection";
@@ -42,27 +44,28 @@ export const BranchModal = memo(function BranchModal({
   onUseCurrentLocation,
   onGeocodeAddress,
 }: BranchModalProps) {
+  const $ui = useAppUiText();
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
   if (!isOpen) return null;
 
   const handleUploadLogo = async (file: File) => {
     if (!file.type.startsWith("image/")) {
-      toast("Invalid File", "Please select an image file.", "error");
+      toast(appUiText("Invalid File"), appUiText("Please select an image file."), "error");
       return;
     }
     setUploadingLogo(true);
     try {
       const s3Item = await uploadFileToS3(file, "branches/logos");
       setForm((prev) => ({ ...prev, logo_url: s3Item.url }));
-      toast("Logo Uploaded", "Logo saved securely to AWS S3.", "success");
+      toast(appUiText("Logo Uploaded"), appUiText("Logo saved securely to AWS S3."), "success");
     } catch {
       try {
         const optimized = await optimizeLogoImage(file, 600);
         setForm((prev) => ({ ...prev, logo_url: optimized }));
-        toast("Logo Uploaded", "Logo saved to company profile.", "success");
+        toast(appUiText("Logo Uploaded"), appUiText("Logo saved to company profile."), "success");
       } catch (err) {
-        toast("Upload Failed", err instanceof Error ? err.message : "Failed to upload logo", "error");
+        toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload logo"), "error");
       }
     } finally {
       setUploadingLogo(false);
@@ -73,26 +76,26 @@ export const BranchModal = memo(function BranchModal({
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
       <form
         onSubmit={onSubmit}
-        className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl w-full max-w-3xl my-0 sm:my-0 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100vh-4rem)] flex flex-col shadow-2xl border border-gray-100 dark:border-slate-800"
+        className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-3xl my-0 sm:my-0 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100vh-4rem)] flex flex-col shadow-2xl border border-border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 dark:border-slate-800 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border shrink-0">
           <div>
-            <h2 className="text-[15px] sm:text-[17px] font-bold text-gray-900 dark:text-slate-100">
-              {editingBranchId ? "Edit Business Unit & Company Profile" : "Add New Business Unit (BU)"}
+            <h2 className="text-[15px] sm:text-[17px] font-bold text-foreground">
+              {editingBranchId ? $ui("Edit Business Unit & Company Profile") : $ui("Add New Business Unit (BU)")}
             </h2>
-            <p className="text-[11px] sm:text-[12px] text-gray-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[11px] sm:text-[12px] text-muted-foreground mt-0.5">
               {editingBranchId
-                ? "Update official company info, addresses, and operational settings"
-                : "Create a new Business Unit location and company profile"}
+                ? $ui("Update official company info, addresses, and operational settings")
+                : $ui("Create a new Business Unit location and company profile")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-accent transition-colors cursor-pointer shrink-0"
           >
-            <i className="ri-close-line text-gray-500" />
+            <i className="ri-close-line text-muted-foreground" />
           </button>
         </div>
 
@@ -112,20 +115,18 @@ export const BranchModal = memo(function BranchModal({
         </div>
 
         {/* Footer */}
-        <div className="flex gap-2 sm:gap-3 p-4 sm:p-5 border-t border-gray-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">
+        <div className="flex gap-2 sm:gap-3 p-4 sm:p-5 border-t border-border shrink-0 bg-white">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 text-[13px] font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="flex-1 py-2 border border-border text-foreground text-[13px] font-medium rounded-lg hover:bg-accent transition-colors cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="submit"
             disabled={submitting}
             className="flex-1 py-2 bg-[#0088cc] hover:bg-[#0077b3] text-white text-[13px] font-semibold rounded-lg transition-colors disabled:opacity-60 cursor-pointer shadow-2xs"
           >
-            {submitting ? "Saving..." : editingBranchId ? "Save Changes" : "Create BU"}
+            {submitting ? $ui("Saving...") : editingBranchId ? $ui("Save Changes") : $ui("Create BU")}
           </button>
         </div>
       </form>

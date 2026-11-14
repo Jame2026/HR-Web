@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -17,7 +18,7 @@ export function useEmployeeTypes(branchId?: string) {
       setEmployeeTypes(data);
     } catch (err) {
       console.error("Error fetching employee types:", err);
-      toast("Could not load employee types", "Please try again.", "error");
+      toast(appUiText("Could not load employee types"), appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -36,15 +37,15 @@ export function useEmployeeTypes(branchId?: string) {
       const payload = { name: form.name.trim(), status: form.status };
       if (selectedEmployeeType && (currentView === "edit" || currentView === "create")) {
         await api.put(`/organization/employee-types/${selectedEmployeeType.id}`, payload);
-        toast(`Employee type "${form.name}" updated`, "success");
+        toast(appUiText("Employee type \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/employee-types", { ...payload, sort_order: employeeTypes.length });
-        toast(`Employee type "${form.name}" created`, "success");
+        toast(appUiText("Employee type \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
       closeForm();
       await fetchEmployeeTypes();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to save employee type", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to save employee type"), "error");
     } finally {
       setSaving(false);
     }
@@ -54,21 +55,21 @@ export function useEmployeeTypes(branchId?: string) {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
       await api.put(`/organization/employee-types/${pos.id}`, { status: nextStatus });
-      toast(`Employee type "${pos.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Employee type \"{{value0}}\" is now {{value1}}", { value0: (pos.name), value1: (nextStatus) }), "success");
       await fetchEmployeeTypes();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update employee type", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update employee type"), "error");
     }
   };
 
   const handleDeleteEmployeeType = async (pos: EmployeeType) => {
-    if (!confirm(`Delete employee type "${pos.name}"?`)) return;
+    if (!confirm(appUiText("Delete employee type \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/employee-types/${pos.id}`);
-      toast(`Employee type "${pos.name}" deleted`, "success");
+      toast(appUiText("Employee type \"{{value0}}\" deleted", { value0: (pos.name) }), "success");
       await fetchEmployeeTypes();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete employee type", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete employee type"), "error");
     }
   };
 

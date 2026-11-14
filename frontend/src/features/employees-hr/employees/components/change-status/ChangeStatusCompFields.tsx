@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useId, type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -39,14 +40,13 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   remark,
   setRemark,
 }) => {
+  const $ui = useAppUiText();
   const fieldId = useId();
   return (
     <>
       {/* Supervisor Name */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
-          Supervisor Name
-        </label>
+        <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Supervisor Name")}</label>
         <div className="md:col-span-9 relative" ref={supervisorDropdownRef}>
           <div className="relative flex items-center">
             <input
@@ -57,26 +57,26 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
                 setIsSupervisorDropdownOpen(true);
               }}
               onFocus={() => setIsSupervisorDropdownOpen(true)}
-              placeholder="Search..."
-              className="w-full px-3 py-1.5 pr-14 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
+              placeholder={$ui("Search...")}
+              className="w-full px-3 py-1.5 pr-14 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
             />
             <div className="absolute right-2 flex items-center gap-1">
               {supervisor && (
                 <button
                   type="button"
                   onClick={() => setSupervisor("")}
-                  className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                  title="Clear supervisor"
+                  className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
+                  title={$ui("Clear supervisor")}
                 >
                   <i className="ri-close-line text-xs" />
                 </button>
               )}
-              <i className="ri-arrow-down-s-line text-slate-400 text-xs pointer-events-none" />
+              <i className="ri-arrow-down-s-line text-muted-foreground text-xs pointer-events-none" />
             </div>
           </div>
 
           {isSupervisorDropdownOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-xl max-h-48 overflow-y-auto z-30 py-1">
+            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-border rounded-md shadow-xl max-h-48 overflow-y-auto z-30 py-1">
               {supervisorOptions
                 .filter((s) => {
                   const q = supervisor.trim().toLowerCase();
@@ -93,10 +93,10 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
                         setSupervisor(fullName);
                         setIsSupervisorDropdownOpen(false);
                       }}
-                      className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer flex items-center justify-between"
+                      className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-accent cursor-pointer flex items-center justify-between"
                     >
                       <span>{fullName}</span>
-                      <span className="text-[10px] text-slate-400">{s.role || s.department || ""}</span>
+                      <span className="text-[10px] text-muted-foreground">{s.role || s.department || ""}</span>
                     </button>
                   );
                 })}
@@ -106,16 +106,14 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label htmlFor={`${fieldId}-contract`} className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
-          Contract Type
-        </label>
+        <label htmlFor={`${fieldId}-contract`} className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Contract Type")}</label>
         <div className="md:col-span-9">
           <SearchableSelect
             id={`${fieldId}-contract`}
             options={contractTypes}
             value={contractType}
             onChange={setContractType}
-            placeholder="Select Contract Type"
+            placeholder={$ui("Select Contract Type")}
             searchPlaceholder="Search contract type..."
           />
         </div>
@@ -123,15 +121,14 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
 
       {/* Salary Type & Rate */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
-          Salary Type <span className="text-rose-500">*</span>
+        <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Salary Type")}<span className="text-rose-500">*</span>
         </label>
         <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2">
           <SearchableSelect
             options={SALARY_TYPES}
             value={salaryType}
             onChange={setSalaryType}
-            placeholder="Select Salary Type"
+            placeholder={$ui("Select Salary Type")}
           />
           <input
             type="number"
@@ -139,16 +136,14 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             min="0"
             value={salary}
             onChange={(e) => setSalary(e.target.value)}
-            placeholder="Salary Rate ($)"
-            className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
+            placeholder={$ui("Salary Rate ($)")}
+            className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label htmlFor={`${fieldId}-salary-after`} className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2">
-          Salary After Probation ($)
-        </label>
+        <label htmlFor={`${fieldId}-salary-after`} className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Salary After Probation ($)")}</label>
         <div className="md:col-span-9">
           <input
             id={`${fieldId}-salary-after`}
@@ -157,24 +152,22 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             step="0.01"
             value={salaryAfterProbation}
             onChange={(e) => setSalaryAfterProbation(e.target.value)}
-            placeholder="Salary After Probation ($)"
-            className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
+            placeholder={$ui("Salary After Probation ($)")}
+            className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />
         </div>
       </div>
 
       {/* Remark */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
-        <label className="md:col-span-3 text-xs font-medium text-slate-600 dark:text-slate-300 md:text-right pr-2 pt-1.5">
-          Remark
-        </label>
+        <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2 pt-1.5">{$ui("Remark")}</label>
         <div className="md:col-span-9">
           <textarea
             rows={2}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
-            placeholder="Remark"
-            className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
+            placeholder={$ui("Remark")}
+            className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />
         </div>
       </div>

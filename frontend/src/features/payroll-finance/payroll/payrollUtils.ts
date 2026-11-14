@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import type { PayrollRecord } from "./types";
 import { toast } from "@/components/Toast";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -12,7 +14,7 @@ export const getDeptColors = (isDark: boolean): string[] =>
 
 export const formatMonthLabel = (monthStr: string): string => {
   try {
-    return new Date(`${monthStr}-01T00:00:00`).toLocaleDateString("en-US", {
+    return new Date(`${monthStr}-01T00:00:00`).toLocaleDateString(getUiLocale("en-US"), {
       month: "long",
       year: "numeric",
     });
@@ -85,7 +87,7 @@ export const exportToCSV = (
   selectedMonth: string
 ): void => {
   if (filteredRecords.length === 0) {
-    toast("Export", "No records found to export", "warning");
+    toast(appUiText("Export"), appUiText("No records found to export"), "warning");
     return;
   }
 
@@ -111,5 +113,5 @@ export const exportToCSV = (
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  toast("Export Complete", `Exported ${filteredRecords.length} records to CSV`, "success");
+  toast(appUiText("Export Complete"), appUiText("Exported {{value0}} records to CSV", { value0: (filteredRecords.length) }), "success");
 };

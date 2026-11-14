@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -25,12 +26,12 @@ export function useOnboardingStageTransitions({
     async (req: OnboardingRequest) => {
       const { error } = await recordTable("onboarding_requests").update({ status: "approved" }).eq("id", req.id);
       if (error) {
-        toast("Approval Failed", "Could not approve onboarding request", "error");
+        toast(appUiText("Approval Failed"), appUiText("Could not approve onboarding request"), "error");
       } else {
         setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, status: "approved" } : r)));
         setExpandedRequest(req.id);
         const empName = formatKhmerFullName(req.employees);
-        toast("Onboarding Approved", `${empName} approved! Step 1 (Document Collection) is now unlocked.`, "success");
+        toast(appUiText("Onboarding Approved"), appUiText("{{value0}} approved! Step 1 (Document Collection) is now unlocked.", { value0: (empName) }), "success");
         logActivity({
           module: "onboarding",
           action: "approved",
@@ -58,11 +59,11 @@ export function useOnboardingStageTransitions({
       const nextStage = STAGES[currentIndex + 1]?.key || "complete";
       const { error } = await recordTable("onboarding_requests").update({ stage: nextStage }).eq("id", req.id);
       if (error) {
-        toast("Failed", "Failed to advance stage", "error");
+        toast(appUiText("Failed"), appUiText("Failed to advance stage"), "error");
       } else {
         setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, stage: nextStage } : r)));
         const targetLabel = STAGES.find((s) => s.key === nextStage)?.label || "Complete";
-        toast("Stage Advanced", `Moved to ${targetLabel}`, "success");
+        toast(appUiText("Stage Advanced"), appUiText("Moved to {{value0}}", { value0: (targetLabel) }), "success");
       }
     },
     [setRequests]
@@ -78,13 +79,13 @@ export function useOnboardingStageTransitions({
         .update({ stage: prevStage, status: nextStatus })
         .eq("id", req.id);
       if (error) {
-        toast("Failed", "Failed to revert stage", "error");
+        toast(appUiText("Failed"), appUiText("Failed to revert stage"), "error");
       } else {
         setRequests((prev) =>
           prev.map((r) => (r.id === req.id ? { ...r, stage: prevStage, status: nextStatus } : r))
         );
         const targetLabel = STAGES[currentIndex - 1].label;
-        toast("Stage Reverted", `Moved back to ${targetLabel}`, "success");
+        toast(appUiText("Stage Reverted"), appUiText("Moved back to {{value0}}", { value0: (targetLabel) }), "success");
       }
     },
     [setRequests]
@@ -97,12 +98,12 @@ export function useOnboardingStageTransitions({
         .eq("id", req.id);
 
       if (error) {
-        toast("Error", "Failed to complete onboarding", "error");
+        toast(appUiText("Error"), appUiText("Failed to complete onboarding"), "error");
       } else {
         await asResult(activateEmployee(req.employee_id));
         setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, status: "completed", stage: "complete" } : r)));
         const empName = formatKhmerFullName(req.employees);
-        toast("Onboarding Completed", `${empName} has graduated and status is active!`, "success");
+        toast(appUiText("Onboarding Completed"), appUiText("{{value0}} has graduated and status is active!", { value0: (empName) }), "success");
         logActivity({
           module: "onboarding",
           action: "processed",

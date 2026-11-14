@@ -1,4 +1,7 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { ReactNode } from 'react';
+import { Button } from './button';
+import { Skeleton } from './skeleton';
 import { PaginationMeta } from '../../types/api.types';
 
 export interface Column<T> {
@@ -25,43 +28,46 @@ export function DataTable<T extends { id?: string | number }>({
   pagination,
   onPageChange,
 }: DataTableProps<T>) {
+  const $ui = useAppUiText();
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+      {isLoading && <span role="status" className="sr-only">{$ui("Loading records")}</span>}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-          <thead className="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
+        <table aria-busy={isLoading} className="w-full text-left text-sm">
+          <thead className="border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground">
             <tr>
               {columns.map((col, idx) => (
-                <th key={idx} scope="col" className={`px-4 py-3.5 ${col.className || ''}`}>
+                <th key={idx} scope="col" className={`px-4 py-3 ${col.className || ''}`}>
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+          <tbody className="divide-y divide-border">
             {isLoading ? (
-              <tr>
-                <td colSpan={columns.length} className="py-12 text-center text-gray-400">
-                  <div className="inline-flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-                    <span>Loading data...</span>
-                  </div>
-                </td>
-              </tr>
+              <>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <tr key={index} aria-hidden="true">
+                    {columns.map((_, col) => <td key={col} className="px-4 py-4"><Skeleton className="h-4 w-3/4" /></td>)}
+                  </tr>
+                ))}
+              </>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="py-12 text-center text-gray-400">
-                  {emptyMessage}
+                <td colSpan={columns.length} className="py-12 text-center text-muted-foreground">
+                  <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted"><i aria-hidden="true" className="ri-inbox-2-line text-xl" /></div>
+                  <p className="font-medium text-foreground">{$ui(emptyMessage)}</p>
                 </td>
               </tr>
             ) : (
               data.map((row, rowIdx) => (
                 <tr
+                  data-motion="row"
                   key={row.id ? String(row.id) : rowIdx}
-                  className="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors"
+                  className="hover:bg-accent/60 transition-colors"
                 >
                   {columns.map((col, colIdx) => (
-                    <td key={colIdx} className={`px-4 py-3.5 ${col.className || ''}`}>
+                    <td key={colIdx} className={`px-4 py-3 ${col.className || ''}`}>
                       {col.cell
                         ? col.cell(row)
                         : col.accessorKey
@@ -77,26 +83,18 @@ export function DataTable<T extends { id?: string | number }>({
       </div>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 dark:border-gray-800 sm:px-6">
-          <div className="text-xs text-gray-500 dark:text-gray-400">
-            Showing Page <span className="font-semibold">{pagination.page}</span> of{' '}
-            <span className="font-semibold">{pagination.totalPages}</span> ({pagination.total} total)
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 sm:px-6">
+          <div className="text-xs text-muted-foreground tabular-nums">{$ui("Showing Page")}<span className="font-semibold text-foreground">{pagination.page}</span>{" "}{$ui("of")}{' '}
+            <span className="font-semibold text-foreground">{pagination.totalPages}</span> ({pagination.total}{$ui("total)")}</div>
           <div className="flex gap-1.5">
-            <button
+            <Button type="button" variant="outline" size="sm"
               onClick={() => onPageChange?.(pagination.page - 1)}
-              disabled={!pagination.hasPrev}
-              className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800 transition-colors"
-            >
-              Previous
-            </button>
-            <button
+              disabled={isLoading || !pagination.hasPrev || !onPageChange}
+            >{$ui("Previous")}</Button>
+            <Button type="button" variant="outline" size="sm"
               onClick={() => onPageChange?.(pagination.page + 1)}
-              disabled={!pagination.hasNext}
-              className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800 transition-colors"
-            >
-              Next
-            </button>
+              disabled={isLoading || !pagination.hasNext || !onPageChange}
+            >{$ui("Next")}</Button>
           </div>
         </div>
       )}

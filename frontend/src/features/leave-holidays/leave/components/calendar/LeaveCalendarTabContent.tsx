@@ -63,7 +63,7 @@ export const LeaveCalendarTabContent = memo(function LeaveCalendarTabContent({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 bg-white rounded-3xl border border-gray-200/80 p-5 sm:p-6 shadow-2xs">
+      <div className="lg:col-span-2 bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs">
         <LeaveCalendarHeader
           calendarYear={calendarYear}
           calendarMonth={calendarMonth}

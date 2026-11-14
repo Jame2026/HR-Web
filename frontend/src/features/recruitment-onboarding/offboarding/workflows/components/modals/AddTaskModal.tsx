@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AddTaskForm } from "../../types";
 import { TASK_TYPE_COLORS } from "../../constants";
@@ -20,6 +21,7 @@ export const AddTaskModal = memo(function AddTaskModal({
   submitting,
   onSubmit,
 }: AddTaskModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen) return null;
 
   return (
@@ -28,12 +30,12 @@ export const AddTaskModal = memo(function AddTaskModal({
       <div className="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="text-base font-extrabold text-gray-900">Add Exit Checklist Item</h3>
-            <p className="text-xs text-gray-400 mt-0.5">Assign a departmental handover or clearance task</p>
+            <h3 className="text-base font-extrabold text-foreground">{$ui("Add Exit Checklist Item")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{$ui("Assign a departmental handover or clearance task")}</p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -42,29 +44,25 @@ export const AddTaskModal = memo(function AddTaskModal({
         <form onSubmit={onSubmit} className="space-y-4">
           {/* Task Title */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Task Description *
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Task Description *")}</label>
             <input
               type="text"
               required
               value={newTaskForm.title}
               onChange={(e) => setNewTaskForm({ ...newTaskForm, title: e.target.value })}
-              placeholder="e.g., Collect corporate building access key"
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("e.g., Collect corporate building access key")}
+              className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
           {/* Department Type & Assignee */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                Department *
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Department *")}</label>
               <select
                 value={newTaskForm.type}
                 onChange={(e) => setNewTaskForm({ ...newTaskForm, type: e.target.value })}
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
                 {Object.keys(TASK_TYPE_COLORS).map((t) => (
                   <option key={t} value={t}>
@@ -74,29 +72,25 @@ export const AddTaskModal = memo(function AddTaskModal({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                Assigned Team/Person *
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Assigned Team/Person *")}</label>
               <input
                 type="text"
                 required
                 value={newTaskForm.assignee}
                 onChange={(e) => setNewTaskForm({ ...newTaskForm, assignee: e.target.value })}
-                placeholder="e.g., IT Security"
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                placeholder={$ui("e.g., IT Security")}
+                className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary"
               />
             </div>
           </div>
 
           {/* Due Date */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Target Completion Date
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Target Completion Date")}</label>
             <DatePickerDMY
               value={newTaskForm.due_date}
               onChange={(iso) => setNewTaskForm({ ...newTaskForm, due_date: iso })}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -105,16 +99,14 @@ export const AddTaskModal = memo(function AddTaskModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
-              {submitting ? "Adding..." : "Add Task"}
+              {submitting ? $ui("Adding...") : $ui("Add Task")}
             </button>
           </div>
         </form>

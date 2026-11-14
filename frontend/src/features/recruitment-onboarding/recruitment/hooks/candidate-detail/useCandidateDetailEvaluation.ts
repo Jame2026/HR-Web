@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -97,7 +98,7 @@ export function useCandidateDetailEvaluation({
         });
 
         if (!canFeedback) {
-          toast("Access Restricted", "You can only feedback candidates that the recruiter invited you to interview.", "error");
+          toast(appUiText("Access Restricted"), appUiText("You can only feedback candidates that the recruiter invited you to interview."), "error");
           return;
         }
 
@@ -125,7 +126,7 @@ export function useCandidateDetailEvaluation({
         });
 
         setCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
-        toast("Evaluation Form Recorded", `${stageLabel} evaluation verified and attached to stage evidence.`, "success");
+        toast(appUiText("Evaluation Form Recorded"), appUiText("{{value0}} evaluation verified and attached to stage evidence.", { value0: (stageLabel) }), "success");
 
         logActivity({
           module: "hire",
@@ -165,7 +166,7 @@ export function useCandidateDetailEvaluation({
         setEvaluationModalStage(null);
         await loadCandidate(id);
       } catch (err: any) {
-        toast("Error", err.message || "Failed to submit evaluation form", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to submit evaluation form"), "error");
       } finally {
         setSubmittingEvaluation(false);
       }

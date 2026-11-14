@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { UnityApp } from "../types";
 
 interface AppCardProps {
@@ -20,14 +21,15 @@ const categoryColors: Record<string, string> = {
 };
 
 export default function AppCard({ app, accessCount, usageCount, todayMinutes, onClick, onGrantAccess }: AppCardProps) {
+  const $ui = useAppUiText();
   const statusColor =
     app.status === "active" ? "bg-green-100 text-green-700" :
     app.status === "maintenance" ? "bg-amber-100 text-amber-700" :
-    "bg-gray-100 text-gray-500";
+    "bg-muted text-muted-foreground";
 
   return (
     <div
-      className="border border-gray-100 rounded-xl p-5 cursor-pointer hover:border-gray-200 transition-all group"
+      className="border border-border rounded-xl p-5 cursor-pointer hover:border-border transition-all group"
       onClick={onClick}
     >
       <div className="flex items-start justify-between mb-4">
@@ -42,25 +44,25 @@ export default function AppCard({ app, accessCount, usageCount, todayMinutes, on
         </span>
       </div>
 
-      <p className="text-[14px] font-bold text-gray-900 group-hover:text-[#253C7D] transition-colors">{app.name}</p>
-      <p className="text-[12px] text-gray-500 mt-1 leading-relaxed line-clamp-2">{app.description}</p>
+      <p className="text-[14px] font-bold text-foreground group-hover:text-primary transition-colors">{app.name}</p>
+      <p className="text-[12px] text-muted-foreground mt-1 leading-relaxed line-clamp-2">{app.description}</p>
 
-      <span className={`inline-block mt-3 text-[10px] font-semibold px-2 py-1 rounded-md ${categoryColors[app.category] || "bg-gray-50 text-gray-500"}`}>
+      <span className={`inline-block mt-3 text-[10px] font-semibold px-2 py-1 rounded-md ${categoryColors[app.category] || "bg-muted text-muted-foreground"}`}>
         {app.category}
       </span>
 
       <div className="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-gray-50">
         <div className="text-center">
-          <p className="text-[15px] font-bold text-gray-900">{accessCount}</p>
-          <p className="text-[10px] text-gray-400">Users</p>
+          <p className="text-[15px] font-bold text-foreground">{accessCount}</p>
+          <p className="text-[10px] text-muted-foreground">{$ui("Users")}</p>
         </div>
-        <div className="text-center border-x border-gray-100">
-          <p className="text-[15px] font-bold text-gray-900">{usageCount}</p>
-          <p className="text-[10px] text-gray-400">Events</p>
+        <div className="text-center border-x border-border">
+          <p className="text-[15px] font-bold text-foreground">{usageCount}</p>
+          <p className="text-[10px] text-muted-foreground">{$ui("Events")}</p>
         </div>
         <div className="text-center">
-          <p className="text-[15px] font-bold text-gray-900">{todayMinutes}m</p>
-          <p className="text-[10px] text-gray-400">Today</p>
+          <p className="text-[15px] font-bold text-foreground">{todayMinutes}m</p>
+          <p className="text-[10px] text-muted-foreground">{$ui("Today")}</p>
         </div>
       </div>
 
@@ -69,19 +71,15 @@ export default function AppCard({ app, accessCount, usageCount, todayMinutes, on
           href={app.integration_url}
           target="_blank"
           rel="nofollow noreferrer"
-          className="flex-1 py-2 text-center text-[11px] font-semibold text-[#253C7D] border border-[#253C7D]/20 rounded-lg hover:bg-[#253C7D]/5 transition-colors whitespace-nowrap"
+          className="flex-1 py-2 text-center text-[11px] font-semibold text-primary border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors whitespace-nowrap"
           onClick={(e) => e.stopPropagation()}
         >
-          <i className="ri-external-link-line mr-1" />
-          Open App
-        </a>
+          <i className="ri-external-link-line mr-1" />{$ui("Open App")}</a>
         <button
-          className="flex-1 py-2 text-[11px] font-semibold text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
+          className="flex-1 py-2 text-[11px] font-semibold text-foreground border border-border rounded-lg hover:bg-accent transition-colors whitespace-nowrap"
           onClick={(e) => { e.stopPropagation(); onGrantAccess(); }}
         >
-          <i className="ri-user-add-line mr-1" />
-          Grant
-        </button>
+          <i className="ri-user-add-line mr-1" />{$ui("Grant")}</button>
       </div>
     </div>
   );

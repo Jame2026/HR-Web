@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Tool, Employee } from "../../types";
 import { initials } from "../../toolsUtils";
@@ -33,6 +34,7 @@ export const GrantAccessModal = memo(function GrantAccessModal({
   onGrant,
   onClose,
 }: GrantAccessModalProps) {
+  const $ui = useAppUiText();
   if (!open || !tool) return null;
 
   const filteredEmployees = employees.filter((e) => {
@@ -70,16 +72,15 @@ export const GrantAccessModal = memo(function GrantAccessModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
           <div>
-            <h3 className="text-base font-bold text-gray-900">Grant Tool Permissions</h3>
-            <p className="text-xs text-gray-500">
-              Provisioning access for: <span className="font-semibold text-gray-800">{tool.name}</span>
+            <h3 className="text-base font-bold text-foreground">{$ui("Grant Tool Permissions")}</h3>
+            <p className="text-xs text-muted-foreground">{$ui("Provisioning access for:")}<span className="font-semibold text-foreground">{tool.name}</span>
             </p>
           </div>
           <button
             onClick={() => !saving && onClose()}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 cursor-pointer"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -88,55 +89,50 @@ export const GrantAccessModal = memo(function GrantAccessModal({
         {/* Filter controls */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
             <input
               type="text"
               value={assignSearch}
               onChange={(e) => setAssignSearch(e.target.value)}
-              placeholder="Search staff..."
-              className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("Search staff...")}
+              className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs focus:outline-none focus:border-primary"
             />
           </div>
 
           <select
             value={assignDeptFilter}
             onChange={(e) => setAssignDeptFilter(e.target.value)}
-            className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-3 py-1.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
             {departments.map((d) => (
               <option key={d} value={d}>
-                {d === "All" ? "All Depts" : d}
+                {d === "All" ? $ui("All Depts") : d}
               </option>
             ))}
           </select>
         </div>
 
         {/* Quick batch selectors */}
-        <div className="flex items-center justify-between text-xs text-gray-500 pt-1">
-          <span>
-            Selected: <strong className="text-gray-900">{assignEmployeeIds.length}</strong> staff
-          </span>
+        <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
+          <span>{$ui("Selected:")}<strong className="text-foreground">{assignEmployeeIds.length}</strong>{$ui("staff")}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={selectAll}
-              className="text-[#253C7D] hover:underline font-semibold cursor-pointer"
-            >
-              Select All ({filteredEmployees.length})
+              className="text-primary hover:underline font-semibold cursor-pointer"
+            >{$ui("Select All (")}{filteredEmployees.length})
             </button>
-            <span>&middot;</span>
+            <span>{$ui("&middot;")}</span>
             <button
               type="button"
               onClick={clearAll}
-              className="text-gray-400 hover:text-gray-600 cursor-pointer"
-            >
-              Clear
-            </button>
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
+            >{$ui("Clear")}</button>
           </div>
         </div>
 
         {/* Employee checkboxes list */}
-        <div className="flex-1 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50 max-h-60 p-1">
+        <div className="flex-1 overflow-y-auto border border-border rounded-xl divide-y divide-gray-50 max-h-60 p-1">
           {filteredEmployees.map((emp) => {
             const isSelected = assignEmployeeIds.includes(emp.id);
             const empName = `${emp.last_name} ${emp.first_name}`;
@@ -146,7 +142,7 @@ export const GrantAccessModal = memo(function GrantAccessModal({
                 key={emp.id}
                 onClick={() => toggleEmployee(emp.id)}
                 className={`p-2.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                  isSelected ? "bg-blue-50/50" : "hover:bg-gray-50"
+                  isSelected ? "bg-blue-50/50" : "hover:bg-accent"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -157,14 +153,14 @@ export const GrantAccessModal = memo(function GrantAccessModal({
                       className="w-7 h-7 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded-full bg-[#253C7D] text-white text-[9px] font-bold flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground text-[9px] font-bold flex items-center justify-center">
                       {initials(emp.first_name, emp.last_name)}
                     </div>
                   )}
                   <div>
-                    <p className="text-xs font-semibold text-gray-900">{empName}</p>
-                    <p className="text-[10px] text-gray-400">
-                      {emp.department || "General"} &middot; {emp.role || "Staff"}
+                    <p className="text-xs font-semibold text-foreground">{empName}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {emp.department || $ui("General")}{" "}{$ui("&middot;")}{" "}{emp.role || $ui("Staff")}
                     </p>
                   </div>
                 </div>
@@ -173,7 +169,7 @@ export const GrantAccessModal = memo(function GrantAccessModal({
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => {}}
-                  className="w-4 h-4 rounded text-[#253C7D] focus:ring-[#253C7D] pointer-events-none"
+                  className="w-4 h-4 rounded text-primary focus:ring-primary pointer-events-none"
                 />
               </div>
             );
@@ -181,23 +177,20 @@ export const GrantAccessModal = memo(function GrantAccessModal({
         </div>
 
         {/* Modal actions */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-50 cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             onClick={onGrant}
             disabled={saving || assignEmployeeIds.length === 0}
-            className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#253C7D] hover:bg-[#1F336A] disabled:opacity-50 transition-all cursor-pointer flex items-center gap-1.5"
+            className="px-5 py-2 rounded-xl text-xs font-semibold text-primary-foreground bg-primary hover:bg-[#1F336A] disabled:opacity-50 transition-all cursor-pointer flex items-center gap-1.5"
           >
-            {saving && <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-            Grant Permissions ({assignEmployeeIds.length})
+            {saving && <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />}{$ui("Grant Permissions (")}{assignEmployeeIds.length})
           </button>
         </div>
       </div>

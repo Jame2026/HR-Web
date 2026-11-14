@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { MissionTypeOption } from "../types";
 import { fetchMissionTypes, saveMissionTypes } from "../services/missionService";
@@ -27,7 +28,7 @@ export function useMissionSettings() {
       setTypes(saved);
       return true;
     } catch (error) {
-      toast("Save failed", error instanceof Error ? error.message : "Could not save mission types.", "error");
+      toast(appUiText("Save failed"), error instanceof Error ? error.message : appUiText("Could not save mission types."), "error");
       return false;
     }
   };
@@ -62,7 +63,7 @@ export function useMissionSettings() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast("Validation", "Please enter Mission Type Name", "error");
+      toast(appUiText("Validation"), appUiText("Please enter Mission Type Name"), "error");
       return;
     }
 
@@ -80,7 +81,7 @@ export function useMissionSettings() {
           : t
       );
       if (!await persistTypes(updated)) return;
-      toast("Saved", "Mission type updated successfully.", "success");
+      toast(appUiText("Saved"), appUiText("Mission type updated successfully."), "success");
     } else {
       const newType: MissionTypeOption = {
         id: String(Date.now()),
@@ -91,7 +92,7 @@ export function useMissionSettings() {
         status,
       };
       if (!await persistTypes([...types, newType])) return;
-      toast("Created", "New mission type added.", "success");
+      toast(appUiText("Created"), appUiText("New mission type added."), "success");
     }
     setModalOpen(false);
   };
@@ -103,15 +104,15 @@ export function useMissionSettings() {
       item.id === t.id ? { ...item, status: nextStatus } : item
     );
     if (!await persistTypes(updated)) return;
-    toast("Status Updated", `${t.name} set to ${nextStatus}`, "info");
+    toast(appUiText("Status Updated"), appUiText("{{value0}} set to {{value1}}", { value0: (t.name), value1: (nextStatus) }), "info");
     setActiveActionId(null);
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this mission type?")) return;
+    if (!window.confirm(appUiText("Are you sure you want to delete this mission type?"))) return;
     const filtered = types.filter((t) => t.id !== id);
     if (!await persistTypes(filtered)) return;
-    toast("Deleted", "Mission type removed.", "success");
+    toast(appUiText("Deleted"), appUiText("Mission type removed."), "success");
     setActiveActionId(null);
   };
 

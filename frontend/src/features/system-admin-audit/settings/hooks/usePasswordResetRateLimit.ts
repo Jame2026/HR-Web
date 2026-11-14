@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -76,7 +77,7 @@ export function usePasswordResetRateLimit(actorName: string) {
 
       setLastSaved(new Date().toISOString());
       setDirty(false);
-      toast("Saved", "Password reset rate limit settings updated.", "success");
+      toast(appUiText("Saved"), appUiText("Password reset rate limit settings updated."), "success");
       logActivity({
         module: "settings",
         action: "updated",
@@ -87,7 +88,7 @@ export function usePasswordResetRateLimit(actorName: string) {
         description: "Password reset rate limit configuration updated",
       });
     } catch (err: any) {
-      toast("Error", err?.message || "Failed to save settings.", "error");
+      toast(appUiText("Error"), err?.message || appUiText("Failed to save settings."), "error");
     } finally {
       setSaving(false);
     }

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -61,7 +62,7 @@ export function useCandidateDetailFeedback({
       e.preventDefault();
       const targetCandidateId = candidateId || newInterview.candidate_id;
       if (!targetCandidateId || !newInterview.scheduled_at) {
-        toast("Validation Error", "Please provide a valid candidate and interview date/time.", "error");
+        toast(appUiText("Validation Error"), appUiText("Please provide a valid candidate and interview date/time."), "error");
         return;
       }
       setSchedulingInterview(true);
@@ -108,11 +109,11 @@ export function useCandidateDetailFeedback({
           });
         }
 
-        toast("Interview Scheduled", "New interview added to calendar.", "success");
+        toast(appUiText("Interview Scheduled"), appUiText("New interview added to calendar."), "success");
         setScheduleModal(false);
         await loadCandidate(targetCandidateId);
       } catch (err: any) {
-        toast("Error", err.message || "Failed to schedule interview", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to schedule interview"), "error");
       } finally {
         setSchedulingInterview(false);
       }
@@ -165,12 +166,12 @@ export function useCandidateDetailFeedback({
           });
         }
 
-        toast("Feedback Saved", "Interview scorecard submitted.", "success");
+        toast(appUiText("Feedback Saved"), appUiText("Interview scorecard submitted."), "success");
         setFeedbackInterview(null);
         setFeedbackModal(false);
         await loadCandidate(candidateId);
       } catch (err: any) {
-        toast("Error", err.message || "Failed to submit feedback", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to submit feedback"), "error");
       } finally {
         setSavingFeedback(false);
       }

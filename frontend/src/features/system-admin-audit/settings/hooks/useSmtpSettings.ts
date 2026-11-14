@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { settingsAuthHeader } from "../services/authHeader";
 import { toast } from "@/components/Toast";
@@ -112,7 +113,7 @@ export function useSmtpSettings(actorName: string) {
 
       if (config.smtp_pass) setHasPassword(true);
       setDirty(false);
-      toast("Saved", "SMTP email settings updated.", "success");
+      toast(appUiText("Saved"), appUiText("SMTP email settings updated."), "success");
       logActivity({
         module: "settings",
         action: "updated",
@@ -123,7 +124,7 @@ export function useSmtpSettings(actorName: string) {
         description: "SMTP email configuration updated",
       });
     } catch (err: any) {
-      toast("Error", err?.message || "Failed to save SMTP settings.", "error");
+      toast(appUiText("Error"), err?.message || appUiText("Failed to save SMTP settings."), "error");
     } finally {
       setSaving(false);
     }
@@ -141,9 +142,9 @@ export function useSmtpSettings(actorName: string) {
       });
       const json = await res.json().catch(() => ({ message: "No response body from server" }));
       if (!res.ok) throw new Error(json?.message || json?.error?.message || "Test failed");
-      toast("Test sent", json?.message || "Test email sent. Please check inbox & spam folder.", "success");
+      toast(appUiText("Test sent"), json?.message || appUiText("Test email sent. Please check inbox & spam folder."), "success");
     } catch (err: any) {
-      toast("Test failed", err?.message || "Could not send test email.", "error");
+      toast(appUiText("Test failed"), err?.message || appUiText("Could not send test email."), "error");
     } finally {
       setTesting(false);
     }

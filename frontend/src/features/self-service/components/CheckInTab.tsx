@@ -29,7 +29,7 @@ function CheckInTabContent({ d }: { d: CheckInDataReturn }) {
   if (d.loading) {
     return (
       <div className="flex items-center justify-center h-40">
-        <div className="w-7 h-7 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }

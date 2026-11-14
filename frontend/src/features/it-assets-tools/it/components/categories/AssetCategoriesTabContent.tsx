@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 import type { AssetCategoriesTabContentProps } from "./types";
 import { CreateAssetCategoryModal } from "./CreateAssetCategoryModal";
@@ -19,6 +20,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
     onOpenAssetModalForCategory,
     onSelectTab,
   }) {
+  const $ui = useAppUiText();
     const {
       subTab,
       subTabDirection,

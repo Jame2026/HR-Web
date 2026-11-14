@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   deleteLegacyScheduleTemplate,
@@ -115,7 +116,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
     setTemplates(updated);
     templatesRef.current = updated;
     setActiveFormTemplate(null);
-    toast.success("Schedule template saved to database");
+    toast.success(appUiText("Schedule template saved to database"));
     await persistTemplatesToDb(updated);
     try {
       await replaceScheduleTemplateAssignments(template.id, template.assigned_employee_ids || []);
@@ -125,12 +126,12 @@ export function useScheduleTemplates(enabled: boolean = true) {
   }, []);
 
   const handleDeleteTemplate = useCallback(async (id: string) => {
-    if (!confirm("Are you sure you want to delete this schedule template?")) return;
+    if (!confirm(appUiText("Are you sure you want to delete this schedule template?"))) return;
     const prev = templatesRef.current;
     const updated = prev.filter((t) => t.id !== id);
     setTemplates(updated);
     templatesRef.current = updated;
-    toast.success("Schedule template deleted");
+    toast.success(appUiText("Schedule template deleted"));
     await persistTemplatesToDb(updated);
     try {
       await deleteLegacyScheduleTemplate(id);
@@ -146,7 +147,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
     );
     setTemplates(updated);
     templatesRef.current = updated;
-    toast.success("Status updated");
+    toast.success(appUiText("Status updated"));
     await persistTemplatesToDb(updated);
   }, []);
 
@@ -161,7 +162,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
     const updated = [dup, ...prev];
     setTemplates(updated);
     templatesRef.current = updated;
-    toast.success("Schedule template duplicated");
+    toast.success(appUiText("Schedule template duplicated"));
     await persistTemplatesToDb(updated);
   }, []);
 

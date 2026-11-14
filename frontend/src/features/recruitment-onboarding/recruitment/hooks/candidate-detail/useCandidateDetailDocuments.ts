@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -58,10 +59,10 @@ export function useCandidateDetailDocuments({
             : prev
         );
 
-        toast("Files Uploaded", `${files.length} document(s) saved to AWS S3.`, "success");
+        toast(appUiText("Files Uploaded"), appUiText("{{value0}} document(s) saved to AWS S3.", { value0: (files.length) }), "success");
       } catch (err) {
         console.error("Upload error:", err);
-        toast("Upload Failed", err instanceof Error ? err.message : "Could not upload documents", "error");
+        toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Could not upload documents"), "error");
       } finally {
         setUploadingResume(false);
       }
@@ -105,10 +106,10 @@ export function useCandidateDetailDocuments({
         await api.put(`/recruitment/candidates/${id}/documents`, { documents: allDocs });
 
         setCandidate((prev) => (prev ? { ...prev, documents: allDocs } : prev));
-        toast("Evidence Uploaded", `Document attached to "${stageKey}" stage.`, "success");
+        toast(appUiText("Evidence Uploaded"), appUiText("Document attached to \"{{value0}}\" stage.", { value0: (stageKey) }), "success");
       } catch (err: any) {
         console.error("Evidence upload error:", err);
-        toast("Upload Failed", err?.message || "Failed to upload stage evidence", "error");
+        toast(appUiText("Upload Failed"), err?.message || appUiText("Failed to upload stage evidence"), "error");
       } finally {
         setUploadingResume(false);
       }
@@ -143,9 +144,9 @@ export function useCandidateDetailDocuments({
             : prev
         );
 
-        toast("Document Removed", "File removed from candidate profile.", "success");
+        toast(appUiText("Document Removed"), appUiText("File removed from candidate profile."), "success");
       } catch (err: any) {
-        toast("Error", err?.message || "Could not remove file", "error");
+        toast(appUiText("Error"), err?.message || appUiText("Could not remove file"), "error");
       }
     },
     [id, candidate, setCandidate]

@@ -1,5 +1,8 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import type { Interview } from "../../types";
+import { EmptyState } from "../ui";
 import { InterviewCard } from "./InterviewCard";
 import { isUserInvitedToInterview } from "../../utils/interviewPanelHelper";
 
@@ -24,23 +27,22 @@ export const InterviewsTabContent = memo(function InterviewsTabContent({
   actorName,
   isAdminOrRecruiter,
 }: InterviewsTabContentProps) {
+  const $ui = useAppUiText();
+  const { t } = useTranslation();
   if (interviews.length === 0) {
     return (
-      <div className="text-center py-20 bg-white rounded-3xl border border-gray-200/80 shadow-2xs">
-        <div className="w-14 h-14 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
-          <i className="ri-calendar-todo-line" />
-        </div>
-        <h3 className="text-base font-bold text-gray-900">No Interviews Scheduled</h3>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-          No interview sessions match your filters. Schedule a new interview for any applicant.
-        </p>
+      <EmptyState
+        icon="ri-calendar-todo-line"
+        title={t("recruitment.interviews.empty.title")}
+        description={t("recruitment.interviews.empty.description")}
+      >
         <button
           onClick={onOpenCreateInterview}
-          className="mt-4 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#1E3064] transition-all cursor-pointer"
+          className="px-3.5 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-sm shadow-sm hover:bg-primary transition-colors cursor-pointer"
         >
-          + Schedule Interview
+          {t("recruitment.scheduleInterview")}
         </button>
-      </div>
+      </EmptyState>
     );
   }
 

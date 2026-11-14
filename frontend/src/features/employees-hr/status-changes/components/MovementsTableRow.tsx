@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
@@ -52,6 +53,7 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   onEditMovement,
   onDeleteMovement,
 }) => {
+  const $ui = useAppUiText();
   const emp = m.employees;
   const typeConfig = MOVEMENT_TYPES[m.movement_type];
   const fullName = emp ? formatKhmerFullName(emp) : "—";
@@ -79,8 +81,8 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
   return (
     <tr
-      className={`hover:bg-[#253C7D]/3 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap ${
-        isSelected ? "bg-[#253C7D]/5 dark:bg-[#253C7D]/15" : ""
+      className={`hover:bg-primary/3 dark:hover:bg-slate-800/50 transition-colors border-b border-border text-xs text-foreground whitespace-nowrap ${
+        isSelected ? "bg-primary/5 dark:bg-primary/15" : ""
       }`}
     >
       <td
@@ -95,73 +97,71 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
           checked={isSelected}
           onChange={() => onSelectOne?.(m.id)}
           onClick={(e) => e.stopPropagation()}
-          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+          className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
         />
       </td>
 
-      <td className="py-2.5 px-2 text-center text-slate-400 dark:text-slate-500 font-medium">
+      <td className="py-2.5 px-2 text-center text-muted-foreground font-medium">
         {index + 1}
       </td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">
-        {formatDate(m.effective_date)}
+      <td className="py-2.5 px-3 text-foreground">
+        {$ui(formatDate(m.effective_date))}
       </td>
 
       <td className="py-2.5 px-3">
         <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-          {typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Change Status"}
+          {typeConfig?.label || m.movement_type?.replace(/_/g, " ") || $ui("Change Status")}
         </span>
       </td>
 
-      <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-400 text-[11px]">
+      <td className="py-2.5 px-3 font-mono text-foreground text-[11px]">
         {employeeCode}
       </td>
 
       <td className="py-2.5 px-3">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-center font-bold text-[10px]">
+          <div className="w-6 h-6 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center font-bold text-[10px]">
             {emp?.avatar_url ? (
               <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
               <DefaultAvatarSvg />
             )}
           </div>
-          <span className="font-semibold text-slate-900 dark:text-slate-100">{fullName}</span>
+          <span className="font-semibold text-foreground">{fullName}</span>
         </div>
       </td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{division}</td>
+      <td className="py-2.5 px-3 text-foreground">{division}</td>
 
-      <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{department}</td>
+      <td className="py-2.5 px-3 font-medium text-foreground">{department}</td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{position}</td>
+      <td className="py-2.5 px-3 text-foreground">{position}</td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{buName}</td>
+      <td className="py-2.5 px-3 text-foreground">{buName}</td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{site}</td>
+      <td className="py-2.5 px-3 text-foreground">{site}</td>
 
-      <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300">{contractType}</td>
+      <td className="py-2.5 px-3 font-medium text-foreground">{contractType}</td>
 
-      <td className="py-2.5 px-3 text-[11px] text-slate-500 dark:text-slate-400">{contractDate}</td>
+      <td className="py-2.5 px-3 text-[11px] text-muted-foreground">{contractDate}</td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{employeeLevel}</td>
+      <td className="py-2.5 px-3 text-foreground">{employeeLevel}</td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{employeeType}</td>
+      <td className="py-2.5 px-3 text-foreground">{employeeType}</td>
 
-      <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{supervisor}</td>
+      <td className="py-2.5 px-3 text-foreground">{supervisor}</td>
 
-      <td className="py-2.5 px-3 font-mono text-slate-700 dark:text-slate-300">{salary}</td>
+      <td className="py-2.5 px-3 font-mono text-foreground">{salary}</td>
 
-      <td className="py-2.5 px-3 font-mono text-slate-700 dark:text-slate-300">{salaryAfterProbation}</td>
+      <td className="py-2.5 px-3 font-mono text-foreground">{salaryAfterProbation}</td>
 
-      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 max-w-[140px] truncate" title={m.remarks || "—"}>
+      <td className="py-2.5 px-3 text-muted-foreground max-w-[140px] truncate" title={m.remarks || "—"}>
         {m.remarks || "—"}
       </td>
 
       <td className="py-2.5 px-3">
-        <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-[2px] bg-[#2ecc71] text-white leading-tight">
-          Recorded
-        </span>
+        <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-[2px] bg-[#2ecc71] text-white leading-tight">{$ui("Recorded")}</span>
       </td>
 
       <MovementsTableRowMenu

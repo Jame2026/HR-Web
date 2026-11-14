@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -46,7 +47,7 @@ export function useShiftDuplicateDeleteMutations({
         color: shift.color,
         notes: shift.notes,
       });
-      toast("Success", `Duplicated "${shift.name}" to ${targetDate}`, "success");
+      toast(appUiText("Success"), appUiText("Duplicated \"{{value0}}\" to {{value1}}", { value0: (shift.name), value1: (targetDate) }), "success");
       loadData();
     },
     [loadData]
@@ -70,7 +71,7 @@ export function useShiftDuplicateDeleteMutations({
       });
 
       setSubmitting(false);
-      toast("Success", `Shift cloned to ${duplicateDate}`, "success");
+      toast(appUiText("Success"), appUiText("Shift cloned to {{value0}}", { value0: (duplicateDate) }), "success");
       setShowDuplicateModal(false);
       loadData();
     },
@@ -79,13 +80,13 @@ export function useShiftDuplicateDeleteMutations({
 
   const handleBulkDelete = useCallback(async () => {
     if (selectedShiftIds.length === 0) return;
-    if (!window.confirm(`Are you sure you want to delete ${selectedShiftIds.length} selected shift(s)?`)) return;
+    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected shift(s)?", { value0: (selectedShiftIds.length) }))) return;
 
     setSubmitting(true);
     await api.post("/reference/managed-shifts/bulk-delete", { ids: selectedShiftIds });
     setSubmitting(false);
 
-    toast("Success", `Deleted ${selectedShiftIds.length} shift(s) (moved to Recycle Bin)`, "success");
+    toast(appUiText("Success"), appUiText("Deleted {{value0}} shift(s) (moved to Recycle Bin)", { value0: (selectedShiftIds.length) }), "success");
     setSelectedShiftIds([]);
     setSelectedShift(null);
     loadData();
@@ -97,7 +98,7 @@ export function useShiftDuplicateDeleteMutations({
     await api.delete(`/reference/managed-shifts/${selectedShift.id}`);
     setSubmitting(false);
 
-    toast("Success", "Shift deleted (moved to Recycle Bin)", "success");
+    toast(appUiText("Success"), appUiText("Shift deleted (moved to Recycle Bin)"), "success");
     setSelectedShift(null);
     setShowDeleteConfirm(false);
     loadData();

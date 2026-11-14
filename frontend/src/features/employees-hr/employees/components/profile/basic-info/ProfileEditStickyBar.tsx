@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface Props {
@@ -11,6 +12,7 @@ export const ProfileEditStickyBar = memo(function ProfileEditStickyBar({
   saving,
   onSave,
 }: Props) {
+  const $ui = useAppUiText();
   if (!editing) return null;
 
   return (
@@ -20,10 +22,8 @@ export const ProfileEditStickyBar = memo(function ProfileEditStickyBar({
           <i className="ri-edit-line" />
         </div>
         <div>
-          <p className="text-xs font-bold text-white">Profile Edit Mode Active</p>
-          <p className="text-[11px] text-slate-300">
-            Ensure all personal, identification, family, and achievement details are saved.
-          </p>
+          <p className="text-xs font-bold text-white">{$ui("Profile Edit Mode Active")}</p>
+          <p className="text-[11px] text-slate-300">{$ui("Ensure all personal, identification, family, and achievement details are saved.")}</p>
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -31,17 +31,17 @@ export const ProfileEditStickyBar = memo(function ProfileEditStickyBar({
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-black rounded-xl cursor-pointer shadow-sm transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2 border border-blue-400/30"
+          className="px-5 py-2.5 bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-black rounded-xl cursor-pointer shadow-sm transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2 border border-blue-400/30"
         >
           {saving ? (
             <>
               <i className="ri-loader-4-line animate-spin" />
-              <span>Saving Profile...</span>
+              <span>{$ui("Saving Profile...")}</span>
             </>
           ) : (
             <>
               <i className="ri-check-line text-sm" />
-              <span>Save All Changes</span>
+              <span>{$ui("Save All Changes")}</span>
             </>
           )}
         </button>

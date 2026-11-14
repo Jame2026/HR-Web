@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useState } from "react";
 import type { AppRole, RoleFormState } from "../types";
 import { isDefaultCanonicalRole } from "../constants";
@@ -39,6 +40,7 @@ export const RoleFormModal = memo(function RoleFormModal({
   userBranchName,
   onSaveRole,
 }: RoleFormModalProps) {
+  const $ui = useAppUiText();
   const [activeTab, setActiveTab] = useState<"general" | "modules" | "approvals">("general");
 
   if (!isOpen) return null;
@@ -61,38 +63,36 @@ export const RoleFormModal = memo(function RoleFormModal({
 
       {/* Modal Container */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div className="bg-white dark:bg-slate-900 rounded-xl w-full max-w-2xl my-auto border border-gray-200 dark:border-slate-800 shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="bg-white rounded-xl w-full max-w-2xl my-auto border border-border shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
-              <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">
-                {editingRole ? "Edit Role Position" : "Create Role Position"}
+              <h3 className="text-base font-bold text-foreground">
+                {editingRole ? $ui("Edit Role Position") : $ui("Create Role Position")}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
-                Set up role details, business unit assignment, and permission levels.
-              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">{$ui("Set up role details, business unit assignment, and permission levels.")}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer transition-colors"
+              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer transition-colors"
             >
               <i className="ri-close-line text-lg" />
             </button>
           </div>
 
           {/* Clean Segmented Navigation Tabs */}
-          <div className="flex items-center px-6 pt-2 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50 gap-6">
+          <div className="flex items-center px-6 pt-2 border-b border-border bg-muted gap-6">
             <button
               type="button"
               onClick={() => setActiveTab("general")}
               className={`pb-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "general"
-                  ? "border-[#253C7D] text-[#253C7D] dark:border-sky-400 dark:text-sky-400"
-                  : "border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  ? "border-primary text-primary dark:border-sky-400 dark:text-sky-400"
+                  : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
               }`}
             >
-              <span>General Details</span>
+              <span>{$ui("General Details")}</span>
             </button>
 
             <button
@@ -100,13 +100,13 @@ export const RoleFormModal = memo(function RoleFormModal({
               onClick={() => setActiveTab("modules")}
               className={`pb-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "modules"
-                  ? "border-[#253C7D] text-[#253C7D] dark:border-sky-400 dark:text-sky-400"
-                  : "border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  ? "border-primary text-primary dark:border-sky-400 dark:text-sky-400"
+                  : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
               }`}
             >
-              <span>Module Access</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-gray-200/70 dark:bg-slate-800 text-gray-700 dark:text-slate-300 font-medium">
-                {roleForm.is_admin ? "All" : roleForm.allowed_modules.length}
+              <span>{$ui("Module Access")}</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted text-foreground font-medium">
+                {roleForm.is_admin ? $ui("All") : roleForm.allowed_modules.length}
               </span>
             </button>
 
@@ -115,11 +115,11 @@ export const RoleFormModal = memo(function RoleFormModal({
               onClick={() => setActiveTab("approvals")}
               className={`pb-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "approvals"
-                  ? "border-[#253C7D] text-[#253C7D] dark:border-sky-400 dark:text-sky-400"
-                  : "border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  ? "border-primary text-primary dark:border-sky-400 dark:text-sky-400"
+                  : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
               }`}
             >
-              <span>Approvals & Overrides</span>
+              <span>{$ui("Approvals & Overrides")}</span>
             </button>
           </div>
 
@@ -153,28 +153,26 @@ export const RoleFormModal = memo(function RoleFormModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2 px-6 py-3.5 border-t border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
+          <div className="flex items-center justify-end gap-2 px-6 py-3.5 border-t border-border bg-muted">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-semibold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-colors"
+            >{$ui("Cancel")}</button>
 
             <button
               type="button"
               onClick={onSaveRole}
               disabled={savingRole}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#253C7D] dark:bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-[#1F336A] dark:hover:bg-blue-700 disabled:opacity-60 cursor-pointer shadow-xs transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 bg-primary dark:bg-blue-600 text-primary-foreground rounded-lg text-xs font-bold hover:bg-[#1F336A] dark:hover:bg-blue-700 disabled:opacity-60 cursor-pointer shadow-xs transition-colors"
             >
               {savingRole ? (
                 <>
                   <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Saving...</span>
+                  <span>{$ui("Saving...")}</span>
                 </>
               ) : (
-                <span>{editingRole ? "Save Changes" : "Create Role"}</span>
+                <span>{editingRole ? $ui("Save Changes") : $ui("Create Role")}</span>
               )}
             </button>
           </div>

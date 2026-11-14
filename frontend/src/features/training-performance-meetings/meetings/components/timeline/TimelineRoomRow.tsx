@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { MeetingRoom, Booking } from "../../types";
 import { FloorBadge } from "../FloorBadge";
@@ -19,34 +20,33 @@ export const TimelineRoomRow = memo(function TimelineRoomRow({
   onSelectBooking,
   onSelectRoomDetails,
 }: TimelineRoomRowProps) {
+  const $ui = useAppUiText();
   const roomFloor = getRoomFloor(room);
   const isVIP = roomFloor === 5;
   const startHour = 8;
   const totalMins = 12 * 60; // 8:00 to 20:00 = 720 mins
 
   return (
-    <div className="flex border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/40 dark:hover:bg-slate-800/30 transition-colors group">
+    <div className="flex border-b border-border hover:bg-accent transition-colors group">
       {/* Left Room Info Column */}
-      <div className="w-60 sm:w-72 p-4 border-r border-slate-200/80 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900 group-hover:bg-slate-50/70 dark:group-hover:bg-slate-800/60 flex flex-col justify-between transition-colors">
+      <div className="w-60 sm:w-72 p-4 border-r border-border shrink-0 bg-white group-hover:bg-accent dark:group-hover:bg-slate-800/60 flex flex-col justify-between transition-colors">
         <div>
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <button
               type="button"
               onClick={() => onSelectRoomDetails?.(room)}
-              className="font-bold text-sm text-slate-900 dark:text-slate-100 hover:text-[#253C7D] dark:hover:text-sky-300 text-left truncate transition-colors cursor-pointer"
-              title="Click to view room details"
+              className="font-bold text-sm text-foreground hover:text-primary dark:hover:text-sky-300 text-left truncate transition-colors cursor-pointer"
+              title={$ui("Click to view room details")}
             >
               {room.name}
             </button>
             <FloorBadge floor={roomFloor} size="sm" isVIP={isVIP} />
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium flex-wrap">
             <span className="flex items-center gap-1">
-              <i className="ri-user-3-line text-xs text-slate-400 dark:text-slate-500" />
-              Max {room.capacity || "—"} ppl
-            </span>
+              <i className="ri-user-3-line text-xs text-muted-foreground" />{$ui("Max")}{room.capacity || "—"}{$ui("ppl")}</span>
             {room.branch_name && (
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded bg-sky-50 dark:bg-sky-950/60 text-[#253C7D] dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/60">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded bg-sky-50 dark:bg-sky-950/60 text-primary dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/60">
                 <i className="ri-building-line text-[10px]" />
                 {room.branch_name}
               </span>
@@ -58,30 +58,30 @@ export const TimelineRoomRow = memo(function TimelineRoomRow({
           <button
             type="button"
             onClick={() => onOpenBookModal(room, "14:00")}
-            className="text-xs font-semibold text-[#253C7D] dark:text-sky-400 hover:text-[#1F336A] dark:hover:text-sky-300 flex items-center gap-1 cursor-pointer w-fit"
+            className="text-xs font-semibold text-primary dark:text-sky-400 hover:text-[#1F336A] dark:hover:text-sky-300 flex items-center gap-1 cursor-pointer w-fit"
           >
             <i className="ri-add-circle-line text-sm" />
-            <span>Quick Book</span>
+            <span>{$ui("Quick Book")}</span>
           </button>
           {onSelectRoomDetails && (
             <button
               type="button"
               onClick={() => onSelectRoomDetails(room)}
-              className="text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground dark:hover:text-slate-200 flex items-center gap-0.5 cursor-pointer"
             >
               <i className="ri-information-line text-xs" />
-              <span>Details</span>
+              <span>{$ui("Details")}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Right Grid Column with Bookings */}
-      <div className="flex-1 relative min-w-[960px] min-h-[96px] bg-slate-50/30 dark:bg-slate-950/30">
+      <div className="flex-1 relative min-w-[960px] min-h-[96px] bg-muted">
         {/* Background hour grid dividers */}
         <div className="absolute inset-0 grid grid-cols-12 pointer-events-none">
           {TIMELINE_HOURS.slice(0, 12).map((h) => (
-            <div key={h} className="border-r border-slate-200/60 dark:border-slate-800/80 last:border-r-0 h-full" />
+            <div key={h} className="border-r border-border last:border-r-0 h-full" />
           ))}
         </div>
 
@@ -93,8 +93,8 @@ export const TimelineRoomRow = memo(function TimelineRoomRow({
               <div
                 key={h}
                 onClick={() => onOpenBookModal(room, timeStr)}
-                className="h-full hover:bg-[#253C7D]/5 dark:hover:bg-sky-400/5 transition-colors cursor-pointer"
-                title={`Click to book ${room.name} at ${timeStr}`}
+                className="h-full hover:bg-primary/5 dark:hover:bg-sky-400/5 transition-colors cursor-pointer"
+                title={$ui("Click to book {{value0}} at {{value1}}", { value0: (room.name), value1: (timeStr) })}
               />
             );
           })}
@@ -123,7 +123,7 @@ export const TimelineRoomRow = memo(function TimelineRoomRow({
                 e.stopPropagation();
                 onSelectBooking(b);
               }}
-              title={`${b.title} (${fmtTime(b.start_time)} - ${fmtTime(b.end_time)})\nBooked by: ${b.employees?.last_name || ""} ${b.employees?.first_name || "Staff"}\nStatus: ${b.status.toUpperCase()}`}
+              title={$ui("{{value0}} ({{value1}} - {{value2}}) Booked by: {{value3}} {{value4}} Status: {{value5}}", { value0: (b.title), value1: (fmtTime(b.start_time)), value2: (fmtTime(b.end_time)), value3: (b.employees?.last_name || ""), value4: (b.employees?.first_name || "Staff"), value5: (b.status.toUpperCase()) })}
               style={{
                 left: `${leftPct}%`,
                 width: `${widthPct}%`,
@@ -140,14 +140,14 @@ export const TimelineRoomRow = memo(function TimelineRoomRow({
                 <span className="font-bold text-xs truncate drop-shadow-2xs">{b.title}</span>
                 {!isShort && (
                   <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md bg-white/20 shrink-0">
-                    {isPending ? "Pending" : "Approved"}
+                    {isPending ? $ui("Pending") : $ui("Approved")}
                   </span>
                 )}
               </div>
 
               <div className="flex items-center justify-between text-[10px] font-medium opacity-95 truncate mt-1">
                 <span className="truncate">
-                  {b.employees?.first_name ? `${b.employees.first_name}` : "Member"}
+                  {b.employees?.first_name ? $ui("{{value0}}", { value0: (b.employees.first_name) }) : $ui("Member")}
                 </span>
                 <span className="shrink-0 font-semibold ml-1">
                   {fmtTime(b.start_time)}–{fmtTime(b.end_time)}

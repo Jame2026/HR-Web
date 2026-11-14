@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { usePermissions } from "@/features/auth";
@@ -112,20 +113,20 @@ export function useCreateOvertime({
       isManager;
 
     if (!canSubmit) {
-      toast("Error", "Employees cannot request overtime. Only Managers, BU Admins, and Super Admins can submit overtime.", "error");
+      toast(appUiText("Error"), appUiText("Employees cannot request overtime. Only Managers, BU Admins, and Super Admins can submit overtime."), "error");
       return;
     }
 
     if (!employeeId) {
-      toast("Error", "Please select an employee", "error");
+      toast(appUiText("Error"), appUiText("Please select an employee"), "error");
       return;
     }
     if (!reason.trim()) {
-      toast("Error", "Please provide a reason for the overtime", "error");
+      toast(appUiText("Error"), appUiText("Please provide a reason for the overtime"), "error");
       return;
     }
     if (calculatedHours <= 0) {
-      toast("Error", "Overtime period must be greater than 0 hours", "error");
+      toast(appUiText("Error"), appUiText("Overtime period must be greater than 0 hours"), "error");
       return;
     }
 
@@ -154,16 +155,16 @@ export function useCreateOvertime({
       });
 
       if (!res.ok) {
-        toast("Error", res.error || "Failed to save overtime", "error");
+        toast(appUiText("Error"), res.error || appUiText("Failed to save overtime"), "error");
         return;
       }
 
       const empName = selectedEmployee?.display_name || selectedEmployee?.full_name || selectedEmployee?.first_name || "Employee";
-      toast("Success", `Logged ${calculatedHours}h overtime for ${empName}`, "success");
+      toast(appUiText("Success"), appUiText("Logged {{value0}}h overtime for {{value1}}", { value0: (calculatedHours), value1: (empName) }), "success");
       await onSaved?.();
       onBack();
     } catch (err: any) {
-      toast("Error", err.message || "Failed to save overtime", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to save overtime"), "error");
     } finally {
       setSaving(false);
     }

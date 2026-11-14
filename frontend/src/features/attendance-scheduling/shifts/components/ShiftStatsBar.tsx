@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 interface StatsBarProps {
   kpiTotalShiftsThisWeek: number;
   kpiCoveragePercentage: number;
@@ -19,13 +20,14 @@ export function ShiftStatsBar({
   totalShiftsCount,
   branchesCount,
 }: StatsBarProps) {
+  const $ui = useAppUiText();
   const stats = [
     {
       label: "Weekly Shifts",
       value: kpiTotalShiftsThisWeek,
       subtext: `${totalShiftsCount} total shifts in system`,
       icon: "ri-time-line",
-      color: "text-[#253C7D]",
+      color: "text-primary",
     },
     {
       label: "Staffing Coverage",
@@ -53,13 +55,13 @@ export function ShiftStatsBar({
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
       {stats.map((s) => (
-        <div key={s.label} className="bg-white border border-gray-100 rounded-xl p-4 shadow-2xs">
+        <div key={s.label} className="bg-white border border-border rounded-xl p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <i className={`${s.icon} ${s.color} text-xl`} />
-            <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">{s.label}</span>
+            <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{$ui(s.label)}</span>
           </div>
-          <p className="text-xl font-bold text-gray-900 mt-2">{s.value}</p>
-          <p className="text-[11px] text-gray-500 mt-0.5">{s.subtext}</p>
+          <p className="text-xl font-bold text-foreground mt-2">{s.value}</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{s.subtext}</p>
         </div>
       ))}
     </div>

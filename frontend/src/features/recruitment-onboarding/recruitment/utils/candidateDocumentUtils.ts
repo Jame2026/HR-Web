@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import type { Candidate, CandidateDocument, OfferLetter } from "../types";
 import { previewOfferLetterHtml, exportOfferLetterPdf } from "../exports/exportOfferLetterPdf";
@@ -89,7 +90,7 @@ export function openOfferDocumentPreview(
   try {
     const opened = previewOfferLetterHtml(offer);
     if (!opened) {
-      toast("Pop-up Blocked", "Opening printable PDF preview...", "info");
+      toast(appUiText("Pop-up Blocked"), appUiText("Opening printable PDF preview..."), "info");
       if (onExportPdf) {
         onExportPdf(offer);
       } else {
@@ -124,7 +125,7 @@ export async function downloadOfferDocument(
     } else {
       await exportOfferLetterWord(offer);
     }
-    toast("Document Exported", `Downloaded ${offer.offer_number} Word document.`, "success");
+    toast(appUiText("Document Exported"), appUiText("Downloaded {{value0}} Word document.", { value0: (offer.offer_number) }), "success");
   } else {
     if (onExportPdf) {
       onExportPdf(offer);

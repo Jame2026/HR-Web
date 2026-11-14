@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useId } from "react";
 import type { WorkLocation } from "../../types";
 import { TimeLogStatusSection } from "./TimeLogStatusSection";
@@ -41,16 +42,15 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
   employeeBranchName, sites = [], logSiteId = "", setLogSiteId,
   refreshingSites = false, handleRefreshSites,
 }: TimeLogInfoSectionProps) {
+  const $ui = useAppUiText();
   const id = useId();
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-gray-100 dark:border-slate-800 shadow-2xs space-y-5">
-      <div className="flex items-center gap-2 pb-3 border-b border-gray-100 dark:border-slate-800">
-        <span className="w-6 h-6 rounded-lg bg-[#253C7D]/10 text-[#253C7D] dark:text-sky-400 flex items-center justify-center text-xs">
+    <div className="bg-white rounded-2xl p-5 sm:p-6 border border-border shadow-2xs space-y-5">
+      <div className="flex items-center gap-2 pb-3 border-b border-border">
+        <span className="w-6 h-6 rounded-lg bg-primary/10 text-primary dark:text-sky-400 flex items-center justify-center text-xs">
           <i className="ri-time-line font-bold" />
         </span>
-        <h3 className="text-xs font-bold text-gray-900 dark:text-slate-100 uppercase tracking-wider">
-          Time Log Info
-        </h3>
+        <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">{$ui("Time Log Info")}</h3>
       </div>
 
       <div className="space-y-4.5">
@@ -58,23 +58,23 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
         {existingRecord && (
           <div className="p-3.5 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 rounded-xl space-y-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#253C7D] dark:text-sky-300">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-primary dark:text-sky-300">
                 <i className="ri-information-fill text-sm" />
-                <span>Existing Attendance Record Found for {date}</span>
+                <span>{$ui("Existing Attendance Record Found for")}{" "}{date}</span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-[#253C7D] dark:text-sky-300">
-                {existingRecord.clock_out ? "Punch Complete" : "Clocked In (Still Working)"}
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-primary dark:text-sky-300">
+                {existingRecord.clock_out ? $ui("Punch Complete") : $ui("Clocked In (Still Working)")}
               </span>
             </div>
-            <div className="text-[11px] text-gray-600 dark:text-slate-300 flex items-center gap-3 flex-wrap">
+            <div className="text-[11px] text-foreground flex items-center gap-3 flex-wrap">
               {existingRecord.clock_in && (
-                <span><strong>Check In:</strong> {formatClock12(existingRecord.clock_in)} ({existingRecord.status === "ontime" ? "On Time" : "Late"})</span>
+                <span><strong>{$ui("Check In:")}</strong> {$ui(formatClock12(existingRecord.clock_in))} ({existingRecord.status === "ontime" ? $ui("On Time") : $ui("Late")})</span>
               )}
               {existingRecord.clock_out && (
-                <span><strong>Check Out:</strong> {formatClock12(existingRecord.clock_out)}</span>
+                <span><strong>{$ui("Check Out:")}</strong> {$ui(formatClock12(existingRecord.clock_out))}</span>
               )}
               {existingRecord.notes && (
-                <span><strong>Note:</strong> {existingRecord.notes}</span>
+                <span><strong>{$ui("Note:")}</strong> {existingRecord.notes}</span>
               )}
             </div>
           </div>
@@ -83,8 +83,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
         {/* Row 1: Date & Work Site */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor={`${id}-date`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
-              Date <span className="text-rose-500">*</span>
+            <label htmlFor={`${id}-date`} className="block text-xs font-bold text-foreground mb-1.5">{$ui("Date")}<span className="text-rose-500">*</span>
             </label>
             <input
               id={`${id}-date`}
@@ -92,25 +91,23 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-slate-200 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer transition-all shadow-2xs"
+              className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer transition-all shadow-2xs"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor={`${id}-site`} className="block text-xs font-bold text-gray-700 dark:text-slate-300">
-                Work Site
-              </label>
+              <label htmlFor={`${id}-site`} className="block text-xs font-bold text-foreground">{$ui("Work Site")}</label>
               {handleRefreshSites && (
                 <button
                   type="button"
                   onClick={handleRefreshSites}
                   disabled={refreshingSites}
-                  className="text-[11px] text-gray-400 hover:text-[#253C7D] dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
-                  title="Reload sites from server"
+                  className="text-[11px] text-muted-foreground hover:text-primary dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
+                  title={$ui("Reload sites from server")}
                 >
-                  <i className={`ri-refresh-line text-xs ${refreshingSites ? "animate-spin text-[#253C7D]" : ""}`} />
-                  <span>Refresh</span>
+                  <i className={`ri-refresh-line text-xs ${refreshingSites ? "animate-spin text-primary" : ""}`} />
+                  <span>{$ui("Refresh")}</span>
                 </button>
               )}
             </div>
@@ -119,16 +116,16 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 id={`${id}-site`}
                 value={logSiteId}
                 onChange={(e) => setLogSiteId?.(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-slate-200 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer appearance-none transition-all pr-8 shadow-2xs"
+                className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer appearance-none transition-all pr-8 shadow-2xs"
               >
-                <option value="">Main Office {employeeBranchName ? `(${employeeBranchName})` : ""}</option>
+                <option value="">{$ui("Main Office")}{" "}{employeeBranchName ? $ui("({{value0}})", { value0: (employeeBranchName) }) : ""}</option>
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} {s.is_default ? "(Default Site)" : ""}
+                    {s.name} {s.is_default ? $ui("(Default Site)") : ""}
                   </option>
                 ))}
               </select>
-              <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none" />
+              <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none" />
             </div>
           </div>
         </div>
@@ -136,43 +133,42 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
         {/* Row 2: Time & Punch Type */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <fieldset>
-            <legend className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
-              Punch Time <span className="text-rose-500">*</span>
+            <legend className="block text-xs font-bold text-foreground mb-1.5">{$ui("Punch Time")}<span className="text-rose-500">*</span>
             </legend>
             <div className="flex items-center gap-2">
-              <div className="flex items-center bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-2 py-1 shadow-2xs">
+              <div className="flex items-center bg-muted border border-border rounded-xl px-2 py-1 shadow-2xs">
                 <input
-                  aria-label="Punch hour"
+                  aria-label={$ui("Punch hour")}
                   type="text"
                   maxLength={2}
                   value={hour}
                   onChange={(e) => setHour(e.target.value.replace(/\D/g, ""))}
                   onBlur={handleHourBlur}
-                  className="w-10 py-1 text-center font-mono text-sm font-black text-gray-900 dark:text-slate-100 bg-transparent focus:outline-none"
-                  title="Hours (01 - 12)"
+                  className="w-10 py-1 text-center font-mono text-sm font-black text-foreground bg-transparent focus:outline-none"
+                  title={$ui("Hours (01 - 12)")}
                 />
-                <span className="text-gray-400 font-bold px-0.5">:</span>
+                <span className="text-muted-foreground font-bold px-0.5">:</span>
                 <input
-                  aria-label="Punch minute"
+                  aria-label={$ui("Punch minute")}
                   type="text"
                   maxLength={2}
                   value={minute}
                   onChange={(e) => setMinute(e.target.value.replace(/\D/g, ""))}
                   onBlur={handleMinuteBlur}
-                  className="w-10 py-1 text-center font-mono text-sm font-black text-gray-900 dark:text-slate-100 bg-transparent focus:outline-none"
-                  title="Minutes (00 - 59)"
+                  className="w-10 py-1 text-center font-mono text-sm font-black text-foreground bg-transparent focus:outline-none"
+                  title={$ui("Minutes (00 - 59)")}
                 />
               </div>
 
-              <div className="inline-flex bg-gray-100 dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700">
+              <div className="inline-flex bg-muted p-1 rounded-xl border border-border">
                 <button
                   type="button"
                   aria-pressed={period === "AM"}
                   onClick={() => setPeriod("AM")}
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     period === "AM"
-                      ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-400 shadow-2xs"
-                      : "text-gray-500 hover:text-gray-800"
+                      ? "bg-white text-primary dark:text-sky-400 shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   AM
@@ -183,8 +179,8 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                   onClick={() => setPeriod("PM")}
                   className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     period === "PM"
-                      ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-400 shadow-2xs"
-                      : "text-gray-500 hover:text-gray-800"
+                      ? "bg-white text-primary dark:text-sky-400 shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   PM
@@ -194,8 +190,7 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
           </fieldset>
 
           <fieldset>
-            <legend className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
-              Punch Type <span className="text-rose-500">*</span>
+            <legend className="block text-xs font-bold text-foreground mb-1.5">{$ui("Punch Type")}<span className="text-rose-500">*</span>
             </legend>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -205,11 +200,10 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                   logType === "in"
                     ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 shadow-2xs"
-                    : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500 hover:bg-gray-50"
+                    : "bg-white border-border text-muted-foreground hover:bg-accent"
                 }`}
               >
-                <i className="ri-login-circle-line text-sm text-emerald-500" /> Time In (Check In)
-              </button>
+                <i className="ri-login-circle-line text-sm text-emerald-500" />{$ui("Time In (Check In)")}</button>
               <button
                 type="button"
                 aria-pressed={logType === "out"}
@@ -217,11 +211,10 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
                 className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                   logType === "out"
                     ? "bg-sky-50 dark:bg-sky-950/40 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 shadow-2xs"
-                    : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500 hover:bg-gray-50"
+                    : "bg-white border-border text-muted-foreground hover:bg-accent"
                 }`}
               >
-                <i className="ri-logout-circle-r-line text-sm text-sky-500" /> Time Out (Check Out)
-              </button>
+                <i className="ri-logout-circle-r-line text-sm text-sky-500" />{$ui("Time Out (Check Out)")}</button>
             </div>
           </fieldset>
         </div>
@@ -230,16 +223,14 @@ export const TimeLogInfoSection = memo(function TimeLogInfoSection({
 
         {/* Remark */}
         <div>
-          <label htmlFor={`${id}-remark`} className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1.5">
-            Remark
-          </label>
+          <label htmlFor={`${id}-remark`} className="block text-xs font-bold text-foreground mb-1.5">{$ui("Remark")}</label>
           <textarea
             id={`${id}-remark`}
             rows={3}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
-            placeholder="Enter optional notes, reason, or remark..."
-            className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-medium text-gray-800 dark:text-slate-200 focus:bg-white focus:outline-none focus:border-[#253C7D] transition-all resize-y shadow-2xs"
+            placeholder={$ui("Enter optional notes, reason, or remark...")}
+            className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary transition-all resize-y shadow-2xs"
           />
         </div>
       </div>

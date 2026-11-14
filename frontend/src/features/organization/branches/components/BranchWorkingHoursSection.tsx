@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect } from "react";
 import type { Branch } from "../types";
 import { toast } from "@/components/Toast";
@@ -13,6 +15,7 @@ interface Props {
 }
 
 export function BranchWorkingHoursSection({ branch, canManage = true }: Props) {
+  const $ui = useAppUiText();
   const [currentBranch, setCurrentBranch] = useState<BranchScheduleData>({
     id: branch.id,
     name: branch.name,
@@ -92,10 +95,10 @@ export function BranchWorkingHoursSection({ branch, canManage = true }: Props) {
     try {
       await saveBranchSchedule(currentBranch.id, formState);
       setCurrentBranch((prev) => ({ ...prev, ...formState }));
-      toast(`Working hours & policy updated for ${currentBranch.name}`, "success");
+      toast(appUiText("Working hours & policy updated for {{value0}}", { value0: (currentBranch.name) }), "success");
       setIsEditModalOpen(false);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update working hours", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update working hours"), "error");
     } finally {
       setSaving(false);
     }
@@ -106,21 +109,20 @@ export function BranchWorkingHoursSection({ branch, canManage = true }: Props) {
   return (
     <div className="space-y-4">
       {/* Top BU Header Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-xl border border-border px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Standard Working Hours — {currentBranch.name}
+            <h2 className="text-sm font-semibold text-foreground">{$ui("Standard Working Hours —")}{currentBranch.name}
             </h2>
             <span
               className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
                 isFourPunchCurrent
                   ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
-                  : "bg-[#253C7D]/10 dark:bg-sky-950/50 text-[#253C7D] dark:text-sky-300 border-[#253C7D]/20 dark:border-sky-800/60"
+                  : "bg-primary/10 dark:bg-sky-950/50 text-primary dark:text-sky-300 border-primary/20 dark:border-sky-800/60"
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${isFourPunchCurrent ? "bg-emerald-500" : "bg-[#253C7D] dark:bg-sky-400"}`} />
-              {isFourPunchCurrent ? "4 Punches / Day (Multi-Session)" : "2 Punches / Day (Standard)"}
+              <span className={`w-1.5 h-1.5 rounded-full ${isFourPunchCurrent ? "bg-emerald-500" : "bg-primary dark:bg-sky-400"}`} />
+              {isFourPunchCurrent ? $ui("4 Punches / Day (Multi-Session)") : $ui("2 Punches / Day (Standard)")}
             </span>
           </div>
         </div>
@@ -129,10 +131,10 @@ export function BranchWorkingHoursSection({ branch, canManage = true }: Props) {
           <button
             type="button"
             onClick={() => setIsEditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-medium rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-medium rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
           >
             <i className="ri-edit-line text-xs" />
-            <span>Edit Policy</span>
+            <span>{$ui("Edit Policy")}</span>
           </button>
         )}
       </div>

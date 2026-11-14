@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { syncCourseEnrollments, syncCourseRoom } from "./courseSync";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -39,7 +40,7 @@ export function useCourseMutations({
 
   const openNewCourse = (initialDate?: string) => {
     if (!canManage) {
-      toast("Permission Denied", "Only administrators and managers can create training courses.", "error");
+      toast(appUiText("Permission Denied"), appUiText("Only administrators and managers can create training courses."), "error");
       return;
     }
     const safeDate = typeof initialDate === "string" ? initialDate : new Date().toISOString().slice(0, 10);
@@ -168,7 +169,7 @@ export function useCourseMutations({
 
       if (retryErr) {
         setSaving(false);
-        toast("Error", "Failed to save course", "error");
+        toast(appUiText("Error"), appUiText("Failed to save course"), "error");
         return;
       }
       resData = retryData;
@@ -182,7 +183,7 @@ export function useCourseMutations({
     await syncCourseRoom(newCourse, savedCourseId, resolvedBranchId, actorName);
 
     setSaving(false);
-    toast("Success", editingCourseId ? "Course updated" : "Training session scheduled successfully", "success");
+    toast(appUiText("Success"), editingCourseId ? appUiText("Course updated") : appUiText("Training session scheduled successfully"), "success");
     logActivity({
       module: "training",
       action: editingCourseId ? "updated" : "created",
@@ -204,14 +205,14 @@ export function useCourseMutations({
   const deleteCourse = useCallback(
     async (course: Course) => {
       if (!canManage) return;
-      if (!confirm(`Delete "${course.title}"? It will be moved to the Recycle Bin and can be restored later.`)) return;
+      if (!confirm(appUiText("Delete \"{{value0}}\"? It will be moved to the Recycle Bin and can be restored later.", { value0: (course.title) }))) return;
 
       const { error } = await recordTable("training_courses")
         .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
         .eq("id", course.id);
 
       if (error) {
-        toast("Error", "Failed to delete course", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete course"), "error");
         return;
       }
 
@@ -219,7 +220,7 @@ export function useCourseMutations({
       const { error: releaseErr } = await asResult(api.delete(`/hr/training/courses/${course.id}/room-booking`));
       if (releaseErr) console.warn("Could not release the room booking for the deleted course:", releaseErr);
 
-      toast("Success", "Course moved to recycle bin", "success");
+      toast(appUiText("Success"), appUiText("Course moved to recycle bin"), "success");
       logActivity({
         module: "training",
         action: "deleted",

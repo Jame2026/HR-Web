@@ -1,9 +1,13 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useTranslation } from 'react-i18next';
+import { AppIcon } from '@/shared/components/ui/app-icon';
 import { memo } from "react";
 import type { Employee, AccountStatus, VisibleColumns, SortField, SortDirection, BiometricDeviceRef } from "../types";
 import { EmployeesTableRow } from "./EmployeesTableRow";
 
 interface EmployeesTableViewProps {
   employees: Employee[];
+  rowOffset?: number;
   accountStatus: Record<string, AccountStatus>;
   biometricDevices?: BiometricDeviceRef[];
   selectedIds: Set<string>;
@@ -33,17 +37,17 @@ const SkeletonBlock = ({ className }: { className: string }) => (
 );
 
 /** Preserves the employee directory grid while records are loading. */
-export const EmployeesTableSkeleton = () => (
-  <div className="w-full overflow-x-auto bg-white dark:bg-slate-900" aria-busy="true" aria-label="Loading employees" role="status">
+export const EmployeesTableSkeleton = () => { const $ui = useAppUiText(); return ((
+  <div className="w-full overflow-x-auto bg-white" aria-busy="true" aria-label={$ui("Loading employees")} role="status">
     <table className="w-full min-w-[1280px] text-left text-xs border-collapse">
-      <thead className="bg-white dark:bg-slate-800/60 border-b border-slate-200/90 dark:border-slate-700/60">
+      <thead className="bg-white border-b border-border">
         <tr>
           {Array.from({ length: 11 }, (_, index) => (
             <th key={index} className="px-3 py-2.5"><SkeletonBlock className={index < 2 ? "mx-auto h-4 w-5" : "h-4 w-20"} /></th>
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+      <tbody className="divide-y divide-border">
         {Array.from({ length: 10 }, (_, row) => (
           <tr key={row}>
             {Array.from({ length: 11 }, (_, column) => (
@@ -57,12 +61,15 @@ export const EmployeesTableSkeleton = () => (
         ))}
       </tbody>
     </table>
-    <span className="sr-only">Loading employees</span>
+    <span className="sr-only">{$ui("Loading employees")}</span>
   </div>
-);
+)); };
 
 export const EmployeesTableView = memo(function EmployeesTableView({
   employees,
+  rowOffset = 0,
+  sortField,
+  sortDirection,
   selectedIds,
   selectAll,
   canManage,
@@ -78,102 +85,38 @@ export const EmployeesTableView = memo(function EmployeesTableView({
   onDisable,
   onDeactivate,
 }: EmployeesTableViewProps) {
+  const $ui = useAppUiText();
+  const { t } = useTranslation();
+  const headers: { key: string; sort?: SortField }[] = [
+    { key: 'employee', sort: 'first_name' }, { key: 'position', sort: 'role' },
+    { key: 'division', sort: 'division' }, { key: 'department', sort: 'department' },
+    { key: 'joinDate', sort: 'join_date' }, { key: 'contract' }, { key: 'rate' }, { key: 'status', sort: 'status' },
+  ];
   return (
-    <div className="w-full overflow-x-auto bg-white dark:bg-slate-900">
-      <table className="w-full text-left text-xs border-collapse">
-        {/* ERP Table Header matching Screenshot 2 */}
-        <thead className="bg-white dark:bg-slate-800/60 border-b border-slate-200/90 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 font-semibold">
+    <div role="region" tabIndex={0} aria-label={t('employees.directory')} className="max-h-[65vh] w-full overflow-auto bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+      <table className="w-full min-w-[1100px] text-left text-[13px] border-separate border-spacing-0">
+        <thead className="sticky top-0 z-10 bg-muted text-xs font-medium text-muted-foreground shadow-sm">
           <tr>
-            <th className="py-2.5 px-3 w-10 text-center">
-              <input
-                type="checkbox"
-                checked={selectAll}
-                onChange={onSelectAll}
-                className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
-              />
+            <th scope="col" className="w-10 border-b border-border px-3 py-3 text-center">
+              <input aria-label={t('employees.selectAll')} type="checkbox" checked={selectAll} onChange={onSelectAll} className="size-4 accent-primary cursor-pointer" />
             </th>
-            <th className="py-2.5 px-2 w-12 text-center text-slate-500 dark:text-slate-400 font-medium">
-              No.
-            </th>
-            <th
-              onClick={() => onSort("first_name")}
-              className="py-2.5 px-3 min-w-[160px] cursor-pointer hover:text-[#253C7D] select-none"
-            >
-              <div className="flex items-center gap-1">
-                <span>Employee</span>
-                <i className="ri-arrow-up-down-line text-slate-400 dark:text-slate-500 text-xs" />
-              </div>
-            </th>
-            <th
-              onClick={() => onSort("role")}
-              className="py-2.5 px-3 min-w-[140px] cursor-pointer hover:text-[#253C7D] select-none"
-            >
-              <div className="flex items-center gap-1">
-                <span>Position</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th
-              onClick={() => onSort("division")}
-              className="py-2.5 px-3 min-w-[130px] cursor-pointer hover:text-[#253C7D] select-none"
-            >
-              <div className="flex items-center gap-1">
-                <span>Division</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th
-              onClick={() => onSort("department")}
-              className="py-2.5 px-3 min-w-[130px] cursor-pointer hover:text-[#253C7D] select-none"
-            >
-              <div className="flex items-center gap-1">
-                <span>Department</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th
-              onClick={() => onSort("join_date")}
-              className="py-2.5 px-3 min-w-[110px] cursor-pointer hover:text-[#253C7D] select-none"
-            >
-              <div className="flex items-center gap-1">
-                <span>Joining Date</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th className="py-2.5 px-3 min-w-[150px] select-none">
-              <div className="flex items-center gap-1">
-                <span>Contract</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th className="py-2.5 px-3 min-w-[120px] select-none">
-              <div className="flex items-center gap-1">
-                <span>Rate</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th
-              onClick={() => onSort("status")}
-              className="py-2.5 px-3 min-w-[100px] cursor-pointer hover:text-[#253C7D] select-none"
-            >
-              <div className="flex items-center gap-1">
-                <span>Status</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
-              </div>
-            </th>
-            <th className="py-2.5 px-3 w-16 text-center select-none">
-              <i className="ri-settings-4-line text-slate-400 text-sm" />
-            </th>
+            <th scope="col" className="w-10 border-b border-border px-2 py-3 text-center">#</th>
+            {headers.map(header => <th key={header.key} scope="col" aria-sort={header.sort ? (sortField === header.sort ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+              className="whitespace-nowrap border-b border-border px-3 py-3">
+              {header.sort ? <button type="button" onClick={() => onSort(header.sort!)} className="flex items-center gap-2 rounded py-1 text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {t(`employees.${header.key}`)}<AppIcon className={`ri-sort-line size-3.5 ${sortField === header.sort ? 'text-primary' : 'text-muted-foreground/60'}`} />
+              </button> : t(`employees.${header.key}`)}
+            </th>)}
+            <th scope="col" className="border-b border-border px-3 py-3 text-center"><span className="sr-only">{t('employees.actions')}</span></th>
           </tr>
         </thead>
-
         {/* Table Body */}
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-900">
+        <tbody className="bg-card">
           {employees.map((e, idx) => (
             <EmployeesTableRow
               key={e.id}
               employee={e}
-              index={idx}
+              index={rowOffset + idx}
               isSelected={selectedIds.has(e.id)}
               canManage={canManage}
               showSalary={showSalary}

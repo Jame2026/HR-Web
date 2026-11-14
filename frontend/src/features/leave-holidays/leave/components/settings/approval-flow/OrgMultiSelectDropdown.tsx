@@ -1,3 +1,5 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 
 export type DropdownOption = string | { label: string; value: string; badge?: string };
@@ -17,6 +19,7 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
   placeholder = "Select",
   className = "",
 }) => {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -47,7 +50,7 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
     const q = search.trim().toLowerCase();
     if (!q) return normalizedOptions;
     return normalizedOptions.filter(
-      (opt) => opt.label.toLowerCase().includes(q) || (opt.badge && opt.badge.toLowerCase().includes(q))
+      (opt) => (opt.label.toLowerCase().includes(q) || appUiText(opt.label).toLowerCase().includes(q)) || (opt.badge && opt.badge.toLowerCase().includes(q))
     );
   }, [normalizedOptions, search]);
 
@@ -83,22 +86,22 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
             setIsOpen((prev) => !prev);
           }
         }}
-        className={`w-full min-h-[34px] px-3 py-1 border rounded bg-white dark:bg-slate-800 flex items-center justify-between cursor-pointer transition-colors text-xs select-none ${
+        className={`w-full min-h-[34px] px-3 py-1 border rounded bg-white flex items-center justify-between cursor-pointer transition-colors text-xs select-none ${
           isOpen
-            ? "border-[#29ABE2] ring-1 ring-[#29ABE2]/30"
-            : "border-slate-300 dark:border-slate-700 hover:border-slate-400"
+            ? "border-primary ring-1 ring-primary/30"
+            : "border-input hover:border-slate-400"
         }`}
       >
         {value.length === 0 ? (
-          <span className="text-slate-400 dark:text-slate-500 font-normal">
-            {placeholder}
+          <span className="text-muted-foreground font-normal">
+            {$ui(placeholder)}
           </span>
         ) : (
           <div className="flex items-center flex-wrap gap-1 flex-1 py-0.5 pr-2">
             {value.map((item) => (
               <span
                 key={item}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-normal border border-slate-200/60 dark:border-slate-600"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-muted text-foreground text-xs font-normal border border-border"
               >
                 <span>{item}</span>
                 <button
@@ -107,8 +110,8 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
                     e.stopPropagation();
                     handleRemove(item);
                   }}
-                  className="text-slate-400 hover:text-rose-500 cursor-pointer text-xs leading-none"
-                  title={`Remove ${item}`}
+                  className="text-muted-foreground hover:text-rose-500 cursor-pointer text-xs leading-none"
+                  title={$ui("Remove {{value0}}", { value0: (item) })}
                 >
                   ×
                 </button>
@@ -118,26 +121,26 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
         )}
 
         <i
-          className={`ri-arrow-down-s-line text-slate-400 text-sm shrink-0 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-[#29ABE2]" : ""
+          className={`ri-arrow-down-s-line text-muted-foreground text-sm shrink-0 transition-transform duration-200 ${
+            isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
       </div>
 
       {/* Floating Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md shadow-xl text-xs overflow-hidden animate-in fade-in-50">
+        <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-border rounded-md shadow-xl text-xs overflow-hidden animate-in fade-in-50">
           {normalizedOptions.length > 5 && (
-            <div className="p-2 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
+            <div className="p-2 border-b border-border sticky top-0 bg-white z-10">
               <div className="relative">
-                <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
                 <input
                   type="text"
-                  placeholder="Search..."
+                  placeholder={$ui("Search...")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
-                  className="w-full pl-7 pr-2.5 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#29ABE2]"
+                  className="w-full pl-7 pr-2.5 py-1 text-xs border border-border rounded bg-muted text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -145,9 +148,7 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
 
           <div className="max-h-56 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-800/40">
             {filteredOptions.length === 0 ? (
-              <div className="px-3 py-3 text-center text-slate-400 text-xs">
-                No options found
-              </div>
+              <div className="px-3 py-3 text-center text-muted-foreground text-xs">{$ui("No options found")}</div>
             ) : (
               filteredOptions.map((opt) => {
                 const isSelected = value.includes(opt.value);
@@ -157,20 +158,20 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
                     onClick={() => handleToggle(opt.value)}
                     className={`px-3 py-2 flex items-center justify-between cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-sky-50 dark:bg-sky-950/40 text-[#29ABE2] font-semibold"
-                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                        ? "bg-sky-50 dark:bg-sky-950/40 text-primary font-semibold"
+                        : "text-foreground hover:bg-accent"
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span>{opt.label}</span>
+                      <span>{$ui(opt.label)}</span>
                       {opt.badge && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 border border-slate-200/60 dark:border-slate-600 font-normal">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-muted text-muted-foreground border border-border font-normal">
                           {opt.badge}
                         </span>
                       )}
                     </div>
                     {isSelected && (
-                      <i className="ri-check-line text-[#29ABE2] font-bold text-sm" />
+                      <i className="ri-check-line text-primary font-bold text-sm" />
                     )}
                   </div>
                 );

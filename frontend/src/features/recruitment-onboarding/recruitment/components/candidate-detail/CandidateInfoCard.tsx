@@ -29,7 +29,7 @@ export const CandidateInfoCard = memo(function CandidateInfoCard({
   onSaveNotes,
 }: CandidateInfoCardProps) {
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-7 shadow-xs space-y-7">
+    <div className="bg-white rounded-sm border border-border p-6 sm:p-7 shadow-xs space-y-7">
       {/* Section 1: Master Candidate Profile Details */}
       <CandidateMasterSummary candidate={candidate} />
 

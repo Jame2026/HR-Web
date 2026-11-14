@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { SmtpConfig } from "../../hooks/useSmtpSettings";
 import { SmtpField, SmtpInput } from "./SmtpFormControls";
@@ -13,10 +14,11 @@ export const SmtpSenderBlock: React.FC<SmtpSenderBlockProps> = ({
   fromName,
   onUpdate,
 }) => {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 shadow-xs space-y-4">
+    <div className="bg-white rounded-2xl border border-border p-5 shadow-xs space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <SmtpField label="Sender Email">
+        <SmtpField label={$ui("Sender Email")}>
           <SmtpInput
             id="smtp-from-email"
             type="email"
@@ -25,12 +27,12 @@ export const SmtpSenderBlock: React.FC<SmtpSenderBlockProps> = ({
             placeholder="noreply@yourcompany.com"
           />
         </SmtpField>
-        <SmtpField label="Sender Name">
+        <SmtpField label={$ui("Sender Name")}>
           <SmtpInput
             id="smtp-from-name"
             value={fromName}
             onChange={(v) => onUpdate("smtp_from_name", v)}
-            placeholder="HRM System"
+            placeholder={$ui("HRM System")}
           />
         </SmtpField>
       </div>

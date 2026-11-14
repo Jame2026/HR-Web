@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Candidate, HiringRequest, OfferAllowanceItem, OfferLetter } from "../../types";
 import { useSalaryProposalState } from "./proposal/useSalaryProposalState";
 import { ProposalDuplicateAlert } from "./proposal/ProposalDuplicateAlert";
@@ -28,6 +29,7 @@ export interface CreateSalaryProposalModalProps {
 }
 
 export function CreateSalaryProposalModal(props: CreateSalaryProposalModalProps) {
+  const $ui = useAppUiText();
   const { isOpen, onClose, candidate, candidates, hiringRequests } = props;
   const state = useSalaryProposalState(props);
 
@@ -35,16 +37,16 @@ export function CreateSalaryProposalModal(props: CreateSalaryProposalModalProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-border overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#172B4D] to-[#253C7D] text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-gradient-to-r from-[#172B4D] to-primary text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl">
               <i className="ri-money-dollar-circle-line" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold tracking-tight">Create Salary Proposal</h2>
-              <p className="text-xs text-blue-100/80">Step 1 of Offer Lifecycle &middot; Auto-bound with zero retyping</p>
+              <h2 className="text-base font-extrabold tracking-tight">{$ui("Create Salary Proposal")}</h2>
+              <p className="text-xs text-blue-100/80">{$ui("Step 1 of Offer Lifecycle &middot; Auto-bound with zero retyping")}</p>
             </div>
           </div>
           <button
@@ -109,14 +111,12 @@ export function CreateSalaryProposalModal(props: CreateSalaryProposalModalProps)
           />
 
           {/* Footer Actions */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-bold text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={
@@ -125,11 +125,9 @@ export function CreateSalaryProposalModal(props: CreateSalaryProposalModalProps)
                 !state.activeCandidate ||
                 (state.eligibleCandidates.length === 0 && !candidate)
               }
-              className="px-5 py-2.5 text-xs font-extrabold text-white bg-[#253C7D] hover:bg-[#1e3066] rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-5 py-2.5 text-xs font-extrabold text-primary-foreground bg-primary hover:bg-[#1e3066] rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {state.submitting ? <i className="ri-loader-4-line animate-spin" /> : <i className="ri-send-plane-2-line" />}
-              Send Form to HR Division for Review
-            </button>
+              {state.submitting ? <i className="ri-loader-4-line animate-spin" /> : <i className="ri-send-plane-2-line" />}{$ui("Send Form to HR Division for Review")}</button>
           </div>
         </form>
       </div>

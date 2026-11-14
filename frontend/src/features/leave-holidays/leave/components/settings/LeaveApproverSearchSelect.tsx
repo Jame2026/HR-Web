@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect, useMemo } from "react";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
@@ -11,6 +12,7 @@ export function LeaveApproverSearchSelect({
   availableEmployees,
   onAddApprover,
 }: LeaveApproverSearchSelectProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export function LeaveApproverSearchSelect({
     <div className="relative z-30 pt-1" ref={containerRef}>
       {/* Search Input Bar */}
       <div className="relative flex items-center">
-        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-slate-400">
+        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-muted-foreground">
           <i className="ri-search-line text-sm" />
         </div>
 
@@ -81,8 +83,8 @@ export function LeaveApproverSearchSelect({
             if (!isOpen) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Search employee by name, role, or department to add..."
-          className="w-full pl-9 pr-24 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#0088cc] focus:border-[#0088cc] focus:ring-2 focus:ring-[#0088cc]/15 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 transition-all outline-none shadow-2xs"
+          placeholder={$ui("Search employee by name, role, or department to add...")}
+          className="w-full pl-9 pr-24 py-2.5 bg-white border border-border hover:border-[#0088cc] focus:border-[#0088cc] focus:ring-2 focus:ring-[#0088cc]/15 rounded-xl text-xs font-medium text-foreground placeholder-slate-400 transition-all outline-none shadow-2xs"
         />
 
         <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -93,8 +95,8 @@ export function LeaveApproverSearchSelect({
                 setSearch("");
                 inputRef.current?.focus();
               }}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-md transition-colors cursor-pointer text-xs"
-              title="Clear search"
+              className="p-1 text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer text-xs"
+              title={$ui("Clear search")}
             >
               <i className="ri-close-circle-fill text-sm" />
             </button>
@@ -105,9 +107,9 @@ export function LeaveApproverSearchSelect({
               setIsOpen((prev) => !prev);
               if (!isOpen) inputRef.current?.focus();
             }}
-            className="px-2 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+            className="px-2 py-1 bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
           >
-            <span>{cleanEmployees.length} staff</span>
+            <span>{cleanEmployees.length}{" "}{$ui("staff")}</span>
             <i
               className={`ri-arrow-down-s-line text-xs transition-transform duration-200 ${
                 isOpen ? "rotate-180" : ""
@@ -119,32 +121,28 @@ export function LeaveApproverSearchSelect({
 
       {/* Floating Dropdown Popover */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
+        <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-border rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
           {/* Header pill */}
-          <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+          <div className="px-3.5 py-2 bg-muted border-b border-border flex items-center justify-between text-[11px] text-muted-foreground font-semibold">
             <span>
               {search.trim()
-                ? `Search results (${filtered.length})`
-                : `Select an approver (${filtered.length} available)`}
+                ? $ui("Search results ({{value0}})", { value0: (filtered.length) })
+                : $ui("Select an approver ({{value0}} available)", { value0: (filtered.length) })}
             </span>
-            <span className="text-[10px] text-slate-400 font-normal">
-              Click to add to step
-            </span>
+            <span className="text-[10px] text-muted-foreground font-normal">{$ui("Click to add to step")}</span>
           </div>
 
           {/* List */}
           <div className="overflow-y-auto max-h-64 p-1.5 divide-y divide-slate-50 dark:divide-slate-800/60 overscroll-contain">
             {filtered.length === 0 ? (
-              <div className="py-8 px-4 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-lg">
+              <div className="py-8 px-4 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground text-lg">
                   <i className="ri-user-search-line" />
                 </div>
                 <div>
-                  <p className="font-semibold text-slate-600 dark:text-slate-300">
-                    No employees found
-                  </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {search ? `No match for "${search}"` : "All employees are already added"}
+                  <p className="font-semibold text-foreground">{$ui("No employees found")}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {search ? $ui("No match for \"{{value0}}\"", { value0: (search) }) : $ui("All employees are already added")}
                   </p>
                 </div>
               </div>
@@ -163,7 +161,7 @@ export function LeaveApproverSearchSelect({
                         <img
                           src={e.avatar_url}
                           alt={name}
-                          className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                          className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
                         />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 to-[#0088cc] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
@@ -172,17 +170,17 @@ export function LeaveApproverSearchSelect({
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#0088cc] transition-colors truncate">
+                          <span className="font-bold text-foreground group-hover:text-[#0088cc] transition-colors truncate">
                             {name}
                           </span>
                           {e.department && (
-                            <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0 uppercase tracking-wide">
+                            <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-muted text-muted-foreground shrink-0 uppercase tracking-wide">
                               {e.department}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500 font-medium truncate mt-0.5">
-                          {e.position || e.role || "Staff Member"}
+                        <div className="text-[11px] text-muted-foreground font-medium truncate mt-0.5">
+                          {e.position || e.role || $ui("Staff Member")}
                         </div>
                       </div>
                     </div>
@@ -190,7 +188,7 @@ export function LeaveApproverSearchSelect({
                     <div className="shrink-0 flex items-center">
                       <span className="px-2.5 py-1 rounded-lg bg-[#0088cc] text-white text-[11px] font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 shadow-2xs transition-all transform group-hover:translate-x-0 translate-x-1">
                         <i className="ri-add-line text-xs" />
-                        <span>Add</span>
+                        <span>{$ui("Add")}</span>
                       </span>
                     </div>
                   </div>

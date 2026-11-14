@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate } from "../../types";
 import { useCandidateCvBank } from "./cv-bank/useCandidateCvBank";
@@ -23,6 +24,7 @@ export const CandidateCvBankModal = memo(function CandidateCvBankModal({
   isSuperAdmin = true,
   isAdmin = false,
 }: CandidateCvBankModalProps) {
+  const $ui = useAppUiText();
   const bank = useCandidateCvBank(candidates, onRefresh);
 
   if (!isOpen) return null;
@@ -30,7 +32,7 @@ export const CandidateCvBankModal = memo(function CandidateCvBankModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-2xl shadow-2xl border border-border w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -41,14 +43,11 @@ export const CandidateCvBankModal = memo(function CandidateCvBankModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-white">Candidate CV Repository &amp; Settings</h2>
+                <h2 className="text-base font-bold text-white">{$ui("Candidate CV Repository & Settings")}</h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                  {bank.totalWithCv} Uploaded CVs
-                </span>
+                  {bank.totalWithCv}{$ui("Uploaded CVs")}</span>
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Centralized document bank and OCR ingestion rules for all candidate resumes
-              </p>
+              <p className="text-xs text-slate-300 mt-0.5">{$ui("Centralized document bank and OCR ingestion rules for all candidate resumes")}</p>
             </div>
           </div>
 
@@ -61,7 +60,7 @@ export const CandidateCvBankModal = memo(function CandidateCvBankModal({
                   bank.activeTab === "repository" ? "bg-blue-600 text-white shadow-xs" : "text-slate-300 hover:text-white"
                 }`}
               >
-                <i className="ri-file-list-3-line mr-1" /> All Resumes ({bank.totalWithCv})
+                <i className="ri-file-list-3-line mr-1" />{" "}{$ui("All Resumes (")}{bank.totalWithCv})
               </button>
               <button
                 type="button"
@@ -70,15 +69,14 @@ export const CandidateCvBankModal = memo(function CandidateCvBankModal({
                   bank.activeTab === "settings" ? "bg-blue-600 text-white shadow-xs" : "text-slate-300 hover:text-white"
                 }`}
               >
-                <i className="ri-settings-4-line mr-1" /> CV Ingestion Rules
-              </button>
+                <i className="ri-settings-4-line mr-1" />{$ui("CV Ingestion Rules")}</button>
             </div>
 
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors cursor-pointer ml-1"
-              title="Close"
+              title={$ui("Close")}
             >
               <i className="ri-close-line text-base" />
             </button>

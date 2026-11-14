@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { LeaveApprovalFlowStep } from "../../../services/leaveApprovalGroupService";
@@ -20,6 +21,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
   stepIndex = 1,
   employees = [],
 }) => {
+  const $ui = useAppUiText();
   const [approvalCondition, setApprovalCondition] = useState<"AND" | "OR" | "CC">("AND");
   const [flowTitle, setFlowTitle] = useState("Notified to");
   const [flowType, setFlowType] = useState<string>("Line Supervisor");
@@ -106,11 +108,9 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in-50">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl w-full max-w-lg overflow-hidden text-xs">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-sm font-bold text-[#29ABE2] tracking-wide uppercase">
-            APPROVAL FLOW
-          </h2>
+      <div className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-lg overflow-hidden text-xs">
+        <div className="px-6 py-4 border-b border-border">
+          <h2 className="text-sm font-bold text-primary tracking-wide uppercase">{$ui("APPROVAL FLOW")}</h2>
         </div>
 
         <form onSubmit={handleDone} className="p-6 space-y-3.5">
@@ -136,21 +136,21 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
             dynamicEmployees={dynamicEmployees}
           />
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <div className="pt-4 border-t border-border flex items-center justify-end gap-2">
             <button
               type="submit"
-              className="px-4 py-1.5 bg-[#29ABE2] hover:bg-sky-600 text-white font-medium rounded flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+              className="px-4 py-1.5 bg-primary hover:bg-sky-600 text-primary-foreground font-medium rounded flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
             >
               <i className="ri-checkbox-circle-line text-sm" />
-              <span>Done</span>
+              <span>{$ui("Done")}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium rounded flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+              className="px-4 py-1.5 bg-white hover:bg-accent border border-input text-foreground font-medium rounded flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
             >
               <i className="ri-close-line text-sm" />
-              <span>Cancel</span>
+              <span>{$ui("Cancel")}</span>
             </button>
           </div>
         </form>

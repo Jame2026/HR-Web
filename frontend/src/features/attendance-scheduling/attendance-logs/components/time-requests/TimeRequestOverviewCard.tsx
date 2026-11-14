@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { TimeRequest } from "../../types";
 
@@ -9,9 +11,9 @@ function parseDateSegments(dateStr?: string | null) {
   if (!dateStr) return { weekday: "—", day: "—", monthYear: "—" };
   const d = new Date(dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`);
   if (Number.isNaN(d.getTime())) return { weekday: "—", day: "—", monthYear: "—" };
-  const weekday = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+  const weekday = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" }).toUpperCase();
   const day = String(d.getDate()).padStart(2, "0");
-  const monthYear = d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const monthYear = d.toLocaleDateString(getUiLocale("en-US"), { month: "short", year: "numeric" });
   return { weekday, day, monthYear };
 }
 
@@ -37,6 +39,7 @@ function calcDuration(timeIn?: string | null, timeOut?: string | null) {
 }
 
 export const TimeRequestOverviewCard = memo(function TimeRequestOverviewCard({ request: r }: TimeRequestOverviewCardProps) {
+  const $ui = useAppUiText();
   const dateSegments = useMemo(() => parseDateSegments(r.date), [r.date]);
   const inTimeFormatted = formatTime(r.requested_time_in);
   const outTimeFormatted = formatTime(r.requested_time_out);
@@ -48,37 +51,35 @@ export const TimeRequestOverviewCard = memo(function TimeRequestOverviewCard({ r
   return (
     <div className="space-y-2.5">
       {/* Hero Overview Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 sm:p-3 shadow-2xs">
+      <div className="bg-white border border-border rounded-lg p-2.5 sm:p-3 shadow-2xs">
         <div className="flex items-center gap-3 sm:gap-4">
-          <div className="shrink-0 text-center px-2 py-1 sm:px-2.5 sm:py-1 bg-slate-50 dark:bg-slate-800/60 rounded-md border border-slate-100 dark:border-slate-800 min-w-[48px] sm:min-w-[54px]">
-            <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+          <div className="shrink-0 text-center px-2 py-1 sm:px-2.5 sm:py-1 bg-muted rounded-md border border-border min-w-[48px] sm:min-w-[54px]">
+            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
               {dateSegments.weekday}
             </p>
-            <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight my-0.5">
+            <p className="text-base sm:text-lg font-black text-foreground leading-tight my-0.5">
               {dateSegments.day}
             </p>
-            <p className="text-[9px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+            <p className="text-[9px] text-muted-foreground font-medium whitespace-nowrap">
               {dateSegments.monthYear}
             </p>
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-              {requestTypeLabel}
+            <h2 className="text-xs sm:text-sm font-bold text-foreground truncate">
+              {$ui(requestTypeLabel)}
             </h2>
 
             <div className="flex items-center gap-2.5 sm:gap-4 mt-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                <i className="ri-checkbox-circle-fill text-xs" />
-                In {inTimeFormatted}
+                <i className="ri-checkbox-circle-fill text-xs" />{$ui("In")}{inTimeFormatted}
               </span>
 
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                <i className="ri-logout-circle-r-line text-xs" />
-                Out {outTimeFormatted}
+                <i className="ri-logout-circle-r-line text-xs" />{$ui("Out")}{outTimeFormatted}
               </span>
 
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground">
                 <i className="ri-time-line text-xs" />
                 {duration}
               </span>
@@ -88,38 +89,30 @@ export const TimeRequestOverviewCard = memo(function TimeRequestOverviewCard({ r
       </div>
 
       {/* Time Information Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xs overflow-hidden">
-        <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-slate-100 dark:border-slate-800">
-          <i className="ri-time-line text-[#253C7D] dark:text-blue-400 text-xs" />
-          <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-            Time Information
-          </h3>
+      <div className="bg-white border border-border rounded-lg shadow-2xs overflow-hidden">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-border">
+          <i className="ri-time-line text-primary dark:text-blue-400 text-xs" />
+          <h3 className="text-xs font-bold text-foreground">{$ui("Time Information")}</h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 py-1.5 px-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border py-1.5 px-1">
           <div className="py-1 px-2 text-center">
-            <p className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-              Check-in Time
-            </p>
-            <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+            <p className="text-[10px] font-medium text-muted-foreground">{$ui("Check-in Time")}</p>
+            <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">
               {inTimeFormatted}
             </p>
           </div>
 
           <div className="py-1 px-2 text-center">
-            <p className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-              Check-out Time
-            </p>
-            <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+            <p className="text-[10px] font-medium text-muted-foreground">{$ui("Check-out Time")}</p>
+            <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">
               {outTimeFormatted}
             </p>
           </div>
 
           <div className="py-1 px-2 text-center">
-            <p className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-              Total Duration
-            </p>
-            <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+            <p className="text-[10px] font-medium text-muted-foreground">{$ui("Total Duration")}</p>
+            <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">
               {duration}
             </p>
           </div>

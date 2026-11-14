@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Job } from "../types";
@@ -10,18 +11,18 @@ export async function executeSaveJob(
   branches: any[]
 ): Promise<boolean> {
   if (!jobForm.title || !jobForm.department) {
-    toast("Validation Error", "Title and department are required.", "error");
+    toast(appUiText("Validation Error"), appUiText("Title and department are required."), "error");
     return false;
   }
 
   const salaryMin = jobForm.salary_min === "" || jobForm.salary_min == null ? null : Number(jobForm.salary_min);
   const salaryMax = jobForm.salary_max === "" || jobForm.salary_max == null ? null : Number(jobForm.salary_max);
   if ([salaryMin, salaryMax].some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {
-    toast("Validation Error", "Salary values must be valid non-negative numbers.", "error");
+    toast(appUiText("Validation Error"), appUiText("Salary values must be valid non-negative numbers."), "error");
     return false;
   }
   if (salaryMin !== null && salaryMax !== null && salaryMin > salaryMax) {
-    toast("Validation Error", "Minimum salary cannot exceed maximum salary.", "error");
+    toast(appUiText("Validation Error"), appUiText("Minimum salary cannot exceed maximum salary."), "error");
     return false;
   }
 
@@ -44,12 +45,12 @@ export async function executeSaveJob(
 
   if (editingJob) {
     await api.put(`/recruitment/jobs/${editingJob.id}`, payload);
-    toast("Job Updated", `"${jobForm.title}" saved.`, "success");
+    toast(appUiText("Job Updated"), appUiText("\"{{value0}}\" saved.", { value0: (jobForm.title) }), "success");
   } else {
     const key = createKeys.get(jobForm) || crypto.randomUUID();
     createKeys.set(jobForm, key);
     await api.post("/recruitment/jobs", payload, { headers: { "Idempotency-Key": key } });
-    toast("Job Posted", `"${jobForm.title}" is now open.`, "success");
+    toast(appUiText("Job Posted"), appUiText("\"{{value0}}\" is now open.", { value0: (jobForm.title) }), "success");
   }
 
   return true;

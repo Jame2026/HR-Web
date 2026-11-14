@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -61,7 +62,7 @@ export function useOnboardingJourneyMutations({
 
       const existing = requests.find((r) => r.employee_id === startEmployeeId);
       if (existing) {
-        toast("Already Onboarded", `This employee already has an onboarding record (${existing.status === "completed" ? "Completed" : existing.status}).`, "error");
+        toast(appUiText("Already Onboarded"), appUiText("This employee already has an onboarding record ({{value0}}).", { value0: (existing.status === "completed" ? "Completed" : existing.status) }), "error");
         return;
       }
 
@@ -69,24 +70,24 @@ export function useOnboardingJourneyMutations({
       const { data: dbCheck } = await recordTable("onboarding_requests").select("id, status").eq("employee_id", startEmployeeId).maybeSingle();
       if (dbCheck) {
         setStarting(false);
-        toast("Already Onboarded", "This employee already has an onboarding record in the database.", "error");
+        toast(appUiText("Already Onboarded"), appUiText("This employee already has an onboarding record in the database."), "error");
         return;
       }
 
       const { data, error } = await startOnboardingForEmployee(startEmployeeId, actorName, selectedDocNames);
       setStarting(false);
       if (error) {
-        toast("Error", "Failed to start onboarding journey", "error");
+        toast(appUiText("Error"), appUiText("Failed to start onboarding journey"), "error");
         return;
       }
 
       const emp = employees.find((x) => x.id === startEmployeeId);
       const empName = formatKhmerFullName(emp);
-      toast("Journey Started", `Onboarding started for ${empName}`, "success");
+      toast(appUiText("Journey Started"), appUiText("Onboarding started for {{value0}}", { value0: (empName) }), "success");
 
       if (emp?.branch_id && selectedBranchId !== "all" && selectedBranchId !== emp.branch_id && isSuperAdmin) {
         setSelectedBranchId(emp.branch_id);
-        toast("Branch Switched", `Switched to ${emp?.branches?.name || "branch"} to view ${empName}'s onboarding journey.`, "info");
+        toast(appUiText("Branch Switched"), appUiText("Switched to {{value0}} to view {{value1}}'s onboarding journey.", { value0: (emp?.branches?.name || "branch"), value1: (empName) }), "info");
       }
 
       logActivity({
@@ -119,7 +120,7 @@ export function useOnboardingJourneyMutations({
   const handleDeleteRequest = useCallback(
     async (req: OnboardingRequest) => {
       const empName = formatKhmerFullName(req.employees);
-      if (!confirm(`Are you sure you want to remove the onboarding journey for ${empName}? This will delete this onboarding request and its documents.`)) return;
+      if (!confirm(appUiText("Are you sure you want to remove the onboarding journey for {{value0}}? This will delete this onboarding request and its documents.", { value0: (empName) }))) return;
 
       try {
         const now = new Date().toISOString();
@@ -130,10 +131,10 @@ export function useOnboardingJourneyMutations({
         ]);
 
         if (error || taskErr) {
-          toast("Error", "Failed to delete onboarding record: " + (error?.message || taskErr?.message), "error");
+          toast(appUiText("Error"), "Failed to delete onboarding record: " + (error?.message || taskErr?.message), "error");
         } else {
           setRequests((prev) => prev.filter((r) => r.id !== req.id));
-          toast("Record Deleted", `Onboarding record & checklist for ${empName} moved to Recycle Bin.`, "success");
+          toast(appUiText("Record Deleted"), appUiText("Onboarding record & checklist for {{value0}} moved to Recycle Bin.", { value0: (empName) }), "success");
           logActivity({
             module: "onboarding",
             action: "deleted",
@@ -146,7 +147,7 @@ export function useOnboardingJourneyMutations({
           loadData();
         }
       } catch {
-        toast("Error", "Failed to delete onboarding record", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete onboarding record"), "error");
       }
     },
     [actorName, roleName, loadData, setRequests]
@@ -156,7 +157,7 @@ export function useOnboardingJourneyMutations({
     async (req: OnboardingRequest) => {
       const toInsert = buildDefaultDocumentInserts(req, documents);
       if (toInsert.length === 0) {
-        toast("Up to Date", "All standard checklist items are already present", "info");
+        toast(appUiText("Up to Date"), appUiText("All standard checklist items are already present"), "info");
         return;
       }
 
@@ -169,9 +170,9 @@ export function useOnboardingJourneyMutations({
       }
 
       if (error) {
-        toast("Error", "Failed to populate checklist items", "error");
+        toast(appUiText("Error"), appUiText("Failed to populate checklist items"), "error");
       } else {
-        toast("Checklist Loaded", `Added ${toInsert.length} standard checklist items & task assignments`, "success");
+        toast(appUiText("Checklist Loaded"), appUiText("Added {{value0}} standard checklist items & task assignments", { value0: (toInsert.length) }), "success");
         loadData();
       }
     },

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { EditHiringFormData } from "./types";
 
@@ -10,62 +11,55 @@ export const OrgPlacementFields: React.FC<OrgPlacementFieldsProps> = ({
   formData,
   onChange,
 }) => {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Code BU */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Code BU (Business Unit Code)
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Code BU (Business Unit Code)")}</label>
         <input
           type="text"
           value={formData.code_bu}
           onChange={(e) => onChange("code_bu", e.target.value)}
-          placeholder="e.g. BU-HQ, BU-HR, BU-OPS, BU-PINEX"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. BU-HQ, BU-HR, BU-OPS, BU-PINEX")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-mono font-bold text-foreground focus:outline-none focus:border-primary"
         />
       </div>
 
       {/* BU Full Name */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          BU Full Name
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("BU Full Name")}</label>
         <input
           type="text"
           value={formData.bu_full_name}
           onChange={(e) => onChange("bu_full_name", e.target.value)}
-          placeholder="e.g. Corporate Headquarters, HR Division, Pinex Agro"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. Corporate Headquarters, HR Division, Pinex Agro")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-bold text-foreground focus:outline-none focus:border-primary"
         />
       </div>
 
       {/* Handle BU */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Handle BU (Operating Unit Handle)
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Handle BU (Operating Unit Handle)")}</label>
         <input
           type="text"
           value={formData.handle_bu}
           onChange={(e) => onChange("handle_bu", e.target.value)}
-          placeholder="e.g. BU-HQ, BU-HR, BU-OPS"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. BU-HQ, BU-HR, BU-OPS")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-bold text-foreground focus:outline-none focus:border-primary"
         />
       </div>
 
       {/* Division */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Division
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Division")}</label>
         <input
           type="text"
           list="division-options"
           value={formData.division}
           onChange={(e) => onChange("division", e.target.value)}
-          placeholder="e.g. Technology & Operations, Human Resources"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. Technology & Operations, Human Resources")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-bold text-foreground focus:outline-none focus:border-primary"
         />
         <datalist id="division-options">
           <option value="Technology & Operations" />
@@ -80,16 +74,14 @@ export const OrgPlacementFields: React.FC<OrgPlacementFieldsProps> = ({
 
       {/* Department */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Department
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Department")}</label>
         <input
           type="text"
           list="department-options"
           value={formData.department}
           onChange={(e) => onChange("department", e.target.value)}
-          placeholder="e.g. Software Development, IT, HR, Production"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. Software Development, IT, HR, Production")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-bold text-foreground focus:outline-none focus:border-primary"
         />
         <datalist id="department-options">
           <option value="Software Development" />
@@ -106,43 +98,37 @@ export const OrgPlacementFields: React.FC<OrgPlacementFieldsProps> = ({
 
       {/* Position */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Position / Job Title
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Position / Job Title")}</label>
         <input
           type="text"
           value={formData.position}
           onChange={(e) => onChange("position", e.target.value)}
-          placeholder="e.g. Senior Software Engineer"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. Senior Software Engineer")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-bold text-foreground focus:outline-none focus:border-primary"
         />
       </div>
 
       {/* Site (Physical Workplace Station) */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Workplace Site
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Workplace Site")}</label>
         <input
           type="text"
           readOnly
           value={formData.site}
-          placeholder="Auto-assigned from Part 2 above"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-not-allowed select-none"
+          placeholder={$ui("Auto-assigned from Part 2 above")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-muted border border-border text-xs font-bold text-foreground cursor-not-allowed select-none"
         />
       </div>
 
       {/* Working Location (City / Province) */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Working Location (City / Region)
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Working Location (City / Region)")}</label>
         <input
           type="text"
           value={formData.working_location}
           onChange={(e) => onChange("working_location", e.target.value)}
-          placeholder="e.g. Phnom Penh, Siem Reap, Sihanoukville"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("e.g. Phnom Penh, Siem Reap, Sihanoukville")}
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-input text-xs font-bold text-foreground focus:outline-none focus:border-primary"
         />
       </div>
     </div>

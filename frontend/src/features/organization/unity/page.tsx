@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUnityApps } from "./hooks/useUnityApps";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { UnityStatsCards } from "./components/UnityStatsCards";
@@ -7,6 +8,7 @@ import { UnityCostBreakdown } from "./components/UnityCostBreakdown";
 import AppDetailPanel from "./components/AppDetailPanel";
 
 export default function UnityApps() {
+  const $ui = useAppUiText();
   const {
     apps,
     accesses,
@@ -43,8 +45,8 @@ export default function UnityApps() {
     <div className="p-6 lg:p-10 min-h-screen bg-[#F8F9FB] dark:bg-[#0b0f19]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-[#1A1A1A]">Unity Apps</h1>
-          <p className="text-[13px] text-gray-500 mt-1">Integrated workplace apps &mdash; manage access, track usage, control costs</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-[#1A1A1A]">{$ui("Unity Apps")}</h1>
+          <p className="text-[13px] text-muted-foreground mt-1">{$ui("Integrated workplace apps &mdash; manage access, track usage, control costs")}</p>
         </div>
       </div>
 
@@ -55,7 +57,7 @@ export default function UnityApps() {
         totalMonthlyCost={totalMonthlyCost}
       />
 
-      <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-xl w-fit max-w-full overflow-x-auto">
+      <div className="flex gap-1 mb-6 bg-muted p-1 rounded-xl w-fit max-w-full overflow-x-auto">
         {[
           { key: "directory", label: "App Directory" },
           { key: "activity", label: "Live Activity" },
@@ -65,10 +67,10 @@ export default function UnityApps() {
             key={t.key}
             onClick={() => setActiveTab(t.key as typeof activeTab)}
             className={`px-4 py-2 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-              activeTab === t.key ? "bg-white text-[#253C7D]" : "text-gray-500 hover:text-gray-700"
+              activeTab === t.key ? "bg-white text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {t.label}
+            {$ui(t.label)}
           </button>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
@@ -11,6 +12,7 @@ import { Pagination } from "./components/Pagination";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 
 export default function DisciplinaryPage() {
+  const $ui = useAppUiText();
   const location = useLocation();
   const navigate = useNavigate();
   const { can } = usePermissions();
@@ -51,8 +53,8 @@ export default function DisciplinaryPage() {
   if (loading && filteredRecords.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading warning records...</p>
+        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading warning records...")}</p>
       </div>
     );
   }
@@ -112,7 +114,7 @@ export default function DisciplinaryPage() {
         canViewComplaints={canViewComplaints}
       />
 
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs">
+      <div className="bg-white border border-border rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs">
         {/* Warning Filter Bar with Date Filters (Presets + Custom) */}
         <WarningFilterBar
           searchQuery={searchQuery}

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback, useState, type FormEvent } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -34,7 +35,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
       }
 
       if (!resolvedFirstName && !resolvedFullName) {
-        toast("Required fields", "Please fill in employee full name.", "error");
+        toast(appUiText("Required fields"), appUiText("Please fill in employee full name."), "error");
         return;
       }
       setSubmitting(true);
@@ -83,8 +84,8 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
 
             if (dupPhoneEmp) {
               toast(
-                "Phone Number Already Registered",
-                `An employee (${formatKhmerFullName(dupPhoneEmp)}) already has the phone number "${cleanPhone}". Duplicate phone numbers are not allowed.`,
+                appUiText("Phone Number Already Registered"),
+                appUiText("An employee ({{value0}}) already has the phone number \"{{value1}}\". Duplicate phone numbers are not allowed.", { value0: (formatKhmerFullName(dupPhoneEmp)), value1: (cleanPhone) }),
                 "error"
               );
               setSubmitting(false);
@@ -99,8 +100,8 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           if (duplicates.email) {
             const dupEmailEmp = duplicates.email;
             toast(
-              "Email Already Registered",
-              `An employee (${formatKhmerFullName(dupEmailEmp)}) already has the email "${cleanEmail}". Duplicate emails are not allowed.`,
+              appUiText("Email Already Registered"),
+              appUiText("An employee ({{value0}}) already has the email \"{{value1}}\". Duplicate emails are not allowed.", { value0: (formatKhmerFullName(dupEmailEmp)), value1: (cleanEmail) }),
               "error"
             );
             setSubmitting(false);
@@ -129,8 +130,8 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           const dupCodeEmp = directory.find((employee) => employee.id !== editingEmployeeId && employee.employee_code?.toLowerCase() === candidateEmpCode.toLowerCase());
           if (dupCodeEmp) {
             toast(
-              "Employee Code Already Exists",
-              `An employee (${formatKhmerFullName(dupCodeEmp)}) already has the employee code "${candidateEmpCode}". Employee code must be unique.`,
+              appUiText("Employee Code Already Exists"),
+              appUiText("An employee ({{value0}}) already has the employee code \"{{value1}}\". Employee code must be unique.", { value0: (formatKhmerFullName(dupCodeEmp)), value1: (candidateEmpCode) }),
               "error"
             );
             setSubmitting(false);
@@ -282,7 +283,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
             templateId: form.schedule_template_id?.trim() || null,
           });
 
-          toast("Updated", `${resolvedFullName} has been updated.`, "success");
+          toast(appUiText("Updated"), appUiText("{{value0}} has been updated.", { value0: (resolvedFullName) }), "success");
           await logActivity({
             module: "employees",
             action: "updated",
@@ -343,7 +344,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           }
         }
 
-        toast("Success", `${resolvedFullName} has been added with hiring records.`, "success");
+        toast(appUiText("Success"), appUiText("{{value0}} has been added with hiring records.", { value0: (resolvedFullName) }), "success");
         await logActivity({
           module: "employees",
           action: "created",
@@ -377,18 +378,18 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
         const errMsg = String(err?.message || err?.details || "").toLowerCase();
         if (errMsg.includes("employees_phone_unique_idx") || errMsg.includes("(phone)")) {
           toast(
-            "Phone Number Already Registered",
-            `An employee with phone number "${form.phone}" already exists in the system. Duplicate phone numbers are not allowed.`,
+            appUiText("Phone Number Already Registered"),
+            appUiText("An employee with phone number \"{{value0}}\" already exists in the system. Duplicate phone numbers are not allowed.", { value0: (form.phone) }),
             "error"
           );
         } else if (errMsg.includes("employees_email_unique_idx") || errMsg.includes("(email)") || errMsg.includes("lower(trim(both from email))")) {
-          toast("Email Already Registered", `An employee with the email "${form.email}" already exists in the system. Please use a different email address.`, "error");
+          toast(appUiText("Email Already Registered"), appUiText("An employee with the email \"{{value0}}\" already exists in the system. Please use a different email address.", { value0: (form.email) }), "error");
         } else if (errMsg.includes("employees_biometric_user_id_unique") || errMsg.includes("(biometric_user_id)")) {
-          toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id || resolvedBiometricId}" already belongs to another employee. Please assign a different ID.`, "error");
+          toast(appUiText("Biometric ID Already In Use"), appUiText("Biometric User ID \"{{value0}}\" already belongs to another employee. Please assign a different ID.", { value0: (form.biometric_user_id || resolvedBiometricId) }), "error");
         } else if (errMsg.includes("employee_code")) {
-          toast("Employee Code Already Exists", `Employee code "${candidateEmpCode}" is already taken. Please assign a unique employee code.`, "error");
+          toast(appUiText("Employee Code Already Exists"), appUiText("Employee code \"{{value0}}\" is already taken. Please assign a unique employee code.", { value0: (candidateEmpCode) }), "error");
         } else {
-          toast("Error", err.message || (editingEmployeeId ? "Failed to update employee." : "Failed to add employee."), "error");
+          toast(appUiText("Error"), err.message || (editingEmployeeId ? appUiText("Failed to update employee.") : appUiText("Failed to add employee.")), "error");
         }
       } finally {
         setSubmitting(false);

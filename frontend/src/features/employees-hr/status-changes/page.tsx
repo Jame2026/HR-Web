@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { MovementsHeader } from "./components/MovementsHeader";
@@ -17,6 +19,7 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { filterSubordinateEmployees, getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 
 export default function MovementsPage() {
+  const $ui = useAppUiText();
   const navigate = useNavigate();
   const {
     movements, employees, branches, workLocations, departments,
@@ -114,7 +117,7 @@ export default function MovementsPage() {
   const handleDelete = async (m: EmployeeMovement) => {
     try {
       await deleteMovement(m.id);
-      toast("Record Deleted", "Change status record deleted successfully.", "success");
+      toast(appUiText("Record Deleted"), appUiText("Change status record deleted successfully."), "success");
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(m.id);
@@ -122,7 +125,7 @@ export default function MovementsPage() {
       });
       await loadData();
     } catch (err) {
-      toast("Delete Failed", err instanceof Error ? err.message : "Failed to delete change status record.", "error");
+      toast(appUiText("Delete Failed"), err instanceof Error ? err.message : appUiText("Failed to delete change status record."), "error");
     }
   };
 
@@ -130,20 +133,20 @@ export default function MovementsPage() {
     if (selectedIds.size === 0) return;
     const count = selectedIds.size;
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${count} selected change status record${count === 1 ? "" : "s"}? This action cannot be undone.`
+      appUiText("Are you sure you want to delete {{value0}} selected change status record{{value1}}? This action cannot be undone.", { value0: (count), value1: (count === 1 ? "" : "s") })
     );
     if (!confirmed) return;
 
     setDeletingBulk(true);
     try {
       await deleteMovements(Array.from(selectedIds));
-      toast("Records Deleted", `${count} change status record${count === 1 ? "" : "s"} deleted successfully.`, "success");
+      toast(appUiText("Records Deleted"), appUiText("{{value0}} change status record{{value1}} deleted successfully.", { value0: (count), value1: (count === 1 ? "" : "s") }), "success");
       setSelectedIds(new Set());
       await loadData();
     } catch (err) {
       console.error("Bulk delete error:", err);
       if (err instanceof MovementDeletionError) setSelectedIds(new Set(err.failedIds));
-      toast("Delete Failed", err instanceof Error ? err.message : "Failed to delete selected change status records.", "error");
+      toast(appUiText("Delete Failed"), err instanceof Error ? err.message : appUiText("Failed to delete selected change status records."), "error");
     } finally {
       setDeletingBulk(false);
     }
@@ -196,12 +199,11 @@ export default function MovementsPage() {
       />
 
       {selectedIds.size > 0 && (
-        <div className="bg-[#253C7D]/8 dark:bg-[#253C7D]/20 border border-[#253C7D]/25 dark:border-[#253C7D]/40 rounded px-4 py-2.5 my-3 flex items-center justify-between animate-in fade-in duration-150">
+        <div className="bg-primary/8 dark:bg-primary/20 border border-primary/25 dark:border-primary/40 rounded px-4 py-2.5 my-3 flex items-center justify-between animate-in fade-in duration-150">
           <div className="flex items-center gap-2">
-            <i className="ri-checkbox-multiple-line text-[#253C7D] dark:text-blue-300 text-sm" />
-            <span className="text-xs font-semibold text-[#253C7D] dark:text-blue-200">
-              {selectedIds.size} change status record{selectedIds.size === 1 ? "" : "s"} selected
-            </span>
+            <i className="ri-checkbox-multiple-line text-primary dark:text-blue-300 text-sm" />
+            <span className="text-xs font-semibold text-primary dark:text-blue-200">
+              {selectedIds.size}{" "}{$ui("change status record")}{selectedIds.size === 1 ? "" : "s"}{$ui("selected")}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -209,24 +211,22 @@ export default function MovementsPage() {
               type="button"
               onClick={handleBulkDelete}
               disabled={deletingBulk}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-rose-300 dark:border-rose-500/50 text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-800 text-xs font-medium rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-rose-300 dark:border-rose-500/50 text-rose-600 dark:text-rose-400 bg-white text-xs font-medium rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
             >
               <i className="ri-delete-bin-line text-xs" />
-              <span>{deletingBulk ? "Deleting..." : `Delete Selected (${selectedIds.size})`}</span>
+              <span>{deletingBulk ? $ui("Deleting...") : $ui("Delete Selected ({{value0}})", { value0: (selectedIds.size) })}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 text-xs font-medium rounded hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors cursor-pointer shadow-2xs"
-            >
-              Clear
-            </button>
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-input text-foreground bg-white text-xs font-medium rounded hover:bg-accent transition-colors cursor-pointer shadow-2xs"
+            >{$ui("Clear")}</button>
           </div>
         </div>
       )}
 
-      <div className="bg-white border-t border-slate-100 overflow-hidden">
+      <div className="bg-white border-t border-border overflow-hidden">
         {loading ? (
           <MovementsTableSkeleton />
         ) : (

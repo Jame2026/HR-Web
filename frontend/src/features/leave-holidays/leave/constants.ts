@@ -73,10 +73,10 @@ export const LEAVE_TYPE_CONFIG: Record<
     code: "UL",
     label: "Unpaid Leave",
     icon: "ri-pause-circle-line",
-    bg: "bg-slate-50",
-    text: "text-slate-700",
-    border: "border-slate-200",
-    badgeBg: "bg-slate-100 text-slate-800",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
+    badgeBg: "bg-muted text-foreground",
     requiresUpload: false,
   },
   bereavement: {
@@ -201,8 +201,8 @@ export const STATUS_CONFIG: Record<
   cancelled: {
     label: "Cancelled",
     icon: "ri-indeterminate-circle-line",
-    bg: "bg-gray-100 text-gray-600 border-gray-200",
-    text: "text-gray-600",
+    bg: "bg-muted text-foreground border-border",
+    text: "text-foreground",
     dot: "bg-gray-400",
   },
 };

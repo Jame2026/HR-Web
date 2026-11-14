@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job } from "../types";
@@ -18,7 +19,7 @@ export async function executeSaveInterview(params: {
   const { interviewForm, editingInterview, myEmployeeId, actorName, candidates = [], jobs = [] } = params;
 
   if (!interviewForm.candidate_id || !interviewForm.scheduled_at) {
-    toast("Validation Error", "Candidate and date/time are required.", "error");
+    toast(appUiText("Validation Error"), appUiText("Candidate and date/time are required."), "error");
     return false;
   }
 
@@ -43,10 +44,10 @@ export async function executeSaveInterview(params: {
 
   if (editingInterview) {
     await api.put(`/recruitment/interviews/${encodeURIComponent(editingInterview.id)}`, payload);
-    toast("Interview Updated", "Interview details saved.", "success");
+    toast(appUiText("Interview Updated"), appUiText("Interview details saved."), "success");
   } else {
     await api.post(`/recruitment/candidates/${encodeURIComponent(payload.candidate_id)}/interviews`, payload);
-    toast("Interview Scheduled", "Interview scheduled successfully.", "success");
+    toast(appUiText("Interview Scheduled"), appUiText("Interview scheduled successfully."), "success");
   }
 
   // Dual standing notification: Interviewer / Hiring Manager + Assigned Recruiter

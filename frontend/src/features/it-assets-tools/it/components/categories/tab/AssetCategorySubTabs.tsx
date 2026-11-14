@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { SubTabType } from "../types";
 
@@ -10,18 +11,19 @@ export const AssetCategorySubTabs = memo(function AssetCategorySubTabs({
   subTab,
   onSelectSubTab,
 }: AssetCategorySubTabsProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="flex items-center gap-8 border-b border-slate-200/80">
+    <div className="flex items-center gap-8 border-b border-border">
       <button
         type="button"
         onClick={() => onSelectSubTab("category")}
         className={`pb-3 text-sm font-bold transition-all relative cursor-pointer ${
-          subTab === "category" ? "text-[#253C7D]" : "text-slate-500 hover:text-slate-800"
+          subTab === "category" ? "text-primary" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        <span>Asset Category</span>
+        <span>{$ui("Asset Category")}</span>
         {subTab === "category" && (
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#253C7D] rounded-full" />
+          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
         )}
       </button>
 
@@ -29,12 +31,12 @@ export const AssetCategorySubTabs = memo(function AssetCategorySubTabs({
         type="button"
         onClick={() => onSelectSubTab("setting")}
         className={`pb-3 text-sm font-semibold transition-all relative cursor-pointer ${
-          subTab === "setting" ? "text-[#253C7D] font-bold" : "text-slate-500 hover:text-slate-800"
+          subTab === "setting" ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        <span>Asset Setting</span>
+        <span>{$ui("Asset Setting")}</span>
         {subTab === "setting" && (
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#253C7D] rounded-full" />
+          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
         )}
       </button>
     </div>

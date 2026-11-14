@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { PersonalSectionProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -35,6 +36,7 @@ export const PersonalDemographicFields = memo(function PersonalDemographicFields
   form,
   onChange,
 }: PersonalSectionProps) {
+  const $ui = useAppUiText();
   const [dobYear, dobMonth, dobDay] = useMemo(() => {
     if (!form.date_of_birth) return ["", "", ""];
     const parts = form.date_of_birth.split("-");
@@ -74,16 +76,15 @@ export const PersonalDemographicFields = memo(function PersonalDemographicFields
     <div className="space-y-3 pt-1">
       {/* 1. Date of Birth */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-          Date of Birth <span className="text-rose-500">*</span>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Date of Birth")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-2 grid grid-cols-3 gap-2">
           <select
             value={dobDay}
             onChange={(e) => handleDobPartChange("day", e.target.value)}
-            className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] cursor-pointer"
+            className="w-full px-2 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer"
           >
-            <option value="">Day</option>
+            <option value="">{$ui("Day")}</option>
             {days.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -94,12 +95,12 @@ export const PersonalDemographicFields = memo(function PersonalDemographicFields
           <select
             value={dobMonth}
             onChange={(e) => handleDobPartChange("month", e.target.value)}
-            className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] cursor-pointer"
+            className="w-full px-2 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer"
           >
-            <option value="">Month</option>
+            <option value="">{$ui("Month")}</option>
             {MONTHS.map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label}
+                {$ui(m.label)}
               </option>
             ))}
           </select>
@@ -107,9 +108,9 @@ export const PersonalDemographicFields = memo(function PersonalDemographicFields
           <select
             value={dobYear}
             onChange={(e) => handleDobPartChange("year", e.target.value)}
-            className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] cursor-pointer"
+            className="w-full px-2 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer"
           >
-            <option value="">Year</option>
+            <option value="">{$ui("Year")}</option>
             {years.map((y) => (
               <option key={y} value={String(y)}>
                 {y}
@@ -121,45 +122,42 @@ export const PersonalDemographicFields = memo(function PersonalDemographicFields
 
       {/* 2. Gender */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-          Gender <span className="text-rose-500">*</span>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Gender")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={GENDER_OPTIONS}
             value={form.gender || "Male"}
             onChange={(val) => onChange("gender", val)}
-            placeholder="Select Gender"
+            placeholder={$ui("Select Gender")}
           />
         </div>
       </div>
 
       {/* 3. Marital Status */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-          Marital Status <span className="text-rose-500">*</span>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Marital Status")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={MARITAL_STATUS_OPTIONS}
             value={form.marital_status || "Single"}
             onChange={(val) => onChange("marital_status", val)}
-            placeholder="Select Marital Status"
+            placeholder={$ui("Select Marital Status")}
           />
         </div>
       </div>
 
       {/* 4. Nationality */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-          Nationality <span className="text-rose-500">*</span>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Nationality")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={NATIONALITY_OPTIONS}
             value={form.nationality || "Khmer"}
             onChange={(val) => onChange("nationality", val)}
-            placeholder="Select Nationality"
+            placeholder={$ui("Select Nationality")}
             searchPlaceholder="Search nationality..."
           />
         </div>
@@ -169,24 +167,24 @@ export const PersonalDemographicFields = memo(function PersonalDemographicFields
       <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
         <div className="sm:text-right sm:pr-4" />
         <div className="sm:col-span-2 space-y-2 pt-1">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 text-xs text-foreground font-medium cursor-pointer select-none">
             <input
               type="checkbox"
               checked={form.is_resident !== false}
               onChange={(e) => onChange("is_resident", e.target.checked)}
-              className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+              className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
             />
-            <span>Resident</span>
+            <span>{$ui("Resident")}</span>
           </label>
           <div>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-xs text-foreground font-medium cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={Boolean(form.fringe_benefit)}
                 onChange={(e) => onChange("fringe_benefit", e.target.checked)}
-                className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
               />
-              <span>Fringe Benefit</span>
+              <span>{$ui("Fringe Benefit")}</span>
             </label>
           </div>
         </div>

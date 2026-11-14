@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { notify } from "@/lib/notify";
@@ -26,7 +27,7 @@ export function useEnrollmentMutations({
 
   const openEnroll = (courseId?: string, defaultDueDate?: string) => {
     if (!canManage) {
-      toast("Permission Denied", "Only administrators and managers can enroll employees.", "error");
+      toast(appUiText("Permission Denied"), appUiText("Only administrators and managers can enroll employees."), "error");
       return;
     }
     const safeCourseId = typeof courseId === "string" ? courseId : undefined;
@@ -60,7 +61,7 @@ export function useEnrollmentMutations({
     if (newEmpIds.length === 0) {
       setSaving(false);
       setShowEnrollModal(false);
-      toast("Notice", "Selected employee(s) are already enrolled in this course.", "info");
+      toast(appUiText("Notice"), appUiText("Selected employee(s) are already enrolled in this course."), "info");
       return;
     }
 
@@ -75,7 +76,7 @@ export function useEnrollmentMutations({
     const { error } = await recordTable("training_enrollments").insert(records);
     setSaving(false);
     if (error) {
-      toast("Error", "Failed to enroll employees", "error");
+      toast(appUiText("Error"), appUiText("Failed to enroll employees"), "error");
       return;
     }
 
@@ -114,7 +115,7 @@ export function useEnrollmentMutations({
       })
     );
 
-    toast("Success", `Enrolled ${enrollEmployeeIds.length} employee(s)`, "success");
+    toast(appUiText("Success"), appUiText("Enrolled {{value0}} employee(s)", { value0: (enrollEmployeeIds.length) }), "success");
     setShowEnrollModal(false);
     setEnrollCourseId(null);
     setEnrollEmployeeIds([]);
@@ -127,10 +128,10 @@ export function useEnrollmentMutations({
       if (!canManage) return;
       const { error } = await recordTable("training_enrollments").update(updates).eq("id", id);
       if (error) {
-        toast("Error", "Failed to update enrollment", "error");
+        toast(appUiText("Error"), appUiText("Failed to update enrollment"), "error");
         return;
       }
-      toast("Success", "Enrollment updated", "success");
+      toast(appUiText("Success"), appUiText("Enrollment updated"), "success");
       await fetchData();
     },
     [canManage, fetchData]
@@ -139,15 +140,15 @@ export function useEnrollmentMutations({
   const deleteEnrollment = useCallback(
     async (enrollment: Enrollment) => {
       if (!canManage) return;
-      if (!confirm("Remove this enrollment? It will be moved to the Recycle Bin.")) return;
+      if (!confirm(appUiText("Remove this enrollment? It will be moved to the Recycle Bin."))) return;
       const { error } = await recordTable("training_enrollments")
         .update({ deleted_at: new Date().toISOString() })
         .eq("id", enrollment.id);
       if (error) {
-        toast("Error", "Failed to remove enrollment", "error");
+        toast(appUiText("Error"), appUiText("Failed to remove enrollment"), "error");
         return;
       }
-      toast("Success", "Enrollment removed", "success");
+      toast(appUiText("Success"), appUiText("Enrollment removed"), "success");
       await fetchData();
     },
     [canManage, fetchData]

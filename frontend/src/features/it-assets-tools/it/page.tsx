@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
 import { ITHeader } from "./components/ITHeader";
 import { ITTabsBar } from "./components/ITTabsBar";
@@ -81,7 +82,7 @@ export default function ITManagement() {
 
   const handleBulkDeleteAssets = async () => {
     if (selectedAssetIds.length === 0) return;
-    if (!window.confirm(`Are you sure you want to delete ${selectedAssetIds.length} selected asset(s)?`)) return;
+    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected asset(s)?", { value0: (selectedAssetIds.length) }))) return;
 
     for (const id of selectedAssetIds) {
       const asset = it.assets.find((a) => a.id === id);
@@ -90,7 +91,7 @@ export default function ITManagement() {
       }
     }
     setSelectedAssetIds([]);
-    toast("Bulk Delete Completed", `Successfully removed selected assets.`, "success");
+    toast(appUiText("Bulk Delete Completed"), appUiText("Successfully removed selected assets."), "success");
   };
 
   const handleExportAssets = (format: "csv" | "excel" | "json") => {
@@ -101,13 +102,13 @@ export default function ITManagement() {
 
     if (format === "csv") {
       exportAssetsToCSV(dataToExport);
-      toast("Export Started", "Downloading assets CSV file...", "info");
+      toast(appUiText("Export Started"), appUiText("Downloading assets CSV file..."), "info");
     } else if (format === "excel") {
       exportAssetsToExcel(dataToExport);
-      toast("Export Started", "Downloading assets Excel spreadsheet...", "info");
+      toast(appUiText("Export Started"), appUiText("Downloading assets Excel spreadsheet..."), "info");
     } else {
       exportToJSON(dataToExport, "asset_inventory");
-      toast("Export Started", "Downloading assets JSON file...", "info");
+      toast(appUiText("Export Started"), appUiText("Downloading assets JSON file..."), "info");
     }
   };
 

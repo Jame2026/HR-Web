@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CandidateApproval } from "../../../types";
 
@@ -10,96 +11,79 @@ export const ApprovalOverviewTab = memo(function ApprovalOverviewTab({
   data,
   onChange,
 }: TabProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-extrabold text-gray-900">
-        Section I: Candidate & Role Overview
-      </h3>
+      <h3 className="text-sm font-extrabold text-foreground">{$ui("Section I: Candidate & Role Overview")}</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Candidate Name
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Candidate Name")}</label>
           <input
             type="text"
             value={data.candidate_name}
             onChange={(e) => onChange({ ...data, candidate_name: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white font-bold"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white font-bold"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Gender
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Gender")}</label>
           <select
             value={data.gender}
             onChange={(e) => onChange({ ...data, gender: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white"
           >
-            <option value="Female">Female</option>
-            <option value="Male">Male</option>
-            <option value="Other">Other</option>
+            <option value="Female">{$ui("Female")}</option>
+            <option value="Male">{$ui("Male")}</option>
+            <option value="Other">{$ui("Other")}</option>
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Position Applied for
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Position Applied for")}</label>
           <input
             type="text"
             value={data.position_applied}
             onChange={(e) => onChange({ ...data, position_applied: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white font-bold"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white font-bold"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Business Unit
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Business Unit")}</label>
           <input
             type="text"
             value={data.business_unit}
             onChange={(e) => onChange({ ...data, business_unit: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Department
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Department")}</label>
           <input
             type="text"
             value={data.department}
             onChange={(e) => onChange({ ...data, department: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Hiring Manager
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Hiring Manager")}</label>
           <input
             type="text"
             value={data.hiring_manager}
             onChange={(e) => onChange({ ...data, hiring_manager: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Current Salary
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Current Salary")}</label>
           <input
             type="text"
             value={data.current_salary}
             onChange={(e) => onChange({ ...data, current_salary: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white font-semibold"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Expectation Salary
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Expectation Salary")}</label>
           <input
             type="text"
             value={data.expectation_salary}
@@ -108,25 +92,21 @@ export const ApprovalOverviewTab = memo(function ApprovalOverviewTab({
           />
         </div>
         <div className="col-span-2">
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Current Benefit
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Current Benefit")}</label>
           <input
             type="text"
             value={data.current_benefit}
             onChange={(e) => onChange({ ...data, current_benefit: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white"
           />
         </div>
         <div className="col-span-2">
-          <label className="text-[10px] font-bold text-gray-400 block mb-1">
-            Notice Period
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Notice Period")}</label>
           <input
             type="text"
             value={data.notice_period}
             onChange={(e) => onChange({ ...data, notice_period: e.target.value })}
-            className="w-full text-xs p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#253C7D] bg-white"
+            className="w-full text-xs p-2.5 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary bg-white"
           />
         </div>
       </div>

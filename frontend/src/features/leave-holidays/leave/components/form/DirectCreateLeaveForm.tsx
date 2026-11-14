@@ -92,7 +92,7 @@ export function DirectCreateLeaveForm({
 }: DirectCreateLeaveFormProps) {
   return (
     <div className={isEmbedded ? "w-full font-sans pb-6" : "min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-2 sm:p-5 font-sans"}>
-      <div className="max-w-7xl mx-auto bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-3 sm:p-6 shadow-xs">
+      <div className="max-w-7xl mx-auto bg-white border border-border rounded-xl p-3 sm:p-6 shadow-xs">
         <LeaveFormHeader
           onBack={onBack}
           isSuperAdmin={isSuperAdmin}

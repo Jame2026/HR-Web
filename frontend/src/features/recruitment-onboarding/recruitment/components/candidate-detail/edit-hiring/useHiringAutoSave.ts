@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { Candidate } from "../../../types";
 import { api } from "@/shared/lib/apiClient";
@@ -61,12 +62,12 @@ export function useHiringAutoSave({
 
       if (isManual) {
         if (!currentForm.full_name.trim()) {
-          toast("Validation Error", "Full Name is required.", "error");
+          toast(appUiText("Validation Error"), appUiText("Full Name is required."), "error");
           setActiveTab("personal");
           return false;
         }
         if (!currentForm.email.trim()) {
-          toast("Validation Error", "Email is required.", "error");
+          toast(appUiText("Validation Error"), appUiText("Email is required."), "error");
           setActiveTab("contact");
           return false;
         }
@@ -85,7 +86,7 @@ export function useHiringAutoSave({
         setLastSavedAt(new Date());
 
         if (isManual) {
-          toast("Hiring Information Saved", "All 33 fields updated successfully.", "success");
+          toast(appUiText("Hiring Information Saved"), appUiText("All 33 fields updated successfully."), "success");
           onClose();
         } else {
           setAutoSaveStatus("saved");
@@ -96,7 +97,7 @@ export function useHiringAutoSave({
       } catch (err: any) {
         console.error("Save failed:", err);
         if (isManual) {
-          toast("Save Failed", err.message || "Could not update hiring information.", "error");
+          toast(appUiText("Save Failed"), err.message || appUiText("Could not update hiring information."), "error");
         } else {
           setAutoSaveStatus("error");
         }

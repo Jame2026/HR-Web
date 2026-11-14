@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import type { WorkSiteFormState } from "../../types";
 import { fetchBranchSchedule } from "../../services/branchWorkingHoursService";
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function SiteWorkingPlaceSection({ form, setForm, branchId, isReadOnly = false }: Props) {
+  const $ui = useAppUiText();
   const [buSchedule, setBuSchedule] = useState<any>(null);
   const isCustomMode = form.working_hours_mode === "custom";
 
@@ -43,79 +45,67 @@ export function SiteWorkingPlaceSection({ form, setForm, branchId, isReadOnly = 
   };
 
   return (
-    <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-4 pt-4 border-t border-border">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h3 className="text-xs font-bold text-[#0088cc] uppercase tracking-wider">
-            Site Working Place Settings
-          </h3>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Control working hours, 4-punch attendance, lunch break, and auto check-out for this site
-          </p>
+          <h3 className="text-xs font-bold text-[#0088cc] uppercase tracking-wider">{$ui("Site Working Place Settings")}</h3>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Control working hours, 4-punch attendance, lunch break, and auto check-out for this site")}</p>
         </div>
 
         {!isReadOnly && (
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg gap-1">
+          <div className="flex items-center p-1 bg-muted rounded-lg gap-1">
             <button
               type="button"
               onClick={() => handleSelectMode("inherit")}
               className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 !isCustomMode
-                  ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-300 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+                  ? "bg-white text-primary dark:text-sky-300 shadow-2xs"
+                  : "text-foreground hover:text-foreground"
               }`}
-            >
-              Inherit BU Policy
-            </button>
+            >{$ui("Inherit BU Policy")}</button>
             <button
               type="button"
               onClick={() => handleSelectMode("custom")}
               className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 isCustomMode
-                  ? "bg-[#253C7D] text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-foreground hover:text-foreground"
               }`}
-            >
-              Custom Site Policy
-            </button>
+            >{$ui("Custom Site Policy")}</button>
           </div>
         )}
       </div>
 
       {!isCustomMode ? (
-        <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+        <div className="bg-muted rounded-xl p-4 border border-border space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Inheriting from Business Unit
-            </span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-              Synced with BU
-            </span>
+            <span className="text-xs font-semibold text-foreground">{$ui("Inheriting from Business Unit")}</span>
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">{$ui("Synced with BU")}</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Hours</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+            <div className="bg-white p-2.5 rounded-lg border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-bold block">{$ui("Hours")}</span>
+              <span className="font-mono font-bold text-foreground">
                 {form.work_start_time?.slice(0, 5) || "08:00"} – {form.work_end_time?.slice(0, 5) || "17:00"}
               </span>
             </div>
-            <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Punch Mode</span>
-              <span className="font-semibold text-slate-900 dark:text-slate-100">
-                {form.is_four_punch_enabled ? "4 Punches / Day" : "2 Punches / Day"}
+            <div className="bg-white p-2.5 rounded-lg border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-bold block">{$ui("Punch Mode")}</span>
+              <span className="font-semibold text-foreground">
+                {form.is_four_punch_enabled ? $ui("4 Punches / Day") : $ui("2 Punches / Day")}
               </span>
             </div>
-            <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Lunch Break</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+            <div className="bg-white p-2.5 rounded-lg border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-bold block">{$ui("Lunch Break")}</span>
+              <span className="font-mono font-bold text-foreground">
                 {form.break_start_time?.slice(0, 5) || "12:00"} – {form.break_end_time?.slice(0, 5) || "13:00"}
               </span>
             </div>
-            <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Auto Check-Out</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-                {form.is_auto_checkout_enabled ?? true ? (form.auto_checkout_time?.slice(0, 5) || "18:00") : "Disabled"}
+            <div className="bg-white p-2.5 rounded-lg border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-bold block">{$ui("Auto Check-Out")}</span>
+              <span className="font-mono font-bold text-foreground">
+                {form.is_auto_checkout_enabled ?? true ? (form.auto_checkout_time?.slice(0, 5) || "18:00") : $ui("Disabled")}
               </span>
             </div>
           </div>

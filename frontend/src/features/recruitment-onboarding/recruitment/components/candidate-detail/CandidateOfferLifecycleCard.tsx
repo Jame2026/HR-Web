@@ -176,7 +176,7 @@ export const CandidateOfferLifecycleCard = memo(function CandidateOfferLifecycle
   }, [offer, sigs]);
 
   return (
-    <div id="candidate-offer-lifecycle-card" className="bg-white rounded-3xl border border-gray-200/90 shadow-2xs overflow-hidden transition-all">
+    <div id="candidate-offer-lifecycle-card" className="bg-white rounded-sm border border-border shadow-2xs overflow-hidden transition-all">
       <OfferLifecycleHeader
         offer={offer}
         isQualificationBased={isQualificationBased}

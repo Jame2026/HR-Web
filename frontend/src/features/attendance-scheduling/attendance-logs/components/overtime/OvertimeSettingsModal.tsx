@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useEffect } from "react";
 import { getAttendanceSetting, saveAttendanceSetting } from "../../services/attendanceSettingsService";
 import { toast } from "@/components/Toast";
@@ -27,6 +29,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
   onClose,
   canManage = true,
 }: OvertimeSettingsModalProps) {
+  const $ui = useAppUiText();
   const [types, setTypes] = useState<OvertimeTypeEntry[]>(DEFAULT_TYPES);
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [form, setForm] = useState<OvertimeTypeEntry>(EMPTY_TYPE);
@@ -62,7 +65,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
 
   const handleSaveEntry = () => {
     if (!form.code.trim() || !form.name.trim()) {
-      toast("Error", "Code and Name are required", "error");
+      toast(appUiText("Error"), appUiText("Code and Name are required"), "error");
       return;
     }
     if (editIndex === -1) {
@@ -83,10 +86,10 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
     setSaving(true);
     try {
       await saveAttendanceSetting("overtime_types", types);
-      toast("Success", "Overtime types saved successfully", "success");
+      toast(appUiText("Success"), appUiText("Overtime types saved successfully"), "success");
       onClose();
     } catch (err: any) {
-      toast("Error", err.message || "Failed to save", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to save"), "error");
     } finally {
       setSaving(false);
     }
@@ -96,19 +99,19 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-border overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-slate-800 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#253C7D]/10 text-[#253C7D] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center">
               <i className="ri-settings-3-line text-lg" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-gray-900 dark:text-slate-100">Overtime Type</h3>
-              <p className="text-[11px] text-gray-500 dark:text-slate-400">Manage overtime types, rates and codes</p>
+              <h3 className="text-sm font-bold text-foreground">{$ui("Overtime Type")}</h3>
+              <p className="text-[11px] text-muted-foreground">{$ui("Manage overtime types, rates and codes")}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer p-1">
+          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer p-1">
             <i className="ri-close-line text-xl" />
           </button>
         </div>
@@ -128,17 +131,17 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
           {/* Types Table */}
           <div className="p-5">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[11px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                {types.length} Overtime Type{types.length !== 1 ? "s" : ""}
+              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                {types.length}{" "}{$ui("Overtime Type")}{types.length !== 1 ? "s" : ""}
               </p>
               {canManage && editIndex === null && (
                 <button
                   type="button"
                   onClick={handleAdd}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#253C7D]/10 text-[#253C7D] dark:text-sky-400 rounded-lg text-[11px] font-bold hover:bg-[#253C7D]/20 cursor-pointer transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary dark:text-sky-400 rounded-lg text-[11px] font-bold hover:bg-primary/20 cursor-pointer transition-colors"
                 >
                   <i className="ri-add-line text-xs" />
-                  <span>Add Type</span>
+                  <span>{$ui("Add Type")}</span>
                 </button>
               )}
             </div>
@@ -157,9 +160,9 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
               ))}
 
               {types.length === 0 && (
-                <div className="text-center py-8 text-xs text-gray-400 dark:text-slate-500">
+                <div className="text-center py-8 text-xs text-muted-foreground">
                   <i className="ri-timer-line text-2xl block mb-2 opacity-40" />
-                  <span>No overtime types defined. Click "Add Type" to create one.</span>
+                  <span>{$ui("No overtime types defined. Click \"Add Type\" to create one.")}</span>
                 </div>
               )}
             </div>
@@ -167,24 +170,24 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100 dark:border-slate-800 shrink-0">
+        <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 border border-input rounded-lg text-xs font-bold text-foreground hover:bg-accent cursor-pointer transition-colors"
           >
             <i className="ri-close-line" />
-            <span>Cancel</span>
+            <span>{$ui("Cancel")}</span>
           </button>
           {canManage && (
             <button
               type="button"
               onClick={handleSaveAll}
               disabled={saving}
-              className="flex items-center gap-1.5 px-5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <i className="ri-checkbox-circle-line" />
-              <span>{saving ? "Saving..." : "Done"}</span>
+              <span>{saving ? $ui("Saving...") : $ui("Done")}</span>
             </button>
           )}
         </div>

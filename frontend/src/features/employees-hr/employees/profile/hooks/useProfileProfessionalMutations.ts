@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
@@ -46,7 +47,7 @@ export function useProfileProfessionalMutations({
 
   const handleSaveProfessional = async () => {
     if (!employee?.id) {
-      toast("Error", "No employee record found to update", "error");
+      toast(appUiText("Error"), appUiText("No employee record found to update"), "error");
       return;
     }
 
@@ -68,10 +69,10 @@ export function useProfileProfessionalMutations({
       await syncEmployeeAndCandidate(employee.id, employee.candidate_id, updatePayload);
       setEmployee((prev) => (prev ? { ...prev, ...updatePayload } : null));
 
-      toast("Saved", "Professional profile updated successfully", "success");
+      toast(appUiText("Saved"), appUiText("Professional profile updated successfully"), "success");
     } catch (err: any) {
       console.error("Failed to update professional profile:", err);
-      toast("Update failed", err.message || "Could not update profile", "error");
+      toast(appUiText("Update failed"), err.message || appUiText("Could not update profile"), "error");
     } finally {
       setSaving(false);
     }
@@ -89,10 +90,10 @@ export function useProfileProfessionalMutations({
       await syncEmployeeAndCandidate(employee.id, employee.candidate_id, payload);
       setEmployee((prev) => (prev ? { ...prev, ...payload } : null));
 
-      toast("Resume Uploaded", "Your CV was uploaded successfully", "success");
+      toast(appUiText("Resume Uploaded"), appUiText("Your CV was uploaded successfully"), "success");
     } catch (err: any) {
       console.error("Failed to upload CV:", err);
-      toast("Upload failed", err.message || "Could not upload CV", "error");
+      toast(appUiText("Upload failed"), err.message || appUiText("Could not upload CV"), "error");
     } finally {
       setUploadingResume(false);
     }
@@ -108,10 +109,10 @@ export function useProfileProfessionalMutations({
       setResumeName(null);
       setEmployee((prev) => (prev ? { ...prev, ...payload } : null));
 
-      toast("Resume Removed", "Your CV was removed", "success");
+      toast(appUiText("Resume Removed"), appUiText("Your CV was removed"), "success");
     } catch (err: any) {
       console.error("Failed to remove CV:", err);
-      toast("Error", err.message || "Could not remove CV", "error");
+      toast(appUiText("Error"), err.message || appUiText("Could not remove CV"), "error");
     }
   };
 

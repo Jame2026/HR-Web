@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { RecycleBinHeader } from "./components/RecycleBinHeader";
 import { RecycleBinStatsRow } from "./components/RecycleBinStatsRow";
 import { RecycleBinFilterChips } from "./components/RecycleBinFilterChips";
@@ -7,6 +8,7 @@ import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShi
 import { useRecycleBin } from "./hooks/useRecycleBin";
 
 export default function RecycleBinPage() {
+  const $ui = useAppUiText();
   const {
     isAdmin, items, loading, filter, setFilter, filteredItems,
     counts, loadItems, confirming, setConfirming, working,
@@ -82,9 +84,7 @@ export default function RecycleBinPage() {
             onConfirm={handleExecuteDelete}
           />
 
-          <p className="text-[11px] text-slate-400 text-center pt-2">
-            Personal notifications and system configuration records are permanently purged by design and do not appear in Recycle Bin.
-          </p>
+          <p className="text-[11px] text-muted-foreground text-center pt-2">{$ui("Personal notifications and system configuration records are permanently purged by design and do not appear in Recycle Bin.")}</p>
         </div>
       </div>
     </div>

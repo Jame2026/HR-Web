@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 /**
  * Helper to encode and decode multiple invited BU interviewers in interview notes
  */
@@ -121,7 +122,7 @@ export function formatInterviewEndTime(
 ): string {
   if (!scheduledAt) {
     return (
-      new Date().toLocaleDateString("en-US", {
+      new Date().toLocaleDateString(getUiLocale("en-US"), {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -132,7 +133,7 @@ export function formatInterviewEndTime(
   const start = new Date(scheduledAt);
   if (isNaN(start.getTime())) {
     return (
-      new Date().toLocaleDateString("en-US", {
+      new Date().toLocaleDateString(getUiLocale("en-US"), {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -143,7 +144,7 @@ export function formatInterviewEndTime(
   const durationMs = (Number(durationMinutes) || 60) * 60000;
   const end = new Date(start.getTime() + durationMs);
 
-  const day = end.toLocaleDateString("en-US", {
+  const day = end.toLocaleDateString(getUiLocale("en-US"), {
     day: "2-digit",
     month: "short",
     year: "numeric",

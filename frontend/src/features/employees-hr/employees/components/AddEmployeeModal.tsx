@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback, useEffect } from "react";
 import type { Branch, Employee, EmployeeFormState } from "../types";
 import { useBranchScope } from "@/context/BranchContext";
@@ -41,6 +42,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   divisions: passedDivisions,
   positions: passedPositions,
 }: AddEmployeeModalProps) {
+  const $ui = useAppUiText();
   const { targetBranch, userBranchId } = useBranchScope();
   const { collapsed } = useSidebar();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
@@ -150,7 +152,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
   return (
     <div
-      className="fixed top-0 bottom-0 right-0 z-40 flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-slate-200"
+      className="fixed top-0 bottom-0 right-0 z-40 flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-border"
       style={{ left: leftOffset }}
     >
       {/* Top Header */}
@@ -179,29 +181,21 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs animate-in fade-in duration-200">
                 <div className="flex items-center gap-2 text-amber-900">
                   <i className="ri-draft-line text-base text-amber-600 shrink-0" />
-                  <span>
-                    Found an unsaved draft
-                    {availableDraft.full_name || availableDraft.first_name
-                      ? ` for "${availableDraft.full_name || availableDraft.first_name}"`
-                      : ""}
-                    . Would you like to restore it?
-                  </span>
+                  <span>{$ui("Found an unsaved draft")}{availableDraft.full_name || availableDraft.first_name
+                      ? $ui("for \"{{value0}}\"", { value0: (availableDraft.full_name || availableDraft.first_name) })
+                      : ""}{$ui(". Would you like to restore it?")}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={restoreDraft}
-                    className="px-3 py-1 bg-[#253C7D] hover:bg-[#1E3064] text-white font-medium rounded-lg shadow-2xs transition-colors cursor-pointer"
-                  >
-                    Restore Draft
-                  </button>
+                    className="px-3 py-1 bg-primary hover:bg-primary text-primary-foreground font-medium rounded-lg shadow-2xs transition-colors cursor-pointer"
+                  >{$ui("Restore Draft")}</button>
                   <button
                     type="button"
                     onClick={clearDraft}
-                    className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg transition-colors cursor-pointer"
-                  >
-                    Discard
-                  </button>
+                    className="px-2.5 py-1 bg-white hover:bg-accent text-foreground border border-border rounded-lg transition-colors cursor-pointer"
+                  >{$ui("Discard")}</button>
                 </div>
               </div>
             )}

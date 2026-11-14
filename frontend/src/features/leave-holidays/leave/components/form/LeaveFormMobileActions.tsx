@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface LeaveFormMobileActionsProps {
@@ -15,23 +16,22 @@ export function LeaveFormMobileActions({
   onBack,
   onNext,
 }: LeaveFormMobileActionsProps) {
+  const $ui = useAppUiText();
   if (step === 1) {
     return (
       <div className="md:hidden pt-1.5 flex items-center gap-2 w-full">
         <button
           type="button"
           onClick={onBack}
-          className="flex-1 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl shadow-2xs hover:bg-slate-50 text-center transition-all cursor-pointer"
-        >
-          Cancel
-        </button>
+          className="flex-1 py-2 bg-white border border-border text-foreground font-bold text-xs rounded-xl shadow-2xs hover:bg-accent text-center transition-all cursor-pointer"
+        >{$ui("Cancel")}</button>
         <button
           type="button"
           onClick={onNext}
-          className="flex-1 py-2 bg-[#253C7D] hover:bg-[#1e3064] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-sm shadow-[#253C7D]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          className="flex-1 py-2 bg-primary hover:bg-primary/90 active:scale-[0.99] text-primary-foreground font-bold text-xs rounded-xl shadow-sm shadow-[#253C7D]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
         >
           <i className="ri-send-plane-fill text-xs" />
-          <span>Next</span>
+          <span>{$ui("Next")}</span>
         </button>
       </div>
     );
@@ -42,22 +42,20 @@ export function LeaveFormMobileActions({
       <button
         type="button"
         onClick={onBack}
-        className="flex-1 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl shadow-2xs hover:bg-slate-50 text-center transition-all cursor-pointer"
-      >
-        Cancel
-      </button>
+        className="flex-1 py-2 bg-white border border-border text-foreground font-bold text-xs rounded-xl shadow-2xs hover:bg-accent text-center transition-all cursor-pointer"
+      >{$ui("Cancel")}</button>
       <button
         type="submit"
         disabled={submitting}
-        className="flex-[1.4] py-2 bg-[#253C7D] hover:bg-[#1e3064] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-sm shadow-[#253C7D]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+        className="flex-[1.4] py-2 bg-primary hover:bg-primary/90 active:scale-[0.99] text-primary-foreground font-bold text-xs rounded-xl shadow-sm shadow-[#253C7D]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
       >
         <i className="ri-send-plane-fill text-xs" />
         <span className="truncate">
           {submitting
-            ? "Saving..."
+            ? $ui("Saving...")
             : formMode === "direct_create"
-            ? "Save Leave"
-            : "Submit Leave Request"}
+            ? $ui("Save Leave")
+            : $ui("Submit Leave Request")}
         </span>
       </button>
     </div>

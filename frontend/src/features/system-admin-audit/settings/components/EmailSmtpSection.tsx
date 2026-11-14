@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { useSmtpSettings } from "../hooks/useSmtpSettings";
@@ -7,6 +8,7 @@ import { SmtpServerBlock } from "./smtp/SmtpServerBlock";
 import { SmtpActionToolbar } from "./smtp/SmtpActionToolbar";
 
 export function EmailSmtpSection() {
+  const $ui = useAppUiText();
   const { user } = useAuth();
   const actorName =
     (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
@@ -36,7 +38,7 @@ export function EmailSmtpSection() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -46,16 +48,14 @@ export function EmailSmtpSection() {
   return (
     <div className="w-full space-y-5">
       {/* ── Status Header ── */}
-      <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
+      <div className="flex items-center justify-between pb-3 border-b border-border">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#253C7D] dark:text-blue-400 flex items-center justify-center font-bold shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-400 flex items-center justify-center font-bold shrink-0">
             <i className="ri-mail-settings-line text-lg" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-slate-100">
-                Email Delivery (SMTP)
-              </h3>
+              <h3 className="text-sm font-bold text-foreground">{$ui("Email Delivery (SMTP)")}</h3>
               <span
                 className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1.5 ${
                   isConfigured
@@ -68,7 +68,7 @@ export function EmailSmtpSection() {
                     isConfigured ? "bg-emerald-500" : "bg-amber-500"
                   }`}
                 />
-                {isConfigured ? "Configured" : "Not Configured"}
+                {isConfigured ? $ui("Configured") : $ui("Not Configured")}
               </span>
             </div>
           </div>

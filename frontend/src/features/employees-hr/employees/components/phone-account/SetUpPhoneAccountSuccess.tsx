@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import {
   formatPhoneDisplay,
@@ -15,6 +16,7 @@ export const SetUpPhoneAccountSuccess = memo(function SetUpPhoneAccountSuccess({
   successData,
   onClose,
 }: SetUpPhoneAccountSuccessProps) {
+  const $ui = useAppUiText();
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -66,30 +68,30 @@ export const SetUpPhoneAccountSuccess = memo(function SetUpPhoneAccountSuccess({
         <i className="ri-checkbox-circle-fill text-emerald-600 text-base shrink-0 mt-0.5" />
         <div className="text-emerald-900 dark:text-emerald-200 text-xs">
           <p className="font-semibold">
-            {successData.inviteLink ? "Telegram Setup Link Ready" : "Account Created Successfully"}
+            {successData.inviteLink ? $ui("Telegram Setup Link Ready") : $ui("Account Created Successfully")}
           </p>
           <p className="mt-0.5 text-[11px] text-emerald-800 dark:text-emerald-300">
             {successData.inviteLink
-              ? `A secure one-time onboarding link has been generated for ${successData.name}.`
-              : `Direct credentials have been created for ${successData.name}.`}
+              ? $ui("A secure one-time onboarding link has been generated for {{value0}}.", { value0: (successData.name) })
+              : $ui("Direct credentials have been created for {{value0}}.", { value0: (successData.name) })}
           </p>
         </div>
       </div>
 
       {successData.inviteLink ? (
         <div className="space-y-3">
-          <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-md p-3 space-y-2 font-medium">
+          <div className="bg-muted border border-border rounded-md p-3 space-y-2 font-medium">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Employee:</span>
-              <span className="text-slate-800 dark:text-slate-200 font-semibold">{successData.name}</span>
+              <span className="text-muted-foreground">{$ui("Employee:")}</span>
+              <span className="text-foreground font-semibold">{successData.name}</span>
             </div>
-            <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/80 dark:border-slate-700">
-              <span className="text-slate-500">Phone:</span>
-              <span className="font-mono text-slate-800 dark:text-slate-200">{formatPhoneDisplay(successData.phone)}</span>
+            <div className="flex items-center justify-between pt-1.5 border-t border-border">
+              <span className="text-muted-foreground">{$ui("Phone:")}</span>
+              <span className="font-mono text-foreground">{$ui(formatPhoneDisplay(successData.phone))}</span>
             </div>
-            <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/80 dark:border-slate-700">
-              <span className="text-slate-500">Link Validity:</span>
-              <span className="text-amber-700 dark:text-amber-400 font-semibold">24 Hours</span>
+            <div className="flex items-center justify-between pt-1.5 border-t border-border">
+              <span className="text-muted-foreground">{$ui("Link Validity:")}</span>
+              <span className="text-amber-700 dark:text-amber-400 font-semibold">{$ui("24 Hours")}</span>
             </div>
           </div>
 
@@ -100,29 +102,29 @@ export const SetUpPhoneAccountSuccess = memo(function SetUpPhoneAccountSuccess({
               className="flex-1 py-2 px-3 rounded-md text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <i className="ri-telegram-fill text-sm" />
-              <span>Open in Telegram</span>
+              <span>{$ui("Open in Telegram")}</span>
             </button>
 
             <button
               type="button"
               onClick={handleCopyLinkOnly}
-              className="py-2 px-3 rounded-md text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="py-2 px-3 rounded-md text-xs font-medium text-foreground bg-white border border-input hover:bg-accent transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <i className={copiedLink ? "ri-check-line text-emerald-600" : "ri-links-line"} />
-              <span>{copiedLink ? "Copied" : "Copy Link"}</span>
+              <span>{copiedLink ? $ui("Copied") : $ui("Copy Link")}</span>
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-md p-3 space-y-2">
+          <div className="bg-muted border border-border rounded-md p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Login Phone:</span>
-              <span className="font-mono text-slate-800 dark:text-slate-200 font-semibold">{formatPhoneDisplay(successData.phone)}</span>
+              <span className="text-muted-foreground">{$ui("Login Phone:")}</span>
+              <span className="font-mono text-foreground font-semibold">{$ui(formatPhoneDisplay(successData.phone))}</span>
             </div>
-            <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/80 dark:border-slate-700">
-              <span className="text-slate-500">Password:</span>
-              <span className="font-mono text-[#253C7D] dark:text-[#7ba3d4] font-bold">{successData.password}</span>
+            <div className="flex items-center justify-between pt-1.5 border-t border-border">
+              <span className="text-muted-foreground">{$ui("Password:")}</span>
+              <span className="font-mono text-primary dark:text-[#7ba3d4] font-bold">{successData.password}</span>
             </div>
           </div>
 
@@ -130,23 +132,21 @@ export const SetUpPhoneAccountSuccess = memo(function SetUpPhoneAccountSuccess({
             <button
               type="button"
               onClick={handleCopyCredentials}
-              className="flex-1 py-2 px-3 rounded-md text-xs font-medium text-white bg-[#253C7D] hover:bg-[#1E3066] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+              className="flex-1 py-2 px-3 rounded-md text-xs font-medium text-primary-foreground bg-primary hover:bg-[#1E3066] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <i className={copied ? "ri-check-line" : "ri-file-copy-line"} />
-              <span>{copied ? "Copied to Clipboard!" : "Copy Full Message"}</span>
+              <span>{copied ? $ui("Copied to Clipboard!") : $ui("Copy Full Message")}</span>
             </button>
           </div>
         </div>
       )}
 
-      <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+      <div className="pt-2 border-t border-border flex justify-end">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors cursor-pointer"
-        >
-          Done
-        </button>
+          className="px-4 py-1.5 text-xs font-medium text-foreground hover:bg-accent rounded transition-colors cursor-pointer"
+        >{$ui("Done")}</button>
       </div>
     </div>
   );

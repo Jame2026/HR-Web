@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface PayrollApprovalPendingBannerProps {
@@ -9,6 +10,7 @@ export const PayrollApprovalPendingBanner = memo(function PayrollApprovalPending
   pendingCount,
   onReviewNow,
 }: PayrollApprovalPendingBannerProps) {
+  const $ui = useAppUiText();
   if (pendingCount === 0) return null;
 
   return (
@@ -21,14 +23,10 @@ export const PayrollApprovalPendingBanner = memo(function PayrollApprovalPending
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-xs font-black text-amber-700">
-          {pendingCount} Payroll Run{pendingCount > 1 ? "s" : ""} Awaiting Approval
-        </p>
-        <p className="text-[11px] text-amber-600/80 mt-0.5">
-          Click to review and sign off — runs are pending disbursement authorization.
-        </p>
+          {pendingCount}{" "}{$ui("Payroll Run")}{pendingCount > 1 ? "s" : ""}{$ui("Awaiting Approval")}</p>
+        <p className="text-[11px] text-amber-600/80 mt-0.5">{$ui("Click to review and sign off — runs are pending disbursement authorization.")}</p>
       </div>
-      <span className="text-[11px] font-bold text-amber-600 group-hover:text-amber-800 transition-colors whitespace-nowrap flex items-center gap-1">
-        Review now <i className="ri-arrow-right-line" />
+      <span className="text-[11px] font-bold text-amber-600 group-hover:text-amber-800 transition-colors whitespace-nowrap flex items-center gap-1">{$ui("Review now")}<i className="ri-arrow-right-line" />
       </span>
     </div>
   );

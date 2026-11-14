@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 export function toYMD(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -13,7 +14,7 @@ export function formatDateShort(dStr: string): string {
   if (!dStr) return "";
   const [y, m, d] = dStr.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return dt.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 }
 
 export function calculateDays(start: string, end: string): number {

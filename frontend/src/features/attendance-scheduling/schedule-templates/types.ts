@@ -22,7 +22,7 @@ export interface ScheduleTemplate {
 }
 
 export const AVAILABLE_SHIFT_OPTIONS = [
-  { code: "OFF", label: "OFF - Day Off", color: "bg-gray-100 text-gray-600" },
+  { code: "OFF", label: "OFF - Day Off", color: "bg-muted text-foreground" },
   { code: "1704", label: "1704 - 07:00 PM - 04:00 AM (Overnight)", color: "bg-amber-100 text-amber-800" },
   { code: "2005", label: "2005 - 08:00 PM - 05:00 AM (Overnight, Break: 60m)", color: "bg-rose-100 text-rose-800" },
   { code: "TH13", label: "TH13 - 07:00 PM - 04:00 AM (Scan Break 4x)", color: "bg-indigo-100 text-indigo-800" },

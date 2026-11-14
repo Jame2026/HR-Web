@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useMemo } from "react";
 import type { PasswordResetRequest } from "../types";
 import { handlePasswordResetEdgeAction } from "../api";
@@ -30,7 +31,7 @@ export function useAdminPasswordResets({
   }, [showToast, loadData]);
 
   const deleteResetRequest = useCallback(async (request: PasswordResetRequest) => {
-    if (!confirm(`Move the password reset request for "${request.email}" to the Recycle Bin?`)) return;
+    if (!confirm(appUiText("Move the password reset request for \"{{value0}}\" to the Recycle Bin?", { value0: (request.email) }))) return;
     setActingResetId(request.id);
     try {
       await api.delete(`/auth/admin/password-reset-requests/${request.id}`);

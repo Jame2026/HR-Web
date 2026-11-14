@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, employees = [] }) => {
+  const $ui = useAppUiText();
   const [selectedHrIds, setSelectedHrIds] = useState<string[]>([]);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -88,27 +90,26 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
   return (
     <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-          <span>HR Reviewer (CC)</span>
+        <h3 className="font-bold text-foreground flex items-center gap-1.5">
+          <span>{$ui("HR Reviewer (CC)")}</span>
           {savedSuccess && (
             <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-0.5">
-              <i className="ri-check-line" /> Saved
-            </span>
+              <i className="ri-check-line" />{$ui("Saved")}</span>
           )}
         </h3>
-        <p className="text-slate-500">Officers reviewing leave CC notifications</p>
+        <p className="text-muted-foreground">{$ui("Officers reviewing leave CC notifications")}</p>
       </div>
 
       <div className="relative w-full sm:w-80" ref={dropdownRef}>
         <div
           onClick={() => canModify && setIsOpen((prev) => !prev)}
-          className={`w-full min-h-[34px] px-2.5 py-1 border rounded-lg bg-white dark:bg-slate-800 flex items-center justify-between gap-1.5 text-xs cursor-pointer shadow-2xs transition-all ${
-            isOpen ? "border-[#0284c7] ring-1 ring-[#0284c7]" : "border-slate-300 dark:border-slate-700 hover:border-slate-400"
+          className={`w-full min-h-[34px] px-2.5 py-1 border rounded-lg bg-white flex items-center justify-between gap-1.5 text-xs cursor-pointer shadow-2xs transition-all ${
+            isOpen ? "border-[#0284c7] ring-1 ring-[#0284c7]" : "border-input hover:border-slate-400"
           }`}
         >
           <div className="flex flex-wrap items-center gap-1 min-w-0 py-0.5">
             {selectedEmployees.length === 0 ? (
-              <span className="font-semibold text-slate-800 dark:text-slate-100">Auto (Default by Department)</span>
+              <span className="font-semibold text-foreground">{$ui("Auto (Default by Department)")}</span>
             ) : (
               selectedEmployees.map((emp) => (
                 <span
@@ -120,11 +121,11 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
                       <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <span className="w-full h-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-[7px] font-bold">
-                        {getLeaveEmployeeInitials(emp)}
+                        {$ui(getLeaveEmployeeInitials(emp))}
                       </span>
                     )}
                   </span>
-                  <span className="truncate max-w-[90px]">{getLeaveEmployeeName(emp)}</span>
+                  <span className="truncate max-w-[90px]">{$ui(getLeaveEmployeeName(emp))}</span>
                   {canModify && (
                     <button
                       type="button"
@@ -141,7 +142,7 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
               ))
             )}
           </div>
-          <i className={`ri-arrow-${isOpen ? "up" : "down"}-s-line text-slate-400 text-sm shrink-0`} />
+          <i className={`ri-arrow-${isOpen ? "up" : "down"}-s-line text-muted-foreground text-sm shrink-0`} />
         </div>
 
         {isOpen && (

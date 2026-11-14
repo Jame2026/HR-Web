@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface ProposalNotesSectionProps {
@@ -13,30 +14,29 @@ export const ProposalNotesSection = memo(function ProposalNotesSection({
   proposalNotes,
   setProposalNotes,
 }: ProposalNotesSectionProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-4">
       {/* Benefits Summary */}
       <div>
-        <label className="text-xs font-semibold text-slate-700 block mb-1">Standard Company Benefits</label>
+        <label className="text-xs font-semibold text-foreground block mb-1">{$ui("Standard Company Benefits")}</label>
         <textarea
           rows={2}
           value={benefitsSummary}
           onChange={(e) => setBenefitsSummary(e.target.value)}
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+          className="w-full px-3 py-2 border border-input rounded-lg text-xs text-foreground focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
         />
       </div>
 
       {/* Proposal Rationale Notes */}
       <div>
-        <label className="text-xs font-semibold text-slate-700 block mb-1">
-          Proposal Rationale &amp; Notes for Approver
-        </label>
+        <label className="text-xs font-semibold text-foreground block mb-1">{$ui("Proposal Rationale & Notes for Approver")}</label>
         <textarea
           rows={2}
-          placeholder="Explain why this salary package is recommended (e.g. strong technical assessment, 5 years relevant experience)..."
+          placeholder={$ui("Explain why this salary package is recommended (e.g. strong technical assessment, 5 years relevant experience)...")}
           value={proposalNotes}
           onChange={(e) => setProposalNotes(e.target.value)}
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+          className="w-full px-3 py-2 border border-input rounded-lg text-xs text-foreground focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
         />
       </div>
 
@@ -45,15 +45,11 @@ export const ProposalNotesSection = memo(function ProposalNotesSection({
         <div className="flex items-center gap-2">
           <i className="ri-send-plane-2-line text-blue-600 text-base shrink-0" />
           <div>
-            <span className="font-bold text-blue-950">Next Step:</span>{" "}
-            <span className="text-blue-900">
-              This form will be sent across to the HR Division for review to generate the offer letter.
-            </span>
+            <span className="font-bold text-blue-950">{$ui("Next Step:")}</span>{" "}
+            <span className="text-blue-900">{$ui("This form will be sent across to the HR Division for review to generate the offer letter.")}</span>
           </div>
         </div>
-        <span className="text-[10px] font-black uppercase text-blue-800 bg-blue-100 px-2 py-0.5 rounded border border-blue-200 shrink-0">
-          HR Division
-        </span>
+        <span className="text-[10px] font-black uppercase text-blue-800 bg-blue-100 px-2 py-0.5 rounded border border-blue-200 shrink-0">{$ui("HR Division")}</span>
       </div>
     </div>
   );

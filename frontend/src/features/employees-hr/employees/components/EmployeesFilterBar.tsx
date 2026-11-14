@@ -1,14 +1,18 @@
-import { memo } from "react";
-import type { EmployeesFilterBarProps } from "./filter/filterBarTypes";
-import { EmployeesExportMenu } from "./EmployeesExportMenu";
-import { EmployeesAllDateFilter } from "./EmployeesAllDateFilter";
-import { EmployeesContractTypeFilter } from "./EmployeesContractTypeFilter";
-import { EmployeesJobStatusFilter } from "./EmployeesJobStatusFilter";
-import { EmployeesFilterDropdown } from "./EmployeesFilterDropdown";
-import { EmployeesAdvancedFilters } from "./EmployeesAdvancedFilters";
-
+import { uiText as arrayUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
+import { AppIcon } from '@/shared/components/ui/app-icon';
+import type { EmployeesFilterBarProps } from './filter/filterBarTypes';
+import { EmployeesExportMenu } from './EmployeesExportMenu';
+import { EmployeesAllDateFilter } from './EmployeesAllDateFilter';
+import { EmployeesContractTypeFilter } from './EmployeesContractTypeFilter';
+import { EmployeesJobStatusFilter } from './EmployeesJobStatusFilter';
+import { EmployeesFilterDropdown } from './EmployeesFilterDropdown';
 export const EmployeesFilterBar = memo(function EmployeesFilterBar({
-  search, setSearch, showFilters, setShowFilters, showColumnMenu, setShowColumnMenu,
+  viewMode, setViewMode, search, setSearch, showFilters, setShowFilters, showColumnMenu, setShowColumnMenu,
   filterDivision = "", setFilterDivision = () => {}, filterDept, setFilterDept,
   filterStatus, setFilterStatus, filterJobStatus = [], setFilterJobStatus,
   filterRole = "", setFilterRole = () => {}, filterEmployeeType = "", setFilterEmployeeType = () => {},
@@ -19,91 +23,46 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
   divisions = [], depts, branches, workSites = [], visibleColumns, setVisibleColumns,
   employees = [], accountStatus = {}, onOpenImport, showSalary = false, setShowSalary,
 }: EmployeesFilterBarProps) {
-  const isFiltered = Boolean(filterStatus || search || (filterContractType && filterContractType.length > 0) || (filterJobStatus && filterJobStatus.length > 0) || (filterDateOption && filterDateOption !== "all"));
-
-  return (
-    <div className="bg-white rounded-none border-b border-slate-200/80 pb-3 pt-1">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Search Box with attached blue search button */}
-        <div className="flex rounded-sm overflow-hidden border border-slate-300 bg-white w-64 md:w-80 shadow-2xs focus-within:border-[#253C7D] h-8">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search..."
-            className="flex-1 px-3 py-1 text-xs text-slate-800 placeholder-slate-400 focus:outline-none bg-white"
-          />
-          <button type="button" className="px-3 bg-[#253C7D] hover:bg-[#1E3066] text-white flex items-center justify-center transition-colors cursor-pointer">
-            <i className="ri-search-line text-xs" />
-          </button>
+  const $ui = useAppUiText();
+  const { t } = useTranslation();
+  const filterCount = [filterStatus, filterDivision, filterDept, filterRole, filterEmployeeType, filterEmployeeLevel, filterBranch, filterAccount,
+    filterWorkLocation !== 'all' && filterWorkLocation, filterDateOption !== 'all' && filterDateOption,
+    filterContractType.length > 0, filterJobStatus.length > 0].filter(Boolean).length;
+  const clearFilters = () => {
+    setSearch(''); setFilterStatus(''); setFilterDivision(''); setFilterDept(''); setFilterRole('');
+    setFilterEmployeeType(''); setFilterEmployeeLevel(''); setFilterBranch(''); setFilterWorkLocation('all');
+    setFilterAccount(''); setFilterContractType?.([]); setFilterJobStatus?.([]); setFilterDateOption?.('all');
+  };
+  return <div className="space-y-4 border-b border-border p-4 sm:p-5">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative w-full lg:max-w-sm">
+        <AppIcon className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+        <Input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('employees.search')}
+          placeholder={t('employees.search')} className="pl-9 bg-muted/30 shadow-none" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant={showFilters ? 'secondary' : 'outline'} size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="employee-directory-filters">
+          <AppIcon className="ri-filter-3-line size-4" />{t('employees.filters')}{filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
+        </Button>
+        {onOpenImport && <Button type="button" variant="outline" size="sm" onClick={onOpenImport}><AppIcon className="ri-upload-line size-4" />{t('employees.import')}</Button>}
+        <EmployeesExportMenu employees={employees} accountStatus={accountStatus} showSalary={showSalary} />
+        <div role="group" aria-label={t('employees.view')} className="ml-auto flex gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5 sm:ml-1">
+          {(['table', 'grid'] as const).map(mode => <Button key={mode} type="button" size="icon-sm" variant={viewMode === mode ? 'outline' : 'ghost'}
+            onClick={() => setViewMode(mode)} aria-pressed={viewMode === mode} aria-label={t(`employees.${mode}View`)}>
+            <AppIcon className={`${mode === 'table' ? 'ri-table-line' : 'ri-dashboard-line'} size-4`} />
+          </Button>)}
         </div>
-
-        {/* Right: Action Pills & Dropdowns matching ERP screenshot */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button type="button" className="px-3 py-1 rounded-full border border-slate-300 text-xs font-medium text-slate-500 bg-white hover:bg-slate-50 flex items-center gap-1 cursor-pointer">
-            <span>Bulk Action</span>
-            <i className="ri-arrow-down-s-line text-xs text-slate-400" />
-          </button>
-
-          <button type="button" onClick={onOpenImport} className="w-7 h-7 rounded border border-slate-300 bg-white text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center justify-center text-sm cursor-pointer transition-colors" title="Import Data">
-            <i className="ri-download-2-line text-xs text-[#253C7D]" />
-          </button>
-
-          <EmployeesExportMenu employees={employees} accountStatus={accountStatus} showSalary={showSalary} />
-          <EmployeesAllDateFilter selectedOption={filterDateOption} onApplyDateFilter={setFilterDateOption} />
-          <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={setFilterContractType} />
-          <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={setFilterJobStatus} />
-
-          {setShowSalary && (
-            <button
-              type="button"
-              onClick={() => setShowSalary(!showSalary)}
-              className={`px-3 py-1 rounded-full border text-xs font-medium transition-all cursor-pointer ${
-                showSalary ? "border-[#253C7D] bg-[#253C7D] text-white" : "border-[#253C7D]/40 text-[#253C7D] bg-white hover:bg-[#253C7D]/5"
-              }`}
-            >
-              <span>{showSalary ? "Hide Salary" : "Show Salary"}</span>
-            </button>
-          )}
-
-          {/* Status Pill */}
-          <div className="relative">
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className={`appearance-none px-3 py-1 pr-6 rounded-full border text-xs bg-white hover:bg-[#253C7D]/5 focus:outline-none cursor-pointer transition-colors ${
-                filterStatus ? "border-sky-600 text-sky-700 font-semibold bg-sky-50/60" : "border-[#253C7D]/40 text-[#253C7D]"
-              }`}
-            >
-              <option value="">Status (All)</option>
-              <option value="active">Active</option>
-              <option value="onboarding">Onboarding</option>
-              <option value="on_leave">On Leave</option>
-              <option value="suspended">Suspended</option>
-              <option value="inactive">Inactive</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-[#253C7D]/50 text-xs absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-
-          {/* Reset Filters when Status or other filter is applied */}
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={() => {
-                setFilterStatus("");
-                setSearch("");
-                setFilterContractType([]);
-                setFilterJobStatus([]);
-                setFilterDateOption("all");
-              }}
-              title="Reset All Filters to view all employees"
-              className="px-2.5 py-1 rounded-full border border-rose-300 text-xs font-semibold text-rose-600 bg-rose-50/60 hover:bg-rose-100 flex items-center gap-1 cursor-pointer transition-all animate-in fade-in"
-            >
-              <i className="ri-refresh-line text-xs" />
-              <span>Reset</span>
-            </button>
-          )}
-
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <select aria-label={t('employees.status')} value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <option value="">{t('employees.allStatuses')}</option>
+        {['active','onboarding','on_leave','suspended','inactive'].map(status => <option key={arrayUiText(status)} value={arrayUiText(status)}>{t(`employees.status.${status}`)}</option>)}
+      </select>
+      {setShowSalary && <Button type="button" variant="ghost" size="sm" aria-pressed={showSalary} onClick={() => setShowSalary(!showSalary)}>{t(showSalary ? 'employees.hideSalary' : 'employees.showSalary')}</Button>}
+      {(filterCount > 0 || search) && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{t('employees.clearFilters')}</Button>}
+    </div>
+    {showFilters && <div id="employee-directory-filters" data-motion="panel" className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
           <EmployeesFilterDropdown
             filterBranch={filterBranch} setFilterBranch={setFilterBranch}
             filterWorkLocation={filterWorkLocation} setFilterWorkLocation={setFilterWorkLocation}
@@ -115,15 +74,12 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
             branches={branches} workSites={workSites} divisions={divisions}
             depts={depts} positions={positions} employeeTypes={employeeTypes} employeeLevels={employeeLevels}
           />
-        </div>
-      </div>
-
-      <EmployeesAdvancedFilters
-        showFilters={showFilters} showColumnMenu={showColumnMenu} setShowColumnMenu={setShowColumnMenu}
-        filterBranch={filterBranch} setFilterBranch={setFilterBranch}
-        filterAccount={filterAccount} setFilterAccount={setFilterAccount}
-        branches={branches} workSites={workSites} visibleColumns={visibleColumns} setVisibleColumns={setVisibleColumns}
-      />
-    </div>
-  );
+      <EmployeesAllDateFilter selectedOption={filterDateOption} onApplyDateFilter={setFilterDateOption} />
+      <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={setFilterContractType} />
+      <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={setFilterJobStatus} />
+      <select aria-label={t('employees.accountStatus')} value={filterAccount} onChange={e => setFilterAccount(e.target.value)} className="h-9 rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <option value="">{t('employees.allAccounts')}</option><option value="has_account">{t('employees.hasAccount')}</option><option value="invited">{t('employees.invited')}</option><option value="no_account">{t('employees.noAccount')}</option>
+      </select>
+    </div>}
+  </div>;
 });

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useId, useState, useEffect, useMemo } from "react";
 import type { Employee, WorkLocation } from "../../types";
 import { createTimeRequest } from "../../services/timeRequestService";
@@ -41,6 +43,7 @@ export function CreateTimeRequestModal({
   actorRole = "hr_admin",
   onSaved,
 }: Readonly<CreateTimeRequestModalProps>) {
+  const $ui = useAppUiText();
   const id = useId();
   const canCreateTimeRequest = useCanCreateTimeRequest();
   const [employeeId, setEmployeeId] = useState<string>("");
@@ -106,22 +109,22 @@ export function CreateTimeRequestModal({
     e.preventDefault();
 
     if (!canCreateTimeRequest) {
-      toast("Access Denied", "Employees cannot create Time Requests. Please contact HR.", "error");
+      toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
       return;
     }
 
     if (!employeeId) {
-      toast("Validation Error", "Please select an employee for the time request", "error");
+      toast(appUiText("Validation Error"), appUiText("Please select an employee for the time request"), "error");
       return;
     }
 
     if (!approverId) {
-      toast("Validation Error", "Please assign a supervisor or manager to confirm this request", "error");
+      toast(appUiText("Validation Error"), appUiText("Please assign a supervisor or manager to confirm this request"), "error");
       return;
     }
 
     if (employeeId === approverId) {
-      toast("Validation Error", "The employee cannot approve their own time request", "error");
+      toast(appUiText("Validation Error"), appUiText("The employee cannot approve their own time request"), "error");
       return;
     }
 
@@ -158,15 +161,15 @@ export function CreateTimeRequestModal({
         : "Supervisor";
 
       toast(
-        "Time Request Submitted",
-        `Request created and queued for confirmation by ${approverLabel}.`,
+        appUiText("Time Request Submitted"),
+        appUiText("Request created and queued for confirmation by {{value0}}.", { value0: (approverLabel) }),
         "success"
       );
 
       onClose();
       if (onSaved) onSaved();
     } catch (err: any) {
-      toast("Failed to Create Request", err.message || "An unexpected error occurred.", "error");
+      toast(appUiText("Failed to Create Request"), err.message || appUiText("An unexpected error occurred."), "error");
     } finally {
       setSubmitting(false);
     }
@@ -176,9 +179,9 @@ export function CreateTimeRequestModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/50 backdrop-blur-xs overflow-y-auto"
     >
-      <button type="button" aria-label="Close time request form" disabled={submitting} onClick={onClose} className="fixed inset-0" />
+      <button type="button" aria-label={$ui("Close time request form")} disabled={submitting} onClick={onClose} className="fixed inset-0" />
       <div
-        className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 my-auto"
+        className="relative bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 my-auto"
       >
         <CreateTimeRequestModalHeader submitting={submitting} onClose={onClose} />
 

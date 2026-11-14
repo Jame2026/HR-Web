@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { JobDescriptionTemplate } from "../../types";
 import { useManageJdTemplates } from "./jd-templates/useManageJdTemplates";
@@ -25,6 +26,7 @@ export const ManageJdTemplatesModal = memo(function ManageJdTemplatesModal({
   isSuperAdmin = true,
   isAdmin = false,
 }: ManageJdTemplatesModalProps) {
+  const $ui = useAppUiText();
   const m = useManageJdTemplates(templates, onRefresh, onSelectTemplate, onClose);
 
   if (!isOpen) return null;
@@ -32,7 +34,7 @@ export const ManageJdTemplatesModal = memo(function ManageJdTemplatesModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-2xl shadow-2xl border border-border w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -43,14 +45,12 @@ export const ManageJdTemplatesModal = memo(function ManageJdTemplatesModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-white">Job Description (JD) Library &amp; Templates</h2>
+                <h2 className="text-base font-bold text-white">{$ui("Job Description (JD) Library & Templates")}</h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/30 text-blue-200 border border-blue-400/40">
-                  {isSuperAdmin ? "Super Admin Control" : isAdmin ? "Admin Control" : "JD Master Library"}
+                  {isSuperAdmin ? $ui("Super Admin Control") : isAdmin ? $ui("Admin Control") : $ui("JD Master Library")}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Centralized library of standardized position job descriptions across all business units
-              </p>
+              <p className="text-xs text-slate-300 mt-0.5">{$ui("Centralized library of standardized position job descriptions across all business units")}</p>
             </div>
           </div>
 
@@ -61,13 +61,13 @@ export const ManageJdTemplatesModal = memo(function ManageJdTemplatesModal({
               className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <i className="ri-add-line text-sm" />
-              <span>Create New JD</span>
+              <span>{$ui("Create New JD")}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors cursor-pointer"
-              title="Close"
+              title={$ui("Close")}
             >
               <i className="ri-close-line text-base" />
             </button>
@@ -75,7 +75,7 @@ export const ManageJdTemplatesModal = memo(function ManageJdTemplatesModal({
         </div>
 
         {/* Main Split Layout */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden bg-slate-50">
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden bg-muted">
           <ManageJdTemplateList
             searchQuery={m.searchQuery}
             setSearchQuery={m.setSearchQuery}

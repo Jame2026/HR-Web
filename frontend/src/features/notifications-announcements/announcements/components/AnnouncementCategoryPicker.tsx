@@ -1,3 +1,5 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { AnnouncementFormState } from "../types";
 import { CATEGORY_CONFIG } from "../constants";
@@ -11,6 +13,7 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
   form,
   setForm,
 }: AnnouncementCategoryPickerProps) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
   const [customCategory, setCustomCategory] = useState("");
@@ -32,8 +35,8 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
       label: catKey || "General Notice",
       desc: "Custom Announcement Category",
       icon: "ri-price-tag-3-line",
-      bg: "bg-slate-100 border-slate-200",
-      color: "text-slate-700",
+      bg: "bg-muted border-border",
+      color: "text-foreground",
     };
   };
 
@@ -41,15 +44,14 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <label className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider block mb-1.5">
-        Announcement Category <span className="text-rose-500">*</span>
+      <label className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Announcement Category")}<span className="text-rose-500">*</span>
       </label>
 
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full px-3.5 py-2.5 bg-gray-50/80 hover:bg-white border rounded-xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
-          open ? "border-[#253C7D] ring-2 ring-[#253C7D]/10 bg-white" : "border-gray-200 hover:border-gray-300"
+        className={`w-full px-3.5 py-2.5 bg-muted hover:bg-white border rounded-xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+          open ? "border-primary ring-2 ring-primary/10 bg-white" : "border-border hover:border-input"
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -57,29 +59,29 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
             <i className={current.icon} />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-gray-900 truncate">{current.label}</p>
-            <p className="text-[10px] text-gray-400 truncate">{current.desc}</p>
+            <p className="text-xs font-bold text-foreground truncate">{$ui(current.label)}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{current.desc}</p>
           </div>
         </div>
-        <i className={`ri-arrow-down-s-line text-gray-400 text-base transition-transform duration-200 shrink-0 ${open ? "rotate-180 text-[#253C7D]" : ""}`} />
+        <i className={`ri-arrow-down-s-line text-muted-foreground text-base transition-transform duration-200 shrink-0 ${open ? "rotate-180 text-primary" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 p-2 space-y-1.5 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-border rounded-2xl shadow-xl z-50 p-2 space-y-1.5 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           <div className="relative">
-            <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+            <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
             <input
               type="text"
               value={categorySearch}
               onChange={(e) => setCategorySearch(e.target.value)}
-              placeholder="Filter category..."
-              className="w-full pl-7 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("Filter category...")}
+              className="w-full pl-7 pr-3 py-1.5 bg-muted border border-border rounded-lg text-xs font-medium focus:outline-none focus:border-primary"
             />
           </div>
 
           <div className="space-y-1 max-h-44 overflow-y-auto">
             {Object.entries(CATEGORY_CONFIG)
-              .filter(([_, cfg]) => cfg.label.toLowerCase().includes(categorySearch.toLowerCase()))
+              .filter(([_, cfg]) => (cfg.label.toLowerCase().includes(categorySearch.toLowerCase()) || appUiText(cfg.label).toLowerCase().includes(categorySearch.toLowerCase())))
               .map(([key, cfg]) => {
                 const isSelected = form.category === key;
                 return (
@@ -90,7 +92,7 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
                       setOpen(false);
                     }}
                     className={`p-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-colors text-xs ${
-                      isSelected ? "bg-[#253C7D]/10 text-[#253C7D]" : "hover:bg-gray-50 text-gray-700"
+                      isSelected ? "bg-primary/10 text-primary" : "hover:bg-accent text-foreground"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -98,18 +100,18 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
                         <i className={cfg.icon} />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-bold text-gray-900 truncate">{cfg.label}</p>
-                        <p className="text-[10px] text-gray-400 truncate">{cfg.desc}</p>
+                        <p className="font-bold text-foreground truncate">{$ui(cfg.label)}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{cfg.desc}</p>
                       </div>
                     </div>
-                    {isSelected && <i className="ri-checkbox-circle-fill text-[#253C7D] text-sm shrink-0" />}
+                    {isSelected && <i className="ri-checkbox-circle-fill text-primary text-sm shrink-0" />}
                   </div>
                 );
               })}
           </div>
 
-          <div className="pt-2 border-t border-gray-100 bg-gray-50/70 p-2 rounded-xl space-y-1">
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Or Type Custom Category:</label>
+          <div className="pt-2 border-t border-border bg-muted p-2 rounded-xl space-y-1">
+            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Or Type Custom Category:")}</label>
             <div className="flex gap-1.5">
               <input
                 type="text"
@@ -125,8 +127,8 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
                     }
                   }
                 }}
-                placeholder="e.g. Training, Wellness..."
-                className="flex-1 px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#253C7D]"
+                placeholder={$ui("e.g. Training, Wellness...")}
+                className="flex-1 px-2.5 py-1.5 bg-white border border-border rounded-lg text-xs font-semibold focus:outline-none focus:border-primary"
               />
               <button
                 type="button"
@@ -138,10 +140,8 @@ export const AnnouncementCategoryPicker = memo(function AnnouncementCategoryPick
                   }
                 }}
                 disabled={!customCategory.trim()}
-                className="px-3 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Set
-              </button>
+                className="px-3 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >{$ui("Set")}</button>
             </div>
           </div>
         </div>

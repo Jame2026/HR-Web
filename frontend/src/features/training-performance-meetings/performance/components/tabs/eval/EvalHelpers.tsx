@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 
 export const REVIEW_TYPES = [
@@ -32,6 +33,7 @@ export function StarRating({ value, onChange, showLabel = false }: {
   onChange: (v: number) => void;
   showLabel?: boolean;
 }) {
+  const $ui = useAppUiText();
   const [hover, setHover] = useState(0);
   const display = hover || value;
   return (
@@ -59,10 +61,10 @@ export function StarRating({ value, onChange, showLabel = false }: {
 export function SectionHeader({ number, title, icon }: { number: number; title: string; icon: string }) {
   return (
     <div className="flex items-center gap-3 mb-5">
-      <div className="w-8 h-8 rounded-full bg-[#253C7D] text-white flex items-center justify-center text-[13px] font-bold shrink-0">{number}</div>
+      <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-bold shrink-0">{number}</div>
       <div className="flex items-center gap-2">
-        <i className={`${icon} text-[#253C7D] text-[16px]`} />
-        <h3 className="text-[15px] font-bold text-gray-800">{title}</h3>
+        <i className={`${icon} text-primary text-[16px]`} />
+        <h3 className="text-[15px] font-bold text-foreground">{title}</h3>
       </div>
     </div>
   );
@@ -71,11 +73,12 @@ export function SectionHeader({ number, title, icon }: { number: number; title: 
 export function TA({ label, value, onChange, placeholder, rows = 2 }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string; rows?: number;
 }) {
+  const $ui = useAppUiText();
   return (
     <div>
-      <label className="block text-[12px] font-semibold text-gray-600 mb-1">{label}</label>
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} placeholder={placeholder}
-        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[13px] focus:outline-none focus:border-[#253C7D] resize-none bg-gray-50 focus:bg-white transition-colors" />
+      <label className="block text-[12px] font-semibold text-foreground mb-1">{$ui(label)}</label>
+      <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} placeholder={$ui(placeholder)}
+        className="w-full px-3 py-2 border border-border rounded-lg text-[13px] focus:outline-none focus:border-primary resize-none bg-muted focus:bg-white transition-colors" />
     </div>
   );
 }

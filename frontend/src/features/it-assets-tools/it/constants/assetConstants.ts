@@ -4,16 +4,16 @@ export const ASSET_TYPE_CONFIG: Record<
   string,
   { label: string; icon: string; color: string; bg: string }
 > = {
-  Laptop: { label: "Laptop", icon: "ri-macbook-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Display: { label: "Monitor / Display", icon: "ri-tv-2-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Mobile: { label: "Mobile Device", icon: "ri-smartphone-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Phone: { label: "VoIP / Desk Phone", icon: "ri-phone-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Peripheral: { label: "Peripheral & Accessory", icon: "ri-keyboard-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Server: { label: "Server Infrastructure", icon: "ri-server-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Network: { label: "Network & Router", icon: "ri-wifi-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Power: { label: "Power & UPS", icon: "ri-flashlight-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
-  Furniture: { label: "Office Equipment", icon: "ri-armchair-line", color: "text-slate-600", bg: "bg-slate-100" },
-  Other: { label: "Other Asset", icon: "ri-box-3-line", color: "text-slate-600", bg: "bg-slate-100" },
+  Laptop: { label: "Laptop", icon: "ri-macbook-line", color: "text-primary", bg: "bg-primary/10" },
+  Display: { label: "Monitor / Display", icon: "ri-tv-2-line", color: "text-primary", bg: "bg-primary/10" },
+  Mobile: { label: "Mobile Device", icon: "ri-smartphone-line", color: "text-primary", bg: "bg-primary/10" },
+  Phone: { label: "VoIP / Desk Phone", icon: "ri-phone-line", color: "text-primary", bg: "bg-primary/10" },
+  Peripheral: { label: "Peripheral & Accessory", icon: "ri-keyboard-line", color: "text-primary", bg: "bg-primary/10" },
+  Server: { label: "Server Infrastructure", icon: "ri-server-line", color: "text-primary", bg: "bg-primary/10" },
+  Network: { label: "Network & Router", icon: "ri-wifi-line", color: "text-primary", bg: "bg-primary/10" },
+  Power: { label: "Power & UPS", icon: "ri-flashlight-line", color: "text-primary", bg: "bg-primary/10" },
+  Furniture: { label: "Office Equipment", icon: "ri-armchair-line", color: "text-foreground", bg: "bg-muted" },
+  Other: { label: "Other Asset", icon: "ri-box-3-line", color: "text-foreground", bg: "bg-muted" },
 };
 
 export const ASSET_STATUS_CONFIG: Record<
@@ -29,10 +29,10 @@ export const ASSET_STATUS_CONFIG: Record<
   },
   inventory: {
     label: "In Stock / Ready",
-    bg: "bg-slate-100",
-    text: "text-slate-700",
-    border: "border-slate-200",
-    dot: "bg-slate-500",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
+    dot: "bg-muted-foreground",
   },
   maintenance: {
     label: "Under Repair",

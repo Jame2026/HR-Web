@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef } from "react";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY, formatMultilinePreview } from "../utils/formatters";
@@ -21,6 +22,7 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
   onVoidRecord,
   onDeleteRecord,
 }: DisciplinaryTableRowProps) {
+  const $ui = useAppUiText();
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -34,15 +36,15 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
   return (
     <tr
       onClick={() => onSelectRecord(r)}
-      className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
+      className="hover:bg-accent transition-colors cursor-pointer group"
     >
-      <td className="px-4 py-3 text-slate-500 font-semibold align-top">{index}</td>
+      <td className="px-4 py-3 text-muted-foreground font-semibold align-top">{index}</td>
 
-      <td className="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap align-top">
+      <td className="px-4 py-3 font-semibold text-foreground whitespace-nowrap align-top">
         {warningType}
       </td>
 
-      <td className="px-4 py-3 text-slate-700 font-medium whitespace-nowrap align-top">
+      <td className="px-4 py-3 text-foreground font-medium whitespace-nowrap align-top">
         {warningDate}
       </td>
 
@@ -53,19 +55,19 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
             <img
               src={emp.avatar_url}
               alt=""
-              className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
+              className="w-9 h-9 rounded-full object-cover shrink-0 border border-border"
             />
           ) : (
-            <div className="w-9 h-9 rounded-full bg-[#253C7D] text-white flex items-center justify-center text-xs font-black shrink-0">
+            <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-black shrink-0">
               {emp ? (emp.last_name?.[0] || emp.first_name?.[0] || "?") : "?"}
             </div>
           )}
           <div>
-            <p className="font-bold text-slate-900 group-hover:text-[#253C7D] transition-colors leading-tight">
+            <p className="font-bold text-foreground group-hover:text-primary transition-colors leading-tight">
               {emp ? formatKhmerFullName(emp) : "—"}
             </p>
             {emp?.employee_id && (
-              <span className="inline-block mt-0.5 font-mono text-[10px] font-bold px-1.5 py-0.2 rounded border border-slate-200 text-slate-600 bg-white">
+              <span className="inline-block mt-0.5 font-mono text-[10px] font-bold px-1.5 py-0.2 rounded border border-border text-foreground bg-white">
                 {emp.employee_id}
               </span>
             )}
@@ -75,28 +77,24 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
 
       {/* Description of Violation */}
       <td className="px-4 py-3 max-w-xs align-top">
-        <div className="text-slate-700 whitespace-pre-line line-clamp-3 leading-relaxed font-['Kantumruy_Pro',sans-serif]" title={violationText}>
-          {violationText}
+        <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-['Kantumruy_Pro',sans-serif]" title={$ui(violationText)}>
+          {$ui(violationText)}
         </div>
       </td>
 
       {/* Employee Promise */}
       <td className="px-4 py-3 max-w-xs align-top">
-        <div className="text-slate-700 whitespace-pre-line line-clamp-3 leading-relaxed font-['Kantumruy_Pro',sans-serif]" title={promiseText}>
-          {promiseText}
+        <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-['Kantumruy_Pro',sans-serif]" title={$ui(promiseText)}>
+          {$ui(promiseText)}
         </div>
       </td>
 
       {/* Status */}
       <td className="px-4 py-3 text-center whitespace-nowrap align-top">
         {isVoided ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200 text-slate-600">
-            Voided
-          </span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200 text-foreground">{$ui("Voided")}</span>
         ) : (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#20B2AA] text-white">
-            Recorded
-          </span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#20B2AA] text-white">{$ui("Recorded")}</span>
         )}
       </td>
 
@@ -111,10 +109,10 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
           onClick={() => setMenuOpen(!menuOpen)}
           className={`w-7 h-7 inline-flex items-center justify-center rounded cursor-pointer transition-colors ${
             menuOpen
-              ? "bg-[#253C7D] text-white border border-[#253C7D]"
+              ? "bg-primary text-primary-foreground border border-primary"
               : "border border-sky-500 text-sky-500 hover:bg-sky-50"
           }`}
-          title="Settings"
+          title={$ui("Settings")}
         >
           <i className="ri-settings-3-line text-sm" />
         </button>

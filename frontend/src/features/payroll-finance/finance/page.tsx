@@ -117,7 +117,7 @@ export default function FinancePage() {
       />
 
       {viewMode === "table" ? (
-        <div className="bg-white rounded-3xl border border-gray-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
           <FinanceTableView
             expenses={pagedExpenses}
             canManage={canManage}

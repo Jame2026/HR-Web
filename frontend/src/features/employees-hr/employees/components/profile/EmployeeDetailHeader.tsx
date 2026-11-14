@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Employee } from "../../types";
@@ -12,6 +13,7 @@ export const EmployeeDetailHeader = memo(function EmployeeDetailHeader({
   employee,
   onBack,
 }: EmployeeDetailHeaderProps) {
+  const $ui = useAppUiText();
   const navigate = useNavigate();
 
   const handleBack = () => {
@@ -25,14 +27,12 @@ export const EmployeeDetailHeader = memo(function EmployeeDetailHeader({
   };
 
   return (
-    <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
+    <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
       <div>
-        <h1 className="text-lg sm:text-xl font-normal text-slate-700 dark:text-slate-200 tracking-tight">
-          View Employee Detail
-        </h1>
+        <h1 className="text-lg sm:text-xl font-normal text-foreground tracking-tight">{$ui("View Employee Detail")}</h1>
         {employee && (
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {formatKhmerFullName(employee)} &bull; {employee.employee_code || employee.id.slice(0, 8)}
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {$ui(formatKhmerFullName(employee))}{" "}{$ui("&bull;")}{" "}{employee.employee_code || employee.id.slice(0, 8)}
           </p>
         )}
       </div>
@@ -41,10 +41,10 @@ export const EmployeeDetailHeader = memo(function EmployeeDetailHeader({
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer select-none shadow-2xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 text-[13px] font-medium text-foreground transition-colors cursor-pointer select-none shadow-2xs"
         >
           <i className="ri-arrow-left-s-line text-sm" />
-          <span>Back</span>
+          <span>{$ui("Back")}</span>
         </button>
       </div>
     </div>

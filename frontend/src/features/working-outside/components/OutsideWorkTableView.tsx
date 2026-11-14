@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useMemo } from "react";
 import type { MissionRecord } from "@/features/missions";
 import { OutsideWorkTableRow } from "./OutsideWorkTableRow";
@@ -17,6 +18,7 @@ export function OutsideWorkTableView({
   onDeleteRecord,
   canManage = true,
 }: OutsideWorkTableViewProps) {
+  const $ui = useAppUiText();
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -33,32 +35,32 @@ export function OutsideWorkTableView({
   const endRecord = Math.min(safePage * pageSize, records.length);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+    <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
       <div className="overflow-x-auto min-h-[240px]">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-slate-50/75 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              <th className="py-3 px-3.5">Date</th>
-              <th className="py-3 px-3.5">Employee</th>
-              <th className="py-3 px-3.5">Position</th>
-              <th className="py-3 px-3.5">Division</th>
-              <th className="py-3 px-3.5">Department</th>
-              <th className="py-3 px-3.5">Work Type</th>
-              <th className="py-3 px-3.5">Check-in</th>
-              <th className="py-3 px-3.5">Check-out</th>
-              <th className="py-3 px-3.5">Duration</th>
-              <th className="py-3 px-3.5">Status</th>
-              <th className="py-3 px-4 text-right sticky right-0 bg-slate-50/95 dark:bg-slate-800/95 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">Action</th>
+            <tr className="bg-muted border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="py-3 px-3.5">{$ui("Date")}</th>
+              <th className="py-3 px-3.5">{$ui("Employee")}</th>
+              <th className="py-3 px-3.5">{$ui("Position")}</th>
+              <th className="py-3 px-3.5">{$ui("Division")}</th>
+              <th className="py-3 px-3.5">{$ui("Department")}</th>
+              <th className="py-3 px-3.5">{$ui("Work Type")}</th>
+              <th className="py-3 px-3.5">{$ui("Check-in")}</th>
+              <th className="py-3 px-3.5">{$ui("Check-out")}</th>
+              <th className="py-3 px-3.5">{$ui("Duration")}</th>
+              <th className="py-3 px-3.5">{$ui("Status")}</th>
+              <th className="py-3 px-4 text-right sticky right-0 bg-muted shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">{$ui("Action")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs text-slate-700 dark:text-slate-300">
+          <tbody className="divide-y divide-border text-xs text-foreground">
             {records.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-12 text-center text-slate-400">
+                <td colSpan={11} className="py-12 text-center text-muted-foreground">
                   <div className="flex flex-col items-center justify-center">
-                    <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-slate-600" />
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No working outside records</p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">No punch logs found for this period</p>
+                    <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-foreground" />
+                    <p className="text-sm font-semibold text-foreground">{$ui("No working outside records")}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{$ui("No punch logs found for this period")}</p>
                   </div>
                 </td>
               </tr>
@@ -81,10 +83,8 @@ export function OutsideWorkTableView({
         </table>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
-        <div>
-          Showing {startRecord} to {endRecord} of {records.length} records
-        </div>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-border bg-muted text-xs text-muted-foreground">
+        <div>{$ui("Showing")}{startRecord}{" "}{$ui("to")}{" "}{endRecord}{" "}{$ui("of")}{" "}{records.length}{$ui("records")}</div>
 
         {totalPages > 1 && (
           <div className="inline-flex items-center gap-1">
@@ -92,7 +92,7 @@ export function OutsideWorkTableView({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <i className="ri-arrow-left-s-line text-sm" />
             </button>
@@ -105,7 +105,7 @@ export function OutsideWorkTableView({
                 className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
                   safePage === page
                     ? "bg-[#0284c7] text-white shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    : "text-foreground hover:bg-accent"
                 }`}
               >
                 {page}
@@ -116,7 +116,7 @@ export function OutsideWorkTableView({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <i className="ri-arrow-right-s-line text-sm" />
             </button>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -164,10 +165,10 @@ export function useShiftsManager(enabled: boolean = true) {
 
         if (isNew) {
           await api.post("/reference/managed-shifts", dbRecord);
-          toast.success("Shift created in database successfully");
+          toast.success(appUiText("Shift created in database successfully"));
         } else {
           await api.put(`/reference/managed-shifts/${shift.id}`, dbRecord);
-          toast.success("Shift updated in database successfully");
+          toast.success(appUiText("Shift updated in database successfully"));
         }
 
         await fetchShifts();
@@ -193,10 +194,10 @@ export function useShiftsManager(enabled: boolean = true) {
 
   const handleDeleteShift = useCallback(
     async (id: string) => {
-      if (!confirm("Are you sure you want to delete this shift?")) return;
+      if (!confirm(appUiText("Are you sure you want to delete this shift?"))) return;
       try {
         await api.delete(`/reference/managed-shifts/${id}`);
-        toast.success("Shift deleted from database");
+        toast.success(appUiText("Shift deleted from database"));
         await fetchShifts();
       } catch (err: any) {
         console.error("Failed to delete shift:", err);
@@ -249,7 +250,7 @@ export function useShiftsManager(enabled: boolean = true) {
           notes: notesPayload,
           shift_date: new Date().toISOString().split("T")[0],
         });
-        toast.success("Shift duplicated successfully");
+        toast.success(appUiText("Shift duplicated successfully"));
         await fetchShifts();
       } catch (err: any) {
         console.error("Failed to duplicate shift:", err);

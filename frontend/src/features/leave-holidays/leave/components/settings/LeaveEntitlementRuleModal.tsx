@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import type { LeaveEntitlementRule } from "../../services/leaveEntitlementRuleService";
 
@@ -22,6 +23,7 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
   onClose,
   onSave,
 }) => {
+  const $ui = useAppUiText();
   const [code, setCode] = useState(rule?.code || "");
   const [name, setName] = useState(rule?.name || "");
   const [remark, setRemark] = useState(rule?.remark || "");
@@ -74,25 +76,25 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-100">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div className="bg-white border border-border rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded bg-[#253C7D] text-white font-mono font-bold text-xs">
-              {isView ? "VIEW RULE" : mode === "create" ? "NEW RULE" : "EDIT RULE"}
+            <span className="px-2.5 py-0.5 rounded bg-primary text-primary-foreground font-mono font-bold text-xs">
+              {isView ? $ui("VIEW RULE") : mode === "create" ? $ui("NEW RULE") : $ui("EDIT RULE")}
             </span>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+            <h3 className="font-bold text-sm text-foreground">
               {isView
-                ? `${rule?.code || "Leave"} Entitlement Rule`
+                ? $ui("{{value0}} Entitlement Rule", { value0: (rule?.code || "Leave") })
                 : mode === "create"
-                ? "Create Entitlement Rule"
-                : `Edit ${rule?.code || ""} Entitlement Rule`}
+                ? $ui("Create Entitlement Rule")
+                : $ui("Edit {{value0}} Entitlement Rule", { value0: (rule?.code || "") })}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400 cursor-pointer"
+            className="w-7 h-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -103,11 +105,10 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
           {/* Code & Status */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                Rule Code <span className="text-rose-500">*</span>
+              <label className="block text-[11px] font-bold text-foreground">{$ui("Rule Code")}<span className="text-rose-500">*</span>
               </label>
               {isView ? (
-                <div className="p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg font-bold text-slate-900 dark:text-white">
+                <div className="p-2 bg-muted border border-border rounded-lg font-bold text-foreground">
                   {rule?.code}
                 </div>
               ) : (
@@ -116,23 +117,21 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="e.g. Expat, Local, Executive"
-                  className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. Expat, Local, Executive")}
+                  className="w-full px-2.5 py-1.5 bg-white border border-input rounded-lg font-semibold text-foreground focus:outline-none focus:border-primary"
                 />
               )}
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                Status
-              </label>
+              <label className="block text-[11px] font-bold text-foreground">{$ui("Status")}</label>
               {isView ? (
-                <div className="p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg">
+                <div className="p-2 bg-muted border border-border rounded-lg">
                   <span
                     className={`px-2 py-0.5 rounded-full font-bold text-[10.5px] ${
                       rule?.status === "Active"
                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {rule?.status}
@@ -142,10 +141,10 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as "Active" | "Disabled")}
-                  className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-2.5 py-1.5 bg-white border border-input rounded-lg font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
-                  <option value="Active">Active</option>
-                  <option value="Disabled">Disabled</option>
+                  <option value="Active">{$ui("Active")}</option>
+                  <option value="Disabled">{$ui("Disabled")}</option>
                 </select>
               )}
             </div>
@@ -153,10 +152,9 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
 
           {/* Applicable Leave Types */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200">
-              Applicable Leave Type Codes <span className="text-rose-500">*</span>
+            <label className="block text-[11px] font-bold text-foreground">{$ui("Applicable Leave Type Codes")}<span className="text-rose-500">*</span>
             </label>
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-wrap gap-2">
+            <div className="p-3 bg-muted border border-border rounded-xl flex flex-wrap gap-2">
               {availableLeaveCodes.map((c) => {
                 const isSelected = selectedCodes.includes(c);
                 return (
@@ -167,8 +165,8 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
                     onClick={() => handleToggleCode(c)}
                     className={`px-2.5 py-1 rounded-lg font-mono font-bold text-xs transition-all flex items-center gap-1.5 ${
                       isSelected
-                        ? "bg-[#253C7D] text-white shadow-2xs"
-                        : "bg-white dark:bg-slate-700 text-slate-500 border border-slate-200 dark:border-slate-600"
+                        ? "bg-primary text-primary-foreground shadow-2xs"
+                        : "bg-white text-muted-foreground border border-border"
                     } ${!isView ? "cursor-pointer hover:scale-102" : "cursor-default"}`}
                   >
                     <i
@@ -181,27 +179,24 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
                 );
               })}
             </div>
-            <p className="text-[10px] text-slate-400">
-              Selected codes: {selectedCodes.join(", ") || "None"}
+            <p className="text-[10px] text-muted-foreground">{$ui("Selected codes:")}{selectedCodes.join(", ") || $ui("None")}
             </p>
           </div>
 
           {/* Remark */}
           <div className="space-y-1">
-            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200">
-              Remark / Description
-            </label>
+            <label className="block text-[11px] font-bold text-foreground">{$ui("Remark / Description")}</label>
             {isView ? (
-              <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 font-medium">
-                {rule?.remark || "No remark provided."}
+              <div className="p-2.5 bg-muted border border-border rounded-lg text-foreground font-medium">
+                {rule?.remark || $ui("No remark provided.")}
               </div>
             ) : (
               <textarea
                 rows={2}
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}
-                placeholder="e.g. For expatriates only / Applicable for all Cambodian employees"
-                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#253C7D]"
+                placeholder={$ui("e.g. For expatriates only / Applicable for all Cambodian employees")}
+                className="w-full px-2.5 py-1.5 bg-white border border-input rounded-lg text-foreground focus:outline-none focus:border-primary"
               />
             )}
           </div>
@@ -209,31 +204,28 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
           {/* Total Employees */}
           {isView && rule && (
             <div className="p-2.5 bg-blue-50/60 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 rounded-xl flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#253C7D] dark:text-blue-300">
-                Assigned Employees:
-              </span>
-              <span className="font-mono font-extrabold text-sm text-[#253C7D] dark:text-blue-300">
-                {rule.total_employee ?? 0} Employees
-              </span>
+              <span className="text-[11px] font-bold text-primary dark:text-blue-300">{$ui("Assigned Employees:")}</span>
+              <span className="font-mono font-extrabold text-sm text-primary dark:text-blue-300">
+                {rule.total_employee ?? 0}{$ui("Employees")}</span>
             </div>
           )}
 
           {/* Footer Actions */}
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-2 flex justify-end gap-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl border border-border text-foreground text-xs font-bold hover:bg-accent cursor-pointer"
             >
-              {isView ? "Close" : "Cancel"}
+              {isView ? $ui("Close") : $ui("Cancel")}
             </button>
             {!isView && (
               <button
                 type="submit"
                 disabled={saving || !code.trim() || selectedCodes.length === 0}
-                className="px-4 py-1.5 rounded-xl bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                className="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
               >
-                {saving ? "Saving..." : mode === "create" ? "Create Rule" : "Save Changes"}
+                {saving ? $ui("Saving...") : mode === "create" ? $ui("Create Rule") : $ui("Save Changes")}
               </button>
             )}
           </div>

@@ -1,4 +1,6 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { EmptyState } from "../../ui";
 
 interface OffersEmptyStateProps {
   onOpenCreateProposal: () => void;
@@ -7,23 +9,19 @@ interface OffersEmptyStateProps {
 export const OffersEmptyState = memo(function OffersEmptyState({
   onOpenCreateProposal,
 }: OffersEmptyStateProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="p-12 text-center bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-      <div className="w-16 h-16 rounded-full bg-blue-50 text-[#253C7D] flex items-center justify-center text-3xl mx-auto">
-        <i className="ri-mail-check-line" />
-      </div>
-      <h3 className="text-base font-extrabold text-slate-900">No Offer Letters Found</h3>
-      <p className="text-xs text-slate-500 max-w-md mx-auto">
-        Generate your first offer letter directly from candidate and requisition records without manual retyping.
-      </p>
+    <EmptyState
+      icon="ri-mail-check-line"
+      title={$ui("No offer letters yet")}
+      description={$ui("Generate your first offer letter directly from candidate and requisition records without manual retyping.")}
+    >
       <button
         type="button"
         onClick={onOpenCreateProposal}
-        className="px-4 py-2 bg-[#253C7D] hover:bg-[#1e3066] text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm"
+        className="px-3.5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-sm text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
       >
-        <i className="ri-add-line" />
-        Create First Salary Proposal
-      </button>
-    </div>
+        <i className="ri-add-line" aria-hidden="true" />{$ui("Create Salary Proposal")}</button>
+    </EmptyState>
   );
 });

@@ -1,3 +1,5 @@
+import { uiText as arrayUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
@@ -27,12 +29,13 @@ export const OverviewTab = memo(function OverviewTab({
   jobs,
   payroll,
 }: OverviewTabProps) {
+  const $ui = useAppUiText();
   const targetDepts = department === "all" ? departments : [department];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Department Distribution</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Department Distribution")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -48,8 +51,8 @@ export const OverviewTab = memo(function OverviewTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Status Breakdown</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Status Breakdown")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={statusBreakdown} layout="vertical">
@@ -63,17 +66,17 @@ export const OverviewTab = memo(function OverviewTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl overflow-hidden lg:col-span-2">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h3 className="text-[14px] font-semibold text-gray-900">Department Summary</h3>
-          <span className="text-[11px] text-gray-400">{filteredEmps.length} employees</span>
+      <div className="border border-border rounded-xl overflow-hidden lg:col-span-2">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <h3 className="text-[14px] font-semibold text-foreground">{$ui("Department Summary")}</h3>
+          <span className="text-[11px] text-muted-foreground">{filteredEmps.length}{" "}{$ui("employees")}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-gray-50">
+              <tr className="bg-muted">
                 {["Department", "Headcount", "Active", "On Leave", "Open Roles", "Avg Salary"].map((h) => (
-                  <th key={h} className="px-5 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
+                  <th key={arrayUiText(h)} className="px-5 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{arrayUiText(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -86,13 +89,13 @@ export const OverviewTab = memo(function OverviewTab({
                 const dp = payroll.filter((p) => de.find((e) => e.id === p.employee_id));
                 const avg = dp.length ? Math.round(dp.reduce((s, p) => s + Number(p.net_pay || 0), 0) / dp.length / 1000) : 0;
                 return (
-                  <tr key={dept} className="border-t border-gray-50 hover:bg-gray-50">
-                    <td className="px-5 py-3 text-[13px] font-medium text-gray-900">{dept}</td>
-                    <td className="px-5 py-3 text-[13px] text-gray-600">{de.length}</td>
+                  <tr key={dept} className="border-t border-gray-50 hover:bg-accent">
+                    <td className="px-5 py-3 text-[13px] font-medium text-foreground">{dept}</td>
+                    <td className="px-5 py-3 text-[13px] text-foreground">{de.length}</td>
                     <td className="px-5 py-3 text-[13px] text-green-600 font-medium">{active}</td>
                     <td className="px-5 py-3 text-[13px] text-amber-600">{onLeave}</td>
                     <td className="px-5 py-3 text-[13px] text-sky-600">{roles}</td>
-                    <td className="px-5 py-3 text-[13px] text-gray-900 font-medium">${avg}k</td>
+                    <td className="px-5 py-3 text-[13px] text-foreground font-medium">${avg}k</td>
                   </tr>
                 );
               })}

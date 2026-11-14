@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
 import { notify } from "@/lib/notify";
 import { notifyTelegramEvent, escapeTelegramHtml, hrNexusUrl } from "@/lib/telegramNotify";
@@ -151,7 +152,7 @@ export async function syncCourseRoom(newCourse: CourseFormState, savedCourseId: 
       );
 
       if (syncErr) {
-        toast("Room not booked", `The course was saved, but the room booking failed: ${syncErr.message}`, "error");
+        toast(appUiText("Room not booked"), appUiText("The course was saved, but the room booking failed: {{value0}}", { value0: (syncErr.message) }), "error");
       } else if (matchedRoom && sync?.created && sync.booking) {
         await notifyRoomBooking(newCourse, matchedRoom, sync.booking.id, actorName, resolvedBranchId);
       }

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -27,11 +28,11 @@ export async function executeMoveCandidateToOnboarding(
       requestedBy: actorName,
     });
   } catch (error) {
-    toast("Error", error instanceof Error ? error.message : "Failed to start onboarding journey", "error");
+    toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to start onboarding journey"), "error");
     return false;
   }
 
-  toast("Moved to Onboarding", `${candidate.full_name} has been added to Onboarding with master credentials transferred.`, "success");
+  toast(appUiText("Moved to Onboarding"), appUiText("{{value0}} has been added to Onboarding with master credentials transferred.", { value0: (candidate.full_name) }), "success");
   logActivity({
     module: "onboarding",
     action: "created",

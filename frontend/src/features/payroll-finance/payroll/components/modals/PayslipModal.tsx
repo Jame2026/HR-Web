@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { PayrollRecord } from "../../types";
 import { printPayslip } from "../../payrollUtils";
@@ -11,6 +12,7 @@ export const PayslipModal = memo(function PayslipModal({
   record,
   onClose,
 }: PayslipModalProps) {
+  const $ui = useAppUiText();
   if (!record) return null;
 
   const empName = record.employees
@@ -19,68 +21,65 @@ export const PayslipModal = memo(function PayslipModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
-      <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-4 mb-5">
+      <div className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between border-b border-border pb-4 mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#253C7D]/10 dark:bg-sky-400/15 text-[#253C7D] dark:text-sky-300 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-sky-400/15 text-primary dark:text-sky-300 flex items-center justify-center">
               <i className="ri-file-text-line text-lg" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-gray-900 dark:text-white">
-                Official Payslip Preview
-              </h3>
-              <p className="text-xs text-gray-400 dark:text-slate-500">
-                Period: {record.month} &middot; {empName}
+              <h3 className="text-base font-extrabold text-foreground">{$ui("Official Payslip Preview")}</h3>
+              <p className="text-xs text-muted-foreground">{$ui("Period:")}{record.month}{" "}{$ui("&middot;")}{" "}{empName}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
         {/* Payslip Card Preview */}
-        <div className="bg-gray-50 dark:bg-slate-800/60 rounded-2xl p-5 border border-gray-200/80 dark:border-slate-700 space-y-3.5 text-xs">
-          <div className="grid grid-cols-2 gap-2 pb-3 border-b border-gray-200 dark:border-slate-700">
+        <div className="bg-muted rounded-2xl p-5 border border-border space-y-3.5 text-xs">
+          <div className="grid grid-cols-2 gap-2 pb-3 border-b border-border">
             <div>
-              <span className="text-gray-400 dark:text-slate-500 block">Department</span>
-              <span className="font-bold text-gray-800 dark:text-white">
-                {record.employees?.department || "General"}
+              <span className="text-muted-foreground block">{$ui("Department")}</span>
+              <span className="font-bold text-foreground">
+                {record.employees?.department || $ui("General")}
               </span>
             </div>
             <div>
-              <span className="text-gray-400 dark:text-slate-500 block">Role</span>
-              <span className="font-bold text-gray-800 dark:text-white">
-                {record.employees?.role || "Team Member"}
+              <span className="text-muted-foreground block">{$ui("Role")}</span>
+              <span className="font-bold text-foreground">
+                {record.employees?.role || $ui("Team Member")}
               </span>
             </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-slate-400">Base Salary</span>
-              <span className="font-bold text-gray-900 dark:text-white">
-                ${Number(record.base_salary).toLocaleString()}
+              <span className="text-foreground">{$ui("Base Salary")}</span>
+              <span className="font-bold text-foreground">
+                ${$ui(Number(record.base_salary).toLocaleString())}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-emerald-600 dark:text-emerald-400">Bonuses & Allowances</span>
+              <span className="text-emerald-600 dark:text-emerald-400">{$ui("Bonuses & Allowances")}</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                +${Number(record.bonus).toLocaleString()}
+                +${$ui(Number(record.bonus).toLocaleString())}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-rose-600 dark:text-rose-400">Taxes & Deductions</span>
+              <span className="text-rose-600 dark:text-rose-400">{$ui("Taxes & Deductions")}</span>
               <span className="font-bold text-rose-600 dark:text-rose-400">
-                -${Number(record.deductions).toLocaleString()}
+                -${$ui(Number(record.deductions).toLocaleString())}
               </span>
             </div>
-            <div className="flex justify-between pt-3 border-t border-gray-200 dark:border-slate-700 text-sm font-black text-[#253C7D] dark:text-sky-300">
-              <span>Net Take-Home Pay</span>
-              <span>${Number(record.net_pay).toLocaleString()}</span>
+            <div className="flex justify-between pt-3 border-t border-border text-sm font-black text-primary dark:text-sky-300">
+              <span>{$ui("Net Take-Home Pay")}</span>
+              <span>${$ui(Number(record.net_pay).toLocaleString())}</span>
             </div>
           </div>
         </div>
@@ -89,17 +88,13 @@ export const PayslipModal = memo(function PayslipModal({
         <div className="mt-6 flex items-center justify-end gap-2.5">
           <button
             onClick={onClose}
-            className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-          >
-            Close
-          </button>
+            className="px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-accent rounded-xl transition-colors cursor-pointer"
+          >{$ui("Close")}</button>
           <button
             onClick={() => printPayslip(record)}
-            className="px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <i className="ri-printer-line text-sm" />
-            Print / Save PDF
-          </button>
+            <i className="ri-printer-line text-sm" />{$ui("Print / Save PDF")}</button>
         </div>
       </div>
     </div>

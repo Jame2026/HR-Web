@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useCallback } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
@@ -24,11 +25,11 @@ export function useDocumentUpload() {
 
       if (fileUpload) {
         if (fileUpload.size > MAX_FILE_SIZE_BYTES) {
-          toast("File too large", `File exceeds ${MAX_FILE_SIZE_MB}MB limit`, "error");
+          toast(appUiText("File too large"), appUiText("File exceeds {{value0}}MB limit", { value0: (MAX_FILE_SIZE_MB) }), "error");
           throw new Error(`File exceeds ${MAX_FILE_SIZE_MB}MB limit`);
         }
         if (!['pdf', 'docx', 'xlsx', 'pptx', 'jpg', 'png'].includes(finalFileType)) {
-          toast("Unsupported file type", "Choose a PDF, DOCX, XLSX, PPTX, JPG, or PNG file.", "error");
+          toast(appUiText("Unsupported file type"), appUiText("Choose a PDF, DOCX, XLSX, PPTX, JPG, or PNG file."), "error");
           throw new Error("Unsupported document file type");
         }
         const s3Item = await uploadFileToS3(fileUpload, "company-documents");

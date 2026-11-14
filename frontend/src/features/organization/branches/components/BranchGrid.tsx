@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Branch } from "../types";
 import { BranchCard } from "./BranchCard";
@@ -17,14 +18,15 @@ export const BranchGrid = memo(function BranchGrid({
   onSelectBranch,
   onDeleteBranch,
 }: BranchGridProps) {
+  const $ui = useAppUiText();
   if (branches.length === 0) {
     return (
-      <div className="text-center py-20 bg-white border border-gray-200/80 rounded-2xl shadow-2xs">
-        <div className="w-14 h-14 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-3">
+      <div className="text-center py-20 bg-white border border-border rounded-2xl shadow-2xs">
+        <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
           <i className="ri-building-2-line text-2xl text-gray-300" />
         </div>
-        <p className="text-sm font-bold text-gray-700">No branches match your search</p>
-        <p className="text-xs text-gray-400 mt-1">Try adjusting your search or status filter.</p>
+        <p className="text-sm font-bold text-foreground">{$ui("No branches match your search")}</p>
+        <p className="text-xs text-muted-foreground mt-1">{$ui("Try adjusting your search or status filter.")}</p>
       </div>
     );
   }

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useEffect } from "react";
 import type { SearchableEmployee } from "@/features/employees-hr";
 import type { Branch, NewHiringRequestFormState } from "../../types";
@@ -40,6 +42,7 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
   userBranchName,
   targetBranch,
 }: CreateHiringRequestModalProps) {
+  const $ui = useAppUiText();
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
 
   const {
@@ -79,15 +82,15 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
 
   const handleNextFromStep1 = () => {
     if (!form.title.trim() && !form.position?.trim()) {
-      toast.error("Please provide a Position / Job Title.");
+      toast.error(appUiText("Please provide a Position / Job Title."));
       return;
     }
     if (!form.department.trim()) {
-      toast.error("Please select a Department.");
+      toast.error(appUiText("Please select a Department."));
       return;
     }
     if (!form.justification.trim()) {
-      toast.error("Please enter the Reason for Hiring / Business Need.");
+      toast.error(appUiText("Please enter the Reason for Hiring / Business Need."));
       return;
     }
     setActiveStep(2);
@@ -101,22 +104,22 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
     e.preventDefault();
     if (!form.title.trim() && !form.position?.trim()) {
       setActiveStep(1);
-      toast.error("Please provide a Position Title in Part 1.");
+      toast.error(appUiText("Please provide a Position Title in Part 1."));
       return;
     }
     if (!form.department.trim()) {
       setActiveStep(1);
-      toast.error("Please select a Department in Part 1.");
+      toast.error(appUiText("Please select a Department in Part 1."));
       return;
     }
     if (!form.justification.trim()) {
       setActiveStep(1);
-      toast.error("Please provide the Business Need in Part 1.");
+      toast.error(appUiText("Please provide the Business Need in Part 1."));
       return;
     }
     if (!form.jd_summary?.trim() && !form.job_description?.trim()) {
       setActiveStep(3);
-      toast.error("Please enter the Role Purpose & Mission in Part 3 (Job Description).");
+      toast.error(appUiText("Please enter the Role Purpose & Mission in Part 3 (Job Description)."));
       return;
     }
     clearDraft();
@@ -131,15 +134,15 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <i className="ri-arrow-left-line text-xs" />
-            <span>Hiring Requisition</span>
+            <span>{$ui("Hiring Requisition")}</span>
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -153,27 +156,27 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-snug">
+                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-foreground leading-snug">
                   {editingRequest
-                    ? `Edit Requisition ${editingRequest.requisition_id ? `(${editingRequest.requisition_id})` : ""}`
-                    : "New Hiring Requisition"}
+                    ? $ui("Edit Requisition {{value0}}", { value0: (editingRequest.requisition_id ? `(${editingRequest.requisition_id})` : "") })
+                    : $ui("New Hiring Requisition")}
                 </h2>
                 
                 {/* Auto-Save Indicators */}
                 {!editingRequest && autoSaveStatus === "saving" && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-medium text-amber-700 animate-pulse">
                     <i className="ri-loader-4-line animate-spin text-xs" />
-                    <span>Saving draft...</span>
+                    <span>{$ui("Saving draft...")}</span>
                   </span>
                 )}
 
                 {!editingRequest && autoSaveStatus !== "saving" && lastSavedAt && (
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-medium text-emerald-700"
-                    title={`Last auto-saved at ${lastSavedAt.toLocaleTimeString()}`}
+                    title={$ui("Last auto-saved at {{value0}}", { value0: (lastSavedAt.toLocaleTimeString()) })}
                   >
                     <i className="ri-check-line text-xs font-bold" />
-                    <span>Draft saved at {lastSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                    <span>{$ui("Draft saved at")}{" "}{$ui(lastSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }))}</span>
                   </span>
                 )}
 
@@ -181,15 +184,13 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                   <button
                     type="button"
                     onClick={clearDraft}
-                    className="text-[10px] text-slate-400 hover:text-rose-600 transition-colors underline cursor-pointer"
-                    title="Discard saved draft and start fresh"
-                  >
-                    Clear draft
-                  </button>
+                    className="text-[10px] text-muted-foreground hover:text-rose-600 transition-colors underline cursor-pointer"
+                    title={$ui("Discard saved draft and start fresh")}
+                  >{$ui("Clear draft")}</button>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                {editingRequest ? "Modify requisition parameters, position requirements, and job description." : "Submit a complete enterprise hiring requisition for executive review and live posting."}
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {editingRequest ? $ui("Modify requisition parameters, position requirements, and job description.") : $ui("Submit a complete enterprise hiring requisition for executive review and live posting.")}
               </p>
             </div>
           </div>
@@ -197,16 +198,16 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
           {!editingRequest && (
             <div className="flex items-center gap-2 shrink-0">
               <label
-                className="flex items-center gap-1.5 text-[10px] text-slate-500 hover:text-slate-700 cursor-pointer select-none bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-lg"
-                title={autoSaveEnabled ? "Auto-save is enabled" : "Auto-save is disabled"}
+                className="flex items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer select-none bg-muted border border-border px-2 py-0.5 rounded-lg"
+                title={autoSaveEnabled ? $ui("Auto-save is enabled") : $ui("Auto-save is disabled")}
               >
                 <input
                   type="checkbox"
                   checked={autoSaveEnabled}
                   onChange={(e) => setAutoSaveEnabled(e.target.checked)}
-                  className="w-3 h-3 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="w-3 h-3 rounded border-input text-blue-600 focus:ring-blue-500 cursor-pointer"
                 />
-                <span className="font-medium">Auto-save</span>
+                <span className="font-medium">{$ui("Auto-save")}</span>
               </label>
             </div>
           )}
@@ -218,7 +219,7 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
             <div className="flex items-center gap-2">
               <i className="ri-history-line text-amber-600 text-sm shrink-0" />
               <span>
-                <strong>Unsaved Draft Detected:</strong> (<strong>{availableDraft.title || availableDraft.position || "Untitled Position"}</strong> &bull; <strong>{availableDraft.department || "General"}</strong>).
+                <strong>{$ui("Unsaved Draft Detected:")}</strong> (<strong>{availableDraft.title || availableDraft.position || $ui("Untitled Position")}</strong>{" "}{$ui("&bull;")}{" "}<strong>{availableDraft.department || $ui("General")}</strong>).
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -226,22 +227,18 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 type="button"
                 onClick={restoreDraft}
                 className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors shadow-2xs cursor-pointer text-xs"
-              >
-                Restore Draft
-              </button>
+              >{$ui("Restore Draft")}</button>
               <button
                 type="button"
                 onClick={clearDraft}
                 className="px-2.5 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/50 text-amber-800 font-semibold transition-colors cursor-pointer text-xs"
-              >
-                Discard
-              </button>
+              >{$ui("Discard")}</button>
             </div>
           </div>
         )}
 
         {/* 3-Step Horizontal Stepper Header */}
-        <div className="px-5 sm:px-8 py-2 border-y border-slate-200/80 bg-slate-50/50 shrink-0">
+        <div className="px-5 sm:px-8 py-2 border-y border-border bg-muted shrink-0">
           <div className="flex items-center justify-between max-w-4xl mx-auto gap-3 sm:gap-6">
             {/* Step 1 */}
             <button
@@ -253,18 +250,16 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                   activeStep === 1
                     ? "bg-[#2563EB] text-white shadow-sm ring-2 ring-blue-100"
-                    : "border border-slate-300 text-slate-500 bg-white group-hover:border-slate-400 group-hover:text-slate-700"
+                    : "border border-input text-muted-foreground bg-white group-hover:border-slate-400 group-hover:text-foreground"
                 }`}
               >
                 1
               </span>
               <span
                 className={`text-xs sm:text-xs font-semibold transition-colors ${
-                  activeStep === 1 ? "text-[#2563EB] font-bold" : "text-slate-600 group-hover:text-slate-900"
+                  activeStep === 1 ? "text-[#2563EB] font-bold" : "text-foreground group-hover:text-foreground"
                 }`}
-              >
-                Placement & Position
-              </span>
+              >{$ui("Placement & Position")}</span>
               {activeStep === 1 && (
                 <span className="absolute -bottom-2 left-0 right-0 h-[2px] bg-[#2563EB] rounded-full" />
               )}
@@ -282,18 +277,16 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                   activeStep === 2
                     ? "bg-[#2563EB] text-white shadow-sm ring-2 ring-blue-100"
-                    : "border border-slate-300 text-slate-500 bg-white group-hover:border-slate-400 group-hover:text-slate-700"
+                    : "border border-input text-muted-foreground bg-white group-hover:border-slate-400 group-hover:text-foreground"
                 }`}
               >
                 2
               </span>
               <span
                 className={`text-xs sm:text-xs font-semibold transition-colors ${
-                  activeStep === 2 ? "text-[#2563EB] font-bold" : "text-slate-600 group-hover:text-slate-900"
+                  activeStep === 2 ? "text-[#2563EB] font-bold" : "text-foreground group-hover:text-foreground"
                 }`}
-              >
-                Terms & Contract
-              </span>
+              >{$ui("Terms & Contract")}</span>
               {activeStep === 2 && (
                 <span className="absolute -bottom-2 left-0 right-0 h-[2px] bg-[#2563EB] rounded-full" />
               )}
@@ -311,18 +304,16 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                   activeStep === 3
                     ? "bg-[#2563EB] text-white shadow-sm ring-2 ring-blue-100"
-                    : "border border-slate-300 text-slate-500 bg-white group-hover:border-slate-400 group-hover:text-slate-700"
+                    : "border border-input text-muted-foreground bg-white group-hover:border-slate-400 group-hover:text-foreground"
                 }`}
               >
                 3
               </span>
               <span
                 className={`text-xs sm:text-xs font-semibold transition-colors ${
-                  activeStep === 3 ? "text-[#2563EB] font-bold" : "text-slate-600 group-hover:text-slate-900"
+                  activeStep === 3 ? "text-[#2563EB] font-bold" : "text-foreground group-hover:text-foreground"
                 }`}
-              >
-                Job Description
-              </span>
+              >{$ui("Job Description")}</span>
               {activeStep === 3 && (
                 <span className="absolute -bottom-2 left-0 right-0 h-[2px] bg-[#2563EB] rounded-full" />
               )}
@@ -350,33 +341,29 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
         </form>
 
         {/* Footer Actions */}
-        <div className="p-3 sm:px-5 border-t border-slate-100 bg-white flex items-center justify-between gap-3 shrink-0">
+        <div className="p-3 sm:px-5 border-t border-border bg-white flex items-center justify-between gap-3 shrink-0">
           <div>
             {activeStep === 1 ? (
               <button
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-4 py-2 rounded-xl border border-border bg-white text-xs font-bold text-foreground hover:bg-accent transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
             ) : activeStep === 2 ? (
               <button
                 type="button"
                 onClick={() => setActiveStep(1)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl border border-border bg-white text-xs font-bold text-foreground hover:bg-accent transition-colors cursor-pointer flex items-center gap-1.5"
               >
-                <i className="ri-arrow-left-line" /> Back to Placement
-              </button>
+                <i className="ri-arrow-left-line" />{$ui("Back to Placement")}</button>
             ) : (
               <button
                 type="button"
                 onClick={() => setActiveStep(2)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl border border-border bg-white text-xs font-bold text-foreground hover:bg-accent transition-colors cursor-pointer flex items-center gap-1.5"
               >
-                <i className="ri-arrow-left-line" /> Back to Terms & Contract
-              </button>
+                <i className="ri-arrow-left-line" />{$ui("Back to Terms & Contract")}</button>
             )}
           </div>
 
@@ -387,7 +374,7 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 onClick={handleNextFromStep1}
                 className="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer flex items-center gap-2"
               >
-                <span>Continue to Terms & Contract</span>
+                <span>{$ui("Continue to Terms & Contract")}</span>
                 <i className="ri-arrow-right-line" />
               </button>
             ) : activeStep === 2 ? (
@@ -396,7 +383,7 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 onClick={handleNextFromStep2}
                 className="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer flex items-center gap-2"
               >
-                <span>Continue to Job Description</span>
+                <span>{$ui("Continue to Job Description")}</span>
                 <i className="ri-arrow-right-line" />
               </button>
             ) : (
@@ -406,24 +393,21 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                   onClick={() => {
                     const success = saveDraftManually();
                     if (success) {
-                      toast.success("Draft saved successfully!");
+                      toast.success(appUiText("Draft saved successfully!"));
                     } else {
-                      toast.error("Please fill in some details before saving draft.");
+                      toast.error(appUiText("Please fill in some details before saving draft."));
                     }
                   }}
                   disabled={submitting}
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl border border-border bg-white text-xs font-bold text-foreground hover:bg-accent transition-colors cursor-pointer flex items-center gap-1.5"
                 >
-                  <i className="ri-save-line text-slate-500" /> Save Draft
-                </button>
+                  <i className="ri-save-line text-muted-foreground" />{$ui("Save Draft")}</button>
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={submitting}
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
+                  className="px-3.5 py-2 rounded-xl border border-border bg-white text-xs font-bold text-foreground hover:bg-accent transition-colors cursor-pointer"
+                >{$ui("Cancel")}</button>
                 <button
                   type="button"
                   onClick={handleFormSubmit}
@@ -432,12 +416,12 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
                 >
                   {submitting ? (
                     <>
-                      <i className="ri-loader-4-line animate-spin" /> {editingRequest ? "Updating..." : "Submitting..."}
+                      <i className="ri-loader-4-line animate-spin" /> {editingRequest ? $ui("Updating...") : $ui("Submitting...")}
                     </>
                   ) : (
                     <>
                       <i className={editingRequest ? "ri-save-line" : "ri-send-plane-fill"} />
-                      <span>{editingRequest ? "Save & Update Requisition" : "Submit Requisition"}</span>
+                      <span>{editingRequest ? $ui("Save & Update Requisition") : $ui("Submit Requisition")}</span>
                     </>
                   )}
                 </button>

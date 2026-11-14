@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import type { LeaveRequest } from "../types";
 
@@ -41,7 +42,7 @@ export function useLeaveSelection({
     if (!isSuperAdmin) {
       const hasApproved = pagedRows.some((r) => selectedIds.has(r.id) && r.status === "approved");
       if (hasApproved) {
-        alert("Only Super Admin can delete approved leave requests. Please deselect approved requests first.");
+        alert(appUiText("Only Super Admin can delete approved leave requests. Please deselect approved requests first."));
         return;
       }
     }

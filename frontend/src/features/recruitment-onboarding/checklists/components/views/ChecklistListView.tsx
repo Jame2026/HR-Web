@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ChecklistTask } from "../../types";
 import { ChecklistTaskItem } from "./ChecklistTaskItem";
@@ -25,16 +26,15 @@ export const ChecklistListView = memo(function ChecklistListView({
   onDelete,
   onViewDetails,
 }: ChecklistListViewProps) {
+  const $ui = useAppUiText();
   if (tasks.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center shadow-2xs">
-        <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
+      <div className="bg-white rounded-3xl border border-border p-12 text-center shadow-2xs">
+        <div className="w-12 h-12 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
           <i className="ri-task-line" />
         </div>
-        <p className="font-extrabold text-sm text-gray-800">No Checklist Tasks Found</p>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-          No tasks match the active search filter, category, priority, or status selections.
-        </p>
+        <p className="font-extrabold text-sm text-foreground">{$ui("No Checklist Tasks Found")}</p>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No tasks match the active search filter, category, priority, or status selections.")}</p>
       </div>
     );
   }

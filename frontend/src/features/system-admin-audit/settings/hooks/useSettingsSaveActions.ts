@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -59,31 +60,31 @@ export function useSettingsSaveActions({
       if (isSiteScope && (SCHEDULE_KEYS as readonly string[]).includes(key)) {
         const { error } = await saveSiteSingleSetting(settingsScope.substring(5), key, val);
         setSaving(false);
-        if (error) return toast("Error", error.message, "error");
+        if (error) return toast(appUiText("Error"), error.message, "error");
         await refreshBranches();
         clearEditedKey(key);
-        return toast("Saved", `${currentBranchOrSite.name} schedule updated.`, "success");
+        return toast(appUiText("Saved"), appUiText("{{value0}} schedule updated.", { value0: (currentBranchOrSite.name) }), "success");
       }
 
       if (isBranchScope && (BRANCH_SCHEDULE_KEYS as readonly string[]).includes(key)) {
         const { error } = await saveBranchSingleSetting(settingsScope, key, val);
         setSaving(false);
-        if (error) return toast("Error", error.message, "error");
+        if (error) return toast(appUiText("Error"), error.message, "error");
         await refreshBranches();
         clearEditedKey(key);
-        return toast("Saved", `${currentBranchOrSite.name} schedule updated.`, "success");
+        return toast(appUiText("Saved"), appUiText("{{value0}} schedule updated.", { value0: (currentBranchOrSite.name) }), "success");
       }
 
       const { error } = await saveSystemSingleSetting(key, val);
       setSaving(false);
-      if (error) return toast("Error", error.message, "error");
+      if (error) return toast(appUiText("Error"), error.message, "error");
 
       setSettings((prev) => ({
         ...prev,
         [key]: { ...prev![key], value: val, updated_at: new Date().toISOString() },
       }));
       clearEditedKey(key);
-      toast("Saved", `${keyLabels[key] || key} updated successfully.`, "success");
+      toast(appUiText("Saved"), appUiText("{{value0}} updated successfully.", { value0: (keyLabels[key] || key) }), "success");
       logActivity({
         module: "settings",
         action: "updated",
@@ -112,7 +113,7 @@ export function useSettingsSaveActions({
           setSaving(false);
           await refreshBranches();
           await loadSettings();
-          return toast("Saved", `Updated schedule for ${currentBranchOrSite.name}`, "success");
+          return toast(appUiText("Saved"), appUiText("Updated schedule for {{value0}}", { value0: (currentBranchOrSite.name) }), "success");
         }
 
         if (isBranchScope) {
@@ -120,16 +121,16 @@ export function useSettingsSaveActions({
           setSaving(false);
           await refreshBranches();
           await loadSettings();
-          return toast("Saved", `Updated schedule for ${currentBranchOrSite.name}`, "success");
+          return toast(appUiText("Saved"), appUiText("Updated schedule for {{value0}}", { value0: (currentBranchOrSite.name) }), "success");
         }
 
         await saveSystemBatch(changed, edited);
         setSaving(false);
         await loadSettings();
-        toast("Saved", successMsg, "success");
+        toast(appUiText("Saved"), successMsg, "success");
       } catch (err: any) {
         setSaving(false);
-        toast("Error", err?.message || "Failed to save settings", "error");
+        toast(appUiText("Error"), err?.message || appUiText("Failed to save settings"), "error");
       }
     },
     [edited, currentBranchOrSite, settingsScope, refreshBranches, loadSettings]

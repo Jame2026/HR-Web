@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Employee } from "../../types";
@@ -26,6 +27,7 @@ export const ProfileHeader = memo(function ProfileHeader({
   onToggleEditing,
   onUploadAvatar,
 }: ProfileHeaderProps) {
+  const $ui = useAppUiText();
   const statusMeta = getProfileStatusMeta(employee.status);
   const fullName = formatKhmerFullName(employee);
   const divisionName = formatDivisionName(employee.division);
@@ -34,25 +36,21 @@ export const ProfileHeader = memo(function ProfileHeader({
   return (
     <>
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 mb-6 text-[12px] text-gray-500">
-        <Link to="/" className="hover:text-[#253C7D] transition-colors">
-          Dashboard
-        </Link>
+      <div className="flex items-center gap-2 mb-6 text-[12px] text-muted-foreground">
+        <Link to="/" className="hover:text-primary transition-colors">{$ui("Dashboard")}</Link>
         <i className="ri-arrow-right-s-line" />
-        <Link to="/employees" className="hover:text-[#253C7D] transition-colors">
-          Employment
-        </Link>
+        <Link to="/employees" className="hover:text-primary transition-colors">{$ui("Employment")}</Link>
         <i className="ri-arrow-right-s-line" />
-        <span className="text-gray-900 font-medium">
+        <span className="text-foreground font-medium">
           {fullName}
         </span>
       </div>
 
       {/* Header Card */}
-      <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-8 mb-6 shadow-xs">
+      <div className="bg-white rounded-3xl border border-border p-6 md:p-8 mb-6 shadow-xs">
         <div className="flex flex-col lg:flex-row gap-8 items-start justify-between">
           {/* Staff Identity Block: Photo -> Full Name + Position (below photo) -> Division & Department */}
-          <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-3 shrink-0 lg:pr-8 lg:border-r border-gray-100 w-full sm:w-auto">
+          <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-3 shrink-0 lg:pr-8 lg:border-r border-border w-full sm:w-auto">
             {/* 1. Photo of Staff */}
             <div className="relative">
               {employee.avatar_url ? (
@@ -68,8 +66,8 @@ export const ProfileHeader = memo(function ProfileHeader({
               )}
               {canEdit && (
                 <label
-                  className="absolute -bottom-2 -right-2 w-8 h-8 bg-[#253C7D] rounded-full flex items-center justify-center cursor-pointer hover:bg-[#1F336A] transition-colors shadow-sm"
-                  title="Upload staff photo"
+                  className="absolute -bottom-2 -right-2 w-8 h-8 bg-primary rounded-full flex items-center justify-center cursor-pointer hover:bg-[#1F336A] transition-colors shadow-sm"
+                  title={$ui("Upload staff photo")}
                 >
                   <input
                     type="file"
@@ -92,51 +90,51 @@ export const ProfileHeader = memo(function ProfileHeader({
 
             {/* 2. Full Name + Position */}
             <div className="space-y-0.5">
-              <h1 className="text-xl md:text-2xl font-black text-gray-900 leading-tight flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+              <h1 className="text-xl md:text-2xl font-black text-foreground leading-tight flex items-center justify-center sm:justify-start gap-2 flex-wrap">
                 <span>{fullName}</span>
                 {employee.title && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground border border-border">
                     {employee.title}
                   </span>
                 )}
               </h1>
               {employee.kh_name && (
-                <p className="text-xs font-bold text-[#253C7D] font-sans">
+                <p className="text-xs font-bold text-primary font-sans">
                   {employee.kh_name}
                 </p>
               )}
-              <p className="text-sm font-bold text-slate-700">
-                {employee.position || employee.role || "No Position Assigned"}
+              <p className="text-sm font-bold text-foreground">
+                {employee.position || employee.role || $ui("No Position Assigned")}
               </p>
             </div>
 
             {/* 3. Division / Department */}
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5">
               {(employee.bu_full_name || employee.branches?.name) && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-lg border border-gray-200/60" title="Business Unit">
-                  <i className="ri-building-line text-gray-500" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-foreground bg-muted px-2.5 py-1 rounded-lg border border-border" title={$ui("Business Unit")}>
+                  <i className="ri-building-line text-muted-foreground" />
                   <span>{employee.bu_full_name || employee.branches?.name}</span>
                   {employee.code_bu && (
-                    <span className="text-[9px] font-mono font-black text-[#253C7D] bg-blue-100/80 px-1 rounded">
+                    <span className="text-[9px] font-mono font-black text-primary bg-blue-100/80 px-1 rounded">
                       [{employee.code_bu}]
                     </span>
                   )}
                 </span>
               )}
               {divisionName && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200/60" title="Division">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200/60" title={$ui("Division")}>
                   <i className="ri-node-tree text-sky-500" />
                   {divisionName}
                 </span>
               )}
               {departmentName && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200/60" title="Department">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200/60" title={$ui("Department")}>
                   <i className="ri-community-line text-indigo-500" />
                   {departmentName}
                 </span>
               )}
               {employee.work_locations?.name && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Assigned Work Site">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title={$ui("Assigned Work Site")}>
                   <i className="ri-map-pin-2-line text-emerald-500" />
                   {employee.work_locations.name}
                 </span>
@@ -153,9 +151,9 @@ export const ProfileHeader = memo(function ProfileHeader({
                   className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full w-fit cursor-default ${statusMeta.badge}`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
-                  {statusMeta.label}
+                  {$ui(statusMeta.label)}
                 </span>
-                <span className="text-[12px] text-gray-400 font-medium">
+                <span className="text-[12px] text-muted-foreground font-medium">
                   {statusMeta.description}
                 </span>
               </div>
@@ -165,19 +163,17 @@ export const ProfileHeader = memo(function ProfileHeader({
                 {canEdit && (
                   <button
                     onClick={onToggleEditing}
-                    className="px-4 py-2 bg-[#253C7D] text-white text-[13px] font-semibold rounded-xl hover:bg-[#1F336A] transition-colors cursor-pointer shadow-xs"
+                    className="px-4 py-2 bg-primary text-primary-foreground text-[13px] font-semibold rounded-xl hover:bg-[#1F336A] transition-colors cursor-pointer shadow-xs"
                   >
                     <i className={`ri-${editing ? "close" : "edit"}-line mr-1.5`} />
-                    {editing ? "Cancel" : "Edit Profile"}
+                    {editing ? $ui("Cancel") : $ui("Edit Profile")}
                   </button>
                 )}
                 <Link
                   to="/org-chart"
-                  className="px-4 py-2 border border-gray-200 text-gray-700 text-[13px] font-semibold rounded-xl hover:bg-gray-50 transition-colors shadow-xs"
+                  className="px-4 py-2 border border-border text-foreground text-[13px] font-semibold rounded-xl hover:bg-accent transition-colors shadow-xs"
                 >
-                  <i className="ri-organization-chart mr-1.5 text-gray-500" />
-                  Org Chart
-                </Link>
+                  <i className="ri-organization-chart mr-1.5 text-muted-foreground" />{$ui("Org Chart")}</Link>
               </div>
             </div>
 

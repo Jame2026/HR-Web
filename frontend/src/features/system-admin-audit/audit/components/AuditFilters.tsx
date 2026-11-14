@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { AuditFiltersProps, ActiveDropdownType } from "./filters/auditFilterConstants";
 import { AuditBuDropdown } from "./filters/AuditBuDropdown";
@@ -23,6 +24,7 @@ export const AuditFilters = memo(function AuditFilters({
   setDateTo,
   onClearAll,
 }: AuditFiltersProps) {
+  const $ui = useAppUiText();
   const [activeDropdown, setActiveDropdown] = useState<ActiveDropdownType>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -57,17 +59,17 @@ export const AuditFilters = memo(function AuditFilters({
   return (
     <div
       ref={containerRef}
-      className="bg-white border border-gray-100 rounded-xl p-4 mb-5 flex flex-wrap gap-3 items-center relative z-20"
+      className="bg-white border border-border rounded-xl p-4 mb-5 flex flex-wrap gap-3 items-center relative z-20"
     >
       {/* Search Input */}
       <div className="relative flex-1 min-w-[200px]">
-        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
         <input
           type="text"
-          placeholder="Search logs, actor, BU, reason..."
+          placeholder={$ui("Search logs, actor, BU, reason...")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full h-[38px] pl-9 pr-4 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#253C7D]/30 placeholder-gray-400"
+          className="w-full h-[38px] pl-9 pr-4 bg-muted border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary/30 placeholder-gray-400"
         />
       </div>
 
@@ -113,14 +115,14 @@ export const AuditFilters = memo(function AuditFilters({
         type="date"
         value={dateFrom}
         onChange={(e) => setDateFrom(e.target.value)}
-        className="h-[38px] px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#253C7D]/30 cursor-pointer text-gray-700"
+        className="h-[38px] px-3 bg-muted border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer text-foreground"
       />
 
       <input
         type="date"
         value={dateTo}
         onChange={(e) => setDateTo(e.target.value)}
-        className="h-[38px] px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#253C7D]/30 cursor-pointer text-gray-700"
+        className="h-[38px] px-3 bg-muted border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer text-foreground"
       />
 
       {/* Clear All */}
@@ -128,10 +130,10 @@ export const AuditFilters = memo(function AuditFilters({
         <button
           type="button"
           onClick={onClearAll}
-          className="h-[38px] px-3 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+          className="h-[38px] px-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
         >
           <i className="ri-filter-off-line text-base" />
-          <span>Clear all</span>
+          <span>{$ui("Clear all")}</span>
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { ContractWorkflowStage, EmploymentContract } from "../types/contractTypes";
 
 export interface ContractWorkflowStepMeta {
@@ -116,7 +117,7 @@ export function formatContractDateTime(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-US", {
+  return d.toLocaleString(getUiLocale("en-US"), {
     day: "numeric",
     month: "short",
     year: "numeric",

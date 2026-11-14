@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Goal, Employee } from "../../types";
 import { PerformanceGoalCard } from "./PerformanceGoalCard";
@@ -13,11 +14,12 @@ export const PerformanceGoalsTab = memo(function PerformanceGoalsTab({
   employees,
   onUpdateProgress,
 }: PerformanceGoalsTabProps) {
+  const $ui = useAppUiText();
   if (goals.length === 0) {
     return (
-      <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-2xs">
+      <div className="text-center py-16 bg-white rounded-xl border border-border shadow-2xs">
         <i className="ri-flag-line text-4xl text-gray-200" />
-        <p className="text-gray-400 mt-2">No goals yet. Add one to start tracking!</p>
+        <p className="text-muted-foreground mt-2">{$ui("No goals yet. Add one to start tracking!")}</p>
       </div>
     );
   }

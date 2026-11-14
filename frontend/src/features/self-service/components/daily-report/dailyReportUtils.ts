@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 export const MONTHS = [
   "January",
   "February",
@@ -29,7 +30,7 @@ export const hoursBetween = (start: string | null, end: string | null): number =
 };
 
 export const fmtDateLabel = (ymd: string): string =>
-  new Date(`${ymd}T00:00:00`).toLocaleDateString("en-US", {
+  new Date(`${ymd}T00:00:00`).toLocaleDateString(getUiLocale("en-US"), {
     weekday: "short",
     month: "short",
     day: "numeric",

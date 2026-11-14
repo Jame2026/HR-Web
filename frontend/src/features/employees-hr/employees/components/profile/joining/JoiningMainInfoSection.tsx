@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useState } from "react";
 import type { Employee, ReportEntry } from "../../../types";
 import { formatDMY } from "../../../dateUtils";
@@ -14,6 +15,7 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   employee,
   manager,
 }: Props) {
+  const $ui = useAppUiText();
   const [showJoinRate, setShowJoinRate] = useState(false);
   const [showContractRate, setShowContractRate] = useState(false);
   const [showAfterRate, setShowAfterRate] = useState(false);
@@ -100,51 +102,45 @@ const joinRateVal =
     <div className="space-y-6">
       {/* 1. Joining Info */}
       <div className="space-y-3">
-        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-          JOINING INFO
-        </h3>
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">{$ui("JOINING INFO")}</h3>
 
         <div className="space-y-1.5 text-[13px]">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Joining Date</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{joinDate}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Joining Date")}</span>
+            <span className="sm:col-span-9 text-foreground">{joinDate}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Division</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{division}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Division")}</span>
+            <span className="sm:col-span-9 text-foreground">{division}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Department</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{department}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Department")}</span>
+            <span className="sm:col-span-9 text-foreground">{department}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Site</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{site}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Site")}</span>
+            <span className="sm:col-span-9 text-foreground">{site}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Position</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{designation}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Position")}</span>
+            <span className="sm:col-span-9 text-foreground">{designation}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 flex-wrap">
+            <span className="sm:col-span-3 text-foreground">{$ui("Salary")}</span>
+            <span className="sm:col-span-9 text-foreground inline-flex items-center gap-1.5 flex-wrap">
               <span>USD {showJoinRate ? joinRateVal : "*****"}</span>
-              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
-                Monthly
-              </span>
-              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
-                Gross
-              </span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">{$ui("Monthly")}</span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">{$ui("Gross")}</span>
               <button
                 type="button"
                 onClick={() => setShowJoinRate((p) => !p)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                title={showJoinRate ? "Hide Salary" : "Show Salary"}
+                className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
+                title={showJoinRate ? $ui("Hide Salary") : $ui("Show Salary")}
               >
                 <i className={showJoinRate ? "ri-eye-off-line" : "ri-eye-line"} />
               </button>
@@ -152,85 +148,81 @@ const joinRateVal =
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Supervisor</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{supervisorName}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Supervisor")}</span>
+            <span className="sm:col-span-9 text-foreground">{supervisorName}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Head of Department</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{headOfDepartment}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Head of Department")}</span>
+            <span className="sm:col-span-9 text-foreground">{headOfDepartment}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Approval Condition</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.leave_approval_condition || "-"}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Approval Condition")}</span>
+            <span className="sm:col-span-9 text-foreground">{employee.leave_approval_condition || "-"}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Working Shift</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{(employee as any).working_shift_name || "-"}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Working Shift")}</span>
+            <span className="sm:col-span-9 text-foreground">{(employee as any).working_shift_name || "-"}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Business Unit</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{businessUnit}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Business Unit")}</span>
+            <span className="sm:col-span-9 text-foreground">{businessUnit}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary Type</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{(employee as any).payroll_structure || "-"}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Salary Type")}</span>
+            <span className="sm:col-span-9 text-foreground">{(employee as any).payroll_structure || "-"}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Employee Level</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employeeLevel}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Employee Level")}</span>
+            <span className="sm:col-span-9 text-foreground">{employeeLevel}</span>
           </div>
         </div>
       </div>
 
       {/* 2. Contract Info */}
-      <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-          CONTRACT INFO
-        </h3>
+      <div className="space-y-3 pt-4 border-t border-border">
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">{$ui("CONTRACT INFO")}</h3>
 
         <div className="space-y-1.5 text-[13px]">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Contract Type</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
-              {employee.contract_type || "PERMANENT (UDC)"}
+            <span className="sm:col-span-3 text-foreground">{$ui("Contract Type")}</span>
+            <span className="sm:col-span-9 text-foreground">
+              {employee.contract_type || $ui("PERMANENT (UDC)")}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Employee Type</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
-              {employee.employment_type || "FULL-TIME"}
+            <span className="sm:col-span-3 text-foreground">{$ui("Employee Type")}</span>
+            <span className="sm:col-span-9 text-foreground">
+              {employee.employment_type || $ui("FULL-TIME")}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Effective Date</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{effectiveDate}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("Effective Date")}</span>
+            <span className="sm:col-span-9 text-foreground">{effectiveDate}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">End Date</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{endDate}</span>
+            <span className="sm:col-span-3 text-foreground">{$ui("End Date")}</span>
+            <span className="sm:col-span-9 text-foreground">{endDate}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 flex-wrap">
+            <span className="sm:col-span-3 text-foreground">{$ui("Salary")}</span>
+            <span className="sm:col-span-9 text-foreground inline-flex items-center gap-1.5 flex-wrap">
               <span>USD {showContractRate ? contractRateVal : "*****"}</span>
-              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
-                Monthly
-              </span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">{$ui("Monthly")}</span>
               <button
                 type="button"
                 onClick={() => setShowContractRate((p) => !p)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                title={showContractRate ? "Hide Salary" : "Show Salary"}
+                className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
+                title={showContractRate ? $ui("Hide Salary") : $ui("Show Salary")}
               >
                 <i className={showContractRate ? "ri-eye-off-line" : "ri-eye-line"} />
               </button>
@@ -238,17 +230,15 @@ const joinRateVal =
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Salary After Probation</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 flex-wrap">
+            <span className="sm:col-span-3 text-foreground">{$ui("Salary After Probation")}</span>
+            <span className="sm:col-span-9 text-foreground inline-flex items-center gap-1.5 flex-wrap">
               <span>USD {showAfterRate ? afterRateVal : "*****"}</span>
-              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">
-                Monthly
-              </span>
+              <span className="bg-[#0284c7] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-2xs">{$ui("Monthly")}</span>
               <button
                 type="button"
                 onClick={() => setShowAfterRate((p) => !p)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                title={showAfterRate ? "Hide Salary" : "Show Salary"}
+                className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
+                title={showAfterRate ? $ui("Hide Salary") : $ui("Show Salary")}
               >
                 <i className={showAfterRate ? "ri-eye-off-line" : "ri-eye-line"} />
               </button>
@@ -256,8 +246,8 @@ const joinRateVal =
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-            <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Remark</span>
-            <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">
+            <span className="sm:col-span-3 text-foreground">{$ui("Remark")}</span>
+            <span className="sm:col-span-9 text-foreground">
               {employee.contract_remark || "-"}
             </span>
           </div>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { getCurrentPosition } from "@/lib/geo";
 import { reverseGeocode, MAX_FILE_BYTES } from "../geoUtils";
@@ -31,8 +32,8 @@ export function useCheckInOutLocationAndMedia(showToast: (type: string, message:
     } catch (err: any) {
       setError(
         err?.code === 1
-          ? "Location access denied — enable location permissions and try again."
-          : "Couldn't get your location. Make sure location services are enabled."
+          ? appUiText("Location access denied — enable location permissions and try again.")
+          : appUiText("Couldn't get your location. Make sure location services are enabled.")
       );
     } finally {
       setLocating(false);

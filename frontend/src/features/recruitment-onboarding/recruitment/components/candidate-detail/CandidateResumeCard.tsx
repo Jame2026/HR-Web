@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { Candidate, CandidateDocument, OfferLetter } from "../../types";
 import { CandidateDocumentItem } from "./CandidateDocumentItem";
@@ -26,6 +27,7 @@ export const CandidateResumeCard = memo(function CandidateResumeCard({
   onExportOfferPdf,
   onExportOfferWord,
 }: CandidateResumeCardProps) {
+  const $ui = useAppUiText();
   const [previewDoc, setPreviewDoc] = useState<CandidateDocument | null>(null);
 
   const documents: CandidateDocument[] =
@@ -47,39 +49,36 @@ export const CandidateResumeCard = memo(function CandidateResumeCard({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs">
       {/* Header */}
       <div className="flex items-center justify-between gap-4 mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-6 h-6 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-xs font-bold">
+            <div className="w-6 h-6 rounded-sm bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
               <i className="ri-folder-open-line" />
             </div>
-            <h2 className="text-sm font-bold text-gray-900">Candidate Documents &amp; Files</h2>
-            <span className="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
-              <i className="ri-cloud-line text-xs" /> AWS S3 &amp; Records
-            </span>
+            <h2 className="text-sm font-bold text-foreground">{$ui("Candidate Documents & Files")}</h2>
+            <span className="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded-sm flex items-center gap-1">
+              <i className="ri-cloud-line text-xs" />{$ui("AWS S3 & Records")}</span>
           </div>
-          <p className="text-xs text-gray-400">
-            Resumes, signed acceptance records, and credentials stored securely in AWS S3 &amp; System Archives
-          </p>
+          <p className="text-xs text-muted-foreground">{$ui("Resumes, signed acceptance records, and credentials stored securely in AWS S3 & System Archives")}</p>
         </div>
 
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadingResume}
-          className="px-3.5 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+          className="px-3.5 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-sm shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
         >
           {uploadingResume ? (
             <>
-              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Uploading...</span>
+              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-sm animate-spin" />
+              <span>{$ui("Uploading...")}</span>
             </>
           ) : (
             <>
               <i className="ri-upload-2-line" />
-              <span>Upload Files</span>
+              <span>{$ui("Upload Files")}</span>
             </>
           )}
         </button>
@@ -104,15 +103,13 @@ export const CandidateResumeCard = memo(function CandidateResumeCard({
       ) : (
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="p-8 text-center border-2 border-dashed border-gray-200 hover:border-[#253C7D] rounded-2xl hover:bg-slate-50/60 transition-colors cursor-pointer"
+          className="p-8 text-center border-2 border-dashed border-border hover:border-primary rounded-sm hover:bg-accent transition-colors cursor-pointer"
         >
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-2xl mx-auto mb-2.5">
+          <div className="w-12 h-12 rounded-sm bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-2xl mx-auto mb-2.5">
             <i className="ri-upload-cloud-2-line" />
           </div>
-          <p className="text-xs font-bold text-gray-800">No documents attached yet</p>
-          <p className="text-[11px] text-gray-400 mt-0.5">
-            Click to upload resumes, certificates, and candidate files (.pdf, .docx, .png, .jpg) to AWS S3
-          </p>
+          <p className="text-xs font-bold text-foreground">{$ui("No documents attached yet")}</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Click to upload resumes, certificates, and candidate files (.pdf, .docx, .png, .jpg) to AWS S3")}</p>
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -40,7 +41,7 @@ export function useOrgChartData() {
       setBranches(branchData.filter((branch) => branch.id === targetBranch));
     } catch (error) {
       if (version !== requestVersion.current) return;
-      toast("Could not load organization chart", error instanceof Error ? error.message : "Please try again.", "error");
+      toast(appUiText("Could not load organization chart"), error instanceof Error ? error.message : appUiText("Please try again."), "error");
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import { recordTable } from "@/shared/api/recordTable";
 
@@ -23,6 +24,7 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function PayslipTab({ employeeId, employeeName }: Props) {
+  const $ui = useAppUiText();
   const [payslips, setPayslips] = useState<Payslip[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Payslip | null>(null);
@@ -63,12 +65,12 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
     if (win) { win.document.write(html); win.document.close(); win.onload = () => { win.print(); win.close(); }; }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-40"><div className="w-7 h-7 border-2 border-[#253C7D] dark:border-blue-400 border-t-transparent dark:border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-40"><div className="w-7 h-7 border-2 border-primary dark:border-blue-400 border-t-transparent dark:border-t-transparent rounded-full animate-spin" /></div>;
 
   if (payslips.length === 0) return (
-    <div className="flex flex-col items-center justify-center h-40 text-gray-400 dark:text-slate-500">
+    <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
       <i className="ri-file-list-3-line text-3xl mb-2" />
-      <p className="text-sm font-medium">Coming Soon</p>
+      <p className="text-sm font-medium">{$ui("Coming Soon")}</p>
     </div>
   );
 
@@ -82,63 +84,61 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
             onClick={() => setSelected(p)}
             className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
               selected?.id === p.id
-                ? "border-[#253C7D] dark:border-blue-500 bg-[#253C7D]/5 dark:bg-blue-500/10"
-                : "border-gray-100 dark:border-slate-800 hover:border-gray-200 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
+                ? "border-primary dark:border-blue-500 bg-primary/5 dark:bg-blue-500/10"
+                : "border-border hover:border-border dark:hover:border-slate-700 bg-white"
             }`}
           >
             <div>
-              <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">{p.month}</p>
-              <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">${Number(p.net_pay).toLocaleString()} net</p>
+              <p className="text-sm font-semibold text-foreground">{p.month}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">${Number(p.net_pay).toLocaleString()}{" "}{$ui("net")}</p>
             </div>
-            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_COLOR[p.status] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300"}`}>{p.status}</span>
+            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_COLOR[p.status] || "bg-muted text-foreground"}`}>{p.status}</span>
           </button>
         ))}
       </div>
 
       {/* Payslip Detail */}
       {selected && (
-        <div className="flex-1 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl p-6">
+        <div className="flex-1 bg-white border border-border rounded-xl p-6">
           <div className="flex items-start justify-between mb-6">
             <div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-slate-100">Payslip — {selected.month}</h3>
-              <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">{employeeName}</p>
+              <h3 className="text-lg font-bold text-foreground">{$ui("Payslip —")}{" "}{selected.month}</h3>
+              <p className="text-sm text-muted-foreground mt-0.5">{employeeName}</p>
             </div>
             <div className="flex items-center gap-2">
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize ${STATUS_COLOR[selected.status] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300"}`}>{selected.status}</span>
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize ${STATUS_COLOR[selected.status] || "bg-muted text-foreground"}`}>{selected.status}</span>
               <button
                 onClick={() => downloadPayslip(selected)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#253C7D] dark:bg-blue-600 text-white rounded-xl text-[12px] font-semibold hover:bg-[#1F336A] dark:hover:bg-blue-500 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary dark:bg-blue-600 text-primary-foreground rounded-xl text-[12px] font-semibold hover:bg-[#1F336A] dark:hover:bg-blue-500 shadow-sm transition-all cursor-pointer whitespace-nowrap"
               >
-                <i className="ri-download-line" />
-                Download
-              </button>
+                <i className="ri-download-line" />{$ui("Download")}</button>
             </div>
           </div>
 
           <div className="space-y-0 max-w-xl">
             {[
-              { label: "Base Salary", value: `$${Number(selected.base_salary).toLocaleString()}`, color: "text-gray-900 dark:text-slate-100" },
+              { label: "Base Salary", value: `$${Number(selected.base_salary).toLocaleString()}`, color: "text-foreground" },
               { label: "Performance Bonus", value: `+$${Number(selected.bonus).toLocaleString()}`, color: "text-emerald-600 dark:text-emerald-400" },
-              { label: "Gross Pay", value: `$${(Number(selected.base_salary) + Number(selected.bonus)).toLocaleString()}`, color: "text-gray-900 dark:text-slate-100", bold: true },
+              { label: "Gross Pay", value: `$${(Number(selected.base_salary) + Number(selected.bonus)).toLocaleString()}`, color: "text-foreground", bold: true },
             ].map((row) => (
-              <div key={row.label} className={`flex justify-between py-3 border-b border-gray-100 dark:border-slate-800 ${row.bold ? "font-semibold" : ""}`}>
-                <span className="text-sm text-gray-600 dark:text-slate-400">{row.label}</span>
+              <div key={row.label} className={`flex justify-between py-3 border-b border-border ${row.bold ? "font-semibold" : ""}`}>
+                <span className="text-sm text-foreground">{$ui(row.label)}</span>
                 <span className={`text-sm ${row.color}`}>{row.value}</span>
               </div>
             ))}
-            <div className="flex justify-between py-3 border-b border-gray-100 dark:border-slate-800">
-              <span className="text-sm text-gray-600 dark:text-slate-400">Deductions (Tax &amp; Benefits)</span>
-              <span className="text-sm text-red-500 dark:text-rose-400">-${Number(selected.deductions).toLocaleString()}</span>
+            <div className="flex justify-between py-3 border-b border-border">
+              <span className="text-sm text-foreground">{$ui("Deductions (Tax & Benefits)")}</span>
+              <span className="text-sm text-red-500 dark:text-rose-400">-${$ui(Number(selected.deductions).toLocaleString())}</span>
             </div>
             <div className="flex justify-between py-4 mt-1">
-              <span className="text-base font-bold text-gray-900 dark:text-slate-100">Net Pay</span>
-              <span className="text-xl font-bold text-[#253C7D] dark:text-blue-400">${Number(selected.net_pay).toLocaleString()}</span>
+              <span className="text-base font-bold text-foreground">{$ui("Net Pay")}</span>
+              <span className="text-xl font-bold text-primary dark:text-blue-400">${$ui(Number(selected.net_pay).toLocaleString())}</span>
             </div>
           </div>
 
-          <div className="mt-4 p-3 bg-gray-50 dark:bg-slate-800/60 rounded-lg flex items-center gap-2 max-w-xl">
-            <i className="ri-information-line text-gray-400 dark:text-slate-500 text-sm" />
-            <p className="text-xs text-gray-500 dark:text-slate-400">Payslip generated by HRM_OPS HRMS. For payroll queries contact your HR administrator.</p>
+          <div className="mt-4 p-3 bg-muted rounded-lg flex items-center gap-2 max-w-xl">
+            <i className="ri-information-line text-muted-foreground text-sm" />
+            <p className="text-xs text-muted-foreground">{$ui("Payslip generated by HRM_OPS HRMS. For payroll queries contact your HR administrator.")}</p>
           </div>
         </div>
       )}

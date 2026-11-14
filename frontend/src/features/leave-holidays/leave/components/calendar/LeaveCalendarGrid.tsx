@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
@@ -29,6 +30,7 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
   setSelectedCalendarDay,
   calendarLang,
 }: LeaveCalendarGridProps) {
+  const $ui = useAppUiText();
   const isKm = calendarLang === "km";
   const dayHeadersEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dayHeadersKm = ["អាទិត្យ", "ចន្ទ", "អង្គារ", "ពុធ", "ព្រហ", "សុក្រ", "សៅរ៍"];
@@ -37,7 +39,7 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
     <>
       <div className="grid grid-cols-7 gap-1 text-center mb-2">
         {(isKm ? dayHeadersKm : dayHeadersEn).map((d) => (
-          <span key={d} className="text-[11px] font-bold text-gray-400 uppercase tracking-wider py-1 font-sans">
+          <span key={d} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-1 font-sans">
             {d}
           </span>
         ))}
@@ -45,7 +47,7 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
 
       <div className="grid grid-cols-7 gap-1.5">
         {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-          <div key={`empty-${i}`} className="min-h-[72px] sm:min-h-[90px] rounded-2xl bg-gray-50/40 p-1.5" />
+          <div key={`empty-${i}`} className="min-h-[72px] sm:min-h-[90px] rounded-2xl bg-muted p-1.5" />
         ))}
 
         {calendarDays.map(({ day, dateStr, leaves, holiday }) => {
@@ -72,14 +74,14 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
               onClick={() => setSelectedCalendarDay(day)}
               className={`min-h-[72px] sm:min-h-[90px] rounded-2xl p-1.5 border transition-all cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? "bg-[#253C7D]/5 border-[#253C7D] ring-2 ring-[#253C7D]/20 shadow-xs"
+                  ? "bg-primary/5 border-primary ring-2 ring-primary/20 shadow-xs"
                   : isHoliday
                   ? "bg-purple-50/30 border-purple-200/80 hover:border-purple-300 dark:bg-purple-950/20 dark:border-purple-900/60"
                   : isSil
                   ? "bg-amber-50/20 border-amber-200/60 hover:border-amber-300"
                   : hasLeaves
-                  ? "bg-white border-gray-200/80 hover:border-gray-300"
-                  : "bg-white border-gray-100 hover:bg-gray-50"
+                  ? "bg-white border-border hover:border-input"
+                  : "bg-white border-border hover:bg-accent"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -87,10 +89,10 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
                   <span
                     className={`text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center ${
                       isSelected
-                        ? "bg-[#253C7D] text-white"
+                        ? "bg-primary text-primary-foreground"
                         : isHoliday
-                        ? "bg-purple-600 text-white shadow-2xs"
-                        : "text-gray-700"
+                        ? "bg-purple-600 text-primary-foreground shadow-2xs"
+                        : "text-foreground"
                     }`}
                   >
                     {isKm ? toKhmerNumber(day) : day}
@@ -98,7 +100,7 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
                   {isKm && lunarDayText && (
                     <span
                       className={`text-[9px] font-sans ${
-                        isSil ? "text-amber-700 font-bold" : "text-gray-400 font-medium"
+                        isSil ? "text-amber-700 font-bold" : "text-muted-foreground font-medium"
                       }`}
                     >
                       {lunarDayText}
@@ -107,13 +109,13 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
                 </div>
                 <div className="flex items-center gap-1">
                   {isKm && isSil && (
-                    <span title="ថ្ងៃសីល · Buddhist Holy Day">
+                    <span title={$ui("ថ្ងៃសីល · Buddhist Holy Day")}>
                       <i className="ri-moon-clear-fill text-amber-500 text-xs" />
                     </span>
                   )}
                   {isHoliday && (
                     <span
-                      title={`${isKm && holiday?.local_name ? holiday.local_name : holiday?.name}`}
+                      title={$ui("{{value0}}", { value0: (isKm && holiday?.local_name ? holiday.local_name : holiday?.name) })}
                     >
                       <i className="ri-calendar-event-fill text-purple-600 dark:text-purple-400 text-xs" />
                     </span>
@@ -129,9 +131,7 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
               <div className="space-y-1 mt-1">
                 {isHoliday && (
                   <div
-                    title={`🎉 ${isKm && holiday?.local_name ? holiday.local_name : holiday?.name} · ${
-                      isKm ? "ឈប់សម្រាកប្រាក់ឈ្នួល ១០០%" : "100% Paid Day Off"
-                    }`}
+                    title={$ui("🎉 {{value0}} · {{value1}}", { value0: (isKm && holiday?.local_name ? holiday.local_name : holiday?.name), value1: (isKm ? "ឈប់សម្រាកប្រាក់ឈ្នួល ១០០%" : "100% Paid Day Off") })}
                     className="text-[9px] font-bold px-1.5 py-0.5 rounded truncate bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 flex items-center gap-1 shadow-2xs select-none"
                   >
                     <span className="truncate">
@@ -151,9 +151,8 @@ export const LeaveCalendarGrid = memo(function LeaveCalendarGrid({
                   );
                 })}
                 {leaves.length > (isHoliday ? 1 : 2) && (
-                  <span className="text-[9px] font-bold text-gray-400 block text-right">
-                    +{leaves.length - (isHoliday ? 1 : 2)} more
-                  </span>
+                  <span className="text-[9px] font-bold text-muted-foreground block text-right">
+                    +{leaves.length - (isHoliday ? 1 : 2)}{$ui("more")}</span>
                 )}
               </div>
             </div>

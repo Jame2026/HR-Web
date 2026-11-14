@@ -1,10 +1,11 @@
+import { getUiLocale } from "@/i18n/locale";
 export const initials = (first?: string, last?: string) =>
   `${first?.[0] || ""}${last?.[0] || ""}`.toUpperCase();
 
 export const formatDate = (dateStr: string) => {
   if (!dateStr) return "—";
   try {
-    return new Date(dateStr).toLocaleDateString("en-US", {
+    return new Date(dateStr).toLocaleDateString(getUiLocale("en-US"), {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -17,7 +18,7 @@ export const formatDate = (dateStr: string) => {
 export const formatDateTime = (dateStr: string) => {
   if (!dateStr) return "—";
   try {
-    return new Date(dateStr).toLocaleString("en-US", {
+    return new Date(dateStr).toLocaleString(getUiLocale("en-US"), {
       month: "short",
       day: "numeric",
       hour: "numeric",

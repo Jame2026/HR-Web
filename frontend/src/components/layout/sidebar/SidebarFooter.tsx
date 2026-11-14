@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link } from "react-router-dom";
 
 export interface SidebarFooterProps {
@@ -27,16 +29,17 @@ export function SidebarFooter({
   setCollapsed,
   toggleTheme,
 }: SidebarFooterProps) {
+  const $ui = useAppUiText();
   const avatarFallbackClass = isDark
     ? "bg-white/10 text-white border-white/10"
-    : "bg-[#253C7D]/10 text-[#253C7D] border-[#253C7D]/15";
-  const displayNameClass = isDark ? "text-white" : "text-gray-900";
+    : "bg-primary/10 text-primary border-primary/15";
+  const displayNameClass = isDark ? "text-white" : "text-foreground";
   const roleClass = isDark
     ? "bg-white/10 text-gray-300"
-    : "bg-gray-100 text-gray-600";
+    : "bg-muted text-foreground";
   const actionColorClass = isDark
-    ? "text-gray-400 hover:text-white hover:bg-white/10"
-    : "text-gray-500 hover:text-gray-900 hover:bg-gray-100";
+    ? "text-muted-foreground hover:text-white hover:bg-white/10"
+    : "text-muted-foreground hover:text-foreground hover:bg-accent";
   const themeTitle = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
   const collapseTitle = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
@@ -48,7 +51,7 @@ export function SidebarFooter({
           to="/profile"
           className={`flex items-center gap-3 rounded-lg transition-all duration-200 p-1.5 -m-1.5 ${
             isExpanded ? "px-2" : "justify-center"
-          } ${isDark ? "hover:bg-white/5" : "hover:bg-gray-100"}`}
+          } ${isDark ? "hover:bg-white/5" : "hover:bg-accent"}`}
         >
           {avatarUrl ? (
             <img
@@ -75,7 +78,7 @@ export function SidebarFooter({
                   {roleName}
                 </span>
               ) : (
-                <p className="text-[11px] text-gray-500 truncate">
+                <p className="text-[11px] text-muted-foreground truncate">
                   {userEmail}
                 </p>
               )}
@@ -91,20 +94,20 @@ export function SidebarFooter({
         <button
           type="button"
           onClick={toggleTheme}
-          aria-label={themeTitle}
+          aria-label={$ui(themeTitle)}
           className={`flex items-center gap-2 p-2 rounded-lg transition-colors cursor-pointer ${actionColorClass} ${
             !isExpanded ? "w-full justify-center" : ""
           }`}
-          title={themeTitle}
+          title={$ui(themeTitle)}
         >
           {isDark ? (
-            <i aria-hidden="true" className="ri-sun-line text-lg text-amber-400" />
+            <AppIcon aria-hidden="true" className="ri-sun-line text-lg text-amber-400" />
           ) : (
-            <i aria-hidden="true" className="ri-moon-line text-lg text-gray-500" />
+            <AppIcon aria-hidden="true" className="ri-moon-line text-lg text-muted-foreground" />
           )}
           {isExpanded && (
             <span className="text-[12px] font-medium">
-              {isDark ? "Light Mode" : "Dark Mode"}
+              {isDark ? $ui("Light Mode") : $ui("Dark Mode")}
             </span>
           )}
         </button>
@@ -112,11 +115,11 @@ export function SidebarFooter({
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
-            aria-label={collapseTitle}
+            aria-label={$ui(collapseTitle)}
             className={`p-2 rounded-lg transition-colors cursor-pointer ${actionColorClass}`}
-            title={collapseTitle}
+            title={$ui(collapseTitle)}
           >
-            <i
+            <AppIcon
               aria-hidden="true"
               className={`${
                 collapsed ? "ri-arrow-right-s-line" : "ri-arrow-left-s-line"

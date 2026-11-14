@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface LocationCardItemProps {
@@ -16,26 +17,27 @@ function LocationCardItem({
   lat,
   lng,
 }: LocationCardItemProps) {
+  const $ui = useAppUiText();
   const hasCoords = lat != null && lng != null;
 
   return (
-    <div className="border border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 rounded-lg p-2.5 space-y-2">
+    <div className="border border-border bg-muted rounded-lg p-2.5 space-y-2">
       <div className="flex items-start gap-2">
         <i className={`${pinIconClass} text-sm mt-0.5 shrink-0`} />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-            {label}
+          <p className="text-[11px] font-semibold text-foreground">
+            {$ui(label)}
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-            {address || (hasCoords ? `${lat}, ${lng}` : "--")}
+          <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+            {address || (hasCoords ? $ui("{{value0}}, {{value1}}", { value0: (lat), value1: (lng) }) : "--")}
           </p>
         </div>
       </div>
 
       {hasCoords ? (
-        <div className="rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 bg-white relative">
+        <div className="rounded-md overflow-hidden border border-border bg-white relative">
           <iframe
-            title={label}
+            title={$ui(label)}
             width="100%"
             height="125"
             frameBorder="0"
@@ -49,18 +51,14 @@ function LocationCardItem({
             href={`https://www.google.com/maps?q=${lat},${lng}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="absolute bottom-1.5 right-1.5 bg-white/95 dark:bg-slate-900/95 hover:bg-white text-[9px] font-semibold text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded shadow-2xs border border-slate-200 dark:border-slate-700 flex items-center gap-1"
+            className="absolute bottom-1.5 right-1.5 bg-white/95 hover:bg-white text-[9px] font-semibold text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded shadow-2xs border border-border flex items-center gap-1"
           >
-            <i className="ri-external-link-line" />
-            Google Maps
-          </a>
+            <i className="ri-external-link-line" />{$ui("Google Maps")}</a>
         </div>
       ) : (
-        <div className="h-32 rounded-md border border-dashed border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center text-slate-400 bg-slate-50/50 dark:bg-slate-800/40">
-          <i className="ri-map-2-line text-xl mb-1 text-slate-300 dark:text-slate-600" />
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            No location recorded
-          </p>
+        <div className="h-32 rounded-md border border-dashed border-border flex flex-col items-center justify-center text-muted-foreground bg-muted">
+          <i className="ri-map-2-line text-xl mb-1 text-slate-300 dark:text-foreground" />
+          <p className="text-[11px] font-medium text-muted-foreground">{$ui("No location recorded")}</p>
         </div>
       )}
     </div>
@@ -84,18 +82,17 @@ export function DetailLocationCard({
   checkOutLat,
   checkOutLng,
 }: DetailLocationCardProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xs overflow-hidden">
-      <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-slate-100 dark:border-slate-800">
-        <i className="ri-map-pin-line text-[#253C7D] dark:text-blue-400 text-xs" />
-        <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-          Location Information
-        </h3>
+    <div className="bg-white border border-border rounded-lg shadow-2xs overflow-hidden">
+      <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-border">
+        <i className="ri-map-pin-line text-primary dark:text-blue-400 text-xs" />
+        <h3 className="text-xs font-bold text-foreground">{$ui("Location Information")}</h3>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
         <LocationCardItem
-          label="Check-in Location"
+          label={$ui("Check-in Location")}
           iconColor="emerald"
           pinIconClass="ri-map-pin-2-fill text-emerald-500"
           address={checkInAddress}
@@ -104,7 +101,7 @@ export function DetailLocationCard({
         />
 
         <LocationCardItem
-          label="Check-out Location"
+          label={$ui("Check-out Location")}
           iconColor="blue"
           pinIconClass="ri-map-pin-2-fill text-blue-600"
           address={checkOutAddress}

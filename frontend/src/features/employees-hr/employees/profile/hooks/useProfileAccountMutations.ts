@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { useAuth } from "@/features/auth";
 import { invalidateMyEmployeeCache } from "@/hooks/useMyEmployee";
@@ -34,11 +35,11 @@ export function useProfileAccountMutations({
     const { error } = await updateEmployee(employee.id, { phone: phone.trim() || null });
     setSavingPhone(false);
     if (error) {
-      toast("Failed", error.message || "Could not update phone number.", "error");
+      toast(appUiText("Failed"), error.message || appUiText("Could not update phone number."), "error");
       return;
     }
     setEmployee((prev) => (prev ? { ...prev, phone: phone.trim() || null } : prev));
-    toast("Saved", "Your phone number has been updated.", "success");
+    toast(appUiText("Saved"), appUiText("Your phone number has been updated."), "success");
   }, [employee, phone, setEmployee]);
 
   const handleSaveName = useCallback(async (payload?: {
@@ -56,7 +57,7 @@ export function useProfileAccountMutations({
     
     const combined = `${fName} ${lName}`.trim() || displayName.trim();
     if (!combined) {
-      toast("Name required", "Please enter a valid first and last name.", "error");
+      toast(appUiText("Name required"), appUiText("Please enter a valid first and last name."), "error");
       return;
     }
 
@@ -79,8 +80,8 @@ export function useProfileAccountMutations({
           const duplicates = await checkEmployeeDuplicates({ excludeId: employee.id, employeeCode: empCode });
           if (duplicates.employeeCode) {
             toast(
-              "Employee Code Already Exists",
-              `Employee code "${empCode}" is already in use by another employee. Employee code must be unique.`,
+              appUiText("Employee Code Already Exists"),
+              appUiText("Employee code \"{{value0}}\" is already in use by another employee. Employee code must be unique.", { value0: (empCode) }),
               "error"
             );
             setSavingName(false);
@@ -108,9 +109,9 @@ export function useProfileAccountMutations({
         invalidateMyEmployeeCache();
       }
 
-      toast("Saved", "Account settings have been updated successfully.", "success");
+      toast(appUiText("Saved"), appUiText("Account settings have been updated successfully."), "success");
     } catch (err: any) {
-      toast("Failed", err.message || "Could not update account settings.", "error");
+      toast(appUiText("Failed"), err.message || appUiText("Could not update account settings."), "error");
     } finally {
       setSavingName(false);
     }
@@ -118,11 +119,11 @@ export function useProfileAccountMutations({
 
   const handleChangePassword = useCallback(async () => {
     if (newPassword.length < 8) {
-      toast("Too short", "Password must be at least 8 characters.", "error");
+      toast(appUiText("Too short"), appUiText("Password must be at least 8 characters."), "error");
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast("Mismatch", "Passwords don't match.", "error");
+      toast(appUiText("Mismatch"), appUiText("Passwords don't match."), "error");
       return;
     }
     setSavingPassword(true);
@@ -130,9 +131,9 @@ export function useProfileAccountMutations({
       await updatePassword(newPassword);
       setNewPassword("");
       setConfirmPassword("");
-      toast("Password changed", "Your password has been updated.", "success");
+      toast(appUiText("Password changed"), appUiText("Your password has been updated."), "success");
     } catch (err: any) {
-      toast("Failed", err.message || "Could not change password.", "error");
+      toast(appUiText("Failed"), err.message || appUiText("Could not change password."), "error");
     } finally {
       setSavingPassword(false);
     }

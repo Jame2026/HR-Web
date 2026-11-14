@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Course, Enrollment } from "../../types";
 import { CourseCard } from "./CourseCard";
@@ -21,12 +22,13 @@ export const CoursesGridView = memo(function CoursesGridView({
   onDelete,
   onEnroll,
 }: CoursesGridViewProps) {
+  const $ui = useAppUiText();
   if (courses.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-2xs">
+      <div className="bg-white rounded-2xl border border-border p-12 text-center shadow-2xs">
         <i className="ri-book-open-line text-4xl text-gray-300 mb-2" />
-        <p className="text-sm font-semibold text-gray-700">No courses match your filter</p>
-        <p className="text-xs text-gray-400 mt-1">Try clearing your search query or selecting a different category.</p>
+        <p className="text-sm font-semibold text-foreground">{$ui("No courses match your filter")}</p>
+        <p className="text-xs text-muted-foreground mt-1">{$ui("Try clearing your search query or selecting a different category.")}</p>
       </div>
     );
   }

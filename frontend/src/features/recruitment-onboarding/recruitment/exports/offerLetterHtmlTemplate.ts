@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { OfferLetter } from "../types";
 import { resolveDocumentBranding } from "@/services/formLogoService";
 import { escapeHtml, formatCurrency } from "./offerLetterHtmlHelpers";
@@ -25,15 +26,15 @@ export function generateOfferLetterHtml(
   const buName = isHrDivision ? defaultBuName : (offer.business_unit || defaultBuName);
 
   const formattedOfferDate = offer.issued_at
-    ? new Date(offer.issued_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
-    : new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    ? new Date(offer.issued_at).toLocaleDateString(getUiLocale("en-GB"), { day: "numeric", month: "long", year: "numeric" })
+    : new Date().toLocaleDateString(getUiLocale("en-GB"), { day: "numeric", month: "long", year: "numeric" });
 
   const formattedStartDate = offer.target_start_date
-    ? new Date(offer.target_start_date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+    ? new Date(offer.target_start_date).toLocaleDateString(getUiLocale("en-GB"), { day: "numeric", month: "long", year: "numeric" })
     : "To be confirmed";
 
   const formattedExpiryDate = offer.expiry_date
-    ? new Date(offer.expiry_date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+    ? new Date(offer.expiry_date).toLocaleDateString(getUiLocale("en-GB"), { day: "numeric", month: "long", year: "numeric" })
     : "7 days from issuance";
 
   const allowances = Array.isArray(offer.allowances) ? offer.allowances : [];

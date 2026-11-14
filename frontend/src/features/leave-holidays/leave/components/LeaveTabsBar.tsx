@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { usePermissions } from "@/features/auth";
 
@@ -18,6 +19,7 @@ export const LeaveTabsBar = memo(function LeaveTabsBar({
   onLeaveTodayCount,
   isSuperAdmin = false,
 }: LeaveTabsBarProps) {
+  const $ui = useAppUiText();
   const { can, role } = usePermissions();
   const canRequests = isSuperAdmin || can("leave") || Boolean(role?.leave_approve);
   const canCalendar = isSuperAdmin || can("leave-calendar");
@@ -37,25 +39,25 @@ export const LeaveTabsBar = memo(function LeaveTabsBar({
   const activeObj = tabs.find((t) => t.key === activeTab);
 
   return (
-    <div className="border-b border-slate-200/80">
+    <div className="border-b border-border">
       {/* Mobile Filter Dropdown */}
       <div className="sm:hidden w-full pb-2">
         <div className="relative">
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-[#253C7D]">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-primary">
             <i className={`${activeObj?.icon || "ri-filter-3-line"} text-sm`} />
           </div>
           <select
             value={activeTab}
             onChange={(e) => setActiveTab(e.target.value as "requests" | "balances" | "calendar")}
-            className="w-full pl-9 pr-8 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs appearance-none focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="w-full pl-9 pr-8 py-2.5 bg-white border border-border rounded-xl text-xs font-bold text-foreground shadow-2xs appearance-none focus:outline-none focus:border-primary cursor-pointer"
           >
             {tabs.map((t) => (
               <option key={t.key} value={t.key}>
-                {t.label} {t.count !== null && t.count > 0 ? `(${t.count})` : ""}
+                {$ui(t.label)} {t.count !== null && t.count > 0 ? $ui("({{value0}})", { value0: (t.count) }) : ""}
               </option>
             ))}
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
             <i className="ri-arrow-down-s-line text-sm" />
           </div>
         </div>
@@ -71,16 +73,16 @@ export const LeaveTabsBar = memo(function LeaveTabsBar({
               onClick={() => setActiveTab(t.key)}
               className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap -mb-px ${
                 isActive
-                  ? "border-[#253C7D] text-[#253C7D]"
-                  : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
               }`}
             >
-              <i className={`${t.icon} text-sm ${isActive ? "text-[#253C7D]" : "text-slate-400"}`} />
-              <span>{t.label}</span>
+              <i className={`${t.icon} text-sm ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+              <span>{$ui(t.label)}</span>
               {t.count !== null && t.count > 0 && (
                 <span
                   className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-                    isActive ? "bg-[#253C7D]/10 text-[#253C7D]" : "bg-slate-100 text-slate-600"
+                    isActive ? "bg-primary/10 text-primary" : "bg-muted text-foreground"
                   }`}
                 >
                   {t.count}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { PayrollRecord } from "../../types";
 import { PayrollCardItem } from "./PayrollCardItem";
@@ -19,18 +20,15 @@ export const PayrollCardsView = memo(function PayrollCardsView({
   onEditRecord,
   onDeleteRecord,
 }: PayrollCardsViewProps) {
+  const $ui = useAppUiText();
   if (records.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-700 p-12 text-center shadow-2xs">
-        <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
+      <div className="bg-white rounded-3xl border border-border p-12 text-center shadow-2xs">
+        <div className="w-12 h-12 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
           <i className="ri-file-search-line" />
         </div>
-        <p className="font-extrabold text-sm text-gray-800 dark:text-white">
-          No Payroll Records Found
-        </p>
-        <p className="text-xs text-gray-400 dark:text-slate-500 mt-1 max-w-sm mx-auto">
-          No records match the current period, department, or search filters.
-        </p>
+        <p className="font-extrabold text-sm text-foreground">{$ui("No Payroll Records Found")}</p>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No records match the current period, department, or search filters.")}</p>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import { distanceMeters } from "@/lib/geo";
 import { zonedParts } from "@/lib/date";
 import { notifyGeofenceEvent } from "@/lib/attendanceNotify";
@@ -78,7 +79,7 @@ export function handleGeofenceLocationUpdate({
   // 2. Active Shift GPS Departure & Return Tracking
   if (hasClockedIn && !hasClockedOut) {
     const now = new Date();
-    const timeLabel = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    const timeLabel = now.toLocaleTimeString(getUiLocale("en-US"), { hour: "numeric", minute: "2-digit", hour12: true });
 
     if (dist > proximityRadius) {
       if (geoPresence.current !== "outside" && localStorage.getItem(dedupeKey("geo_presence")) !== "outside") {

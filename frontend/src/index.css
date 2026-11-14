@@ -1,9 +1,56 @@
 @import "./styles/base.css";
 @import "./styles/animations.css";
+@import "./styles/motion.css";
 @import "./styles/dark-surfaces.css";
 @import "./styles/dark-palettes.css";
 @import "./styles/dark-components.css";
 @import "./styles/dark-employee-modal.css";
+
+/* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
+:root {
+  --background: 220 20% 98%;
+  --foreground: 224 24% 16%;
+  --card: 0 0% 100%;
+  --card-foreground: 224 24% 16%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 224 24% 16%;
+  --primary: 226 70% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 224 24% 95%;
+  --secondary-foreground: 224 24% 24%;
+  --muted: 220 20% 96%;
+  --muted-foreground: 220 10% 44%;
+  --accent: 226 100% 96%;
+  --accent-foreground: 226 70% 40%;
+  --destructive: 350 75% 45%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 16% 90%;
+  --input: 220 14% 82%;
+  --ring: 226 70% 52%;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: 225 18% 9%;
+  --foreground: 220 20% 94%;
+  --card: 225 16% 12%;
+  --card-foreground: 220 20% 94%;
+  --popover: 225 15% 14%;
+  --popover-foreground: 220 20% 94%;
+  --primary: 226 90% 76%;
+  --primary-foreground: 226 45% 16%;
+  --secondary: 225 14% 18%;
+  --secondary-foreground: 220 20% 92%;
+  --muted: 225 14% 16%;
+  --muted-foreground: 220 12% 66%;
+  --accent: 226 28% 21%;
+  --accent-foreground: 226 90% 84%;
+  --destructive: 350 75% 45%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 225 12% 22%;
+  --input: 225 12% 30%;
+  --ring: 226 90% 76%;
+}
 
 @tailwind base;
 @tailwind components;

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Announcement, AnnouncementTabKey, ViewMode } from "../types";
 import { CATEGORY_CONFIG } from "../constants";
@@ -39,6 +40,7 @@ export const FilterBar = memo(function FilterBar({
   setViewMode,
   onFilterChange,
 }: FilterBarProps) {
+  const $ui = useAppUiText();
   const tabs = [
     { id: "all" as const, label: "All Broadcasts", count: announcements.length, icon: "ri-layout-grid-line" },
     { id: "urgent" as const, label: "Urgent & High", count: urgentCount, icon: "ri-fire-line", isAlert: urgentCount > 0 },
@@ -50,7 +52,7 @@ export const FilterBar = memo(function FilterBar({
   return (
     <>
       {/* Main Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-gray-200/80 pb-3 mb-5 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 border-b border-border pb-3 mb-5 overflow-x-auto no-scrollbar">
         {tabs.map((tab) => {
           const isActive = mainTab === tab.id;
           return (
@@ -59,12 +61,12 @@ export const FilterBar = memo(function FilterBar({
               type="button"
               onClick={() => { setMainTab(tab.id); onFilterChange(); }}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                isActive ? "bg-[#253C7D] text-white shadow-xs" : "bg-white text-gray-600 hover:text-gray-900 border border-gray-200/60 hover:bg-gray-50"
+                isActive ? "bg-primary text-primary-foreground shadow-xs" : "bg-white text-foreground hover:text-foreground border border-border hover:bg-accent"
               }`}
             >
               <i className={tab.icon} />
-              <span>{tab.label}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${isActive ? "bg-white/20 text-white" : tab.isAlert ? "bg-rose-100 text-rose-700 font-black" : "bg-gray-100 text-gray-600"}`}>
+              <span>{$ui(tab.label)}</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${isActive ? "bg-white/20 text-white" : tab.isAlert ? "bg-rose-100 text-rose-700 font-black" : "bg-muted text-foreground"}`}>
                 {tab.count}
               </span>
             </button>
@@ -73,49 +75,49 @@ export const FilterBar = memo(function FilterBar({
       </div>
 
       {/* Controls & Search Filter Bar */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <div className="bg-white rounded-2xl border border-border p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div className="relative flex-1">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); onFilterChange(); }}
-            placeholder="Search announcements by title, author, or keywords..."
-            className="w-full pl-8 pr-7 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium"
+            placeholder={$ui("Search announcements by title, author, or keywords...")}
+            className="w-full pl-8 pr-7 py-2 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium"
           />
           {searchTerm && (
-            <button type="button" onClick={() => { setSearchTerm(""); onFilterChange(); }} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+            <button type="button" onClick={() => { setSearchTerm(""); onFilterChange(); }} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer">
               <i className="ri-close-circle-fill text-xs" />
             </button>
           )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <select value={filterCat} onChange={(e) => { setFilterCat(e.target.value); onFilterChange(); }} className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 focus:outline-none focus:border-[#253C7D] font-bold cursor-pointer">
-            <option value="all">All Categories</option>
+          <select value={filterCat} onChange={(e) => { setFilterCat(e.target.value); onFilterChange(); }} className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary font-bold cursor-pointer">
+            <option value="all">{$ui("All Categories")}</option>
             {Object.entries(CATEGORY_CONFIG).map(([key, cfg]) => (
-              <option key={key} value={key}>{cfg.label}</option>
+              <option key={key} value={key}>{$ui(cfg.label)}</option>
             ))}
           </select>
 
-          <select value={filterPriority} onChange={(e) => { setFilterPriority(e.target.value); onFilterChange(); }} className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 focus:outline-none focus:border-[#253C7D] font-medium cursor-pointer">
-            <option value="all">All Priorities</option>
-            <option value="urgent">Urgent Only</option>
-            <option value="high">High Priority</option>
-            <option value="normal">Normal</option>
+          <select value={filterPriority} onChange={(e) => { setFilterPriority(e.target.value); onFilterChange(); }} className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary font-medium cursor-pointer">
+            <option value="all">{$ui("All Priorities")}</option>
+            <option value="urgent">{$ui("Urgent Only")}</option>
+            <option value="high">{$ui("High Priority")}</option>
+            <option value="normal">{$ui("Normal")}</option>
           </select>
 
-          <select value={filterAudience} onChange={(e) => { setFilterAudience(e.target.value); onFilterChange(); }} className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 focus:outline-none focus:border-[#253C7D] font-medium cursor-pointer">
-            <option value="all">All Audiences</option>
-            <option value="hq">HQ Staff</option>
-            <option value="management">Management</option>
+          <select value={filterAudience} onChange={(e) => { setFilterAudience(e.target.value); onFilterChange(); }} className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary font-medium cursor-pointer">
+            <option value="all">{$ui("All Audiences")}</option>
+            <option value="hq">{$ui("HQ Staff")}</option>
+            <option value="management">{$ui("Management")}</option>
           </select>
 
-          <div className="flex items-center bg-gray-100 p-0.5 rounded-lg border border-gray-200/60">
-            <button type="button" onClick={() => setViewMode("cards")} title="Cards Grid" className={`p-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${viewMode === "cards" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"}`}>
+          <div className="flex items-center bg-muted p-0.5 rounded-lg border border-border">
+            <button type="button" onClick={() => setViewMode("cards")} title={$ui("Cards Grid")} className={`p-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${viewMode === "cards" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
               <i className="ri-layout-grid-fill" />
             </button>
-            <button type="button" onClick={() => setViewMode("table")} title="Table View" className={`p-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${viewMode === "table" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"}`}>
+            <button type="button" onClick={() => setViewMode("table")} title={$ui("Table View")} className={`p-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${viewMode === "table" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
               <i className="ri-table-line" />
             </button>
           </div>

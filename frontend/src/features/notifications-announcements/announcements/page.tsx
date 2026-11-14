@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useAnnouncements } from "./hooks/useAnnouncements";
 import { AnnouncementHeader } from "./components/AnnouncementHeader";
 import { MetricCards } from "./components/MetricCards";
@@ -11,6 +12,7 @@ import { MobileAnnouncementsView } from "./components/MobileAnnouncementsView";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 
 export default function Announcements() {
+  const $ui = useAppUiText();
   const {
     canManage, isSuperAdmin, userBranchName, userBranchId,
     selectedId, setSelectedId, selectedItem,
@@ -22,8 +24,8 @@ export default function Announcements() {
   if (data.loading && data.announcements.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading company announcements...</p>
+        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading company announcements...")}</p>
       </div>
     );
   }
@@ -92,18 +94,14 @@ export default function Announcements() {
       />
 
       {filters.filtered.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-3xl border border-gray-200/80 shadow-2xs">
-          <div className="w-14 h-14 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
+        <div className="text-center py-20 bg-white rounded-3xl border border-border shadow-2xs">
+          <div className="w-14 h-14 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
             <i className="ri-newspaper-line" />
           </div>
-          <h3 className="text-base font-bold text-gray-900">No Announcements Found</h3>
-          <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-            No announcements match your selected tab, category filter, priority, or search term.
-          </p>
+          <h3 className="text-base font-bold text-foreground">{$ui("No Announcements Found")}</h3>
+          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No announcements match your selected tab, category filter, priority, or search term.")}</p>
           {canManage && (
-            <button type="button" onClick={openCreateModal} className="mt-4 px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#1E3064] transition-all cursor-pointer">
-              + Post New Announcement
-            </button>
+            <button type="button" onClick={openCreateModal} className="mt-4 px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs hover:bg-primary transition-all cursor-pointer">{$ui("+ Post New Announcement")}</button>
           )}
         </div>
       ) : filters.viewMode === "cards" ? (

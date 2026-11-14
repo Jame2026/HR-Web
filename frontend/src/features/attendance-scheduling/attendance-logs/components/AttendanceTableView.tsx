@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
 import type { Holiday } from "@/features/leave-holidays";
@@ -41,6 +42,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   sortOrder,
   onSort,
 }: AttendanceTableViewProps) {
+  const $ui = useAppUiText();
   const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
 
   const holidayMap = useMemo(() => {
@@ -72,7 +74,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <AttendanceTableHeader
@@ -82,7 +84,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
             sortOrder={sortOrder}
             onSort={onSort}
           />
-          <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-border">
             {records.map((record, idx) => (
               <AttendanceTableRow
                 key={record.id}

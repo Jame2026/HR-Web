@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { DatePreset } from "../types";
 
@@ -18,11 +19,12 @@ export const FinanceDateRangeInputs = memo(function FinanceDateRangeInputs({
   setToDate,
   onResetPage,
 }: FinanceDateRangeInputsProps) {
+  const $ui = useAppUiText();
   if (datePreset !== "custom") return null;
 
   return (
-    <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-xl">
-      <span className="text-[10px] text-gray-400 font-bold uppercase">From:</span>
+    <div className="flex items-center gap-1.5 bg-muted border border-border px-2.5 py-1 rounded-xl">
+      <span className="text-[10px] text-muted-foreground font-bold uppercase">{$ui("From:")}</span>
       <input
         type="date"
         value={fromDate}
@@ -30,9 +32,9 @@ export const FinanceDateRangeInputs = memo(function FinanceDateRangeInputs({
           setFromDate(e.target.value);
           onResetPage();
         }}
-        className="bg-transparent text-xs text-gray-700 font-semibold focus:outline-none cursor-pointer"
+        className="bg-transparent text-xs text-foreground font-semibold focus:outline-none cursor-pointer"
       />
-      <span className="text-[10px] text-gray-400 font-bold uppercase ml-1">To:</span>
+      <span className="text-[10px] text-muted-foreground font-bold uppercase ml-1">{$ui("To:")}</span>
       <input
         type="date"
         value={toDate}
@@ -40,7 +42,7 @@ export const FinanceDateRangeInputs = memo(function FinanceDateRangeInputs({
           setToDate(e.target.value);
           onResetPage();
         }}
-        className="bg-transparent text-xs text-gray-700 font-semibold focus:outline-none cursor-pointer"
+        className="bg-transparent text-xs text-foreground font-semibold focus:outline-none cursor-pointer"
       />
     </div>
   );

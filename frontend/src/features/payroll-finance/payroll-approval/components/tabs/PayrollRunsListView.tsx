@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { PayrollRun, PayrollApproval } from "../../types";
 import { PayrollRunCard } from "./PayrollRunCard";
@@ -27,14 +28,15 @@ export const PayrollRunsListView = memo(function PayrollRunsListView({
   emptyTitle,
   emptyDescription,
 }: PayrollRunsListViewProps) {
+  const $ui = useAppUiText();
   if (runs.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center shadow-2xs">
-        <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
+      <div className="bg-white rounded-3xl border border-border p-12 text-center shadow-2xs">
+        <div className="w-12 h-12 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
           <i className="ri-file-search-line" />
         </div>
-        <p className="font-extrabold text-sm text-gray-800">{emptyTitle}</p>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">{emptyDescription}</p>
+        <p className="font-extrabold text-sm text-foreground">{$ui(emptyTitle)}</p>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui(emptyDescription)}</p>
       </div>
     );
   }

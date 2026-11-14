@@ -107,7 +107,7 @@ export default function OrgChart() {
 
       {/* View 1: Tree View */}
       {viewMode === "tree" && (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-2xs transition-colors">
+        <div className="bg-white rounded-3xl border border-border p-6 sm:p-8 shadow-2xs transition-colors">
           <OrgChartView
             tree={tree}
             searchTerm={searchTerm}

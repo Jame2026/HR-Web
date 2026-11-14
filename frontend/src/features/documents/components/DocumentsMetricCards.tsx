@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { StatusFilter } from "../types";
 
@@ -28,6 +29,7 @@ export const DocumentsMetricCards = memo(function DocumentsMetricCards({
   onFilterTemplates,
   onFilterArchived,
 }: DocumentsMetricCardsProps) {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
       {/* Active Documents */}
@@ -35,51 +37,50 @@ export const DocumentsMetricCards = memo(function DocumentsMetricCards({
         onClick={onFilterActive}
         className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
           statusFilter === "active" && filterTemplate === null
-            ? "border-[#253C7D] ring-2 ring-[#253C7D]/10"
-            : "border-gray-200/80"
+            ? "border-primary ring-2 ring-primary/10"
+            : "border-border"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-[#253C7D] uppercase tracking-wider">Active Files</span>
-          <div className="w-7 h-7 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center">
+          <span className="text-[11px] font-bold text-primary uppercase tracking-wider">{$ui("Active Files")}</span>
+          <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <i className="ri-file-text-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-[#253C7D] mt-2">{activeDocsCount}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">
-          {rootFoldersCount} Folders · {subfoldersCount} Subfolders
-        </p>
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#253C7D]" />
+        <p className="text-2xl font-black text-primary mt-2">{activeDocsCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          {rootFoldersCount}{" "}{$ui("Folders ·")}{" "}{subfoldersCount}{$ui("Subfolders")}</p>
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />
       </div>
 
       {/* Templates */}
       <div
         onClick={onFilterTemplates}
         className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
-          filterTemplate === true ? "border-[#253C7D] ring-2 ring-[#253C7D]/10" : "border-gray-200/80"
+          filterTemplate === true ? "border-primary ring-2 ring-primary/10" : "border-border"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-[#253C7D] uppercase tracking-wider">Templates</span>
-          <div className="w-7 h-7 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center">
+          <span className="text-[11px] font-bold text-primary uppercase tracking-wider">{$ui("Templates")}</span>
+          <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <i className="ri-file-copy-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-[#253C7D] mt-2">{templatesCount}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Ready for reuse</p>
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#253C7D]" />
+        <p className="text-2xl font-black text-primary mt-2">{templatesCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Ready for reuse")}</p>
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />
       </div>
 
       {/* Total Downloads */}
-      <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs relative overflow-hidden">
+      <div className="bg-white border border-border rounded-2xl p-4 shadow-2xs relative overflow-hidden">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Downloads</span>
+          <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">{$ui("Downloads")}</span>
           <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <i className="ri-download-cloud-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-emerald-700 mt-2">{totalDownloads.toLocaleString()}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Staff distributions</p>
+        <p className="text-2xl font-black text-emerald-700 mt-2">{$ui(totalDownloads.toLocaleString())}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Staff distributions")}</p>
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500" />
       </div>
 
@@ -87,18 +88,18 @@ export const DocumentsMetricCards = memo(function DocumentsMetricCards({
       <div
         onClick={onFilterArchived}
         className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
-          statusFilter === "archived" ? "border-slate-500 ring-2 ring-slate-500/10" : "border-gray-200/80"
+          statusFilter === "archived" ? "border-slate-500 ring-2 ring-slate-500/10" : "border-border"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Archived</span>
-          <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+          <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">{$ui("Archived")}</span>
+          <div className="w-7 h-7 rounded-lg bg-muted text-foreground flex items-center justify-center">
             <i className="ri-archive-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-slate-700 mt-2">{archivedCount}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Historical records</p>
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-500" />
+        <p className="text-2xl font-black text-foreground mt-2">{archivedCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Historical records")}</p>
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-muted-foreground" />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import { SPECIAL_REQUIREMENTS_OPTIONS } from "../../constants";
 
@@ -22,6 +23,7 @@ export const RequirementsSelectDropdown = memo(function RequirementsSelectDropdo
   customReq = "",
   setCustomReq,
 }: RequirementsSelectDropdownProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -57,40 +59,38 @@ export const RequirementsSelectDropdown = memo(function RequirementsSelectDropdo
 
   return (
     <div className="relative space-y-2" ref={dropdownRef}>
-      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
-        Required Equipment &amp; Support
-      </label>
+      <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Required Equipment & Support")}</label>
 
       {/* Dropdown Trigger */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full px-3.5 py-2.5 bg-gray-50/80 hover:bg-white border rounded-2xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs ${
+        className={`w-full px-3.5 py-2.5 bg-muted hover:bg-white border rounded-2xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs ${
           isOpen
-            ? "border-[#253C7D] ring-2 ring-[#253C7D]/10 bg-white"
-            : "border-gray-200/80 hover:border-gray-300"
+            ? "border-primary ring-2 ring-primary/10 bg-white"
+            : "border-border hover:border-input"
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-sm shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-sm shrink-0">
             <i className="ri-tools-line" />
           </div>
-          <span className="truncate text-gray-800">
+          <span className="truncate text-foreground">
             {currentReqs.length === 0
-              ? "Select required equipment & support..."
-              : `${currentReqs.length} item${currentReqs.length > 1 ? "s" : ""} selected (${currentReqs.join(", ")})`}
+              ? $ui("Select required equipment & support...")
+              : $ui("{{value0}} item{{value1}} selected ({{value2}})", { value0: (currentReqs.length), value1: (currentReqs.length > 1 ? "s" : ""), value2: (currentReqs.join(", ")) })}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {currentReqs.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#253C7D] text-white">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground">
               {currentReqs.length}
             </span>
           )}
           <i
-            className={`ri-arrow-down-s-line text-gray-400 text-base transition-transform duration-200 ${
-              isOpen ? "rotate-180 text-[#253C7D]" : ""
+            className={`ri-arrow-down-s-line text-muted-foreground text-base transition-transform duration-200 ${
+              isOpen ? "rotate-180 text-primary" : ""
             }`}
           />
         </div>
@@ -98,25 +98,21 @@ export const RequirementsSelectDropdown = memo(function RequirementsSelectDropdo
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-gray-200/90 rounded-2xl shadow-xl z-50 p-2 space-y-1.5 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
-          <div className="flex items-center justify-between px-2 py-1 text-[11px] text-gray-500 border-b border-gray-100">
-            <span>Choose equipment needed:</span>
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-border rounded-2xl shadow-xl z-50 p-2 space-y-1.5 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
+          <div className="flex items-center justify-between px-2 py-1 text-[11px] text-muted-foreground border-b border-border">
+            <span>{$ui("Choose equipment needed:")}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={selectAll}
-                className="text-[#253C7D] font-bold hover:underline cursor-pointer"
-              >
-                Select All
-              </button>
-              <span>&middot;</span>
+                className="text-primary font-bold hover:underline cursor-pointer"
+              >{$ui("Select All")}</button>
+              <span>{$ui("&middot;")}</span>
               <button
                 type="button"
                 onClick={clearAll}
-                className="text-gray-400 hover:text-gray-600 font-medium cursor-pointer"
-              >
-                Clear
-              </button>
+                className="text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+              >{$ui("Clear")}</button>
             </div>
           </div>
 
@@ -129,19 +125,19 @@ export const RequirementsSelectDropdown = memo(function RequirementsSelectDropdo
                   onClick={() => handleToggle(req.label)}
                   className={`p-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-colors text-xs font-semibold ${
                     isSelected
-                      ? "bg-[#253C7D]/10 text-[#253C7D]"
-                      : "hover:bg-gray-50 text-gray-700"
+                      ? "bg-primary/10 text-primary"
+                      : "hover:bg-accent text-foreground"
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <i className={`${req.icon} text-sm shrink-0`} />
-                    <span className="truncate">{req.label}</span>
+                    <span className="truncate">{$ui(req.label)}</span>
                   </div>
                   <input
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => {}}
-                    className="w-4 h-4 rounded text-[#253C7D] focus:ring-[#253C7D] pointer-events-none"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary pointer-events-none"
                   />
                 </div>
               );
@@ -155,8 +151,8 @@ export const RequirementsSelectDropdown = memo(function RequirementsSelectDropdo
           type="text"
           value={customReq}
           onChange={(e) => setCustomReq(e.target.value)}
-          placeholder="Other custom equipment or requirements (optional)..."
-          className="w-full px-3.5 py-2 bg-gray-50/80 border border-gray-200/80 rounded-2xl text-xs font-semibold focus:bg-white focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("Other custom equipment or requirements (optional)...")}
+          className="w-full px-3.5 py-2 bg-muted border border-border rounded-2xl text-xs font-semibold focus:bg-white focus:outline-none focus:border-primary"
         />
       )}
     </div>

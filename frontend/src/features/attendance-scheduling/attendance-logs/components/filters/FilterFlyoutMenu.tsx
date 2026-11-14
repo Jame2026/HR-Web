@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect, useMemo, useCallback } from "react";
 import type { ActiveCategory, FilterFlyoutMenuProps } from "./filterFlyoutTypes";
 import { AttendanceFilterFlyoutPanel } from "./AttendanceFilterFlyoutPanel";
@@ -33,6 +34,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   employeeLevels = [],
   onOpenChange,
 }: FilterFlyoutMenuProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<ActiveCategory>("bu");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -169,17 +171,17 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
         }}
         className={`px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
           isOpen || hasActiveFilter
-            ? "border-[#253C7D] bg-[#253C7D] text-white shadow-xs"
-            : "border-[#253C7D]/40 text-[#253C7D] bg-white dark:bg-slate-800 hover:bg-[#253C7D]/5"
+            ? "border-primary bg-primary text-primary-foreground shadow-xs"
+            : "border-primary/40 text-primary bg-white hover:bg-primary/5"
         }`}
       >
-        <span>Filter</span>
+        <span>{$ui("Filter")}</span>
         <i className="ri-arrow-down-s-line text-xs opacity-90" />
       </button>
 
       {isOpen && (
         <div
-          className="absolute right-0 top-8 flex bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+          className="absolute right-0 top-8 flex bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
         >
           <AttendanceFilterFlyoutPanel
             items={currentCategoryItems}

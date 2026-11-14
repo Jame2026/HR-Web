@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect } from "react";
 import type { TimeRequest } from "../../types";
 import { formatDMY } from "../../exports";
@@ -33,6 +34,7 @@ export function TimeRequestDetailModal({
   shifts = [],
   scheduleTemplates = [],
 }: Readonly<TimeRequestDetailModalProps>) {
+  const $ui = useAppUiText();
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -104,30 +106,22 @@ export function TimeRequestDetailModal({
       case "approved":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700">
-            <i className="ri-circle-fill text-[8px] text-emerald-500" />{" "}
-            Approved
-          </span>
+            <i className="ri-circle-fill text-[8px] text-emerald-500" />{" "}{$ui("Approved")}</span>
         );
       case "rejected":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50/80 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-700">
-            <i className="ri-circle-fill text-[8px] text-rose-500" />{" "}
-            Rejected
-          </span>
+            <i className="ri-circle-fill text-[8px] text-rose-500" />{" "}{$ui("Rejected")}</span>
         );
       case "cancelled":
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-slate-700">
-            <i className="ri-close-circle-line text-[11px]" />{" "}
-            Cancelled
-          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-muted text-foreground border border-border">
+            <i className="ri-close-circle-line text-[11px]" />{" "}{$ui("Cancelled")}</span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50/80 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-300 dark:border-amber-700">
-            <i className="ri-circle-fill text-[8px] text-amber-500" />{" "}
-            Pending
-          </span>
+            <i className="ri-circle-fill text-[8px] text-amber-500" />{" "}{$ui("Pending")}</span>
         );
     }
   };
@@ -137,36 +131,33 @@ export function TimeRequestDetailModal({
       {/* Backdrop */}
       <button
         type="button"
-        aria-label="Close time request details"
+        aria-label={$ui("Close time request details")}
         className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Slide-over Drawer from Right */}
-      <div className="relative w-full sm:w-[480px] md:w-[540px] bg-white dark:bg-slate-900 h-full overflow-y-auto shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-200 z-10 border-l border-gray-200 dark:border-slate-800">
+      <div className="relative w-full sm:w-[480px] md:w-[540px] bg-white h-full overflow-y-auto shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-200 z-10 border-l border-border">
         <div>
           {/* Drawer Header */}
-          <div className="p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="p-5 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#0077b6]/10 dark:bg-sky-950/50 text-[#0077b6] dark:text-sky-400 flex items-center justify-center font-bold text-lg">
                 <i className="ri-history-line" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">
-                    Time Request Details
-                  </h3>
-                  {getStatusBadge()}
+                  <h3 className="text-base font-bold text-foreground">{$ui("Time Request Details")}</h3>
+                  {$ui(getStatusBadge())}
                 </div>
-                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">
-                  Created on {new Date(r.created_at).toLocaleString()}
+                <p className="text-xs text-muted-foreground mt-0.5">{$ui("Created on")}{$ui(new Date(r.created_at).toLocaleString())}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               <i className="ri-close-line text-xl" />
             </button>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { formatDate } from "../utils";
 import { DAYS_SHORT } from "../constants";
 import type { Shift } from "../types";
@@ -10,6 +11,7 @@ interface MonthViewProps {
 }
 
 export function MonthView({ currentDate, filteredShifts, setCurrentDate, setViewMode }: MonthViewProps) {
+  const $ui = useAppUiText();
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
@@ -29,11 +31,11 @@ export function MonthView({ currentDate, filteredShifts, setCurrentDate, setView
   }
 
   return (
-    <div className="bg-white border border-gray-200/80 rounded-xl overflow-hidden shadow-2xs">
-      <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-500 uppercase tracking-wider text-center py-2.5">
+    <div className="bg-white border border-border rounded-xl overflow-hidden shadow-2xs">
+      <div className="grid grid-cols-7 border-b border-border bg-muted text-[11px] font-semibold text-muted-foreground uppercase tracking-wider text-center py-2.5">
         {DAYS_SHORT.map((d) => <div key={d}>{d}</div>)}
       </div>
-      <div className="grid grid-cols-7 divide-x divide-y divide-gray-100">
+      <div className="grid grid-cols-7 divide-x divide-y divide-border">
         {cells.map(({ date, isCurrentMonth }, idx) => {
           const dateStr = formatDate(date);
           const isToday = dateStr === formatDate(new Date());
@@ -43,14 +45,14 @@ export function MonthView({ currentDate, filteredShifts, setCurrentDate, setView
             <div
               key={idx}
               onClick={() => { setCurrentDate(date); setViewMode("day"); }}
-              className={`min-h-[105px] p-2 transition-all hover:bg-gray-50 cursor-pointer flex flex-col justify-between ${!isCurrentMonth ? "opacity-35 bg-gray-50/40" : ""} ${isToday ? "bg-[#253C7D]/4" : ""}`}
+              className={`min-h-[105px] p-2 transition-all hover:bg-accent cursor-pointer flex flex-col justify-between ${!isCurrentMonth ? "opacity-35 bg-muted" : ""} ${isToday ? "bg-primary/4" : ""}`}
             >
               <div className="flex items-center justify-between">
-                <span className={`text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center ${isToday ? "bg-[#253C7D] text-white" : "text-gray-700"}`}>
+                <span className={`text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center ${isToday ? "bg-primary text-primary-foreground" : "text-foreground"}`}>
                   {date.getDate()}
                 </span>
                 {dayShifts.length > 0 && (
-                  <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-gray-100 text-gray-600">{dayShifts.length}</span>
+                  <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-muted text-foreground">{dayShifts.length}</span>
                 )}
               </div>
               <div className="space-y-1 mt-1.5 flex-1">
@@ -59,7 +61,7 @@ export function MonthView({ currentDate, filteredShifts, setCurrentDate, setView
                     {sh.name}
                   </div>
                 ))}
-                {dayShifts.length > 2 && <div className="text-[9px] font-bold text-gray-400 pl-1">+{dayShifts.length - 2} more</div>}
+                {dayShifts.length > 2 && <div className="text-[9px] font-bold text-muted-foreground pl-1">+{dayShifts.length - 2}{" "}{$ui("more")}</div>}
               </div>
             </div>
           );

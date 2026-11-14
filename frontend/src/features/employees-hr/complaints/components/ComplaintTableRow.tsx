@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef } from "react";
 import type { ComplaintSuggestion, ComplaintStatus } from "../types";
 import { COMPLAINT_STATUS_CONFIG } from "../constants";
@@ -24,6 +25,7 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
   onUpdateStatus,
   onPreview,
 }: ComplaintTableRowProps) {
+  const $ui = useAppUiText();
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const statusCfg = COMPLAINT_STATUS_CONFIG[r.status] ?? COMPLAINT_STATUS_CONFIG.pending;
@@ -36,18 +38,18 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
       : "—";
 
   return (
-    <tr className="hover:bg-slate-50/70 transition-colors group">
+    <tr className="hover:bg-accent transition-colors group">
       {/* 1. No. */}
-      <td className="py-2.5 px-3 text-slate-500 font-medium">{index}</td>
+      <td className="py-2.5 px-3 text-muted-foreground font-medium">{index}</td>
 
       {/* 2. Filing Date */}
-      <td className="py-2.5 px-3 whitespace-nowrap text-slate-700 font-mono">
-        {formatDMY(r.entry_date)}
+      <td className="py-2.5 px-3 whitespace-nowrap text-foreground font-mono">
+        {$ui(formatDMY(r.entry_date))}
       </td>
 
       {/* 3. Filed by */}
       <td className="py-2.5 px-3">
-        <span className={`font-medium ${r.show_identity === false ? "text-amber-600 italic" : "text-slate-800"}`}>
+        <span className={`font-medium ${r.show_identity === false ? "text-amber-600 italic" : "text-foreground"}`}>
           {filedBy}
         </span>
       </td>
@@ -57,7 +59,7 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
         <button
           type="button"
           onClick={() => onSelect(r)}
-          className="text-left font-medium text-slate-900 hover:text-[#253C7D] truncate block w-full cursor-pointer"
+          className="text-left font-medium text-foreground hover:text-primary truncate block w-full cursor-pointer"
           title={r.subject}
         >
           {r.subject || "—"}
@@ -65,7 +67,7 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
       </td>
 
       {/* 5. Complaint/Suggestion To */}
-      <td className="py-2.5 px-3 max-w-[200px] text-slate-700 truncate" title={r.target_to}>
+      <td className="py-2.5 px-3 max-w-[200px] text-foreground truncate" title={r.target_to}>
         {r.target_to || "—"}
       </td>
 
@@ -74,25 +76,25 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
         <div className="relative inline-block">
           <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
             <i className={`${statusCfg.icon} text-[10px]`} />
-            {statusCfg.label}
+            {$ui(statusCfg.label)}
           </span>
           <select
             value={r.status}
             onChange={(e) => onUpdateStatus(r.id, e.target.value as ComplaintStatus)}
             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-            title="Change status"
+            title={$ui("Change status")}
           >
-            <option value="pending">Pending Review</option>
-            <option value="in_review">Under Review</option>
-            <option value="resolved">Resolved</option>
-            <option value="dismissed">Dismissed</option>
+            <option value="pending">{$ui("Pending Review")}</option>
+            <option value="in_review">{$ui("Under Review")}</option>
+            <option value="resolved">{$ui("Resolved")}</option>
+            <option value="dismissed">{$ui("Dismissed")}</option>
           </select>
         </div>
       </td>
 
       {/* 7. Comment */}
       <td className="py-2.5 px-3 max-w-[220px]">
-        <span className="text-slate-600 truncate block" title={r.remark || r.details}>
+        <span className="text-foreground truncate block" title={r.remark || r.details}>
           {r.remark || r.details?.replace(/<[^>]*>?/gm, "") || "—"}
         </span>
       </td>
@@ -105,10 +107,10 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
           onClick={() => setMenuOpen(!menuOpen)}
           className={`h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
             menuOpen
-              ? "bg-[#253C7D] text-white border border-[#253C7D]"
-              : "bg-white text-[#253C7D] border border-[#253C7D] hover:bg-slate-50"
+              ? "bg-primary text-primary-foreground border border-primary"
+              : "bg-white text-primary border border-primary hover:bg-accent"
           }`}
-          title="Row Options"
+          title={$ui("Row Options")}
         >
           <i className="ri-settings-3-fill text-xs" />
           <i className="ri-arrow-down-s-line text-[11px]" />

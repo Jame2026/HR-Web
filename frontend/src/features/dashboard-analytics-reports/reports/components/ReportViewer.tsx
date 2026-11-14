@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ReportConfig, ReportRow } from "../types";
 import { MODULES } from "../constants";
@@ -14,6 +15,7 @@ interface ReportViewerProps {
 }
 
 export default memo(function ReportViewer({ config, onDataReady }: ReportViewerProps) {
+  const $ui = useAppUiText();
   const { rows, columns, loading, summary } = useReportFetcher({
     config,
     onDataReady,
@@ -44,23 +46,23 @@ export default memo(function ReportViewer({ config, onDataReady }: ReportViewerP
       <ReportSummaryBar summary={summary} />
 
       {/* Main Table Card */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+      <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-2xs">
         {/* Module Title Banner */}
-        <div className="px-4 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 py-3 bg-white border-b border-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <i className={`${activeModInfo.icon} text-base`} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900 truncate">
-                  {activeModInfo.label}
+                <h2 className="text-sm font-bold text-foreground truncate">
+                  {$ui(activeModInfo.label)}
                 </h2>
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                  {rows.length} {rows.length === 1 ? "record" : "records"}
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-muted text-foreground border border-border">
+                  {rows.length} {rows.length === 1 ? $ui("record") : $ui("records")}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5">
+              <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                 {activeModInfo.desc}
               </p>
             </div>
@@ -79,19 +81,17 @@ export default memo(function ReportViewer({ config, onDataReady }: ReportViewerP
 
         {/* Loading Spinner */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-            <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-semibold text-slate-600">Querying live database records...</p>
+          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+            <p className="text-xs font-semibold text-foreground">{$ui("Querying live database records...")}</p>
           </div>
         ) : displayRows.length === 0 ? (
           <div className="text-center py-16">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-xl mx-auto mb-2">
+            <div className="w-12 h-12 rounded-2xl bg-muted text-muted-foreground flex items-center justify-center text-xl mx-auto mb-2">
               <i className="ri-file-search-line" />
             </div>
-            <p className="text-sm font-semibold text-slate-700">No records match current filters</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Try adjusting the date range, status, or search filters in the controls panel.
-            </p>
+            <p className="text-sm font-semibold text-foreground">{$ui("No records match current filters")}</p>
+            <p className="text-xs text-muted-foreground mt-1">{$ui("Try adjusting the date range, status, or search filters in the controls panel.")}</p>
           </div>
         ) : (
           <ReportViewerTable

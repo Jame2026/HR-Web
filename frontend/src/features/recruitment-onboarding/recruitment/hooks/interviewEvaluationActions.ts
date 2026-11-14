@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job, CandidateDocument } from "../types";
@@ -153,7 +154,7 @@ export async function executeSaveInterviewEvaluation(params: {
   });
   if (matchedCand) matchedCand.documents = updatedDocs;
 
-  toast("Evaluation Form Recorded", `${stageMeta} verified and audit evidence attached.`, "success");
+  toast(appUiText("Evaluation Form Recorded"), appUiText("{{value0}} verified and audit evidence attached.", { value0: (stageMeta) }), "success");
 
   // Notifications
   const matchedJob = jobs.find((j) => j.id === matchedCand?.job_posting_id);

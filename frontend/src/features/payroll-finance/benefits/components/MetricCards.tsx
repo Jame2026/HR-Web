@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BenefitTabKey } from "../types";
 
@@ -28,24 +29,25 @@ export const MetricCards = memo(function MetricCards({
   onSelectEnrolled,
   onSelectOptedOut,
 }: MetricCardsProps) {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
       {/* Active Benefit Plans */}
       <div
         onClick={onSelectPlans}
         className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
-          tab === "plans" ? "border-[#253C7D] ring-2 ring-[#253C7D]/10" : "border-gray-200/80"
+          tab === "plans" ? "border-primary ring-2 ring-primary/10" : "border-border"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-[#253C7D] uppercase tracking-wider">Active Plans</span>
-          <div className="w-7 h-7 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center">
+          <span className="text-[11px] font-bold text-primary uppercase tracking-wider">{$ui("Active Plans")}</span>
+          <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <i className="ri-heart-pulse-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-[#253C7D] mt-2">{activePlans}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">{providersCount} Insurance Providers</p>
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#253C7D]" />
+        <p className="text-2xl font-black text-primary mt-2">{activePlans}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{providersCount}{" "}{$ui("Insurance Providers")}</p>
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />
       </div>
 
       {/* Total Active Enrollments */}
@@ -54,17 +56,17 @@ export const MetricCards = memo(function MetricCards({
         className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
           tab === "enrollment" && enrollStatusFilter === "enrolled"
             ? "border-emerald-500 ring-2 ring-emerald-500/10"
-            : "border-gray-200/80"
+            : "border-border"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Total Enrolled</span>
+          <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">{$ui("Total Enrolled")}</span>
           <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <i className="ri-checkbox-circle-line text-sm" />
           </div>
         </div>
         <p className="text-2xl font-black text-emerald-700 mt-2">{totalEnrolled}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">{overallRate}% Overall Participation</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{overallRate}{$ui("% Overall Participation")}</p>
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500" />
       </div>
 
@@ -74,31 +76,31 @@ export const MetricCards = memo(function MetricCards({
         className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer shadow-2xs hover:shadow-xs relative overflow-hidden group ${
           tab === "enrollment" && enrollStatusFilter === "opted_out"
             ? "border-slate-500 ring-2 ring-slate-500/10"
-            : "border-gray-200/80"
+            : "border-border"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Opted Out</span>
-          <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+          <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">{$ui("Opted Out")}</span>
+          <div className="w-7 h-7 rounded-lg bg-muted text-foreground flex items-center justify-center">
             <i className="ri-user-unfollow-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-slate-700 mt-2">{optedOut}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Staff waived coverage</p>
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-500" />
+        <p className="text-2xl font-black text-foreground mt-2">{optedOut}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Staff waived coverage")}</p>
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-muted-foreground" />
       </div>
 
       {/* Total Eligible Capacity */}
-      <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs relative overflow-hidden">
+      <div className="bg-white border border-border rounded-2xl p-4 shadow-2xs relative overflow-hidden">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-[#253C7D] uppercase tracking-wider">Total Capacity</span>
-          <div className="w-7 h-7 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center">
+          <span className="text-[11px] font-bold text-primary uppercase tracking-wider">{$ui("Total Capacity")}</span>
+          <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <i className="ri-team-line text-sm" />
           </div>
         </div>
-        <p className="text-2xl font-black text-[#253C7D] mt-2">{totalEligible}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Eligible seats across plans</p>
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#253C7D]/100" />
+        <p className="text-2xl font-black text-primary mt-2">{totalEligible}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Eligible seats across plans")}</p>
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary/100" />
       </div>
     </div>
   );

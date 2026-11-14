@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import {
   Table,
   TableRow,
@@ -44,7 +45,7 @@ export function buildCandidateSignatoriesSection(approval: CandidateApproval): (
           const sig = s.data;
           const isSigned = sig.status === "approved";
           const signDate = sig.signed_at
-            ? new Date(sig.signed_at).toLocaleDateString("en-GB")
+            ? new Date(sig.signed_at).toLocaleDateString(getUiLocale("en-GB"))
             : "........................";
 
           return new TableCell({

@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EnrichedOffboardingTask } from "../../types";
 import { TASK_TYPE_COLORS } from "../../constants";
@@ -11,35 +13,34 @@ export const AllTasksTabContent = memo(function AllTasksTabContent({
   tasks,
   onToggleTask,
 }: AllTasksTabContentProps) {
+  const $ui = useAppUiText();
   if (tasks.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center shadow-2xs">
-        <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
+      <div className="bg-white rounded-3xl border border-border p-12 text-center shadow-2xs">
+        <div className="w-12 h-12 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
           <i className="ri-task-line" />
         </div>
-        <p className="font-extrabold text-sm text-gray-800">No Exit Tasks Found</p>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-          No departure checklist tasks match the active filters or search criteria.
-        </p>
+        <p className="font-extrabold text-sm text-foreground">{$ui("No Exit Tasks Found")}</p>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No departure checklist tasks match the active filters or search criteria.")}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/70 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-              <th className="px-5 py-3.5 w-10">Status</th>
-              <th className="px-5 py-3.5">Task Description</th>
-              <th className="px-5 py-3.5">Department Type</th>
-              <th className="px-5 py-3.5">Assigned To</th>
-              <th className="px-5 py-3.5">Departing Staff</th>
-              <th className="px-5 py-3.5">Target Due Date</th>
+            <tr className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+              <th className="px-5 py-3.5 w-10">{$ui("Status")}</th>
+              <th className="px-5 py-3.5">{$ui("Task Description")}</th>
+              <th className="px-5 py-3.5">{$ui("Department Type")}</th>
+              <th className="px-5 py-3.5">{$ui("Assigned To")}</th>
+              <th className="px-5 py-3.5">{$ui("Departing Staff")}</th>
+              <th className="px-5 py-3.5">{$ui("Target Due Date")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {tasks.map((task) => {
               const isDone = task.status === "completed";
               const typeColor = TASK_TYPE_COLORS[task.type] || TASK_TYPE_COLORS.IT;
@@ -52,8 +53,8 @@ export const AllTasksTabContent = memo(function AllTasksTabContent({
                 <tr
                   key={task.id}
                   onClick={() => onToggleTask(task.id, task.status)}
-                  className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                    isDone ? "bg-gray-50/40 opacity-75" : ""
+                  className={`hover:bg-accent transition-colors cursor-pointer ${
+                    isDone ? "bg-muted opacity-75" : ""
                   }`}
                 >
                   <td className="px-5 py-3.5 whitespace-nowrap">
@@ -61,12 +62,12 @@ export const AllTasksTabContent = memo(function AllTasksTabContent({
                       type="checkbox"
                       checked={isDone}
                       onChange={() => {}}
-                      className="rounded text-[#253C7D] cursor-pointer"
+                      className="rounded text-primary cursor-pointer"
                     />
                   </td>
 
-                  <td className="px-5 py-3.5 font-bold text-gray-900">
-                    <span className={isDone ? "line-through text-gray-400 font-normal" : ""}>
+                  <td className="px-5 py-3.5 font-bold text-foreground">
+                    <span className={isDone ? "line-through text-muted-foreground font-normal" : ""}>
                       {task.title}
                     </span>
                   </td>
@@ -78,27 +79,27 @@ export const AllTasksTabContent = memo(function AllTasksTabContent({
                     </span>
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap text-gray-600 font-medium">
+                  <td className="px-5 py-3.5 whitespace-nowrap text-foreground font-medium">
                     {task.assignee}
                   </td>
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
-                    <p className="font-extrabold text-gray-900 text-xs">{task.employeeName}</p>
-                    <p className="text-[10px] text-gray-400">{task.employeeDept}</p>
+                    <p className="font-extrabold text-foreground text-xs">{task.employeeName}</p>
+                    <p className="text-[10px] text-muted-foreground">{task.employeeDept}</p>
                   </td>
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     {task.due_date ? (
                       <span
                         className={`font-bold ${
-                          isOverdue ? "text-rose-600 font-black" : "text-gray-700"
+                          isOverdue ? "text-rose-600 font-black" : "text-foreground"
                         }`}
                       >
-                        {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        {isOverdue && " (Overdue)"}
+                        {new Date(task.due_date).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", year: "numeric" })}
+                        {isOverdue && $ui("(Overdue)")}
                       </span>
                     ) : (
-                      <span className="text-gray-400">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </td>
                 </tr>

@@ -1,34 +1,53 @@
 @layer base {
   html {
     color-scheme: light;
-    font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Inter", "Hanuman", "Noto Sans Khmer", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
     max-width: 100%;
   }
 
   body {
-    font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Inter", "Hanuman", "Noto Sans Khmer", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     max-width: 100%;
     min-height: 100vh;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  h1, h2, h3 {
+    font-family: "Poppins", "Hanuman", "Noto Sans Khmer", sans-serif;
+  }
+
+  .font-khmer {
+    font-family: "Hanuman", "Noto Sans Khmer", "Inter", sans-serif;
+  }
+
+  html[lang^="km"] body,
+  html[lang^="km"] .font-sans,
+  html[lang^="km"] h1,
+  html[lang^="km"] h2,
+  html[lang^="km"] h3 {
+    font-family: "Noto Sans Khmer", "Inter", sans-serif;
+    letter-spacing: normal;
   }
 
   html.dark {
     color-scheme: dark;
-    background: #0b0f19;
+    background: hsl(var(--background));
   }
 
   html.dark body {
-    background: #0b0f19;
-    color: #e5e7eb;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
   }
 
   html.dark input,
   html.dark select,
   html.dark textarea {
-    background-color: #111827;
+    background-color: hsl(var(--card));
     border-color: #334155;
     color: #e5e7eb;
     color-scheme: dark;
@@ -36,7 +55,7 @@
 
   html.dark option,
   html.dark optgroup {
-    background-color: #111827 !important;
+    background-color: hsl(var(--card)) !important;
     color: #f8fafc !important;
   }
 

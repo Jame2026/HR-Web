@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { PasswordResetRequest } from "../types";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
@@ -17,32 +18,29 @@ export const PasswordResetsTab = memo(function PasswordResetsTab({
   onDeleteRequest,
   onPasswordResetAction,
 }: PasswordResetsTabProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">Password Reset Requests</p>
-          <p className="text-xs text-gray-500 dark:text-slate-400">
-            Approve a request to let the user set a new password.
-          </p>
+          <p className="text-sm font-semibold text-foreground">{$ui("Password Reset Requests")}</p>
+          <p className="text-xs text-muted-foreground">{$ui("Approve a request to let the user set a new password.")}</p>
         </div>
         <button
           onClick={onRefresh}
-          className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-gray-50 dark:hover:bg-slate-700 cursor-pointer transition-colors shadow-2xs"
+          className="flex items-center gap-2 px-3 py-2 bg-white border border-border text-foreground rounded-xl text-xs font-bold hover:bg-accent cursor-pointer transition-colors shadow-2xs"
         >
-          <i className="ri-refresh-line" />
-          Refresh
-        </button>
+          <i className="ri-refresh-line" />{$ui("Refresh")}</button>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+      <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-2xs">
         {passwordResetRequests.length === 0 ? (
-          <div className="p-10 text-center text-gray-400 dark:text-slate-500">
+          <div className="p-10 text-center text-muted-foreground">
             <i className="ri-lock-password-line text-3xl" />
-            <p className="text-sm mt-2">No password reset requests yet.</p>
+            <p className="text-sm mt-2">{$ui("No password reset requests yet.")}</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100 dark:divide-slate-800">
+          <div className="divide-y divide-border">
             {passwordResetRequests.map((request) => {
               const isPending = request.status === "pending";
               const isActing = actingResetId === request.id;
@@ -52,10 +50,10 @@ export const PasswordResetsTab = memo(function PasswordResetsTab({
                 : request.email;
 
               return (
-                <div key={request.id} className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
+                <div key={request.id} className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 hover:bg-accent transition-colors">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{displayContact}</p>
+                      <p className="text-sm font-bold text-foreground">{displayContact}</p>
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           request.status === "pending"
@@ -68,9 +66,8 @@ export const PasswordResetsTab = memo(function PasswordResetsTab({
                         {request.status}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
-                      Requested {new Date(request.requested_at).toLocaleString()}
-                      {request.acted_at ? ` · Acted ${new Date(request.acted_at).toLocaleString()}` : ""}
+                    <p className="text-xs text-muted-foreground mt-1">{$ui("Requested")}{new Date(request.requested_at).toLocaleString()}
+                      {request.acted_at ? $ui("· Acted {{value0}}", { value0: (new Date(request.acted_at).toLocaleString()) }) : ""}
                     </p>
                   </div>
 
@@ -79,8 +76,8 @@ export const PasswordResetsTab = memo(function PasswordResetsTab({
                       type="button"
                       disabled={isActing}
                       onClick={() => onDeleteRequest(request)}
-                      title="Move to Recycle Bin"
-                      className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-rose-950/40 hover:text-red-600 dark:hover:text-rose-400 hover:border-red-200 dark:hover:border-rose-800/60 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      title={$ui("Move to Recycle Bin")}
+                      className="px-3 py-2 rounded-xl border border-border text-muted-foreground text-xs font-bold hover:bg-red-50 dark:hover:bg-rose-950/40 hover:text-red-600 dark:hover:text-rose-400 hover:border-red-200 dark:hover:border-rose-800/60 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
                     >
                       <i className="ri-delete-bin-line" />
                     </button>
@@ -89,16 +86,14 @@ export const PasswordResetsTab = memo(function PasswordResetsTab({
                       disabled={!isPending || isActing}
                       onClick={() => onPasswordResetAction(request.id, "reject")}
                       className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      Reject
-                    </button>
+                    >{$ui("Reject")}</button>
                     <button
                       type="button"
                       disabled={!isPending || isActing}
                       onClick={() => onPasswordResetAction(request.id, "approve")}
-                      className="px-3 py-2 rounded-xl bg-[#253C7D] text-white text-xs font-bold hover:bg-[#1F336A] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
+                      className="px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-[#1F336A] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
                     >
-                      {isActing ? "Working..." : isPhone ? "Approve Request" : "Approve & Send Link"}
+                      {isActing ? $ui("Working...") : isPhone ? $ui("Approve Request") : $ui("Approve & Send Link")}
                     </button>
                   </div>
                 </div>

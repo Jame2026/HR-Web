@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { OnboardingHire, ChecklistTask, TaskForm, StaffMember } from "../types";
@@ -62,9 +63,9 @@ export function useChecklistTaskFormMutations({
       setSubmitting(false);
 
       if (error) {
-        toast("Error", "Failed to create task", "error");
+        toast(appUiText("Error"), appUiText("Failed to create task"), "error");
       } else {
-        toast("Task Added", "Checklist item added successfully", "success");
+        toast(appUiText("Task Added"), appUiText("Checklist item added successfully"), "success");
         setShowAddModal(false);
 
         if (assignedTo) {
@@ -117,9 +118,9 @@ export function useChecklistTaskFormMutations({
       setSubmitting(false);
 
       if (error) {
-        toast("Error", "Failed to update task", "error");
+        toast(appUiText("Error"), appUiText("Failed to update task"), "error");
       } else {
-        toast("Task Updated", "Changes saved successfully", "success");
+        toast(appUiText("Task Updated"), appUiText("Changes saved successfully"), "success");
         setShowEditModal(false);
         setSelectedTask(null);
 

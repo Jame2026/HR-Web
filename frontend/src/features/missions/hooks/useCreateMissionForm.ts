@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/features/auth";
@@ -73,7 +74,7 @@ export function useCreateMissionForm() {
   const [locating, setLocating] = useState(false);
 
   const captureWorkLocation = () => {
-    if (!navigator.geolocation) { toast("Location unavailable", "This browser does not support GPS location.", "error"); return; }
+    if (!navigator.geolocation) { toast(appUiText("Location unavailable"), appUiText("This browser does not support GPS location."), "error"); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       let address = `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`;
@@ -83,7 +84,7 @@ export function useCreateMissionForm() {
       } catch { /* coordinates remain usable without reverse geocoding */ }
       setWorkLocation({ address, latitude: Number(coords.latitude.toFixed(6)), longitude: Number(coords.longitude.toFixed(6)), accuracyM: Math.round(coords.accuracy) });
       setLocating(false);
-    }, (error) => { toast("Location unavailable", error.message || "Could not get your current location.", "error"); setLocating(false); }, { enableHighAccuracy: true, timeout: 15000 });
+    }, (error) => { toast(appUiText("Location unavailable"), error.message || appUiText("Could not get your current location."), "error"); setLocating(false); }, { enableHighAccuracy: true, timeout: 15000 });
   };
 
   // Other employees on mission
@@ -310,23 +311,23 @@ export function useCreateMissionForm() {
     e.preventDefault();
     const finalEmpId = selectedEmpId || myEmployee?.id;
     if (!finalEmpId) {
-      toast("Validation", "Please select an employee", "error");
+      toast(appUiText("Validation"), appUiText("Please select an employee"), "error");
       return;
     }
     if (!subject.trim()) {
-      toast("Validation", "Please enter Mission Subject", "error");
+      toast(appUiText("Validation"), appUiText("Please enter Mission Subject"), "error");
       return;
     }
     if (!detail.trim()) {
-      toast("Validation", "Please enter Mission Detail", "error");
+      toast(appUiText("Validation"), appUiText("Please enter Mission Detail"), "error");
       return;
     }
     if (isWorkingOutside && (workLocation.latitude == null || workLocation.longitude == null)) {
-      toast("Validation", "Capture the current work site GPS location", "error");
+      toast(appUiText("Validation"), appUiText("Capture the current work site GPS location"), "error");
       return;
     }
     if (isWorkingOutside && !attachmentFile) {
-      toast("Validation", "Please attach a supporting file", "error");
+      toast(appUiText("Validation"), appUiText("Please attach a supporting file"), "error");
       return;
     }
 
@@ -360,11 +361,11 @@ export function useCreateMissionForm() {
         : isWorkingOutside
           ? `Working outside record created for ${selectedEmpName}`
           : `Mission created successfully for ${selectedEmpName}`;
-      toast("Success", msg, "success");
+      toast(appUiText("Success"), msg, "success");
       navigate(isWorkingOutside ? "/working-outside" : "/missions");
     } catch (err: any) {
       console.error("Create mission failed:", err);
-      toast("Error", err.message || "Failed to create mission", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to create mission"), "error");
     } finally {
       setSubmitting(false);
     }

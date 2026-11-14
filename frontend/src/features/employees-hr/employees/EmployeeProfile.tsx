@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { EmployeeDetailHeader } from "./components/profile/EmployeeDetailHeader";
@@ -25,6 +26,7 @@ const TAB_ORDER: OverviewTabKey[] = [
 ];
 
 export default function EmployeeProfile() {
+  const $ui = useAppUiText();
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<OverviewTabKey>("personal");
   const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
@@ -69,7 +71,7 @@ export default function EmployeeProfile() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="w-10 h-10 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -78,10 +80,8 @@ export default function EmployeeProfile() {
     return (
       <div className="p-10 text-center">
         <i className="ri-user-search-line text-4xl text-gray-300 mb-3 block" />
-        <p className="text-gray-500">Employee not found</p>
-        <Link to="/employees" className="text-[13px] text-[#253C7D] hover:underline mt-2 inline-block">
-          Back to Employment
-        </Link>
+        <p className="text-muted-foreground">{$ui("Employee not found")}</p>
+        <Link to="/employees" className="text-[13px] text-primary hover:underline mt-2 inline-block">{$ui("Back to Employment")}</Link>
       </div>
     );
   }

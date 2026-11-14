@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AvailableAssetItem } from "./types";
 
@@ -14,53 +15,52 @@ export const AssignAssetTable = memo(function AssignAssetTable({
   onToggleSelectAll,
   onToggleItem,
 }: AssignAssetTableProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="border border-slate-200 rounded-md overflow-hidden bg-white">
+    <div className="border border-border rounded-md overflow-hidden bg-white">
       <table className="w-full text-xs text-left">
-        <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+        <thead className="bg-muted border-b border-border text-foreground font-bold">
           <tr>
             <th className="py-2.5 px-3 w-10 text-center">
               <input
                 type="checkbox"
                 checked={selectedAssets.length > 0 && checkedTableIds.length === selectedAssets.length}
                 onChange={onToggleSelectAll}
-                className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
               />
             </th>
-            <th className="py-2.5 px-3 w-12 text-center">No.</th>
-            <th className="py-2.5 px-3">Asset</th>
-            <th className="py-2.5 px-3">Asset Category</th>
-            <th className="py-2.5 px-3 w-28">Tag</th>
+            <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
+            <th className="py-2.5 px-3">{$ui("Asset")}</th>
+            <th className="py-2.5 px-3">{$ui("Asset Category")}</th>
+            <th className="py-2.5 px-3 w-28">{$ui("Tag")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border">
           {selectedAssets.length === 0 ? (
             <tr>
-              <td colSpan={5} className="py-8 text-center text-slate-400 font-bold">
-                No records found
-              </td>
+              <td colSpan={5} className="py-8 text-center text-muted-foreground font-bold">{$ui("No records found")}</td>
             </tr>
           ) : (
             selectedAssets.map((asset, idx) => (
-              <tr key={asset.id} className="hover:bg-slate-50/50">
+              <tr key={asset.id} className="hover:bg-accent">
                 <td className="py-2 px-3 text-center">
                   <input
                     type="checkbox"
                     checked={checkedTableIds.includes(asset.id)}
                     onChange={() => onToggleItem(asset.id)}
-                    className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                    className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
                   />
                 </td>
-                <td className="py-2 px-3 text-center text-slate-500 font-medium">
+                <td className="py-2 px-3 text-center text-muted-foreground font-medium">
                   {idx + 1}
                 </td>
-                <td className="py-2 px-3 font-medium text-slate-800">
+                <td className="py-2 px-3 font-medium text-foreground">
                   {asset.name}
                 </td>
-                <td className="py-2 px-3 text-slate-600">
+                <td className="py-2 px-3 text-foreground">
                   {asset.category}
                 </td>
-                <td className="py-2 px-3 text-slate-500 font-mono">
+                <td className="py-2 px-3 text-muted-foreground font-mono">
                   {asset.tag}
                 </td>
               </tr>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 const AVAILABLE_YEARS = [2024, 2025, 2026, 2027, 2028];
 
 interface HolidaysModalControlsProps {
@@ -19,10 +20,11 @@ export function HolidaysModalControls({
   onSync,
   onToggleAddForm,
 }: Readonly<HolidaysModalControlsProps>) {
+  const $ui = useAppUiText();
   return (
-    <div className="p-3 sm:p-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-2">
+    <div className="p-3 sm:p-4 border-b border-border bg-muted flex flex-wrap items-center justify-between gap-2">
       {/* Year selector pills */}
-      <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 sm:p-1 rounded-xl border border-gray-200/80 dark:border-slate-700 shadow-2xs">
+      <div className="flex items-center gap-1 bg-white p-0.5 sm:p-1 rounded-xl border border-border shadow-2xs">
         {AVAILABLE_YEARS.map((y) => (
           <button
             key={y}
@@ -30,8 +32,8 @@ export function HolidaysModalControls({
             onClick={() => setYear(y)}
             className={`px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer ${
               year === y
-                ? "bg-[#253C7D] text-white shadow-2xs"
-                : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
+                ? "bg-primary text-primary-foreground shadow-2xs"
+                : "text-foreground hover:text-foreground dark:hover:text-white"
             }`}
           >
             {y}
@@ -47,20 +49,20 @@ export function HolidaysModalControls({
               type="button"
               onClick={onSync}
               disabled={syncing}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-[#253C7D] dark:text-blue-300 hover:bg-blue-100 text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-              title="Sync official Cambodia public holidays from the calendar API"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-primary dark:text-blue-300 hover:bg-blue-100 text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+              title={$ui("Sync official Cambodia public holidays from the calendar API")}
             >
               <i className={`ri-refresh-line text-xs ${syncing ? "animate-spin" : ""}`} />
-              <span>{syncing ? "Syncing..." : `Sync ${year}`}</span>
+              <span>{syncing ? $ui("Syncing...") : $ui("Sync {{value0}}", { value0: (year) })}</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleAddForm}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:bg-gray-50 text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-border text-foreground hover:bg-accent text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer"
             >
               <i className={`ri-${showAddForm ? "subtract" : "add"}-line text-xs`} />
-              <span>{showAddForm ? "Cancel" : "Add Holiday"}</span>
+              <span>{showAddForm ? $ui("Cancel") : $ui("Add Holiday")}</span>
             </button>
           </>
         )}

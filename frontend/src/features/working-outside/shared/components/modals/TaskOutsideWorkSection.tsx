@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 
 interface LocationData {
@@ -24,6 +25,7 @@ export const TaskOutsideWorkSection = memo(function TaskOutsideWorkSection({
   onSetLocation,
   setLocation,
 }: TaskOutsideWorkSectionProps) {
+  const $ui = useAppUiText();
   const toggleHandler = onToggleOutsideWork || setIsOutsideWork;
   const setLocationHandler = onSetLocation || setLocation;
   const [locating, setLocating] = useState(false);
@@ -74,35 +76,33 @@ export const TaskOutsideWorkSection = memo(function TaskOutsideWorkSection({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-2xs">
+    <div className="rounded-2xl border border-border overflow-hidden bg-white shadow-2xs">
       {/* Toggle Banner */}
       <button
         type="button"
         role="switch"
         aria-checked={Boolean(isOutsideWork)}
         onClick={() => toggleHandler?.(!isOutsideWork)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer hover:bg-slate-50/80 select-none"
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer hover:bg-accent select-none"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-              isOutsideWork ? "bg-[#253C7D]/10 text-[#253C7D]" : "bg-slate-100 text-slate-400"
+              isOutsideWork ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
             }`}
           >
             <i className="ri-map-pin-user-line text-base" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-900">Outside Work</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Check in with location, check out with a photo when done
-            </p>
+            <p className="text-xs font-bold text-foreground">{$ui("Outside Work")}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Check in with location, check out with a photo when done")}</p>
           </div>
         </div>
 
         {/* Switch Toggle */}
         <div
           className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 p-0.5 flex items-center ${
-            isOutsideWork ? "bg-[#253C7D]" : "bg-slate-300"
+            isOutsideWork ? "bg-primary" : "bg-slate-300"
           }`}
         >
           <span
@@ -115,27 +115,25 @@ export const TaskOutsideWorkSection = memo(function TaskOutsideWorkSection({
 
       {/* Expanded Capture Inputs */}
       {isOutsideWork && (
-        <div className="px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/50 space-y-3 animate-in fade-in duration-150">
+        <div className="px-4 pb-4 pt-2 border-t border-border bg-muted space-y-3 animate-in fade-in duration-150">
           {/* Location Capture */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
-              <i className="ri-map-pin-2-fill text-emerald-600" />
-              Outside Work Location
-            </label>
+            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1 mb-1.5">
+              <i className="ri-map-pin-2-fill text-emerald-600" />{$ui("Outside Work Location")}</label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <input
                   type="text"
                   value={location?.address || ""}
                   onChange={handleAddressChange}
-                  placeholder="Type address or capture current location..."
-                  className="w-full pl-3 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#253C7D] transition-colors"
+                  placeholder={$ui("Type address or capture current location...")}
+                  className="w-full pl-3 pr-8 py-2 bg-white border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary transition-colors"
                 />
                 {location?.address && (
                   <button
                     type="button"
                     onClick={() => setLocationHandler?.(null)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <i className="ri-close-circle-fill text-sm" />
                   </button>
@@ -146,20 +144,19 @@ export const TaskOutsideWorkSection = memo(function TaskOutsideWorkSection({
                 onClick={captureLocation}
                 disabled={locating}
                 className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
-                title="Capture Current GPS Location"
+                title={$ui("Capture Current GPS Location")}
               >
                 <i className="ri-map-pin-user-line text-sm" />
-                <span>{locating ? "Locating..." : "Capture"}</span>
+                <span>{locating ? $ui("Locating...") : $ui("Capture")}</span>
               </button>
             </div>
             {location && location.lat !== 0 && location.lng !== 0 && (
               <div className="mt-1.5 flex items-center justify-between text-[10px] text-emerald-600 font-medium px-1">
                 <span className="flex items-center gap-1">
-                  <i className="ri-checkbox-circle-fill" />
-                  GPS coordinates captured ({location.lat.toFixed(4)}, {location.lng.toFixed(4)})
+                  <i className="ri-checkbox-circle-fill" />{$ui("GPS coordinates captured (")}{$ui(location.lat.toFixed(4))}, {$ui(location.lng.toFixed(4))})
                 </span>
                 {location.accuracy != null && (
-                  <span>±{location.accuracy}m accuracy</span>
+                  <span>±{location.accuracy}{$ui("m accuracy")}</span>
                 )}
               </div>
             )}

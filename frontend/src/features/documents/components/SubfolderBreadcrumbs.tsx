@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { DocumentFolder } from "../types";
 
@@ -24,59 +25,53 @@ export const SubfolderBreadcrumbs = memo(function SubfolderBreadcrumbs({
   onSelectCategory,
   onOpenNewFolder,
 }: SubfolderBreadcrumbsProps) {
+  const $ui = useAppUiText();
   if (activeCategory === "all" || !activeFolderObj) return null;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 shadow-2xs space-y-3">
+    <div className="bg-white rounded-2xl border border-border p-3.5 shadow-2xs space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-500 flex-wrap">
+        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground flex-wrap">
           <button
             onClick={() => onSelectCategory("all")}
-            className="hover:text-[#253C7D] transition-colors cursor-pointer flex items-center gap-1"
+            className="hover:text-primary transition-colors cursor-pointer flex items-center gap-1"
           >
-            <i className="ri-folder-line" />
-            All Documents
-          </button>
+            <i className="ri-folder-line" />{$ui("All Documents")}</button>
           <i className="ri-arrow-right-s-line text-gray-300" />
           {activeFolderObj.parent_id && activeParentFolder && (
             <>
               <button
                 onClick={() => onSelectCategory(activeParentFolder.id)}
-                className="hover:text-[#253C7D] transition-colors cursor-pointer"
+                className="hover:text-primary transition-colors cursor-pointer"
               >
-                {activeParentFolder.label}
+                {$ui(activeParentFolder.label)}
               </button>
               <i className="ri-arrow-right-s-line text-gray-300" />
             </>
           )}
-          <span className="text-gray-900 font-extrabold flex items-center gap-1.5">
+          <span className="text-foreground font-extrabold flex items-center gap-1.5">
             <span
               className={`w-2.5 h-2.5 rounded-full ${activeFolderObj.bg} ${activeFolderObj.color} border border-current inline-block`}
             />
-            {activeFolderObj.label}
+            {$ui(activeFolderObj.label)}
           </span>
-          <span className="text-[10px] px-2 py-0.2 rounded-full bg-[#253C7D]/10 text-[#253C7D] font-extrabold">
-            {totalFiles} files
-          </span>
+          <span className="text-[10px] px-2 py-0.2 rounded-full bg-primary/10 text-primary font-extrabold">
+            {totalFiles}{$ui("files")}</span>
         </div>
 
         {canManageDocs && (
           <button
             onClick={() => onOpenNewFolder(activeFolderObj.parent_id || activeFolderObj.id)}
-            className="text-xs font-bold text-[#253C7D] hover:bg-[#253C7D]/10 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+            className="text-xs font-bold text-primary hover:bg-primary/10 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto"
           >
-            <i className="ri-folder-add-line text-sm" />
-            + New Subfolder
-          </button>
+            <i className="ri-folder-add-line text-sm" />{$ui("+ New Subfolder")}</button>
         )}
       </div>
 
       {/* Subfolder chips / mini-cards */}
       {currentSubfolders.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-gray-100">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">
-            Subfolders:
-          </span>
+        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border">
+          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mr-1">{$ui("Subfolders:")}</span>
           {currentSubfolders.map((sub) => {
             const isSubActive = activeCategory === sub.id;
             const count = categoryCounts[sub.id] || 0;
@@ -86,15 +81,15 @@ export const SubfolderBreadcrumbs = memo(function SubfolderBreadcrumbs({
                 onClick={() => onSelectCategory(sub.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   isSubActive
-                    ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs"
-                    : "bg-gray-50 hover:bg-slate-100 text-gray-700 border-gray-200/80"
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-muted hover:bg-accent text-foreground border-border"
                 }`}
               >
                 <i className={sub.icon || "ri-folder-2-line"} />
-                <span>{sub.label}</span>
+                <span>{$ui(sub.label)}</span>
                 <span
                   className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isSubActive ? "bg-white/20 text-white" : "bg-gray-200 text-gray-600"
+                    isSubActive ? "bg-white/20 text-white" : "bg-muted text-foreground"
                   }`}
                 >
                   {count}

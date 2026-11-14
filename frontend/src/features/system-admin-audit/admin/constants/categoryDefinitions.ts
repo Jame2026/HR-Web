@@ -26,7 +26,7 @@ export const ROLE_CATEGORIES: RoleCategoryDefinition[] = [
       "bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/50",
     icon: "ri-shield-star-fill",
     color: "#253C7D",
-    gradient: "from-[#1E2E5D] via-[#253C7D] to-[#1E2E5D]",
+    gradient: "from-[#1E2E5D] via-primary to-[#1E2E5D]",
     lightBg: "bg-indigo-50/40 dark:bg-indigo-950/20",
     borderClass:
       "border-indigo-200/80 dark:border-indigo-800/40 hover:border-indigo-400 dark:hover:border-indigo-600",

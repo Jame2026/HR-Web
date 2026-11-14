@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -18,7 +19,7 @@ export function useEmployeeLevels(branchId?: string) {
       setEmployeeLevels(data);
     } catch (err) {
       console.error("Error fetching employee levels:", err);
-      toast("Could not load employee levels", "Please try again.", "error");
+      toast(appUiText("Could not load employee levels"), appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -37,15 +38,15 @@ export function useEmployeeLevels(branchId?: string) {
       const payload = { name: form.name.trim(), remark: form.remark.trim() || null, status: form.status };
       if (selectedEmployeeLevel && (modalMode === "edit" || modalMode === "create")) {
         await api.put(`/organization/employee-levels/${selectedEmployeeLevel.id}`, payload);
-        toast(`Employee level "${form.name}" updated`, "success");
+        toast(appUiText("Employee level \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/employee-levels", { ...payload, sort_order: employeeLevels.length });
-        toast(`Employee level "${form.name}" created`, "success");
+        toast(appUiText("Employee level \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
       closeModal();
       await fetchEmployeeLevels();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to save employee level", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to save employee level"), "error");
     } finally {
       setSaving(false);
     }
@@ -55,21 +56,21 @@ export function useEmployeeLevels(branchId?: string) {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
       await api.put(`/organization/employee-levels/${pos.id}`, { status: nextStatus });
-      toast(`Employee level "${pos.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Employee level \"{{value0}}\" is now {{value1}}", { value0: (pos.name), value1: (nextStatus) }), "success");
       await fetchEmployeeLevels();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update employee level", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update employee level"), "error");
     }
   };
 
   const handleDeleteEmployeeLevel = async (pos: EmployeeLevel) => {
-    if (!confirm(`Delete employee level "${pos.name}"?`)) return;
+    if (!confirm(appUiText("Delete employee level \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/employee-levels/${pos.id}`);
-      toast(`Employee level "${pos.name}" deleted`, "success");
+      toast(appUiText("Employee level \"{{value0}}\" deleted", { value0: (pos.name) }), "success");
       await fetchEmployeeLevels();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete employee level", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete employee level"), "error");
     }
   };
 

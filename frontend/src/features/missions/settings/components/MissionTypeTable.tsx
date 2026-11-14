@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MissionTypeOption } from "../../types";
 import { MissionTypeActionMenu } from "./MissionTypeActionMenu";
@@ -21,45 +22,44 @@ export const MissionTypeTable: React.FC<MissionTypeTableProps> = ({
   onToggleStatus,
   onDelete,
 }) => {
+  const $ui = useAppUiText();
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-md overflow-x-auto text-xs bg-white dark:bg-slate-900 shadow-2xs">
+    <div className="border border-border rounded-md overflow-x-auto text-xs bg-white shadow-2xs">
       <table className="w-full text-left border-collapse">
-        <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-800 select-none">
+        <thead className="bg-muted text-foreground font-semibold border-b border-border select-none">
           <tr>
-            <th className="py-2.5 px-4 w-12 text-center">No.</th>
+            <th className="py-2.5 px-4 w-12 text-center">{$ui("No.")}</th>
             <th className="py-2.5 px-4 w-32">
               <div className="inline-flex items-center gap-1 cursor-pointer">
-                <span>Code</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                <span>{$ui("Code")}</span>
+                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
               </div>
             </th>
             <th className="py-2.5 px-4">
               <div className="inline-flex items-center gap-1 cursor-pointer">
-                <span>Mission Type Name</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                <span>{$ui("Mission Type Name")}</span>
+                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
               </div>
             </th>
             <th className="py-2.5 px-4">
               <div className="inline-flex items-center gap-1 cursor-pointer">
-                <span>Remark</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                <span>{$ui("Remark")}</span>
+                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
               </div>
             </th>
             <th className="py-2.5 px-4 w-28 text-center">
               <div className="inline-flex items-center gap-1 justify-center cursor-pointer">
-                <span>Status</span>
-                <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                <span>{$ui("Status")}</span>
+                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
               </div>
             </th>
-            <th className="py-2.5 px-4 w-24 text-right pr-6">Action</th>
+            <th className="py-2.5 px-4 w-24 text-right pr-6">{$ui("Action")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+        <tbody className="divide-y divide-border">
           {types.length === 0 ? (
             <tr>
-              <td colSpan={6} className="py-12 text-center text-slate-400 font-normal">
-                No mission types found
-              </td>
+              <td colSpan={6} className="py-12 text-center text-muted-foreground font-normal">{$ui("No mission types found")}</td>
             </tr>
           ) : (
             types.map((t, idx) => {
@@ -67,18 +67,18 @@ export const MissionTypeTable: React.FC<MissionTypeTableProps> = ({
               return (
                 <tr
                   key={t.id}
-                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
+                  className="hover:bg-accent transition-colors"
                 >
-                  <td className="py-3 px-4 text-center text-slate-400 font-semibold">
+                  <td className="py-3 px-4 text-center text-muted-foreground font-semibold">
                     {idx + 1}
                   </td>
-                  <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-slate-200">
-                    {t.code || `MT${idx + 1}`}
+                  <td className="py-3 px-4 font-mono font-medium text-foreground">
+                    {t.code || $ui("MT{{value0}}", { value0: (idx + 1) })}
                   </td>
-                  <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
+                  <td className="py-3 px-4 font-bold text-foreground">
                     {t.name}
                   </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-md">
+                  <td className="py-3 px-4 text-foreground max-w-md">
                     {t.remark || t.description || "—"}
                   </td>
                   <td className="py-3 px-4 text-center">
@@ -87,7 +87,7 @@ export const MissionTypeTable: React.FC<MissionTypeTableProps> = ({
                         isCurrentActive ? "bg-[#26b5b5]" : "bg-rose-500"
                       }`}
                     >
-                      {isCurrentActive ? "Active" : "Disabled"}
+                      {isCurrentActive ? $ui("Active") : $ui("Disabled")}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right pr-6">

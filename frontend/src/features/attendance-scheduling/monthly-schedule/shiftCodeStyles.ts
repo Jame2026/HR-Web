@@ -58,7 +58,7 @@ export function getShiftPillStyle(code: string, isHoliday: boolean): { bg: strin
   if (c === "TEST") return { bg: "bg-[#9D174D]", text: "text-white" };
 
   // Fallback styling based on hash
-  return { bg: "bg-[#253C7D]", text: "text-white" };
+  return { bg: "bg-primary", text: "text-white" };
 }
 
 export function getStatusUnderlineColor(status: string): string {

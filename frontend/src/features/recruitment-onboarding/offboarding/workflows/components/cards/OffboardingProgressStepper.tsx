@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { STAGE_ORDER, STATUS_CONFIG } from "../../constants";
 
@@ -10,10 +11,11 @@ export const OffboardingProgressStepper = memo(function OffboardingProgressStepp
   currentStatus,
   onUpdateStatus,
 }: OffboardingProgressStepperProps) {
+  const $ui = useAppUiText();
   const currentIndex = STAGE_ORDER.indexOf(currentStatus);
 
   return (
-    <div className="flex items-center gap-1 w-full bg-gray-50/80 p-1.5 rounded-xl border border-gray-100 mb-4">
+    <div className="flex items-center gap-1 w-full bg-muted p-1.5 rounded-xl border border-border mb-4">
       {STAGE_ORDER.map((stage, idx) => {
         const isPassed = idx < currentIndex;
         const isCurrent = idx === currentIndex;
@@ -28,16 +30,16 @@ export const OffboardingProgressStepper = memo(function OffboardingProgressStepp
                 ? `${cfg.bg} ${cfg.text} border ${cfg.border} shadow-2xs`
                 : isPassed
                 ? "text-emerald-700 bg-emerald-50/60"
-                : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent"
             }`}
-            title={`Set stage to ${cfg.label}`}
+            title={$ui("Set stage to {{value0}}", { value0: (cfg.label) })}
           >
             {isPassed ? (
               <i className="ri-checkbox-circle-fill text-emerald-600 shrink-0" />
             ) : (
               <i className={`${cfg.icon} shrink-0`} />
             )}
-            <span className="truncate">{cfg.label}</span>
+            <span className="truncate">{$ui(cfg.label)}</span>
           </button>
         );
       })}

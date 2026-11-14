@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { MeetingRoom, Booking, BookingFormData } from "../../types";
@@ -32,6 +33,7 @@ export const BookingModal = memo(function BookingModal({
   saving,
   onSubmit,
 }: BookingModalProps) {
+  const $ui = useAppUiText();
   const [isClosing, setIsClosing] = useState(false);
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export const BookingModal = memo(function BookingModal({
 
       {/* Bottom Sheet Modal on Mobile / Centered Card on Tablet & Desktop */}
       <div
-        className={`relative w-full max-w-full sm:max-w-lg md:max-w-xl max-h-[90dvh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-t-[24px] sm:rounded-3xl p-4 sm:p-6 shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 overflow-y-auto overflow-x-hidden space-y-2.5 pb-6 sm:pb-6 overscroll-contain touch-pan-y ${
+        className={`relative w-full max-w-full sm:max-w-lg md:max-w-xl max-h-[90dvh] sm:max-h-[88vh] bg-white rounded-t-[24px] sm:rounded-3xl p-4 sm:p-6 shadow-2xl border-t sm:border border-border overflow-y-auto overflow-x-hidden space-y-2.5 pb-6 sm:pb-6 overscroll-contain touch-pan-y ${
           isClosing ? "animate-cover-down-exit" : "animate-cover-up"
         }`}
       >
@@ -121,22 +123,20 @@ export const BookingModal = memo(function BookingModal({
             <button
               type="button"
               onClick={handleAnimatedClose}
-              className="flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all cursor-pointer text-center active:scale-95 shadow-2xs"
-            >
-              Cancel
-            </button>
+              className="flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider text-foreground bg-white border border-input rounded-xl hover:bg-accent transition-all cursor-pointer text-center active:scale-95 shadow-2xs"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#253C7D] hover:bg-[#1E3064] dark:bg-sky-600 dark:hover:bg-sky-500 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer text-center disabled:opacity-50 active:scale-95 flex items-center justify-center gap-2"
+              className="flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider text-primary-foreground bg-primary hover:bg-primary dark:bg-sky-600 dark:hover:bg-sky-500 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer text-center disabled:opacity-50 active:scale-95 flex items-center justify-center gap-2"
             >
               <i className="ri-calendar-check-line text-sm" />
               <span>
                 {saving
-                  ? "Saving..."
+                  ? $ui("Saving...")
                   : editingBooking
-                  ? "Update Meeting"
-                  : "Schedule Meeting"}
+                  ? $ui("Update Meeting")
+                  : $ui("Schedule Meeting")}
               </span>
             </button>
           </div>

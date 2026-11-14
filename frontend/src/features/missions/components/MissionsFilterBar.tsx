@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useRef, useEffect } from "react";
 import type { MissionDateRange } from "../types";
 import { MissionTypeDropdown } from "./filters/MissionTypeDropdown";
@@ -36,6 +37,7 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
   onExportExcel,
   onRefresh,
 }) => {
+  const $ui = useAppUiText();
   const [openDropdown, setOpenDropdown] = useState<"type" | "filter" | "status" | "date" | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -56,22 +58,22 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
   return (
     <div
       ref={barRef}
-      className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 shadow-2xs"
+      className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs bg-white p-2.5 rounded-xl border border-border shadow-2xs"
     >
       {/* Search Input with square blue button */}
       <div className="flex items-center max-w-sm w-full">
         <input
           type="text"
-          placeholder="Search..."
+          placeholder={$ui("Search...")}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="flex-1 min-w-0 px-3.5 py-1.5 border border-r-0 border-slate-300 dark:border-slate-700 rounded-l-md text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500 shadow-2xs"
+          className="flex-1 min-w-0 px-3.5 py-1.5 border border-r-0 border-input rounded-l-md text-xs bg-white text-foreground focus:outline-none focus:border-sky-500 shadow-2xs"
         />
         <button
           type="button"
           onClick={onRefresh}
           className="px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-r-md cursor-pointer transition-colors flex items-center justify-center border border-[#1e3a8a]"
-          title="Search"
+          title={$ui("Search")}
         >
           <i className="ri-search-line text-xs" />
         </button>
@@ -83,8 +85,8 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
         <button
           type="button"
           onClick={onRefresh}
-          className="w-8 h-8 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-          title="Sync / Refresh"
+          className="w-8 h-8 rounded-md border border-input bg-white text-foreground hover:bg-accent flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+          title={$ui("Sync / Refresh")}
         >
           <i className="ri-upload-cloud-2-line text-sm text-[#0284c7]" />
         </button>
@@ -93,8 +95,8 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
         <button
           type="button"
           onClick={onExportExcel}
-          className="w-8 h-8 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-          title="Export to Excel"
+          className="w-8 h-8 rounded-md border border-input bg-white text-foreground hover:bg-accent flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+          title={$ui("Export to Excel")}
         >
           <i className="ri-download-cloud-2-line text-sm text-[#0284c7]" />
         </button>

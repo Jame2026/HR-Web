@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -38,13 +39,13 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
   const handleSubmitReview = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewForm.employee_id || !reviewForm.reviewer_id) {
-      toast("Missing info", "Select both employee and evaluator.", "error"); return;
+      toast(appUiText("Missing info"), appUiText("Select both employee and evaluator."), "error"); return;
     }
     if (reviewForm.employee_id === reviewForm.reviewer_id) {
-      toast("Invalid reviewer", "Reviewer cannot be the same as employee.", "error"); return;
+      toast(appUiText("Invalid reviewer"), appUiText("Reviewer cannot be the same as employee."), "error"); return;
     }
     if (reviewForm.comments.trim().length < MIN_COMMENT_LENGTH) {
-      toast("Comment too short", `Write at least ${MIN_COMMENT_LENGTH} characters.`, "error"); return;
+      toast(appUiText("Comment too short"), appUiText("Write at least {{value0}} characters.", { value0: (MIN_COMMENT_LENGTH) }), "error"); return;
     }
 
     setSubmittingReview(true);
@@ -74,8 +75,8 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
 
     const { data: revData, error } = await req.select().single();
     setSubmittingReview(false);
-    if (error) { toast("Error", error.message || "Failed to submit evaluation", "error"); return; }
-    toast("Success", "Performance evaluation submitted successfully.", "success");
+    if (error) { toast(appUiText("Error"), error.message || appUiText("Failed to submit evaluation"), "error"); return; }
+    toast(appUiText("Success"), appUiText("Performance evaluation submitted successfully."), "success");
     logActivity({
       module: "performance", action: reviewForm.id ? "updated" : "created",
       entityType: "performance_review", entityId: revData?.id, actorName: "Evaluator", actorRole: "Manager",
@@ -98,13 +99,13 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
   const handleSelfAssessmentSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewForm.employee_id || !reviewForm.reviewer_id) {
-      toast("Missing info", "Select your evaluator / manager.", "error"); return;
+      toast(appUiText("Missing info"), appUiText("Select your evaluator / manager."), "error"); return;
     }
     if (reviewForm.employee_id === reviewForm.reviewer_id) {
-      toast("Invalid evaluator", "You cannot choose yourself as evaluator.", "error"); return;
+      toast(appUiText("Invalid evaluator"), appUiText("You cannot choose yourself as evaluator."), "error"); return;
     }
     if (!reviewForm.employee_comments.trim()) {
-      toast("Reflection required", "Please share your reflections in the employee comments section.", "error"); return;
+      toast(appUiText("Reflection required"), appUiText("Please share your reflections in the employee comments section."), "error"); return;
     }
 
     setSubmittingReview(true);
@@ -137,8 +138,8 @@ export function usePerformanceReviewMutations({ loadData, setActiveTab, employee
 
     const { data: revData, error } = await req.select().single();
     setSubmittingReview(false);
-    if (error) { toast("Error", error.message || "Failed to submit self-assessment", "error"); return; }
-    toast("Success", "Self-assessment submitted! Your evaluator can now complete the appraisal.", "success");
+    if (error) { toast(appUiText("Error"), error.message || appUiText("Failed to submit self-assessment"), "error"); return; }
+    toast(appUiText("Success"), appUiText("Self-assessment submitted! Your evaluator can now complete the appraisal."), "success");
     logActivity({
       module: "performance", action: "created",
       entityType: "performance_review", entityId: revData?.id, actorName: "Employee", actorRole: "Staff",

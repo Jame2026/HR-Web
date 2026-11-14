@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { TimeSegmentInput } from "@/components/common/TimeSegmentInput";
@@ -52,22 +53,23 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
   remark,
   setRemark,
 }) => {
+  const $ui = useAppUiText();
   return (
-    <div className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-4 pt-6 border-t border-border">
       <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        {isWorkingOutside ? "WORKING OUTSIDE INFORMATION" : "BASIC INFORMATION"}
+        {isWorkingOutside ? $ui("WORKING OUTSIDE INFORMATION") : $ui("BASIC INFORMATION")}
       </h2>
 
       {/* Work type dropdown */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          {isWorkingOutside ? "Work Type" : "Mission Type"} <span className="text-rose-500">*</span>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">
+          {isWorkingOutside ? $ui("Work Type") : $ui("Mission Type")} <span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <select
             value={missionType}
             onChange={(e) => setMissionType(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 shadow-2xs"
+            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs"
           >
             {activeMissionTypes.map((t) => (
               <option key={t.id} value={t.name}>
@@ -80,11 +82,11 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
 
       {/* Duration (Daily / Hourly / Half Day) */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          {isWorkingOutside ? "Work Duration" : "Mission For"}
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">
+          {isWorkingOutside ? $ui("Work Duration") : $ui("Mission For")}
         </label>
         <div className="sm:col-span-10 flex items-center gap-6 pt-0.5">
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-foreground">
             <input
               type="radio"
               name="workDuration"
@@ -93,9 +95,9 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
               onChange={() => setMissionFor("daily")}
               className="text-[#0284c7] focus:ring-sky-500"
             />
-            <span>Daily</span>
+            <span>{$ui("Daily")}</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-foreground">
             <input
               type="radio"
               name="workDuration"
@@ -104,9 +106,9 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
               onChange={() => setMissionFor("hourly")}
               className="text-[#0284c7] focus:ring-sky-500"
             />
-            <span>Hourly</span>
+            <span>{$ui("Hourly")}</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-foreground">
             <input
               type="radio"
               name="workDuration"
@@ -115,32 +117,31 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
               onChange={() => setMissionFor("half_day")}
               className="text-[#0284c7] focus:ring-sky-500"
             />
-            <span>Half Day</span>
+            <span>{$ui("Half Day")}</span>
           </label>
         </div>
       </div>
 
       {/* Subject */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          {isWorkingOutside ? "Working Outside Subject" : "Mission Subject"} <span className="text-rose-500">*</span>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">
+          {isWorkingOutside ? $ui("Working Outside Subject") : $ui("Mission Subject")} <span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <input
             type="text"
             required
-            placeholder={isWorkingOutside ? "Working Outside Subject" : "Mission Subject"}
+            placeholder={isWorkingOutside ? $ui("Working Outside Subject") : $ui("Mission Subject")}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 shadow-2xs"
+            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs"
           />
         </div>
       </div>
 
       {/* From Date */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          From Date <span className="text-rose-500">*</span>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("From Date")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <DatePickerDMY
@@ -153,8 +154,7 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
 
       {/* To Date */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          To Date <span className="text-rose-500">*</span>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("To Date")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <DatePickerDMY
@@ -169,8 +169,7 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
         <>
           {/* From Time */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-              From Time <span className="text-rose-500">*</span>
+            <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("From Time")}<span className="text-rose-500">*</span>
             </label>
             <div className="sm:col-span-10">
               <TimeSegmentInput value={fromTime} onChange={setFromTime} />
@@ -179,8 +178,7 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
 
           {/* To Time */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-              To Time <span className="text-rose-500">*</span>
+            <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("To Time")}<span className="text-rose-500">*</span>
             </label>
             <div className="sm:col-span-10">
               <TimeSegmentInput value={toTime} onChange={setToTime} />
@@ -191,49 +189,44 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
 
       {/* Total Days */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs">
-          Total Days
-        </label>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("Total Days")}</label>
         <div className="sm:col-span-10">
           <input
             type="number"
             min={1}
             value={totalDays}
             onChange={(e) => setTotalDays(Math.max(1, parseInt(e.target.value) || 1))}
-            className="w-32 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 shadow-2xs"
+            className="w-32 px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs"
           />
         </div>
       </div>
 
       {/* Detail */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs pt-2">
-          Detail <span className="text-rose-500">*</span>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs pt-2">{$ui("Detail")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-10">
           <textarea
             rows={3}
             required
-            placeholder="Detail"
+            placeholder={$ui("Detail")}
             value={detail}
             onChange={(e) => setDetail(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 shadow-2xs resize-y"
+            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs resize-y"
           />
         </div>
       </div>
 
       {/* Remark */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs pt-2">
-          Remark
-        </label>
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs pt-2">{$ui("Remark")}</label>
         <div className="sm:col-span-10">
           <textarea
             rows={3}
-            placeholder="Remark"
+            placeholder={$ui("Remark")}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 shadow-2xs resize-y"
+            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs resize-y"
           />
         </div>
       </div>

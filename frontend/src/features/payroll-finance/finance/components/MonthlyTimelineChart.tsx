@@ -1,3 +1,5 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   ResponsiveContainer,
@@ -17,13 +19,12 @@ interface MonthlyTimelineChartProps {
 export const MonthlyTimelineChart = memo(function MonthlyTimelineChart({
   monthlyTimelineData,
 }: MonthlyTimelineChartProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs">
-      <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 mb-1">
-        <i className="ri-line-chart-line text-[#253C7D]" />
-        Monthly Cashflow Trend ($k)
-      </h3>
-      <p className="text-xs text-gray-400 mb-3">Historical expense volume over time</p>
+    <div className="bg-white rounded-3xl border border-border p-6 shadow-2xs">
+      <h3 className="text-sm font-bold text-foreground flex items-center gap-2 mb-1">
+        <i className="ri-line-chart-line text-primary" />{$ui("Monthly Cashflow Trend ($k)")}</h3>
+      <p className="text-xs text-muted-foreground mb-3">{$ui("Historical expense volume over time")}</p>
 
       {monthlyTimelineData.length > 0 ? (
         <div className="h-60">
@@ -58,16 +59,14 @@ export const MonthlyTimelineChart = memo(function MonthlyTimelineChart({
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorTotal)"
-                name="Total ($k)"
+                name={appUiText("Total ($k)")}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       ) : (
-        <div className="h-60 flex flex-col items-center justify-center text-gray-400 text-xs">
-          <i className="ri-line-chart-line text-3xl mb-2 text-gray-300" />
-          No historical timeline data
-        </div>
+        <div className="h-60 flex flex-col items-center justify-center text-muted-foreground text-xs">
+          <i className="ri-line-chart-line text-3xl mb-2 text-gray-300" />{$ui("No historical timeline data")}</div>
       )}
     </div>
   );

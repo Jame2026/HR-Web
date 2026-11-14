@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { RoleFormState } from "../types";
 import { ALL_MODULES, MODULE_GROUPS } from "../constants";
@@ -11,6 +12,7 @@ export const RoleModulesSection = memo(function RoleModulesSection({
   roleForm,
   setRoleForm,
 }: RoleModulesSectionProps) {
+  const $ui = useAppUiText();
   const toggleModule = (key: string) => {
     setRoleForm((prev) => ({
       ...prev,
@@ -33,26 +35,21 @@ export const RoleModulesSection = memo(function RoleModulesSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-2">
-        <span className="text-xs font-semibold text-gray-700 dark:text-slate-300">
-          Module Access Permissions ({roleForm.allowed_modules.length}/{ALL_MODULES.length})
+      <div className="flex items-center justify-between border-b border-border pb-2">
+        <span className="text-xs font-semibold text-foreground">{$ui("Module Access Permissions (")}{roleForm.allowed_modules.length}/{ALL_MODULES.length})
         </span>
         <div className="flex items-center gap-2 text-xs">
           <button
             type="button"
             onClick={() => setRoleForm((p) => ({ ...p, allowed_modules: ALL_MODULES.map((m) => m.key) }))}
-            className="text-[#253C7D] dark:text-sky-400 font-medium cursor-pointer hover:underline text-[11px]"
-          >
-            Select All
-          </button>
-          <span className="text-gray-300 dark:text-slate-700">·</span>
+            className="text-primary dark:text-sky-400 font-medium cursor-pointer hover:underline text-[11px]"
+          >{$ui("Select All")}</button>
+          <span className="text-gray-300 dark:text-foreground">·</span>
           <button
             type="button"
             onClick={() => setRoleForm((p) => ({ ...p, allowed_modules: [] }))}
-            className="text-gray-400 dark:text-slate-500 font-medium cursor-pointer hover:underline text-[11px]"
-          >
-            Clear
-          </button>
+            className="text-muted-foreground font-medium cursor-pointer hover:underline text-[11px]"
+          >{$ui("Clear")}</button>
         </div>
       </div>
 
@@ -63,15 +60,15 @@ export const RoleModulesSection = memo(function RoleModulesSection({
           return (
             <div key={group} className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                   {group}
                 </span>
                 <button
                   type="button"
                   onClick={() => toggleAllInGroup(group)}
-                  className="text-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 cursor-pointer"
+                  className="text-[10px] text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
                 >
-                  {allSelected ? "Deselect group" : "Select group"}
+                  {allSelected ? $ui("Deselect group") : $ui("Select group")}
                 </button>
               </div>
 
@@ -84,18 +81,18 @@ export const RoleModulesSection = memo(function RoleModulesSection({
                       onClick={() => toggleModule(mod.key)}
                       className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer select-none ${
                         selected
-                          ? "bg-slate-50 dark:bg-slate-800 border-[#253C7D]/40 dark:border-sky-500 text-gray-900 dark:text-white"
-                          : "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-slate-400 hover:border-gray-300"
+                          ? "bg-muted border-primary/40 dark:border-sky-500 text-foreground"
+                          : "bg-white border-border text-foreground hover:border-input"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={selected}
                         onChange={() => {}}
-                        className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+                        className="rounded border-input text-primary focus:ring-0 cursor-pointer"
                       />
-                      <i className={`${mod.icon} text-sm text-gray-500 dark:text-slate-400 shrink-0`} />
-                      <span className="truncate">{mod.label}</span>
+                      <i className={`${mod.icon} text-sm text-muted-foreground shrink-0`} />
+                      <span className="truncate">{$ui(mod.label)}</span>
                     </label>
                   );
                 })}

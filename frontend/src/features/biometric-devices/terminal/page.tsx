@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useTerminalData } from "./hooks/useTerminalData";
@@ -16,6 +17,7 @@ import { usePermissions } from "@/features/auth";
 const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-identifications", "device-migration"];
 
 export default function TerminalPage() {
+  const $ui = useAppUiText();
   const { tab: paramTab } = useParams<{ tab?: string }>();
   const [searchParams] = useSearchParams();
   const { can } = usePermissions();
@@ -63,8 +65,8 @@ export default function TerminalPage() {
           <div className="w-12 h-12 bg-red-50 dark:bg-red-950/40 rounded-xl flex items-center justify-center mx-auto mb-3">
             <i className="ri-lock-line text-2xl text-red-500" />
           </div>
-          <h2 className="text-base font-bold text-gray-900 dark:text-white">Access Denied</h2>
-          <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">You do not have permission to access Terminal features.</p>
+          <h2 className="text-base font-bold text-foreground">{$ui("Access Denied")}</h2>
+          <p className="text-xs text-muted-foreground mt-1">{$ui("You do not have permission to access Terminal features.")}</p>
         </div>
       </div>
     );
@@ -73,7 +75,7 @@ export default function TerminalPage() {
   return (
     <div className="space-y-4">
       {activeTab === "devices" ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
           <DevicesTab
             devices={devices} commands={commands} loading={loading} branches={branches}
             selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
@@ -83,7 +85,7 @@ export default function TerminalPage() {
           />
         </div>
       ) : activeTab === "clock-locations" ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
           <ClockLocationsTab
             locations={locations} loading={loading} branches={branches}
             selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
@@ -92,11 +94,11 @@ export default function TerminalPage() {
           />
         </div>
       ) : activeTab === "device-migration" ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
           <DeviceMigrationTab devices={devices} migrationLogs={migrationLogs} migrating={migrating} onMigrate={handleMigrateDevice} />
         </div>
       ) : activeTab === "device-identifications" ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-2xs">
+        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
           <DeviceIdentificationsTab employees={employees} onRefresh={refreshData} />
         </div>
       ) : (
@@ -107,7 +109,7 @@ export default function TerminalPage() {
             searchTerm={searchTerm} setSearchTerm={setSearchTerm} onOpenAddDevice={openAddDevice}
             onRefresh={refreshData} loading={loading}
           />
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-2xs">
+          <div className="bg-white rounded-xl border border-border p-5 sm:p-6 shadow-2xs">
             {activeTab === "employee-on-devices" && (
               <EmployeeOnDevicesTab
                 employees={filteredEmployees} devices={devices} loading={loading}

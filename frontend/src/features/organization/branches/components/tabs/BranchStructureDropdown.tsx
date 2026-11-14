@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect } from "react";
 import { BranchTabType, STRUCTURE_TABS } from "./types";
 
@@ -10,6 +11,7 @@ export function BranchStructureDropdown({
   activeTab,
   setActiveTab,
 }: BranchStructureDropdownProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +51,7 @@ export function BranchStructureDropdown({
         className={`pb-2.5 sm:pb-3 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap select-none ${
           isStructureActive
             ? "border-[#0088cc] text-[#0088cc]"
-            : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+            : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
         }`}
         aria-expanded={isOpen}
         aria-haspopup="menu"
@@ -64,30 +66,26 @@ export function BranchStructureDropdown({
         <span>
           {isStructureActive && activeStructureItem
             ? activeStructureItem.label
-            : "Org Structure"}
+            : $ui("Org Structure")}
         </span>
 
         {isStructureActive && (
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0088cc]/10 text-[#0088cc]">
-            Sub-tab
-          </span>
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0088cc]/10 text-[#0088cc]">{$ui("Sub-tab")}</span>
         )}
 
         <i
           className={`ri-arrow-down-s-line text-xs transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
-          } ${isStructureActive ? "text-[#0088cc]" : "text-slate-400"}`}
+          } ${isStructureActive ? "text-[#0088cc]" : "text-muted-foreground"}`}
         />
       </button>
 
       {isOpen && (
         <div
           role="menu"
-          className="absolute left-0 top-full mt-1.5 w-64 bg-white border border-slate-200/95 rounded-xl shadow-xl z-50 p-1.5 divide-y divide-slate-100 animate-in fade-in zoom-in-98 duration-150"
+          className="absolute left-0 top-full mt-1.5 w-64 bg-white border border-border rounded-xl shadow-xl z-50 p-1.5 divide-y divide-border animate-in fade-in zoom-in-98 duration-150"
         >
-          <div className="px-2.5 py-1.5 text-[10.5px] font-bold text-slate-400 uppercase tracking-wider">
-            Organizational Master Data
-          </div>
+          <div className="px-2.5 py-1.5 text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Organizational Master Data")}</div>
           <div className="space-y-0.5 pt-1">
             {STRUCTURE_TABS.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -98,27 +96,27 @@ export function BranchStructureDropdown({
                   type="button"
                   onClick={() => handleSelect(tab.id)}
                   className={`w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer group ${
-                    isActive ? "bg-[#0088cc]/10 text-[#0088cc]" : "text-slate-700 hover:bg-slate-50"
+                    isActive ? "bg-[#0088cc]/10 text-[#0088cc]" : "text-foreground hover:bg-accent"
                   }`}
                 >
                   <div
                     className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                       isActive
                         ? "bg-[#0088cc] text-white"
-                        : "bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700"
+                        : "bg-muted text-muted-foreground group-hover:bg-slate-200 group-hover:text-foreground"
                     }`}
                   >
                     <i className={`${tab.icon} text-sm`} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                      <span className={`text-xs font-semibold ${isActive ? "text-[#0088cc]" : "text-slate-800"}`}>
-                        {tab.label}
+                      <span className={`text-xs font-semibold ${isActive ? "text-[#0088cc]" : "text-foreground"}`}>
+                        {$ui(tab.label)}
                       </span>
                       {isActive && <i className="ri-check-line text-sm text-[#0088cc] font-bold shrink-0 ml-1.5" />}
                     </div>
                     {tab.description && (
-                      <p className="text-[11px] text-slate-400 truncate mt-0.5 leading-tight">
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5 leading-tight">
                         {tab.description}
                       </p>
                     )}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect } from "react";
 
 interface DepartmentStatusFilterProps {
@@ -9,6 +10,7 @@ export function DepartmentStatusFilter({
   statusFilter,
   setStatusFilter,
 }: DepartmentStatusFilterProps) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -33,14 +35,14 @@ export function DepartmentStatusFilter({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 border border-[#2b8de3] text-[#2b8de3] hover:bg-blue-50 dark:hover:bg-slate-700 text-xs font-medium rounded-full shadow-2xs cursor-pointer transition-colors"
+        className="inline-flex items-center justify-between gap-1.5 px-3 py-1.5 bg-white border border-[#2b8de3] text-[#2b8de3] hover:bg-blue-50 dark:hover:bg-slate-700 text-xs font-medium rounded-full shadow-2xs cursor-pointer transition-colors"
       >
-        <span>Status</span>
+        <span>{$ui("Status")}</span>
         <i className="ri-arrow-down-s-line text-xs" />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-36 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 mt-1 w-36 bg-white rounded-lg shadow-lg border border-border py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
           {options.map((opt) => {
             const isSelected = statusFilter === opt.value;
             return (
@@ -51,9 +53,9 @@ export function DepartmentStatusFilter({
                   setStatusFilter(opt.value);
                   setOpen(false);
                 }}
-                className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 flex items-center justify-between cursor-pointer"
+                className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center justify-between cursor-pointer"
               >
-                <span>{opt.label}</span>
+                <span>{$ui(opt.label)}</span>
                 {isSelected && <i className="ri-check-line text-sm text-[#2b8de3]" />}
               </button>
             );

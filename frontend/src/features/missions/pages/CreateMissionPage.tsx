@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { useCreateMissionForm } from "../hooks/useCreateMissionForm";
 import { CreateMissionEmployeeSection } from "../components/create-mission/CreateMissionEmployeeSection";
@@ -8,6 +9,7 @@ import { CreateMissionApproverSection } from "../components/create-mission/Creat
 import { CreateMissionAttachmentSection } from "../components/create-mission/CreateMissionAttachmentSection";
 
 export default function CreateMissionPage() {
+  const $ui = useAppUiText();
   const {
     navigate,
     isSelfMode,
@@ -82,23 +84,23 @@ export default function CreateMissionPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
       {/* Top Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-        <h1 className="text-xl font-normal text-slate-800 dark:text-slate-100 tracking-tight">
-          {pageTitle}
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <h1 className="text-xl font-normal text-foreground tracking-tight">
+          {$ui(pageTitle)}
         </h1>
         <button
           type="button"
           onClick={() => navigate(isWorkingOutside ? "/working-outside" : "/missions")}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded transition-colors cursor-pointer border border-slate-300/80 dark:border-slate-700 shadow-2xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1 bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium rounded transition-colors cursor-pointer border border-input/80 shadow-2xs"
         >
           <i className="ri-arrow-left-line text-sm" />
-          <span>Back</span>
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-xs"
+        className="space-y-8 bg-white border border-border rounded-lg p-6 sm:p-8 shadow-xs"
       >
         {/* Section 1: EMPLOYEE INFO */}
         <CreateMissionEmployeeSection
@@ -149,14 +151,14 @@ export default function CreateMissionPage() {
         />
 
         {isWorkingOutside && (
-          <section className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
-            <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">CURRENT WORK SITE GPS <span className="text-rose-500">*</span></h2>
+          <section className="space-y-4 pt-6 border-t border-border">
+            <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("CURRENT WORK SITE GPS")}{" "}<span className="text-rose-500">*</span></h2>
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <button type="button" onClick={captureWorkLocation} disabled={locating} className="px-4 py-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-50">
-                {locating ? "Getting location..." : workLocation.latitude == null ? "Capture Current GPS" : "Refresh GPS Location"}
+                {locating ? $ui("Getting location...") : workLocation.latitude == null ? $ui("Capture Current GPS") : $ui("Refresh GPS Location")}
               </button>
-              <span className="text-xs text-slate-600 dark:text-slate-300">
-                {workLocation.latitude == null ? "Capture your current site location." : `${workLocation.address} (${workLocation.latitude}, ${workLocation.longitude}; ±${workLocation.accuracyM}m)`}
+              <span className="text-xs text-foreground">
+                {workLocation.latitude == null ? $ui("Capture your current site location.") : $ui("{{value0}} ({{value1}}, {{value2}}; ±{{value3}}m)", { value0: (workLocation.address), value1: (workLocation.latitude), value2: (workLocation.longitude), value3: (workLocation.accuracyM) })}
               </span>
             </div>
           </section>
@@ -194,20 +196,18 @@ export default function CreateMissionPage() {
         />
 
         {/* Section 6: Action Buttons */}
-        <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
+        <div className="pt-6 border-t border-border flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={() => navigate(isWorkingOutside ? "/working-outside" : "/missions")}
-            className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2 border border-input text-foreground text-xs font-semibold rounded-md hover:bg-accent cursor-pointer shadow-2xs"
+          >{$ui("Cancel")}</button>
           <button
             type="submit"
             disabled={submitting}
             className="px-6 py-2 bg-[#0284c7] hover:bg-sky-700 text-white text-xs font-semibold rounded-md shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
           >
-            {submitting ? "Submitting..." : isSelfMode ? "Submit Request" : isWorkingOutside ? "Create Working Outside" : "Submit Mission"}
+            {submitting ? $ui("Submitting...") : isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : $ui("Submit Mission")}
           </button>
         </div>
       </form>

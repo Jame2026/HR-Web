@@ -1,3 +1,5 @@
+import { uiText as arrayUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { UnityApp } from "../types";
 import AppCard from "./AppCard";
@@ -32,29 +34,30 @@ export const UnityAppDirectory = memo(function UnityAppDirectory({
   getTodayMinutes,
   onSelectApp,
 }: UnityAppDirectoryProps) {
+  const $ui = useAppUiText();
   return (
     <>
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative flex-1 max-w-xs">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
           <input
             type="text"
-            placeholder="Search apps..."
+            placeholder={$ui("Search apps...")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-[13px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#253C7D] text-sm"
+            className="w-full pl-9 pr-4 py-2.5 bg-muted border border-border rounded-xl text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary text-sm"
           />
         </div>
         <div className="flex flex-wrap gap-2">
           {["all", "active", "maintenance"].map((s) => (
             <button
-              key={s}
+              key={arrayUiText(s)}
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-2 rounded-xl text-[12px] font-semibold capitalize transition-colors whitespace-nowrap ${
-                statusFilter === s ? "bg-[#253C7D] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                statusFilter === s ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-accent"
               }`}
             >
-              {s === "all" ? "All Status" : s}
+              {s === "all" ? $ui("All Status") : s}
             </button>
           ))}
         </div>
@@ -67,8 +70,8 @@ export const UnityAppDirectory = memo(function UnityAppDirectory({
             onClick={() => setCategoryFilter(cat)}
             className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
               categoryFilter === cat
-                ? "bg-[#253C7D] text-white"
-                : `${categoryColors[cat] || "bg-gray-50 text-gray-600"} hover:opacity-80`
+                ? "bg-primary text-primary-foreground"
+                : `${categoryColors[cat] || "bg-muted text-foreground"} hover:opacity-80`
             }`}
           >
             {cat}
@@ -91,7 +94,7 @@ export const UnityAppDirectory = memo(function UnityAppDirectory({
         {filteredApps.length === 0 && (
           <div className="col-span-4 py-16 text-center">
             <i className="ri-apps-line text-4xl text-gray-300 block mb-2" />
-            <p className="text-[14px] text-gray-400">No apps found matching your filters</p>
+            <p className="text-[14px] text-muted-foreground">{$ui("No apps found matching your filters")}</p>
           </div>
         )}
       </div>

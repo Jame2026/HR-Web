@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useRef, useState, memo } from "react";
 import type { Candidate, CandidateDocument } from "../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
@@ -11,6 +13,7 @@ interface HiringInfoAttachmentUploadProps {
 
 export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProps> = memo(
   function HiringInfoAttachmentUpload({ candidate, onCandidateUpdated }) {
+  const $ui = useAppUiText();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
 
@@ -42,10 +45,10 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
         await api.put(`/recruitment/candidates/${candidate.id}/documents`, { documents: allDocs });
 
         onCandidateUpdated?.({ documents: allDocs });
-        toast("Files Attached", `Uploaded ${files.length} document(s) to Hiring Record.`, "success");
+        toast(appUiText("Files Attached"), appUiText("Uploaded {{value0}} document(s) to Hiring Record.", { value0: (files.length) }), "success");
       } catch (err) {
         console.error("Hiring attachment error:", err);
-        toast("Upload Failed", err instanceof Error ? err.message : "Could not upload file", "error");
+        toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Could not upload file"), "error");
       } finally {
         setUploading(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -58,27 +61,27 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
       try {
         await api.put(`/recruitment/candidates/${candidate.id}/documents`, { documents: updatedDocs });
         onCandidateUpdated?.({ documents: updatedDocs });
-        toast("Removed", "File removed from hiring attachments", "info");
-      } catch (error) { toast("Error", error instanceof Error ? error.message : "Could not remove file", "error"); }
+        toast(appUiText("Removed"), appUiText("File removed from hiring attachments"), "info");
+      } catch (error) { toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not remove file"), "error"); }
     };
 
     return (
-      <div className="space-y-2 pt-3 border-t border-slate-100">
+      <div className="space-y-2 pt-3 border-t border-border">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-            <i className="ri-attachment-2 text-[#253C7D]" />
-            <span>Hiring Attachments ({hiringDocs.length})</span>
+          <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+            <i className="ri-attachment-2 text-primary" />
+            <span>{$ui("Hiring Attachments (")}{hiringDocs.length})</span>
           </div>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200/80 text-[#253C7D] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            title="Upload signed hiring forms, approvals or supporting attachments"
+            className="px-3 py-1.5 rounded-sm bg-blue-50 hover:bg-blue-100 border border-blue-200/80 text-primary text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            title={$ui("Upload signed hiring forms, approvals or supporting attachments")}
           >
             <i className={uploading ? "ri-loader-4-line animate-spin" : "ri-upload-cloud-2-line"} />
-            <span>{uploading ? "Uploading..." : "Upload File"}</span>
+            <span>{uploading ? $ui("Uploading...") : $ui("Upload File")}</span>
           </button>
 
           <input
@@ -96,24 +99,24 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
             {hiringDocs.map((doc: CandidateDocument, i: number) => (
               <div
                 key={doc.url || i}
-                className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium group"
+                className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-muted border border-border text-xs font-medium group"
               >
-                <i className={doc.name.endsWith(".pdf") ? "ri-file-pdf-fill text-rose-500" : "ri-file-text-line text-[#253C7D]"} />
+                <i className={doc.name.endsWith(".pdf") ? "ri-file-pdf-fill text-rose-500" : "ri-file-text-line text-primary"} />
                 <a
                   href={doc.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold text-slate-800 hover:text-[#253C7D] truncate max-w-[180px]"
+                  className="font-bold text-foreground hover:text-primary truncate max-w-[180px]"
                   title={doc.name}
                 >
                   {doc.name}
                 </a>
-                {doc.size && <span className="text-[10px] text-slate-400">({Math.round(doc.size / 1024)} KB)</span>}
+                {doc.size && <span className="text-[10px] text-muted-foreground">({Math.round(doc.size / 1024)}{" "}{$ui("KB)")}</span>}
                 <button
                   type="button"
                   onClick={() => handleDeleteDoc(doc.url)}
-                  className="text-slate-400 hover:text-rose-600 p-0.5 rounded cursor-pointer transition-colors"
-                  title="Remove attachment"
+                  className="text-muted-foreground hover:text-rose-600 p-0.5 rounded cursor-pointer transition-colors"
+                  title={$ui("Remove attachment")}
                 >
                   <i className="ri-close-line text-xs" />
                 </button>
@@ -121,7 +124,7 @@ export const HiringInfoAttachmentUpload: React.FC<HiringInfoAttachmentUploadProp
             ))}
           </div>
         ) : (
-          <p className="text-[11px] text-slate-400 italic">No files attached to this hiring record yet.</p>
+          <p className="text-[11px] text-muted-foreground italic">{$ui("No files attached to this hiring record yet.")}</p>
         )}
       </div>
     );

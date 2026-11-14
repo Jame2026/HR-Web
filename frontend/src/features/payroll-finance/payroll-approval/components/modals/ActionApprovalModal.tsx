@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { PayrollRun } from "../../types";
 import { fmtFull } from "../../payrollApprovalUtils";
@@ -21,6 +22,7 @@ export const ActionApprovalModal = memo(function ActionApprovalModal({
   acting,
   onConfirm,
 }: ActionApprovalModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen || !actionModal) return null;
 
   const isApprove = actionModal.action === "approve";
@@ -38,36 +40,36 @@ export const ActionApprovalModal = memo(function ActionApprovalModal({
               <i className={isApprove ? "ri-checkbox-circle-line text-xl" : "ri-close-circle-line text-xl"} />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-gray-900">
-                {isApprove ? "Sign Off Payroll Run" : "Reject Payroll Run"}
+              <h3 className="text-base font-extrabold text-foreground">
+                {isApprove ? $ui("Sign Off Payroll Run") : $ui("Reject Payroll Run")}
               </h3>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {actionModal.run.department} &middot; {actionModal.run.period}
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {actionModal.run.department}{" "}{$ui("&middot;")}{" "}{actionModal.run.period}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
-        <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 text-xs space-y-1.5 mb-4">
+        <div className="p-3.5 bg-muted rounded-2xl border border-border text-xs space-y-1.5 mb-4">
           <div className="flex justify-between">
-            <span className="text-gray-400">Total Net Amount:</span>
-            <span className="font-black text-[#253C7D]">{fmtFull(actionModal.run.total_net)}</span>
+            <span className="text-muted-foreground">{$ui("Total Net Amount:")}</span>
+            <span className="font-black text-primary">{$ui(fmtFull(actionModal.run.total_net))}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-400">Employee Headcount:</span>
-            <span className="font-bold text-gray-800">{actionModal.run.employee_count} Persons</span>
+            <span className="text-muted-foreground">{$ui("Employee Headcount:")}</span>
+            <span className="font-bold text-foreground">{actionModal.run.employee_count}{" "}{$ui("Persons")}</span>
           </div>
         </div>
 
         <div>
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            {isApprove ? "Approval Remarks (Optional)" : "Reason for Rejection *"}
+          <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+            {isApprove ? $ui("Approval Remarks (Optional)") : $ui("Reason for Rejection *")}
           </label>
           <textarea
             rows={3}
@@ -76,10 +78,10 @@ export const ActionApprovalModal = memo(function ActionApprovalModal({
             onChange={(e) => setActionNote(e.target.value)}
             placeholder={
               isApprove
-                ? "Add executive approval sign-off note..."
-                : "Provide specific details on why this batch cannot be authorized..."
+                ? $ui("Add executive approval sign-off note...")
+                : $ui("Provide specific details on why this batch cannot be authorized...")
             }
-            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium resize-none"
+            className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium resize-none"
           />
         </div>
 
@@ -87,10 +89,8 @@ export const ActionApprovalModal = memo(function ActionApprovalModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             disabled={acting || (!isApprove && !actionNote.trim())}
@@ -99,7 +99,7 @@ export const ActionApprovalModal = memo(function ActionApprovalModal({
               isApprove ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
             }`}
           >
-            {acting ? "Recording..." : isApprove ? "Confirm Approval" : "Confirm Rejection"}
+            {acting ? $ui("Recording...") : isApprove ? $ui("Confirm Approval") : $ui("Confirm Rejection")}
           </button>
         </div>
       </div>

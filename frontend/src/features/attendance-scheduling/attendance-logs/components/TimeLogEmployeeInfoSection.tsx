@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Employee } from "../types";
 import { formatBiometricId } from "@/lib/biometricUtils";
@@ -20,6 +21,7 @@ export const TimeLogEmployeeInfoSection = memo(function TimeLogEmployeeInfoSecti
   showSalary,
   setShowSalary,
 }: Props) {
+  const $ui = useAppUiText();
   const activeEmp = { ...(emp || {}), ...(empDetail || {}) };
   const fullName = formatKhmerFullName(activeEmp) || "Unknown Employee";
   const empBioId = formatBiometricId(
@@ -43,80 +45,76 @@ export const TimeLogEmployeeInfoSection = memo(function TimeLogEmployeeInfoSecti
 
   return (
     <div className="space-y-2">
-      <h3 className="text-xs font-bold text-[#253C7D] dark:text-sky-400 uppercase tracking-wider">
-        EMPLOYEE INFO
-      </h3>
+      <h3 className="text-xs font-bold text-primary dark:text-sky-400 uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
 
-      <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-2xs">
+      <div className="bg-white border border-border rounded-2xl p-6 shadow-2xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
           {/* Avatar + Employed Badge */}
           <div className="flex flex-col items-center shrink-0">
-            <div className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 flex items-center justify-center overflow-hidden text-slate-400">
+            <div className="w-20 h-20 rounded-full bg-muted border-2 border-border flex items-center justify-center overflow-hidden text-muted-foreground">
               {emp?.avatar_url || empDetail?.avatar_url ? (
                 <img src={emp?.avatar_url || empDetail?.avatar_url} alt="" className="w-full h-full object-cover" />
               ) : (
-                <svg className="w-12 h-12 fill-current text-slate-300 dark:text-slate-600" viewBox="0 0 24 24">
+                <svg className="w-12 h-12 fill-current text-slate-300 dark:text-foreground" viewBox="0 0 24 24">
                   <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                 </svg>
               )}
             </div>
-            <span className="mt-2 px-3 py-0.5 rounded-full text-[10px] font-bold text-white bg-emerald-500 shadow-2xs uppercase tracking-tight">
-              Employed
-            </span>
+            <span className="mt-2 px-3 py-0.5 rounded-full text-[10px] font-bold text-white bg-emerald-500 shadow-2xs uppercase tracking-tight">{$ui("Employed")}</span>
           </div>
 
           {/* Details 3 Columns */}
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
             {/* Column 1 */}
             <div>
-              <h2 className="font-bold text-gray-900 dark:text-slate-100 text-sm leading-tight mb-3">
+              <h2 className="font-bold text-foreground text-sm leading-tight mb-3">
                 {fullName}
               </h2>
               <div className="mb-3">
-                <p className="font-bold text-gray-800 dark:text-slate-200 font-mono">{empCode}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Employee Code</p>
+                <p className="font-bold text-foreground font-mono">{empCode}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Employee Code")}</p>
               </div>
               <div className="mb-3">
-                <p className="font-bold text-gray-800 dark:text-slate-200 leading-tight">{designation}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Position</p>
+                <p className="font-bold text-foreground leading-tight">{designation}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Position")}</p>
               </div>
               <div className="mb-3">
-                <p className="font-bold text-gray-800 dark:text-slate-200 leading-tight">{division}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Division</p>
+                <p className="font-bold text-foreground leading-tight">{division}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Division")}</p>
               </div>
               <div>
-                <p className="font-bold text-gray-800 dark:text-slate-200 uppercase tracking-tight">{department}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Department</p>
+                <p className="font-bold text-foreground uppercase tracking-tight">{department}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Department")}</p>
               </div>
             </div>
 
             {/* Column 2 */}
             <div className="sm:pt-8">
               <div className="mb-3">
-                <p className="font-bold text-gray-800 dark:text-slate-200">{supervisor}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Supervisor</p>
+                <p className="font-bold text-foreground">{supervisor}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Supervisor")}</p>
               </div>
               <div className="mb-3">
-                <p className="font-bold text-gray-800 dark:text-slate-200 uppercase">{employeeType}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Employee Type</p>
+                <p className="font-bold text-foreground uppercase">{employeeType}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Employee Type")}</p>
               </div>
               <div>
-                <p className="font-bold text-gray-800 dark:text-slate-200 uppercase">{contractType}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Contract Type</p>
+                <p className="font-bold text-foreground uppercase">{contractType}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Contract Type")}</p>
               </div>
             </div>
 
             {/* Column 3 */}
             <div className="sm:pt-8">
               <div className="mb-3">
-                <p className="font-bold text-gray-800 dark:text-slate-200">{site}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Site</p>
+                <p className="font-bold text-foreground">{site}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Site")}</p>
               </div>
 
               <div className="mb-3">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-bold text-gray-800 dark:text-slate-200">
-                    {showSalary ? formattedSalary : `${currency} *****`}
+                  <span className="font-bold text-foreground">
+                    {showSalary ? formattedSalary : $ui("{{value0}} *****", { value0: (currency) })}
                   </span>
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#2563EB] text-white">
                     {frequency}
@@ -127,18 +125,18 @@ export const TimeLogEmployeeInfoSection = memo(function TimeLogEmployeeInfoSecti
                   <button
                     type="button"
                     onClick={() => setShowSalary((p) => !p)}
-                    className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer text-xs"
-                    title={showSalary ? "Hide Rate" : "Show Rate"}
+                    className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer text-xs"
+                    title={showSalary ? $ui("Hide Rate") : $ui("Show Rate")}
                   >
                     <i className={showSalary ? "ri-eye-off-line" : "ri-eye-line"} />
                   </button>
                 </div>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Rate</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Rate")}</p>
               </div>
 
               <div>
-                <p className="font-bold text-gray-800 dark:text-slate-200">{joiningDate}</p>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">Joining Date</p>
+                <p className="font-bold text-foreground">{joiningDate}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Joining Date")}</p>
               </div>
             </div>
           </div>

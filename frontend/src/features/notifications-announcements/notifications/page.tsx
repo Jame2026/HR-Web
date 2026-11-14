@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { NotificationsHeader } from "./components/NotificationsHeader";
 import { NotificationsFilterBar } from "./components/NotificationsFilterBar";
 import { NotificationsBulkActionBar } from "./components/NotificationsBulkActionBar";
@@ -8,6 +9,7 @@ import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShi
 import { useNotifications } from "./hooks/useNotifications";
 
 export default function Notifications() {
+  const $ui = useAppUiText();
   const {
     loading,
     permLoading,
@@ -47,8 +49,8 @@ export default function Notifications() {
   if (loading || permLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB]">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading notifications...</p>
+        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading notifications...")}</p>
       </div>
     );
   }

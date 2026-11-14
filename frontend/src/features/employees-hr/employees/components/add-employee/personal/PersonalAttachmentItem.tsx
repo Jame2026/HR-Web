@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmployeePersonalAttachment } from "../../../types";
 
@@ -12,6 +13,7 @@ export const PersonalAttachmentItem = memo(function PersonalAttachmentItem({
   idx,
   onRemove,
 }: PersonalAttachmentItemProps) {
+  const $ui = useAppUiText();
   const isObj = typeof fileItem === "object" && fileItem !== null;
   const name = isObj ? fileItem.name : String(fileItem);
   const url = isObj ? fileItem.url : "";
@@ -26,28 +28,27 @@ export const PersonalAttachmentItem = memo(function PersonalAttachmentItem({
   };
 
   return (
-    <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/90 border border-slate-200 text-xs text-slate-800 hover:border-slate-300 hover:bg-white transition-all shadow-2xs group">
+    <div className="flex items-center justify-between p-3 rounded-xl bg-muted border border-border text-xs text-foreground hover:border-input hover:bg-white transition-all shadow-2xs group">
       <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
-        <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#253C7D] flex items-center justify-center shrink-0 border border-blue-100">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0 border border-blue-100">
           {name.toLowerCase().endsWith(".pdf") ? (
             <i className="ri-file-pdf-line text-base text-rose-500" />
           ) : name.match(/\.(jpg|jpeg|png|webp)$/i) ? (
             <i className="ri-image-line text-base text-emerald-600" />
           ) : (
-            <i className="ri-file-text-line text-base text-[#253C7D]" />
+            <i className="ri-file-text-line text-base text-primary" />
           )}
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold text-slate-800 text-xs leading-tight">
+          <p className="truncate font-bold text-foreground text-xs leading-tight">
             {name}
           </p>
-          <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-            {size ? <span>{formatFileSize(size)}</span> : null}
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+            {size ? <span>{$ui(formatFileSize(size))}</span> : null}
             {isS3Url && (
               <span className="inline-flex items-center gap-0.5 text-amber-600 font-bold bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/50">
-                <i className="ri-cloud-line text-[10px]" /> AWS S3
-              </span>
+                <i className="ri-cloud-line text-[10px]" />{$ui("AWS S3")}</span>
             )}
           </div>
         </div>
@@ -59,8 +60,8 @@ export const PersonalAttachmentItem = memo(function PersonalAttachmentItem({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-1.5 text-slate-400 hover:text-[#253C7D] hover:bg-blue-50 rounded-lg transition-colors inline-flex items-center"
-            title="Open / Download Document from AWS S3"
+            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-blue-50 rounded-lg transition-colors inline-flex items-center"
+            title={$ui("Open / Download Document from AWS S3")}
           >
             <i className="ri-external-link-line text-sm" />
           </a>
@@ -68,8 +69,8 @@ export const PersonalAttachmentItem = memo(function PersonalAttachmentItem({
         <button
           type="button"
           onClick={() => onRemove(idx)}
-          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-          title="Remove Attachment"
+          className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+          title={$ui("Remove Attachment")}
         >
           <i className="ri-delete-bin-line text-sm" />
         </button>

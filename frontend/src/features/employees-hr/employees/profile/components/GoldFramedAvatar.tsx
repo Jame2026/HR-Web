@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 
@@ -15,6 +16,7 @@ export const GoldFramedAvatar = memo(function GoldFramedAvatar({
   size = "lg",
   className = "",
 }: GoldFramedAvatarProps) {
+  const $ui = useAppUiText();
   const standardSizeClass = {
     sm: "w-16 h-16",
     md: "w-24 h-24",
@@ -26,11 +28,11 @@ export const GoldFramedAvatar = memo(function GoldFramedAvatar({
     <div
       className={`relative inline-flex items-center justify-center select-none shrink-0 ${standardSizeClass} ${className}`}
     >
-      <div className="w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center border-2 border-slate-200 dark:border-slate-700 shadow-md">
+      <div className="w-full h-full rounded-full overflow-hidden bg-muted flex items-center justify-center border-2 border-border shadow-md">
         {avatarUrl ? (
           <img
             src={avatarUrl}
-            alt="Profile Avatar"
+            alt={$ui("Profile Avatar")}
             className="w-full h-full object-cover object-center"
           />
         ) : (

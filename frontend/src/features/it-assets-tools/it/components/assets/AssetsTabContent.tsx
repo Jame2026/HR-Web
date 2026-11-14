@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ITAsset } from "../../types";
 import { AssetCard } from "./AssetCard";
@@ -28,6 +29,7 @@ export const AssetsTabContent = memo(function AssetsTabContent({
   onToggleSelect,
   onToggleSelectAll,
 }: AssetsTabContentProps) {
+  const $ui = useAppUiText();
   return (
     <div>
       {/* Main Asset Data matching Screenshot 1 */}
@@ -42,21 +44,17 @@ export const AssetsTabContent = memo(function AssetsTabContent({
           onToggleSelectAll={onToggleSelectAll}
         />
       ) : assets.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-sm border border-slate-200 shadow-2xs">
-          <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-sm flex items-center justify-center text-2xl mx-auto mb-2.5">
+        <div className="text-center py-16 bg-white rounded-sm border border-border shadow-2xs">
+          <div className="w-12 h-12 bg-muted text-muted-foreground rounded-sm flex items-center justify-center text-2xl mx-auto mb-2.5">
             <i className="ri-macbook-line" />
           </div>
-          <h3 className="text-sm font-semibold text-slate-800">No IT Assets Found</h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            No hardware devices match your filter criteria.
-          </p>
+          <h3 className="text-sm font-semibold text-foreground">{$ui("No IT Assets Found")}</h3>
+          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No hardware devices match your filter criteria.")}</p>
           {canManage && (
             <button
               onClick={onOpenAssetModal}
-              className="mt-3 px-3.5 py-1.5 bg-[#253C7D] text-white text-xs font-semibold rounded-sm shadow-2xs hover:bg-[#1E2E5D] transition-all cursor-pointer"
-            >
-              + Register New Asset
-            </button>
+              className="mt-3 px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-sm shadow-2xs hover:bg-[#1E2E5D] transition-all cursor-pointer"
+            >{$ui("+ Register New Asset")}</button>
           )}
         </div>
       ) : (

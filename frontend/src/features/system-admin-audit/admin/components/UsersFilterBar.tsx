@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect, useMemo } from "react";
 
 interface BranchOption {
@@ -27,6 +28,7 @@ interface FlyoutPanelProps {
 }
 
 function UsersFilterFlyoutPanel({ items, selectedValues, onApply, onReset }: FlyoutPanelProps) {
+  const $ui = useAppUiText();
   const [pending, setPending] = useState<Set<string>>(() => new Set(selectedValues));
 
   const itemsKey = items.map((i) => i.id).join(",");
@@ -52,55 +54,55 @@ function UsersFilterFlyoutPanel({ items, selectedValues, onApply, onReset }: Fly
   };
 
   return (
-    <div className="w-56 py-2 px-2.5 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
-      <div className="max-h-64 overflow-y-auto space-y-1 pr-1 text-xs text-slate-700 dark:text-slate-300">
-        <label className="flex items-center gap-2 px-1.5 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 rounded cursor-pointer select-none">
+    <div className="w-56 py-2 px-2.5 flex flex-col bg-white border-r border-border">
+      <div className="max-h-64 overflow-y-auto space-y-1 pr-1 text-xs text-foreground">
+        <label className="flex items-center gap-2 px-1.5 py-1 hover:bg-accent rounded cursor-pointer select-none">
           <input
             type="checkbox"
             checked={allSelected}
             onChange={handleToggleAll}
-            className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+            className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
           />
-          <span className="font-semibold text-slate-800 dark:text-slate-100">All</span>
+          <span className="font-semibold text-foreground">{$ui("All")}</span>
         </label>
 
         {items.map((item) => (
           <label
             key={item.id}
-            className="flex items-center gap-2 px-1.5 py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded cursor-pointer select-none"
+            className="flex items-center gap-2 px-1.5 py-0.5 hover:bg-accent rounded cursor-pointer select-none"
           >
             <input
               type="checkbox"
               checked={pending.has(item.id)}
               onChange={() => handleToggleItem(item.id)}
-              className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+              className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
             />
             <span
-              className={`truncate ${item.isSite ? "text-slate-500 dark:text-slate-400 pl-2" : "font-medium text-slate-800 dark:text-slate-200"}`}
-              title={item.label}
+              className={`truncate ${item.isSite ? "text-muted-foreground pl-2" : "font-medium text-foreground"}`}
+              title={$ui(item.label)}
             >
-              {item.label}
+              {$ui(item.label)}
             </span>
           </label>
         ))}
       </div>
 
-      <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center gap-2">
+      <div className="mt-2.5 pt-2 border-t border-border flex items-center gap-2">
         <button
           type="button"
           onClick={() => onApply(allSelected ? [] : Array.from(pending))}
-          className="flex-1 px-3 py-1.5 bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-semibold rounded flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          className="flex-1 px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-semibold rounded flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
         >
           <i className="ri-filter-3-fill text-xs" />
-          <span>Apply</span>
+          <span>{$ui("Apply")}</span>
         </button>
         <button
           type="button"
           onClick={() => { setPending(new Set()); onReset(); }}
-          className="px-3 py-1.5 bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-medium rounded flex items-center justify-center gap-1 transition-colors cursor-pointer"
+          className="px-3 py-1.5 bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-foreground text-xs font-medium rounded flex items-center justify-center gap-1 transition-colors cursor-pointer"
         >
           <i className="ri-refresh-line text-xs" />
-          <span>Reset</span>
+          <span>{$ui("Reset")}</span>
         </button>
       </div>
     </div>
@@ -116,6 +118,7 @@ export const UsersFilterBar = memo(function UsersFilterBar({
   isSuperAdmin,
   branches,
 }: UsersFilterBarProps) {
+  const $ui = useAppUiText();
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const flyoutRef = useRef<HTMLDivElement>(null);
 
@@ -167,24 +170,24 @@ export const UsersFilterBar = memo(function UsersFilterBar({
   }, [hasActiveFilter, selectedIds, flyoutItems]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
+    <div className="bg-white border border-border rounded-2xl p-3.5 shadow-2xs">
       {/* Search + Filter flyout button */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         {/* Search */}
         <div className="relative flex-1 w-full">
-          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400 text-sm" />
+          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search user by name, email, role, or branch..."
-            className="w-full pl-9 pr-8 py-2 border border-gray-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#253C7D]/20 dark:focus:ring-sky-500/20 focus:border-[#253C7D] dark:focus:border-sky-500 transition-all"
+            placeholder={$ui("Search user by name, email, role, or branch...")}
+            className="w-full pl-9 pr-8 py-2 border border-border rounded-xl text-xs bg-white text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 dark:focus:ring-sky-500/20 focus:border-primary dark:focus:border-sky-500 transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 p-0.5"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 p-0.5"
             >
               <i className="ri-close-line text-sm" />
             </button>
@@ -199,12 +202,12 @@ export const UsersFilterBar = memo(function UsersFilterBar({
               onClick={() => setFlyoutOpen((o) => !o)}
               className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 flyoutOpen || hasActiveFilter
-                  ? "border-[#253C7D] bg-[#253C7D] text-white shadow-xs"
-                  : "border-[#253C7D]/40 text-[#253C7D] dark:text-sky-400 bg-white dark:bg-slate-800 hover:bg-[#253C7D]/5 dark:hover:bg-slate-700"
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-primary/40 text-primary dark:text-sky-400 bg-white hover:bg-primary/5 dark:hover:bg-slate-700"
               }`}
             >
               <i className="ri-building-line text-xs" />
-              <span>{hasActiveFilter ? (activePillLabel ?? "Filter") : "Filter by BU / Site"}</span>
+              <span>{hasActiveFilter ? (activePillLabel ?? $ui("Filter")) : $ui("Filter by BU / Site")}</span>
               {hasActiveFilter ? (
                 <button
                   type="button"
@@ -221,7 +224,7 @@ export const UsersFilterBar = memo(function UsersFilterBar({
             {flyoutOpen && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 top-10 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 top-10 bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
               >
                 <UsersFilterFlyoutPanel
                   items={flyoutItems}

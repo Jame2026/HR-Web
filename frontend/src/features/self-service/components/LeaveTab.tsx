@@ -42,7 +42,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-40">
-        <div className="w-7 h-7 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -58,7 +58,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
                 ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                 : toast.type === "error"
                 ? "bg-rose-50 text-rose-800 border-rose-200"
-                : "bg-slate-50 text-slate-800 border-slate-200"
+                : "bg-muted text-foreground border-border"
             }`}
           >
             <i
@@ -67,7 +67,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
                   ? "ri-checkbox-circle-fill text-emerald-600"
                   : toast.type === "error"
                   ? "ri-error-warning-fill text-rose-600"
-                  : "ri-information-fill text-slate-600"
+                  : "ri-information-fill text-foreground"
               }`}
             />
             <span>{toast.message}</span>
@@ -107,7 +107,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
               ? "bg-emerald-50 text-emerald-800 border-emerald-200"
               : toast.type === "error"
               ? "bg-rose-50 text-rose-800 border-rose-200"
-              : "bg-slate-50 text-slate-800 border-slate-200"
+              : "bg-muted text-foreground border-border"
           }`}
         >
           <i
@@ -116,7 +116,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
                 ? "ri-checkbox-circle-fill text-emerald-600"
                 : toast.type === "error"
                 ? "ri-error-warning-fill text-rose-600"
-                : "ri-information-fill text-slate-600"
+                : "ri-information-fill text-foreground"
             }`}
           />
           <span>{toast.message}</span>

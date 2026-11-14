@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -33,6 +35,7 @@ export function EmployeeOnDevicesTab({
   syncingDeviceId,
   onRefresh,
 }: EmployeeOnDevicesTabProps) {
+  const $ui = useAppUiText();
   const [selectedTargetDeviceId, setSelectedTargetDeviceId] = useState<string>(
     devices[0]?.id || ""
   );
@@ -62,12 +65,12 @@ export function EmployeeOnDevicesTab({
       const trimmed = assignPinInput.trim();
       // The server checks the format and that no one else already has this ID.
       await api.put(`/terminal/employees/${assigningEmp.id}/device-user-id`, { biometric_user_id: trimmed || null });
-      toast("Saved", `Device User ID updated for ${assigningEmp.first_name || "employee"}`, "success");
+      toast(appUiText("Saved"), appUiText("Device User ID updated for {{value0}}", { value0: (assigningEmp.first_name || "employee") }), "success");
       setAssigningEmp(null);
       if (onRefresh) onRefresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update Device ID";
-      toast("Error", msg, "error");
+      toast(appUiText("Error"), msg, "error");
     } finally {
       setSavingPin(false);
     }
@@ -178,19 +181,17 @@ export function EmployeeOnDevicesTab({
   return (
     <div className="space-y-4">
       {/* Control bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-xl border border-gray-200/80 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-2xs">
+      <div className="bg-white p-4 sm:p-5 rounded-xl border border-border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-2xs">
         <div className="flex flex-wrap items-center gap-3">
           {/* Target Terminal selector */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
-              Target Terminal:
-            </span>
+            <span className="text-xs font-semibold text-foreground whitespace-nowrap">{$ui("Target Terminal:")}</span>
             <select
               value={selectedTargetDeviceId}
               onChange={(e) => setSelectedTargetDeviceId(e.target.value)}
-              className="text-xs px-2.5 py-1.5 h-8 rounded border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer max-w-[260px] truncate"
+              className="text-xs px-2.5 py-1.5 h-8 rounded border border-border bg-muted dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer max-w-[260px] truncate"
             >
-              {devices.length === 0 && <option value="">No Terminals Registered</option>}
+              {devices.length === 0 && <option value="">{$ui("No Terminals Registered")}</option>}
               {devices.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.device_name} ({d.device_serial})
@@ -201,15 +202,13 @@ export function EmployeeOnDevicesTab({
 
           {/* Site Filter (default: KampongThom) */}
           <div className="flex items-center gap-1">
-            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
-              Site:
-            </span>
+            <span className="text-xs font-semibold text-foreground whitespace-nowrap">{$ui("Site:")}</span>
             <select
               value={selectedSite}
               onChange={(e) => setSelectedSite(e.target.value)}
               className="text-xs px-2.5 py-1.5 h-8 rounded border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/40 text-[#1976D2] dark:text-sky-300 font-semibold focus:outline-none cursor-pointer"
             >
-              <option value="all">All Sites</option>
+              <option value="all">{$ui("All Sites")}</option>
               {sites.map((site) => (
                 <option key={site} value={site}>
                   {site}
@@ -221,15 +220,13 @@ export function EmployeeOnDevicesTab({
           {/* Department filter */}
           {departments.length > 0 && (
             <div className="flex items-center gap-1">
-              <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
-                Dept:
-              </span>
+              <span className="text-xs font-semibold text-foreground whitespace-nowrap">{$ui("Dept:")}</span>
               <select
                 value={selectedDepartment}
                 onChange={(e) => setSelectedDepartment(e.target.value)}
-                className="text-xs px-2.5 py-1.5 h-8 rounded border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white focus:outline-none cursor-pointer"
+                className="text-xs px-2.5 py-1.5 h-8 rounded border border-border bg-white dark:text-white focus:outline-none cursor-pointer"
               >
-                <option value="all">All Departments</option>
+                <option value="all">{$ui("All Departments")}</option>
                 {departments.map((dept) => (
                   <option key={dept} value={dept}>
                     {dept}
@@ -242,16 +239,16 @@ export function EmployeeOnDevicesTab({
 
         {/* Action buttons */}
         <div className="flex flex-wrap items-center gap-2 self-end md:self-auto">
-          <div className="mr-1 flex items-center gap-2 border-r border-gray-200 pr-3 dark:border-slate-700">
+          <div className="mr-1 flex items-center gap-2 border-r border-border pr-3 dark:border-slate-700">
             <button
               type="button"
               disabled={exportRows.length === 0}
               onClick={() => {
                 if (!exportEmployeeDevicesPDF(exportRows)) {
-                  toast("Pop-up Blocked", "Allow pop-ups to print or save the employee device report as PDF.", "warning");
+                  toast(appUiText("Pop-up Blocked"), appUiText("Allow pop-ups to print or save the employee device report as PDF."), "warning");
                 }
               }}
-              title={`Export ${exportRows.length} filtered employee record(s) to PDF`}
+              title={$ui("Export {{value0}} filtered employee record(s) to PDF", { value0: (exportRows.length) })}
               className="px-3 py-1.5 h-8 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded border border-rose-200 dark:border-rose-900 cursor-pointer transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <i className="ri-file-pdf-2-line" /> PDF
@@ -262,12 +259,12 @@ export function EmployeeOnDevicesTab({
               onClick={() => {
                 try {
                   exportEmployeeDevicesXLSX(exportRows);
-                  toast("Export Complete", "Employee on devices report exported to Excel.", "success");
+                  toast(appUiText("Export Complete"), appUiText("Employee on devices report exported to Excel."), "success");
                 } catch (error) {
-                  toast("Export Failed", error instanceof Error ? error.message : "Could not export Excel file.", "error");
+                  toast(appUiText("Export Failed"), error instanceof Error ? error.message : appUiText("Could not export Excel file."), "error");
                 }
               }}
-              title={`Export ${exportRows.length} filtered employee record(s) to Excel`}
+              title={$ui("Export {{value0}} filtered employee record(s) to Excel", { value0: (exportRows.length) })}
               className="px-3 py-1.5 h-8 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded border border-emerald-200 dark:border-emerald-900 cursor-pointer transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <i className="ri-file-excel-2-line" /> Excel
@@ -278,20 +275,20 @@ export function EmployeeOnDevicesTab({
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="px-2.5 py-1.5 h-8 text-xs font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 cursor-pointer transition-colors inline-flex items-center"
+              className="px-2.5 py-1.5 h-8 text-xs font-medium text-foreground hover:bg-accent rounded border border-border cursor-pointer transition-colors inline-flex items-center"
             >
-              {selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : `Select All (${visibleEmployees.length})`}
+              {selectedEmpIds.length === visibleEmployees.length ? $ui("Deselect All") : $ui("Select All ({{value0}})", { value0: (visibleEmployees.length) })}
             </button>
           )}
 
             <button
               type="button"
               onClick={onAutoAssignPins}
-              title="Auto assign incremental biometric PINs to employees missing them"
-              className="px-2.5 py-1.5 h-8 text-xs font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+              title={$ui("Auto assign incremental biometric PINs to employees missing them")}
+              className="px-2.5 py-1.5 h-8 text-xs font-medium text-foreground hover:bg-accent rounded border border-border cursor-pointer inline-flex items-center gap-1.5 transition-colors"
             >
               <i className="ri-magic-line text-[11px] text-purple-600" />
-              <span className="hidden sm:inline">Auto-Assign PINs</span>
+              <span className="hidden sm:inline">{$ui("Auto-Assign PINs")}</span>
             </button>
 
           {targetDevice && (
@@ -310,8 +307,8 @@ export function EmployeeOnDevicesTab({
               />
               <span>
                 {isSyncing
-                  ? "Syncing..."
-                  : `Sync Selected (${selectedEmpIds.length})`}
+                  ? $ui("Syncing...")
+                  : $ui("Sync Selected ({{value0}})", { value0: (selectedEmpIds.length) })}
               </span>
             </button>
           )}
@@ -319,10 +316,10 @@ export function EmployeeOnDevicesTab({
       </div>
 
       {/* Employees Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
+      <div className="bg-white rounded-xl border border-border overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50/80 dark:bg-slate-800/60 text-gray-600 dark:text-slate-300 font-semibold border-b border-gray-200/80 dark:border-slate-800">
+            <thead className="bg-muted text-foreground font-semibold border-b border-border">
               <tr>
                 <th className="py-2.5 px-3 w-8 text-center">
                   <input
@@ -332,32 +329,28 @@ export function EmployeeOnDevicesTab({
                       selectedEmpIds.length === visibleEmployees.length
                     }
                     onChange={toggleSelectAll}
-                    className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer w-3.5 h-3.5"
-                    title={selectedEmpIds.length === visibleEmployees.length ? "Deselect All" : "Select All"}
+                    className="rounded border-input text-primary focus:ring-0 cursor-pointer w-3.5 h-3.5"
+                    title={selectedEmpIds.length === visibleEmployees.length ? $ui("Deselect All") : $ui("Select All")}
                   />
                 </th>
-                <th className="py-2.5 px-3 w-10 text-center text-xs">No.</th>
-                <th className="py-2.5 px-3 text-xs">Device User ID</th>
-                <th className="py-2.5 px-3 text-xs">Employee</th>
-                <th className="py-2.5 px-3 text-xs">Department</th>
-                <th className="py-2.5 px-3 text-xs">BU / Clock Site</th>
-                <th className="py-2.5 px-3 text-xs">Enrollment Status</th>
-                <th className="py-2.5 px-3 text-xs text-right">Actions</th>
+                <th className="py-2.5 px-3 w-10 text-center text-xs">{$ui("No.")}</th>
+                <th className="py-2.5 px-3 text-xs">{$ui("Device User ID")}</th>
+                <th className="py-2.5 px-3 text-xs">{$ui("Employee")}</th>
+                <th className="py-2.5 px-3 text-xs">{$ui("Department")}</th>
+                <th className="py-2.5 px-3 text-xs">{$ui("BU / Clock Site")}</th>
+                <th className="py-2.5 px-3 text-xs">{$ui("Enrollment Status")}</th>
+                <th className="py-2.5 px-3 text-xs text-right">{$ui("Actions")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-border">
               {loading && employees.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 px-3 text-center text-gray-400">
-                    <i className="ri-loader-4-line animate-spin text-lg mr-2 inline-block" />
-                    Loading employees...
-                  </td>
+                  <td colSpan={8} className="py-8 px-3 text-center text-muted-foreground">
+                    <i className="ri-loader-4-line animate-spin text-lg mr-2 inline-block" />{$ui("Loading employees...")}</td>
                 </tr>
               ) : visibleEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 px-3 text-center text-gray-400 italic">
-                    No active employees found matching criteria.
-                  </td>
+                  <td colSpan={8} className="py-8 px-3 text-center text-muted-foreground italic">{$ui("No active employees found matching criteria.")}</td>
                 </tr>
               ) : (
                 visibleEmployees.map((emp, index) => {
@@ -370,7 +363,7 @@ export function EmployeeOnDevicesTab({
                   return (
                     <tr
                       key={emp.id}
-                      className={`hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors ${
+                      className={`hover:bg-accent transition-colors ${
                         isSelected ? "bg-blue-50/40 dark:bg-blue-950/20" : ""
                       }`}
                     >
@@ -379,19 +372,19 @@ export function EmployeeOnDevicesTab({
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectEmp(emp.id)}
-                          className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer w-3.5 h-3.5"
+                          className="rounded border-input text-primary focus:ring-0 cursor-pointer w-3.5 h-3.5"
                         />
                       </td>
 
                       {/* Row Sequence No. */}
-                      <td className="py-2 px-3 text-center font-medium text-gray-400 dark:text-slate-400 select-none text-xs">
+                      <td className="py-2 px-3 text-center font-medium text-muted-foreground select-none text-xs">
                         {index + 1}
                       </td>
 
                       {/* Device-specific numeric ID */}
                       <td className="py-2 px-3 font-mono">
                         {hasDeviceUserId ? (
-                          <span className="font-bold text-gray-900 dark:text-white px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs">
+                          <span className="font-bold text-foreground px-2 py-0.5 rounded bg-muted border border-border text-xs">
                             {deviceUserId}
                           </span>
                         ) : (
@@ -399,9 +392,9 @@ export function EmployeeOnDevicesTab({
                             type="button"
                             onClick={() => handleOpenAssignId(emp)}
                             className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 underline italic text-xs cursor-pointer inline-flex items-center gap-1 group"
-                            title="Click to assign Device ID"
+                            title={$ui("Click to assign Device ID")}
                           >
-                            <span>Not mapped</span>
+                            <span>{$ui("Not mapped")}</span>
                             <i className="ri-edit-line text-[11px] opacity-70 group-hover:opacity-100" />
                           </button>
                         )}
@@ -417,16 +410,16 @@ export function EmployeeOnDevicesTab({
                               className="w-7 h-7 rounded-full object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-slate-700 text-[#253C7D] dark:text-[#29ABE2] font-bold text-[10px] flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-slate-700 text-primary dark:text-primary font-bold text-[10px] flex items-center justify-center shrink-0">
                               {emp.first_name?.[0]}
                               {emp.last_name?.[0]}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 dark:text-white truncate text-xs leading-normal">
+                            <p className="font-semibold text-foreground truncate text-xs leading-normal">
                               {fullName}
                             </p>
-                            <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate leading-normal">
+                            <p className="text-[11px] text-muted-foreground truncate leading-normal">
                               {emp.employee_code || emp.email}
                             </p>
                           </div>
@@ -434,17 +427,17 @@ export function EmployeeOnDevicesTab({
                       </td>
 
                       {/* Department */}
-                      <td className="py-2 px-3 text-gray-700 dark:text-slate-300 text-xs">
-                        {emp.department || emp.departments?.name || "General"}
+                      <td className="py-2 px-3 text-foreground text-xs">
+                        {emp.department || emp.departments?.name || $ui("General")}
                       </td>
 
                       {/* Branch & Site */}
                       <td className="py-2 px-3 text-xs">
                         <div>
-                          <p className="font-semibold text-gray-900 dark:text-slate-100 leading-normal">
-                            {emp.branches?.name || "PINEX AGRO CO., LTD"}
+                          <p className="font-semibold text-foreground leading-normal">
+                            {emp.branches?.name || $ui("PINEX AGRO CO., LTD")}
                           </p>
-                          <p className="text-[11px] text-gray-500 dark:text-slate-400 font-normal leading-normal">
+                          <p className="text-[11px] text-muted-foreground font-normal leading-normal">
                             {siteName}
                           </p>
                         </div>
@@ -454,13 +447,9 @@ export function EmployeeOnDevicesTab({
                       <td className="py-2 px-3">
                         {hasDeviceUserId ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Device ID assigned
-                          </span>
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{$ui("Device ID assigned")}</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                            Device ID required
-                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">{$ui("Device ID required")}</span>
                         )}
                       </td>
 
@@ -478,11 +467,11 @@ export function EmployeeOnDevicesTab({
                                   current === emp.id ? null : emp.id
                                 )
                               }
-                              title={`Actions for ${fullName}`}
+                              title={$ui("Actions for {{value0}}", { value0: (fullName) })}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors cursor-pointer ${
                                 openActionEmployeeId === emp.id
                                   ? "bg-[#2196F3] text-white border border-[#2196F3]"
-                                  : "bg-white dark:bg-slate-900 text-[#2196F3] border border-[#2196F3] hover:bg-[#2196F3]/10"
+                                  : "bg-white text-[#2196F3] border border-[#2196F3] hover:bg-[#2196F3]/10"
                               }`}
                             >
                               <i className="ri-settings-3-fill text-xs" />
@@ -490,7 +479,7 @@ export function EmployeeOnDevicesTab({
                             </button>
 
                             {openActionEmployeeId === emp.id && (
-                              <div className="absolute right-0 top-full mt-1 z-40 w-56 overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 text-left shadow-xl animate-in fade-in zoom-in-95 duration-100 font-sans">
+                              <div className="absolute right-0 top-full mt-1 z-40 w-56 overflow-hidden rounded-lg border border-border bg-white py-1.5 text-left shadow-xl animate-in fade-in zoom-in-95 duration-100 font-sans">
                                 {/* 0. Assign / Edit Device User ID */}
                                 <button
                                   type="button"
@@ -498,10 +487,10 @@ export function EmployeeOnDevicesTab({
                                     setOpenActionEmployeeId(null);
                                     handleOpenAssignId(emp);
                                   }}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
-                                  <i className="ri-id-card-line text-sm text-gray-500 dark:text-slate-400 shrink-0" />
-                                  <span>{hasDeviceUserId ? "Edit Device ID" : "Assign Device ID"}</span>
+                                  <i className="ri-id-card-line text-sm text-muted-foreground shrink-0" />
+                                  <span>{hasDeviceUserId ? $ui("Edit Device ID") : $ui("Assign Device ID")}</span>
                                 </button>
 
                                 {/* 1. Enroll Employee */}
@@ -512,10 +501,10 @@ export function EmployeeOnDevicesTab({
                                     onSyncEmployees(targetDevice, [emp.id]);
                                   }}
                                   disabled={!hasDeviceUserId}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
                                   <svg
-                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    className="w-4 h-4 text-muted-foreground shrink-0"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -527,7 +516,7 @@ export function EmployeeOnDevicesTab({
                                     <polyline points="19 4 19 8 15 8" />
                                     <polyline points="5 20 5 16 9 16" />
                                   </svg>
-                                  <span>Enroll Employee</span>
+                                  <span>{$ui("Enroll Employee")}</span>
                                 </button>
 
                                 {/* 2. Unenroll Employee */}
@@ -538,10 +527,10 @@ export function EmployeeOnDevicesTab({
                                     if (deviceUserId) onRemoveEmployee(targetDevice, deviceUserId, fullName);
                                   }}
                                   disabled={!hasDeviceUserId}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
                                   <svg
-                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    className="w-4 h-4 text-muted-foreground shrink-0"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -554,7 +543,7 @@ export function EmployeeOnDevicesTab({
                                     <circle cx="12" cy="13" r="3.5" />
                                     <line x1="10" y1="13" x2="14" y2="13" />
                                   </svg>
-                                  <span>Unenroll Employee</span>
+                                  <span>{$ui("Unenroll Employee")}</span>
                                 </button>
 
                                 {/* 3. Register Fingerprint */}
@@ -565,10 +554,10 @@ export function EmployeeOnDevicesTab({
                                     setFingerprintEmp(emp);
                                     setIsFingerprintModalOpen(true);
                                   }}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
                                   <svg
-                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    className="w-4 h-4 text-muted-foreground shrink-0"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -580,7 +569,7 @@ export function EmployeeOnDevicesTab({
                                     <line x1="12" y1="8" x2="12" y2="16" />
                                     <line x1="8" y1="12" x2="16" y2="12" />
                                   </svg>
-                                  <span>Register Fingerprint</span>
+                                  <span>{$ui("Register Fingerprint")}</span>
                                 </button>
 
                                 {/* 4. Deregister Fingerprint */}
@@ -589,15 +578,15 @@ export function EmployeeOnDevicesTab({
                                   onClick={() => {
                                     setOpenActionEmployeeId(null);
                                     toast(
-                                      "Deregister Fingerprint",
-                                      `Fingerprint deregistered for ${fullName} on ${targetDevice.device_name}`,
+                                      appUiText("Deregister Fingerprint"),
+                                      appUiText("Fingerprint deregistered for {{value0}} on {{value1}}", { value0: (fullName), value1: (targetDevice.device_name) }),
                                       "warning"
                                     );
                                   }}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
                                   <svg
-                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    className="w-4 h-4 text-muted-foreground shrink-0"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -608,7 +597,7 @@ export function EmployeeOnDevicesTab({
                                     <circle cx="12" cy="12" r="9" />
                                     <line x1="8" y1="12" x2="16" y2="12" />
                                   </svg>
-                                  <span>Deregister Fingerprint</span>
+                                  <span>{$ui("Deregister Fingerprint")}</span>
                                 </button>
 
                                 {/* 5. Edit Authorize Devices */}
@@ -619,10 +608,10 @@ export function EmployeeOnDevicesTab({
                                     setAuthorizingEmp(emp);
                                     setAuthorizedDeviceIds(devices.map((d) => d.id));
                                   }}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
                                   <svg
-                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    className="w-4 h-4 text-muted-foreground shrink-0"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -633,7 +622,7 @@ export function EmployeeOnDevicesTab({
                                     <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7" />
                                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                                   </svg>
-                                  <span>Edit Authorize Devices</span>
+                                  <span>{$ui("Edit Authorize Devices")}</span>
                                 </button>
 
                                 {/* 6. UnTrack */}
@@ -642,15 +631,15 @@ export function EmployeeOnDevicesTab({
                                   onClick={() => {
                                     setOpenActionEmployeeId(null);
                                     toast(
-                                      "Attendance Tracking",
-                                      `Updated tracking policy for ${fullName}`,
+                                      appUiText("Attendance Tracking"),
+                                      appUiText("Updated tracking policy for {{value0}}", { value0: (fullName) }),
                                       "info"
                                     );
                                   }}
-                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
+                                  className="flex w-full items-center gap-3 px-3.5 py-2 text-xs text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer select-none"
                                 >
                                   <svg
-                                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0"
+                                    className="w-4 h-4 text-muted-foreground shrink-0"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -662,7 +651,7 @@ export function EmployeeOnDevicesTab({
                                     <path d="M4 4a16 16 0 0 1 16 16" />
                                     <circle cx="5" cy="19" r="1.5" fill="currentColor" />
                                   </svg>
-                                  <span>UnTrack</span>
+                                  <span>{$ui("UnTrack")}</span>
                                 </button>
                               </div>
                             )}
@@ -678,18 +667,15 @@ export function EmployeeOnDevicesTab({
         </div>
 
         {/* Table Footer with Total Count */}
-        <div className="flex items-center justify-between px-3 py-2 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-500 dark:text-slate-400 bg-white dark:bg-slate-900">
-          <span>
-            Total Employees: <strong className="text-gray-800 dark:text-slate-200">{visibleEmployees.length}</strong>
+        <div className="flex items-center justify-between px-3 py-2 border-t border-border text-[11px] text-muted-foreground bg-white">
+          <span>{$ui("Total Employees:")}<strong className="text-foreground">{visibleEmployees.length}</strong>
             {selectedEmpIds.length > 0 && (
               <span className="ml-2 text-[#2196F3] font-medium">
-                ({selectedEmpIds.length} selected)
-              </span>
+                ({selectedEmpIds.length}{$ui("selected)")}</span>
             )}
           </span>
 
-          <span className="text-[10px] text-gray-400">
-            Device IDs assigned: <strong className="text-gray-700 dark:text-slate-300">{visibleEmployees.filter((e) => Boolean(getDeviceUserId(targetDevice, e))).length}</strong> / {visibleEmployees.length}
+          <span className="text-[10px] text-muted-foreground">{$ui("Device IDs assigned:")}<strong className="text-foreground">{visibleEmployees.filter((e) => Boolean(getDeviceUserId(targetDevice, e))).length}</strong> / {visibleEmployees.length}
           </span>
         </div>
       </div>
@@ -697,20 +683,17 @@ export function EmployeeOnDevicesTab({
       {/* Authorize Devices Modal */}
       {authorizingEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-xl max-w-md w-full overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl border border-border shadow-xl max-w-md w-full overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <div>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                  Authorize Devices - {authorizingEmp.first_name} {authorizingEmp.last_name}
+                <h3 className="text-sm font-bold text-foreground">{$ui("Authorize Devices -")}{authorizingEmp.first_name} {authorizingEmp.last_name}
                 </h3>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Select terminals where this employee is authorized to punch
-                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">{$ui("Select terminals where this employee is authorized to punch")}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setAuthorizingEmp(null)}
-                className="text-gray-400 hover:text-gray-600 text-lg cursor-pointer"
+                className="text-muted-foreground hover:text-foreground text-lg cursor-pointer"
               >
                 <i className="ri-close-line" />
               </button>
@@ -723,14 +706,14 @@ export function EmployeeOnDevicesTab({
                   return (
                     <label
                       key={device.id}
-                      className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                      className="flex items-center justify-between p-3 rounded-lg border border-border hover:bg-accent cursor-pointer"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-gray-800 dark:text-slate-200">
+                        <p className="text-xs font-semibold text-foreground">
                           {device.device_name}
                         </p>
-                        <p className="text-[10px] text-gray-400">
-                          {device.branches?.name || "BU"} · {device.work_locations?.name || "Site"} · {device.device_serial}
+                        <p className="text-[10px] text-muted-foreground">
+                          {device.branches?.name || $ui("BU")} · {device.work_locations?.name || $ui("Site")} · {device.device_serial}
                         </p>
                       </div>
                       <input
@@ -743,7 +726,7 @@ export function EmployeeOnDevicesTab({
                               : [...prev, device.id]
                           );
                         }}
-                        className="rounded border-gray-300 text-[#2196F3] focus:ring-0 cursor-pointer"
+                        className="rounded border-input text-[#2196F3] focus:ring-0 cursor-pointer"
                       />
                     </label>
                   );
@@ -751,28 +734,24 @@ export function EmployeeOnDevicesTab({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setAuthorizingEmp(null)}
-                className="px-3.5 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent rounded-lg cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="button"
                 onClick={() => {
                   toast(
-                    "Success",
-                    `Authorized ${authorizedDeviceIds.length} device(s) for ${authorizingEmp.first_name}`,
+                    appUiText("Success"),
+                    appUiText("Authorized {{value0}} device(s) for {{value1}}", { value0: (authorizedDeviceIds.length), value1: (authorizingEmp.first_name) }),
                     "success"
                   );
                   setAuthorizingEmp(null);
                 }}
                 className="px-4 py-1.5 text-xs font-semibold text-white bg-[#2196F3] hover:bg-[#1E88E5] rounded-lg shadow-sm cursor-pointer"
-              >
-                Save Authorizations
-              </button>
+              >{$ui("Save Authorizations")}</button>
             </div>
           </div>
         </div>
@@ -793,16 +772,14 @@ export function EmployeeOnDevicesTab({
       {/* Assign Device ID Modal */}
       {assigningEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-xl max-w-sm w-full p-5 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
-              <h4 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <i className="ri-id-card-line text-[#2196F3]" />
-                Assign Device User ID
-              </h4>
+          <div className="bg-white rounded-xl border border-border shadow-xl max-w-sm w-full p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <i className="ri-id-card-line text-[#2196F3]" />{$ui("Assign Device User ID")}</h4>
               <button
                 type="button"
                 onClick={() => setAssigningEmp(null)}
-                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <i className="ri-close-line" />
               </button>
@@ -810,48 +787,42 @@ export function EmployeeOnDevicesTab({
 
             <div className="space-y-3 text-xs">
               <div>
-                <p className="text-gray-500 font-medium">Employee:</p>
-                <p className="font-bold text-gray-900 dark:text-white text-sm">
+                <p className="text-muted-foreground font-medium">{$ui("Employee:")}</p>
+                <p className="font-bold text-foreground text-sm">
                   {assigningEmp.last_name} {assigningEmp.first_name}
                 </p>
-                <p className="text-[11px] text-gray-400">
-                  Code: {assigningEmp.employee_code || "N/A"}
+                <p className="text-[11px] text-muted-foreground">{$ui("Code:")}{assigningEmp.employee_code || "N/A"}
                 </p>
               </div>
 
               <div>
-                <label className="block text-gray-700 dark:text-slate-300 font-semibold mb-1">
-                  Device User ID / PIN <span className="text-red-500">*</span>
+                <label className="block text-foreground font-semibold mb-1">{$ui("Device User ID / PIN")}<span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={assignPinInput}
                   onChange={(e) => setAssignPinInput(e.target.value)}
                   placeholder="e.g. 192"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 dark:text-white text-sm font-mono focus:outline-none focus:border-[#2196F3]"
+                  className="w-full px-3 py-2 border border-input rounded-lg bg-muted dark:text-white text-sm font-mono focus:outline-none focus:border-[#2196F3]"
                   autoFocus
                 />
-                <p className="text-[10px] text-gray-400 mt-1">
-                  The numeric ID number this employee will use on the fingerprint terminal.
-                </p>
+                <p className="text-[10px] text-muted-foreground mt-1">{$ui("The numeric ID number this employee will use on the fingerprint terminal.")}</p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setAssigningEmp(null)}
-                className="px-3 py-1.5 text-xs text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-3 py-1.5 text-xs text-foreground hover:bg-accent rounded-lg cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="button"
                 disabled={savingPin || !assignPinInput.trim()}
                 onClick={handleSaveAssignedPin}
                 className="px-4 py-1.5 text-xs font-semibold text-white bg-[#2196F3] hover:bg-[#1E88E5] rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
               >
-                {savingPin ? "Saving..." : "Save ID"}
+                {savingPin ? $ui("Saving...") : $ui("Save ID")}
               </button>
             </div>
           </div>

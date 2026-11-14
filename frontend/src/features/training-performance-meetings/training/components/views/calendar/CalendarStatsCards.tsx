@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface CalendarStatsCardsProps {
@@ -17,6 +18,7 @@ export function CalendarStatsCards({
   dueSoonCount,
   upcomingCompletions,
 }: CalendarStatsCardsProps) {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div
@@ -24,17 +26,15 @@ export function CalendarStatsCards({
         className={`p-4 rounded-2xl border transition-all cursor-pointer ${
           filterType === "all"
             ? "bg-blue-50 border-blue-300 ring-2 ring-blue-500/20 shadow-xs"
-            : "bg-white border-gray-100 hover:border-gray-200 shadow-2xs"
+            : "bg-white border-border hover:border-border shadow-2xs"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Total In View
-          </span>
-          <span className="w-2 h-2 rounded-full bg-[#253C7D]" />
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{$ui("Total In View")}</span>
+          <span className="w-2 h-2 rounded-full bg-primary" />
         </div>
-        <p className="text-2xl font-extrabold text-[#253C7D] mt-1">{scheduledCount}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Trainings & milestones</p>
+        <p className="text-2xl font-extrabold text-primary mt-1">{scheduledCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Trainings & milestones")}</p>
       </div>
 
       <div
@@ -42,17 +42,15 @@ export function CalendarStatsCards({
         className={`p-4 rounded-2xl border transition-all cursor-pointer ${
           filterType === "expired"
             ? "bg-rose-50 border-rose-300 ring-2 ring-rose-500/20 shadow-xs"
-            : "bg-white border-gray-100 hover:border-gray-200 shadow-2xs"
+            : "bg-white border-border hover:border-border shadow-2xs"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Expired / Overdue
-          </span>
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{$ui("Expired / Overdue")}</span>
           <span className="w-2 h-2 rounded-full bg-rose-500" />
         </div>
         <p className="text-2xl font-extrabold text-rose-600 mt-1">{expiredCount}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Trainings past deadline</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Trainings past deadline")}</p>
       </div>
 
       <div
@@ -60,17 +58,15 @@ export function CalendarStatsCards({
         className={`p-4 rounded-2xl border transition-all cursor-pointer ${
           filterType === "due"
             ? "bg-amber-50 border-amber-300 ring-2 ring-amber-500/20 shadow-xs"
-            : "bg-white border-gray-100 hover:border-gray-200 shadow-2xs"
+            : "bg-white border-border hover:border-border shadow-2xs"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Due Within 7 Days
-          </span>
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{$ui("Due Within 7 Days")}</span>
           <span className="w-2 h-2 rounded-full bg-amber-500" />
         </div>
         <p className="text-2xl font-extrabold text-amber-600 mt-1">{dueSoonCount}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Approaching completion date</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Approaching completion date")}</p>
       </div>
 
       <div
@@ -78,17 +74,15 @@ export function CalendarStatsCards({
         className={`p-4 rounded-2xl border transition-all cursor-pointer ${
           filterType === "completed"
             ? "bg-emerald-50 border-emerald-300 ring-2 ring-emerald-500/20 shadow-xs"
-            : "bg-white border-gray-100 hover:border-gray-200 shadow-2xs"
+            : "bg-white border-border hover:border-border shadow-2xs"
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Completed / Certified
-          </span>
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{$ui("Completed / Certified")}</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500" />
         </div>
         <p className="text-2xl font-extrabold text-emerald-600 mt-1">{upcomingCompletions}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">Mastery achievements</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Mastery achievements")}</p>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { memo, useState, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { WorkSite, WorkSiteFormState } from "../types";
@@ -30,6 +32,7 @@ export const WorkSiteModal = memo(function WorkSiteModal({
   onClose,
   onSubmit,
 }: WorkSiteModalProps) {
+  const $ui = useAppUiText();
   const [form, setForm] = useState<WorkSiteFormState>(DEFAULT_FORM);
 
   const {
@@ -70,7 +73,7 @@ export const WorkSiteModal = memo(function WorkSiteModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) return toast("Name required", "Please provide a site name.", "error");
+    if (!form.name.trim()) return toast(appUiText("Name required"), appUiText("Please provide a site name."), "error");
     onSubmit(form);
   };
 
@@ -80,38 +83,37 @@ export const WorkSiteModal = memo(function WorkSiteModal({
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-2xl w-full max-w-2xl my-8 sm:my-0 max-h-[calc(100vh-4rem)] flex flex-col shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white rounded-2xl w-full max-w-2xl my-8 sm:my-0 max-h-[calc(100vh-4rem)] flex flex-col shadow-2xl border border-border animate-in fade-in zoom-in-95 duration-150"
       >
-        <div className="flex items-center justify-between p-6 border-b border-gray-100 shrink-0">
+        <div className="flex items-center justify-between p-6 border-b border-border shrink-0">
           <div>
-            <h2 className="text-[16px] font-bold text-gray-900">
-              {editingSite ? "Edit Branch Site" : "Add New Branch Site"}
+            <h2 className="text-[16px] font-bold text-foreground">
+              {editingSite ? $ui("Edit Branch Site") : $ui("Add New Branch Site")}
             </h2>
-            <p className="text-[12px] text-gray-500 mt-0.5">
-              {editingSite ? "Update branch site location, geofence and 4-punch attendance rules" : "Create a new branch site, farm, or factory"}
+            <p className="text-[12px] text-muted-foreground mt-0.5">
+              {editingSite ? $ui("Update branch site location, geofence and 4-punch attendance rules") : $ui("Create a new branch site, farm, or factory")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-accent transition-colors cursor-pointer shrink-0"
           >
-            <i className="ri-close-line text-gray-500" />
+            <i className="ri-close-line text-muted-foreground" />
           </button>
         </div>
 
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           <div>
-            <label className="block text-[12px] font-bold text-gray-700 mb-1">
-              Site Name <span className="text-red-500">*</span>
+            <label className="block text-[12px] font-bold text-foreground mb-1">{$ui("Site Name")}<span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#253C7D]"
-              placeholder="e.g. Kampong Thom Site, Farm A"
+              className="w-full px-3 py-2.5 border border-border rounded-lg text-sm focus:outline-none focus:border-primary"
+              placeholder={$ui("e.g. Kampong Thom Site, Farm A")}
             />
           </div>
 
@@ -130,20 +132,18 @@ export const WorkSiteModal = memo(function WorkSiteModal({
           <WorkSiteScheduleSection form={form} setForm={setForm} />
         </div>
 
-        <div className="p-6 border-t border-gray-100 flex items-center justify-end gap-3 shrink-0">
+        <div className="p-6 border-t border-border flex items-center justify-end gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2 border border-border rounded-lg text-xs font-semibold text-foreground hover:bg-accent transition-colors cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2 bg-[#253C7D] hover:bg-[#1f3268] text-white rounded-lg text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+            className="px-5 py-2 bg-primary hover:bg-[#1f3268] text-primary-foreground rounded-lg text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
           >
-            {saving ? "Saving..." : editingSite ? "Update Site" : "Create Site"}
+            {saving ? $ui("Saving...") : editingSite ? $ui("Update Site") : $ui("Create Site")}
           </button>
         </div>
       </form>

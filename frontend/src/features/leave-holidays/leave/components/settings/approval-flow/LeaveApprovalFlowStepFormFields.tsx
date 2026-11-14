@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { getLeaveEmployeeName } from "../../../utils/leaveDisplayUtils";
 
@@ -44,6 +45,7 @@ export function LeaveApprovalFlowStepFormFields({
   setDisplayInPrint,
   dynamicEmployees,
 }: StepFormFieldsProps) {
+  const $ui = useAppUiText();
   const handleFlowTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     setFlowType(val);
@@ -63,52 +65,50 @@ export function LeaveApprovalFlowStepFormFields({
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        <label className="text-slate-700 dark:text-slate-300 font-normal sm:text-right pr-2">
-          Approval condition <span className="text-rose-500">*</span>
+        <label className="text-foreground font-normal sm:text-right pr-2">{$ui("Approval condition")}<span className="text-rose-500">*</span>
         </label>
         <select
           value={approvalCondition}
           onChange={(e) => setApprovalCondition(e.target.value as "AND" | "OR" | "CC")}
-          className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2] cursor-pointer"
+          className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary cursor-pointer"
         >
-          <option value="AND">AND</option>
-          <option value="OR">OR</option>
-          <option value="CC">CC</option>
+          <option value="AND">{$ui("AND")}</option>
+          <option value="OR">{$ui("OR")}</option>
+          <option value="CC">{$ui("CC")}</option>
         </select>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        <label className="text-slate-700 dark:text-slate-300 font-normal sm:text-right pr-2">Flow title</label>
+        <label className="text-foreground font-normal sm:text-right pr-2">{$ui("Flow title")}</label>
         <input
           type="text"
-          placeholder="Flow title"
+          placeholder={$ui("Flow title")}
           value={flowTitle}
           onChange={(e) => setFlowTitle(e.target.value)}
-          className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2]"
+          className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        <label className="text-slate-700 dark:text-slate-300 font-normal sm:text-right pr-2">
-          Flow Type <span className="text-rose-500">*</span>
+        <label className="text-foreground font-normal sm:text-right pr-2">{$ui("Flow Type")}<span className="text-rose-500">*</span>
         </label>
         <select
           value={flowType}
           onChange={handleFlowTypeChange}
-          className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2] cursor-pointer"
+          className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary cursor-pointer"
         >
-          <option value="Line Supervisor">Line Supervisor (from Employee Info)</option>
-          <option value="Head of Department">Head of Department (from Employee Info)</option>
-          <option value="HR Division and Department">HR Division and Department (CC)</option>
-          <option value="Employee">Employee (Specific)</option>
-          <option value="Role">Role</option>
+          <option value="Line Supervisor">{$ui("Line Supervisor (from Employee Info)")}</option>
+          <option value="Head of Department">{$ui("Head of Department (from Employee Info)")}</option>
+          <option value="HR Division and Department">{$ui("HR Division and Department (CC)")}</option>
+          <option value="Employee">{$ui("Employee (Specific)")}</option>
+          <option value="Role">{$ui("Role")}</option>
         </select>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
         {flowType === "Employee" ? (
           <select
-            aria-label="Approver employee"
+            aria-label={$ui("Approver employee")}
             required
             value={employeeId}
             onChange={(e) => {
@@ -118,10 +118,10 @@ export function LeaveApprovalFlowStepFormFields({
             }}
             className="min-h-11 w-full cursor-pointer rounded border border-border bg-background px-3 text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <option value="">Select an employee</option>
+            <option value="">{$ui("Select an employee")}</option>
             {dynamicEmployees.map((employee) => (
               <option key={employee.id} value={employee.id}>
-                {getLeaveEmployeeName(employee)}{employee.position || employee.role ? ` (${employee.position || employee.role})` : ""}
+                {getLeaveEmployeeName(employee)}{employee.position || employee.role ? $ui("({{value0}})", { value0: (employee.position || employee.role) }) : ""}
               </option>
             ))}
           </select>
@@ -130,16 +130,16 @@ export function LeaveApprovalFlowStepFormFields({
             <input
               type="text"
               list="employee-step-modal-datalist"
-              placeholder={flowType.includes("HR") ? "HR Division & Department (or select specific reviewer)" : "Select or enter employee name"}
+              placeholder={flowType.includes("HR") ? $ui("HR Division & Department (or select specific reviewer)") : $ui("Select or enter employee name")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2]"
+              className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
             />
             <datalist id="employee-step-modal-datalist">
-              {flowType.includes("HR") && <option value="HR Division and Department">HR Division and Department (Auto by Settings)</option>}
+              {flowType.includes("HR") && <option value="HR Division and Department">{$ui("HR Division and Department (Auto by Settings)")}</option>}
               {dynamicEmployees.map((emp) => {
                 const name = getLeaveEmployeeName(emp);
-                return <option key={emp.id} value={name}>{emp.position || emp.role ? `${name} (${emp.position || emp.role})` : name}</option>;
+                return <option key={emp.id} value={name}>{emp.position || emp.role ? $ui("{{value0}} ({{value1}})", { value0: (name), value1: (emp.position || emp.role) }) : name}</option>;
               })}
             </datalist>
           </div>
@@ -149,61 +149,57 @@ export function LeaveApprovalFlowStepFormFields({
             placeholder={flowType}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2]"
+            className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
           />
         )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        <label className="text-slate-700 dark:text-slate-300 font-normal sm:text-right pr-2">
-          Condition <span className="text-rose-500">*</span>
+        <label className="text-foreground font-normal sm:text-right pr-2">{$ui("Condition")}<span className="text-rose-500">*</span>
         </label>
-        <div className="flex items-center border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
-          <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1.5 border-r border-slate-300 dark:border-slate-700 text-xs font-normal whitespace-nowrap select-none">
-            Leave &gt;=
-          </span>
+        <div className="flex items-center border border-input rounded overflow-hidden">
+          <span className="bg-muted text-foreground px-3 py-1.5 border-r border-input text-xs font-normal whitespace-nowrap select-none">{$ui("Leave >=")}</span>
           <input
             type="number"
             value={conditionValue}
             onChange={(e) => setConditionValue(e.target.value)}
-            className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none"
+            className="flex-1 px-3 py-1.5 bg-white text-foreground text-xs focus:outline-none"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        <label className="text-slate-700 dark:text-slate-300 font-normal sm:text-right pr-2">
-          Step <span className="text-rose-500">*</span>
+        <label className="text-foreground font-normal sm:text-right pr-2">{$ui("Step")}<span className="text-rose-500">*</span>
         </label>
         <input
           type="number"
           min={1}
           value={stepNumber}
           onChange={(e) => setStepNumber(Number(e.target.value))}
-          className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2]"
+          className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
-        <label className="text-slate-700 dark:text-slate-300 font-normal sm:text-right pr-2">Expired hours</label>
+        <label className="text-foreground font-normal sm:text-right pr-2">{$ui("Expired hours")}</label>
         <input
           type="text"
           value={expiredHours}
           onChange={(e) => setExpiredHours(e.target.value)}
-          className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#29ABE2]"
+          className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-2">
         <div />
-        <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 select-none">
+        <label className="inline-flex items-center gap-2 cursor-pointer text-foreground select-none">
           <input
             type="checkbox"
             checked={displayInPrint}
             onChange={(e) => setDisplayInPrint(e.target.checked)}
-            className="rounded border-slate-300 text-[#29ABE2] focus:ring-[#29ABE2] cursor-pointer"
+            className="rounded border-input text-primary focus:ring-primary cursor-pointer"
           />
-          <span>Display in print</span>
+          <span>{$ui("Display in print")}</span>
         </label>
       </div>
     </>

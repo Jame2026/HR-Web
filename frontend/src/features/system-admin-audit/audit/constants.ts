@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 export const MODULE_COLORS: Record<string, string> = {
   hire: "bg-violet-100 text-violet-700",
   leave: "bg-amber-100 text-amber-700",
@@ -5,13 +6,13 @@ export const MODULE_COLORS: Record<string, string> = {
   onboarding: "bg-sky-100 text-sky-700",
   employees: "bg-indigo-100 text-indigo-700",
   offboard: "bg-red-100 text-red-700",
-  it: "bg-slate-100 text-slate-700",
+  it: "bg-muted text-foreground",
   finance: "bg-teal-100 text-teal-700",
   benefits: "bg-pink-100 text-pink-700",
   tools: "bg-orange-100 text-orange-700",
   unity: "bg-cyan-100 text-cyan-700",
   branches: "bg-lime-100 text-lime-700",
-  settings: "bg-gray-100 text-gray-700",
+  settings: "bg-muted text-foreground",
 };
 
 export const ACTION_ICONS: Record<string, string> = {
@@ -56,14 +57,14 @@ export function formatTime(ts: string): string {
   if (diff < 60000) return "just now";
   if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function formatAuditTimestamp(ts: string): string {
   const d = new Date(ts);
   if (isNaN(d.getTime())) return ts;
   const day = String(d.getDate()).padStart(2, "0");
-  const month = d.toLocaleString("en-US", { month: "short" });
+  const month = d.toLocaleString(getUiLocale("en-US"), { month: "short" });
   const year = d.getFullYear();
   const hours = String(d.getHours()).padStart(2, "0");
   const minutes = String(d.getMinutes()).padStart(2, "0");

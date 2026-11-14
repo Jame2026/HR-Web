@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { getCurrentPosition } from "@/lib/geo";
@@ -32,7 +33,7 @@ export function useBranchLocation({ showAddModal, setForm }: UseBranchLocationPr
           const place = autocomplete.getPlace();
           const loc = place?.geometry?.location;
           if (!loc) {
-            toast("Error", "That place doesn't include coordinates. Try a more specific address.", "error");
+            toast(appUiText("Error"), appUiText("That place doesn't include coordinates. Try a more specific address."), "error");
             return;
           }
           const formattedAddress = place.formatted_address || place.name || addressInputRef.current?.value || "";
@@ -43,7 +44,7 @@ export function useBranchLocation({ showAddModal, setForm }: UseBranchLocationPr
             latitude: loc.lat().toFixed(6),
             longitude: loc.lng().toFixed(6),
           }));
-          toast("Location selected", "Coordinates added to the branch form.", "success");
+          toast(appUiText("Location selected"), appUiText("Coordinates added to the branch form."), "success");
         });
         placesAutocompleteRef.current = autocomplete;
       })
@@ -82,9 +83,9 @@ export function useBranchLocation({ showAddModal, setForm }: UseBranchLocationPr
       } catch {
         // Reverse geocoding optional
       }
-      toast("Location acquired", `Coordinates set to ${lat}, ${lng}`, "success");
+      toast(appUiText("Location acquired"), appUiText("Coordinates set to {{value0}}, {{value1}}", { value0: (lat), value1: (lng) }), "success");
     } catch (err: any) {
-      toast("Location error", err?.message || "Could not read your location. Check browser permissions.", "error");
+      toast(appUiText("Location error"), err?.message || appUiText("Could not read your location. Check browser permissions."), "error");
     } finally {
       setLocating(false);
     }
@@ -93,7 +94,7 @@ export function useBranchLocation({ showAddModal, setForm }: UseBranchLocationPr
   const handleGeocodeAddress = useCallback(async () => {
     const q = addressLookup.trim();
     if (!q) {
-      toast("Address required", "Type an address or place name to look up.", "error");
+      toast(appUiText("Address required"), appUiText("Type an address or place name to look up."), "error");
       return;
     }
     setGeocoding(true);
@@ -108,9 +109,9 @@ export function useBranchLocation({ showAddModal, setForm }: UseBranchLocationPr
         longitude: lng,
       }));
       setAddressLookup(result.formattedAddress);
-      toast("Address found", `Resolved to ${result.formattedAddress} (${lat}, ${lng})`, "success");
+      toast(appUiText("Address found"), appUiText("Resolved to {{value0}} ({{value1}}, {{value2}})", { value0: (result.formattedAddress), value1: (lat), value2: (lng) }), "success");
     } catch (err: any) {
-      toast("Lookup failed", err?.message || "Could not find coordinates for that address.", "error");
+      toast(appUiText("Lookup failed"), err?.message || appUiText("Could not find coordinates for that address."), "error");
     } finally {
       setGeocoding(false);
     }

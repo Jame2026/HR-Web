@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
 import { RejectTimeRequestModal } from "./RejectTimeRequestModal";
@@ -25,6 +27,7 @@ interface TimeRequestsTableViewProps {
 }
 
 export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps>) {
+  const $ui = useAppUiText();
   const {
     requests, loading, currentEmployee, isSuperAdmin, onApprove, onReject, onDelete,
     onRefresh,
@@ -87,11 +90,11 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     setActioningId(r.id);
     try {
       await onApprove(r);
-      toast("Request Approved", `Time request for ${getAttendanceEmployeeName(r.employees)} confirmed & synced.`, "success");
+      toast(appUiText("Request Approved"), appUiText("Time request for {{value0}} confirmed & synced.", { value0: (getAttendanceEmployeeName(r.employees)) }), "success");
       onRefresh();
       if (selectedDetailRequest?.id === r.id) setDetail(null);
     } catch (err: any) {
-      toast("Approval Failed", err.message || "Failed to approve time request.", "error");
+      toast(appUiText("Approval Failed"), err.message || appUiText("Failed to approve time request."), "error");
     } finally { setActioningId(null); }
   };
 
@@ -99,11 +102,11 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     setActioningId(requestId);
     try {
       await onReject(requestId, reason);
-      toast("Request Rejected", "Time request has been rejected.", "success");
+      toast(appUiText("Request Rejected"), appUiText("Time request has been rejected."), "success");
       onRefresh();
       if (selectedDetailRequest?.id === requestId) setDetail(null);
     } catch (err: any) {
-      toast("Rejection Failed", err.message || "Failed to reject time request.", "error");
+      toast(appUiText("Rejection Failed"), err.message || appUiText("Failed to reject time request."), "error");
     } finally { setActioningId(null); setSelectedForReject(null); }
   };
 
@@ -113,24 +116,24 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     setActioningId(requestId);
     try {
       if (onDelete) await onDelete(requestId);
-      toast("Request Deleted", "Time request has been deleted.", "success");
+      toast(appUiText("Request Deleted"), appUiText("Time request has been deleted."), "success");
     } catch (err: any) {
-      toast("Delete Failed", err.message || "Failed to delete time request.", "error");
+      toast(appUiText("Delete Failed"), err.message || appUiText("Failed to delete time request."), "error");
       onRefresh();
     } finally { setActioningId(null); }
   };
 
   const handleBulkDelete = async () => {
     const ids = Array.from(selectedIds);
-    if (!onDelete || ids.length === 0 || !confirm(`Delete ${ids.length} selected time request${ids.length === 1 ? "" : "s"}?`)) return;
+    if (!onDelete || ids.length === 0 || !confirm(appUiText("Delete {{value0}} selected time request{{value1}}?", { value0: (ids.length), value1: (ids.length === 1 ? "" : "s") }))) return;
     setActioningId("bulk-delete");
     try {
       await Promise.all(ids.map((id) => onDelete(id)));
       setSelectedIds(new Set());
-      toast("Requests Deleted", `${ids.length} time requests deleted.`, "success");
+      toast(appUiText("Requests Deleted"), appUiText("{{value0}} time requests deleted.", { value0: (ids.length) }), "success");
       onRefresh();
     } catch (err: any) {
-      toast("Bulk Delete Failed", err.message || "Failed to delete.", "error");
+      toast(appUiText("Bulk Delete Failed"), err.message || appUiText("Failed to delete."), "error");
     } finally { setActioningId(null); }
   };
 
@@ -158,16 +161,16 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
         branches={props.branches} workLocations={props.workLocations}
         divisions={props.divisions} departments={props.departments} positions={props.positions} employeeTypes={props.employeeTypes} employeeLevels={props.employeeLevels}
       />
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-border">
               {loading && (
-                <tr><td colSpan={6} className="py-12 text-center text-gray-400"><div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>Loading time requests...</span></td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-muted-foreground"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>{$ui("Loading time requests...")}</span></td></tr>
               )}
               {!loading && sorted.length === 0 && (
-                <tr><td colSpan={6} className="py-12 text-center text-gray-400 dark:text-slate-500"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-gray-600 dark:text-slate-400">No Time Requests Found</p><p className="text-[11px] mt-0.5">There are no requests matching your search or filters.</p></td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-muted-foreground"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-foreground">{$ui("No Time Requests Found")}</p><p className="text-[11px] mt-0.5">{$ui("There are no requests matching your search or filters.")}</p></td></tr>
               )}
               {!loading && sorted.length > 0 && (
                 sorted.map((r, idx) => {

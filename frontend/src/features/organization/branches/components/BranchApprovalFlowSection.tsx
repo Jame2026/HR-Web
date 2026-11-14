@@ -29,7 +29,7 @@ export const BranchApprovalFlowSection = memo(function BranchApprovalFlowSection
   } = useBranchApprovalFlow(branchId, branchName);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden font-sans">
+    <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden font-sans">
       {/* Toast */}
       {savedToast && (
         <div className="fixed bottom-5 right-5 z-50 px-4 py-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150">

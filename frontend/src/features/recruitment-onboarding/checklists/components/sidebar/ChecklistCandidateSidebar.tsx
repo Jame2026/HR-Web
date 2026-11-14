@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OnboardingHire } from "../../types";
 import { CandidateListItem } from "./CandidateListItem";
@@ -23,27 +24,28 @@ export const ChecklistCandidateSidebar = memo(function ChecklistCandidateSidebar
   getProgress,
   onSelectCandidate,
 }: ChecklistCandidateSidebarProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="w-full lg:w-80 shrink-0 bg-white rounded-3xl border border-gray-200/80 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div className="w-full lg:w-80 shrink-0 bg-white rounded-3xl border border-border p-4 sm:p-5 shadow-2xs space-y-4">
       <div>
-        <h3 className="font-extrabold text-sm text-gray-900">Active Candidates</h3>
-        <p className="text-[11px] text-gray-400 mt-0.5">Select a new hire to manage checklist</p>
+        <h3 className="font-extrabold text-sm text-foreground">{$ui("Active Candidates")}</h3>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Select a new hire to manage checklist")}</p>
       </div>
 
       {/* Candidate Search */}
       <div className="relative">
-        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
         <input
           type="text"
           value={hireSearch}
           onChange={(e) => setHireSearch(e.target.value)}
-          placeholder="Filter candidates..."
-          className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium"
+          placeholder={$ui("Filter candidates...")}
+          className="w-full pl-8 pr-7 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium"
         />
         {hireSearch && (
           <button
             onClick={() => setHireSearch("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <i className="ri-close-circle-fill text-xs" />
           </button>
@@ -51,18 +53,18 @@ export const ChecklistCandidateSidebar = memo(function ChecklistCandidateSidebar
       </div>
 
       {/* Candidate Status Tabs */}
-      <div className="grid grid-cols-4 gap-1 p-1 bg-gray-100 rounded-xl text-[10px] font-bold">
+      <div className="grid grid-cols-4 gap-1 p-1 bg-muted rounded-xl text-[10px] font-bold">
         {(["all", "in_progress", "completed", "pending"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setHireStatusTab(tab)}
             className={`py-1 rounded-lg capitalize transition-all cursor-pointer truncate ${
               hireStatusTab === tab
-                ? "bg-white text-[#253C7D] shadow-2xs font-extrabold"
-                : "text-gray-500 hover:text-gray-800"
+                ? "bg-white text-primary shadow-2xs font-extrabold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab === "in_progress" ? "Active" : tab}
+            {tab === "in_progress" ? $ui("Active") : tab}
           </button>
         ))}
       </div>
@@ -80,9 +82,7 @@ export const ChecklistCandidateSidebar = memo(function ChecklistCandidateSidebar
         ))}
 
         {hires.length === 0 && (
-          <div className="p-8 text-center text-xs text-gray-400">
-            No candidates match your search filter.
-          </div>
+          <div className="p-8 text-center text-xs text-muted-foreground">{$ui("No candidates match your search filter.")}</div>
         )}
       </div>
     </div>

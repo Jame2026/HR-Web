@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { Job, Candidate, Interview, NewJobFormState, NewCandidateFormState, NewInterviewFormState, Branch } from "../types";
@@ -81,7 +82,7 @@ export function useHireModals({
 
   const openCreateCandidate = useCallback((defaultJobId?: string) => {
     if (isAdminOrRecruiter === false) {
-      toast("Access Restricted", "Only HR personnel and Recruiters can register candidates.", "error");
+      toast(appUiText("Access Restricted"), appUiText("Only HR personnel and Recruiters can register candidates."), "error");
       return;
     }
     setEditingCandidate(null);

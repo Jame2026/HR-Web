@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BasicInfoSectionProps } from "./types";
 import type { EmployeeEmergencyContactItem } from "../../../types";
@@ -8,6 +9,7 @@ export const ProfileEmergencyContactFields = memo(function ProfileEmergencyConta
   setForm,
   editing,
 }: BasicInfoSectionProps) {
+  const $ui = useAppUiText();
   const emergencyContacts: EmployeeEmergencyContactItem[] =
     (editing ? form.emergency_contacts : employee.emergency_contacts) as EmployeeEmergencyContactItem[] ||
     (employee.emergency_contacts as EmployeeEmergencyContactItem[]) ||
@@ -43,44 +45,42 @@ export const ProfileEmergencyContactFields = memo(function ProfileEmergencyConta
 
   return (
     <div>
-      <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
-        Emergency Contact (Next-of-Kin)
-      </label>
+      <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">{$ui("Emergency Contact (Next-of-Kin)")}</label>
       {editing ? (
-        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+        <div className="p-3 bg-muted rounded-xl border border-border space-y-2">
           <input
-            placeholder="Contact Person Name"
+            placeholder={$ui("Contact Person Name")}
             value={emergencyContact.contact_person === "—" ? "" : emergencyContact.contact_person}
             onChange={(e) => handleUpdate("contact_person", e.target.value)}
-            className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold focus:outline-none focus:border-[#253C7D] bg-white"
+            className="w-full px-2 py-1 rounded-lg border border-input text-xs font-bold focus:outline-none focus:border-primary bg-white"
           />
           <div className="grid grid-cols-2 gap-1.5">
             <input
-              placeholder="Relationship"
+              placeholder={$ui("Relationship")}
               value={emergencyContact.relationship === "Emergency Contact" ? "" : emergencyContact.relationship}
               onChange={(e) => handleUpdate("relationship", e.target.value)}
-              className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#253C7D] bg-white"
+              className="w-full px-2 py-1 rounded-lg border border-input text-xs focus:outline-none focus:border-primary bg-white"
             />
             <input
-              placeholder="Phone Number"
+              placeholder={$ui("Phone Number")}
               value={emergencyContact.phone_number === "—" ? "" : emergencyContact.phone_number}
               onChange={(e) => handleUpdate("phone_number", e.target.value)}
-              className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold focus:outline-none focus:border-[#253C7D] bg-white"
+              className="w-full px-2 py-1 rounded-lg border border-input text-xs font-mono font-bold focus:outline-none focus:border-primary bg-white"
             />
           </div>
         </div>
       ) : (
-        <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-0.5">
-          <p className="text-xs font-bold text-slate-900 flex items-center gap-1">
+        <div className="bg-muted p-2.5 rounded-xl border border-border space-y-0.5">
+          <p className="text-xs font-bold text-foreground flex items-center gap-1">
             <i className="ri-contacts-line text-rose-500 text-xs" />
             <span>{emergencyContact.contact_person}</span>
             {emergencyContact.relationship && (
-              <span className="text-[10px] text-slate-500 font-normal">
+              <span className="text-[10px] text-muted-foreground font-normal">
                 ({emergencyContact.relationship})
               </span>
             )}
           </p>
-          <p className="text-xs font-mono font-bold text-slate-700">
+          <p className="text-xs font-mono font-bold text-foreground">
             {emergencyContact.phone_number}
           </p>
         </div>

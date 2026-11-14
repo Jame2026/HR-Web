@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG, DAYS } from "../../constants";
@@ -21,12 +22,13 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
   onInspectLeave,
   onOpenDayLeavesModal,
 }: MonthCalendarGridProps) {
+  const $ui = useAppUiText();
   return (
     <div>
       {/* 7-Day Weekday Header */}
       <div className="grid grid-cols-7 gap-1 text-center mb-2">
         {DAYS.map((d) => (
-          <span key={d} className="text-[11px] font-bold text-gray-400 uppercase tracking-wider py-1">
+          <span key={d} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-1">
             {d}
           </span>
         ))}
@@ -39,7 +41,7 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
             return (
               <div
                 key={`empty-${index}`}
-                className="min-h-[85px] sm:min-h-[110px] rounded-2xl bg-gray-50/40 p-2 border border-transparent"
+                className="min-h-[85px] sm:min-h-[110px] rounded-2xl bg-muted p-2 border border-transparent"
               />
             );
           }
@@ -55,20 +57,20 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
               onClick={() => onSelectDay(d)}
               className={`min-h-[85px] sm:min-h-[110px] rounded-2xl p-2 border transition-all cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? "bg-[#253C7D]/5 border-[#253C7D] ring-2 ring-[#253C7D]/20 shadow-xs"
+                  ? "bg-primary/5 border-primary ring-2 ring-primary/20 shadow-xs"
                   : hasLeaves
-                  ? "bg-white border-gray-200/80 hover:border-gray-300 hover:shadow-2xs"
-                  : "bg-white border-gray-100 hover:bg-gray-50/80"
+                  ? "bg-white border-border hover:border-input hover:shadow-2xs"
+                  : "bg-white border-border hover:bg-accent"
               }`}
             >
               <div className="flex items-center justify-between">
                 <span
                   className={`text-xs font-black w-6 h-6 rounded-full flex items-center justify-center ${
                     isToday
-                      ? "bg-[#253C7D] text-white shadow-xs"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : isSelected
-                      ? "bg-gray-900 text-white"
-                      : "text-gray-700"
+                      ? "bg-gray-900 text-primary-foreground"
+                      : "text-foreground"
                   }`}
                 >
                   {d}
@@ -106,10 +108,9 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
                       e.stopPropagation();
                       onOpenDayLeavesModal(d, dayLeaves);
                     }}
-                    className="text-[9px] font-extrabold text-gray-500 hover:text-gray-900 block text-right w-full cursor-pointer"
+                    className="text-[9px] font-extrabold text-muted-foreground hover:text-foreground block text-right w-full cursor-pointer"
                   >
-                    +{dayLeaves.length - 2} more
-                  </button>
+                    +{dayLeaves.length - 2}{$ui("more")}</button>
                 )}
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { OvertimeRecord } from "../types/overtimeTypes";
@@ -62,10 +63,10 @@ export function useAttendanceOvertime({
   const handleApprove = useCallback(async (id: string) => {
     const ok = await updateOvertimeStatus(id, "approved", myEmployeeId);
     if (ok) {
-      toast("Success", "Overtime request approved", "success");
+      toast(appUiText("Success"), appUiText("Overtime request approved"), "success");
       fetchOvertime();
     } else {
-      toast("Error", "Failed to approve overtime", "error");
+      toast(appUiText("Error"), appUiText("Failed to approve overtime"), "error");
     }
   }, [myEmployeeId, fetchOvertime]);
 
@@ -73,21 +74,21 @@ export function useAttendanceOvertime({
     const reason = window.prompt("Reason for rejecting overtime (optional):") || undefined;
     const ok = await updateOvertimeStatus(id, "rejected", myEmployeeId, reason);
     if (ok) {
-      toast("Success", "Overtime request rejected", "success");
+      toast(appUiText("Success"), appUiText("Overtime request rejected"), "success");
       fetchOvertime();
     } else {
-      toast("Error", "Failed to reject overtime", "error");
+      toast(appUiText("Error"), appUiText("Failed to reject overtime"), "error");
     }
   }, [myEmployeeId, fetchOvertime]);
 
   const handleDelete = useCallback(async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this overtime record?")) return;
+    if (!window.confirm(appUiText("Are you sure you want to delete this overtime record?"))) return;
     const ok = await deleteOvertimeRecord(id);
     if (ok) {
-      toast("Success", "Overtime record deleted", "success");
+      toast(appUiText("Success"), appUiText("Overtime record deleted"), "success");
       fetchOvertime();
     } else {
-      toast("Error", "Failed to delete overtime record", "error");
+      toast(appUiText("Error"), appUiText("Failed to delete overtime record"), "error");
     }
   }, [fetchOvertime]);
 

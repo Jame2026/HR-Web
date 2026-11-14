@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -49,10 +50,10 @@ export function useFinanceMutations({
       if (!canManage) return;
       const { error } = await recordTable("expense_records").update({ status }).eq("id", id);
       if (error) {
-        toast("Error", "Failed to update status", "error");
+        toast(appUiText("Error"), appUiText("Failed to update status"), "error");
         return;
       }
-      toast("Status Updated", `Expense marked as ${STATUS_CONFIG[status]?.label || status}`, "success");
+      toast(appUiText("Status Updated"), appUiText("Expense marked as {{value0}}", { value0: (STATUS_CONFIG[status]?.label || status) }), "success");
       const exp = expenses.find((e) => e.id === id);
       logActivity({
         module: "finance",
@@ -89,12 +90,12 @@ export function useFinanceMutations({
       ]);
       setSaving(false);
       if (error) {
-        toast("Error", "Failed to submit expense", "error");
+        toast(appUiText("Error"), appUiText("Failed to submit expense"), "error");
         return;
       }
       setModal(false);
       setExpenseForm(INITIAL_EXPENSE_FORM);
-      toast("Expense Submitted", "New expense entry added into review queue.", "success");
+      toast(appUiText("Expense Submitted"), appUiText("New expense entry added into review queue."), "success");
       loadData();
     },
     [expenseForm, canManage, saving, targetBranch, actorName, loadData]
@@ -133,11 +134,11 @@ export function useFinanceMutations({
         .eq("id", editingExpense.id);
       setSaving(false);
       if (error) {
-        toast("Error", "Failed to update expense", "error");
+        toast(appUiText("Error"), appUiText("Failed to update expense"), "error");
         return;
       }
       setEditingExpense(null);
-      toast("Expense Updated", "Changes saved successfully.", "success");
+      toast(appUiText("Expense Updated"), appUiText("Changes saved successfully."), "success");
       loadData();
     },
     [editingExpense, canManage, saving, targetBranch, expenseForm, actorName, loadData]
@@ -146,13 +147,13 @@ export function useFinanceMutations({
   const handleDeleteExpense = useCallback(
     async (expenseOrId: Expense | string) => {
       const id = typeof expenseOrId === "string" ? expenseOrId : expenseOrId.id;
-      if (!canManage || !confirm("Are you sure you want to delete this expense record?")) return;
+      if (!canManage || !confirm(appUiText("Are you sure you want to delete this expense record?"))) return;
       const { error } = await recordTable("expense_records").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       if (error) {
-        toast("Error", "Failed to delete expense", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete expense"), "error");
         return;
       }
-      toast("Expense Deleted", "Record has been moved to trash.", "success");
+      toast(appUiText("Expense Deleted"), appUiText("Record has been moved to trash."), "success");
       setSelectedExpense(null);
       loadData();
     },

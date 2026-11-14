@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect } from "react";
 import type { SearchableEmployee } from "@/features/employees-hr";
 import { EmployeeSearchSelect } from "@/features/employees-hr";
@@ -20,6 +21,7 @@ export const CreateHiringAuthorityFields = memo(function CreateHiringAuthorityFi
   employees = [],
   assignedBuName,
 }: Props) {
+  const $ui = useAppUiText();
   const { recruiters: hrRecruiters } = useHrRecruiters(branches, employees);
 
   useEffect(() => {
@@ -77,55 +79,54 @@ export const CreateHiringAuthorityFields = memo(function CreateHiringAuthorityFi
   };
 
   return (
-    <div className="bg-white rounded-xl p-3 sm:p-3.5 border border-slate-200/90 shadow-2xs space-y-2.5">
-      <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+    <div className="bg-white rounded-xl p-3 sm:p-3.5 border border-border shadow-2xs space-y-2.5">
+      <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-foreground">
         <i className="ri-user-settings-line text-blue-600 text-sm" />
-        <span>Hiring Authority &amp; Recruiter Assignment</span>
+        <span>{$ui("Hiring Authority & Recruiter Assignment")}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div>
           <div className="flex items-center justify-between mb-0.5">
-            <label className="block text-[11px] font-semibold text-slate-700">Hiring Manager</label>
-            <span className="text-[10px] text-slate-400 font-medium">All Company Roles &amp; Leadership</span>
+            <label className="block text-[11px] font-semibold text-foreground">{$ui("Hiring Manager")}</label>
+            <span className="text-[10px] text-muted-foreground font-medium">{$ui("All Company Roles & Leadership")}</span>
           </div>
           <EmployeeSearchSelect
             employees={employees}
             value={form.hiring_manager_id}
             onChange={handleSelectHiringManager}
-            placeholder="Search hiring manager or role..."
+            placeholder={$ui("Search hiring manager or role...")}
           />
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-0.5">
-            <label className="block text-[11px] font-semibold text-slate-700">
-              Assigned Recruiter <span className="text-rose-500 font-bold">*</span>
+            <label className="block text-[11px] font-semibold text-foreground">{$ui("Assigned Recruiter")}<span className="text-rose-500 font-bold">*</span>
             </label>
-            <span className="text-[10px] text-purple-600 font-medium">HR Division</span>
+            <span className="text-[10px] text-purple-600 font-medium">{$ui("HR Division")}</span>
           </div>
           <EmployeeSearchSelect
             employees={hrRecruiters}
             value={form.assigned_recruiter_id || ""}
             onChange={handleSelectRecruiter}
-            placeholder="Select HR recruiter..."
+            placeholder={$ui("Select HR recruiter...")}
           />
         </div>
       </div>
 
       {/* Direct Reports To */}
       <div className="pt-1">
-        <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">Direct Reports To</label>
+        <label className="block text-[11px] font-semibold text-foreground mb-0.5">{$ui("Direct Reports To")}</label>
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs">
+          <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted-foreground text-xs">
             <i className="ri-user-shared-line" />
           </div>
           <input
             type="text"
-            placeholder="e.g. Operations Director, Head of Engineering, IT Project Manager..."
+            placeholder={$ui("e.g. Operations Director, Head of Engineering, IT Project Manager...")}
             value={form.jd_reporting_line || ""}
             onChange={(e) => setForm((prev) => ({ ...prev, jd_reporting_line: e.target.value }))}
-            className="w-full pl-8 pr-3 py-1.5 bg-slate-50/70 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400 shadow-2xs"
+            className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-muted-foreground shadow-2xs"
           />
         </div>
       </div>

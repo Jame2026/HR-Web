@@ -26,7 +26,7 @@ export const AddEmployeeTermsTab = memo(function AddEmployeeTermsTab({
       <TermsHeaderBanner />
 
       {/* Main Schedule & Contract Panel */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-border shadow-2xs space-y-6">
         {/* Working Hours, Days, Type & Start Date */}
         <TermsScheduleFields form={form} onChange={onChange} />
 

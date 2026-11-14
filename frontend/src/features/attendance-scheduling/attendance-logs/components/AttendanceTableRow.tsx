@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatDMY } from "../exports";
@@ -45,6 +46,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   onLogTimeForEmployee,
   onRebuildBiometric,
 }: AttendanceTableRowProps) {
+  const $ui = useAppUiText();
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
   const { shiftTitle, windows, totalShiftHours, lateGraceMinutes, lateCountMode } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
@@ -99,10 +101,10 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   } else if ((isSunday || isOffScheduled) && !hasClockIn && !hasClockOut) {
     badges.push({ label: "Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
   } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
-    badges.push({ label: "Off", bg: "bg-slate-500 dark:bg-slate-600", text: "text-white" });
+    badges.push({ label: "Off", bg: "bg-muted-foreground dark:bg-slate-600", text: "text-white" });
   } else if (!hasClockIn && !hasClockOut) {
     if (r.date > todayYMD) {
-      badges.push({ label: "Scheduled", bg: "bg-slate-100 dark:bg-slate-100", text: "text-slate-100 dark:text-slate-100" });
+      badges.push({ label: "Scheduled", bg: "bg-muted", text: "text-slate-100 dark:text-slate-100" });
     } else {
       badges.push({ label: "Off", bg: "bg-slate-400 dark:bg-slate-600", text: "text-white" });
     }
@@ -135,7 +137,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     "Main Office";
 
   return (
-    <tr className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors border-b border-gray-100 dark:border-slate-800/80 text-xs ${
+    <tr className={`hover:bg-accent transition-colors border-b border-border text-xs ${
       isSunday ? "bg-purple-50/20 dark:bg-purple-950/10" : ""
     }`}>
       <td className="py-2.5 px-3 text-center">
@@ -143,18 +145,18 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
           type="checkbox"
           checked={isSelected}
           onChange={() => onToggleSelect && onToggleSelect(r.id)}
-          className="w-3.5 h-3.5 rounded border-gray-300 dark:border-slate-700 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+          className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
         />
       </td>
 
-      <td className="py-2.5 px-2.5 text-left font-bold text-gray-400 dark:text-slate-500">
+      <td className="py-2.5 px-2.5 text-left font-bold text-muted-foreground">
         {index + 1}
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="font-bold text-gray-800 dark:text-slate-200 text-xs">{dmy}</p>
+        <p className="font-bold text-foreground text-xs">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
-          isSunday ? "bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 border-gray-200 dark:border-slate-700"
+          isSunday ? "bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800" : "bg-muted text-foreground border-border"
         }`}>
           {day}
         </span>
@@ -163,30 +165,30 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       <AttendanceRowEmployeeCell record={r} employee={emp} onSelectRecord={onSelectRecord} />
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="font-medium text-gray-800 dark:text-slate-200 text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || "Staff Member"}>
-          {emp?.position || emp?.role || "Staff Member"}
+        <p className="font-medium text-foreground text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || $ui("Staff Member")}>
+          {emp?.position || emp?.role || $ui("Staff Member")}
         </p>
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="font-medium text-gray-800 dark:text-slate-200 text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
+        <p className="font-medium text-foreground text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
           {emp?.division || "—"}
         </p>
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
-        <p className="font-bold text-gray-800 dark:text-slate-200 uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-gray-600 dark:text-slate-300 bg-gray-100 dark:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 max-w-[150px] truncate" title={locationName}>
-          <i className="ri-building-line text-[10.5px] text-gray-400 dark:text-slate-500 shrink-0" />
+        <p className="font-bold text-foreground uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-[150px] truncate" title={locationName}>
+          <i className="ri-building-line text-[10.5px] text-muted-foreground shrink-0" />
           <span className="truncate">{locationName}</span>
         </span>
       </td>
 
       <td className="py-2.5 px-3 whitespace-nowrap">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <p className="text-[11px] font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1 leading-tight" title={shiftTitle}>
-            <i className="ri-calendar-schedule-line text-[#253C7D] dark:text-sky-400 text-xs shrink-0" />
-            <span className="truncate max-w-[200px]">{shiftTitle}</span>
+          <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
+            <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
+            <span className="truncate max-w-[200px]">{$ui(shiftTitle)}</span>
           </p>
           {isTimeRequest && (
             <span
@@ -198,23 +200,22 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
                     ? "bg-orange-500 hover:bg-orange-600"
                     : "bg-emerald-600 hover:bg-emerald-700"
               }`}
-              title={r.notes || `Adjusted via Time Request (${isRejected ? "Rejected" : isLate ? "Late" : "On Time"})`}
+              title={r.notes || $ui("Adjusted via Time Request ({{value0}})", { value0: (isRejected ? "Rejected" : isLate ? "Late" : "On Time") })}
             >
               <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
-              <span>{isRejected ? "Rejected" : "Time Request"}</span>
+              <span>{isRejected ? $ui("Rejected") : $ui("Time Request")}</span>
             </span>
           )}
         </div>
-        <div className="space-y-0.5 mt-1 text-[11px] text-gray-600 dark:text-slate-400">
+        <div className="space-y-0.5 mt-1 text-[11px] text-foreground">
           {windows.map((w, i) => (
             <div key={w.id || i} className="flex items-center gap-1 leading-tight">
-              <i className="ri-time-line text-gray-400 text-[10px] shrink-0" />
+              <i className="ri-time-line text-muted-foreground text-[10px] shrink-0" />
               <span>{w.time_in} - {w.time_out}</span>
             </div>
           ))}
-          <p className="text-[10px] font-medium text-gray-500 dark:text-slate-400 leading-tight">
-            {Number(totalShiftHours).toFixed(2)} Hours
-          </p>
+          <p className="text-[10px] font-medium text-muted-foreground leading-tight">
+            {$ui(Number(totalShiftHours).toFixed(2))}{$ui("Hours")}</p>
         </div>
       </td>
 
@@ -234,11 +235,11 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
                 key={idx}
                 className={`px-2 py-0.5 rounded-none border border-black/10 dark:border-white/15 text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
               >
-                {b.label}
+                {$ui(b.label)}
               </span>
             ))
           ) : (
-            <span className="text-gray-300 dark:text-slate-600 font-mono text-xs select-none">—</span>
+            <span className="text-gray-300 dark:text-foreground font-mono text-xs select-none">—</span>
           )}
         </div>
       </td>

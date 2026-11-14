@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useId, useState, memo } from "react";
 import type { ManagedShift, ShiftTimeTableRow } from "./types";
 import { ShiftInfoFields } from "./ShiftInfoFields";
@@ -15,6 +17,7 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
   onBack,
   onSave,
 }: CreateShiftManagerFormProps) {
+  const $ui = useAppUiText();
   const isEditing = Boolean(initialData);
   const id = useId();
 
@@ -67,7 +70,7 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!code.trim() || !name.trim()) {
-      alert("Please provide both Shift Code and Shift Name.");
+      alert(appUiText("Please provide both Shift Code and Shift Name."));
       return;
     }
 
@@ -104,25 +107,25 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 dark:text-slate-400 uppercase tracking-wider mb-1">
-            <span>Workforce Operations</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+            <span>{$ui("Workforce Operations")}</span>
             <i className="ri-arrow-right-s-line text-xs" />
-            <span>Time &amp; Attendance</span>
+            <span>{$ui("Time & Attendance")}</span>
             <i className="ri-arrow-right-s-line text-xs" />
-            <span className="text-[#253C7D] dark:text-sky-400 font-bold">Shifts</span>
+            <span className="text-primary dark:text-sky-400 font-bold">{$ui("Shifts")}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-slate-100 tracking-tight">
-            {isEditing ? "Edit Shift" : "Create Shift"}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+            {isEditing ? $ui("Edit Shift") : $ui("Create Shift")}
           </h1>
         </div>
 
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800 border border-gray-200/80 dark:border-slate-800 text-gray-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-accent border border-border text-foreground text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
         >
-          <i className="ri-arrow-left-line text-sm text-[#253C7D] dark:text-sky-400" />
-          <span>Back</span>
+          <i className="ri-arrow-left-line text-sm text-primary dark:text-sky-400" />
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 
@@ -134,38 +137,36 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
         <ShiftTimeTable timeTable={timeTable} setTimeTable={setTimeTable} onAdd={handleAddTimeTableRow} onRemove={handleRemoveTimeTableRow} />
 
         {/* Remark */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-gray-200/80 dark:border-slate-800 shadow-2xs space-y-2">
-          <label htmlFor={`${id}-remark`} className="block text-xs font-bold text-gray-700 dark:text-slate-300">
-            Remark
-          </label>
+        <div className="bg-white rounded-2xl p-5 sm:p-6 border border-border shadow-2xs space-y-2">
+          <label htmlFor={`${id}-remark`} className="block text-xs font-bold text-foreground">{$ui("Remark")}</label>
           <textarea
             id={`${id}-remark`}
             rows={3}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
-            placeholder="Remark"
-            className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-medium text-gray-800 dark:text-slate-200 focus:bg-white focus:outline-none focus:border-[#253C7D] transition-all resize-y shadow-2xs"
+            placeholder={$ui("Remark")}
+            className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary transition-all resize-y shadow-2xs"
           />
         </div>
 
         {/* Bottom Actions */}
-        <div className="pt-2 flex items-center gap-3 border-t border-gray-200 dark:border-slate-800">
+        <div className="pt-2 flex items-center gap-3 border-t border-border">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-4 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer flex items-center gap-2 transition-all"
+            className="px-4 py-2.5 bg-primary hover:bg-primary disabled:opacity-50 text-primary-foreground text-xs font-bold rounded-xl shadow-xs cursor-pointer flex items-center gap-2 transition-all"
           >
             <i className={isSubmitting ? "ri-loader-4-line animate-spin text-sm" : "ri-save-3-line text-sm"} />
-            <span>{isSubmitting ? "Saving..." : "Save Shift"}</span>
+            <span>{isSubmitting ? $ui("Saving...") : $ui("Save Shift")}</span>
           </button>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onBack}
-            className="px-4 py-2.5 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-50 text-gray-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-muted hover:bg-accent disabled:opacity-50 text-foreground text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
           >
-            <i className="ri-close-line text-sm text-gray-400" />
-            <span>Discard</span>
+            <i className="ri-close-line text-sm text-muted-foreground" />
+            <span>{$ui("Discard")}</span>
           </button>
         </div>
       </form>

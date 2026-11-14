@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface AssetCategoryHeaderActionsProps {
@@ -13,11 +14,10 @@ export const AssetCategoryHeaderActions = memo(function AssetCategoryHeaderActio
   onOpenCreateCategory,
   onOpenRegisterAsset,
 }: AssetCategoryHeaderActionsProps) {
+  const $ui = useAppUiText();
   return (
     <div className="flex items-center justify-between pt-1">
-      <h2 className="text-xl font-normal text-slate-700 tracking-tight">
-        Asset Category
-      </h2>
+      <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Asset Category")}</h2>
 
       <div className="relative">
         <button
@@ -26,9 +26,9 @@ export const AssetCategoryHeaderActions = memo(function AssetCategoryHeaderActio
             e.stopPropagation();
             setShowCategoryDropdown(!showCategoryDropdown);
           }}
-          className="px-3.5 py-1.5 rounded-sm bg-[#253C7D] hover:bg-[#1E2E5D] text-white text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
+          className="px-3.5 py-1.5 rounded-sm bg-primary hover:bg-[#1E2E5D] text-primary-foreground text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
         >
-          <span>Category</span>
+          <span>{$ui("Category")}</span>
           <i className="ri-arrow-down-s-line text-xs" />
         </button>
 
@@ -36,23 +36,23 @@ export const AssetCategoryHeaderActions = memo(function AssetCategoryHeaderActio
         {showCategoryDropdown && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute right-0 top-9 w-48 rounded-md bg-white border border-slate-200/90 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs"
+            className="absolute right-0 top-9 w-48 rounded-md bg-white border border-border shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs"
           >
             <button
               type="button"
               onClick={onOpenCreateCategory}
-              className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+              className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
             >
-              <i className="ri-add-circle-line text-base text-slate-500" />
-              <span>Create Category</span>
+              <i className="ri-add-circle-line text-base text-muted-foreground" />
+              <span>{$ui("Create Category")}</span>
             </button>
             <button
               type="button"
               onClick={onOpenRegisterAsset}
-              className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+              className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
             >
-              <i className="ri-box-3-line text-base text-slate-500" />
-              <span>Register Asset</span>
+              <i className="ri-box-3-line text-base text-muted-foreground" />
+              <span>{$ui("Register Asset")}</span>
             </button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useState } from "react";
 import { fetchEmployeeById } from "@/features/employees-hr";
 import type { LeaveRequest } from "../../types";
@@ -11,6 +12,7 @@ interface LeaveDetailEmployeeInfoProps {
 export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
   request,
 }: LeaveDetailEmployeeInfoProps) {
+  const $ui = useAppUiText();
   const [extraEmp, setExtraEmp] = useState<{
     join_date?: string | null;
     employment_type?: string | null;
@@ -65,10 +67,8 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
   }, [request.employee_id]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase pb-2 border-b border-gray-100 dark:border-slate-800">
-        Employee Profile
-      </div>
+    <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-2xs space-y-3">
+      <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase pb-2 border-b border-border">{$ui("Employee Profile")}</div>
 
       {/* Avatar & Employee Basic Info */}
       <div className="flex items-center gap-3">
@@ -76,19 +76,19 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
           <img
             src={emp.avatar_url}
             alt={empName}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-gray-200 dark:border-slate-700 shadow-2xs"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-border shadow-2xs"
           />
         ) : (
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-base flex items-center justify-center border border-gray-200 dark:border-slate-700 shadow-2xs">
-            {getLeaveEmployeeInitials(emp)}
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-muted text-foreground font-bold text-base flex items-center justify-center border border-border shadow-2xs">
+            {$ui(getLeaveEmployeeInitials(emp))}
           </div>
         )}
         <div className="min-w-0">
-          <h3 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-slate-100 truncate">
+          <h3 className="text-xs sm:text-sm font-bold text-foreground truncate">
             {empName}
           </h3>
           {effectiveCode && (
-            <p className="text-[11px] text-gray-500 dark:text-slate-400 font-mono mt-0.5">
+            <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
               {effectiveCode}
             </p>
           )}
@@ -98,40 +98,40 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
       {/* Metadata with Icons */}
       <div className="space-y-2 text-xs pt-1">
         {/* Designation */}
-        <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium">
-          <i className="ri-id-card-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
-          <span className="truncate">{emp?.role || "Software Developer Intern"}</span>
+        <div className="flex items-center gap-2 text-foreground font-medium">
+          <i className="ri-id-card-line text-muted-foreground text-sm shrink-0" />
+          <span className="truncate">{emp?.role || $ui("Software Developer Intern")}</span>
         </div>
 
         {/* Department */}
-        <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium">
-          <i className="ri-briefcase-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
-          <span className="truncate uppercase">{formatDepartmentName(emp?.department || "TECHNOLOGY & DEVELOPMENT")}</span>
+        <div className="flex items-center gap-2 text-foreground font-medium">
+          <i className="ri-briefcase-line text-muted-foreground text-sm shrink-0" />
+          <span className="truncate uppercase">{$ui(formatDepartmentName(emp?.department || "TECHNOLOGY & DEVELOPMENT"))}</span>
         </div>
 
         {/* 2-Column Row 1: Supervisor & BU Location with Employee Code */}
         <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium min-w-0">
-            <i className="ri-user-follow-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
-            <span className="truncate">{extraEmp.supervisor_name || "Not Assigned"}</span>
+          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
+            <i className="ri-user-follow-line text-muted-foreground text-sm shrink-0" />
+            <span className="truncate">{extraEmp.supervisor_name || $ui("Not Assigned")}</span>
           </div>
-          <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium min-w-0">
-            <i className="ri-global-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
+          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
+            <i className="ri-global-line text-muted-foreground text-sm shrink-0" />
             <span className="truncate font-medium">
-              {extraEmp.branch_name || "OPS SOLUTIONS CO., LTD"}{effectiveCode ? ` ${effectiveCode}` : ""}
+              {extraEmp.branch_name || $ui("OPS SOLUTIONS CO., LTD")}{effectiveCode ? $ui("{{value0}}", { value0: (effectiveCode) }) : ""}
             </span>
           </div>
         </div>
 
         {/* 2-Column Row 2: Employment Type & Contract Type */}
         <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium min-w-0">
-            <i className="ri-file-text-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
-            <span className="truncate uppercase">{extraEmp.employment_type || "FULL-TIME"}</span>
+          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
+            <i className="ri-file-text-line text-muted-foreground text-sm shrink-0" />
+            <span className="truncate uppercase">{extraEmp.employment_type || $ui("FULL-TIME")}</span>
           </div>
-          <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300 font-medium min-w-0">
-            <i className="ri-shield-star-line text-gray-400 dark:text-slate-500 text-sm shrink-0" />
-            <span className="truncate uppercase">{extraEmp.contract_type || "PERMANENT (UDC)"}</span>
+          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
+            <i className="ri-shield-star-line text-muted-foreground text-sm shrink-0" />
+            <span className="truncate uppercase">{extraEmp.contract_type || $ui("PERMANENT (UDC)")}</span>
           </div>
         </div>
       </div>

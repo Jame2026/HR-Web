@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 
 interface HrDivisionSwitchCalloutProps {
@@ -14,8 +15,8 @@ const THEME_CLASSES = {
     icon: "text-indigo-600",
   },
   slate: {
-    wrapper: "bg-slate-100 border-slate-200 text-slate-800",
-    icon: "text-slate-600",
+    wrapper: "bg-muted border-border text-foreground",
+    icon: "text-foreground",
   },
   amber: {
     wrapper: "bg-amber-50/80 border-amber-200 text-amber-950",
@@ -34,11 +35,12 @@ export const HrDivisionSwitchCallout = memo(function HrDivisionSwitchCallout({
   canSwitchToHr,
   onSwitchToHr,
 }: HrDivisionSwitchCalloutProps) {
+  const $ui = useAppUiText();
   const styles = THEME_CLASSES[theme] || THEME_CLASSES.indigo;
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <div className={`p-3 border rounded-xl flex items-center gap-2.5 text-xs ${styles.wrapper}`}>
+      <div className={`p-3 border rounded-sm flex items-center gap-2.5 text-xs ${styles.wrapper}`}>
         <i className={`${icon} ${styles.icon} shrink-0 text-base`} />
         <span>{message}</span>
       </div>
@@ -46,11 +48,9 @@ export const HrDivisionSwitchCallout = memo(function HrDivisionSwitchCallout({
         <button
           type="button"
           onClick={onSwitchToHr}
-          className="px-4 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+          className="px-4 py-2.5 bg-primary hover:bg-primary text-primary-foreground rounded-sm text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
         >
-          <i className="ri-arrow-left-right-line" />
-          Switch to HR Division &amp; Review
-        </button>
+          <i className="ri-arrow-left-right-line" />{$ui("Switch to HR Division & Review")}</button>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -40,19 +41,19 @@ export function useBranchMutations({
       const buManager = (form.manager_name?.trim() || "").trim();
 
       if (!buName) {
-        toast("Missing BU Name", "Please enter a Company / Business Unit name.", "error");
+        toast(appUiText("Missing BU Name"), appUiText("Please enter a Company / Business Unit name."), "error");
         return;
       }
       if (!buManager) {
-        toast("Missing Manager", "Please specify a BU Manager name.", "error");
+        toast(appUiText("Missing Manager"), appUiText("Please specify a BU Manager name."), "error");
         return;
       }
       if (!editingBranchId && !canCreateBranch) {
-        toast("Access Denied", "Only administrators can create new BUs.", "error");
+        toast(appUiText("Access Denied"), appUiText("Only administrators can create new BUs."), "error");
         return;
       }
       if (editingBranchId && isBranchAdmin && userBranchId && editingBranchId !== userBranchId) {
-        toast("Access Denied", "You can only manage your own BU.", "error");
+        toast(appUiText("Access Denied"), appUiText("You can only manage your own BU."), "error");
         return;
       }
       setSubmitting(true);
@@ -63,7 +64,7 @@ export function useBranchMutations({
         (longitude != null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))
       ) {
         setSubmitting(false);
-        toast("Error", "Enter valid latitude and longitude values before saving.", "error");
+        toast(appUiText("Error"), appUiText("Enter valid latitude and longitude values before saving."), "error");
         return;
       }
       const geofence_radius_m = form.geofence_radius_m.trim() ? Number(form.geofence_radius_m) : 100;
@@ -145,11 +146,11 @@ export function useBranchMutations({
       if (editingBranchId) {
         // Try updating full payload with company profile columns
         try { await api.put(`/reference/branches/${encodeURIComponent(editingBranchId)}/profile`, { ...basePayload, company_name: buName, ...companyProfilePayload }); }
-        catch (error) { toast("Error", error instanceof Error ? error.message : "Failed to update BU", "error"); setSubmitting(false); return; }
+        catch (error) { toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update BU"), "error"); setSubmitting(false); return; }
       } else {
         // Try inserting full payload
         try { const created = await api.post<{id:string}>("/reference/branches", { ...basePayload, company_name: buName, ...companyProfilePayload }); entityId = created.id; }
-        catch (error) { toast("Error", error instanceof Error ? error.message : "Failed to create BU", "error"); setSubmitting(false); return; }
+        catch (error) { toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to create BU"), "error"); setSubmitting(false); return; }
       }
 
       // Sync company profile in system_settings for rock-solid persistence
@@ -175,7 +176,7 @@ export function useBranchMutations({
       setShowAddModal(false);
       setEditingBranchId(null);
       await loadBranches();
-      toast("Success", editingBranchId ? "BU updated successfully" : "BU created successfully", "success");
+      toast(appUiText("Success"), editingBranchId ? appUiText("BU updated successfully") : appUiText("BU created successfully"), "success");
     },
     [canCreateBranch, editingBranchId, isBranchAdmin, userBranchId, actorName, roleName, loadBranches, setShowAddModal, setEditingBranchId]
   );
@@ -185,7 +186,7 @@ export function useBranchMutations({
       const nextStatus = branch.status === "active" ? "inactive" : "active";
       try { await api.put(`/reference/branches/${encodeURIComponent(branch.id)}/profile`, { status: nextStatus }); }
       catch (error) {
-        toast("Error", error instanceof Error ? error.message : "Failed to update BU status", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update BU status"), "error");
         return;
       }
       await logActivity({
@@ -201,17 +202,17 @@ export function useBranchMutations({
         setSelectedBranch({ ...selectedBranch, status: nextStatus });
       }
       await loadBranches();
-      toast("Status updated", `BU "${branch.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Status updated"), appUiText("BU \"{{value0}}\" is now {{value1}}", { value0: (branch.name), value1: (nextStatus) }), "success");
     },
     [actorName, roleName, selectedBranch, setSelectedBranch, loadBranches]
   );
 
   const handleDeleteBranch = useCallback(
     async (branch: Branch) => {
-      if (!confirm(`Are you sure you want to move BU "${branch.name}" to Recycle Bin?`)) return;
+      if (!confirm(appUiText("Are you sure you want to move BU \"{{value0}}\" to Recycle Bin?", { value0: (branch.name) }))) return;
       try { await api.delete(`/reference/branches/${encodeURIComponent(branch.id)}`); }
       catch (error) {
-        toast("Error", error instanceof Error ? error.message : "Failed to delete BU", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete BU"), "error");
         return;
       }
       await logActivity({
@@ -225,7 +226,7 @@ export function useBranchMutations({
       });
       setSelectedBranch(null);
       await loadBranches();
-      toast("Success", `Branch "${branch.name}" moved to Recycle Bin`, "success");
+      toast(appUiText("Success"), appUiText("Branch \"{{value0}}\" moved to Recycle Bin", { value0: (branch.name) }), "success");
     },
     [actorName, roleName, setSelectedBranch, loadBranches]
   );

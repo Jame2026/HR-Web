@@ -37,9 +37,9 @@ export const STATUS_CONFIG: Record<OfferStatus, StatusConfigItem> = {
   pending_hr_director: {
     label: "Pending HR Admin Director",
     step: 4,
-    color: "text-slate-800",
-    bg: "bg-slate-100",
-    border: "border-slate-300",
+    color: "text-foreground",
+    bg: "bg-muted",
+    border: "border-input",
     icon: "ri-shield-user-line",
   },
   pending_chairwoman: {

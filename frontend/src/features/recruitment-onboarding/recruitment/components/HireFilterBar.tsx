@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Branch, Job, HireTab } from "../types";
 import { PIPELINE_STAGES, STAGE_CONFIG } from "../constants";
@@ -45,28 +46,29 @@ export const HireFilterBar = memo(function HireFilterBar({
   setCandidateViewMode,
   jobs,
 }: HireFilterBarProps) {
+  const $ui = useAppUiText();
   const isJobs = activeTab === "jobs";
   const isCandidates = activeTab === "candidates";
   const isInterviews = activeTab === "interviews";
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/80 p-3 shadow-2xs mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div className="bg-white rounded-2xl border border-border p-3 shadow-2xs mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
         {/* Search Input */}
         <div className="relative min-w-[200px] flex-1 max-w-xs">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isJobs ? "Search jobs..." : isCandidates ? "Search candidates..." : "Search..."}
-            className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium"
+            placeholder={isJobs ? $ui("Search jobs...") : isCandidates ? $ui("Search candidates...") : $ui("Search...")}
+            className="w-full pl-8 pr-7 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <i className="ri-close-circle-fill text-xs" />
             </button>
@@ -86,11 +88,11 @@ export const HireFilterBar = memo(function HireFilterBar({
                 type="button"
                 onClick={() => setFilterJobStatus(p.key)}
                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                  filterJobStatus === p.key ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs" : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200/80"
+                  filterJobStatus === p.key ? "bg-primary text-primary-foreground border-primary shadow-xs" : "bg-white hover:bg-accent text-foreground border-border"
                 }`}
               >
-                <span>{p.label}</span>
-                <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${filterJobStatus === p.key ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"}`}>
+                <span>{$ui(p.label)}</span>
+                <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${filterJobStatus === p.key ? "bg-white/20 text-white" : "bg-muted text-foreground"}`}>
                   {p.count}
                 </span>
               </button>
@@ -104,18 +106,16 @@ export const HireFilterBar = memo(function HireFilterBar({
               type="button"
               onClick={() => setFilterCandidateStage("all")}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                filterCandidateStage === "all" ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs" : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200/80"
+                filterCandidateStage === "all" ? "bg-primary text-primary-foreground border-primary shadow-xs" : "bg-white hover:bg-accent text-foreground border-border"
               }`}
-            >
-              All Stages
-            </button>
+            >{$ui("All Stages")}</button>
             {PIPELINE_STAGES.map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setFilterCandidateStage(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                  filterCandidateStage === st ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs" : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200/80"
+                  filterCandidateStage === st ? "bg-primary text-primary-foreground border-primary shadow-xs" : "bg-white hover:bg-accent text-foreground border-border"
                 }`}
               >
                 {STAGE_CONFIG[st]?.label || st}
@@ -137,10 +137,10 @@ export const HireFilterBar = memo(function HireFilterBar({
                 type="button"
                 onClick={() => setFilterInterviewStatus(p.key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                  filterInterviewStatus === p.key ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs" : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200/80"
+                  filterInterviewStatus === p.key ? "bg-primary text-primary-foreground border-primary shadow-xs" : "bg-white hover:bg-accent text-foreground border-border"
                 }`}
               >
-                {p.label}
+                {$ui(p.label)}
               </button>
             ))}
           </div>
@@ -153,9 +153,9 @@ export const HireFilterBar = memo(function HireFilterBar({
           <select
             value={filterCandidateJob}
             onChange={(e) => setFilterCandidateJob(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-none focus:border-[#253C7D] cursor-pointer max-w-[150px] truncate"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer max-w-[150px] truncate"
           >
-            <option value="all">All Vacancies</option>
+            <option value="all">{$ui("All Vacancies")}</option>
             {jobs.map((j) => (
               <option key={j.id} value={j.id}>
                 {j.title}
@@ -164,12 +164,12 @@ export const HireFilterBar = memo(function HireFilterBar({
           </select>
         )}
 
-        <div className="flex items-center bg-gray-100 p-0.5 rounded-lg border border-gray-200/60">
+        <div className="flex items-center bg-muted p-0.5 rounded-lg border border-border">
           <button
             type="button"
             onClick={() => (isJobs ? setJobViewMode("grid") : setCandidateViewMode("cards"))}
             className={`p-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
-              (isJobs ? jobViewMode === "grid" : candidateViewMode === "cards") ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+              (isJobs ? jobViewMode === "grid" : candidateViewMode === "cards") ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <i className="ri-layout-grid-fill" />
@@ -178,7 +178,7 @@ export const HireFilterBar = memo(function HireFilterBar({
             type="button"
             onClick={() => (isJobs ? setJobViewMode("list") : setCandidateViewMode("list"))}
             className={`p-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
-              (isJobs ? jobViewMode === "list" : candidateViewMode === "list") ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+              (isJobs ? jobViewMode === "list" : candidateViewMode === "list") ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <i className="ri-list-check" />

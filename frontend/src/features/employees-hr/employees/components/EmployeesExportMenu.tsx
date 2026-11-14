@@ -1,3 +1,4 @@
+import { useUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import type { Employee, AccountStatus } from "../types";
 import { exportEmployeesPDF, exportEmployeesXLSX } from "../exportUtils";
@@ -17,6 +18,7 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
   disabled = false,
   showSalary = false,
 }: EmployeesExportMenuProps) {
+  const tx = useUiText();
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState<Format | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -54,20 +56,20 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled || employees.length === 0}
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           open
-            ? "border-[#253C7D] dark:border-blue-400 text-[#253C7D] dark:text-blue-300 bg-[#253C7D]/5 dark:bg-slate-800"
-            : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700"
+            ? "border-primary dark:border-blue-400 text-primary dark:text-blue-300 bg-primary/5 dark:bg-slate-800"
+            : "border-input text-foreground bg-white hover:bg-accent"
         }`}
       >
         {exporting ? (
-          <span className="w-3 h-3 border-2 border-[#253C7D] dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
+          <span className="w-3 h-3 border-2 border-primary dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
         ) : (
-          <i className="ri-download-line text-xs text-[#253C7D] dark:text-blue-400" />
+          <i className="ri-download-line text-xs text-primary dark:text-blue-400" />
         )}
-        <span>{exporting ? "Exporting..." : "Export"}</span>
+        <span>{tx(exporting ? "Exporting..." : "Export")}</span>
         <i
-          className={`ri-arrow-down-s-line text-xs text-slate-400 transition-transform duration-150 ${
+          className={`ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -76,12 +78,12 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
       {open && employees.length > 0 && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs"
+          className="absolute right-0 top-full mt-1.5 w-48 bg-white border border-border rounded-md shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs"
         >
-          <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            <span>Export As</span>
-            <span className="font-normal font-mono text-[10px] text-slate-400 dark:text-slate-500">
-              {employees.length} staff
+          <div className="px-3 py-1.5 border-b border-border flex items-center justify-between text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <span>{tx("Export As")}</span>
+            <span className="font-normal font-mono text-[10px] text-muted-foreground">
+              {employees.length} {tx("staff")}
             </span>
           </div>
 
@@ -89,21 +91,21 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
             <button
               type="button"
               onClick={() => handleExport("pdf")}
-              className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2.5 transition-colors cursor-pointer"
+              className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 transition-colors cursor-pointer"
             >
               <i className="ri-file-pdf-2-line text-rose-500 text-sm" />
-              <span className="flex-1">PDF Document</span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500">.pdf</span>
+              <span className="flex-1">{tx("PDF Document")}</span>
+              <span className="text-[10px] text-muted-foreground">.pdf</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleExport("xlsx")}
-              className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2.5 transition-colors cursor-pointer"
+              className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 transition-colors cursor-pointer"
             >
               <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-              <span className="flex-1">Excel Spreadsheet</span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500">.xlsx</span>
+              <span className="flex-1">{tx("Excel Spreadsheet")}</span>
+              <span className="text-[10px] text-muted-foreground">.xlsx</span>
             </button>
           </div>
         </div>

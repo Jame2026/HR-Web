@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Course, Enrollment } from "../../types";
 import { FORMAT_CONFIG } from "../../constants";
@@ -21,24 +23,24 @@ export const CourseCard = memo(function CourseCard({
   onDelete,
   onEnroll,
 }: CourseCardProps) {
+  const $ui = useAppUiText();
   const format = FORMAT_CONFIG[course.format] || FORMAT_CONFIG.online;
   const courseEnrollments = enrollments.filter((e) => e.course_id === course.id);
   const completedCount = courseEnrollments.filter((e) => e.status === "completed").length;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group">
+    <div className="bg-white rounded-2xl border border-border p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group">
       <div>
         {/* Header Badges */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 ${format.color}`}>
               <i className={format.icon} />
-              {format.label}
+              {$ui(format.label)}
             </span>
             {course.is_admin_course ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100/70 text-[#253C7D] flex items-center gap-1">
-                <i className="ri-global-line" /> Global
-              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100/70 text-primary flex items-center gap-1">
+                <i className="ri-global-line" />{$ui("Global")}</span>
             ) : course.branches?.name ? (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 flex items-center gap-1">
                 <i className="ri-building-line" /> {course.branches.name}
@@ -51,7 +53,7 @@ export const CourseCard = memo(function CourseCard({
                 ? "bg-emerald-50 text-emerald-700"
                 : course.status === "draft"
                 ? "bg-amber-50 text-amber-700"
-                : "bg-gray-100 text-gray-500"
+                : "bg-muted text-muted-foreground"
             }`}
           >
             {course.status}
@@ -61,62 +63,61 @@ export const CourseCard = memo(function CourseCard({
         {/* Title & Description */}
         <h3
           onClick={() => onSelect(course)}
-          className="font-bold text-gray-900 text-base group-hover:text-[#253C7D] transition-colors cursor-pointer line-clamp-1"
+          className="font-bold text-foreground text-base group-hover:text-primary transition-colors cursor-pointer line-clamp-1"
         >
           {course.title}
         </h3>
-        <p className="text-gray-500 text-xs mt-1 line-clamp-2 leading-relaxed">
-          {course.description || "No description provided."}
+        <p className="text-muted-foreground text-xs mt-1 line-clamp-2 leading-relaxed">
+          {course.description || $ui("No description provided.")}
         </p>
 
         {/* Session Schedule & Venue Info */}
         {(course.scheduled_date || course.location) && (
-          <div className="mt-3 p-2.5 bg-blue-50/60 rounded-xl border border-blue-100/60 text-xs text-[#253C7D] flex items-center justify-between gap-2">
+          <div className="mt-3 p-2.5 bg-blue-50/60 rounded-xl border border-blue-100/60 text-xs text-primary flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <i className="ri-calendar-event-line text-sm text-[#253C7D] shrink-0" />
+              <i className="ri-calendar-event-line text-sm text-primary shrink-0" />
               <div className="min-w-0">
                 {course.scheduled_date && (
                   <span className="font-bold">
-                    {new Date(course.scheduled_date).toLocaleDateString("en-US", {
+                    {$ui(new Date(course.scheduled_date).toLocaleDateString(getUiLocale("en-US"), {
                       month: "short",
                       day: "numeric",
-                    })}
+                    }))}
                   </span>
                 )}
                 {course.start_time && (
-                  <span className="text-[11px] text-gray-500 ml-1.5 font-medium">
-                    {course.start_time} {course.end_time ? `– ${course.end_time}` : ""}
+                  <span className="text-[11px] text-muted-foreground ml-1.5 font-medium">
+                    {course.start_time} {course.end_time ? $ui("– {{value0}}", { value0: (course.end_time) }) : ""}
                   </span>
                 )}
               </div>
             </div>
             {course.location && (
               <span className="text-[11px] font-semibold text-blue-900 bg-white/90 px-2 py-0.5 rounded-lg border border-blue-100/80 truncate max-w-[140px] flex items-center gap-1 shrink-0">
-                <i className="ri-door-open-line text-xs text-[#253C7D]" /> {course.location}
+                <i className="ri-door-open-line text-xs text-primary" /> {course.location}
               </span>
             )}
           </div>
         )}
 
         {/* Meta Pills */}
-        <div className="mt-4 pt-3 border-t border-gray-50 flex items-center gap-3 text-xs text-gray-500 flex-wrap">
+        <div className="mt-4 pt-3 border-t border-gray-50 flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
           <span className="flex items-center gap-1 font-medium">
-            <i className="ri-time-line text-gray-400" />
-            {course.duration_hours ? `${course.duration_hours}h` : "Self-Paced"}
+            <i className="ri-time-line text-muted-foreground" />
+            {course.duration_hours ? $ui("{{value0}}h", { value0: (course.duration_hours) }) : $ui("Self-Paced")}
           </span>
           <span className="flex items-center gap-1 font-medium">
-            <i className="ri-folder-line text-gray-400" />
+            <i className="ri-folder-line text-muted-foreground" />
             {course.category}
           </span>
           {course.instructor && (
             <span className="flex items-center gap-1 truncate font-medium">
-              <i className="ri-user-star-line text-gray-400" />
+              <i className="ri-user-star-line text-muted-foreground" />
               {course.instructor}
             </span>
           )}
           {course.created_by_name && (
-            <span className="flex items-center gap-1 truncate ml-auto text-[10px] text-gray-400">
-              Host: {course.created_by_name}
+            <span className="flex items-center gap-1 truncate ml-auto text-[10px] text-muted-foreground">{$ui("Host:")}{course.created_by_name}
             </span>
           )}
         </div>
@@ -124,27 +125,24 @@ export const CourseCard = memo(function CourseCard({
 
       {/* Footer / Actions */}
       <div className="pt-4 mt-4 border-t border-gray-50 space-y-3">
-        <div className="flex items-center justify-between text-xs text-gray-500">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            <strong className="text-gray-800">{courseEnrollments.length}</strong> enrolled
-          </span>
-          <span className="text-emerald-600 font-semibold">{completedCount} completed</span>
+            <strong className="text-foreground">{courseEnrollments.length}</strong>{$ui("enrolled")}</span>
+          <span className="text-emerald-600 font-semibold">{completedCount}{" "}{$ui("completed")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           {canManage && (
             <button
               onClick={() => onEnroll(course.id, course.scheduled_date || undefined)}
-              className="flex-1 py-1.5 px-3 bg-[#253C7D] text-white rounded-xl text-xs font-semibold hover:bg-[#1F336A] transition-colors cursor-pointer text-center"
-            >
-              Enroll Staff
-            </button>
+              className="flex-1 py-1.5 px-3 bg-primary text-primary-foreground rounded-xl text-xs font-semibold hover:bg-[#1F336A] transition-colors cursor-pointer text-center"
+            >{$ui("Enroll Staff")}</button>
           )}
 
           <button
             onClick={() => onSelect(course)}
-            className="p-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 cursor-pointer transition-colors"
-            title="View Details"
+            className="p-1.5 rounded-xl border border-border bg-muted hover:bg-accent text-foreground cursor-pointer transition-colors"
+            title={$ui("View Details")}
           >
             <i className="ri-information-line" />
           </button>
@@ -153,15 +151,15 @@ export const CourseCard = memo(function CourseCard({
             <>
               <button
                 onClick={() => onEdit(course)}
-                className="p-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 cursor-pointer transition-colors"
-                title="Edit Course"
+                className="p-1.5 rounded-xl border border-border bg-muted hover:bg-accent text-foreground cursor-pointer transition-colors"
+                title={$ui("Edit Course")}
               >
                 <i className="ri-pencil-line" />
               </button>
               <button
                 onClick={() => onDelete(course)}
-                className="p-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-rose-50 text-gray-400 hover:text-rose-600 cursor-pointer transition-colors"
-                title="Delete Course"
+                className="p-1.5 rounded-xl border border-border bg-muted hover:bg-rose-50 text-muted-foreground hover:text-rose-600 cursor-pointer transition-colors"
+                title={$ui("Delete Course")}
               >
                 <i className="ri-delete-bin-line" />
               </button>

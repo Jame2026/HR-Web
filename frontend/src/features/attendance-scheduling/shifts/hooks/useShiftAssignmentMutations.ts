@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -30,7 +31,7 @@ export function useShiftAssignmentMutations({
       const idsToAssign = assignEmployeeIds;
       await api.post(`/reference/managed-shifts/${selectedShift.id}/assignments`, { employeeIds: idsToAssign });
       setSubmitting(false);
-      toast("Success", `${idsToAssign.length} staff member${idsToAssign.length === 1 ? "" : "s"} scheduled!`, "success");
+      toast(appUiText("Success"), appUiText("{{value0}} staff member{{value1}} scheduled!", { value0: (idsToAssign.length), value1: (idsToAssign.length === 1 ? "" : "s") }), "success");
       setAssignEmployeeIds([]);
       setShowAssignModal(false);
       loadData();
@@ -41,7 +42,7 @@ export function useShiftAssignmentMutations({
   const removeAssignment = useCallback(
     async (assignId: string) => {
       await api.delete(`/reference/managed-shifts/assignments/${assignId}`);
-      toast("Success", "Staff removed from shift (moved to Recycle Bin)", "success");
+      toast(appUiText("Success"), appUiText("Staff removed from shift (moved to Recycle Bin)"), "success");
       loadData();
     },
     [loadData]

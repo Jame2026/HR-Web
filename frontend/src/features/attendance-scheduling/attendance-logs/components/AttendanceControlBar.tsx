@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
@@ -46,6 +47,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   isFourPunchMode = false,
   shifts = [],
 }: AttendanceControlBarProps) {
+  const $ui = useAppUiText();
   const isFiltered = Boolean(
     searchQuery || (filterBranch && filterBranch !== "all") || (filterDivision && filterDivision !== "all") || (filterDepartment && filterDepartment !== "all") || (filterRole && filterRole !== "all") ||
     (filterEmploymentType && filterEmploymentType !== "all") || Boolean(filterEmployeeLevel) ||
@@ -63,30 +65,30 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 pb-3 pt-1 mb-4">
+    <div className="bg-white border-b border-border pb-3 pt-1 mb-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         {/* Left: Records Count Pill */}
-        <div className="px-3.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800 text-xs font-semibold text-[#253C7D] dark:text-sky-300 flex items-center gap-2 shadow-2xs">
-          <i className="ri-calendar-check-line text-xs text-[#253C7D] dark:text-sky-400" />
-          <span>Attendance Records</span>
-          <span className="px-2 py-0.2 rounded-full bg-[#253C7D] text-white text-[10px] font-bold">
+        <div className="px-3.5 py-1 rounded-full bg-muted text-xs font-semibold text-primary dark:text-sky-300 flex items-center gap-2 shadow-2xs">
+          <i className="ri-calendar-check-line text-xs text-primary dark:text-sky-400" />
+          <span>{$ui("Attendance Records")}</span>
+          <span className="px-2 py-0.2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
             {filteredRecordsCount}
           </span>
         </div>
 
         {/* Right: Search, Date Range, Filters */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1 h-8 w-56 md:w-64 focus-within:border-[#253C7D] shadow-2xs">
-            <i className="ri-search-line text-slate-400 text-xs mr-2" />
+          <div className="flex items-center rounded-full border border-input bg-white px-3 py-1 h-8 w-56 md:w-64 focus-within:border-primary shadow-2xs">
+            <i className="ri-search-line text-muted-foreground text-xs mr-2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search name, notes"
-              className="flex-1 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 bg-transparent focus:outline-none"
+              placeholder={$ui("Search name, notes")}
+              className="flex-1 text-xs text-foreground placeholder-slate-400 bg-transparent focus:outline-none"
             />
             {searchQuery && (
-              <button type="button" onClick={() => setSearchQuery("")} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+              <button type="button" onClick={() => setSearchQuery("")} className="text-muted-foreground hover:text-foreground cursor-pointer">
                 <i className="ri-close-line text-xs" />
               </button>
             )}
@@ -143,11 +145,11 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-500 hover:text-slate-800 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
-              title="Reset Filters"
+              className="px-2.5 py-1 rounded-full border border-input bg-white hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
+              title={$ui("Reset Filters")}
             >
               <i className="ri-refresh-line text-xs" />
-              <span>Reset</span>
+              <span>{$ui("Reset")}</span>
             </button>
           )}
         </div>

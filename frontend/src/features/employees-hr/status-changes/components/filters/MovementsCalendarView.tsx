@@ -1,3 +1,5 @@
+import { uiText as arrayUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 
 interface MovementsCalendarViewProps {
@@ -14,6 +16,7 @@ export const MovementsCalendarView: React.FC<MovementsCalendarViewProps> = ({
   endDate,
   onSelectDate,
 }) => {
+  const $ui = useAppUiText();
   const initialYear = startDate ? new Date(startDate).getFullYear() : new Date().getFullYear();
   const initialMonth = startDate ? new Date(startDate).getMonth() : new Date().getMonth();
 
@@ -71,12 +74,12 @@ export const MovementsCalendarView: React.FC<MovementsCalendarViewProps> = ({
 
     return (
       <div className="w-52 select-none">
-        <div className="text-center font-semibold text-xs text-slate-800 pb-2">
+        <div className="text-center font-semibold text-xs text-foreground pb-2">
           {MONTH_NAMES[month]} {year}
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-medium pb-1 border-b border-slate-100">
+        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground font-medium pb-1 border-b border-border">
           {WEEKDAYS.map((w) => (
-            <span key={w}>{w}</span>
+            <span key={arrayUiText(w)}>{arrayUiText(w)}</span>
           ))}
         </div>
         <div className="grid grid-cols-7 gap-y-1 gap-x-0.5 pt-1 text-xs">
@@ -92,12 +95,12 @@ export const MovementsCalendarView: React.FC<MovementsCalendarViewProps> = ({
                 onClick={() => onSelectDate(c.dateStr)}
                 className={`h-6 w-full flex items-center justify-center text-[11px] cursor-pointer rounded-xs transition-colors ${
                   isSelectedStart || isSelectedEnd
-                    ? "bg-[#253C7D] text-white font-bold"
+                    ? "bg-primary text-primary-foreground font-bold"
                     : inRange
-                    ? "bg-[#253C7D]/15 text-[#253C7D] font-medium"
+                    ? "bg-primary/15 text-primary font-medium"
                     : c.isCurrentMonth
-                    ? "text-slate-800 hover:bg-slate-100"
-                    : "text-slate-300 hover:bg-slate-50"
+                    ? "text-foreground hover:bg-accent"
+                    : "text-slate-300 hover:bg-accent"
                 }`}
               >
                 {c.dayNum}
@@ -114,21 +117,21 @@ export const MovementsCalendarView: React.FC<MovementsCalendarViewProps> = ({
       <button
         type="button"
         onClick={handlePrev}
-        className="absolute -top-1 left-0 w-6 h-6 rounded flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer text-xs z-10"
+        className="absolute -top-1 left-0 w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:bg-accent cursor-pointer text-xs z-10"
       >
         <i className="ri-arrow-left-s-line text-sm" />
       </button>
 
       <div className="flex items-start gap-5">
-        {renderMonth(currentYear, currentMonth)}
-        <div className="border-r border-slate-200 self-stretch my-2" />
-        {renderMonth(nextYear, nextMonth)}
+        {$ui(renderMonth(currentYear, currentMonth))}
+        <div className="border-r border-border self-stretch my-2" />
+        {$ui(renderMonth(nextYear, nextMonth))}
       </div>
 
       <button
         type="button"
         onClick={handleNext}
-        className="absolute -top-1 right-0 w-6 h-6 rounded flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer text-xs z-10"
+        className="absolute -top-1 right-0 w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:bg-accent cursor-pointer text-xs z-10"
       >
         <i className="ri-arrow-right-s-line text-sm" />
       </button>

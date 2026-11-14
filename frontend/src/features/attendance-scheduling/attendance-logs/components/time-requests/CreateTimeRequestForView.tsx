@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useId, useState, useEffect } from "react";
 import type { Employee, WorkLocation, AttendanceRecord } from "../../types";
 import { createTimeRequestSubmit } from "./createTimeRequestSubmit";
@@ -50,6 +51,7 @@ export function CreateTimeRequestForView({
   onSuccess,
   allRecords = [],
 }: Readonly<CreateTimeRequestForViewProps>) {
+  const $ui = useAppUiText();
   const formId = useId();
   const canCreateTimeRequest = useCanCreateTimeRequest();
   const [hasEntered, setHasEntered] = useState(false);
@@ -87,17 +89,17 @@ export function CreateTimeRequestForView({
     <div className="w-full space-y-6 pb-12 font-sans">
       {/* Top Header Bar - Matches Corarl HR Screenshot */}
       <div className="flex items-center justify-between gap-4 pb-2">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-slate-100 tracking-tight">
-          {isSelfRequest ? "Create Time Request" : "Create Time Request For"}
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+          {isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
         </h1>
 
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-accent text-foreground border border-border rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs"
         >
           <i className="ri-arrow-left-line text-sm" />
-          <span>Back</span>
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 
@@ -109,26 +111,26 @@ export function CreateTimeRequestForView({
         }}
       >
         {/* Main Card Container */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-8">
+        <div className="bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-xs space-y-8">
           <TimeRequestFormEmployee formId={formId} isSelfRequest={isSelfRequest} selectedEmployee={selectedEmployee} setChosenEmployeeId={setChosenEmployeeId} employeeSearchQuery={employeeSearchQuery} setEmployeeSearchQuery={setEmployeeSearchQuery} isEmployeeDropdownOpen={isEmployeeDropdownOpen} setIsEmployeeDropdownOpen={setIsEmployeeDropdownOpen} dropdownRef={dropdownRef} filteredEmployees={filteredEmployees} highlightedIndex={highlightedIndex} setHighlightedIndex={setHighlightedIndex} activeEmployee={activeEmployee} supervisorDisplayName={supervisorDisplayName} headOfDepartmentDisplayName={headOfDepartmentDisplayName} />
 
           {/* Horizontal Section Divider */}
-          <hr className="border-t border-gray-200 dark:border-slate-800" />
+          <hr className="border-t border-border" />
 
           <TimeRequestFormInfo formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
 
           {/* Horizontal Section Divider */}
-          <hr className="border-t border-gray-200 dark:border-slate-800" />
+          <hr className="border-t border-border" />
 
           <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
 
           {/* Horizontal Section Divider */}
-          <hr className="border-t border-gray-200 dark:border-slate-800" />
+          <hr className="border-t border-border" />
 
           <TimeRequestAttachmentSection formId={formId} selectedFile={selectedFile} setSelectedFile={setSelectedFile} />
 
           {/* Horizontal Section Divider */}
-          <hr className="border-t border-gray-200 dark:border-slate-800" />
+          <hr className="border-t border-border" />
 
           {/* Footer Buttons */}
           <div className="flex items-center gap-2.5 pt-1">
@@ -140,12 +142,12 @@ export function CreateTimeRequestForView({
               {submitting ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Saving...</span>
+                  <span>{$ui("Saving...")}</span>
                 </>
               ) : (
                 <>
                   <i className="ri-save-line text-xs" />
-                  <span>Save</span>
+                  <span>{$ui("Save")}</span>
                   <i className="ri-arrow-down-s-line text-xs ml-0.5" />
                 </>
               )}
@@ -154,10 +156,10 @@ export function CreateTimeRequestForView({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 border border-gray-300 dark:border-slate-700 rounded text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-accent text-foreground border border-input rounded text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
             >
               <i className="ri-close-line text-xs" />
-              <span>Discard</span>
+              <span>{$ui("Discard")}</span>
             </button>
           </div>
         </div>

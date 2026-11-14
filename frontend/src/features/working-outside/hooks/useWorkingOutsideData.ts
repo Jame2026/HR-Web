@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { filterOutsideRecords } from "./filterOutsideRecords";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { usePermissions } from "@/features/auth";
@@ -143,7 +144,7 @@ export function useWorkingOutsideData() {
 
   const handleExportExcel = useCallback(() => {
     if (filteredRecords.length === 0) {
-      toast.info("No records to export");
+      toast.info(appUiText("No records to export"));
       return;
     }
 
@@ -200,17 +201,17 @@ export function useWorkingOutsideData() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast.success("Working outside records exported successfully");
+    toast.success(appUiText("Working outside records exported successfully"));
   }, [filteredRecords]);
 
   const handleDelete = async (m: MissionRecord) => {
-    if (!window.confirm(`Are you sure you want to delete "${m.title}"?`)) return;
+    if (!window.confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }))) return;
     try {
       await deleteOutsideWork(m.id);
-      toast.success("Record deleted successfully.");
+      toast.success(appUiText("Record deleted successfully."));
       await loadData();
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete record.");
+      toast.error(err.message || appUiText("Failed to delete record."));
     }
   };
 

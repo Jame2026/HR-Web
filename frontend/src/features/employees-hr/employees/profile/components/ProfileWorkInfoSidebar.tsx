@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { MyEmployee, DirectReport } from "../types";
 import { fmtDateTime } from "../profileUtils";
@@ -30,21 +31,19 @@ export const ProfileWorkInfoSidebar = memo(function ProfileWorkInfoSidebar({
   canViewEmployees,
   email,
 }: ProfileWorkInfoSidebarProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-6">
       {/* ── CARD 1: Role & Job Details ── */}
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-6">
+      <div className="bg-white rounded-3xl border border-border p-6 shadow-2xs space-y-6">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <label className="text-[12px] font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-              <i className="ri-shield-user-line text-[#253C7D] text-sm" />
-              Role
-            </label>
+            <label className="text-[12px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <i className="ri-shield-user-line text-primary text-sm" />{$ui("Role")}</label>
             <div className="shrink-0">
               {roleLoading ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
-                  <i className="ri-loader-4-line animate-spin" /> Loading...
-                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <i className="ri-loader-4-line animate-spin" />{$ui("Loading...")}</span>
               ) : role ? (
                 <span
                   className="inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-full text-white shadow-2xs"
@@ -53,13 +52,11 @@ export const ProfileWorkInfoSidebar = memo(function ProfileWorkInfoSidebar({
                   {role.name}
                 </span>
               ) : (
-                <span className="text-[11px] text-gray-400">Standard User</span>
+                <span className="text-[11px] text-muted-foreground">{$ui("Standard User")}</span>
               )}
             </div>
           </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">
-            Only a Super Admin can change your role, from the Admin Portal.
-          </p>
+          <p className="text-[11px] text-muted-foreground mt-1.5">{$ui("Only a Super Admin can change your role, from the Admin Portal.")}</p>
         </div>
 
         <ProfileJobDetailsCard
@@ -71,23 +68,21 @@ export const ProfileWorkInfoSidebar = memo(function ProfileWorkInfoSidebar({
       </div>
 
       {/* ── CARD 2: Account Activity & Direct Reports ── */}
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-6">
+      <div className="bg-white rounded-3xl border border-border p-6 shadow-2xs space-y-6">
         <div>
-          <label className="text-[12px] font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5 mb-3">
-            <i className="ri-history-line text-[#253C7D] text-sm" />
-            Account Activity
-          </label>
-          <div className="border border-gray-100 rounded-2xl divide-y divide-gray-50 overflow-hidden shadow-2xs">
+          <label className="text-[12px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 mb-3">
+            <i className="ri-history-line text-primary text-sm" />{$ui("Account Activity")}</label>
+          <div className="border border-border rounded-2xl divide-y divide-gray-50 overflow-hidden shadow-2xs">
             <div className="flex items-center justify-between px-4 py-3 bg-white">
-              <span className="text-[12px] text-gray-500">Member Since</span>
-              <span className="text-[13px] font-medium text-gray-900 text-right">
-                {fmtDateTime(userCreatedAt)}
+              <span className="text-[12px] text-muted-foreground">{$ui("Member Since")}</span>
+              <span className="text-[13px] font-medium text-foreground text-right">
+                {$ui(fmtDateTime(userCreatedAt))}
               </span>
             </div>
             <div className="flex items-center justify-between px-4 py-3 bg-white">
-              <span className="text-[12px] text-gray-500">Last Sign-in</span>
-              <span className="text-[13px] font-medium text-gray-900 text-right">
-                {fmtDateTime(userLastSignInAt)}
+              <span className="text-[12px] text-muted-foreground">{$ui("Last Sign-in")}</span>
+              <span className="text-[13px] font-medium text-foreground text-right">
+                {$ui(fmtDateTime(userLastSignInAt))}
               </span>
             </div>
           </div>

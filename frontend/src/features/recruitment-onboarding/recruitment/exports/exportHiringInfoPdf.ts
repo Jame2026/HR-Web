@@ -1,10 +1,11 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import type { Candidate } from "../types";
 import { buildHiringInfoPdfHtml } from "./templates/hiringInfoPdfTemplate";
 import { toast } from "@/components/Toast";
 
 export function exportHiringInfoPdf(candidate: Candidate): void {
   if (!candidate) {
-    toast("Export Failed", "Candidate record not found", "error");
+    toast(appUiText("Export Failed"), appUiText("Candidate record not found"), "error");
     return;
   }
 
@@ -57,9 +58,9 @@ export function exportHiringInfoPdf(candidate: Candidate): void {
       }
     }, 400);
 
-    toast("PDF Ready", `Opening preview for ${exportFileName}`, "success");
+    toast(appUiText("PDF Ready"), appUiText("Opening preview for {{value0}}", { value0: (exportFileName) }), "success");
   } catch (err) {
     console.error("Failed to export Hiring Info PDF:", err);
-    toast("Export Error", "Could not generate PDF document", "error");
+    toast(appUiText("Export Error"), appUiText("Could not generate PDF document"), "error");
   }
 }

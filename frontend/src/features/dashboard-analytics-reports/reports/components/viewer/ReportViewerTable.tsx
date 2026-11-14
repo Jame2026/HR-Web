@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ReportRow } from "../../types";
 import { cellValue } from "../../reportsUtils";
@@ -14,13 +15,14 @@ export const ReportViewerTable = memo(function ReportViewerTable({
   pagedRows,
   density,
 }: ReportViewerTableProps) {
+  const $ui = useAppUiText();
   const py = density === "compact" ? "py-2" : "py-3";
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
-          <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+          <tr className="bg-muted border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
             {columns.map((c) => (
               <th key={c} className={`px-4 ${py} whitespace-nowrap`}>
                 {c}
@@ -28,7 +30,7 @@ export const ReportViewerTable = memo(function ReportViewerTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
+        <tbody className="divide-y divide-border text-foreground font-medium">
           {pagedRows.map((row, idx) => {
             const rowKey = (row as any).id ? `${(row as any).id}-${idx}` : `row-${idx}`;
             const isDeletedRow =
@@ -37,7 +39,7 @@ export const ReportViewerTable = memo(function ReportViewerTable({
             return (
               <tr
                 key={rowKey}
-                className={`hover:bg-slate-50/80 transition-colors ${
+                className={`hover:bg-accent transition-colors ${
                   isDeletedRow ? "bg-rose-50/30" : ""
                 }`}
               >
@@ -48,7 +50,7 @@ export const ReportViewerTable = memo(function ReportViewerTable({
                   if (isStatusCol) {
                     const st = String(val || "").toLowerCase();
                     const badgeClass =
-                      STATUS_COLOR[st] || "bg-slate-100 text-slate-600 border border-slate-200";
+                      STATUS_COLOR[st] || "bg-muted text-foreground border border-border";
                     return (
                       <td key={col} className={`px-4 ${py} whitespace-nowrap`}>
                         <span
@@ -66,7 +68,7 @@ export const ReportViewerTable = memo(function ReportViewerTable({
                       <td key={col} className={`px-4 ${py} whitespace-nowrap`}>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                           <i className="ri-user-unfollow-line text-xs text-amber-500" />
-                          <span>Open Slot</span>
+                          <span>{$ui("Open Slot")}</span>
                         </span>
                       </td>
                     );
@@ -95,9 +97,9 @@ export const ReportViewerTable = memo(function ReportViewerTable({
                   return (
                     <td
                       key={col}
-                      className={`px-4 ${py} whitespace-nowrap text-slate-800 ${
+                      className={`px-4 ${py} whitespace-nowrap text-foreground ${
                         col === "Employee" || col === "Candidate" || col === "Task Name"
-                          ? "font-semibold text-slate-900"
+                          ? "font-semibold text-foreground"
                           : ""
                       }`}
                     >

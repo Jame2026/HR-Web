@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
@@ -104,6 +106,7 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
   isCurrent = false,
   privacyHidden = false,
 }: EmployeeMovementCardProps) {
+  const $ui = useAppUiText();
   const employee = employeeData ?? {};
   const title = formatMovementTitle(m);
   const dateStr = formatDateHyphen(m.effective_date);
@@ -144,8 +147,8 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
     baseSalary > 0 ? baseSalary : 100
   );
 
-  const salaryDisplay = baseSalary > 0 ? baseSalary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "100.00";
-  const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : salaryDisplay;
+  const salaryDisplay = baseSalary > 0 ? baseSalary.toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "100.00";
+  const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : salaryDisplay;
 
   const rawTaxMethod = m.new_values?.tax_method || (employee as any)?.tax_method;
   const salaryBadge = m.new_values?.salary_type || m.new_values?.contract_rate_type || (employee as any)?.contract_rate_type || (rawTaxMethod === "Non-Resident" ? "Net" : "Gross");
@@ -174,21 +177,19 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
 
   return (
     <div
-      className={`bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md pl-4 pr-5 py-3.5 relative shadow-xs ${accentBorder}`}
+      className={`bg-white border border-border rounded-sm sm:rounded-md pl-4 pr-5 py-3.5 relative shadow-xs ${accentBorder}`}
     >
       {/* Card Header */}
       <div className="flex items-center gap-2 mb-3.5 flex-wrap">
-        <strong className="font-bold text-xs text-gray-900 dark:text-slate-100">
+        <strong className="font-bold text-xs text-foreground">
           {title}
         </strong>
-        <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400 font-normal">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
           <i className="ri-calendar-line text-xs" />
           {dateStr}
         </span>
         {isCurrent && (
-          <span className="px-2 py-0.5 text-[10px] font-normal text-white bg-[#00a884] rounded shadow-2xs">
-            Current
-          </span>
+          <span className="px-2 py-0.5 text-[10px] font-normal text-white bg-[#00a884] rounded shadow-2xs">{$ui("Current")}</span>
         )}
       </div>
 
@@ -196,99 +197,99 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-y-3.5 gap-x-5 text-xs">
         {/* Row 1, Col 1: Division */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={division}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={division}>
             {division}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Division</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Division")}</p>
         </div>
 
         {/* Row 1, Col 2: Department */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={department}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={department}>
             {department}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Department</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Department")}</p>
         </div>
 
         {/* Row 1, Col 3: Position */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={position}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={position}>
             {position}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Position</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Position")}</p>
         </div>
 
         {/* Row 1, Col 4: Business Unit */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={bu}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={bu}>
             {bu}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Business Unit</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Business Unit")}</p>
         </div>
 
         {/* Row 1, Col 5: Contract Type */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={contractPeriod}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={contractPeriod}>
             {contractPeriod}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Contract Type</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Contract Type")}</p>
         </div>
 
         {/* Row 2, Col 1: Site */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={site}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={site}>
             {site}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Site</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Site")}</p>
         </div>
 
         {/* Row 2, Col 2: Employee Type */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={empType}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={empType}>
             {empType}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Employee Type</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Employee Type")}</p>
         </div>
 
         {/* Row 2, Col 3: Supervisor */}
         <div>
-          <p className="font-normal text-gray-800 dark:text-slate-200 text-xs leading-snug break-words" title={supervisor}>
+          <p className="font-normal text-foreground text-xs leading-snug break-words" title={supervisor}>
             {supervisor}
           </p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Supervisor</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Supervisor")}</p>
         </div>
 
         {/* Row 2, Col 4: Salary */}
         <div>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-normal text-gray-800 dark:text-slate-200 text-xs">
+            <span className="font-normal text-foreground text-xs">
               USD {privacyHidden ? "*****" : salaryDisplay}
             </span>
             <span className="bg-[#0284c7] text-white text-[10px] font-normal px-1.5 py-0.5 rounded shadow-2xs">
               {salaryBadge}
             </span>
           </div>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Salary</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Salary")}</p>
         </div>
 
         {/* Row 2, Col 5: Salary After Probation */}
         <div>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-normal text-gray-800 dark:text-slate-200 text-xs">
+            <span className="font-normal text-foreground text-xs">
               USD {privacyHidden ? "*****" : salaryAfterDisplay}
             </span>
             <span className="bg-[#0284c7] text-white text-[10px] font-normal px-1.5 py-0.5 rounded shadow-2xs">
               {salaryBadge}
             </span>
           </div>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Salary After Probation</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Salary After Probation")}</p>
         </div>
       </div>
 
       {/* Remark Footer */}
       {hasRemark && (
-        <div className="text-[11px] text-gray-600 dark:text-slate-300 mt-2.5">
-          <span className="font-normal text-gray-700 dark:text-slate-200">Remark: </span>
+        <div className="text-[11px] text-foreground mt-2.5">
+          <span className="font-normal text-foreground">{$ui("Remark:")}{" "}</span>
           <span>{remarks}</span>
         </div>
       )}

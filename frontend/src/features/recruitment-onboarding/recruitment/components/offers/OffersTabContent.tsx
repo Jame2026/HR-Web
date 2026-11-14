@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useCallback } from "react";
 import type { OfferLetter, Candidate, HiringRequest } from "../../types";
 import type { WorkflowModalType } from "../../hooks/useOfferLetters";
@@ -32,6 +33,7 @@ export function OffersTabContent({
   onExportWord,
   onDeleteOffer,
 }: OffersTabContentProps) {
+  const $ui = useAppUiText();
   const { effectiveBranchName } = useBranchScope();
   const isCurrentScopeHr = isHrDivisionScope(effectiveBranchName);
   const [slideDir, setSlideDir] = useState<"right" | "left" | null>(null);
@@ -77,28 +79,28 @@ export function OffersTabContent({
       <div className="relative w-full overflow-hidden">
         <div key={`${statusFilter}-${slideDir || "init"}`} className={animClass}>
           {loading ? (
-            <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+            <div className="p-12 text-center text-muted-foreground bg-white rounded-2xl border border-border">
               <i className="ri-loader-4-line text-3xl animate-spin block mb-2" />
-              <span>Loading offer letters...</span>
+              <span>{$ui("Loading offer letters...")}</span>
             </div>
           ) : filteredOffers.length === 0 ? (
             <OffersEmptyState onOpenCreateProposal={() => onOpenCreateProposal()} />
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50/80 border-b border-slate-200 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-                      <th className="py-3 px-4">Offer Ref</th>
-                      <th className="py-3 px-4">Candidate &amp; Role</th>
-                      <th className="py-3 px-4">Business Unit &amp; Dept</th>
-                      <th className="py-3 px-4">Compensation Package</th>
-                      <th className="py-3 px-4">Start Date</th>
-                      <th className="py-3 px-4">Workflow Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                    <tr className="bg-muted border-b border-border text-[10px] font-extrabold text-muted-foreground uppercase tracking-wider">
+                      <th className="py-3 px-4">{$ui("Offer Ref")}</th>
+                      <th className="py-3 px-4">{$ui("Candidate & Role")}</th>
+                      <th className="py-3 px-4">{$ui("Business Unit & Dept")}</th>
+                      <th className="py-3 px-4">{$ui("Compensation Package")}</th>
+                      <th className="py-3 px-4">{$ui("Start Date")}</th>
+                      <th className="py-3 px-4">{$ui("Workflow Status")}</th>
+                      <th className="py-3 px-4 text-right">{$ui("Actions")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80">
+                  <tbody className="divide-y divide-border">
                     {filteredOffers.map((offer) => (
                       <OfferTableRow
                         key={offer.id}

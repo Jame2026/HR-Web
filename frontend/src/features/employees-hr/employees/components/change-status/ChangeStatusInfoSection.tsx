@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { type RefObject } from "react";
 import { type BranchOption } from "./types";
 import { ChangeStatusOrgFields } from "./ChangeStatusOrgFields";
@@ -79,11 +80,10 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   onReloadBranches,
   onReloadSites,
 }) => {
+  const $ui = useAppUiText();
   return (
     <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">
-        CHANGE STATUS INFO
-      </h3>
+      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("CHANGE STATUS INFO")}</h3>
 
       <div className="space-y-2.5">
         <ChangeStatusOrgFields

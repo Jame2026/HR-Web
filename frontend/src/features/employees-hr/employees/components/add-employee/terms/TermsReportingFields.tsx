@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
@@ -25,6 +26,7 @@ export const TermsReportingFields = memo(function TermsReportingFields({
   buManagers,
   buCeos,
 }: TermsReportingFieldsProps) {
+  const $ui = useAppUiText();
   const isCustomManager =
     Boolean(form.line_manager) &&
     !buManagers.some((m) => {
@@ -64,12 +66,9 @@ export const TermsReportingFields = memo(function TermsReportingFields({
       {/* Line Manager (Reporting Line) */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="block text-xs font-extrabold text-slate-700">
-            Line Manager (Reporting Line)
-          </label>
-          <span className="text-[10px] font-bold text-[#253C7D]">
-            {buManagers.length + buCeos.length} in this BU
-          </span>
+          <label className="block text-xs font-extrabold text-foreground">{$ui("Line Manager (Reporting Line)")}</label>
+          <span className="text-[10px] font-bold text-primary">
+            {buManagers.length + buCeos.length}{$ui("in this BU")}</span>
         </div>
         <SearchableSelect
           options={managerOptions}
@@ -81,7 +80,7 @@ export const TermsReportingFields = memo(function TermsReportingFields({
             );
             onChange("reports_to", matched?.id || "");
           }}
-          placeholder="Select Line Manager"
+          placeholder={$ui("Select Line Manager")}
           searchPlaceholder="Search manager..."
           showClear
         />
@@ -92,8 +91,8 @@ export const TermsReportingFields = memo(function TermsReportingFields({
               type="text"
               value={form.line_manager}
               onChange={(e) => onChange("line_manager", e.target.value)}
-              placeholder="Type reporting manager name &amp; title"
-              className="w-full px-3.5 py-2 rounded-xl bg-amber-50/40 border border-amber-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("Type reporting manager name & title")}
+              className="w-full px-3.5 py-2 rounded-xl bg-amber-50/40 border border-amber-300 text-xs font-bold text-foreground focus:outline-none focus:border-primary"
             />
           </div>
         )}
@@ -101,9 +100,7 @@ export const TermsReportingFields = memo(function TermsReportingFields({
 
       {/* Hiring Status */}
       <div>
-        <label className="block text-xs font-extrabold text-slate-700 mb-1">
-          Hiring Status
-        </label>
+        <label className="block text-xs font-extrabold text-foreground mb-1">{$ui("Hiring Status")}</label>
         <SearchableSelect
           options={HIRING_STATUS_OPTIONS}
           value={form.hiring_status || "probation"}
@@ -115,7 +112,7 @@ export const TermsReportingFields = memo(function TermsReportingFields({
               onChange("status", "active");
             }
           }}
-          placeholder="Select Hiring Status"
+          placeholder={$ui("Select Hiring Status")}
           searchPlaceholder="Search status..."
         />
       </div>

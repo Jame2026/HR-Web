@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { DateSegments } from "../types";
 
@@ -16,40 +17,39 @@ export function DetailOverviewCard({
   outTime,
   duration,
 }: DetailOverviewCardProps) {
+  const $ui = useAppUiText();
   const { weekday, day, monthYear } = dateSegments;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 sm:p-3 shadow-2xs">
+    <div className="bg-white border border-border rounded-lg p-2.5 sm:p-3 shadow-2xs">
       <div className="flex items-center gap-3 sm:gap-4">
-        <div className="shrink-0 text-center px-2 py-1 sm:px-2.5 sm:py-1 bg-slate-50 dark:bg-slate-800/60 rounded-md border border-slate-100 dark:border-slate-800 min-w-[48px] sm:min-w-[54px]">
-          <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="shrink-0 text-center px-2 py-1 sm:px-2.5 sm:py-1 bg-muted rounded-md border border-border min-w-[48px] sm:min-w-[54px]">
+          <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
             {weekday}
           </p>
-          <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight my-0.5">
+          <p className="text-base sm:text-lg font-black text-foreground leading-tight my-0.5">
             {day}
           </p>
-          <p className="text-[9px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+          <p className="text-[9px] text-muted-foreground font-medium whitespace-nowrap">
             {monthYear}
           </p>
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+          <h2 className="text-xs sm:text-sm font-bold text-foreground truncate">
             {workType}
           </h2>
 
           <div className="flex items-center gap-2.5 sm:gap-4 mt-1 flex-wrap">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              <i className="ri-checkbox-circle-fill text-xs" />
-              In {inTime}
+              <i className="ri-checkbox-circle-fill text-xs" />{$ui("In")}{inTime}
             </span>
 
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-              <i className="ri-logout-circle-r-line text-xs" />
-              Out {outTime}
+              <i className="ri-logout-circle-r-line text-xs" />{$ui("Out")}{outTime}
             </span>
 
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground">
               <i className="ri-time-line text-xs" />
               {duration}
             </span>

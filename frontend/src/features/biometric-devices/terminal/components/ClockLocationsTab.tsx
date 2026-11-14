@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { ClockLocation } from "../types";
@@ -28,6 +30,7 @@ export function ClockLocationsTab({
   onDeleteLocation,
   onRefresh,
 }: ClockLocationsTabProps) {
+  const $ui = useAppUiText();
   // Search & Filter state
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -79,17 +82,17 @@ export function ClockLocationsTab({
   };
 
   const handleCloudDownload = () => {
-    toast("Sync Locations", "Requesting clock locations sync from ADMS Cloud server...", "info");
+    toast(appUiText("Sync Locations"), appUiText("Requesting clock locations sync from ADMS Cloud server..."), "info");
     if (onRefresh) onRefresh();
   };
 
   const handleCloudUpload = () => {
-    toast("Push Locations", "Clock location zones dispatched to Cloud attendance service", "success");
+    toast(appUiText("Push Locations"), appUiText("Clock location zones dispatched to Cloud attendance service"), "success");
   };
 
   const handleExportLocations = () => {
     if (locations.length === 0) {
-      toast("Info", "No locations to export", "info");
+      toast(appUiText("Info"), appUiText("No locations to export"), "info");
       return;
     }
     const csvRows = [
@@ -114,7 +117,7 @@ export function ClockLocationsTab({
     a.download = `clock_locations_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast("Exported", "Clock locations exported as CSV", "success");
+    toast(appUiText("Exported"), appUiText("Clock locations exported as CSV"), "success");
   };
 
   // Filtered and Sorted locations
@@ -179,12 +182,10 @@ export function ClockLocationsTab({
   }, [filteredLocations, currentPage]);
 
   return (
-    <div className="space-y-4 font-sans text-gray-700 dark:text-slate-200">
+    <div className="space-y-4 font-sans text-foreground">
       {/* 1. Header Bar: "Clock Locations" title on left, cyan sync buttons + "Location ▾" on right */}
       <div className="flex items-center justify-between pb-1">
-        <h2 className="text-xl font-normal text-slate-700 dark:text-slate-100 tracking-tight">
-          Clock Locations
-        </h2>
+        <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Clock Locations")}</h2>
 
         {/* Top right actions: [ ☁⤓ ] [ ☁⤒ ] [ Location ▾ ] */}
         <div className="flex items-center gap-2">
@@ -192,7 +193,7 @@ export function ClockLocationsTab({
           <button
             type="button"
             onClick={handleCloudDownload}
-            title="Download / Sync Locations from Cloud"
+            title={$ui("Download / Sync Locations from Cloud")}
             className="w-8 h-8 rounded bg-[#00BCD4] hover:bg-[#00ACC1] text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
           >
             <i className="ri-download-cloud-2-line text-lg" />
@@ -202,7 +203,7 @@ export function ClockLocationsTab({
           <button
             type="button"
             onClick={handleCloudUpload}
-            title="Upload / Push Locations to Cloud"
+            title={$ui("Upload / Push Locations to Cloud")}
             className="w-8 h-8 rounded bg-[#00BCD4] hover:bg-[#00ACC1] text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
           >
             <i className="ri-upload-cloud-2-line text-lg" />
@@ -215,22 +216,22 @@ export function ClockLocationsTab({
               onClick={() => setTopActionMenuOpen((prev) => !prev)}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#1976D2] hover:bg-[#1565C0] text-white text-xs font-medium rounded shadow-xs cursor-pointer transition-colors select-none"
             >
-              <span>Location</span>
+              <span>{$ui("Location")}</span>
               <i className="ri-arrow-down-s-line text-sm" />
             </button>
 
             {topActionMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
                 <button
                   type="button"
                   onClick={() => {
                     setTopActionMenuOpen(false);
                     onOpenAddLocation();
                   }}
-                  className="w-full text-left px-3.5 py-2 text-xs text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                  className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
                 >
                   <i className="ri-add-line text-sm text-[#1976D2]" />
-                  <span>Add Location</span>
+                  <span>{$ui("Add Location")}</span>
                 </button>
                 <button
                   type="button"
@@ -238,10 +239,10 @@ export function ClockLocationsTab({
                     setTopActionMenuOpen(false);
                     handleExportLocations();
                   }}
-                  className="w-full text-left px-3.5 py-2 text-xs text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                  className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
                 >
                   <i className="ri-file-download-line text-sm text-emerald-600" />
-                  <span>Export Locations</span>
+                  <span>{$ui("Export Locations")}</span>
                 </button>
                 {onRefresh && (
                   <button
@@ -250,10 +251,10 @@ export function ClockLocationsTab({
                       setTopActionMenuOpen(false);
                       onRefresh();
                     }}
-                    className="w-full text-left px-3.5 py-2 text-xs text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                    className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
                   >
-                    <i className="ri-refresh-line text-sm text-gray-500" />
-                    <span>Refresh</span>
+                    <i className="ri-refresh-line text-sm text-muted-foreground" />
+                    <span>{$ui("Refresh")}</span>
                   </button>
                 )}
               </div>
@@ -270,13 +271,13 @@ export function ClockLocationsTab({
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search..."
-            className="flex-1 px-3 py-1.5 text-xs text-gray-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-l focus:outline-none focus:border-[#2196F3] dark:focus:border-[#2196F3] shadow-2xs placeholder:text-gray-400"
+            placeholder={$ui("Search...")}
+            className="flex-1 px-3 py-1.5 text-xs text-foreground bg-white border border-input rounded-l focus:outline-none focus:border-[#2196F3] dark:focus:border-[#2196F3] shadow-2xs placeholder:text-muted-foreground"
           />
           <button
             type="submit"
             className="px-3 py-1.5 bg-[#2196F3] hover:bg-[#1E88E5] text-white rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title="Search"
+            title={$ui("Search")}
           >
             <i className="ri-search-line text-sm font-semibold" />
           </button>
@@ -293,9 +294,9 @@ export function ClockLocationsTab({
                   setSelectedBranchId(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white dark:bg-slate-900 border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3] max-w-[120px] truncate"
+                className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3] max-w-[120px] truncate"
               >
-                <option value="all">All BUs</option>
+                <option value="all">{$ui("All BUs")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -314,11 +315,11 @@ export function ClockLocationsTab({
                 setDeviceType(e.target.value);
                 setCurrentPage(1);
               }}
-              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white dark:bg-slate-900 border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
+              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
             >
-              <option value="all">Device Type</option>
-              <option value="standalone">Standalone Terminal</option>
-              <option value="access">Access Control</option>
+              <option value="all">{$ui("Device Type")}</option>
+              <option value="standalone">{$ui("Standalone Terminal")}</option>
+              <option value="access">{$ui("Access Control")}</option>
             </select>
             <i className="ri-arrow-down-s-line text-xs text-[#2196F3] dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -331,11 +332,11 @@ export function ClockLocationsTab({
                 setStatusFilter(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white dark:bg-slate-900 border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
+              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
             >
-              <option value="all">Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{$ui("Status")}</option>
+              <option value="active">{$ui("Active")}</option>
+              <option value="inactive">{$ui("Inactive")}</option>
             </select>
             <i className="ri-arrow-down-s-line text-xs text-[#2196F3] dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -344,54 +345,54 @@ export function ClockLocationsTab({
 
       {/* 3. Clock Locations Data Table */}
       <div
-        className="bg-white dark:bg-slate-900 rounded border border-gray-200 dark:border-slate-800 shadow-2xs overflow-hidden"
+        className="bg-white rounded border border-border shadow-2xs overflow-hidden"
         ref={rowActionRef}
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-gray-200 dark:border-slate-800 text-gray-500 dark:text-slate-400 font-semibold bg-white dark:bg-slate-900">
+              <tr className="border-b border-border text-muted-foreground font-semibold bg-white">
                 {/* Site Name */}
                 <th
                   onClick={() => handleSort("site_name")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-gray-800 dark:hover:text-white"
+                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
                 >
                   <div className="flex items-center gap-1">
-                    <span>Site Name</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-slate-600 text-[11px]" />
+                    <span>{$ui("Site Name")}</span>
+                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
                   </div>
                 </th>
 
                 {/* Location Name */}
                 <th
                   onClick={() => handleSort("location_name")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-gray-800 dark:hover:text-white"
+                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
                 >
                   <div className="flex items-center gap-1">
-                    <span>Location Name</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-slate-600 text-[11px]" />
+                    <span>{$ui("Location Name")}</span>
+                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
                   </div>
                 </th>
 
                 {/* Total Employee */}
                 <th
                   onClick={() => handleSort("total_employee")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-gray-800 dark:hover:text-white"
+                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
                 >
                   <div className="flex items-center gap-1">
-                    <span>Total Employee</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-slate-600 text-[11px]" />
+                    <span>{$ui("Total Employee")}</span>
+                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
                   </div>
                 </th>
 
                 {/* Status */}
                 <th
                   onClick={() => handleSort("status")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-gray-800 dark:hover:text-white"
+                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
                 >
                   <div className="flex items-center gap-1">
-                    <span>Status</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-slate-600 text-[11px]" />
+                    <span>{$ui("Status")}</span>
+                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
                   </div>
                 </th>
 
@@ -403,9 +404,9 @@ export function ClockLocationsTab({
             <tbody>
               {loading && locations.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-gray-400">
+                  <td colSpan={5} className="py-12 text-center text-muted-foreground">
                     <i className="ri-loader-4-line animate-spin text-2xl mb-2 inline-block" />
-                    <p className="text-xs">Loading clock locations...</p>
+                    <p className="text-xs">{$ui("Loading clock locations...")}</p>
                   </td>
                 </tr>
               ) : paginatedLocations.length === 0 ? (
@@ -413,10 +414,8 @@ export function ClockLocationsTab({
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-xs font-semibold text-gray-800 dark:text-slate-200"
-                  >
-                    No records found
-                  </td>
+                    className="py-8 text-center text-xs font-semibold text-foreground"
+                  >{$ui("No records found")}</td>
                 </tr>
               ) : (
                 paginatedLocations.map((loc) => {
@@ -430,38 +429,34 @@ export function ClockLocationsTab({
                   return (
                     <tr
                       key={loc.id}
-                      className="border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                      className="border-b border-border hover:bg-accent transition-colors"
                     >
                       {/* Site Name */}
-                      <td className="py-3 px-4 text-gray-800 dark:text-slate-200 whitespace-nowrap">
+                      <td className="py-3 px-4 text-foreground whitespace-nowrap">
                         {loc.branches?.name || "—"}
                       </td>
 
                       {/* Location Name */}
-                      <td className="py-3 px-4 font-normal text-gray-900 dark:text-white">
+                      <td className="py-3 px-4 font-normal text-foreground">
                         <div className="font-normal">{loc.name}</div>
                         {loc.site_type && (
-                          <span className="text-[10px] text-gray-400 font-normal">
+                          <span className="text-[10px] text-muted-foreground font-normal">
                             {loc.site_type}
                           </span>
                         )}
                       </td>
 
                       {/* Total Employee */}
-                      <td className="py-3 px-4 text-gray-700 dark:text-slate-300 whitespace-nowrap">
+                      <td className="py-3 px-4 text-foreground whitespace-nowrap">
                         {loc.employee_count ?? 0}
                       </td>
 
                       {/* Status badge */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         {isActive ? (
-                          <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#26A69A] text-white">
-                            Active
-                          </span>
+                          <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#26A69A] text-white">{$ui("Active")}</span>
                         ) : (
-                          <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#90A4AE] text-white">
-                            Inactive
-                          </span>
+                          <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#90A4AE] text-white">{$ui("Inactive")}</span>
                         )}
                       </td>
 
@@ -472,24 +467,24 @@ export function ClockLocationsTab({
                             type="button"
                             onClick={() => setOpenRowActionId(isActionOpen ? null : loc.id)}
                             className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#2196F3] text-[#2196F3] rounded text-xs hover:bg-[#2196F3]/10 cursor-pointer transition-colors shadow-2xs"
-                            title="Actions"
+                            title={$ui("Actions")}
                           >
                             <i className="ri-settings-3-line text-xs" />
                             <i className="ri-arrow-down-s-line text-xs" />
                           </button>
 
                           {isActionOpen && (
-                            <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-left">
+                            <div className="absolute right-0 mt-1 w-44 bg-white border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-left">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setOpenRowActionId(null);
                                   onOpenEditLocation(loc);
                                 }}
-                                className="w-full px-3 py-1.5 text-xs text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
                               >
                                 <i className="ri-edit-line text-[#1976D2]" />
-                                <span>Edit Location</span>
+                                <span>{$ui("Edit Location")}</span>
                               </button>
 
                               {mapUrl && (
@@ -498,14 +493,14 @@ export function ClockLocationsTab({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={() => setOpenRowActionId(null)}
-                                  className="w-full px-3 py-1.5 text-xs text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                                  className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
                                 >
                                   <i className="ri-map-pin-line text-emerald-600" />
-                                  <span>View on Map</span>
+                                  <span>{$ui("View on Map")}</span>
                                 </a>
                               )}
 
-                              <div className="my-1 border-t border-gray-100 dark:border-slate-800" />
+                              <div className="my-1 border-t border-border" />
 
                               <button
                                 type="button"
@@ -516,7 +511,7 @@ export function ClockLocationsTab({
                                 className="w-full px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 cursor-pointer"
                               >
                                 <i className="ri-delete-bin-line" />
-                                <span>Delete Location</span>
+                                <span>{$ui("Delete Location")}</span>
                               </button>
                             </div>
                           )}
@@ -531,21 +526,17 @@ export function ClockLocationsTab({
         </div>
 
         {/* 4. Table Pagination Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 dark:border-slate-800 text-xs text-gray-500 dark:text-slate-400 bg-white dark:bg-slate-900">
-          <span>
-            Showing {filteredLocations.length === 0 ? 0 : (currentPage - 1) * pageSize + 1} to{" "}
-            {Math.min(currentPage * pageSize, filteredLocations.length)} of {filteredLocations.length} entries
-          </span>
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border text-xs text-muted-foreground bg-white">
+          <span>{$ui("Showing")}{filteredLocations.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}{" "}{$ui("to")}{" "}
+            {$ui(Math.min(currentPage * pageSize, filteredLocations.length))}{" "}{$ui("of")}{" "}{filteredLocations.length}{$ui("entries")}</span>
 
           <div className="flex items-center gap-1 select-none">
             <button
               type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="px-2.5 py-1 text-gray-500 hover:text-gray-800 dark:hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >
-              Previous
-            </button>
+              className="px-2.5 py-1 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >{$ui("Previous")}</button>
             <button
               type="button"
               className="w-6 h-6 rounded bg-[#1976D2] text-white flex items-center justify-center font-medium text-xs shadow-xs"
@@ -556,10 +547,8 @@ export function ClockLocationsTab({
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage >= totalPages}
-              className="px-2.5 py-1 text-gray-500 hover:text-gray-800 dark:hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >
-              Next
-            </button>
+              className="px-2.5 py-1 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >{$ui("Next")}</button>
           </div>
         </div>
       </div>

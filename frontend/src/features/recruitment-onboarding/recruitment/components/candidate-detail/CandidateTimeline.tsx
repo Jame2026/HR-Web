@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { STAGE_TIMELINE_ORDER, STAGE_CONFIG } from "../../constants";
 
@@ -10,6 +11,7 @@ export const CandidateTimeline = memo(function CandidateTimeline({
   currentStage,
   onUpdateStage,
 }: CandidateTimelineProps) {
+  const $ui = useAppUiText();
   const normStage =
     currentStage === "applied" ? "cv_received" : currentStage === "interview" ? "hr_interview" : currentStage;
   const currentIndex = STAGE_TIMELINE_ORDER.indexOf(normStage);
@@ -24,30 +26,23 @@ export const CandidateTimeline = memo(function CandidateTimeline({
       : 0;
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs mb-6">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs mb-6">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2">
-          <i className="ri-git-commit-line text-[#253C7D] text-base" />
-          <h3 className="text-xs font-black text-gray-800 uppercase tracking-wider">
-            Recruitment Funnel Progression
-          </h3>
+          <i className="ri-git-commit-line text-primary text-base" />
+          <h3 className="text-xs font-black text-foreground uppercase tracking-wider">{$ui("Recruitment Funnel Progression")}</h3>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           {["hr_interview", "hiring_manager_interview", "final_interview"].includes(normStage) && (
-            <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1 shadow-2xs">
-              <i className="ri-file-list-3-line" />
-              Evaluation Form Required
-            </span>
+            <span className="text-[10px] font-black px-2.5 py-1 rounded-sm bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1 shadow-2xs">
+              <i className="ri-file-list-3-line" />{$ui("Evaluation Form Required")}</span>
           )}
           {normStage === "rejected" ? (
-            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-              Candidate Rejected
-            </span>
+            <span className="text-[11px] font-bold px-3 py-1 rounded-sm bg-rose-50 text-rose-700 border border-rose-200">{$ui("Candidate Rejected")}</span>
           ) : (
-            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-blue-50 text-[#253C7D] border border-blue-200">
-              Stage {currentIndex >= 0 ? currentIndex + 1 : 1} of {STAGE_TIMELINE_ORDER.length}:{" "}
-              <strong className="font-extrabold">{currentCfg.label}</strong>
+            <span className="text-[11px] font-bold px-3 py-1 rounded-sm bg-blue-50 text-primary border border-blue-200">{$ui("Stage")}{currentIndex >= 0 ? currentIndex + 1 : 1}{" "}{$ui("of")}{" "}{STAGE_TIMELINE_ORDER.length}:{" "}
+              <strong className="font-extrabold">{$ui(currentCfg.label)}</strong>
             </span>
           )}
         </div>
@@ -56,11 +51,11 @@ export const CandidateTimeline = memo(function CandidateTimeline({
       <div className="overflow-x-auto pb-4 pt-2 -mx-2 px-2 scrollbar-thin">
         <div className="flex items-center justify-between relative min-w-[1050px] px-6 py-2">
           {/* Base Background Connecting Line */}
-          <div className="absolute top-[26px] left-10 right-10 h-1 bg-gray-100 z-0 rounded-full" />
+          <div className="absolute top-[26px] left-10 right-10 h-1 bg-muted z-0 rounded-sm" />
 
           {/* Active Filled Connecting Line */}
           <div
-            className="absolute top-[26px] left-10 h-1 bg-gradient-to-r from-[#253C7D] to-emerald-500 z-0 rounded-full transition-all duration-300"
+            className="absolute top-[26px] left-10 h-1 bg-gradient-to-r from-primary to-emerald-500 z-0 rounded-sm transition-all duration-300"
             style={{ width: `calc(${progressPercent}% * 0.92)` }}
           />
 
@@ -77,12 +72,12 @@ export const CandidateTimeline = memo(function CandidateTimeline({
                 className="relative z-10 flex flex-col items-center group cursor-pointer max-w-[85px] text-center"
               >
                 <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
+                  className={`w-9 h-9 rounded-sm flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
                     isCurrent
-                      ? "bg-[#253C7D] text-white ring-4 ring-[#253C7D]/20 scale-110"
+                      ? "bg-primary text-primary-foreground ring-4 ring-primary/20 scale-110"
                       : isPassed
-                      ? "bg-emerald-600 text-white"
-                      : "bg-white border-2 border-gray-200 text-gray-400 group-hover:border-gray-400"
+                      ? "bg-emerald-600 text-primary-foreground"
+                      : "bg-white border-2 border-border text-muted-foreground group-hover:border-gray-400"
                   }`}
                 >
                   {isPassed && !isCurrent ? (
@@ -93,11 +88,11 @@ export const CandidateTimeline = memo(function CandidateTimeline({
                 </div>
                 <span
                   className={`text-[10px] font-bold mt-2 leading-tight transition-colors line-clamp-2 ${
-                    isCurrent ? "text-[#253C7D] font-extrabold" : isPassed ? "text-gray-800" : "text-gray-400"
+                    isCurrent ? "text-primary font-extrabold" : isPassed ? "text-foreground" : "text-muted-foreground"
                   }`}
-                  title={cfg.label}
+                  title={$ui(cfg.label)}
                 >
-                  {cfg.label}
+                  {$ui(cfg.label)}
                 </span>
               </button>
             );

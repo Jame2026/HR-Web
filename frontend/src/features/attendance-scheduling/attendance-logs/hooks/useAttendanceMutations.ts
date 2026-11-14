@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
@@ -68,12 +69,12 @@ export function useAttendanceMutations({
       await api.post("/attendance/records", recordPayload(newRecord, employees.find((e) => e.id === newRecord.employee_id)));
     } catch (err: any) {
       setSaving(false);
-      toast("Error", err.message || "Failed to record attendance", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to record attendance"), "error");
       return false;
     }
 
     setSaving(false);
-    toast("Attendance Logged", `Record added for ${newRecord.date}.`, "success");
+    toast(appUiText("Attendance Logged"), appUiText("Record added for {{value0}}.", { value0: (newRecord.date) }), "success");
     attendanceCache.invalidateAttendance(targetBranch);
     fetchData();
     return true;
@@ -90,7 +91,7 @@ export function useAttendanceMutations({
       if (isPlaceholder) {
         // Virtual placeholder record with no entry in the database yet: create it
         await api.post("/attendance/records", recordPayload(editingRecord as any, employee));
-        toast("Attendance Recorded", `Record created for ${editingRecord.date}.`, "success");
+        toast(appUiText("Attendance Recorded"), appUiText("Record created for {{value0}}.", { value0: (editingRecord.date) }), "success");
         setEditingRecord(null);
         if (selectedRecord && selectedRecord.id === editingRecord.id) setSelectedRecord(null);
       } else {
@@ -104,13 +105,13 @@ export function useAttendanceMutations({
           notes: editingRecord.notes ? editingRecord.notes.trim() : null,
           work_location_id: editingRecord.work_location_id || employee?.default_work_location_id || null,
         });
-        toast("Attendance Updated", "Changes saved successfully.", "success");
+        toast(appUiText("Attendance Updated"), appUiText("Changes saved successfully."), "success");
         setEditingRecord(null);
         if (selectedRecord && selectedRecord.id === editingRecord.id) setSelectedRecord(editingRecord);
       }
     } catch (err: any) {
       setSaving(false);
-      toast("Error", err.message || "Failed to save attendance", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to save attendance"), "error");
       return false;
     }
 
@@ -122,7 +123,7 @@ export function useAttendanceMutations({
 
   const handleDeleteRecord = useCallback(async (id: number | string) => {
     if (!id || (typeof id === "number" && id < 0)) {
-      toast("Info", "This is an unsaved placeholder entry with no recorded attendance in the database to delete.", "info");
+      toast(appUiText("Info"), appUiText("This is an unsaved placeholder entry with no recorded attendance in the database to delete."), "info");
       return;
     }
 
@@ -132,20 +133,20 @@ export function useAttendanceMutations({
       const diffHours = (Date.now() - recDate.getTime()) / (1000 * 60 * 60);
 
       if (todayYMD && rec.date < todayYMD && diffHours > 24) {
-        toast("Record Locked", "Attendance records older than 24 hours cannot be deleted or reset for re-checking in.", "error");
+        toast(appUiText("Record Locked"), appUiText("Attendance records older than 24 hours cannot be deleted or reset for re-checking in."), "error");
         return;
       }
     }
 
-    if (!confirm("Delete this attendance record? The employee will be able to check in and out again for this working day.")) return;
+    if (!confirm(appUiText("Delete this attendance record? The employee will be able to check in and out again for this working day."))) return;
 
     try {
       await api.delete(`/attendance/records/${id}`);
     } catch (err: any) {
-      toast("Error", err.message || "Failed to delete record", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to delete record"), "error");
       return;
     }
-    toast("Record Deleted", "Attendance entry moved to Recycle Bin. The employee can now check in/out again today.", "success");
+    toast(appUiText("Record Deleted"), appUiText("Attendance entry moved to Recycle Bin. The employee can now check in/out again today."), "success");
     setSelectedRecord(null);
     setEditingRecord(null);
     attendanceCache.invalidateAttendance(targetBranch);
@@ -160,7 +161,7 @@ export function useAttendanceMutations({
    */
   const handleRebuildBiometric = useCallback(async (employeeId: string, month: string) => {
     if (!employeeId || !month) return;
-    if (!confirm(`Rebuild attendance from biometric logs for ${month}?\n\nThis will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID.\n\nManually entered records will not be affected.`)) return;
+    if (!confirm(appUiText("Rebuild attendance from biometric logs for {{value0}}? This will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID. Manually entered records will not be affected.", { value0: (month) }))) return;
 
     try {
       const { daysRebuilt, punchesReplayed } = await api.post<{ daysRebuilt: number; punchesReplayed: number }>(
@@ -168,18 +169,18 @@ export function useAttendanceMutations({
         { employeeId, month },
       );
       if (!punchesReplayed) {
-        toast("No Punches Found", `No stored biometric punches were found for ${month}. If the device just started syncing, wait a moment and try again.`, "info");
+        toast(appUiText("No Punches Found"), appUiText("No stored biometric punches were found for {{value0}}. If the device just started syncing, wait a moment and try again.", { value0: (month) }), "info");
       } else {
         toast(
-          "Attendance Rebuilt",
-          `${punchesReplayed} punch${punchesReplayed !== 1 ? "es" : ""} replayed across ${daysRebuilt} day${daysRebuilt !== 1 ? "s" : ""} for ${month}.`,
+          appUiText("Attendance Rebuilt"),
+          appUiText("{{value0}} punch{{value1}} replayed across {{value2}} day{{value3}} for {{value4}}.", { value0: (punchesReplayed), value1: (punchesReplayed !== 1 ? "es" : ""), value2: (daysRebuilt), value3: (daysRebuilt !== 1 ? "s" : ""), value4: (month) }),
           "success"
         );
         attendanceCache.invalidateAttendance(targetBranch);
         fetchData();
       }
     } catch (err: any) {
-      toast("Rebuild Failed", err?.message || "Server error during rebuild.", "error");
+      toast(appUiText("Rebuild Failed"), err?.message || appUiText("Server error during rebuild."), "error");
     }
   }, [targetBranch, fetchData]);
 

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
@@ -21,6 +22,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
   orgDepartments,
   scheduleTemplates = [],
 }: OrgLeadershipFieldsProps) {
+  const $ui = useAppUiText();
   const [fetchedDepts, setFetchedDepts] = useState<OrgJoiningDepartmentItem[]>([]);
 
   useEffect(() => {
@@ -92,7 +94,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
     <>
       {/* 9. Supervisor Name */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Supervisor Name</label>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Supervisor Name")}</label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={buManagers.map((m) => ({
@@ -111,7 +113,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
               onChange("reports_to", matched?.id || val);
               onChange("line_manager", matched ? formatKhmerFullName(matched) : val);
             }}
-            placeholder="Search / Select Supervisor (Line Manager)..."
+            placeholder={$ui("Search / Select Supervisor (Line Manager)...")}
             searchPlaceholder="Type name or role to search..."
             showClear
           />
@@ -120,7 +122,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
 
       {/* 10. Head of Department */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Head of Department</label>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Head of Department")}</label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={hodOptions}
@@ -137,7 +139,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
               onChange("head_of_department", matched ? matched.label : val);
               onChange("head_of_department_id", matched?.id || "");
             }}
-            placeholder="Search / Select Head of Department..."
+            placeholder={$ui("Search / Select Head of Department...")}
             searchPlaceholder="Type name or department to search..."
             showClear
           />
@@ -146,7 +148,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
 
       {/* 11. Approval Condition */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Approval Condition</label>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Approval Condition")}</label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={[
@@ -155,7 +157,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
             ]}
             value={form.leave_approval_condition || ""}
             onChange={(val) => onChange("leave_approval_condition", val || "")}
-            placeholder="Select Approval Condition..."
+            placeholder={$ui("Select Approval Condition...")}
             searchPlaceholder="Search condition..."
             showClear
           />
@@ -163,13 +165,13 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Working Schedule</label>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Working Schedule")}</label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={scheduleOptions}
             value={form.schedule_template_id || ""}
             onChange={(val) => onChange("schedule_template_id", val || "")}
-            placeholder="Select Working Schedule..."
+            placeholder={$ui("Select Working Schedule...")}
             searchPlaceholder="Search schedule name..."
             showClear
           />

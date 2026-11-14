@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import type { MyEmployee } from "../types";
 import { toast } from "@/components/Toast";
@@ -25,18 +27,19 @@ export function ProfileCandidateBanner({
   savingProfessional,
   onSaveProfessional,
 }: ProfileCandidateBannerProps) {
+  const $ui = useAppUiText();
   const [copiedId, setCopiedId] = useState(false);
 
   const handleCopyId = () => {
     if (!candidateId) return;
     navigator.clipboard.writeText(candidateId);
     setCopiedId(true);
-    toast("Copied!", `Candidate ID ${candidateId} copied to clipboard`, "info");
+    toast(appUiText("Copied!"), appUiText("Candidate ID {{value0}} copied to clipboard", { value0: (candidateId) }), "info");
     setTimeout(() => setCopiedId(false), 2000);
   };
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-[#162343] to-[#253C7D] p-6 sm:p-7 text-white shadow-md border border-slate-700/40">
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-[#162343] to-primary p-6 sm:p-7 text-white shadow-md border border-slate-700/40">
       <div className="absolute -top-16 -right-16 w-56 h-56 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
       <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -47,13 +50,9 @@ export function ProfileCandidateBanner({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
-                Candidate Master Profile
-              </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200">{$ui("Candidate Master Profile")}</span>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Retrieved from Onboarding
-              </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>{$ui("Retrieved from Onboarding")}</span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -64,16 +63,14 @@ export function ProfileCandidateBanner({
                 type="button"
                 onClick={handleCopyId}
                 className="px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg text-[11px] font-semibold text-blue-100 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                title="Copy Candidate ID"
+                title={$ui("Copy Candidate ID")}
               >
                 <i className={copiedId ? "ri-check-line text-emerald-300" : "ri-file-copy-line"}></i>
-                <span>{copiedId ? "Copied" : "Copy ID"}</span>
+                <span>{copiedId ? $ui("Copied") : $ui("Copy ID")}</span>
               </button>
             </div>
 
-            <p className="text-[12px] text-blue-100/80 mt-1">
-              Transferred automatically from your candidate recruitment & new hire onboarding process.
-            </p>
+            <p className="text-[12px] text-blue-100/80 mt-1">{$ui("Transferred automatically from your candidate recruitment & new hire onboarding process.")}</p>
           </div>
         </div>
 
@@ -82,18 +79,14 @@ export function ProfileCandidateBanner({
             type="button"
             onClick={onSaveProfessional}
             disabled={savingProfessional}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-[#253C7D] hover:bg-blue-50 font-bold text-[13px] rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-primary hover:bg-blue-50 font-bold text-[13px] rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
           >
             {savingProfessional ? (
               <>
-                <i className="ri-loader-4-line animate-spin text-[15px]"></i>
-                Saving Changes...
-              </>
+                <i className="ri-loader-4-line animate-spin text-[15px]"></i>{$ui("Saving Changes...")}</>
             ) : (
               <>
-                <i className="ri-save-3-line text-[15px]"></i>
-                Save Profile Info
-              </>
+                <i className="ri-save-3-line text-[15px]"></i>{$ui("Save Profile Info")}</>
             )}
           </button>
         </div>
@@ -104,14 +97,14 @@ export function ProfileCandidateBanner({
           {employee?.source && (
             <div className="flex items-center gap-1.5 bg-black/20 backdrop-blur-xs px-3 py-1 rounded-lg border border-white/10">
               <i className={`${getSourceIcon(employee.source)} text-[14px]`}></i>
-              <span className="text-white/60">Source:</span>
+              <span className="text-white/60">{$ui("Source:")}</span>
               <span className="font-semibold text-white">{employee.source}</span>
             </div>
           )}
           {employee?.assigned_recruiter_name && (
             <div className="flex items-center gap-1.5 bg-black/20 backdrop-blur-xs px-3 py-1 rounded-lg border border-white/10">
               <i className="ri-user-voice-line text-blue-300 text-[14px]"></i>
-              <span className="text-white/60">Recruiter:</span>
+              <span className="text-white/60">{$ui("Recruiter:")}</span>
               <span className="font-semibold text-white">{employee.assigned_recruiter_name}</span>
             </div>
           )}

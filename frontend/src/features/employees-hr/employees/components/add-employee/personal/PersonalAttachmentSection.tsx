@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback, useMemo } from "react";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
@@ -9,6 +11,7 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
   form,
   onChange,
 }: PersonalSectionProps) {
+  const $ui = useAppUiText();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -50,10 +53,10 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
         }));
         onChange("documents", [...(form.documents || []), ...docMirror]);
 
-        toast("Stored to AWS S3", `Uploaded ${fileArray.length} document(s) to AWS S3.`, "success");
+        toast(appUiText("Stored to AWS S3"), appUiText("Uploaded {{value0}} document(s) to AWS S3.", { value0: (fileArray.length) }), "success");
       } catch (err) {
         console.error("Personal document upload error:", err);
-        toast("Upload Failed", err instanceof Error ? err.message : "Could not upload document", "error");
+        toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Could not upload document"), "error");
       } finally {
         setUploading(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -96,29 +99,25 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
       const updatedDocs = (form.documents || []).filter((d: any) => d.url !== itemToRemove.url);
       onChange("documents", updatedDocs);
     }
-    toast("Attachment Removed", "Removed file from personal documents.", "info");
+    toast(appUiText("Attachment Removed"), appUiText("Removed file from personal documents."), "info");
   };
 
   return (
-    <div className="pt-6 border-t border-slate-200/80 w-full space-y-4">
+    <div className="pt-6 border-t border-border w-full space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider flex items-center gap-2">
-          <span>ATTACHMENT INFO</span>
+        <h3 className="text-xs font-black text-primary uppercase tracking-wider flex items-center gap-2">
+          <span>{$ui("ATTACHMENT INFO")}</span>
           <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 inline-flex items-center gap-1">
-            <i className="ri-amazon-line text-xs" /> AWS S3
-          </span>
+            <i className="ri-amazon-line text-xs" />{$ui("AWS S3")}</span>
         </h3>
         {attachments.length > 0 && (
-          <span className="text-[11px] font-bold text-slate-500">
-            {attachments.length} file{attachments.length > 1 ? "s" : ""} attached
-          </span>
+          <span className="text-[11px] font-bold text-muted-foreground">
+            {attachments.length}{" "}{$ui("file")}{attachments.length > 1 ? "s" : ""}{$ui("attached")}</span>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <label className="md:col-span-3 text-xs font-bold text-slate-700 md:text-right md:pt-3 md:pr-8">
-          Attachment
-        </label>
+        <label className="md:col-span-3 text-xs font-bold text-foreground md:text-right md:pt-3 md:pr-8">{$ui("Attachment")}</label>
         <div className="md:col-span-9 space-y-3">
           <div
             onDragOver={handleDragOver}
@@ -127,8 +126,8 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
             onClick={() => !uploading && fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center cursor-pointer transition-all group shadow-2xs ${
               isDragOver
-                ? "border-[#253C7D] bg-blue-50/50 scale-[1.005]"
-                : "border-slate-300 hover:border-[#253C7D] bg-white hover:bg-slate-50/60"
+                ? "border-primary bg-blue-50/50 scale-[1.005]"
+                : "border-input hover:border-primary bg-white hover:bg-accent"
             }`}
           >
             <input
@@ -140,30 +139,28 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
               disabled={uploading}
             />
             
-            <div className="w-12 h-12 rounded-full bg-blue-50/90 text-[#253C7D] flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform shadow-xs">
+            <div className="w-12 h-12 rounded-full bg-blue-50/90 text-primary flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform shadow-xs">
               {uploading ? (
                 <i className="ri-loader-4-line text-2xl text-blue-600 animate-spin" />
               ) : (
-                <i className="ri-upload-cloud-2-line text-2xl text-[#253C7D]" />
+                <i className="ri-upload-cloud-2-line text-2xl text-primary" />
               )}
             </div>
 
-            <p className="text-xs font-bold text-slate-700 text-center">
+            <p className="text-xs font-bold text-foreground text-center">
               {uploading ? (
-                <span className="text-[#253C7D] animate-pulse">Uploading documents to AWS S3...</span>
+                <span className="text-primary animate-pulse">{$ui("Uploading documents to AWS S3...")}</span>
               ) : (
-                <>
-                  Drop file here or <span className="text-[#253C7D] underline font-extrabold">Browse</span>
+                <>{$ui("Drop file here or")}<span className="text-primary underline font-extrabold">{$ui("Browse")}</span>
                 </>
               )}
             </p>
             
-            <div className="flex items-center gap-2 mt-1.5 text-[11px] text-slate-400 font-medium">
-              <span>PDF, PNG, JPG, DOCX up to 25MB</span>
+            <div className="flex items-center gap-2 mt-1.5 text-[11px] text-muted-foreground font-medium">
+              <span>{$ui("PDF, PNG, JPG, DOCX up to 25MB")}</span>
               <span>•</span>
               <span className="text-emerald-600 font-semibold inline-flex items-center gap-1">
-                <i className="ri-shield-check-line text-xs" /> Cloud Encrypted
-              </span>
+                <i className="ri-shield-check-line text-xs" />{$ui("Cloud Encrypted")}</span>
             </div>
           </div>
 

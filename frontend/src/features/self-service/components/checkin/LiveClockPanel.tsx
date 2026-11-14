@@ -42,7 +42,7 @@ interface Props {
 
 export function LiveClockPanel(props: Props) {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 text-slate-900 dark:text-slate-100 shadow-2xs border border-slate-200/90 dark:border-slate-800 transition-all">
+    <div className="bg-white rounded-xl p-4 sm:p-5 text-foreground shadow-2xs border border-border transition-all">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
         <LiveClockDisplay currentTime={props.currentTime} timezone={props.timezone} />
         <LiveClockShiftSnapshot

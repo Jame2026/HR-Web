@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { DatePreset } from "../types";
 import {
@@ -30,6 +31,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   setToDate,
   todayYMD = new Date().toISOString().split("T")[0],
 }: AttendanceDateRangePickerProps) {
+  const $ui = useAppUiText();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Compute active bounds for display and shifting
@@ -72,12 +74,12 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   return (
     <div className="relative inline-flex items-center">
       {/* Segmented Pill Navigator matching screenshot */}
-      <div className="flex items-center h-8 bg-white dark:bg-slate-900 border border-sky-400 dark:border-sky-500 rounded-full shadow-2xs overflow-hidden">
+      <div className="flex items-center h-8 bg-white border border-sky-400 dark:border-sky-500 rounded-full shadow-2xs overflow-hidden">
         {/* Left Arrow: Previous */}
         <button
           type="button"
           onClick={() => handleShift("prev")}
-          title="Previous period"
+          title={$ui("Previous period")}
           className="h-full px-2 flex items-center justify-center text-sky-600 hover:text-sky-800 dark:text-sky-300 dark:hover:text-white hover:bg-sky-50 dark:hover:bg-slate-800 border-r border-sky-300 dark:border-sky-600 transition-colors cursor-pointer"
         >
           <i className="ri-arrow-left-s-line text-xs" />
@@ -99,7 +101,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
         <button
           type="button"
           onClick={() => handleShift("next")}
-          title="Next period"
+          title={$ui("Next period")}
           className="h-full px-2 flex items-center justify-center text-sky-600 hover:text-sky-800 dark:text-sky-300 dark:hover:text-white hover:bg-sky-50 dark:hover:bg-slate-800 border-l border-sky-300 dark:border-sky-600 transition-colors cursor-pointer"
         >
           <i className="ri-arrow-right-s-line text-xs" />

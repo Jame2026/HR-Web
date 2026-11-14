@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -107,7 +108,7 @@ export function useBranchesData() {
     } catch (error) {
       if (currentRequest !== requestId.current || controller.signal.aborted) return;
       setBranches([]);
-      toast("Could not load branches", error instanceof Error ? error.message : "Please try again.", "error");
+      toast(appUiText("Could not load branches"), error instanceof Error ? error.message : appUiText("Please try again."), "error");
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
     }

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { PerformanceHeader } from "./components/PerformanceHeader";
 import { PerformanceStatsRow } from "./components/PerformanceStatsRow";
 import { PerformanceReviewsTab } from "./components/tabs/PerformanceReviewsTab";
@@ -9,6 +10,7 @@ import { usePerformance } from "./hooks/usePerformance";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 
 export default function PerformanceReviews() {
+  const $ui = useAppUiText();
   const {
     isPartnerBranchBlocked, userBranchName, userBranchId, canManage,
     reviews, goals, employees, evaluators, currentEmployee, loading,
@@ -50,13 +52,13 @@ export default function PerformanceReviews() {
         <PerformanceStatsRow totalReviews={reviews.length} submitted={submitted} drafts={drafts} avgScore={avgScore} />
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-1 bg-gray-100 rounded-xl p-1 mb-6 w-fit">
+        <div className="flex flex-wrap gap-1 bg-muted rounded-xl p-1 mb-6 w-fit">
           {tabOptions.map((t) => (
             <button key={t} onClick={() => setActiveTab(t)}
               className={`px-5 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer ${
-                activeTab === t ? "bg-white text-gray-900 shadow-xs" : "text-gray-500 hover:text-gray-700"
+                activeTab === t ? "bg-white text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}>
-              {t === "submit" ? "Manager Evaluation" : t === "self" ? "Self-Assessment" : t === "goals" ? "Goals Tracker" : canManage ? "All Reviews" : "My Reviews"}
+              {t === "submit" ? $ui("Manager Evaluation") : t === "self" ? $ui("Self-Assessment") : t === "goals" ? $ui("Goals Tracker") : canManage ? $ui("All Reviews") : $ui("My Reviews")}
             </button>
           ))}
         </div>

@@ -3,7 +3,7 @@ export const STATUS_COLOR: Record<string, string> = {
   completed: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
   pending: "bg-amber-50 text-amber-700 border border-amber-200/70",
   rejected: "bg-red-50 text-red-700 border border-red-200/70",
-  cancelled: "bg-gray-100 text-gray-600 border border-gray-200/70",
+  cancelled: "bg-muted text-foreground border border-border",
   paid: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
   processed: "bg-sky-50 text-sky-700 border border-sky-200/70",
   active: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",

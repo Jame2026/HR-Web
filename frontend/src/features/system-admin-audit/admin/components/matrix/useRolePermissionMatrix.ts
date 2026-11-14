@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useCallback } from "react";
 import type { AppRole, UserAssignment } from "../../types";
 import { ALL_MODULES, MODULE_GROUPS, type ModuleConfig } from "../../modulesConfig";
@@ -105,7 +106,7 @@ export function useRolePermissionMatrix({
       } else {
         map[group] = list.filter(
           (m) =>
-            m.label.toLowerCase().includes(q) ||
+            (m.label.toLowerCase().includes(q) || appUiText(m.label).toLowerCase().includes(q)) ||
             m.key.toLowerCase().includes(q) ||
             (m.description || "").toLowerCase().includes(q)
         );

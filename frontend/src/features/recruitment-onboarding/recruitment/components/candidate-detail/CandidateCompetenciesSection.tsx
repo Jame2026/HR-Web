@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate } from "../../types";
 
@@ -20,6 +21,7 @@ export const CandidateCompetenciesSection = memo(function CandidateCompetenciesS
   savingNotes,
   onSaveNotes,
 }: CandidateCompetenciesSectionProps) {
+  const $ui = useAppUiText();
   const skillsList = Array.isArray(candidate.skills) ? candidate.skills : [];
   const languagesList = Array.isArray(candidate.languages) ? candidate.languages : [];
   const tagsList = Array.isArray(candidate.tags) ? candidate.tags : [];
@@ -28,25 +30,21 @@ export const CandidateCompetenciesSection = memo(function CandidateCompetenciesS
     <>
       {/* Section 3: Skills, Languages & Tags */}
       {(skillsList.length > 0 || languagesList.length > 0 || tagsList.length > 0) && (
-        <div className="pt-5 border-t border-slate-100 space-y-4">
+        <div className="pt-5 border-t border-border space-y-4">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
-            <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest">
-              Core Competencies, Languages & Tags
-            </h3>
+            <span className="w-2 h-2 rounded-sm bg-amber-500" />
+            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest">{$ui("Core Competencies, Languages & Tags")}</h3>
           </div>
 
           <div className="space-y-3">
             {skillsList.length > 0 && (
               <div className="flex items-start gap-3">
-                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider w-24 pt-1">
-                  Skills:
-                </span>
+                <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider w-24 pt-1">{$ui("Skills:")}</span>
                 <div className="flex items-center gap-1.5 flex-wrap flex-1">
                   {skillsList.map((skill) => (
                     <span
                       key={skill}
-                      className="px-3 py-1 rounded-xl bg-indigo-50/80 text-indigo-800 font-bold text-xs border border-indigo-200/60 shadow-2xs"
+                      className="px-3 py-1 rounded-sm bg-indigo-50/80 text-indigo-800 font-bold text-xs border border-indigo-200/60 shadow-2xs"
                     >
                       {skill}
                     </span>
@@ -57,14 +55,12 @@ export const CandidateCompetenciesSection = memo(function CandidateCompetenciesS
 
             {languagesList.length > 0 && (
               <div className="flex items-start gap-3">
-                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider w-24 pt-1">
-                  Languages:
-                </span>
+                <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider w-24 pt-1">{$ui("Languages:")}</span>
                 <div className="flex items-center gap-1.5 flex-wrap flex-1">
                   {languagesList.map((lang) => (
                     <span
                       key={lang}
-                      className="px-3 py-1 rounded-xl bg-emerald-50/80 text-emerald-800 font-bold text-xs border border-emerald-200/60 shadow-2xs"
+                      className="px-3 py-1 rounded-sm bg-emerald-50/80 text-emerald-800 font-bold text-xs border border-emerald-200/60 shadow-2xs"
                     >
                       {lang}
                     </span>
@@ -75,14 +71,12 @@ export const CandidateCompetenciesSection = memo(function CandidateCompetenciesS
 
             {tagsList.length > 0 && (
               <div className="flex items-start gap-3">
-                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider w-24 pt-1">
-                  Tags:
-                </span>
+                <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider w-24 pt-1">{$ui("Tags:")}</span>
                 <div className="flex items-center gap-1.5 flex-wrap flex-1">
                   {tagsList.map((tag) => (
                     <span
                       key={tag}
-                      className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/60"
+                      className="px-2.5 py-1 rounded-sm bg-muted text-foreground font-bold text-xs border border-border"
                     >
                       #{tag}
                     </span>
@@ -95,21 +89,18 @@ export const CandidateCompetenciesSection = memo(function CandidateCompetenciesS
       )}
 
       {/* Section 4: Recruiter Evaluation Notes */}
-      <div className="pt-5 border-t border-slate-100">
+      <div className="pt-5 border-t border-border">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#253C7D]" />
-            <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest">
-              Recruiter Evaluation & Screening Notes
-            </h3>
+            <span className="w-2 h-2 rounded-sm bg-primary" />
+            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest">{$ui("Recruiter Evaluation & Screening Notes")}</h3>
           </div>
           {!isEditingNotes && (
             <button
               onClick={() => setIsEditingNotes(true)}
-              className="text-xs font-extrabold text-[#253C7D] hover:underline cursor-pointer flex items-center gap-1"
+              className="text-xs font-extrabold text-primary hover:underline cursor-pointer flex items-center gap-1"
             >
-              <i className="ri-edit-line" /> Edit Notes
-            </button>
+              <i className="ri-edit-line" />{$ui("Edit Notes")}</button>
           )}
         </div>
 
@@ -119,35 +110,31 @@ export const CandidateCompetenciesSection = memo(function CandidateCompetenciesS
               rows={4}
               value={notesText}
               onChange={(e) => setNotesText(e.target.value)}
-              placeholder="Candidate background, salary expectations, recruiter impressions..."
-              className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:border-[#253C7D] leading-relaxed"
+              placeholder={$ui("Candidate background, salary expectations, recruiter impressions...")}
+              className="w-full p-4 bg-muted border border-border rounded-sm text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary leading-relaxed"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsEditingNotes(false)}
-                className="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-3.5 py-1.5 text-xs font-bold text-foreground hover:bg-accent rounded-sm transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="button"
                 disabled={savingNotes}
                 onClick={onSaveNotes}
-                className="px-4 py-1.5 text-xs font-bold bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-1.5 text-xs font-bold bg-primary hover:bg-primary text-primary-foreground rounded-sm shadow-xs transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
-                {savingNotes ? "Saving..." : "Save Notes"}
+                {savingNotes ? $ui("Saving...") : $ui("Save Notes")}
               </button>
             </div>
           </div>
         ) : (
-          <div className="p-4 bg-slate-50/80 rounded-2xl border-l-4 border-[#253C7D] border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+          <div className="p-4 bg-muted rounded-sm border-l-4 border-primary border border-border text-xs text-foreground leading-relaxed whitespace-pre-wrap">
             {candidate.notes ? (
               candidate.notes
             ) : (
-              <span className="text-slate-400 italic">
-                No recruiter notes added yet. Click &ldquo;Edit Notes&rdquo; to add screening thoughts or impressions.
-              </span>
+              <span className="text-muted-foreground italic">{$ui("No recruiter notes added yet. Click &ldquo;Edit Notes&rdquo; to add screening thoughts or impressions.")}</span>
             )}
           </div>
         )}

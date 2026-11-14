@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef } from "react";
 import { MAX_FILE_BYTES, ACCEPTED_MEDIA_TYPES } from "../../../geoUtils";
 
@@ -22,15 +23,15 @@ export const MediaUploadDropzone = memo(function MediaUploadDropzone({
   isCheckIn,
   disabled,
 }: MediaUploadDropzoneProps) {
+  const $ui = useAppUiText();
   const fileRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-bold text-slate-800">
-          Photos / Videos {!isCheckIn && <span className="text-rose-500">*</span>}
+        <label className="text-xs font-bold text-foreground">{$ui("Photos / Videos")}{!isCheckIn && <span className="text-rose-500">*</span>}
         </label>
-        <span className="text-[11px] text-slate-400">Max 50MB per file</span>
+        <span className="text-[11px] text-muted-foreground">{$ui("Max 50MB per file")}</span>
       </div>
 
       <input
@@ -51,12 +52,12 @@ export const MediaUploadDropzone = memo(function MediaUploadDropzone({
           {files.map((item, idx) => (
             <div
               key={idx}
-              className="relative group aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-900"
+              className="relative group aspect-square rounded-lg overflow-hidden border border-border bg-slate-900"
             >
               {item.type === "image" ? (
                 <img
                   src={item.preview}
-                  alt="Upload preview"
+                  alt={$ui("Upload preview")}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -78,13 +79,11 @@ export const MediaUploadDropzone = memo(function MediaUploadDropzone({
         type="button"
         onClick={() => fileRef.current?.click()}
         disabled={disabled}
-        className="w-full border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl p-4 text-center bg-slate-50/50 hover:bg-indigo-50/20 transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5"
+        className="w-full border-2 border-dashed border-input hover:border-indigo-400 rounded-xl p-4 text-center bg-muted hover:bg-indigo-50/20 transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5"
       >
-        <i className="ri-camera-line text-xl text-slate-400" />
-        <span className="text-xs font-semibold text-slate-700">
-          Upload photo or video evidence
-        </span>
-        <span className="text-[10px] text-slate-400">Click to browse or take a photo</span>
+        <i className="ri-camera-line text-xl text-muted-foreground" />
+        <span className="text-xs font-semibold text-foreground">{$ui("Upload photo or video evidence")}</span>
+        <span className="text-[10px] text-muted-foreground">{$ui("Click to browse or take a photo")}</span>
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { OfferLetter } from "../../types";
 import type { WorkflowModalType } from "../../hooks/useOfferLetters";
 import { isHrDivisionScope } from "@/services/formLogoService";
@@ -34,6 +35,7 @@ interface OfferWorkflowModalProps {
 }
 
 export function OfferWorkflowModal(props: OfferWorkflowModalProps) {
+  const $ui = useAppUiText();
   const { isOpen, onClose, offer, modalType, onExportPdf, onExportWord } = props;
   const state = useOfferWorkflowState(props);
 
@@ -67,7 +69,7 @@ export function OfferWorkflowModal(props: OfferWorkflowModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-border overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
         <div className={`px-6 py-4 bg-gradient-to-r ${meta.color} text-white flex items-center justify-between`}>
           <div className="flex items-center gap-3">
@@ -89,7 +91,7 @@ export function OfferWorkflowModal(props: OfferWorkflowModalProps) {
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-4 text-slate-800">
+        <div className="p-6 space-y-4 text-foreground">
           <WorkflowOfferSummary
             offer={offer}
             modalType={modalType}
@@ -126,15 +128,15 @@ export function OfferWorkflowModal(props: OfferWorkflowModalProps) {
 
           {/* Action Notes */}
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {modalType === "decision" ? "Candidate Response Notes" : "Approval / Review Notes (Optional)"}
+            <label className="text-xs font-semibold text-foreground block mb-1">
+              {modalType === "decision" ? $ui("Candidate Response Notes") : $ui("Approval / Review Notes (Optional)")}
             </label>
             <textarea
               rows={2}
-              placeholder="Add any context, remarks, or specific instructions..."
+              placeholder={$ui("Add any context, remarks, or specific instructions...")}
               value={state.notes}
               onChange={(e) => state.setNotes(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              className="w-full px-3 py-2 border border-input rounded-lg text-xs text-foreground focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
             />
           </div>
 
@@ -146,43 +148,39 @@ export function OfferWorkflowModal(props: OfferWorkflowModalProps) {
                   type="button"
                   onClick={() => onExportWord(offer)}
                   className="text-xs font-bold text-sky-700 hover:text-sky-900 flex items-center gap-1.5 cursor-pointer bg-sky-50/80 hover:bg-sky-100/80 px-3 py-1.5 rounded-lg border border-sky-200/60 transition-colors"
-                  title="Download official Offer Letter Word document (.docx)"
+                  title={$ui("Download official Offer Letter Word document (.docx)")}
                 >
-                  <i className="ri-file-word-line text-sm text-sky-700" /> Export Word (.docx)
-                </button>
+                  <i className="ri-file-word-line text-sm text-sky-700" />{$ui("Export Word (.docx)")}</button>
               )}
               <button
                 type="button"
                 onClick={() => onExportPdf(offer)}
                 className="text-xs font-bold text-blue-700 hover:text-blue-900 flex items-center gap-1.5 cursor-pointer bg-blue-50/80 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-200/60 transition-colors"
-                title="Preview or print official Offer Letter PDF"
+                title={$ui("Preview or print official Offer Letter PDF")}
               >
-                <i className="ri-file-pdf-line text-sm text-rose-600" /> Preview / Print PDF
-              </button>
+                <i className="ri-file-pdf-line text-sm text-rose-600" />{$ui("Preview / Print PDF")}</button>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+        <div className="px-6 py-4 bg-muted border-t border-border flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2 text-xs font-bold text-foreground hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             disabled={state.submitting || state.uploadingSignedFile || !state.canActOnStep}
             onClick={state.handleAction}
-            title={!state.canActOnStep ? "Your role does not have authorization permissions for this step" : undefined}
-            className="px-5 py-2 text-xs font-bold text-white bg-[#253C7D] hover:bg-[#1e3066] rounded-lg shadow-sm transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={!state.canActOnStep ? $ui("Your role does not have authorization permissions for this step") : undefined}
+            className="px-5 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-[#1e3066] rounded-lg shadow-sm transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {state.submitting || state.uploadingSignedFile ? (
               <>
                 <i className="ri-loader-4-line animate-spin" />
-                <span>{state.uploadingSignedFile ? "Uploading Scan to S3..." : "Saving..."}</span>
+                <span>{state.uploadingSignedFile ? $ui("Uploading Scan to S3...") : $ui("Saving...")}</span>
               </>
             ) : (
               <>

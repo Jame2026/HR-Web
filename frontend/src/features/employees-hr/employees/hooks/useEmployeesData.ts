@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -56,7 +57,7 @@ export function useEmployeesData({
 
         setEmployees(formatted);
       })
-      .catch(() => { setLoading(false); toast("Error", "Failed to load employee directory", "error"); });
+      .catch(() => { setLoading(false); toast(appUiText("Error"), appUiText("Failed to load employee directory"), "error"); });
   }, [isPartnerBranchBlocked]);
 
   useEffect(() => {

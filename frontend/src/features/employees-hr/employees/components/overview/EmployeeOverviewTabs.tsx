@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 export type OverviewTabKey =
@@ -25,6 +26,7 @@ export const EmployeeOverviewTabs: React.FC<EmployeeOverviewTabsProps> = ({
   onSelectTab,
   canViewSalary = true,
 }) => {
+  const $ui = useAppUiText();
   const allTabs: TabConfig[] = [
     { key: "personal", label: "Employee Profile" },
     { key: "joining", label: "Joining Info" },
@@ -38,7 +40,7 @@ export const EmployeeOverviewTabs: React.FC<EmployeeOverviewTabsProps> = ({
   const tabs = canViewSalary ? allTabs : allTabs.filter((t) => t.key !== "payroll");
 
   return (
-    <div className="flex items-center gap-6 sm:gap-8 border-b border-slate-200 dark:border-slate-800 overflow-x-auto pb-1 mb-6">
+    <div className="flex items-center gap-6 sm:gap-8 border-b border-border overflow-x-auto pb-1 mb-6">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.key;
         return (
@@ -48,11 +50,11 @@ export const EmployeeOverviewTabs: React.FC<EmployeeOverviewTabsProps> = ({
             onClick={() => onSelectTab(tab.key)}
             className={`pb-2.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer relative outline-none focus:outline-none select-none ${
               isActive
-                ? "text-[#253C7D] dark:text-blue-400 font-bold border-b-2 border-[#253C7D] dark:border-blue-400"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium"
+                ? "text-primary dark:text-blue-400 font-bold border-b-2 border-primary dark:border-blue-400"
+                : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200 font-medium"
             }`}
           >
-            {tab.label}
+            {$ui(tab.label)}
           </button>
         );
       })}

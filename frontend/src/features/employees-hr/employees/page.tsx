@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { EmployeesStatsRow } from "./components/EmployeesStatsRow";
 import { useNavigate } from "react-router-dom";
 import { EmployeesHeader } from "./components/EmployeesHeader";
 import { EmployeesFilterBar } from "./components/EmployeesFilterBar";
@@ -14,6 +17,7 @@ import { useEmployeesPageState } from "./hooks/useEmployeesPageState";
 
 export default function EmployeesPage() {
   const emp = useEmployees();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { canManageEmployeeSettings } = useEmployeePermission();
@@ -39,7 +43,7 @@ export default function EmployeesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
+    <div className="mx-auto min-h-screen max-w-[1680px] space-y-6 bg-background p-4 font-sans sm:p-6 lg:p-8">
       <EmployeesHeader
         branchCount={emp.branchCount}
         canManage={emp.canManage}
@@ -49,6 +53,13 @@ export default function EmployeesPage() {
         onOpenSettings={() => navigate("/employees/settings")}
       />
 
+      <EmployeesStatsRow stats={emp.stats} branchCount={emp.branchCount} loading={emp.loading} />
+
+      <section aria-label={t('employees.directory')} className="rounded-xl border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
+          <h2 className="text-sm font-semibold text-foreground">{t('employees.directory')}</h2>
+          <p aria-live="polite" className="text-xs text-muted-foreground tabular-nums">{emp.loading ? t('employees.loading') : t('employees.results', { count: emp.filtered.length })}</p>
+        </div>
       <EmployeesFilterBar
         search={emp.search} setSearch={emp.setSearch}
         showFilters={emp.showFilters} setShowFilters={emp.setShowFilters}
@@ -72,7 +83,7 @@ export default function EmployeesPage() {
         visibleColumns={emp.visibleColumns} setVisibleColumns={emp.setVisibleColumns}
         viewMode={emp.viewMode} setViewMode={emp.setViewMode}
         employees={emp.filtered} accountStatus={emp.accountStatus}
-        onOpenImport={() => pageState.setShowImportModal(true)}
+        onOpenImport={emp.canManage ? () => pageState.setShowImportModal(true) : undefined}
         showSalary={pageState.showSalary} setShowSalary={pageState.handleToggleSalary}
       />
 
@@ -84,10 +95,11 @@ export default function EmployeesPage() {
         onClearSelection={emp.handleSelectAll}
       />
 
-      <div className="bg-white border-t border-slate-100 overflow-hidden">
+      <div className="overflow-hidden rounded-b-xl bg-card">
         {emp.loading ? <EmployeesTableSkeleton /> : emp.viewMode === "table" ? (
           <EmployeesTableView
             employees={emp.pagedEmployees}
+            rowOffset={Math.max(0, emp.empPageStart - 1)}
             accountStatus={emp.accountStatus}
             biometricDevices={emp.biometricDevices}
             selectedIds={emp.selectedIds}
@@ -129,12 +141,12 @@ export default function EmployeesPage() {
         )}
 
         {!emp.loading && emp.filtered.length === 0 && (
-          <div className="text-center py-16 text-slate-400">
-            <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
-              <i className="ri-team-line text-2xl text-slate-400" />
+          <div className="text-center py-16 text-muted-foreground">
+            <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+              <AppIcon className="ri-user-search-line size-6 text-muted-foreground" />
             </div>
-            <p className="text-xs font-medium text-slate-500">No employees found</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Try adjusting your search or filters</p>
+            <p className="text-sm font-medium text-foreground">{t("employees.empty")}</p>
+            <p className="text-sm text-muted-foreground mt-2">{t("employees.emptyHint")}</p>
           </div>
         )}
       </div>
@@ -149,6 +161,8 @@ export default function EmployeesPage() {
         pageStart={emp.empPageStart}
         pageEnd={emp.empPageEnd}
       />
+
+      </section>
 
       <EmployeesModals
         showAddModal={emp.showAddModal} editingEmployeeId={emp.editingEmployeeId}

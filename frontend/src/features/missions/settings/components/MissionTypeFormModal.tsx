@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MissionTypeOption } from "../../types";
 
@@ -30,19 +31,20 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const $ui = useAppUiText();
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full overflow-hidden text-xs animate-in fade-in-50">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-            {editingType ? "Edit Mission Type" : "Add New Mission Type"}
+      <div className="bg-white rounded-xl shadow-2xl border border-border max-w-md w-full overflow-hidden text-xs animate-in fade-in-50">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <h3 className="text-sm font-bold text-foreground">
+            {editingType ? $ui("Edit Mission Type") : $ui("Add New Mission Type")}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent"
           >
             <i className="ri-close-line text-base" />
           </button>
@@ -50,49 +52,42 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
 
         <form onSubmit={onSave} className="p-5 space-y-4">
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-              Code
-            </label>
+            <label className="block text-foreground font-semibold mb-1">{$ui("Code")}</label>
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="e.g. OBT, TRN, MTG"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 font-mono text-slate-800 dark:text-slate-100"
+              placeholder={$ui("e.g. OBT, TRN, MTG")}
+              className="w-full px-3 py-2 bg-muted border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 font-mono text-foreground"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-              Mission Type Name <span className="text-rose-500">*</span>
+            <label className="block text-foreground font-semibold mb-1">{$ui("Mission Type Name")}<span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Official Business Trip"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100"
+              placeholder={$ui("e.g. Official Business Trip")}
+              className="w-full px-3 py-2 bg-muted border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-              Remark / Description
-            </label>
+            <label className="block text-foreground font-semibold mb-1">{$ui("Remark / Description")}</label>
             <textarea
               rows={3}
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
-              placeholder="Provide context on when this mission type applies..."
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100"
+              placeholder={$ui("Provide context on when this mission type applies...")}
+              className="w-full px-3 py-2 bg-muted border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-              Status
-            </label>
+            <label className="block text-foreground font-semibold mb-1">{$ui("Status")}</label>
             <div className="flex items-center gap-4 pt-1">
               <label className="inline-flex items-center gap-2 cursor-pointer text-xs">
                 <input
@@ -103,7 +98,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
                   onChange={() => setStatus("Active")}
                   className="text-sky-600 focus:ring-sky-500"
                 />
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">Active</span>
+                <span className="font-medium text-emerald-600 dark:text-emerald-400">{$ui("Active")}</span>
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer text-xs">
                 <input
@@ -114,24 +109,22 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
                   onChange={() => setStatus("Disabled")}
                   className="text-sky-600 focus:ring-sky-500"
                 />
-                <span className="font-medium text-rose-500 dark:text-rose-400">Disabled</span>
+                <span className="font-medium text-rose-500 dark:text-rose-400">{$ui("Disabled")}</span>
               </label>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              Cancel
-            </button>
+              className="px-4 py-1.5 rounded-md border border-input text-foreground hover:bg-accent"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-md bg-[#253C7D] hover:bg-[#1E3066] text-white font-medium shadow-2xs"
+              className="px-4 py-1.5 rounded-md bg-primary hover:bg-[#1E3066] text-primary-foreground font-medium shadow-2xs"
             >
-              {editingType ? "Update" : "Save"}
+              {editingType ? $ui("Update") : $ui("Save")}
             </button>
           </div>
         </form>

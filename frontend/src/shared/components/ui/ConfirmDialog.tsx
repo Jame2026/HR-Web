@@ -1,4 +1,6 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from 'react';
+import { Button } from './button';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -23,38 +25,40 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const $ui = useAppUiText();
   if (!isOpen) return null;
 
-  const variantBtnClasses =
+  const variantClass =
     variant === 'danger'
-      ? 'bg-rose-600 hover:bg-rose-700 text-white focus:ring-rose-500'
+      ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
       : variant === 'warning'
-      ? 'bg-amber-600 hover:bg-amber-700 text-white focus:ring-amber-500'
-      : 'bg-indigo-600 hover:bg-indigo-700 text-white focus:ring-indigo-500';
+      ? 'bg-amber-600 text-white hover:bg-amber-700'
+      : 'bg-primary text-primary-foreground hover:bg-primary/90';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{message}</p>
+    <div data-motion="overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-md rounded-sm bg-card text-card-foreground p-6 shadow-xl border border-border"
+      >
+        <h3 className="text-lg font-semibold">{title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{message}</p>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button
+        <div className="mt-6 flex justify-end gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={isLoading}>
+            {$ui(cancelLabel)}
+          </Button>
+          <Button
             type="button"
-            onClick={onCancel}
-            disabled={isLoading}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors"
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
+            size="sm"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`rounded-lg px-4 py-2 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 ${variantBtnClasses}`}
+            className={variantClass}
           >
-            {isLoading ? 'Processing...' : confirmLabel}
-          </button>
+            {isLoading ? $ui("Processing...") : confirmLabel}
+          </Button>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
@@ -62,6 +63,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
   orgDepartments = [],
   scheduleTemplates = [],
 }: OrgJoiningInfoSectionProps) {
+  const $ui = useAppUiText();
   const currentPos = form.position || form.role || "";
   const allPositions = currentPos && !positions.includes(currentPos) ? [currentPos, ...positions] : positions;
   const currentDiv = form.division || "";
@@ -82,12 +84,11 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">Joining Info</h3>
+      <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("Joining Info")}</h3>
       <div className="space-y-3 max-w-xl">
         {/* 1. Joining Date */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Joining Date <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Joining Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <DatePickerDMY
@@ -97,22 +98,20 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
                 onChange("join_date", val);
                 onChange("start_date", val);
               }}
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
 
         {/* 2. Division */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Division
-          </label>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Division")}</label>
           <div className="sm:col-span-2">
             <SearchableSelect
               options={allDivisions}
               value={form.division || ""}
               onChange={(val) => onChange("division", val)}
-              placeholder="Select Division"
+              placeholder={$ui("Select Division")}
               searchPlaceholder="Search division..."
               showClear
             />
@@ -121,15 +120,13 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
 
         {/* 3. Department */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Department
-          </label>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Department")}</label>
           <div className="sm:col-span-2">
             <SearchableSelect
               options={allDepartments}
               value={form.department || ""}
               onChange={(val) => onChange("department", val)}
-              placeholder="Select Department"
+              placeholder={$ui("Select Department")}
               searchPlaceholder="Search department..."
               showClear
             />
@@ -148,8 +145,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
 
         {/* 6. Position */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Position <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Position")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <SearchableSelect
@@ -159,7 +155,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
                 onChange("position", val);
                 onChange("role", val);
               }}
-              placeholder="Select Position"
+              placeholder={$ui("Select Position")}
               searchPlaceholder="Search position..."
               required
               showClear
@@ -169,15 +165,14 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
 
         {/* 7. Employee Type */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Employee Type <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Employee Type")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <SearchableSelect
               options={employeeTypes}
               value={form.employment_type || "Full-Time"}
               onChange={(val) => onChange("employment_type", val)}
-              placeholder="Select Employee Type"
+              placeholder={$ui("Select Employee Type")}
               searchPlaceholder="Search employee type..."
               required
             />
@@ -186,15 +181,13 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
 
         {/* 8. Employee Level */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Employee Level
-          </label>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Employee Level")}</label>
           <div className="sm:col-span-2">
             <SearchableSelect
               options={allEmployeeLevels}
               value={form.employee_level || ""}
               onChange={(val) => onChange("employee_level", val)}
-              placeholder="Select Employee Level"
+              placeholder={$ui("Select Employee Level")}
               searchPlaceholder="Search employee level..."
               showClear
             />

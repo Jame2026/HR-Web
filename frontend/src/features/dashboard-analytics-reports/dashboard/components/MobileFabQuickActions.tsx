@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { QUICK_ACTIONS } from "../constants";
@@ -15,6 +16,7 @@ export const MobileFabQuickActions = memo(function MobileFabQuickActions({
   fabRef,
   can,
 }: MobileFabQuickActionsProps) {
+  const $ui = useAppUiText();
   const navigate = useNavigate();
   const allowedActions = QUICK_ACTIONS.filter((action) => can(action.module));
 
@@ -42,15 +44,15 @@ export const MobileFabQuickActions = memo(function MobileFabQuickActions({
                 setFabOpen(false);
                 navigate(action.path);
               }}
-              className="flex items-center gap-3 bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 shadow-lg active:scale-98 transition-all cursor-pointer group"
+              className="flex items-center gap-3 bg-white border border-border rounded-xl px-3.5 py-2.5 shadow-lg active:scale-98 transition-all cursor-pointer group"
             >
               <div className="flex flex-col items-start text-left">
-                <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors whitespace-nowrap">
-                  {action.label}
+                <span className="text-xs font-bold text-foreground group-hover:text-blue-600 transition-colors whitespace-nowrap">
+                  {$ui(action.label)}
                 </span>
-                <span className="text-[10px] text-slate-400">{action.note}</span>
+                <span className="text-[10px] text-muted-foreground">{action.note}</span>
               </div>
-              <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+              <div className="w-7 h-7 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0 group-hover:bg-slate-900 group-hover:text-white transition-colors">
                 <i className={`${action.icon} text-sm`} />
               </div>
             </button>
@@ -65,7 +67,7 @@ export const MobileFabQuickActions = memo(function MobileFabQuickActions({
         className={`w-11 h-11 rounded-xl flex items-center justify-center text-white transition-all duration-200 active:scale-95 cursor-pointer shadow-md z-40 ${
           fabOpen ? "bg-slate-900 rotate-45" : "bg-slate-900 hover:bg-slate-800"
         }`}
-        aria-label="Quick actions"
+        aria-label={$ui("Quick actions")}
       >
         <i className={`${fabOpen ? "ri-close-line" : "ri-add-line"} text-xl`} />
       </button>

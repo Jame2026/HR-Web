@@ -2,12 +2,12 @@ import type { BranchFormState } from "./types";
 
 export const statusColors: Record<string, string> = {
   active: "bg-emerald-50 text-emerald-700",
-  inactive: "bg-gray-100 text-gray-500",
+  inactive: "bg-muted text-muted-foreground",
   pending: "bg-amber-50 text-amber-700",
 };
 
 export const deptColors = [
-  "bg-[#253C7D]/10 text-[#253C7D]",
+  "bg-primary/10 text-primary",
   "bg-violet-50 text-violet-700",
   "bg-amber-50 text-amber-700",
   "bg-rose-50 text-rose-700",

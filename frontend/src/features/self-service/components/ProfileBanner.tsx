@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import type { Employee } from "../types";
 import { STATUS_STYLES } from "../constants";
@@ -21,11 +23,12 @@ export function ProfileBanner({
   onClockOut,
   processing = false,
 }: Props) {
+  const $ui = useAppUiText();
   const [imgError, setImgError] = useState(false);
 
   const statusMeta = STATUS_STYLES[employee.status || ""] || {
     label: employee.status || "Active",
-    className: "text-slate-600 bg-slate-50 border-slate-200",
+    className: "text-foreground bg-muted border-border",
     icon: "ri-information-line",
   };
 
@@ -52,12 +55,12 @@ export function ProfileBanner({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 mb-5 shadow-xs">
+    <div className="bg-white border border-border rounded-xl p-4 sm:p-5 mb-5 shadow-xs">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Left: Avatar & Identity */}
         <div className="flex items-start sm:items-center gap-3.5 sm:gap-4.5 min-w-0">
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-2xs bg-slate-900 dark:bg-slate-800">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-border shadow-2xs bg-slate-900 dark:bg-slate-800">
               {avatarSrc && !imgError ? (
                 <img
                   src={avatarSrc}
@@ -66,8 +69,8 @@ export function ProfileBanner({
                   className="w-full h-full object-cover aspect-square block"
                 />
               ) : (
-                <div className="w-full h-full bg-[#253C7D] text-white font-bold text-base sm:text-lg flex items-center justify-center select-none">
-                  {initials || "EM"}
+                <div className="w-full h-full bg-primary text-primary-foreground font-bold text-base sm:text-lg flex items-center justify-center select-none">
+                  {initials || $ui("EM")}
                 </div>
               )}
             </div>
@@ -80,30 +83,30 @@ export function ProfileBanner({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                {fullName || "Employee"}
+              <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
+                {fullName || $ui("Employee")}
               </h2>
               <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${statusMeta.className}`}>
                 <i className={`${statusMeta.icon} text-[11px]`} />
-                {statusMeta.label}
+                {$ui(statusMeta.label)}
               </span>
             </div>
 
-            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate mt-0.5">
-              {employee.role || "Staff"}
-              {employee.department ? <span className="text-slate-400 dark:text-slate-500"> &bull; {employee.department}</span> : ""}
+            <p className="text-xs sm:text-[13px] text-foreground font-medium truncate mt-0.5">
+              {employee.role || $ui("Staff")}
+              {employee.department ? <span className="text-muted-foreground">{" "}{$ui("&bull;")}{" "}{employee.department}</span> : ""}
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-muted-foreground">
               {employee.phone && (
-                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                  <i className="ri-phone-line text-slate-400 text-xs" />
+                <span className="inline-flex items-center gap-1.5 text-foreground">
+                  <i className="ri-phone-line text-muted-foreground text-xs" />
                   <span>{employee.phone}</span>
                 </span>
               )}
               {employee.email && (
-                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate">
-                  <i className="ri-mail-line text-slate-400 text-xs" />
+                <span className="inline-flex items-center gap-1.5 text-foreground truncate">
+                  <i className="ri-mail-line text-muted-foreground text-xs" />
                   <span className="truncate max-w-[200px] sm:max-w-none">{employee.email}</span>
                 </span>
               )}
@@ -112,7 +115,7 @@ export function ProfileBanner({
         </div>
 
         {/* Right: Quick Punch Action & Org Info */}
-        <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end justify-between gap-3 pt-3 md:pt-0 border-t md:border-t-0 md:border-l md:pl-5 border-slate-100 dark:border-slate-800 shrink-0">
+        <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end justify-between gap-3 pt-3 md:pt-0 border-t md:border-t-0 md:border-l md:pl-5 border-border shrink-0">
           {(onClockIn || onGoToCheckIn) && (
             <div className="w-full sm:w-auto">
               <button
@@ -123,39 +126,39 @@ export function ProfileBanner({
                   isDayDone
                     ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-default"
                     : isClockedIn
-                    ? "bg-[#253C7D] hover:bg-[#1E3066] active:bg-[#172554] text-white border border-[#253C7D] shadow-sm"
-                    : "bg-[#253C7D] hover:bg-[#1E3066] active:bg-[#172554] text-white border border-[#253C7D] shadow-sm"
+                    ? "bg-primary hover:bg-[#1E3066] active:bg-[#172554] text-primary-foreground border border-primary shadow-sm"
+                    : "bg-primary hover:bg-[#1E3066] active:bg-[#172554] text-primary-foreground border border-primary shadow-sm"
                 }`}
               >
                 {processing ? (
                   <>
                     <i className="ri-loader-4-line animate-spin text-base" />
-                    <span>{isClockedIn ? "Checking Out..." : "Checking In..."}</span>
+                    <span>{isClockedIn ? $ui("Checking Out...") : $ui("Checking In...")}</span>
                   </>
                 ) : (
                   <>
-                    <i className={`${isDayDone ? "ri-checkbox-circle-fill text-emerald-600 dark:text-emerald-400" : isClockedIn ? "ri-logout-box-r-line text-[#29ABE2]" : "ri-fingerprint-line text-[#29ABE2]"} text-base`} />
-                    <span>{isDayDone ? "Shift Completed" : isClockedIn ? "Check Out Now" : "Check In Now"}</span>
+                    <i className={`${isDayDone ? "ri-checkbox-circle-fill text-emerald-600 dark:text-emerald-400" : isClockedIn ? "ri-logout-box-r-line text-primary" : "ri-fingerprint-line text-primary"} text-base`} />
+                    <span>{isDayDone ? $ui("Shift Completed") : isClockedIn ? $ui("Check Out Now") : $ui("Check In Now")}</span>
                   </>
                 )}
               </button>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
-              <i className="ri-building-2-line text-slate-400 text-xs" />
-              <span>{employee.branches?.name || "Main BU"}</span>
+              <i className="ri-building-2-line text-muted-foreground text-xs" />
+              <span>{employee.branches?.name || $ui("Main BU")}</span>
             </span>
             {employee.join_date && (
               <span className="flex items-center gap-1">
-                <i className="ri-calendar-line text-slate-400 text-xs" />
-                <span>Joined {new Date(employee.join_date).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
+                <i className="ri-calendar-line text-muted-foreground text-xs" />
+                <span>{$ui("Joined")}{" "}{$ui(new Date(employee.join_date).toLocaleDateString(getUiLocale("en-US"), { month: "short", year: "numeric" }))}</span>
               </span>
             )}
             {managerName && (
               <span className="flex items-center gap-1 truncate max-w-[180px]">
-                <i className="ri-user-star-line text-slate-400 text-xs" />
+                <i className="ri-user-star-line text-muted-foreground text-xs" />
                 <span>{managerName}</span>
               </span>
             )}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { AppRole, DirectoryEmployee, NewUserState } from "../types";
 import { EmployeeAutofillSelect } from "./EmployeeAutofillSelect";
 import { formatRoleOptionLabel } from "../constants";
@@ -29,6 +30,7 @@ export function AddUserInputFields({
   onSelectEmployee,
   onClearSelection,
 }: AddUserInputFieldsProps) {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {/* Autofill Employee */}
@@ -42,8 +44,8 @@ export function AddUserInputFields({
 
       {/* Email / Phone */}
       <div>
-        <label className="text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1 block">
-          {accountType === "email" ? "Email Address" : "Phone Number"} <span className="text-red-500">*</span>
+        <label className="text-xs font-semibold text-foreground mb-1 block">
+          {accountType === "email" ? $ui("Email Address") : $ui("Phone Number")} <span className="text-red-500">*</span>
         </label>
         <input
           value={(accountType === "email" ? newUser.email : newUser.phone) || ""}
@@ -53,43 +55,38 @@ export function AddUserInputFields({
             )
           }
           placeholder={accountType === "email" ? "user@company.com" : "012 345 678"}
-          className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-xs text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#253C7D] h-[36px]"
+          className="w-full px-3 py-2 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary h-[36px]"
         />
       </div>
 
       {/* Display Name */}
       <div>
-        <label className="text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1 block">
-          Display Name
-        </label>
+        <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Display Name")}</label>
         <input
           value={newUser.display_name || ""}
           onChange={(e) => setNewUser((p) => ({ ...p, display_name: e.target.value }))}
-          placeholder="Full Name"
-          className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-xs text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#253C7D] h-[36px]"
+          placeholder={$ui("Full Name")}
+          className="w-full px-3 py-2 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary h-[36px]"
         />
       </div>
 
       {/* Role Selector */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs font-semibold text-gray-700 dark:text-slate-300 block">
-            Assign Role Position
-          </label>
+          <label className="text-xs font-semibold text-foreground block">{$ui("Assign Role Position")}</label>
           {selectedEmpObj?.branch_name && (
-            <span className="text-[10px] text-[#253C7D] dark:text-sky-400 font-medium truncate max-w-[150px]">
-              Filtered: {selectedEmpObj.branch_name}
+            <span className="text-[10px] text-primary dark:text-sky-400 font-medium truncate max-w-[150px]">{$ui("Filtered:")}{selectedEmpObj.branch_name}
             </span>
           )}
         </div>
         <select
           value={newUser.role_id || ""}
           onChange={(e) => setNewUser((p) => ({ ...p, role_id: e.target.value }))}
-          className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-xs text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#253C7D] cursor-pointer h-[36px]"
+          className="w-full px-3 py-2 bg-white border border-border rounded-lg text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer h-[36px]"
         >
-          <option value="">No role (no access until assigned)</option>
+          <option value="">{$ui("No role (no access until assigned)")}</option>
           {formBuRoles.length > 0 && (
-            <optgroup label={`${selectedEmpObj?.branch_name || "Business Unit"} Roles`}>
+            <optgroup label={$ui("{{value0}} Roles", { value0: (selectedEmpObj?.branch_name || "Business Unit") })}>
               {formBuRoles.map((r) => (
                 <option key={r.id} value={r.id}>
                   {formatRoleOptionLabel(r)}
@@ -98,7 +95,7 @@ export function AddUserInputFields({
             </optgroup>
           )}
           {formSiteRoles.length > 0 && (
-            <optgroup label={`${selectedEmpObj?.site_name || "Site"} Roles`}>
+            <optgroup label={$ui("{{value0}} Roles", { value0: (selectedEmpObj?.site_name || "Site") })}>
               {formSiteRoles.map((r) => (
                 <option key={r.id} value={r.id}>
                   ↳ {formatRoleOptionLabel(r)}
@@ -106,7 +103,7 @@ export function AddUserInputFields({
               ))}
             </optgroup>
           )}
-          <optgroup label="Global Roles">
+          <optgroup label={$ui("Global Roles")}>
             {formGlobalRoles.map((r) => (
               <option key={r.id} value={r.id}>
                 {formatRoleOptionLabel(r)}

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface Props {
@@ -6,11 +7,10 @@ interface Props {
 }
 
 export const SelectedEmployeeSnapshot: React.FC<Props> = ({ employee, branchName }) => {
+  const $ui = useAppUiText();
   if (!employee) {
     return (
-      <p className="text-[11px] text-gray-400 mt-1.5 italic">
-        Select an employee from the search box above to load their active BU, role, and current status.
-      </p>
+      <p className="text-[11px] text-muted-foreground mt-1.5 italic">{$ui("Select an employee from the search box above to load their active BU, role, and current status.")}</p>
     );
   }
 
@@ -26,22 +26,22 @@ export const SelectedEmployeeSnapshot: React.FC<Props> = ({ employee, branchName
             className="w-10 h-10 rounded-full object-cover border border-white dark:border-slate-700 shadow-xs"
           />
         ) : (
-          <div className="w-10 h-10 rounded-full bg-[#253C7D] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+          <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shadow-xs">
             {employee.first_name?.[0]}
             {employee.last_name?.[0]}
           </div>
         )}
         <div>
-          <div className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+          <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
             <span>{employee.last_name} {employee.first_name}</span>
           </div>
-          <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-            {employee.role || "Staff"} &bull; {employee.department || "General"}
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            {employee.role || $ui("Staff")}{" "}{$ui("&bull;")}{" "}{employee.department || $ui("General")}
           </div>
           {/* Dynamic BU pill */}
           <div className="flex items-center gap-1.5 mt-1">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Business Unit (BU):</span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#253C7D] text-white inline-flex items-center gap-1 shadow-2xs">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Business Unit (BU):")}</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary text-primary-foreground inline-flex items-center gap-1 shadow-2xs">
               <i className="ri-building-line text-[11px]" />
               {resolvedBranch}
             </span>
@@ -49,12 +49,10 @@ export const SelectedEmployeeSnapshot: React.FC<Props> = ({ employee, branchName
         </div>
       </div>
       <div className="text-right flex flex-col items-end gap-1.5">
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-200">
-          Status: {employee.status || "Active"}
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white border border-border text-foreground">{$ui("Status:")}{employee.status || $ui("Active")}
         </span>
         {employee.work_locations?.name && (
-          <span className="text-[10px] text-gray-400">
-            Site: {employee.work_locations.name}
+          <span className="text-[10px] text-muted-foreground">{$ui("Site:")}{employee.work_locations.name}
           </span>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { ModuleSelectorCard } from "./ModuleSelectorCard";
 import { RecordStatusFilter } from "./RecordStatusFilter";
@@ -47,6 +48,7 @@ export const ReportsSidebarFilters = memo(function ReportsSidebarFilters({
   dateTo,
   setDateTo,
 }: ReportsSidebarFiltersProps) {
+  const $ui = useAppUiText();
   const activeCount =
     (recordStatus !== "all" ? 1 : 0) +
     (employeeSearch ? 1 : 0) +
@@ -63,22 +65,19 @@ export const ReportsSidebarFilters = memo(function ReportsSidebarFilters({
 
   return (
     <aside className="lg:w-[290px] shrink-0">
-      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs divide-y divide-slate-100 overflow-visible sticky top-6">
+      <div className="bg-white border border-border rounded-2xl shadow-2xs divide-y divide-border overflow-visible sticky top-6">
         {/* Panel Header */}
-        <div className="px-4 py-3 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+        <div className="px-4 py-3 bg-muted rounded-t-2xl flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <i className="ri-equalizer-line text-[#253C7D] text-sm" />
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Report Controls
-            </span>
+            <i className="ri-equalizer-line text-primary text-sm" />
+            <span className="text-xs font-bold text-foreground uppercase tracking-wider">{$ui("Report Controls")}</span>
           </div>
           {activeCount > 0 && (
             <button
               type="button"
               onClick={handleResetAll}
-              className="text-[11px] font-semibold text-[#253C7D] hover:underline cursor-pointer"
-            >
-              Reset ({activeCount})
+              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+            >{$ui("Reset (")}{activeCount})
             </button>
           )}
         </div>

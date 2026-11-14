@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import { PAYROLL_STRUCTURES } from "../../../constants";
@@ -11,23 +12,20 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
   form,
   onChange,
 }: CompPayrollInfoSectionProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-4 pt-1">
-      <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">
-        PAYROLL INFO
-      </h3>
+      <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("PAYROLL INFO")}</h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] items-start gap-y-3 gap-x-6">
-        <label className="text-xs font-semibold text-slate-700 sm:text-right pt-2">
-          Payroll Structure
-        </label>
+        <label className="text-xs font-semibold text-foreground sm:text-right pt-2">{$ui("Payroll Structure")}</label>
         <div className="space-y-3 max-w-xl">
           <select
             value={form.payroll_structure || ""}
             onChange={(e) => onChange("payroll_structure", e.target.value)}
-            className="w-full px-3.5 py-2 rounded-md bg-white border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D] transition-all cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-md bg-white border border-input text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all cursor-pointer"
           >
-            <option value="">Select</option>
+            <option value="">{$ui("Select")}</option>
             {PAYROLL_STRUCTURES.map((ps) => (
               <option key={ps} value={ps}>
                 {ps}
@@ -38,7 +36,7 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
           <div className="space-y-4 pt-1">
             {/* 1. Apply Day In Month */}
             <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={Boolean(form.apply_day_in_month)}
@@ -49,14 +47,14 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                       onChange("day_in_month_mode", "manual");
                     }
                   }}
-                  className="w-4 h-4 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                  className="w-4 h-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
-                <span className="font-medium">Apply Day In Month</span>
+                <span className="font-medium">{$ui("Apply Day In Month")}</span>
               </label>
 
               {Boolean(form.apply_day_in_month) && (
                 <div className="pl-6 space-y-2.5 animate-fadeIn">
-                  <div className="flex items-center gap-5 text-xs text-slate-700">
+                  <div className="flex items-center gap-5 text-xs text-foreground">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="radio"
@@ -64,9 +62,9 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                         value="actual"
                         checked={form.day_in_month_mode === "actual"}
                         onChange={() => onChange("day_in_month_mode", "actual")}
-                        className="w-4 h-4 text-[#253C7D] border-slate-300 focus:ring-[#253C7D] cursor-pointer"
+                        className="w-4 h-4 text-primary border-input focus:ring-primary cursor-pointer"
                       />
-                      <span>Actual</span>
+                      <span>{$ui("Actual")}</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -76,9 +74,9 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                         value="actual_schedule"
                         checked={form.day_in_month_mode === "actual_schedule"}
                         onChange={() => onChange("day_in_month_mode", "actual_schedule")}
-                        className="w-4 h-4 text-[#253C7D] border-slate-300 focus:ring-[#253C7D] cursor-pointer"
+                        className="w-4 h-4 text-primary border-input focus:ring-primary cursor-pointer"
                       />
-                      <span>Actual Schedule</span>
+                      <span>{$ui("Actual Schedule")}</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -88,24 +86,22 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                         value="manual"
                         checked={(form.day_in_month_mode || "manual") === "manual"}
                         onChange={() => onChange("day_in_month_mode", "manual")}
-                        className="w-4 h-4 text-[#253C7D] border-slate-300 focus:ring-[#253C7D] cursor-pointer"
+                        className="w-4 h-4 text-primary border-input focus:ring-primary cursor-pointer"
                       />
-                      <span>Manual</span>
+                      <span>{$ui("Manual")}</span>
                     </label>
                   </div>
 
-                  <div className="flex items-center border border-slate-300 rounded-md overflow-hidden bg-white w-full max-w-md focus-within:border-[#253C7D] focus-within:ring-1 focus-within:ring-[#253C7D] transition-all">
+                  <div className="flex items-center border border-input rounded-md overflow-hidden bg-white w-full max-w-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
                     <input
                       type="text"
-                      placeholder="Day"
+                      placeholder={$ui("Day")}
                       value={form.day_in_month_value || ""}
                       onChange={(e) => onChange("day_in_month_value", e.target.value)}
                       disabled={form.day_in_month_mode === "actual" || form.day_in_month_mode === "actual_schedule"}
-                      className="flex-1 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                      className="flex-1 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground"
                     />
-                    <span className="px-3.5 py-2 bg-white border-l border-slate-300 text-xs text-slate-600 font-normal select-none min-w-[54px] text-center">
-                      Day
-                    </span>
+                    <span className="px-3.5 py-2 bg-white border-l border-input text-xs text-foreground font-normal select-none min-w-[54px] text-center">{$ui("Day")}</span>
                   </div>
                 </div>
               )}
@@ -113,7 +109,7 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
 
             {/* 2. Apply Working Hours Per Day */}
             <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={Boolean(form.apply_working_hours_per_day)}
@@ -125,14 +121,14 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                       if (!form.working_hours_per_day_value) onChange("working_hours_per_day_value", "8");
                     }
                   }}
-                  className="w-4 h-4 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                  className="w-4 h-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
-                <span className="font-medium">Apply Working Hours Per Day</span>
+                <span className="font-medium">{$ui("Apply Working Hours Per Day")}</span>
               </label>
 
               {Boolean(form.apply_working_hours_per_day) && (
                 <div className="pl-6 space-y-2.5 animate-fadeIn">
-                  <div className="flex items-center gap-5 text-xs text-slate-700">
+                  <div className="flex items-center gap-5 text-xs text-foreground">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="radio"
@@ -140,9 +136,9 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                         value="actual_schedule"
                         checked={form.working_hours_per_day_mode === "actual_schedule"}
                         onChange={() => onChange("working_hours_per_day_mode", "actual_schedule")}
-                        className="w-4 h-4 text-[#253C7D] border-slate-300 focus:ring-[#253C7D] cursor-pointer"
+                        className="w-4 h-4 text-primary border-input focus:ring-primary cursor-pointer"
                       />
-                      <span>Actual Schedule</span>
+                      <span>{$ui("Actual Schedule")}</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -152,24 +148,22 @@ export const CompPayrollInfoSection = memo(function CompPayrollInfoSection({
                         value="manual"
                         checked={(form.working_hours_per_day_mode || "manual") === "manual"}
                         onChange={() => onChange("working_hours_per_day_mode", "manual")}
-                        className="w-4 h-4 text-[#253C7D] border-slate-300 focus:ring-[#253C7D] cursor-pointer"
+                        className="w-4 h-4 text-primary border-input focus:ring-primary cursor-pointer"
                       />
-                      <span>Manual</span>
+                      <span>{$ui("Manual")}</span>
                     </label>
                   </div>
 
-                  <div className="flex items-center border border-slate-300 rounded-md overflow-hidden bg-white w-full max-w-md focus-within:border-[#253C7D] focus-within:ring-1 focus-within:ring-[#253C7D] transition-all">
+                  <div className="flex items-center border border-input rounded-md overflow-hidden bg-white w-full max-w-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
                     <input
                       type="text"
                       placeholder="8"
                       value={form.working_hours_per_day_value ?? "8"}
                       onChange={(e) => onChange("working_hours_per_day_value", e.target.value)}
                       disabled={form.working_hours_per_day_mode === "actual_schedule"}
-                      className="flex-1 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                      className="flex-1 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground"
                     />
-                    <span className="px-3.5 py-2 bg-white border-l border-slate-300 text-xs text-slate-600 font-normal select-none min-w-[54px] text-center">
-                      Hours
-                    </span>
+                    <span className="px-3.5 py-2 bg-white border-l border-input text-xs text-foreground font-normal select-none min-w-[54px] text-center">{$ui("Hours")}</span>
                   </div>
                 </div>
               )}

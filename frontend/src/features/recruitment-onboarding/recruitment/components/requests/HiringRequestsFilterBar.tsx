@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { HiringRequest } from "../../types";
 import { exportRequestsPDF } from "../../exports/exportRequestsPDF";
@@ -34,6 +35,7 @@ export const HiringRequestsFilterBar = memo(function HiringRequestsFilterBar({
   businessUnits,
   filtered,
 }: HiringRequestsFilterBarProps) {
+  const $ui = useAppUiText();
   const filterPills = [
     { key: "all", label: "All Requisitions", count: stats.total },
     { key: "pending", label: "Branch Endorsement", count: stats.pendingBranch },
@@ -44,17 +46,17 @@ export const HiringRequestsFilterBar = memo(function HiringRequestsFilterBar({
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/80 p-3 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div className="bg-white rounded-2xl border border-border p-3 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
         {/* Search */}
         <div className="relative min-w-[200px] flex-1 max-w-xs">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search requisitions..."
-            className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium"
+            placeholder={$ui("Search requisitions...")}
+            className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium"
           />
         </div>
 
@@ -69,14 +71,14 @@ export const HiringRequestsFilterBar = memo(function HiringRequestsFilterBar({
                 onClick={() => setStatusFilter(pill.key)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   isActive
-                    ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs"
-                    : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200/80"
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-white hover:bg-accent text-foreground border-border"
                 }`}
               >
-                <span>{pill.label}</span>
+                <span>{$ui(pill.label)}</span>
                 <span
                   className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
-                    isActive ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
+                    isActive ? "bg-white/20 text-white" : "bg-muted text-foreground"
                   }`}
                 >
                   {pill.count}
@@ -91,9 +93,9 @@ export const HiringRequestsFilterBar = memo(function HiringRequestsFilterBar({
           <select
             value={buFilter}
             onChange={(e) => setBuFilter(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="all">All BUs</option>
+            <option value="all">{$ui("All BUs")}</option>
             {businessUnits.map((bu) => (
               <option key={bu} value={bu}>
                 {bu}
@@ -111,11 +113,11 @@ export const HiringRequestsFilterBar = memo(function HiringRequestsFilterBar({
             buFilter !== "all" ? `Requisitions Summary — BU: ${buFilter}` : "Enterprise Requisitions Summary"
           )
         }
-        title="Export filtered list of requisitions as PDF"
-        className="px-3 py-2 bg-white hover:bg-blue-50 text-[#253C7D] font-bold text-xs rounded-xl border border-blue-200 hover:border-[#253C7D] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0"
+        title={$ui("Export filtered list of requisitions as PDF")}
+        className="px-3 py-2 bg-white hover:bg-blue-50 text-primary font-bold text-xs rounded-xl border border-blue-200 hover:border-primary transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0"
       >
         <i className="ri-file-pdf-2-line text-rose-600 text-sm" />
-        <span>Export List PDF</span>
+        <span>{$ui("Export List PDF")}</span>
       </button>
     </div>
   );

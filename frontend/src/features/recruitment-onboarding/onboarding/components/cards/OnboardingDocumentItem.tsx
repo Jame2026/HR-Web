@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
 import { toast } from "@/components/Toast";
 import type { OnboardingDoc, OnboardingRequest, HireDocument } from "../../types";
@@ -26,6 +28,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
   onAttachHireDoc,
   isActiveStage = true,
 }: OnboardingDocumentItemProps) {
+  const $ui = useAppUiText();
   const isDone = doc.status === "complete";
   // Completed items are locked unless the stage is active (user must move back to uncheck).
   // Skipped/pending items (!isDone) can be checked or edited anytime, even after stage or journey is completed!
@@ -34,7 +37,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
 
   const toggleStatus = async () => {
     if (!canToggle) {
-      toast("Stage Completed", "This requirement is already verified. Click 'Move Back' to make adjustments.", "info");
+      toast(appUiText("Stage Completed"), appUiText("This requirement is already verified. Click 'Move Back' to make adjustments."), "info");
       return;
     }
     const nextStatus = isDone ? "pending" : "complete";
@@ -42,7 +45,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
       .update({ status: nextStatus })
       .eq("id", doc.id);
     if (error) {
-      toast("Error", "Failed to update document status", "error");
+      toast(appUiText("Error"), appUiText("Failed to update document status"), "error");
       return;
     }
 
@@ -84,7 +87,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
           },
         ]);
       }
-      toast("Requirement Selected", `Added "${doc.document_name}" to verification checklist`, "success");
+      toast(appUiText("Requirement Selected"), appUiText("Added \"{{value0}}\" to verification checklist", { value0: (doc.document_name) }), "success");
     } else {
       // Requirement unselected: soft delete from checklist tasks so it won't show
       await recordTable("onboarding_checklist_tasks")
@@ -93,19 +96,19 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
         .eq("task_name", taskName)
         .is("deleted_at", null);
 
-      toast("Requirement Unchecked", `Removed "${doc.document_name}" from verification checklist`, "info");
+      toast(appUiText("Requirement Unchecked"), appUiText("Removed \"{{value0}}\" from verification checklist", { value0: (doc.document_name) }), "info");
     }
 
     onRefresh();
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete checklist item "${doc.document_name}"?`)) return;
+    if (!confirm(appUiText("Delete checklist item \"{{value0}}\"?", { value0: (doc.document_name) }))) return;
     const { error } = await recordTable("onboarding_documents")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", doc.id);
     if (error) {
-      toast("Error", "Failed to delete item", "error");
+      toast(appUiText("Error"), appUiText("Failed to delete item"), "error");
     } else {
       const taskName = DOC_TO_TASK[doc.document_name] || doc.document_name;
       await recordTable("onboarding_checklist_tasks")
@@ -114,7 +117,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
         .eq("task_name", taskName)
         .is("deleted_at", null);
 
-      toast("Deleted", "Item removed from checklist", "success");
+      toast(appUiText("Deleted"), appUiText("Item removed from checklist"), "success");
       onRefresh();
     }
   };
@@ -126,7 +129,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
           ? "bg-emerald-50/40 border-emerald-100"
           : isOverdue
           ? "bg-rose-50/40 border-rose-200"
-          : "bg-white border-gray-200/80 hover:bg-slate-50/80"
+          : "bg-white border-border hover:bg-accent"
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -135,12 +138,12 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
           disabled={!canToggle}
           title={
             !canToggle
-              ? "This requirement is completed. Click 'Move Back' to edit."
+              ? $ui("This requirement is completed. Click 'Move Back' to edit.")
               : isDone
-              ? "Uncheck requirement"
+              ? $ui("Uncheck requirement")
               : !isActiveStage
-              ? "Complete skipped requirement"
-              : "Check requirement"
+              ? $ui("Complete skipped requirement")
+              : $ui("Check requirement")
           }
           className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all shrink-0 ${
             !canToggle
@@ -149,7 +152,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
               ? "bg-emerald-500 border-emerald-600 text-white shadow-2xs cursor-pointer hover:bg-emerald-600"
               : !isActiveStage
               ? "border-amber-400 hover:border-amber-600 bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer shadow-2xs"
-              : "border-gray-300 hover:border-[#253C7D] bg-white cursor-pointer"
+              : "border-input hover:border-primary bg-white cursor-pointer"
           }`}
         >
           {isDone && <i className="ri-check-line text-xs font-black" />}
@@ -158,7 +161,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <p className={`font-extrabold truncate ${isDone ? "text-gray-400" : "text-gray-900"}`}>
+            <p className={`font-extrabold truncate ${isDone ? "text-muted-foreground" : "text-foreground"}`}>
               {doc.document_name}
             </p>
             {doc.file_url && (
@@ -166,7 +169,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
                 {doc.file_url.startsWith("#") ? (
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                     <i className="ri-checkbox-circle-fill text-emerald-600 text-[11px]" />
-                    <span>Signed Offer Accepted</span>
+                    <span>{$ui("Signed Offer Accepted")}</span>
                   </span>
                 ) : (
                   <a
@@ -176,13 +179,11 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
                     className="text-[10px] font-bold text-sky-600 bg-sky-50 px-1.5 py-0.2 rounded border border-sky-200 flex items-center gap-0.5 hover:underline"
                   >
                     <i className="ri-attachment-line" />
-                    <span>File attached</span>
+                    <span>{$ui("File attached")}</span>
                   </a>
                 )}
                 {(doc.notes?.includes("Candidate Pre-boarding") || doc.notes?.includes("hiring") || doc.notes?.includes("recruitment")) && (
-                  <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
-                    From Hiring
-                  </span>
+                  <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">{$ui("From Hiring")}</span>
                 )}
               </div>
             )}
@@ -191,21 +192,20 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
                 type="button"
                 onClick={() => onAttachHireDoc(matchingHireDoc)}
                 className="text-[9px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded border border-indigo-200 flex items-center gap-1 cursor-pointer transition-colors"
-                title={`Attach "${matchingHireDoc.name}" from hiring records`}
+                title={$ui("Attach \"{{value0}}\" from hiring records", { value0: (matchingHireDoc.name) })}
               >
                 <i className="ri-attachment-line" />
-                <span>Attach: {matchingHireDoc.name.slice(0, 16)}...</span>
+                <span>{$ui("Attach:")}{" "}{$ui(matchingHireDoc.name.slice(0, 16))}...</span>
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-[10px] text-gray-400 mt-0.5 flex-wrap">
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5 flex-wrap">
             {doc.due_date && (
-              <span className={`font-semibold ${isOverdue ? "text-rose-600 font-bold" : ""}`}>
-                Due: {new Date(doc.due_date).toLocaleDateString()} {isOverdue && "(Overdue)"}
+              <span className={`font-semibold ${isOverdue ? "text-rose-600 font-bold" : ""}`}>{$ui("Due:")}{$ui(new Date(doc.due_date).toLocaleDateString())} {isOverdue && $ui("(Overdue)")}
               </span>
             )}
-            {doc.notes && <span className="truncate max-w-[200px]">&middot; {doc.notes}</span>}
+            {doc.notes && <span className="truncate max-w-[200px]">{$ui("&middot;")}{" "}{doc.notes}</span>}
           </div>
         </div>
       </div>
@@ -214,16 +214,16 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => onOpenEditDocModal(request, doc)}
-            className="p-1 text-gray-400 hover:text-[#253C7D] rounded hover:bg-gray-100 transition-colors cursor-pointer"
-            title="Edit"
+            className="p-1 text-muted-foreground hover:text-primary rounded hover:bg-accent transition-colors cursor-pointer"
+            title={$ui("Edit")}
           >
             <i className="ri-edit-line text-xs" />
           </button>
           {isActiveStage && (
             <button
               onClick={handleDelete}
-              className="p-1 text-gray-400 hover:text-rose-600 rounded hover:bg-rose-50 transition-colors cursor-pointer"
-              title="Delete"
+              className="p-1 text-muted-foreground hover:text-rose-600 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+              title={$ui("Delete")}
             >
               <i className="ri-delete-bin-line text-xs" />
             </button>

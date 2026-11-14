@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useState, useCallback } from "react";
 import type { LeaveRequest, Employee } from "../../types";
 import { fetchEmployeeById } from "@/features/employees-hr";
@@ -17,6 +18,7 @@ interface LeaveDetailApproversInfoProps {
 export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
   request: r,
 }: LeaveDetailApproversInfoProps) {
+  const $ui = useAppUiText();
   const [steps, setSteps] = useState<ApproverStepConfig[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -106,10 +108,8 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
   }, [loadFlow]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase pb-2 border-b border-gray-100 dark:border-slate-800">
-        Approval Workflow
-      </div>
+    <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-2xs space-y-3">
+      <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase pb-2 border-b border-border">{$ui("Approval Workflow")}</div>
 
       <div className="space-y-3">
         {steps.map((step) => (
@@ -119,13 +119,13 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
               <span>{step.stepTitle}</span>
               {step.approvers.length > 1 && (
                 <span className="text-[10px] px-2 py-0.2 bg-white/20 rounded font-semibold">
-                  {step.condition === "OR" ? "Any (OR)" : "All (AND)"}
+                  {step.condition === "OR" ? $ui("Any (OR)") : $ui("All (AND)")}
                 </span>
               )}
             </div>
 
             {/* Approvers list */}
-            <div className="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+            <div className="divide-y divide-border bg-white">
               {step.approvers.map((item, index) => {
                 const isApproved =
                   r.status === "approved" &&
@@ -136,7 +136,7 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
                 return (
                   <div key={item.id}>
                     {index > 0 && (
-                      <div className="text-center py-1 text-[10px] font-extrabold text-gray-400 dark:text-slate-500 bg-gray-50/70 dark:bg-slate-800/50 uppercase tracking-widest border-y border-gray-100 dark:border-slate-800">
+                      <div className="text-center py-1 text-[10px] font-extrabold text-muted-foreground bg-muted uppercase tracking-widest border-y border-border">
                         {step.condition}
                       </div>
                     )}
@@ -146,36 +146,28 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
                           <img
                             src={item.avatar_url}
                             alt={item.name}
-                            className="w-8 h-8 rounded-full object-cover border border-gray-200 dark:border-slate-700 shrink-0"
+                            className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center justify-center border border-gray-200 dark:border-slate-700 shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-muted text-foreground font-bold text-xs flex items-center justify-center border border-border shrink-0">
                             {item.name[0]}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <div className="font-bold text-xs text-gray-900 dark:text-slate-100 truncate">{item.name}</div>
-                          <div className="text-[11px] text-gray-400 dark:text-slate-500 truncate">{item.role}</div>
+                          <div className="font-bold text-xs text-foreground truncate">{item.name}</div>
+                          <div className="text-[11px] text-muted-foreground truncate">{item.role}</div>
                         </div>
                       </div>
 
                       <div className="shrink-0">
                         {isCancelled ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-slate-500 text-white text-[10px] font-bold rounded shadow-2xs">
-                            Cancelled
-                          </span>
+                          <span className="inline-block px-2.5 py-0.5 bg-muted-foreground text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Cancelled")}</span>
                         ) : isRejected ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded shadow-2xs">
-                            Rejected
-                          </span>
+                          <span className="inline-block px-2.5 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Rejected")}</span>
                         ) : isApproved ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded shadow-2xs">
-                            Approved
-                          </span>
+                          <span className="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Approved")}</span>
                         ) : (
-                          <span className="inline-block px-2.5 py-0.5 bg-sky-500 text-white text-[10px] font-bold rounded shadow-2xs">
-                            Pending
-                          </span>
+                          <span className="inline-block px-2.5 py-0.5 bg-sky-500 text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Pending")}</span>
                         )}
                       </div>
                     </div>
@@ -183,9 +175,7 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
                 );
               })}
               {step.approvers.length === 0 && (
-                <div className="p-3 text-center text-xs text-gray-400 italic">
-                  No approvers assigned to this step yet.
-                </div>
+                <div className="p-3 text-center text-xs text-muted-foreground italic">{$ui("No approvers assigned to this step yet.")}</div>
               )}
             </div>
           </div>
@@ -193,12 +183,12 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
       </div>
 
       {/* Footer Workflow Note */}
-      <div className="text-[11px] text-gray-500 dark:text-slate-400 pt-1">
+      <div className="text-[11px] text-muted-foreground pt-1">
         {r.status === "cancelled"
-          ? "Workflow terminated due to cancellation."
+          ? $ui("Workflow terminated due to cancellation.")
           : r.status === "rejected"
-          ? "Workflow terminated due to rejection."
-          : "Approvals are routed according to the Business Unit workflow configuration."}
+          ? $ui("Workflow terminated due to rejection.")
+          : $ui("Approvals are routed according to the Business Unit workflow configuration.")}
       </div>
     </div>
   );

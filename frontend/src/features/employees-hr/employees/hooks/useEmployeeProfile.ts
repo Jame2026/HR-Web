@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -49,7 +50,7 @@ export function useEmployeeProfile(id: string | undefined) {
       emp = await api.get<any>(`/employees/${encodeURIComponent(empId)}`);
     } catch {
       if (requestId === loadRequestId.current) {
-        toast("Not found", "Employee could not be loaded", "error");
+        toast(appUiText("Not found"), appUiText("Employee could not be loaded"), "error");
         setLoading(false);
       }
       return;
@@ -58,7 +59,7 @@ export function useEmployeeProfile(id: string | undefined) {
     if (requestId !== loadRequestId.current) return;
 
     if (!emp) {
-      toast("Not found", "Employee not found", "error");
+      toast(appUiText("Not found"), appUiText("Employee not found"), "error");
       setLoading(false);
       return;
     }
@@ -156,9 +157,9 @@ export function useEmployeeProfile(id: string | undefined) {
         const url = media.url;
         await updateEmployee(id, { avatar_url: url });
         setEmployee((prev) => (prev ? { ...prev, avatar_url: url } : prev));
-        toast("Avatar updated", "Profile picture stored on AWS S3", "success");
+        toast(appUiText("Avatar updated"), appUiText("Profile picture stored on AWS S3"), "success");
       } catch (err) {
-        toast("Upload failed", err instanceof Error ? err.message : "Could not upload avatar to AWS S3", "error");
+        toast(appUiText("Upload failed"), err instanceof Error ? err.message : appUiText("Could not upload avatar to AWS S3"), "error");
       }
       setUploadingAvatar(false);
     },

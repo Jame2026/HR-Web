@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, memo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { createLeaveRequest } from "@/features/leave-holidays";
@@ -22,6 +24,7 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
   onClose,
   onSaved,
 }: CreateCellLeaveModalProps) {
+  const $ui = useAppUiText();
   const [employees, setEmployees] = useState<FullEmployee[]>([]);
   const [selectedEmpId, setSelectedEmpId] = useState<string>(target?.empId || "");
   const [supervisorsMap, setSupervisorsMap] = useState<Record<string, string>>({});
@@ -81,7 +84,7 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim() || !selectedEmpId) {
-      toast("Validation", "Please select employee and provide a reason", "error");
+      toast(appUiText("Validation"), appUiText("Please select employee and provide a reason"), "error");
       return;
     }
     setSubmitting(true);
@@ -111,10 +114,10 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
         reason: fullReason,
       });
 
-      toast("Success", `Leave request created successfully (${totalDays} ${totalDays === 1 ? "day" : "days"})`, "success");
+      toast(appUiText("Success"), appUiText("Leave request created successfully ({{value0}} {{value1}})", { value0: (totalDays), value1: (totalDays === 1 ? "day" : "days") }), "success");
       onSaved?.(); onClose();
     } catch (err: any) {
-      toast("Error", err.message || "Failed to create leave request", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to create leave request"), "error");
     } finally {
       setSubmitting(false);
     }
@@ -122,34 +125,33 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-800 w-full max-w-3xl my-6 animate-in zoom-in-95 duration-150 overflow-hidden flex flex-col max-h-[92vh]">
-        <div className="px-6 py-4 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between shrink-0 bg-white dark:bg-slate-900">
-          <h2 className="text-base font-semibold text-gray-700 dark:text-slate-200">Create Leave</h2>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer">
+      <div className="bg-white rounded-2xl shadow-2xl border border-border w-full max-w-3xl my-6 animate-in zoom-in-95 duration-150 overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between shrink-0 bg-white">
+          <h2 className="text-base font-semibold text-foreground">{$ui("Create Leave")}</h2>
+          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer">
             <i className="ri-close-line text-xl" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-6 overflow-y-auto text-xs flex-1">
           <div className="space-y-4">
-            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">EMPLOYEE INFO</h3>
+            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-                Employee Name <span className="text-rose-500">*</span>
+              <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("Employee Name")}<span className="text-rose-500">*</span>
               </label>
               <div className="sm:col-span-9 relative">
                 <select
                   value={selectedEmpId}
                   onChange={(e) => setSelectedEmpId(e.target.value)}
-                  className="w-full px-3.5 py-2 pr-10 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md text-xs font-medium text-gray-800 dark:text-slate-100 focus:outline-none focus:border-[#0284c7] cursor-pointer appearance-none"
+                  className="w-full px-3.5 py-2 pr-10 bg-white border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-[#0284c7] cursor-pointer appearance-none"
                 >
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.display_name?.trim() || emp.full_name?.trim() || `${emp.last_name} ${emp.first_name}`}
+                      {emp.display_name?.trim() || emp.full_name?.trim() || $ui("{{value0}} {{value1}}", { value0: (emp.last_name), value1: (emp.first_name) })}
                     </option>
                   ))}
                 </select>
-                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none text-gray-400">
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none text-muted-foreground">
                   <i className="ri-close-line text-sm" /><i className="ri-arrow-down-s-fill text-xs" />
                 </div>
               </div>
@@ -183,13 +185,11 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
             setAttachmentFile={setAttachmentFile}
           />
 
-          <div className="pt-4 border-t border-gray-100 dark:border-slate-800 flex items-center justify-end gap-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 hover:bg-gray-50 text-gray-700 dark:text-slate-300 rounded-md text-xs font-semibold cursor-pointer">
-              Cancel
-            </button>
+          <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
+            <button type="button" onClick={onClose} className="px-4 py-2 bg-white border border-input hover:bg-accent text-foreground rounded-md text-xs font-semibold cursor-pointer">{$ui("Cancel")}</button>
             <button type="submit" disabled={submitting} className="px-5 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5">
               {submitting && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-              <span>Create Leave</span>
+              <span>{$ui("Create Leave")}</span>
             </button>
           </div>
         </form>

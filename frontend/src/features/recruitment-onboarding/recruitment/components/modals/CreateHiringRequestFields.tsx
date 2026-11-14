@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useMemo } from "react";
 import type { SearchableEmployee } from "@/features/employees-hr";
 import type { Branch, NewHiringRequestFormState } from "../../types";
@@ -37,6 +38,7 @@ export const CreateHiringRequestFields = memo(function CreateHiringRequestFields
   targetBranch,
   activeStep = 1,
 }: CreateHiringRequestFieldsProps) {
+  const $ui = useAppUiText();
   const standardDepartments = useMemo(() => {
     const list = departments && departments.length > 0 ? departments : DEFAULT_DEPARTMENTS;
     return list.filter((d) => d !== "Other");
@@ -111,14 +113,13 @@ export const CreateHiringRequestFields = memo(function CreateHiringRequestFields
             <i className="ri-file-text-line" />
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-tight">Requisition ID</p>
-            <p className="text-xs text-slate-900 font-bold leading-tight">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-tight">{$ui("Requisition ID")}</p>
+            <p className="text-xs text-foreground font-bold leading-tight">
               {editingRequest ? (
                 <span className="font-mono text-blue-700 font-bold">
-                  {editingRequest.requisition_id || (editingRequest.id ? `REQ-${editingRequest.id.slice(0, 8).toUpperCase()}` : "REQ-2026-XXXX")} (Existing)
-                </span>
+                  {editingRequest.requisition_id || (editingRequest.id ? $ui("REQ-{{value0}}", { value0: (editingRequest.id.slice(0, 8).toUpperCase()) }) : $ui("REQ-2026-XXXX"))}{$ui("(Existing)")}</span>
               ) : (
-                <>Auto-generated upon submission <span className="font-mono text-slate-600 font-semibold">(REQ-2026-XXXX)</span></>
+                <>{$ui("Auto-generated upon submission")}{" "}<span className="font-mono text-foreground font-semibold">{$ui("(REQ-2026-XXXX)")}</span></>
               )}
             </p>
           </div>

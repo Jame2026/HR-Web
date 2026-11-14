@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Employee } from "../types";
@@ -39,6 +40,7 @@ function MobilePresenceAttendanceContent({
   setActiveTab,
   d,
 }: MobilePresenceAttendanceProps & { d: CheckInDataReturn }) {
+  const $ui = useAppUiText();
   const navigate = useNavigate();
   const { can } = usePermissions();
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
@@ -60,7 +62,7 @@ function MobilePresenceAttendanceContent({
   };
 
   return (
-    <div className="space-y-4 pb-28 font-sans text-slate-800 dark:text-slate-100 antialiased selection:bg-blue-100">
+    <div className="space-y-4 pb-28 font-sans text-foreground antialiased selection:bg-blue-100">
       {/* 1. Curved Primary Logo Header */}
       <MobileAttendanceHeader
         isCheckedIn={d.isCheckedIn}
@@ -75,23 +77,23 @@ function MobilePresenceAttendanceContent({
 
       {!d.isCheckedIn && (
         <div className="mx-4 space-y-1">
-          <label htmlFor="mobile-check-in-note" className="text-xs font-semibold text-slate-600 dark:text-slate-300">Check-in note / late arrival reason</label>
+          <label htmlFor="mobile-check-in-note" className="text-xs font-semibold text-foreground">{$ui("Check-in note / late arrival reason")}</label>
           <textarea
             id="mobile-check-in-note"
             value={d.notes}
             onChange={(event) => d.setNotes(event.target.value)}
-            placeholder="Enter a reason if checking in late..."
+            placeholder={$ui("Enter a reason if checking in late...")}
             maxLength={2000}
             rows={2}
             required={d.notesInvalid}
             aria-invalid={d.notesInvalid}
-            className={`w-full rounded-xl border bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 ${
+            className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-foreground ${
               d.notesInvalid
                 ? "border-rose-500 ring-2 ring-rose-500/20 focus:outline-none"
-                : "border-slate-300 dark:border-slate-700"
+                : "border-input"
             }`}
           />
-          <p className="text-xs text-slate-500">A reason is required after the allowed grace period.</p>
+          <p className="text-xs text-muted-foreground">{$ui("A reason is required after the allowed grace period.")}</p>
         </div>
       )}
 
@@ -104,9 +106,7 @@ function MobilePresenceAttendanceContent({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
-                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">
-                  Outside Check-In Area
-                </h4>
+                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">{$ui("Outside Check-In Area")}</h4>
                 <button
                   type="button"
                   onClick={d.resetCheckInFlow}
@@ -126,14 +126,14 @@ function MobilePresenceAttendanceContent({
                 <div className="flex items-center gap-2 pr-3">
                   <i className="ri-map-pin-2-fill text-lg text-rose-700" />
                   <div>
-                    <p className="text-xs">Current Distance</p>
+                    <p className="text-xs">{$ui("Current Distance")}</p>
                     <p className="text-lg font-extrabold leading-tight">{d.checkInDistance} m</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 pl-3">
                   <i className="ri-focus-3-line text-lg text-rose-700" />
                   <div>
-                    <p className="text-xs">Allowed Radius</p>
+                    <p className="text-xs">{$ui("Allowed Radius")}</p>
                     <p className="text-lg font-extrabold leading-tight">{d.branch?.geofence_radius_m || 100} m</p>
                   </div>
                 </div>
@@ -145,7 +145,7 @@ function MobilePresenceAttendanceContent({
                 className="sm:w-40 py-3 px-4 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white rounded-2xl text-sm font-extrabold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-60"
               >
                 <i className="ri-refresh-line text-lg" />
-                <span>{d.isCheckedIn && !d.isCheckedOut ? "Retry Check Out" : "Retry Check-In"}</span>
+                <span>{d.isCheckedIn && !d.isCheckedOut ? $ui("Retry Check Out") : $ui("Retry Check-In")}</span>
               </button>
             </div>
           )}

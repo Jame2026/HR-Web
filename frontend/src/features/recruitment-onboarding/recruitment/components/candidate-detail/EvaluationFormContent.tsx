@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Candidate, Interview } from "../../types";
 import { EvaluationCandidateOfferDetails } from "./EvaluationCandidateOfferDetails";
 import { EvaluationCriteriaRatings } from "./EvaluationCriteriaRatings";
@@ -49,6 +50,7 @@ export function EvaluationFormContent({
   onClose,
   onSubmit,
 }: EvaluationFormContentProps) {
+  const $ui = useAppUiText();
   const {
     evaluator,
     setEvaluator,
@@ -98,9 +100,9 @@ export function EvaluationFormContent({
   return (
     <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto max-h-[75vh]">
       {!canUserFeedback && (
-        <div className="flex items-center gap-2.5 p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-xs font-semibold text-amber-800">
+        <div className="flex items-center gap-2.5 p-3.5 bg-amber-50 rounded-sm border border-amber-200 text-xs font-semibold text-amber-800">
           <i className="ri-lock-line text-base text-amber-600 shrink-0" />
-          <span>Access Restricted: Only invited interviewers or recruiters can record evaluation feedback.</span>
+          <span>{$ui("Access Restricted: Only invited interviewers or recruiters can record evaluation feedback.")}</span>
         </div>
       )}
 
@@ -138,37 +140,34 @@ export function EvaluationFormContent({
       {/* Meta Row: Evaluator & Date */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="text-[11px] font-bold text-gray-600 uppercase tracking-wider block mb-1.5">
-            Interviewer / Evaluator <span className="text-rose-500">*</span>
+          <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block mb-1.5">{$ui("Interviewer / Evaluator")}<span className="text-rose-500">*</span>
           </label>
           <input
             type="text"
             required
             value={evaluator}
             onChange={(e) => setEvaluator(e.target.value)}
-            placeholder="Interviewer name"
-            className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+            placeholder={$ui("Interviewer name")}
+            className="w-full px-3.5 py-2 bg-muted border border-border rounded-sm text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
           />
           {panelInfo?.panelMembers && panelInfo.panelMembers.length > 1 && (
-            <p className="text-[10px] text-gray-500 mt-1.5 flex items-center gap-1">
-              <i className="ri-team-line text-[#253C7D]" />
-              <span>
-                Invited Panel: <strong>{panelInfo.panelMembers.map((m) => m.name).join(", ")}</strong>
+            <p className="text-[10px] text-muted-foreground mt-1.5 flex items-center gap-1">
+              <i className="ri-team-line text-primary" />
+              <span>{$ui("Invited Panel:")}<strong>{$ui(panelInfo.panelMembers.map((m) => m.name).join(", "))}</strong>
               </span>
             </p>
           )}
         </div>
 
         <div>
-          <label className="text-[11px] font-bold text-gray-600 uppercase tracking-wider block mb-1.5">
-            Interview Date <span className="text-rose-500">*</span>
+          <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block mb-1.5">{$ui("Interview Date")}<span className="text-rose-500">*</span>
           </label>
           <input
             type="date"
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+            className="w-full px-3.5 py-2 bg-muted border border-border rounded-sm text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
           />
         </div>
       </div>

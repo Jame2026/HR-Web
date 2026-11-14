@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { LeaveRequest } from "../../types";
 
@@ -26,6 +27,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
   onCancel,
   onDelete,
 }: LeaveRowActionsDropdownProps) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -47,24 +49,24 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         className="inline-flex items-center gap-1 px-2 py-1 border border-sky-300 bg-white hover:bg-sky-50 text-sky-600 rounded-md text-xs font-medium shadow-2xs transition-colors cursor-pointer"
-        title="Actions"
+        title={$ui("Actions")}
       >
         <i className="ri-settings-3-line text-sm" />
         <i className={`ri-arrow-down-s-fill text-[10px] transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.14)] border border-slate-100 py-1.5 z-[60] animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.14)] border border-border py-1.5 z-[60] animate-in fade-in zoom-in-95 duration-100">
           <button
             type="button"
             onClick={() => {
               setOpen(false);
               onInspect(request);
             }}
-            className="w-full px-3 py-1.5 text-left text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer font-medium"
+            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer font-medium"
           >
             <i className="ri-eye-line text-sky-600 text-sm" />
-            <span>View Details</span>
+            <span>{$ui("View Details")}</span>
           </button>
 
           {canAct && (
@@ -78,7 +80,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
                 className="w-full px-3 py-1.5 text-left text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer font-semibold"
               >
                 <i className="ri-checkbox-circle-line text-emerald-600 text-sm" />
-                <span>{actionLabel || "Approve"}</span>
+                <span>{actionLabel || $ui("Approve")}</span>
               </button>
 
               <button
@@ -90,7 +92,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
                 className="w-full px-3 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer font-semibold"
               >
                 <i className="ri-close-circle-line text-rose-600 text-sm" />
-                <span>Reject</span>
+                <span>{$ui("Reject")}</span>
               </button>
             </>
           )}
@@ -102,10 +104,10 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
                 setOpen(false);
                 onCancel(request);
               }}
-              className="w-full px-3 py-1.5 text-left text-xs text-amber-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer font-medium border-t border-gray-100"
+              className="w-full px-3 py-1.5 text-left text-xs text-amber-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer font-medium border-t border-border"
             >
               <i className="ri-indeterminate-circle-line text-amber-600 text-sm" />
-              <span>Cancel Request</span>
+              <span>{$ui("Cancel Request")}</span>
             </button>
           )}
 
@@ -116,10 +118,10 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
                 setOpen(false);
                 onDelete(request);
               }}
-              className="w-full px-3 py-1.5 text-left text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer font-medium border-t border-gray-100"
+              className="w-full px-3 py-1.5 text-left text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer font-medium border-t border-border"
             >
               <i className="ri-delete-bin-line text-rose-500 text-sm" />
-              <span>Delete Request</span>
+              <span>{$ui("Delete Request")}</span>
             </button>
           )}
         </div>

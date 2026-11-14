@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React from "react";
 import type { EmployeeMovement } from "../types";
 
@@ -20,6 +22,7 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const $ui = useAppUiText();
   return (
     <td className="py-2.5 px-3 text-center relative" ref={isOpen ? actionRef : null}>
       <button
@@ -41,7 +44,7 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-[34px] w-56 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 rounded-sm shadow-md py-1.5 z-50 text-[13px] animate-in fade-in zoom-in-95 duration-100 text-left"
+          className="absolute right-2 top-[34px] w-56 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-[13px] animate-in fade-in zoom-in-95 duration-100 text-left"
         >
           <button
             type="button"
@@ -49,10 +52,10 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
               onToggle("");
               onSelect(m);
             }}
-            className="w-full text-left px-4 py-2 text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+            className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
           >
-            <i className="ri-eye-line text-sm text-slate-500 shrink-0" />
-            <span>View this change status</span>
+            <i className="ri-eye-line text-sm text-muted-foreground shrink-0" />
+            <span>{$ui("View this change status")}</span>
           </button>
 
           {onEdit && (
@@ -62,10 +65,10 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
                 onToggle("");
                 onEdit(m);
               }}
-              className="w-full text-left px-4 py-2 text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+              className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
             >
-              <i className="ri-edit-box-line text-sm text-slate-500 shrink-0" />
-              <span>Edit this change status</span>
+              <i className="ri-edit-box-line text-sm text-muted-foreground shrink-0" />
+              <span>{$ui("Edit this change status")}</span>
             </button>
           )}
 
@@ -74,14 +77,14 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
               type="button"
               onClick={() => {
                 onToggle("");
-                if (window.confirm("Are you sure you want to delete this change status record?")) {
+                if (window.confirm(appUiText("Are you sure you want to delete this change status record?"))) {
                   onDelete(m);
                 }
               }}
-              className="w-full text-left px-4 py-2 text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+              className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
             >
-              <i className="ri-delete-bin-line text-sm text-slate-500 shrink-0" />
-              <span>Delete this Change Statuses</span>
+              <i className="ri-delete-bin-line text-sm text-muted-foreground shrink-0" />
+              <span>{$ui("Delete this Change Statuses")}</span>
             </button>
           )}
         </div>

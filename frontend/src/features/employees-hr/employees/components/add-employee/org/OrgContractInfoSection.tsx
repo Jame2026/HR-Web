@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useMemo, useCallback } from "react";
 import type { EmployeeFormState } from "../../../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -29,6 +30,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
   ],
   rawContractTypes = [],
 }: OrgContractInfoSectionProps) {
+  const $ui = useAppUiText();
   const effectiveStartDate =
     form.contract_effective_date || form.start_date || form.join_date || "";
 
@@ -141,23 +143,20 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
   );
 
   return (
-    <div className="pt-6 border-t border-slate-100 w-full space-y-4">
-      <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">
-        Contract Info
-      </h3>
+    <div className="pt-6 border-t border-border w-full space-y-4">
+      <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("Contract Info")}</h3>
 
       <div className="space-y-3 max-w-xl">
         {/* 1. Contract Type */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Contract Type <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Contract Type")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <SearchableSelect
               options={contractTypes}
               value={form.contract_type || ""}
               onChange={handleContractTypeChange}
-              placeholder="Select Contract Type"
+              placeholder={$ui("Select Contract Type")}
               searchPlaceholder="Search contract type..."
               showClear
             />
@@ -166,44 +165,41 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
 
         {/* 2. Effective Date */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Effective Date <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Effective Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <DatePickerDMY
               required
               value={form.contract_effective_date || form.start_date || ""}
               onChange={handleEffectiveDateChange}
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
 
         {/* 3. Contract End Date */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Contract End Date <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Contract End Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <DatePickerDMY
-              placeholder={endDatePlaceholder}
+              placeholder={$ui(endDatePlaceholder)}
               value={form.contract_end_date || form.fdc_end_date || ""}
               onChange={(val) => {
                 onChange("contract_end_date", val);
                 onChange("fdc_end_date", val);
               }}
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
 
         {/* 4. Salary */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Salary <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Salary")}<span className="text-rose-500">*</span>
           </label>
-          <div className="sm:col-span-2 flex rounded border border-slate-300 bg-white overflow-hidden focus-within:border-[#253C7D] focus-within:ring-1 focus-within:ring-[#253C7D]">
-            <span className="px-2.5 py-1.5 bg-slate-50 text-slate-700 text-xs border-r border-slate-300 select-none">
+          <div className="sm:col-span-2 flex rounded border border-input bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+            <span className="px-2.5 py-1.5 bg-muted text-foreground text-xs border-r border-input select-none">
               {form.contract_rate_currency || "USD"}
             </span>
             <input
@@ -211,21 +207,20 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
               value={form.contract_rate ?? 0}
               onChange={(e) => onChange("contract_rate", e.target.value)}
               placeholder="0"
-              className="flex-1 px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none"
+              className="flex-1 px-3 py-1.5 text-xs font-mono text-foreground focus:outline-none"
             />
-            <span className="px-2.5 py-1.5 bg-slate-50 text-slate-700 text-xs border-l border-slate-300 select-none">
-              {form.contract_rate_frequency || "Monthly"}
+            <span className="px-2.5 py-1.5 bg-muted text-foreground text-xs border-l border-input select-none">
+              {form.contract_rate_frequency || $ui("Monthly")}
             </span>
           </div>
         </div>
 
         {/* 5. Salary After Probation */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Salary After Probation <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Salary After Probation")}<span className="text-rose-500">*</span>
           </label>
-          <div className="sm:col-span-2 flex rounded border border-slate-300 bg-white overflow-hidden focus-within:border-[#253C7D] focus-within:ring-1 focus-within:ring-[#253C7D]">
-            <span className="px-2.5 py-1.5 bg-slate-50 text-slate-700 text-xs border-r border-slate-300 select-none">
+          <div className="sm:col-span-2 flex rounded border border-input bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+            <span className="px-2.5 py-1.5 bg-muted text-foreground text-xs border-r border-input select-none">
               {form.contract_rate_after_currency || "USD"}
             </span>
             <input
@@ -233,26 +228,24 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
               value={form.contract_rate_after ?? 0}
               onChange={(e) => onChange("contract_rate_after", e.target.value)}
               placeholder="0"
-              className="flex-1 px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none"
+              className="flex-1 px-3 py-1.5 text-xs font-mono text-foreground focus:outline-none"
             />
-            <span className="px-2.5 py-1.5 bg-slate-50 text-slate-700 text-xs border-l border-slate-300 select-none">
-              {form.contract_rate_after_frequency || "Monthly"}
+            <span className="px-2.5 py-1.5 bg-muted text-foreground text-xs border-l border-input select-none">
+              {form.contract_rate_after_frequency || $ui("Monthly")}
             </span>
           </div>
         </div>
 
         {/* 6. Remark */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4 pt-1.5">
-            Remark
-          </label>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4 pt-1.5">{$ui("Remark")}</label>
           <div className="sm:col-span-2">
             <textarea
               rows={3}
               value={form.contract_remark || ""}
               onChange={(e) => onChange("contract_remark", e.target.value)}
-              placeholder="Remark"
-              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+              placeholder={$ui("Remark")}
+              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>

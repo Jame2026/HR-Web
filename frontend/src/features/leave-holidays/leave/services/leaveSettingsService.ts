@@ -213,10 +213,10 @@ export function getLeaveTypeTheme(codeOrSlug: string): {
     case "unpaid":
       return {
         icon: "ri-pause-circle-line",
-        bg: "bg-slate-50",
-        text: "text-slate-700",
-        border: "border-slate-200",
-        badgeBg: "bg-slate-100 text-slate-800",
+        bg: "bg-muted",
+        text: "text-foreground",
+        border: "border-border",
+        badgeBg: "bg-muted text-foreground",
       };
     case "paternity":
       return {
@@ -245,10 +245,10 @@ export function getLeaveTypeTheme(codeOrSlug: string): {
     default:
       return {
         icon: "ri-calendar-event-line",
-        bg: "bg-slate-50",
-        text: "text-slate-700",
-        border: "border-slate-200",
-        badgeBg: "bg-slate-100 text-slate-800",
+        bg: "bg-muted",
+        text: "text-foreground",
+        border: "border-border",
+        badgeBg: "bg-muted text-foreground",
       };
   }
 }

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useSearchParams } from "react-router-dom";
@@ -12,6 +13,7 @@ import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export default function SelfServicePage() {
+  const $ui = useAppUiText();
   const [searchParams] = useSearchParams();
   const {
     selectedEmployee,
@@ -62,17 +64,15 @@ export default function SelfServicePage() {
   if (noOwnRecord) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6">
-        <div className="text-center max-w-sm bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-          <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-500 dark:text-slate-400">
+        <div className="text-center max-w-sm bg-white p-6 rounded-xl border border-border shadow-2xs">
+          <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-3 text-muted-foreground">
             <i className="ri-user-search-line text-2xl" />
           </div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">No employee record found</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-            We couldn't find an employee profile matching your account{" "}
+          <h2 className="text-base font-bold text-foreground">{$ui("No employee record found")}</h2>
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{$ui("We couldn't find an employee profile matching your account")}{" "}
             {isPhoneSyntheticEmail(user?.email)
-              ? `phone number (${formatDisplayPhone(syntheticEmailToPhone(user?.email))})`
-              : `email (${user?.email})`}. Please ask HR to link your employee profile.
-          </p>
+              ? $ui("phone number ({{value0}})", { value0: (formatDisplayPhone(syntheticEmailToPhone(user?.email))) })
+              : $ui("email ({{value0}})", { value0: (user?.email) })}{$ui(". Please ask HR to link your employee profile.")}</p>
         </div>
       </div>
     );
@@ -107,7 +107,7 @@ export default function SelfServicePage() {
               <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
               {/* Tab Content Container */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs p-4">
+              <div className="bg-white border border-border rounded-2xl shadow-2xs p-4">
                 {selectedEmployee && (
                   <TabContent
                     activeTab={activeTab}

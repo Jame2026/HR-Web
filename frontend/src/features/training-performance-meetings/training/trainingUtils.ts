@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 export const pageWindow = (current: number, total: number): (number | "...")[] => {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const pages: (number | "...")[] = [1];
@@ -14,7 +15,7 @@ export const initials = (first?: string, last?: string) =>
 export const formatDate = (dateStr: string | null) => {
   if (!dateStr) return "—";
   try {
-    return new Date(dateStr).toLocaleDateString("en-US", {
+    return new Date(dateStr).toLocaleDateString(getUiLocale("en-US"), {
       month: "short",
       day: "numeric",
       year: "numeric",

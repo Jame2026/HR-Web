@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../../types";
@@ -148,7 +149,7 @@ export function useEditMovementForm({
         remarks: fields.remark,
         file: fields.attachmentFile,
       });
-      toast("Movement Updated", "Movement and status change information saved successfully.", "success");
+      toast(appUiText("Movement Updated"), appUiText("Movement and status change information saved successfully."), "success");
       onSaved(updated);
       onClose();
     } catch (err: any) {

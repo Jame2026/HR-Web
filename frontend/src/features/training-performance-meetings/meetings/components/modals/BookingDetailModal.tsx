@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { useTrainingLearners } from "./useTrainingLearners";
 import type { MeetingRoom, Booking } from "../../types";
@@ -30,6 +31,7 @@ export const BookingDetailModal = memo(function BookingDetailModal({
   onOpenApprovalModal,
   onOpenReasonModal,
 }: BookingDetailModalProps) {
+  const $ui = useAppUiText();
   const trainingLearners = useTrainingLearners(booking);
 
   if (!booking) return null;
@@ -59,12 +61,10 @@ export const BookingDetailModal = memo(function BookingDetailModal({
       <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto space-y-4 text-xs">
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-gray-100">
+        <div className="flex items-start justify-between pb-3 border-b border-border">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                Reservation Details
-              </span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Reservation Details")}</span>
               <span
                 className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full capitalize ${
                   isApproved
@@ -77,12 +77,12 @@ export const BookingDetailModal = memo(function BookingDetailModal({
                 {booking.status}
               </span>
             </div>
-            <h3 className="text-lg font-black text-gray-900 mt-1">{booking.title}</h3>
+            <h3 className="text-lg font-black text-foreground mt-1">{booking.title}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-xl hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -90,7 +90,7 @@ export const BookingDetailModal = memo(function BookingDetailModal({
 
         <div className="space-y-3.5">
           {/* Room / Workplace Card */}
-          <div className="flex items-center justify-between p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200/70">
+          <div className="flex items-center justify-between p-3.5 bg-muted rounded-2xl border border-border">
             <div className="flex items-center gap-3">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-base shadow-xs"
@@ -99,60 +99,56 @@ export const BookingDetailModal = memo(function BookingDetailModal({
                 <i className="ri-door-open-line" />
               </div>
               <div>
-                <p className="font-extrabold text-xs text-gray-900">{targetRoom?.name || "Meeting Room"}</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">Floor {roomFloor} Workspace</p>
+                <p className="font-extrabold text-xs text-foreground">{targetRoom?.name || $ui("Meeting Room")}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Floor")}{" "}{roomFloor}{" "}{$ui("Workspace")}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <FloorBadge floor={roomFloor} size="sm" isVIP={isVIP} />
-              <span className="text-[11px] font-bold text-gray-500 bg-white px-2 py-1 rounded-lg border border-gray-200">
-                Max {targetRoom?.capacity || "—"} ppl
-              </span>
+              <span className="text-[11px] font-bold text-muted-foreground bg-white px-2 py-1 rounded-lg border border-border">{$ui("Max")}{targetRoom?.capacity || "—"}{$ui("ppl")}</span>
             </div>
           </div>
 
           {/* Organizer Card */}
-          <div className="flex items-center gap-3 p-3 bg-gray-50/60 rounded-2xl border border-gray-100">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#253C7D] to-[#1a2b5a] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3 p-3 bg-muted rounded-2xl border border-border">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-[#1a2b5a] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
               {booking.employees?.first_name?.[0]}
               {booking.employees?.last_name?.[0]}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
-                <p className="font-extrabold text-xs text-gray-900 truncate">
+                <p className="font-extrabold text-xs text-foreground truncate">
                   {booking.employees?.last_name} {booking.employees?.first_name}
                 </p>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Organizer
-                </span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Organizer")}</span>
               </div>
-              <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                {booking.employees?.role || "Staff"} &middot; {booking.employees?.department || "General"}
+              <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                {booking.employees?.role || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{booking.employees?.department || $ui("General")}
               </p>
             </div>
           </div>
 
           {/* Date & Time + Attendees Grid */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-gray-50/60 rounded-2xl border border-gray-100 space-y-1">
-              <div className="flex items-center gap-1.5 text-gray-400">
+            <div className="p-3 bg-muted rounded-2xl border border-border space-y-1">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
                 <i className="ri-calendar-line text-xs" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Date &amp; Time</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider">{$ui("Date & Time")}</span>
               </div>
-              <p className="font-extrabold text-gray-900 text-xs">{formatDateDisplay(booking.date)}</p>
-              <p className="text-[11px] font-semibold text-[#253C7D] flex items-center gap-1">
+              <p className="font-extrabold text-foreground text-xs">{$ui(formatDateDisplay(booking.date))}</p>
+              <p className="text-[11px] font-semibold text-primary flex items-center gap-1">
                 <i className="ri-time-line text-xs" />
-                <span>{fmtTime(booking.start_time)} &rarr; {fmtTime(booking.end_time)}</span>
+                <span>{$ui(fmtTime(booking.start_time))}{" "}{$ui("&rarr;")}{" "}{$ui(fmtTime(booking.end_time))}</span>
               </p>
             </div>
 
-            <div className="p-3 bg-gray-50/60 rounded-2xl border border-gray-100 space-y-1">
-              <div className="flex items-center gap-1.5 text-gray-400">
+            <div className="p-3 bg-muted rounded-2xl border border-border space-y-1">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
                 <i className="ri-group-line text-xs" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Attendees</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider">{$ui("Attendees")}</span>
               </div>
-              <p className="font-extrabold text-gray-900 text-xs">{booking.attendees_count || 1} people</p>
-              <p className="text-[11px] text-gray-500">Seating Limit: {targetRoom?.capacity || "—"} seats</p>
+              <p className="font-extrabold text-foreground text-xs">{booking.attendees_count || 1}{" "}{$ui("people")}</p>
+              <p className="text-[11px] text-muted-foreground">{$ui("Seating Limit:")}{" "}{targetRoom?.capacity || "—"}{" "}{$ui("seats")}</p>
             </div>
           </div>
 
@@ -160,10 +156,9 @@ export const BookingDetailModal = memo(function BookingDetailModal({
           {trainingLearners.length > 0 && (
             <div className="p-3.5 bg-blue-50/60 rounded-2xl border border-blue-100/70 space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[#253C7D]">
+                <div className="flex items-center gap-1.5 text-primary">
                   <i className="ri-group-line text-xs" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider">
-                    Enrolled Staff Joining ({trainingLearners.length})
+                  <span className="text-[10px] font-bold uppercase tracking-wider">{$ui("Enrolled Staff Joining (")}{trainingLearners.length})
                   </span>
                 </div>
               </div>
@@ -171,11 +166,11 @@ export const BookingDetailModal = memo(function BookingDetailModal({
                 {trainingLearners.map((emp) => (
                   <span
                     key={emp.id}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-blue-200/80 text-[11px] font-bold text-gray-800 shadow-2xs"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-blue-200/80 text-[11px] font-bold text-foreground shadow-2xs"
                   >
-                    <i className="ri-user-line text-[#253C7D] text-xs" />
+                    <i className="ri-user-line text-primary text-xs" />
                     <span>{emp.name}</span>
-                    <span className="text-[9px] font-normal text-gray-400">({emp.dept})</span>
+                    <span className="text-[9px] font-normal text-muted-foreground">({emp.dept})</span>
                   </span>
                 ))}
               </div>
@@ -184,18 +179,18 @@ export const BookingDetailModal = memo(function BookingDetailModal({
 
           {/* Requested Equipment */}
           {rawReqs.length > 0 && (
-            <div className="p-3.5 bg-gray-50/60 rounded-2xl border border-gray-100 space-y-2">
-              <div className="flex items-center gap-1.5 text-gray-400">
+            <div className="p-3.5 bg-muted rounded-2xl border border-border space-y-2">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
                 <i className="ri-tools-line text-xs" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Requested Equipment</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider">{$ui("Requested Equipment")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {rawReqs.map((req) => (
                   <span
                     key={req}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-700 shadow-2xs"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-border text-xs font-semibold text-foreground shadow-2xs"
                   >
-                    <i className="ri-checkbox-circle-fill text-[#253C7D] text-xs" />
+                    <i className="ri-checkbox-circle-fill text-primary text-xs" />
                     <span>{req}</span>
                   </span>
                 ))}
@@ -205,16 +200,16 @@ export const BookingDetailModal = memo(function BookingDetailModal({
 
           {/* Refreshments */}
           {rawRef.length > 0 && (
-            <div className="p-3.5 bg-gray-50/60 rounded-2xl border border-gray-100 space-y-2">
-              <div className="flex items-center gap-1.5 text-gray-400">
+            <div className="p-3.5 bg-muted rounded-2xl border border-border space-y-2">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
                 <i className="ri-cup-line text-xs" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Refreshments &amp; Catering</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider">{$ui("Refreshments & Catering")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {rawRef.map((ref) => (
                   <span
                     key={ref}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-700 shadow-2xs"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-border text-xs font-semibold text-foreground shadow-2xs"
                   >
                     <i className="ri-cup-fill text-amber-600 text-xs" />
                     <span>{ref}</span>
@@ -229,7 +224,7 @@ export const BookingDetailModal = memo(function BookingDetailModal({
             <div className="p-3.5 bg-rose-50/80 rounded-2xl border border-rose-200 text-rose-900 space-y-1">
               <div className="flex items-center gap-1.5 text-rose-700">
                 <i className="ri-error-warning-line text-xs" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Manager Notes / Reason</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider">{$ui("Manager Notes / Reason")}</span>
               </div>
               <p className="font-semibold text-xs text-rose-800">{booking.rejection_reason}</p>
             </div>

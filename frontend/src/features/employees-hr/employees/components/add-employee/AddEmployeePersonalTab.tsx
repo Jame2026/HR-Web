@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmployeeFormState } from "../../types";
 import {
@@ -27,13 +28,12 @@ export const AddEmployeePersonalTab = memo(function AddEmployeePersonalTab({
   form,
   onChange,
 }: AddEmployeePersonalTabProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-6 w-full">
       {/* 1. Identity, Demographics & Tax */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">
-          EMPLOYEE INFO
-        </h3>
+        <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
         <div className="space-y-3 max-w-xl">
           <PersonalIdentityFields form={form} onChange={onChange} />
           <PersonalDemographicFields form={form} onChange={onChange} />

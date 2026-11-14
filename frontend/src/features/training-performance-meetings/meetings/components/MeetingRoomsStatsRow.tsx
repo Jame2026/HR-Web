@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface MeetingRoomsStatsRowProps {
@@ -21,6 +22,7 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
   availableFloors,
   floorCounts,
 }: MeetingRoomsStatsRowProps) {
+  const $ui = useAppUiText();
   const distinctFloors = availableFloors || [];
 
   return (
@@ -28,25 +30,25 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
       {/* 1. Total Rooms */}
       <div
         onClick={() => onFilterFloor("all")}
-        className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs hover:border-[#253C7D]/30 dark:hover:border-sky-500/30 transition-all cursor-pointer group"
+        className="bg-white rounded-xl border border-border p-4 shadow-2xs hover:border-primary/30 dark:hover:border-sky-500/30 transition-all cursor-pointer group"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Rooms</span>
-          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+          <span className="text-[11px] font-semibold text-muted-foreground">{$ui("Total Rooms")}</span>
+          <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center">
             <i className="ri-door-open-line text-sm" />
           </div>
         </div>
-        <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 mt-2">{totalRoomsCount}</p>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Available facilities</p>
+        <p className="text-xl sm:text-2xl font-bold text-foreground mt-2">{totalRoomsCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Available facilities")}</p>
       </div>
 
       {/* 2. Floors Breakdown */}
       <div
         onClick={() => onFilterFloor("all")}
-        className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer group"
+        className="bg-white rounded-xl border border-border p-4 shadow-2xs hover:border-input dark:hover:border-slate-700 transition-all cursor-pointer group"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Floors</span>
+          <span className="text-[11px] font-semibold text-muted-foreground">{$ui("Floors")}</span>
           <div className="flex items-center gap-1 flex-wrap">
             {distinctFloors.map((fl) => {
               const count = floorCounts?.get(fl) || 0;
@@ -58,7 +60,7 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
                     e.stopPropagation();
                     onFilterFloor(String(fl));
                   }}
-                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 cursor-pointer"
+                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground border border-border cursor-pointer"
                 >
                   F{fl}: {count}
                 </button>
@@ -66,10 +68,10 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
             })}
           </div>
         </div>
-        <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 mt-2">
-          {totalRoomsCount > 0 ? `${distinctFloors.length} Floors` : "0 Floors"}
+        <p className="text-xl sm:text-2xl font-bold text-foreground mt-2">
+          {totalRoomsCount > 0 ? $ui("{{value0}} Floors", { value0: (distinctFloors.length) }) : $ui("0 Floors")}
         </p>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Filter by floor level</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Filter by floor level")}</p>
       </div>
 
       {/* 3. Today's Reservations */}
@@ -78,31 +80,31 @@ export const MeetingRoomsStatsRow = memo(function MeetingRoomsStatsRow({
           onJumpToToday?.();
           onSelectStatusTab("all");
         }}
-        className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs hover:border-emerald-300/40 dark:hover:border-emerald-500/30 transition-all cursor-pointer group"
+        className="bg-white rounded-xl border border-border p-4 shadow-2xs hover:border-emerald-300/40 dark:hover:border-emerald-500/30 transition-all cursor-pointer group"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Today's Bookings</span>
+          <span className="text-[11px] font-semibold text-muted-foreground">{$ui("Today's Bookings")}</span>
           <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <i className="ri-calendar-check-line text-sm" />
           </div>
         </div>
-        <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 mt-2">{todayBookingsCount}</p>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Scheduled meetings</p>
+        <p className="text-xl sm:text-2xl font-bold text-foreground mt-2">{todayBookingsCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Scheduled meetings")}</p>
       </div>
 
       {/* 4. Pending Approvals */}
       <div
         onClick={() => onSelectStatusTab("pending")}
-        className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs hover:border-amber-300/40 dark:hover:border-amber-500/30 transition-all cursor-pointer group"
+        className="bg-white rounded-xl border border-border p-4 shadow-2xs hover:border-amber-300/40 dark:hover:border-amber-500/30 transition-all cursor-pointer group"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pending Reviews</span>
+          <span className="text-[11px] font-semibold text-muted-foreground">{$ui("Pending Reviews")}</span>
           <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <i className="ri-time-line text-sm" />
           </div>
         </div>
-        <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 mt-2">{pendingCount}</p>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Awaiting confirmation</p>
+        <p className="text-xl sm:text-2xl font-bold text-foreground mt-2">{pendingCount}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Awaiting confirmation")}</p>
       </div>
     </div>
   );

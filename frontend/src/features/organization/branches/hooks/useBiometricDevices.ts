@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -55,18 +56,18 @@ export function useBiometricDevices(branchId: string) {
       try { await api.put(`/terminal/devices/${encodeURIComponent(editingDevice.id)}`, payload); }
       catch (error) {
         setSaving(false);
-        toast("Error", error instanceof Error ? error.message : "Failed to update device", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update device"), "error");
         return;
       }
-      toast("Saved", `"${form.device_name}" updated`, "success");
+      toast(appUiText("Saved"), appUiText("\"{{value0}}\" updated", { value0: (form.device_name) }), "success");
     } else {
       try { await api.post("/terminal/devices", payload); }
       catch (error) {
         setSaving(false);
-        toast("Error", error instanceof Error ? error.message : "Failed to register device", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to register device"), "error");
         return;
       }
-      toast("Registered", `"${form.device_name}" added to branch`, "success");
+      toast(appUiText("Registered"), appUiText("\"{{value0}}\" added to branch", { value0: (form.device_name) }), "success");
     }
 
     closeModal();
@@ -74,13 +75,13 @@ export function useBiometricDevices(branchId: string) {
   };
 
   const handleDeleteDevice = async (dev: BiometricDevice) => {
-    if (!confirm(`Delete device "${dev.device_name}" (${dev.device_serial})?`)) return;
+    if (!confirm(appUiText("Delete device \"{{value0}}\" ({{value1}})?", { value0: (dev.device_name), value1: (dev.device_serial) }))) return;
     try { await api.delete(`/terminal/devices/${encodeURIComponent(dev.id)}`); }
     catch (error) {
-      toast("Error", error instanceof Error ? error.message : "Could not delete device", "error");
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not delete device"), "error");
       return;
     }
-    toast("Deleted", `"${dev.device_name}" removed`, "success");
+    toast(appUiText("Deleted"), appUiText("\"{{value0}}\" removed", { value0: (dev.device_name) }), "success");
     fetchDevices();
   };
 
@@ -88,17 +89,17 @@ export function useBiometricDevices(branchId: string) {
 
   const handleSyncEmployeesToDevice = async (dev: BiometricDevice) => {
     if (!dev.device_serial) {
-      toast("Error", "Device has no serial number configured", "error");
+      toast(appUiText("Error"), appUiText("Device has no serial number configured"), "error");
       return;
     }
 
     setSyncingDevice(dev.id);
     try {
       const result = await api.post<{queued:number}>(`/terminal/devices/${encodeURIComponent(dev.id)}/sync-employees`, { employeeIds: [] });
-      toast("Sync Queued!", `Queued ${result.queued} employees for ${dev.device_name}.`, "success");
+      toast(appUiText("Sync Queued!"), appUiText("Queued {{value0}} employees for {{value1}}.", { value0: (result.queued), value1: (dev.device_name) }), "success");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Sync failed";
-      toast("Sync Failed", msg, "error");
+      toast(appUiText("Sync Failed"), msg, "error");
     } finally {
       setSyncingDevice(null);
     }
@@ -109,9 +110,9 @@ export function useBiometricDevices(branchId: string) {
     setTimeout(() => {
       setTestingPing(null);
       if (dev.device_ip) {
-        toast("Ping Tested", `Configured at IP: ${dev.device_ip}:${dev.device_port || 4370}`, "success");
+        toast(appUiText("Ping Tested"), appUiText("Configured at IP: {{value0}}:{{value1}}", { value0: (dev.device_ip), value1: (dev.device_port || 4370) }), "success");
       } else {
-        toast("Cloud ADMS Mode", "Device is configured to push logs directly to Cloud Server URL.", "info");
+        toast(appUiText("Cloud ADMS Mode"), appUiText("Device is configured to push logs directly to Cloud Server URL."), "info");
       }
     }, 600);
   };

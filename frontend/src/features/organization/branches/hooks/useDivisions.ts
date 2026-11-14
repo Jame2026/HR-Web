@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -42,7 +43,7 @@ export function useDivisions(branchId?: string) {
       setDivisions(data);
     } catch (err) {
       console.error("Error fetching divisions:", err);
-      toast("Could not load divisions", "Please try again.", "error");
+      toast(appUiText("Could not load divisions"), appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -75,15 +76,15 @@ export function useDivisions(branchId?: string) {
 
       if (selectedDivision && (currentView === "edit" || currentView === "create")) {
         await api.put(`/organization/divisions/${selectedDivision.id}`, payload);
-        toast(`Division "${form.name}" updated`, "success");
+        toast(appUiText("Division \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/divisions", payload);
-        toast(`Division "${form.name}" created`, "success");
+        toast(appUiText("Division \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
       closeForm();
       await fetchDivisions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to save division", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to save division"), "error");
     } finally {
       setSaving(false);
     }
@@ -93,21 +94,21 @@ export function useDivisions(branchId?: string) {
     const nextStatus = div.status === "disabled" ? "active" : "disabled";
     try {
       await api.put(`/organization/divisions/${div.id}`, { status: nextStatus });
-      toast(`Division "${div.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Division \"{{value0}}\" is now {{value1}}", { value0: (div.name), value1: (nextStatus) }), "success");
       await fetchDivisions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update division", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update division"), "error");
     }
   };
 
   const handleDeleteDivision = async (div: Division) => {
-    if (!confirm(`Delete division "${div.name}"?`)) return;
+    if (!confirm(appUiText("Delete division \"{{value0}}\"?", { value0: (div.name) }))) return;
     try {
       await api.delete(`/organization/divisions/${div.id}`);
-      toast(`Division "${div.name}" deleted`, "success");
+      toast(appUiText("Division \"{{value0}}\" deleted", { value0: (div.name) }), "success");
       await fetchDivisions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete division", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete division"), "error");
     }
   };
 

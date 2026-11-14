@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useCallback, useMemo } from "react";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
@@ -22,6 +24,7 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
   initialAttachments = [],
   categoryKey = "general",
 }: Props) {
+  const $ui = useAppUiText();
   const employeeId = employee.id;
   const employeeDocs = employee.documents;
   const employeeAssetAttachments = (employee as any).asset_attachments;
@@ -163,9 +166,9 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
 
         await updateEmployee(employeeId, updatePayload);
 
-        toast("Saved to AWS S3", `${file.name} uploaded successfully.`, "success");
+        toast(appUiText("Saved to AWS S3"), appUiText("{{value0}} uploaded successfully.", { value0: (file.name) }), "success");
       } catch (err: any) {
-        toast("AWS S3 Upload Error", err.message || "Failed to upload to AWS", "error");
+        toast(appUiText("AWS S3 Upload Error"), err.message || appUiText("Failed to upload to AWS"), "error");
       } finally {
         setUploading(false);
       }
@@ -192,15 +195,11 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
   };
 
   return (
-    <div className="mt-8 pt-5 border-t border-gray-200 dark:border-slate-800">
-      <h4 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-4">
-        ATTACHMENT INFO
-      </h4>
+    <div className="mt-8 pt-5 border-t border-border">
+      <h4 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-4">{$ui("ATTACHMENT INFO")}</h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start text-[13px]">
-        <label className="sm:col-span-2 text-gray-700 dark:text-slate-300 font-medium pt-2">
-          Attachment
-        </label>
+        <label className="sm:col-span-2 text-foreground font-medium pt-2">{$ui("Attachment")}</label>
 
         <div className="sm:col-span-10 space-y-4">
           <div
@@ -218,7 +217,7 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
             className={`border border-dashed rounded py-2 px-4 text-center transition-colors flex items-center justify-center gap-1.5 ${
               isDragging
                 ? "border-sky-500 bg-sky-50/50 dark:bg-sky-950/20"
-                : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-400"
+                : "border-input bg-white hover:border-slate-400"
             }`}
           >
             <input
@@ -232,16 +231,15 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
               }}
             />
 
-            <i className="ri-upload-cloud-2-line text-sm text-slate-500" />
-            <span className="text-slate-600 dark:text-slate-300 text-[13px]">
-              Drop file here or{" "}
+            <i className="ri-upload-cloud-2-line text-sm text-muted-foreground" />
+            <span className="text-foreground text-[13px]">{$ui("Drop file here or")}{" "}
               <button
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
                 className="font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400 cursor-pointer disabled:opacity-50"
               >
-                {uploading ? "Uploading..." : "Browse"}
+                {uploading ? $ui("Uploading...") : $ui("Browse")}
               </button>
             </span>
           </div>

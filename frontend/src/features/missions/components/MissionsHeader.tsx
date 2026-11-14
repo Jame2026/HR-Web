@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 
@@ -32,6 +33,7 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   onCreateSelf,
   onGoToSettings,
 }) => {
+  const $ui = useAppUiText();
   onCreateMissionRequestFor = onCreateForEmployee ?? onCreateMissionRequestFor;
   onCreateMissionRequest = onCreateSelf ?? onCreateMissionRequest;
   onOpenSettings = onGoToSettings ?? onOpenSettings;
@@ -60,7 +62,7 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
     <div className="flex items-center justify-between pt-1 pb-3">
       {/* Title */}
       <div className="flex items-center gap-3">
-        <h1 className="text-xl font-normal text-slate-700 dark:text-slate-200 tracking-tight">
+        <h1 className="text-xl font-normal text-foreground tracking-tight">
           {title}
         </h1>
       </div>
@@ -72,16 +74,16 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
             <button
               type="button"
               onClick={() => setShowOutsideDropdown((open) => !open)}
-              className="px-4 py-1.5 rounded-sm bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
+              className="px-4 py-1.5 rounded-sm bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
             >
               <i className="ri-map-pin-user-line text-sm" />
-              <span>Working Outside</span>
+              <span>{$ui("Working Outside")}</span>
               <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showOutsideDropdown ? "rotate-180" : ""}`} />
             </button>
             {showOutsideDropdown && (
-              <div className="absolute right-0 top-8 w-60 rounded-md bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                {onCreateWorkingOutside && <button type="button" onClick={() => { setShowOutsideDropdown(false); onCreateWorkingOutside(); }} className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"><i className="ri-map-pin-add-line text-sm text-[#253C7D] shrink-0 w-5 text-center" /><span>Add Working Outside</span></button>}
-                {onCreateWorkingOutsideRequest && <button type="button" onClick={() => { setShowOutsideDropdown(false); onCreateWorkingOutsideRequest(); }} className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"><i className="ri-file-list-3-line text-sm text-[#253C7D] shrink-0 w-5 text-center" /><span>Add Working Outside Request</span></button>}
+              <div className="absolute right-0 top-8 w-60 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+                {onCreateWorkingOutside && <button type="button" onClick={() => { setShowOutsideDropdown(false); onCreateWorkingOutside(); }} className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"><i className="ri-map-pin-add-line text-sm text-primary shrink-0 w-5 text-center" /><span>{$ui("Add Working Outside")}</span></button>}
+                {onCreateWorkingOutsideRequest && <button type="button" onClick={() => { setShowOutsideDropdown(false); onCreateWorkingOutsideRequest(); }} className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"><i className="ri-file-list-3-line text-sm text-primary shrink-0 w-5 text-center" /><span>{$ui("Add Working Outside Request")}</span></button>}
               </div>
             )}
           </div>
@@ -92,14 +94,14 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
             onClick={() => setShowDropdown(!showDropdown)}
             className="px-4 py-1.5 rounded-xs bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
           >
-            <span>Missions</span>
+            <span>{$ui("Missions")}</span>
             <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
           </button>
 
           {showDropdown && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-8 w-60 rounded-md bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 font-sans"
+              className="absolute right-0 top-8 w-60 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 font-sans"
             >
               <button
                 type="button"
@@ -107,10 +109,10 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
                   setShowDropdown(false);
                   onCreateNewMission();
                 }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
               >
-                <i className="ri-add-circle-line text-sm text-[#253C7D] dark:text-sky-400 shrink-0 w-5 text-center" />
-                <span>Create New Mission</span>
+                <i className="ri-add-circle-line text-sm text-primary dark:text-sky-400 shrink-0 w-5 text-center" />
+                <span>{$ui("Create New Mission")}</span>
               </button>
 
               <button
@@ -119,10 +121,10 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
                   setShowDropdown(false);
                   onCreateMissionRequest();
                 }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
               >
-                <i className="ri-mail-line text-sm text-slate-500 dark:text-slate-400 shrink-0 w-5 text-center" />
-                <span>Create Mission Request</span>
+                <i className="ri-mail-line text-sm text-muted-foreground shrink-0 w-5 text-center" />
+                <span>{$ui("Create Mission Request")}</span>
               </button>
 
               <button
@@ -131,10 +133,10 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
                   setShowDropdown(false);
                   onCreateMissionRequestFor();
                 }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
               >
-                <i className="ri-mail-send-line text-sm text-slate-500 dark:text-slate-400 shrink-0 w-5 text-center" />
-                <span>Create Mission Request For</span>
+                <i className="ri-mail-send-line text-sm text-muted-foreground shrink-0 w-5 text-center" />
+                <span>{$ui("Create Mission Request For")}</span>
               </button>
 
               {canManageSettings && (
@@ -144,10 +146,10 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
                     setShowDropdown(false);
                     if (onOpenSettings) onOpenSettings();
                   }}
-                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 dark:border-slate-700"
+                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer border-t border-border"
                 >
-                  <i className="ri-settings-3-line text-sm text-slate-500 dark:text-slate-400 shrink-0 w-5 text-center" />
-                  <span>Setting</span>
+                  <i className="ri-settings-3-line text-sm text-muted-foreground shrink-0 w-5 text-center" />
+                  <span>{$ui("Setting")}</span>
                 </Link>
               )}
             </div>

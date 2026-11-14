@@ -33,7 +33,7 @@ export const OfferCurrentActionCallout = memo(function OfferCurrentActionCallout
   onExportWord,
 }: OfferCurrentActionCalloutProps) {
   return (
-    <div className="mt-5 p-4 bg-gradient-to-r from-slate-50 via-blue-50/40 to-slate-50 rounded-2xl border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="mt-5 p-4 bg-gradient-to-r from-slate-50 via-blue-50/40 to-slate-50 rounded-sm border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <OfferStepGuidance
         offer={offer}
         currentStepNumber={currentStepNumber}

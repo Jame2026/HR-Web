@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useRef, useEffect, useCallback, memo } from "react";
 
 interface RichTextEditorProps {
@@ -13,6 +14,7 @@ export const RichTextEditor = memo(function RichTextEditor({
   placeholder = "Enter text...",
   minHeight = "150px",
 }: RichTextEditorProps) {
+  const $ui = useAppUiText();
   const editorRef = useRef<HTMLDivElement>(null);
   const isInternalChange = useRef(false);
 
@@ -55,16 +57,16 @@ export const RichTextEditor = memo(function RichTextEditor({
         e.preventDefault(); // prevents losing focus from editor
         onClick();
       }}
-      className={`w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-200/80 rounded transition-colors text-xs font-semibold cursor-pointer select-none ${extraClass}`}
+      className={`w-7 h-7 flex items-center justify-center text-foreground hover:bg-slate-200/80 rounded transition-colors text-xs font-semibold cursor-pointer select-none ${extraClass}`}
     >
-      {label}
+      {$ui(label)}
     </button>
   );
 
   return (
-    <div className="w-full border border-slate-300 rounded-md overflow-hidden bg-white shadow-2xs focus-within:border-[#253C7D] transition-colors">
+    <div className="w-full border border-input rounded-md overflow-hidden bg-white shadow-2xs focus-within:border-primary transition-colors">
       {/* Toolbar */}
-      <div className="bg-slate-100/90 border-b border-slate-200 px-2 py-1 flex items-center gap-1 flex-wrap">
+      <div className="bg-muted border-b border-border px-2 py-1 flex items-center gap-1 flex-wrap">
         {/* Basic formatting */}
         {toolbarButton(<span className="font-serif font-bold text-sm">B</span>, "Bold", () => exec("bold"))}
         {toolbarButton(<span className="font-serif italic text-sm">I</span>, "Italic", () => exec("italic"))}
@@ -105,7 +107,7 @@ export const RichTextEditor = memo(function RichTextEditor({
         onInput={handleInput}
         style={{ minHeight }}
         data-placeholder={placeholder}
-        className="p-3 text-xs text-slate-800 leading-relaxed focus:outline-none overflow-y-auto max-h-[360px] empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400 empty:before:pointer-events-none"
+        className="p-3 text-xs text-foreground leading-relaxed focus:outline-none overflow-y-auto max-h-[360px] empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground empty:before:pointer-events-none"
       />
     </div>
   );

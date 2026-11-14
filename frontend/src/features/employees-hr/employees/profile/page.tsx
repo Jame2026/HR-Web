@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import { useProfile } from "./hooks/useProfile";
 import { GoldFramedAvatar } from "./components/GoldFramedAvatar";
@@ -10,6 +11,7 @@ import AvatarCropModal from "@/components/AvatarCropModal";
 type ProfileTab = "overview" | "account" | "login_attempts" | "security";
 
 export default function Profile() {
+  const $ui = useAppUiText();
   const [activeTab, setActiveTab] = useState<ProfileTab>("overview");
   const profile = useProfile();
 
@@ -27,17 +29,15 @@ export default function Profile() {
   ];
 
   return (
-    <div className="p-3.5 sm:p-6 lg:p-8 min-h-screen bg-[#F0F3F8] dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200 overflow-x-hidden">
+    <div className="p-3.5 sm:p-6 lg:p-8 min-h-screen bg-[#F0F3F8] dark:bg-slate-950 font-sans text-foreground overflow-x-hidden">
       {/* Top Page Title matching Screenshot 1 */}
       <div className="mb-4 sm:mb-5">
-        <h1 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100">
-          My Profile
-        </h1>
+        <h1 className="text-lg sm:text-xl font-bold text-foreground">{$ui("My Profile")}</h1>
       </div>
 
       <div className="flex flex-col md:flex-row gap-5 lg:gap-6 items-start w-full max-w-7xl min-w-0">
         {/* ── LEFT SIDEBAR / TOP BAR ON MOBILE ── */}
-        <div className="w-full md:w-64 lg:w-72 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs p-4 sm:p-6 flex flex-col items-center shrink-0">
+        <div className="w-full md:w-64 lg:w-72 bg-white rounded-2xl border border-border shadow-2xs p-4 sm:p-6 flex flex-col items-center shrink-0">
           {/* Avatar with Super Admin Golden Frame & Photo Upload Button */}
           <div className="relative group cursor-pointer" onClick={() => profile.fileInputRef.current?.click()}>
             <GoldFramedAvatar
@@ -48,8 +48,8 @@ export default function Profile() {
             />
             {/* Quick edit badge overlay */}
             <div
-              className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-[#253C7D] hover:bg-[#1D3066] text-white flex items-center justify-center text-xs shadow-md border-2 border-white dark:border-slate-900 transition-transform group-hover:scale-110"
-              title="Upload photo"
+              className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-primary hover:bg-[#1D3066] text-primary-foreground flex items-center justify-center text-xs shadow-md border-2 border-white dark:border-slate-900 transition-transform group-hover:scale-110"
+              title={$ui("Upload photo")}
             >
               <i className="ri-camera-fill text-xs" />
             </div>
@@ -63,12 +63,12 @@ export default function Profile() {
           </div>
 
           {/* User Name */}
-          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-3 text-center truncate max-w-full">
-            {profile.displayName || "Yos Steven"}
+          <h2 className="text-sm font-bold text-foreground mt-3 text-center truncate max-w-full">
+            {profile.displayName || $ui("Yos Steven")}
           </h2>
 
           {/* Navigation Menu */}
-          <nav className="w-full mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-1.5">
+          <nav className="w-full mt-4 pt-3.5 border-t border-border flex flex-col gap-1.5">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -78,15 +78,15 @@ export default function Profile() {
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? "bg-slate-100 dark:bg-slate-800 text-[#253C7D] dark:text-sky-400 border border-slate-200/80 dark:border-slate-700 shadow-2xs font-bold"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      ? "bg-muted text-primary dark:text-sky-400 border border-border shadow-2xs font-bold"
+                      : "text-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <i className={`${item.icon} text-base shrink-0 ${isActive ? "text-[#253C7D] dark:text-sky-400" : "text-slate-400"}`} />
-                    <span className="truncate">{item.label}</span>
+                    <i className={`${item.icon} text-base shrink-0 ${isActive ? "text-primary dark:text-sky-400" : "text-muted-foreground"}`} />
+                    <span className="truncate">{$ui(item.label)}</span>
                   </div>
-                  <i className={`ri-arrow-right-s-line text-sm shrink-0 ${isActive ? "text-[#253C7D] dark:text-sky-400 font-bold" : "text-slate-300 dark:text-slate-600"}`} />
+                  <i className={`ri-arrow-right-s-line text-sm shrink-0 ${isActive ? "text-primary dark:text-sky-400 font-bold" : "text-slate-300 dark:text-foreground"}`} />
                 </button>
               );
             })}
@@ -94,7 +94,7 @@ export default function Profile() {
         </div>
 
         {/* ── RIGHT MAIN PANEL ── */}
-        <div className="flex-1 w-full min-w-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs p-4 sm:p-6 min-h-[420px]">
+        <div className="flex-1 w-full min-w-0 bg-white rounded-2xl border border-border shadow-2xs p-4 sm:p-6 min-h-[420px]">
           {activeTab === "overview" && (
             <ProfileEmployeeInfoCard
               employee={profile.employee}

@@ -1,10 +1,11 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
 import type { OvertimeRecord } from "../types/overtimeTypes";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export function exportOvertimeCSV(records: OvertimeRecord[]) {
   if (!records || records.length === 0) {
-    toast("Export", "No overtime records to export", "warning");
+    toast(appUiText("Export"), appUiText("No overtime records to export"), "warning");
     return;
   }
 
@@ -56,5 +57,5 @@ export function exportOvertimeCSV(records: OvertimeRecord[]) {
   link.click();
   document.body.removeChild(link);
 
-  toast("Export Complete", `Exported ${records.length} overtime records to CSV`, "success");
+  toast(appUiText("Export Complete"), appUiText("Exported {{value0}} overtime records to CSV", { value0: (records.length) }), "success");
 }

@@ -1,5 +1,5 @@
 export const DEPT_COLORS: Record<string, string> = {
-  Executive: "bg-[#253C7D]",
+  Executive: "bg-primary",
   Operations: "bg-emerald-600",
   Engineering: "bg-sky-600",
   Finance: "bg-amber-600",

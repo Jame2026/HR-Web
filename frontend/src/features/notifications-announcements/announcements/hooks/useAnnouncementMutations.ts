@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/features/auth";
@@ -68,10 +69,10 @@ export function useAnnouncementMutations({
         });
 
         setAcceptedUrgentIds((prev) => new Set(prev).add(acknowledgedId));
-        toast("Acknowledged", "You have acknowledged this urgent announcement.", "success");
+        toast(appUiText("Acknowledged"), appUiText("You have acknowledged this urgent announcement."), "success");
       } catch (error) {
         setAcceptUrgentError("Could not accept yet. Please refresh and try again.");
-        toast("Error", "Could not acknowledge urgent announcement.", "error");
+        toast(appUiText("Error"), appUiText("Could not acknowledge urgent announcement."), "error");
       } finally {
         setAcceptingUrgent(false);
       }
@@ -90,7 +91,7 @@ export function useAnnouncementMutations({
         setAnnouncements((prev) =>
           prev.map((item) => (item.id === a.id ? { ...item, pinned: newPinned } : item))
         );
-        toast("Pin Updated", `Announcement "${a.title}" is ${newPinned ? "pinned to top" : "unpinned"}.`, "success");
+        toast(appUiText("Pin Updated"), appUiText("Announcement \"{{value0}}\" is {{value1}}.", { value0: (a.title), value1: (newPinned ? "pinned to top" : "unpinned") }), "success");
         logActivity({
           module: "announcements",
           action: "updated",
@@ -100,7 +101,7 @@ export function useAnnouncementMutations({
           actorRole: role?.name || "Unknown",
           description: `${newPinned ? "Pinned" : "Unpinned"} announcement "${a.title}"`,
         });
-      } catch (error) { toast("Error", "Could not update announcement pin", "error"); }
+      } catch (error) { toast(appUiText("Error"), appUiText("Could not update announcement pin"), "error"); }
     },
     [canManage, authorName, role?.name, setAnnouncements]
   );
@@ -108,11 +109,11 @@ export function useAnnouncementMutations({
   const handleSaveAnnouncement = useCallback(
     async (form: AnnouncementFormState, editingId: string | null) => {
       if (!canManage) {
-        toast("Permission Required", "You do not have permission to manage announcements.", "error");
+        toast(appUiText("Permission Required"), appUiText("You do not have permission to manage announcements."), "error");
         return false;
       }
       if (!form.title.trim()) {
-        toast("Title Required", "Please enter an announcement headline.", "warning");
+        toast(appUiText("Title Required"), appUiText("Please enter an announcement headline."), "warning");
         return false;
       }
       if (submitting) return false;
@@ -134,10 +135,10 @@ export function useAnnouncementMutations({
         }
 
         toast(
-          editingId ? "Announcement Updated" : "Broadcast Posted",
+          editingId ? appUiText("Announcement Updated") : appUiText("Broadcast Posted"),
           editingId
-            ? "Announcement changes saved successfully."
-            : "New company announcement published successfully.",
+            ? appUiText("Announcement changes saved successfully.")
+            : appUiText("New company announcement published successfully."),
           "success"
         );
 
@@ -145,7 +146,7 @@ export function useAnnouncementMutations({
         return true;
       } catch (err: any) {
         console.error("Save announcement error:", err);
-        toast("Save Failed", err?.message || "An unexpected error occurred while saving.", "error");
+        toast(appUiText("Save Failed"), err?.message || appUiText("An unexpected error occurred while saving."), "error");
         return false;
       } finally {
         setSubmitting(false);
@@ -158,7 +159,7 @@ export function useAnnouncementMutations({
     async (a: Announcement, e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
       if (!canManage) return;
-      if (!confirm(`Move announcement "${a.title}" to the Recycle Bin? It can be restored later.`)) return;
+      if (!confirm(appUiText("Move announcement \"{{value0}}\" to the Recycle Bin? It can be restored later.", { value0: (a.title) }))) return;
 
       try {
         await deleteAnnouncementRecord({
@@ -168,10 +169,10 @@ export function useAnnouncementMutations({
         });
 
         setSelectedId((prev) => (prev === a.id ? null : prev));
-        toast("Moved to Recycle Bin", `"${a.title}" moved to Recycle Bin.`, "success");
+        toast(appUiText("Moved to Recycle Bin"), appUiText("\"{{value0}}\" moved to Recycle Bin.", { value0: (a.title) }), "success");
         await loadAnnouncements();
       } catch (error) {
-        toast("Error", "Failed to delete announcement", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete announcement"), "error");
       }
     },
     [canManage, authorName, role?.name, setSelectedId, loadAnnouncements]

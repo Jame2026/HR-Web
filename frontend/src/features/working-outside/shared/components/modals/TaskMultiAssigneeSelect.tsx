@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { Employee } from "@/features/missions";
 import { initials } from "../../taskUtils";
@@ -17,6 +18,7 @@ export const TaskMultiAssigneeSelect = memo(function TaskMultiAssigneeSelect({
   onChange,
   setAssignedIds,
 }: TaskMultiAssigneeSelectProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -69,29 +71,28 @@ export const TaskMultiAssigneeSelect = memo(function TaskMultiAssigneeSelect({
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-        Assign To <span className="text-rose-500">*</span>
+      <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Assign To")}<span className="text-rose-500">*</span>
       </label>
 
       {/* Trigger Box */}
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full min-h-[42px] px-3 py-1.5 bg-gray-50/80 hover:bg-white border border-gray-200/80 rounded-2xl flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs"
+        className="w-full min-h-[42px] px-3 py-1.5 bg-muted hover:bg-white border border-border rounded-2xl flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs"
       >
         <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
           {selectedEmployees.map((emp) => (
             <span
               key={emp.id}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-800 shadow-2xs"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-border rounded-xl text-xs font-bold text-foreground shadow-2xs"
             >
-              <span className="w-4 h-4 rounded-full bg-[#253C7D] text-white text-[9px] flex items-center justify-center font-black">
+              <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground text-[9px] flex items-center justify-center font-black">
                 {initials(`${emp.last_name} ${emp.first_name}`)}
               </span>
               <span>{emp.last_name} {emp.first_name}</span>
               <button
                 type="button"
                 onClick={(e) => removeId(emp.id, e)}
-                className="text-gray-400 hover:text-rose-500 ml-0.5 cursor-pointer"
+                className="text-muted-foreground hover:text-rose-500 ml-0.5 cursor-pointer"
               >
                 <i className="ri-close-line text-xs" />
               </button>
@@ -99,35 +100,35 @@ export const TaskMultiAssigneeSelect = memo(function TaskMultiAssigneeSelect({
           ))}
 
           {selectedEmployees.length === 0 && (
-            <span className="text-xs text-gray-400 font-medium">Select assignees...</span>
+            <span className="text-xs text-muted-foreground font-medium">{$ui("Select assignees...")}</span>
           )}
         </div>
 
         <i
-          className={`ri-arrow-down-s-line text-gray-400 text-base transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-[#253C7D]" : ""
+          className={`ri-arrow-down-s-line text-muted-foreground text-base transition-transform duration-200 ${
+            isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
       </div>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-gray-200/90 rounded-2xl shadow-xl z-50 p-2 space-y-1.5 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-border rounded-2xl shadow-xl z-50 p-2 space-y-1.5 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search employee..."
-            className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-[#253C7D]"
+            placeholder={$ui("Search employee...")}
+            className="w-full px-3 py-1.5 bg-muted border border-border rounded-xl text-xs focus:outline-none focus:border-primary"
           />
 
           <button
             type="button"
             onClick={toggleSelectAll}
-            className="w-full flex items-center gap-2 px-3 py-1 text-xs font-bold text-[#253C7D] hover:bg-slate-50 rounded-lg transition-colors cursor-pointer border-b border-gray-100"
+            className="w-full flex items-center gap-2 px-3 py-1 text-xs font-bold text-primary hover:bg-accent rounded-lg transition-colors cursor-pointer border-b border-border"
           >
             <i className="ri-checkbox-multiple-line" />
-            <span>{currentIds.length === employees.length ? "Deselect All" : `Select All (${employees.length})`}</span>
+            <span>{currentIds.length === employees.length ? $ui("Deselect All") : $ui("Select All ({{value0}})", { value0: (employees.length) })}</span>
           </button>
 
           <div className="space-y-0.5 max-h-40 overflow-y-auto">
@@ -138,23 +139,23 @@ export const TaskMultiAssigneeSelect = memo(function TaskMultiAssigneeSelect({
                   key={emp.id}
                   onClick={() => toggleEmployee(emp.id)}
                   className={`flex items-center justify-between p-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                    checked ? "bg-[#253C7D]/10 text-[#253C7D]" : "hover:bg-gray-50 text-gray-700"
+                    checked ? "bg-primary/10 text-primary" : "hover:bg-accent text-foreground"
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 h-6 rounded-full bg-[#253C7D]/15 text-[#253C7D] font-bold text-[10px] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center shrink-0">
                       {initials(`${emp.last_name} ${emp.first_name}`)}
                     </span>
                     <div className="truncate">
                       <p className="truncate font-bold">{emp.last_name} {emp.first_name}</p>
-                      <p className="text-[10px] text-gray-400 truncate">{emp.department || "Staff"}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{emp.department || $ui("Staff")}</p>
                     </div>
                   </div>
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => {}}
-                    className="w-4 h-4 rounded text-[#253C7D] focus:ring-[#253C7D] pointer-events-none"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary pointer-events-none"
                   />
                 </div>
               );

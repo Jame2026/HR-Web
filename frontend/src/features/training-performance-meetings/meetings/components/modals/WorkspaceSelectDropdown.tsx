@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { MeetingRoom } from "../../types";
 import { FloorBadge } from "../FloorBadge";
@@ -15,6 +16,7 @@ export const WorkspaceSelectDropdown = memo(function WorkspaceSelectDropdown({
   selectedRoom,
   onSelectRoom,
 }: WorkspaceSelectDropdownProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -33,38 +35,35 @@ export const WorkspaceSelectDropdown = memo(function WorkspaceSelectDropdown({
 
   return (
     <div className="relative space-y-1" ref={dropdownRef}>
-      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-        Meeting Room <span className="text-rose-500">*</span>
+      <label className="text-xs font-bold text-foreground block">{$ui("Meeting Room")}<span className="text-rose-500">*</span>
       </label>
 
       {/* Trigger Button */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full px-2.5 py-1 h-8.5 bg-slate-50/90 dark:bg-slate-800/90 hover:bg-white dark:hover:bg-slate-800 border rounded-xl text-xs text-left font-medium flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs ${
+        className={`w-full px-2.5 py-1 h-8.5 bg-muted hover:bg-white dark:hover:bg-slate-800 border rounded-xl text-xs text-left font-medium flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs ${
           isOpen
-            ? "border-[#253C7D] ring-2 ring-[#253C7D]/20 bg-white dark:bg-slate-800"
-            : "border-slate-200 dark:border-slate-700"
+            ? "border-primary ring-2 ring-primary/20 bg-white"
+            : "border-border"
         }`}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-5 h-5 rounded-md bg-[#253C7D]/10 dark:bg-sky-500/20 text-[#253C7D] dark:text-sky-400 flex items-center justify-center text-xs shrink-0">
-            <RoomGeometricIcon className="w-3 h-3 text-[#253C7D] dark:text-sky-400" />
+          <div className="w-5 h-5 rounded-md bg-primary/10 dark:bg-sky-500/20 text-primary dark:text-sky-400 flex items-center justify-center text-xs shrink-0">
+            <RoomGeometricIcon className="w-3 h-3 text-primary dark:text-sky-400" />
           </div>
           <div className="min-w-0 flex items-center gap-1.5 truncate">
-            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+            <p className="text-xs font-semibold text-foreground truncate">
               {selectedRoom.name}
             </p>
-            <span className="text-[10px] text-slate-400 font-normal">
-              (Floor {selectedFloor} &middot; {selectedRoom.capacity || "—"} ppl)
-            </span>
+            <span className="text-[10px] text-muted-foreground font-normal">{$ui("(Floor")}{selectedFloor}{" "}{$ui("&middot;")}{" "}{selectedRoom.capacity || "—"}{$ui("ppl)")}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <FloorBadge floor={selectedFloor} size="sm" isVIP={isSelectedVIP} />
           <i
-            className={`ri-arrow-down-s-line text-slate-400 text-xs transition-transform duration-200 ${
+            className={`ri-arrow-down-s-line text-muted-foreground text-xs transition-transform duration-200 ${
               isOpen ? "rotate-180" : ""
             }`}
           />
@@ -73,7 +72,7 @@ export const WorkspaceSelectDropdown = memo(function WorkspaceSelectDropdown({
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in duration-100 max-h-48 overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-border rounded-2xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in duration-100 max-h-48 overflow-y-auto">
           {rooms.map((r) => {
             const floor = getRoomFloor(r);
             const isVIP = floor === 5;
@@ -88,32 +87,30 @@ export const WorkspaceSelectDropdown = memo(function WorkspaceSelectDropdown({
                 }}
                 className={`p-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                   isSelected
-                    ? "bg-[#253C7D]/10 dark:bg-sky-500/20 text-[#253C7D] dark:text-sky-400"
-                    : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                    ? "bg-primary/10 dark:bg-sky-500/20 text-primary dark:text-sky-400"
+                    : "hover:bg-accent text-foreground"
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 ${
                       isSelected
-                        ? "bg-[#253C7D] text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     <RoomGeometricIcon className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold truncate">{r.name}</p>
-                    <p className="text-[10px] text-slate-400 font-medium truncate">
-                      Floor {floor} &middot; Max {r.capacity || "—"} ppl
-                    </p>
+                    <p className="text-[10px] text-muted-foreground font-medium truncate">{$ui("Floor")}{floor}{" "}{$ui("&middot; Max")}{" "}{r.capacity || "—"}{$ui("ppl")}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <FloorBadge floor={floor} size="sm" isVIP={isVIP} />
                   {isSelected && (
-                    <i className="ri-check-line text-sm text-[#253C7D] font-bold" />
+                    <i className="ri-check-line text-sm text-primary font-bold" />
                   )}
                 </div>
               </div>

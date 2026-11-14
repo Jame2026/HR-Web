@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import { EXIT_TYPE_CONFIG, EXIT_TYPE_ORDER, REASON_TYPE_CONFIG, REASON_TYPE_ORDER } from "../constants";
 
@@ -28,6 +29,7 @@ export const ExitFilterBar = memo(function ExitFilterBar({
   onExportXLSX,
   exitTypeOptions = [],
 }: ExitFilterBarProps) {
+  const $ui = useAppUiText();
   const [showExport, setShowExport] = useState(false);
 
   return (
@@ -37,16 +39,16 @@ export const ExitFilterBar = memo(function ExitFilterBar({
         <div className="relative flex-1">
           <input
             type="text"
-            placeholder="Search..."
+            placeholder={$ui("Search...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white dark:bg-slate-800 border border-r-0 border-slate-300 dark:border-slate-600 rounded-l focus:outline-none focus:border-[#253C7D] dark:text-slate-100"
+            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white border border-r-0 border-input rounded-l focus:outline-none focus:border-primary dark:text-slate-100"
           />
         </div>
         <button
           type="button"
-          title="Search"
-          className="px-3 py-1.5 bg-[#253C7D] hover:bg-[#1E3066] text-white border border-[#253C7D] rounded-r flex items-center justify-center cursor-pointer transition-colors"
+          title={$ui("Search")}
+          className="px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground border border-primary rounded-r flex items-center justify-center cursor-pointer transition-colors"
         >
           <i className="ri-search-line text-xs" />
         </button>
@@ -59,32 +61,32 @@ export const ExitFilterBar = memo(function ExitFilterBar({
           <button
             type="button"
             onClick={() => setShowExport(!showExport)}
-            className="px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+            className="px-2.5 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
           >
             <i className="ri-download-2-line text-xs" />
-            <span>Export</span>
-            <i className="ri-arrow-down-s-line text-[10px] text-slate-400" />
+            <span>{$ui("Export")}</span>
+            <i className="ri-arrow-down-s-line text-[10px] text-muted-foreground" />
           </button>
           {showExport && (
-            <div className="absolute right-0 top-7 w-36 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 top-7 w-36 bg-white border border-border rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
               {onExportXLSX && (
                 <button
                   type="button"
                   onClick={() => { setShowExport(false); onExportXLSX(); }}
-                  className="w-full text-left px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-2 cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer"
                 >
                   <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-                  <span>Excel (.xlsx)</span>
+                  <span>{$ui("Excel (.xlsx)")}</span>
                 </button>
               )}
               {onExportCSV && (
                 <button
                   type="button"
                   onClick={() => { setShowExport(false); onExportCSV(); }}
-                  className="w-full text-left px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-2 cursor-pointer border-t border-slate-100 dark:border-slate-700"
+                  className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer border-t border-border"
                 >
                   <i className="ri-file-text-line text-sky-600 text-sm" />
-                  <span>CSV (.csv)</span>
+                  <span>{$ui("CSV (.csv)")}</span>
                 </button>
               )}
             </div>
@@ -96,9 +98,9 @@ export const ExitFilterBar = memo(function ExitFilterBar({
           <select
             value={filterReasonType}
             onChange={(e) => setFilterReasonType(e.target.value)}
-            className="px-3 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer focus:outline-none focus:border-[#253C7D] shadow-2xs"
+            className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
           >
-            <option value="all">Reason Type</option>
+            <option value="all">{$ui("Reason Type")}</option>
             {REASON_TYPE_ORDER.map((r) => (
               <option key={r} value={r}>{REASON_TYPE_CONFIG[r]?.label || r}</option>
             ))}
@@ -109,9 +111,9 @@ export const ExitFilterBar = memo(function ExitFilterBar({
         <select
           value={filterExitType}
           onChange={(e) => setFilterExitType(e.target.value)}
-          className="px-3 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer focus:outline-none focus:border-[#253C7D] shadow-2xs"
+          className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
         >
-          <option value="all">Exit Type</option>
+          <option value="all">{$ui("Exit Type")}</option>
           {exitTypeOptions.length > 0
             ? exitTypeOptions.map((t) => <option key={t.id || t.name} value={t.name}>{t.name}</option>)
             : EXIT_TYPE_ORDER.map((t) => <option key={t} value={t}>{EXIT_TYPE_CONFIG[t]?.label || t}</option>)}
@@ -123,12 +125,12 @@ export const ExitFilterBar = memo(function ExitFilterBar({
           onClick={onToggleSalary}
           className={`px-3 py-1 text-xs border rounded-full transition-colors cursor-pointer shadow-2xs flex items-center gap-1.5 ${
             showSalary
-              ? "bg-[#253C7D] text-white border-[#253C7D]"
-              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-white border-input text-foreground hover:bg-accent"
           }`}
         >
           <i className={showSalary ? "ri-eye-line text-xs" : "ri-eye-off-line text-xs"} />
-          <span>Show Salary</span>
+          <span>{$ui("Show Salary")}</span>
         </button>
       </div>
     </div>

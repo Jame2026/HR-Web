@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -43,14 +44,14 @@ export function useToolsMutations({
     const newIds = assignEmployeeIds.filter((id) => !alreadyAssigned.has(id));
 
     if (newIds.length === 0) {
-      toast("Already Assigned", "All selected staff already have active access.", "warning");
+      toast(appUiText("Already Assigned"), appUiText("All selected staff already have active access."), "warning");
       setSaving(false);
       return;
     }
 
     try {
       await api.post(`/tools/${assignTargetTool.id}/assignments`, { employeeIds: newIds });
-      toast("Access Granted", `Granted access to ${newIds.length} employee(s).`, "success");
+      toast(appUiText("Access Granted"), appUiText("Granted access to {{value0}} employee(s).", { value0: (newIds.length) }), "success");
       logActivity({
         module: "tools", action: "created", entityType: "tool_assignment", actorName, actorRole: "HR",
         description: `Granted access to ${assignTargetTool.name} for ${newIds.length} employee(s)`,
@@ -59,7 +60,7 @@ export function useToolsMutations({
       setAssignEmployeeIds([]);
       await loadData();
     } catch {
-      toast("Error", "Failed to grant tool permissions", "error");
+      toast(appUiText("Error"), appUiText("Failed to grant tool permissions"), "error");
     } finally {
       setSaving(false);
     }
@@ -70,7 +71,7 @@ export function useToolsMutations({
       if (!canManage) return;
       try {
         await api.post(`/tools/assignments/${assignmentId}/revoke`);
-        toast("Access Revoked", `Revoked access from ${empName}.`, "success");
+        toast(appUiText("Access Revoked"), appUiText("Revoked access from {{value0}}.", { value0: (empName) }), "success");
         logActivity({
           module: "tools",
           action: "updated",
@@ -80,7 +81,7 @@ export function useToolsMutations({
           description: `Revoked access to ${toolName} from ${empName}`,
         });
         await loadData();
-      } catch { toast("Error", "Failed to revoke tool permissions", "error"); }
+      } catch { toast(appUiText("Error"), appUiText("Failed to revoke tool permissions"), "error"); }
     },
     [canManage, actorName, loadData]
   );
@@ -91,14 +92,14 @@ export function useToolsMutations({
       const newStatus = tool.status === "active" ? "inactive" : "active";
       try {
         await api.post(`/tools/${tool.id}/status`, { status: newStatus });
-        toast("Status Updated", `${tool.name} is now ${newStatus.toUpperCase()}`, "success");
+        toast(appUiText("Status Updated"), appUiText("{{value0}} is now {{value1}}", { value0: (tool.name), value1: (newStatus.toUpperCase()) }), "success");
         logActivity({
           module: "tools", action: "updated", entityType: "tool", entityId: tool.id.toString(), actorName, actorRole: "HR",
           description: `Changed status of ${tool.name} to ${newStatus}`,
         });
         await loadData();
       } catch {
-        toast("Error", "Failed to update tool status", "error");
+        toast(appUiText("Error"), appUiText("Failed to update tool status"), "error");
       }
     },
     [canManage, actorName, loadData]

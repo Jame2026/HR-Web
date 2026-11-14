@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface CandidateEvaluationWidgetProps {
@@ -9,11 +10,10 @@ export const CandidateEvaluationWidget = memo(function CandidateEvaluationWidget
   rating,
   onRate,
 }: CandidateEvaluationWidgetProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-3">
-      <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider block">
-        CANDIDATE EVALUATION
-      </span>
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs space-y-3">
+      <span className="text-[10px] font-extrabold text-muted-foreground uppercase tracking-wider block">{$ui("CANDIDATE EVALUATION")}</span>
       <div className="flex items-center gap-1.5">
         {[1, 2, 3, 4, 5].map((star) => (
           <button
@@ -28,7 +28,7 @@ export const CandidateEvaluationWidget = memo(function CandidateEvaluationWidget
           </button>
         ))}
       </div>
-      <p className="text-xs font-bold text-gray-500">{rating || 0} / 5 Stars</p>
+      <p className="text-xs font-bold text-muted-foreground">{rating || 0}{" "}{$ui("/ 5 Stars")}</p>
     </div>
   );
 });

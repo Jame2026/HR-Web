@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback } from "react";
 import type { RoleFormState } from "../types";
 import { ACTION_OVERRIDES, VISIBILITY_OVERRIDES } from "../constants";
@@ -12,6 +13,7 @@ export const RoleScopeSection = memo(function RoleScopeSection({
   roleForm,
   setRoleForm,
 }: RoleScopeSectionProps) {
+  const $ui = useAppUiText();
   const [activeSubTab, setActiveSubTab] = useState<"action" | "visibility">("action");
 
   const actionItems = ACTION_OVERRIDES;
@@ -110,18 +112,17 @@ export const RoleScopeSection = memo(function RoleScopeSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-2">
+      <div className="flex items-center justify-between border-b border-border pb-2">
         <div className="flex items-center gap-4 text-xs">
           <button
             type="button"
             onClick={() => setActiveSubTab("action")}
             className={`pb-1.5 font-semibold border-b-2 cursor-pointer transition-colors ${
               activeSubTab === "action"
-                ? "border-[#253C7D] text-[#253C7D] dark:border-sky-400 dark:text-sky-400"
-                : "border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400"
+                ? "border-primary text-primary dark:border-sky-400 dark:text-sky-400"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
-          >
-            Approval Authority ({actionGrantedCount}/{actionItems.length})
+          >{$ui("Approval Authority (")}{actionGrantedCount}/{actionItems.length})
           </button>
 
           <button
@@ -129,11 +130,10 @@ export const RoleScopeSection = memo(function RoleScopeSection({
             onClick={() => setActiveSubTab("visibility")}
             className={`pb-1.5 font-semibold border-b-2 cursor-pointer transition-colors ${
               activeSubTab === "visibility"
-                ? "border-[#253C7D] text-[#253C7D] dark:border-sky-400 dark:text-sky-400"
-                : "border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400"
+                ? "border-primary text-primary dark:border-sky-400 dark:text-sky-400"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
-          >
-            Visibility Overrides ({visibilityGrantedCount}/{visibilityItems.length})
+          >{$ui("Visibility Overrides (")}{visibilityGrantedCount}/{visibilityItems.length})
           </button>
         </div>
 
@@ -141,18 +141,14 @@ export const RoleScopeSection = memo(function RoleScopeSection({
           <button
             type="button"
             onClick={() => toggleAllInSubTab(true)}
-            className="text-[#253C7D] dark:text-sky-400 font-medium hover:underline cursor-pointer text-[11px]"
-          >
-            Select All
-          </button>
-          <span className="text-gray-300 dark:text-slate-700">·</span>
+            className="text-primary dark:text-sky-400 font-medium hover:underline cursor-pointer text-[11px]"
+          >{$ui("Select All")}</button>
+          <span className="text-gray-300 dark:text-foreground">·</span>
           <button
             type="button"
             onClick={() => toggleAllInSubTab(false)}
-            className="text-gray-400 dark:text-slate-500 font-medium hover:underline cursor-pointer text-[11px]"
-          >
-            Clear
-          </button>
+            className="text-muted-foreground font-medium hover:underline cursor-pointer text-[11px]"
+          >{$ui("Clear")}</button>
         </div>
       </div>
 

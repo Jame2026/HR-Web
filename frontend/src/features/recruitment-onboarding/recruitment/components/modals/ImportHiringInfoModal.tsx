@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -89,6 +91,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
   onClose,
   onSuccess,
 }: ImportHiringInfoModalProps) {
+  const $ui = useAppUiText();
   const [file, setFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -107,10 +110,10 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Hiring Template");
       XLSX.writeFile(wb, "hiring_information_template.xlsx");
-      toast("Template Ready", "Downloaded official 33-column Hiring Information template", "success");
+      toast(appUiText("Template Ready"), appUiText("Downloaded official 33-column Hiring Information template"), "success");
     } catch (e) {
       console.error(e);
-      toast("Download Failed", "Could not generate Excel template", "error");
+      toast(appUiText("Download Failed"), appUiText("Could not generate Excel template"), "error");
     }
   };
 
@@ -131,7 +134,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
       const rawData: any[] = XLSX.utils.sheet_to_json(worksheet);
 
       if (rawData.length === 0) {
-        toast("Empty File", "The uploaded sheet has no rows of data", "error");
+        toast(appUiText("Empty File"), appUiText("The uploaded sheet has no rows of data"), "error");
         setParsedRows([]);
         return;
       }
@@ -209,10 +212,10 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
       });
 
       setParsedRows(rows);
-      toast("File Loaded", `Parsed ${rows.length} rows (${rows.filter((r) => r.isValid).length} valid)`, "success");
+      toast(appUiText("File Loaded"), appUiText("Parsed {{value0}} rows ({{value1}} valid)", { value0: (rows.length), value1: (rows.filter((r) => r.isValid).length) }), "success");
     } catch (err) {
       console.error(err);
-      toast("Parse Error", "Failed to parse file. Please verify it is a valid Excel or CSV sheet.", "error");
+      toast(appUiText("Parse Error"), appUiText("Failed to parse file. Please verify it is a valid Excel or CSV sheet."), "error");
     } finally {
       setParsing(false);
     }
@@ -228,7 +231,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
   const handleCommitImport = async () => {
     const validRows = parsedRows.filter((r) => r.isValid);
     if (validRows.length === 0) {
-      toast("No Valid Rows", "None of the rows passed validation.", "error");
+      toast(appUiText("No Valid Rows"), appUiText("None of the rows passed validation."), "error");
       return;
     }
 
@@ -358,17 +361,17 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
       }
 
       toast(
-        "Import Successful",
+        appUiText("Import Successful"),
         alsoAddToEmployees
-          ? `Successfully imported ${inserts.length} records into Candidates and Employees directory!`
-          : `Successfully imported ${inserts.length} candidates!`,
+          ? appUiText("Successfully imported {{value0}} records into Candidates and Employees directory!", { value0: (inserts.length) })
+          : appUiText("Successfully imported {{value0}} candidates!", { value0: (inserts.length) }),
         "success"
       );
       onSuccess();
       onClose();
     } catch (err: any) {
       console.error(err);
-      toast("Import Failed", err?.message || "Could not insert records into database", "error");
+      toast(appUiText("Import Failed"), err?.message || appUiText("Could not insert records into database"), "error");
     } finally {
       setImporting(false);
     }
@@ -379,38 +382,34 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-border overflow-hidden">
         {/* Modal Header */}
-        <div className="p-6 border-b border-gray-100 flex items-start justify-between gap-4 bg-gradient-to-r from-slate-50 to-indigo-50/20 shrink-0">
+        <div className="p-6 border-b border-border flex items-start justify-between gap-4 bg-gradient-to-r from-slate-50 to-indigo-50/20 shrink-0">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">
-              <span>Hiring Information Roster</span>
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+              <span>{$ui("Hiring Information Roster")}</span>
               <i className="ri-arrow-right-s-line text-xs" />
-              <span className="text-[#253C7D] font-bold">Upload & Batch Import</span>
+              <span className="text-primary font-bold">{$ui("Upload & Batch Import")}</span>
             </div>
-            <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
-              <i className="ri-upload-cloud-2-line text-[#253C7D]" />
-              Import Hiring Information
-            </h3>
-            <p className="text-xs text-gray-500 mt-1">
-              Batch import complete hiring records with all 33 standardized fields directly into the recruitment pipeline.
-            </p>
+            <h3 className="text-xl font-black text-foreground flex items-center gap-2">
+              <i className="ri-upload-cloud-2-line text-primary" />{$ui("Import Hiring Information")}</h3>
+            <p className="text-xs text-muted-foreground mt-1">{$ui("Batch import complete hiring records with all 33 standardized fields directly into the recruitment pipeline.")}</p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={downloadTemplate}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 hover:border-[#253C7D] text-[#253C7D] text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-              title="Download Excel template with all 33 columns"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-border hover:border-primary text-primary text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
+              title={$ui("Download Excel template with all 33 columns")}
             >
               <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-              <span>Download Template (.xlsx)</span>
+              <span>{$ui("Download Template (.xlsx)")}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
+              className="p-1.5 text-muted-foreground hover:text-foreground rounded-xl hover:bg-accent transition-colors cursor-pointer"
             >
               <i className="ri-close-line text-xl" />
             </button>
@@ -430,10 +429,10 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
               isDragging
-                ? "border-[#253C7D] bg-indigo-50/40 scale-[0.99]"
+                ? "border-primary bg-indigo-50/40 scale-[0.99]"
                 : file
                 ? "border-emerald-300 bg-emerald-50/20"
-                : "border-gray-200 hover:border-gray-300 bg-gray-50/50 hover:bg-gray-50"
+                : "border-border hover:border-input bg-muted hover:bg-accent"
             }`}
           >
             <input
@@ -443,24 +442,20 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
               onChange={handleFileChange}
               className="hidden"
             />
-            <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-gray-200 flex items-center justify-center mx-auto mb-3 text-2xl text-[#253C7D]">
+            <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-border flex items-center justify-center mx-auto mb-3 text-2xl text-primary">
               <i className={file ? "ri-file-excel-line text-emerald-600" : "ri-upload-cloud-line"} />
             </div>
             {file ? (
               <div>
-                <p className="text-sm font-extrabold text-gray-800">{file.name}</p>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {(file.size / 1024).toFixed(1)} KB &bull; Click or drop another file to replace
-                </p>
+                <p className="text-sm font-extrabold text-foreground">{file.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {$ui((file.size / 1024).toFixed(1))}{$ui("KB &bull; Click or drop another file to replace")}</p>
               </div>
             ) : (
               <div>
-                <p className="text-sm font-extrabold text-gray-800">
-                  Drop your Excel or CSV spreadsheet here, or <span className="text-[#253C7D] underline">Browse</span>
+                <p className="text-sm font-extrabold text-foreground">{$ui("Drop your Excel or CSV spreadsheet here, or")}<span className="text-primary underline">{$ui("Browse")}</span>
                 </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  Supports .xlsx, .xls, and .csv files formatted with the 33 standard hiring columns
-                </p>
+                <p className="text-xs text-muted-foreground mt-1">{$ui("Supports .xlsx, .xls, and .csv files formatted with the 33 standard hiring columns")}</p>
               </div>
             )}
           </div>
@@ -468,89 +463,82 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
           {/* Validation & Preview Section */}
           {parsing && (
             <div className="py-8 text-center">
-              <div className="w-8 h-8 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              <p className="text-xs font-semibold text-gray-500">Reading and validating spreadsheet data...</p>
+              <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-xs font-semibold text-muted-foreground">{$ui("Reading and validating spreadsheet data...")}</p>
             </div>
           )}
 
           {!parsing && parsedRows.length > 0 && (
             <div className="space-y-3">
               {/* Summary Stats Bar */}
-              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-gray-200 text-xs">
+              <div className="flex items-center justify-between p-3 bg-muted rounded-xl border border-border text-xs">
                 <div className="flex items-center gap-4">
-                  <span className="font-bold text-gray-700">
-                    Total Rows: <strong className="text-gray-900">{parsedRows.length}</strong>
+                  <span className="font-bold text-foreground">{$ui("Total Rows:")}<strong className="text-foreground">{parsedRows.length}</strong>
                   </span>
                   <span className="font-bold text-emerald-700 flex items-center gap-1">
-                    <i className="ri-checkbox-circle-fill text-emerald-600" />
-                    Valid: <strong>{validCount}</strong>
+                    <i className="ri-checkbox-circle-fill text-emerald-600" />{$ui("Valid:")}<strong>{validCount}</strong>
                   </span>
                   {invalidCount > 0 && (
                     <span className="font-bold text-rose-600 flex items-center gap-1">
-                      <i className="ri-error-warning-fill" />
-                      Requires Attention: <strong>{invalidCount}</strong>
+                      <i className="ri-error-warning-fill" />{$ui("Requires Attention:")}<strong>{invalidCount}</strong>
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-gray-400">
-                  Previewing all 33 mapped fields
-                </span>
+                <span className="text-[11px] text-muted-foreground">{$ui("Previewing all 33 mapped fields")}</span>
               </div>
 
               {/* Scrollable Preview Grid */}
-              <div className="border border-gray-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="border border-border rounded-2xl overflow-hidden shadow-2xs">
                 <div className="overflow-x-auto max-h-[320px]">
                   <table className="w-full text-left border-collapse text-[11px]">
-                    <thead className="bg-gray-100/80 sticky top-0 z-10 text-gray-700 font-extrabold text-[10px] uppercase tracking-wider border-b border-gray-200">
+                    <thead className="bg-muted sticky top-0 z-10 text-foreground font-extrabold text-[10px] uppercase tracking-wider border-b border-border">
                       <tr>
-                        <th className="p-2.5 whitespace-nowrap">Status</th>
-                        <th className="p-2.5 whitespace-nowrap">Row #</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Status")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Row #")}</th>
                         <th className="p-2.5 whitespace-nowrap">ID</th>
-                        <th className="p-2.5 whitespace-nowrap">Full Name</th>
-                        <th className="p-2.5 whitespace-nowrap">KH Name</th>
-                        <th className="p-2.5 whitespace-nowrap">Gender</th>
-                        <th className="p-2.5 whitespace-nowrap">Code BU</th>
-                        <th className="p-2.5 whitespace-nowrap">BU Full Name</th>
-                        <th className="p-2.5 whitespace-nowrap">Handle BU</th>
-                        <th className="p-2.5 whitespace-nowrap">Division</th>
-                        <th className="p-2.5 whitespace-nowrap">Department</th>
-                        <th className="p-2.5 whitespace-nowrap">Position</th>
-                        <th className="p-2.5 whitespace-nowrap">Working Hour</th>
-                        <th className="p-2.5 whitespace-nowrap">Total Working Day</th>
-                        <th className="p-2.5 whitespace-nowrap">Employment Type</th>
-                        <th className="p-2.5 whitespace-nowrap">Start Date</th>
-                        <th className="p-2.5 whitespace-nowrap">Working Location</th>
-                        <th className="p-2.5 whitespace-nowrap">Site</th>
-                        <th className="p-2.5 whitespace-nowrap">National ID</th>
-                        <th className="p-2.5 whitespace-nowrap">Date of Birth</th>
-                        <th className="p-2.5 whitespace-nowrap">Current Address</th>
-                        <th className="p-2.5 whitespace-nowrap">Basic Salary</th>
-                        <th className="p-2.5 whitespace-nowrap">Tax Method</th>
-                        <th className="p-2.5 whitespace-nowrap">Allowance</th>
-                        <th className="p-2.5 whitespace-nowrap">Line Manager</th>
-                        <th className="p-2.5 whitespace-nowrap">Contract Type</th>
-                        <th className="p-2.5 whitespace-nowrap">Date End of FDC</th>
-                        <th className="p-2.5 whitespace-nowrap">Bank Account</th>
-                        <th className="p-2.5 whitespace-nowrap">NSSF</th>
-                        <th className="p-2.5 whitespace-nowrap">Email</th>
-                        <th className="p-2.5 whitespace-nowrap">Phone</th>
-                        <th className="p-2.5 whitespace-nowrap">Emergency Name</th>
-                        <th className="p-2.5 whitespace-nowrap">Emergency Phone</th>
-                        <th className="p-2.5 whitespace-nowrap">Status</th>
-                        <th className="p-2.5 whitespace-nowrap">Marital Status</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Full Name")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("KH Name")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Gender")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Code BU")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("BU Full Name")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Handle BU")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Division")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Department")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Position")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Working Hour")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Total Working Day")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Employment Type")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Start Date")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Working Location")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Site")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("National ID")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Date of Birth")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Current Address")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Basic Salary")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Tax Method")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Allowance")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Line Manager")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Contract Type")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Date End of FDC")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Bank Account")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("NSSF")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Email")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Phone")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Emergency Name")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Emergency Phone")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Status")}</th>
+                        <th className="p-2.5 whitespace-nowrap">{$ui("Marital Status")}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 bg-white">
+                    <tbody className="divide-y divide-border bg-white">
                       {parsedRows.map((r) => (
                         <tr
                           key={r.rowNumber}
-                          className={r.isValid ? "hover:bg-slate-50/60" : "bg-rose-50/30"}
+                          className={r.isValid ? "hover:bg-accent" : "bg-rose-50/30"}
                         >
                           <td className="p-2.5 whitespace-nowrap">
                             {r.isValid ? (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                Ready
-                              </span>
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{$ui("Ready")}</span>
                             ) : (
                               <span
                                 className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-help"
@@ -560,42 +548,42 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
                               </span>
                             )}
                           </td>
-                          <td className="p-2.5 text-gray-400 font-mono">#{r.rowNumber}</td>
-                          <td className="p-2.5 font-bold text-gray-700 whitespace-nowrap">{r.id || "Auto"}</td>
-                          <td className="p-2.5 font-extrabold text-gray-900 whitespace-nowrap">{r.fullName}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.khName || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.gender || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap font-mono">{r.codeBu || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.buFullName || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.handleBu || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.division || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.department || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap font-semibold">{r.position || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.workingHour || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.totalWorkingDays || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.employmentType || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.startDate || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.workingLocation || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap font-semibold text-indigo-700">{r.site || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap font-mono">{r.nationalId || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.dob || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.currentAddress || "—"}</td>
-                          <td className="p-2.5 text-gray-800 font-bold whitespace-nowrap">
-                            {r.basicSalary != null ? `$${r.basicSalary}` : "—"}
+                          <td className="p-2.5 text-muted-foreground font-mono">#{r.rowNumber}</td>
+                          <td className="p-2.5 font-bold text-foreground whitespace-nowrap">{r.id || $ui("Auto")}</td>
+                          <td className="p-2.5 font-extrabold text-foreground whitespace-nowrap">{r.fullName}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.khName || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.gender || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap font-mono">{r.codeBu || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.buFullName || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.handleBu || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.division || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.department || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap font-semibold">{r.position || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.workingHour || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.totalWorkingDays || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.employmentType || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.startDate || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.workingLocation || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap font-semibold text-indigo-700">{r.site || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap font-mono">{r.nationalId || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.dob || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.currentAddress || "—"}</td>
+                          <td className="p-2.5 text-foreground font-bold whitespace-nowrap">
+                            {r.basicSalary != null ? $ui("${{value0}}", { value0: (r.basicSalary) }) : "—"}
                           </td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.taxMethod || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.allowance || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.lineManager || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.contractType || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.fdcEndDate || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap font-mono">{r.bankAccount || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap font-mono">{r.nssf || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.email || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.phone || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.emergencyContactName || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.emergencyPhoneNumber || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.status || "—"}</td>
-                          <td className="p-2.5 text-gray-600 whitespace-nowrap">{r.maritalStatus || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.taxMethod || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.allowance || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.lineManager || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.contractType || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.fdcEndDate || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap font-mono">{r.bankAccount || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap font-mono">{r.nssf || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.email || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.phone || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.emergencyContactName || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.emergencyPhoneNumber || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.status || "—"}</td>
+                          <td className="p-2.5 text-foreground whitespace-nowrap">{r.maritalStatus || "—"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -607,27 +595,25 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-5 border-t border-gray-100 bg-gray-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:p-5 border-t border-border bg-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={importing}
-            className="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2 text-xs font-bold text-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
+          >{$ui("Cancel")}</button>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-foreground bg-white px-3 py-2 rounded-xl border border-border shadow-2xs hover:bg-accent transition-colors">
               <input
                 type="checkbox"
                 checked={alsoAddToEmployees}
                 onChange={(e) => setAlsoAddToEmployees(e.target.checked)}
-                className="rounded text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                className="rounded text-primary focus:ring-primary cursor-pointer"
               />
               <span className="flex items-center gap-1">
-                <span>Also register into </span>
-                <span className="font-extrabold text-[#253C7D]">Employees Directory (/employees)</span>
+                <span>{$ui("Also register into")}{" "}</span>
+                <span className="font-extrabold text-primary">{$ui("Employees Directory (/employees)")}</span>
               </span>
             </label>
 
@@ -635,17 +621,17 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
               type="button"
               onClick={handleCommitImport}
               disabled={importing || validCount === 0}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-extrabold rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-extrabold rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {importing ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Importing {validCount} Records...</span>
+                  <span>{$ui("Importing")}{" "}{validCount}{" "}{$ui("Records...")}</span>
                 </>
               ) : (
                 <>
                   <i className="ri-check-double-line text-sm" />
-                  <span>Commit Import ({validCount} valid records)</span>
+                  <span>{$ui("Commit Import (")}{validCount}{" "}{$ui("valid records)")}</span>
                 </>
               )}
             </button>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Document, DocumentFolder } from "../types";
 import { FILE_TYPE_COLOR, FILE_TYPE_ICON, VISIBILITY_LABELS } from "../constants";
@@ -16,26 +17,27 @@ export const DocumentsTableView = memo(function DocumentsTableView({
   onSelectDoc,
   onDownload,
 }: DocumentsTableViewProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/70 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-              <th className="px-5 py-3.5">Document</th>
-              <th className="px-5 py-3.5">Folder</th>
-              <th className="px-5 py-3.5">Visibility</th>
-              <th className="px-5 py-3.5">Version</th>
-              <th className="px-5 py-3.5">Size</th>
-              <th className="px-5 py-3.5">Downloads</th>
-              <th className="px-5 py-3.5">Status</th>
-              <th className="px-5 py-3.5 text-right">Actions</th>
+            <tr className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+              <th className="px-5 py-3.5">{$ui("Document")}</th>
+              <th className="px-5 py-3.5">{$ui("Folder")}</th>
+              <th className="px-5 py-3.5">{$ui("Visibility")}</th>
+              <th className="px-5 py-3.5">{$ui("Version")}</th>
+              <th className="px-5 py-3.5">{$ui("Size")}</th>
+              <th className="px-5 py-3.5">{$ui("Downloads")}</th>
+              <th className="px-5 py-3.5">{$ui("Status")}</th>
+              <th className="px-5 py-3.5 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {documents.map((doc) => {
               const typeIcon = FILE_TYPE_ICON[doc.file_type] || "ri-file-line";
-              const typeColor = FILE_TYPE_COLOR[doc.file_type] || "bg-gray-100 text-gray-600 border-gray-200";
+              const typeColor = FILE_TYPE_COLOR[doc.file_type] || "bg-muted text-foreground border-border";
               const vis = VISIBILITY_LABELS[doc.visibility] || VISIBILITY_LABELS.all;
               const folder = folders.find((f) => f.id === doc.category);
               const parentF = folder?.parent_id ? folders.find((f) => f.id === folder.parent_id) : null;
@@ -44,7 +46,7 @@ export const DocumentsTableView = memo(function DocumentsTableView({
                 <tr
                   key={doc.id}
                   onClick={() => onSelectDoc(doc)}
-                  className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                  className="hover:bg-accent transition-colors cursor-pointer group"
                 >
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <div className="flex items-center gap-3">
@@ -54,18 +56,18 @@ export const DocumentsTableView = memo(function DocumentsTableView({
                         <i className={typeIcon} />
                       </div>
                       <div>
-                        <p className="font-extrabold text-gray-900 group-hover:text-[#253C7D] transition-colors text-xs sm:text-sm">
+                        <p className="font-extrabold text-foreground group-hover:text-primary transition-colors text-xs sm:text-sm">
                           {doc.title}
                         </p>
-                        <p className="text-[10px] text-gray-400 truncate max-w-xs">{doc.author_name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate max-w-xs">{doc.author_name}</p>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap font-bold text-gray-700">
+                  <td className="px-5 py-3.5 whitespace-nowrap font-bold text-foreground">
                     {parentF ? (
-                      <span className="text-gray-400 text-[11px]">
-                        {parentF.label} / <strong className="text-gray-800">{folder?.label}</strong>
+                      <span className="text-muted-foreground text-[11px]">
+                        {$ui(parentF.label)} / <strong className="text-foreground">{$ui(folder?.label)}</strong>
                       </span>
                     ) : (
                       folder ? folder.label : doc.category
@@ -74,19 +76,19 @@ export const DocumentsTableView = memo(function DocumentsTableView({
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${vis.color}`}>
-                      {vis.label}
+                      {$ui(vis.label)}
                     </span>
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap font-bold text-gray-900">
+                  <td className="px-5 py-3.5 whitespace-nowrap font-bold text-foreground">
                     v{doc.version}
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap text-gray-500 font-medium">
+                  <td className="px-5 py-3.5 whitespace-nowrap text-muted-foreground font-medium">
                     {formatSize(doc.file_size_kb)}
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap font-black text-gray-900">
+                  <td className="px-5 py-3.5 whitespace-nowrap font-black text-foreground">
                     {doc.download_count}
                   </td>
 
@@ -95,7 +97,7 @@ export const DocumentsTableView = memo(function DocumentsTableView({
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
                         doc.status === "active"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-gray-100 text-gray-600 border-gray-200"
+                          : "bg-muted text-foreground border-border"
                       }`}
                     >
                       ● {doc.status}
@@ -109,15 +111,13 @@ export const DocumentsTableView = memo(function DocumentsTableView({
                     >
                       <button
                         onClick={() => onDownload(doc)}
-                        className="px-2.5 py-1 text-xs font-bold text-[#253C7D] bg-[#253C7D]/10 hover:bg-[#253C7D]/20 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1 text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                       >
-                        <i className="ri-download-line text-xs" />
-                        Download
-                      </button>
+                        <i className="ri-download-line text-xs" />{$ui("Download")}</button>
                       <button
                         onClick={() => onSelectDoc(doc)}
-                        className="p-1.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                        title="Inspect Details"
+                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
+                        title={$ui("Inspect Details")}
                       >
                         <i className="ri-arrow-right-s-line text-base font-bold" />
                       </button>

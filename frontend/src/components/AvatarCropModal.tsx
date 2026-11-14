@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 
@@ -71,6 +72,7 @@ async function cropImageToBlob(imageSrc: string, pixelCrop: Area): Promise<Blob>
 }
 
 export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm, onError }: Readonly<AvatarCropModalProps>) {
+  const $ui = useAppUiText();
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -126,22 +128,22 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60">
-      <button type="button" aria-label="Close photo editor" disabled={saving} onClick={onCancel} className="absolute inset-0" />
+      <button type="button" aria-label={$ui("Close photo editor")} disabled={saving} onClick={onCancel} className="absolute inset-0" />
       <div
         className="relative bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
-            <h3 className="text-[15px] font-bold text-gray-900">Crop Profile Photo</h3>
-            <p className="text-[11px] text-gray-500 mt-0.5">Drag to reposition, use the slider to zoom, then save</p>
+            <h3 className="text-[15px] font-bold text-foreground">{$ui("Crop Profile Photo")}</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Drag to reposition, use the slider to zoom, then save")}</p>
           </div>
           <button
             type="button"
-            aria-label="Close photo editor"
+            aria-label={$ui("Close photo editor")}
             onClick={onCancel}
             disabled={saving}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-40"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer disabled:opacity-40"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -170,14 +172,14 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
                 style={{ width: 80, height: 80 }}
               />
             </div>
-            <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">Preview</span>
+            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{$ui("Preview")}</span>
           </div>
         </div>
 
         {/* Zoom + actions */}
         <div className="px-5 py-4">
           <div className="flex items-center gap-3">
-            <i className="ri-zoom-out-line text-gray-400 text-sm" />
+            <i className="ri-zoom-out-line text-muted-foreground text-sm" />
             <input
               type="range"
               min={1}
@@ -186,26 +188,24 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
               disabled={saving}
-              className="flex-1 accent-[#253C7D] cursor-pointer"
+              className="flex-1 accent-primary cursor-pointer"
             />
-            <i className="ri-zoom-in-line text-gray-400 text-sm" />
+            <i className="ri-zoom-in-line text-muted-foreground text-sm" />
           </div>
           <div className="flex gap-2 mt-5">
             <button
               type="button"
               onClick={onCancel}
               disabled={saving}
-              className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 text-[13px] font-semibold rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-40 cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="flex-1 px-4 py-2.5 bg-muted text-foreground text-[13px] font-semibold rounded-lg hover:bg-accent transition-colors disabled:opacity-40 cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 px-4 py-2.5 bg-[#253C7D] text-white text-[13px] font-semibold rounded-lg hover:bg-[#1F336A] transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex-1 px-4 py-2.5 bg-primary text-primary-foreground text-[13px] font-semibold rounded-lg hover:bg-[#1F336A] transition-colors disabled:opacity-40 cursor-pointer"
             >
-              {saving ? "Uploading..." : "Save Photo"}
+              {saving ? $ui("Uploading...") : $ui("Save Photo")}
             </button>
           </div>
         </div>

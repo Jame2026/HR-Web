@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { STATUS_CONFIG } from "../constants";
@@ -19,92 +20,85 @@ export const TimeLogRecordInfoSection = memo(function TimeLogRecordInfoSection({
   punchInTime,
   punchOutTime,
 }: Props) {
+  const $ui = useAppUiText();
   const statusCfg = r.status ? STATUS_CONFIG[r.status.toLowerCase()] : null;
 
   return (
     <div className="space-y-2">
-      <h3 className="text-xs font-bold text-[#253C7D] dark:text-sky-400 uppercase tracking-wider">
-        TIME LOG INFO
-      </h3>
+      <h3 className="text-xs font-bold text-primary dark:text-sky-400 uppercase tracking-wider">{$ui("TIME LOG INFO")}</h3>
 
-      <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-2xs">
-        <div className="divide-y divide-gray-100 dark:divide-slate-800 text-xs">
+      <div className="bg-white border border-border rounded-2xl p-6 shadow-2xs">
+        <div className="divide-y divide-border text-xs">
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Device Name</span>
-            <span className="font-semibold text-gray-800 dark:text-slate-200">{deviceName}</span>
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Device Name")}</span>
+            <span className="font-semibold text-foreground">{deviceName}</span>
           </div>
 
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Log Type</span>
-            <span className="font-semibold text-gray-800 dark:text-slate-200">
-              {punchInTime || punchOutTime ? "Standalone Terminal" : "No punch recorded"}
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Log Type")}</span>
+            <span className="font-semibold text-foreground">
+              {punchInTime || punchOutTime ? $ui("Standalone Terminal") : $ui("No punch recorded")}
             </span>
           </div>
 
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Log Site</span>
-            <span className="font-semibold text-gray-800 dark:text-slate-200">{site}</span>
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Log Site")}</span>
+            <span className="font-semibold text-foreground">{site}</span>
           </div>
 
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Date</span>
-            <span className="font-semibold text-gray-800 dark:text-slate-200">
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Date")}</span>
+            <span className="font-semibold text-foreground">
               {formattedLogDate}
             </span>
           </div>
 
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Time Log</span>
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Time Log")}</span>
             <div className="flex items-center gap-3">
               {punchInTime ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-gray-800 dark:text-slate-200">{punchInTime}</span>
-                  <span className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 text-[10px] rounded font-semibold">
-                    Time In
-                  </span>
+                  <span className="font-bold text-foreground">{punchInTime}</span>
+                  <span className="px-1.5 py-0.5 bg-muted border border-border text-foreground text-[10px] rounded font-semibold">{$ui("Time In")}</span>
                 </div>
               ) : (
-                <span className="text-gray-400 dark:text-slate-500 font-medium italic text-[11px]">
-                  Not checked in yet (No punch log)
-                </span>
+                <span className="text-muted-foreground font-medium italic text-[11px]">{$ui("Not checked in yet (No punch log)")}</span>
               )}
 
               {punchOutTime && (
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-gray-800 dark:text-slate-200">
+                  <span className="font-bold text-foreground">
                     {punchOutTime}
                   </span>
-                  <span className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 text-[10px] rounded font-semibold">
-                    Time Out
-                  </span>
+                  <span className="px-1.5 py-0.5 bg-muted border border-border text-foreground text-[10px] rounded font-semibold">{$ui("Time Out")}</span>
                 </div>
               )}
             </div>
           </div>
 
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Remark</span>
-            <span className="font-medium text-gray-600 dark:text-slate-300">
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Remark")}</span>
+            <span className="font-medium text-foreground">
               {r.notes || "—"}
             </span>
           </div>
 
           <div className="py-2.5 flex items-center">
-            <span className="w-36 text-gray-500 dark:text-slate-400 font-medium">Status</span>
+            <span className="w-36 text-muted-foreground font-medium">{$ui("Status")}</span>
             {statusCfg && statusCfg.label !== "Present" ? (
               <span
                 className={`px-2 py-0.5 rounded ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border} border font-bold text-[10px] shadow-2xs uppercase inline-flex items-center gap-1`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
-                {statusCfg.label}
+                {$ui(statusCfg.label)}
               </span>
             ) : r.clock_in && !["ontime", "present"].includes(r.status?.toLowerCase() || "") ? (
               <span className="px-2 py-0.5 rounded bg-emerald-500 text-white font-bold text-[10px] shadow-2xs uppercase">
                 {r.status}
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 font-bold text-[10px] shadow-2xs uppercase">
-                {r.status || "Not Checked In"}
+              <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border font-bold text-[10px] shadow-2xs uppercase">
+                {r.status || $ui("Not Checked In")}
               </span>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequestScope, LeaveScopeCount } from "../../types/scope";
 
@@ -16,6 +17,7 @@ export const LeaveScopeTabs = memo(function LeaveScopeTabs({
   canViewOtherRequests,
   canReviewAnyRequest,
 }: LeaveScopeTabsProps) {
+  const $ui = useAppUiText();
   // If user can only see their own requests and has no reviewer duties, don't clutter with scope tabs
   if (!canViewOtherRequests && !canReviewAnyRequest) {
     return null;
@@ -58,7 +60,7 @@ export const LeaveScopeTabs = memo(function LeaveScopeTabs({
   ];
 
   return (
-    <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl w-fit max-w-full overflow-x-auto no-scrollbar shadow-2xs border border-slate-200/60">
+    <div className="flex items-center gap-1.5 p-1 bg-muted rounded-2xl w-fit max-w-full overflow-x-auto no-scrollbar shadow-2xs border border-border">
       {tabs.map((tab) => {
         const isActive = activeScope === tab.key;
         return (
@@ -68,19 +70,19 @@ export const LeaveScopeTabs = memo(function LeaveScopeTabs({
             onClick={() => onSelectScope(tab.key)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               isActive
-                ? "bg-white text-[#253C7D] shadow-xs font-bold"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+                ? "bg-white text-primary shadow-xs font-bold"
+                : "text-foreground hover:text-foreground hover:bg-white/50"
             }`}
           >
-            <i className={`${tab.icon} text-sm ${isActive ? "text-[#253C7D]" : "text-slate-400"}`} />
-            <span>{tab.label}</span>
+            <i className={`${tab.icon} text-sm ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+            <span>{$ui(tab.label)}</span>
             <span
               className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold transition-colors ${
                 tab.highlight
                   ? "bg-amber-100 text-amber-700 animate-pulse"
                   : isActive
-                  ? "bg-[#253C7D]/10 text-[#253C7D]"
-                  : "bg-slate-200 text-slate-600"
+                  ? "bg-primary/10 text-primary"
+                  : "bg-slate-200 text-foreground"
               }`}
             >
               {tab.count}

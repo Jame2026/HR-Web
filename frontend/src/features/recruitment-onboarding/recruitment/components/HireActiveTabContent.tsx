@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
 import { HireFilterBar } from "./HireFilterBar";
 import { JobsTabContent } from "./jobs/JobsTabContent";
@@ -81,7 +82,7 @@ export const HireActiveTabContent = memo(function HireActiveTabContent({
                 if (url) {
                   await api.put(`/recruitment/candidates/${id}/resume`, { resume_url: url, resume_name: file.name });
                   h.loadData();
-                  toast("Resume Uploaded", "Candidate resume updated successfully.", "success");
+                  toast(appUiText("Resume Uploaded"), appUiText("Candidate resume updated successfully."), "success");
                 }
               }}
               onMoveToOnboarding={h.openMoveToOnboarding} onOpenInterview={(c) => h.openCreateInterview(c.id)}

@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { Interview, CandidateApproval } from "../../../../types";
 import {
@@ -61,7 +63,7 @@ export function useInterviewPanels({
 
   const handleAddCustomPanel = useCallback(() => {
     const nowFormatted =
-      new Date().toLocaleDateString("en-US", {
+      new Date().toLocaleDateString(getUiLocale("en-US"), {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -87,8 +89,8 @@ export function useInterviewPanels({
     const updated = buildImportedInterviewPanels(interviews, panels, data);
     onChange(updated);
     toast(
-      "Evaluations & Panels Synced",
-      "Interview panels updated to Signed with interview end time, and evaluator remarks fetched.",
+      appUiText("Evaluations & Panels Synced"),
+      appUiText("Interview panels updated to Signed with interview end time, and evaluator remarks fetched."),
       "success"
     );
   }, [interviews, panels, data, onChange]);

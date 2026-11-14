@@ -43,11 +43,11 @@ export const LEAVE_TYPE_CONFIG: Record<
   unpaid: {
     label: "Unpaid Leave",
     icon: "ri-pause-circle-line",
-    bg: "bg-slate-100 text-slate-700 border-slate-200",
-    text: "text-slate-700",
-    border: "border-slate-200",
-    badgeBg: "bg-slate-200 text-slate-800",
-    barBg: "bg-slate-500",
+    bg: "bg-muted text-foreground border-border",
+    text: "text-foreground",
+    border: "border-border",
+    badgeBg: "bg-slate-200 text-foreground",
+    barBg: "bg-muted-foreground",
   },
   bereavement: {
     label: "Bereavement",

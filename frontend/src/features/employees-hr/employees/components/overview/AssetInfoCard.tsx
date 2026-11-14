@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useState, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee, EmployeeAssetBookingItem } from "../../types";
@@ -29,6 +30,7 @@ interface DisplayAssetItem {
 }
 
 export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountLoaded }) => {
+  const $ui = useAppUiText();
   const [dbAssets, setDbAssets] = useState<DBAssetRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -115,39 +117,27 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
   }, [assetList.length, onCountLoaded]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs">
-      <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-4">
-        ASSET INFO
-      </h3>
+    <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs">
+      <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-4">{$ui("ASSET INFO")}</h3>
 
-      <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xs">
+      <div className="overflow-x-auto border border-border rounded-xs">
         <table className="w-full text-left text-[13px] border-collapse">
           <thead>
-            <tr className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-semibold">
-              <th className="py-2.5 px-3 border-r border-slate-200 dark:border-slate-800 w-16">
-                No.
-              </th>
-              <th className="py-2.5 px-3 border-r border-slate-200 dark:border-slate-800">
-                Asset
-              </th>
-              <th className="py-2.5 px-3 border-r border-slate-200 dark:border-slate-800 w-44">
-                Assigned Date
-              </th>
-              <th className="py-2.5 px-3 border-r border-slate-200 dark:border-slate-800">
-                Remark
-              </th>
-              <th className="py-2.5 px-3 w-32">
-                Status
-              </th>
+            <tr className="bg-white border-b border-border text-foreground font-semibold">
+              <th className="py-2.5 px-3 border-r border-border w-16">{$ui("No.")}</th>
+              <th className="py-2.5 px-3 border-r border-border">{$ui("Asset")}</th>
+              <th className="py-2.5 px-3 border-r border-border w-44">{$ui("Assigned Date")}</th>
+              <th className="py-2.5 px-3 border-r border-border">{$ui("Remark")}</th>
+              <th className="py-2.5 px-3 w-32">{$ui("Status")}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} className="py-6 text-center text-slate-500 dark:text-slate-400">
+                <td colSpan={5} className="py-6 text-center text-muted-foreground">
                   <div className="inline-flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-                    <span>Loading assets...</span>
+                    <span>{$ui("Loading assets...")}</span>
                   </div>
                 </td>
               </tr>
@@ -155,27 +145,25 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
               <tr>
                 <td
                   colSpan={5}
-                  className="py-5 text-center font-bold text-slate-900 dark:text-slate-100 text-[13px] tracking-tight"
-                >
-                  No records found
-                </td>
+                  className="py-5 text-center font-bold text-foreground text-[13px] tracking-tight"
+                >{$ui("No records found")}</td>
               </tr>
             ) : (
               assetList.map((item, idx) => (
                 <tr
                   key={item.id || idx}
-                  className="border-b last:border-b-0 border-slate-200 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300"
+                  className="border-b last:border-b-0 border-border hover:bg-accent text-foreground"
                 >
-                  <td className="py-2 px-3 border-r border-slate-200 dark:border-slate-800">
+                  <td className="py-2 px-3 border-r border-border">
                     {idx + 1}
                   </td>
-                  <td className="py-2 px-3 border-r border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-medium">
+                  <td className="py-2 px-3 border-r border-border text-foreground font-medium">
                     {item.assetName}
                   </td>
-                  <td className="py-2 px-3 border-r border-slate-200 dark:border-slate-800">
+                  <td className="py-2 px-3 border-r border-border">
                     {item.assignedDate || ""}
                   </td>
-                  <td className="py-2 px-3 border-r border-slate-200 dark:border-slate-800">
+                  <td className="py-2 px-3 border-r border-border">
                     {item.remark || ""}
                   </td>
                   <td className="py-2 px-3">

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef, useState } from "react";
 
 interface CellLeaveAttachmentProps {
@@ -9,19 +10,16 @@ export const CellLeaveAttachment = memo(function CellLeaveAttachment({
   attachmentFile,
   setAttachmentFile,
 }: CellLeaveAttachmentProps) {
+  const $ui = useAppUiText();
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-slate-800">
-      <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        ATTACHMENT INFO
-      </h3>
+    <div className="space-y-4 pt-4 border-t border-border">
+      <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300 pt-2">
-          Attachment
-        </label>
+        <label className="sm:col-span-3 text-right font-medium text-foreground pt-2">{$ui("Attachment")}</label>
         <div className="sm:col-span-9">
           <input
             ref={fileInputRef}
@@ -45,34 +43,34 @@ export const CellLeaveAttachment = memo(function CellLeaveAttachment({
             className={`w-full border border-dashed rounded-md py-5 px-4 text-center cursor-pointer transition-colors ${
               isDragOver
                 ? "border-[#0284c7] bg-sky-50 dark:bg-sky-950/40"
-                : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-gray-400"
+                : "border-input bg-white hover:border-gray-400"
             }`}
           >
-            <div className="flex items-center justify-center gap-1.5 text-xs text-gray-600 dark:text-slate-400">
-              <i className="ri-upload-cloud-2-line text-base text-gray-400" />
+            <div className="flex items-center justify-center gap-1.5 text-xs text-foreground">
+              <i className="ri-upload-cloud-2-line text-base text-muted-foreground" />
               {attachmentFile ? (
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[#0284c7] truncate max-w-xs">{attachmentFile.name}</span>
-                  <span className="text-[10px] text-gray-400">({(attachmentFile.size / 1024).toFixed(1)} KB)</span>
+                  <span className="text-[10px] text-muted-foreground">({$ui((attachmentFile.size / 1024).toFixed(1))}{" "}{$ui("KB)")}</span>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setAttachmentFile(null); }}
-                    className="p-1 text-gray-400 hover:text-rose-500 transition-colors"
-                    title="Remove file"
+                    className="p-1 text-muted-foreground hover:text-rose-500 transition-colors"
+                    title={$ui("Remove file")}
                   >
                     <i className="ri-close-line text-sm" />
                   </button>
                 </div>
               ) : (
                 <>
-                  <span>Drop file here or</span>
-                  <span className="text-[#0284c7] font-semibold hover:underline">Browse</span>
+                  <span>{$ui("Drop file here or")}</span>
+                  <span className="text-[#0284c7] font-semibold hover:underline">{$ui("Browse")}</span>
                 </>
               )}
             </div>
-            <div className="mt-1 flex items-center justify-center gap-1 text-[10px] text-gray-400 font-medium">
+            <div className="mt-1 flex items-center justify-center gap-1 text-[10px] text-muted-foreground font-medium">
               <i className="ri-amazon-line text-[11px] text-[#FF9900]" />
-              <span>Attachments stored securely on AWS S3</span>
+              <span>{$ui("Attachments stored securely on AWS S3")}</span>
             </div>
           </div>
         </div>

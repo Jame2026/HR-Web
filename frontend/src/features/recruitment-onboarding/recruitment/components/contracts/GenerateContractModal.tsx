@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
 import type { Candidate, OfferLetter } from "../../types";
 import { createContractDraft } from "../../services/contractService";
@@ -20,6 +22,7 @@ export function GenerateContractModal({
   onClose,
   onContractCreated,
 }: GenerateContractModalProps) {
+  const $ui = useAppUiText();
   const [submitting, setSubmitting] = useState(false);
   const [contractType, setContractType] = useState<"probationary" | "fixed_term" | "permanent">("probationary");
   const [startDate, setStartDate] = useState(offer?.start_date || new Date().toISOString().split("T")[0]);
@@ -56,11 +59,11 @@ export function GenerateContractModal({
         created_by_name: actorName,
       });
 
-      toast("Contract Generated", "Employment contract draft created and moved to HR Review.", "success");
+      toast(appUiText("Contract Generated"), appUiText("Employment contract draft created and moved to HR Review."), "success");
       onContractCreated();
       onClose();
     } catch (err: any) {
-      toast("Error", err.message || "Failed to generate contract", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to generate contract"), "error");
     } finally {
       setSubmitting(false);
     }
@@ -68,96 +71,94 @@ export function GenerateContractModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-          <div className="flex items-center gap-2.5 text-[#253C7D]">
+      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-border animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="flex items-center gap-2.5 text-primary">
             <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center">
               <i className="ri-file-add-line text-lg" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-gray-900">Generate Employment Contract</h3>
-              <p className="text-[11px] text-gray-400">Step 1: Draft official contract from accepted offer terms</p>
+              <h3 className="font-bold text-sm text-foreground">{$ui("Generate Employment Contract")}</h3>
+              <p className="text-[11px] text-muted-foreground">{$ui("Step 1: Draft official contract from accepted offer terms")}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 flex items-center justify-center">
+          <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center">
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
         {/* Linkage Breadcrumb Summary */}
-        <div className="mt-3.5 p-3 rounded-2xl bg-[#FAFBFD] border border-blue-100/80 text-[11px] text-gray-600 space-y-1">
-          <div className="flex items-center gap-1.5 font-bold text-gray-900">
+        <div className="mt-3.5 p-3 rounded-2xl bg-[#FAFBFD] border border-blue-100/80 text-[11px] text-foreground space-y-1">
+          <div className="flex items-center gap-1.5 font-bold text-foreground">
             <span>{candidate.full_name}</span>
-            <i className="ri-arrow-right-s-line text-gray-400" />
-            <span>{positionTitle}</span>
-            <i className="ri-arrow-right-s-line text-gray-400" />
+            <i className="ri-arrow-right-s-line text-muted-foreground" />
+            <span>{$ui(positionTitle)}</span>
+            <i className="ri-arrow-right-s-line text-muted-foreground" />
             <span>{businessUnit}</span>
           </div>
-          <p className="text-gray-500">Linked Offer: {offer?.offer_reference || "Accepted Offer"} • Base: ${salary} {currency}</p>
+          <p className="text-muted-foreground">{$ui("Linked Offer:")}{" "}{offer?.offer_reference || $ui("Accepted Offer")}{" "}{$ui("• Base: $")}{salary} {currency}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Contract Type</label>
+              <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block mb-1">{$ui("Contract Type")}</label>
               <select
                 value={contractType}
                 onChange={(e) => setContractType(e.target.value as any)}
-                className="w-full text-xs p-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#253C7D]"
+                className="w-full text-xs p-2 rounded-xl border border-border focus:outline-none focus:border-primary"
               >
-                <option value="probationary">Probationary (Standard)</option>
-                <option value="fixed_term">Fixed Term</option>
-                <option value="permanent">Permanent</option>
+                <option value="probationary">{$ui("Probationary (Standard)")}</option>
+                <option value="fixed_term">{$ui("Fixed Term")}</option>
+                <option value="permanent">{$ui("Permanent")}</option>
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Start Date</label>
+              <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block mb-1">{$ui("Start Date")}</label>
               <input
                 type="date"
                 required
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full text-xs p-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#253C7D]"
+                className="w-full text-xs p-2 rounded-xl border border-border focus:outline-none focus:border-primary"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Probation (Months)</label>
+              <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block mb-1">{$ui("Probation (Months)")}</label>
               <input
                 type="number"
                 min={0}
                 max={12}
                 value={probationMonths}
                 onChange={(e) => setProbationMonths(Number(e.target.value))}
-                className="w-full text-xs p-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#253C7D]"
+                className="w-full text-xs p-2 rounded-xl border border-border focus:outline-none focus:border-primary"
               />
             </div>
             <div>
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Monthly Salary ({currency})</label>
+              <label className="text-[11px] font-bold text-foreground uppercase tracking-wider block mb-1">{$ui("Monthly Salary (")}{currency})</label>
               <input
                 type="number"
                 required
                 min={0}
                 value={salary}
                 onChange={(e) => setSalary(Number(e.target.value))}
-                className="w-full text-xs p-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#253C7D]"
+                className="w-full text-xs p-2 rounded-xl border border-border focus:outline-none focus:border-primary"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer">
-              Cancel
-            </button>
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent rounded-xl cursor-pointer">{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-1.5 text-xs font-bold text-white bg-[#253C7D] hover:bg-[#1E3066] rounded-xl cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-60"
+              className="px-4 py-1.5 text-xs font-bold text-primary-foreground bg-primary hover:bg-[#1E3066] rounded-xl cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-60"
             >
               {submitting ? <i className="ri-loader-4-line animate-spin" /> : <i className="ri-check-line" />}
-              <span>Generate Contract</span>
+              <span>{$ui("Generate Contract")}</span>
             </button>
           </div>
         </form>

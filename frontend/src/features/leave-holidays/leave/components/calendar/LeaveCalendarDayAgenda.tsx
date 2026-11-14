@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
@@ -33,6 +34,7 @@ export const LeaveCalendarDayAgenda = memo(function LeaveCalendarDayAgenda({
   calendarLang = "en",
   onInspectRequest,
 }: LeaveCalendarDayAgendaProps) {
+  const $ui = useAppUiText();
   const isKm = calendarLang === "km";
 
   const selectedDateStr = selectedCalendarDay
@@ -55,26 +57,26 @@ export const LeaveCalendarDayAgenda = memo(function LeaveCalendarDayAgenda({
   }, [selectedDateStr, isKm]);
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+    <div className="bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-3">
           <div>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-              {isKm ? "កាលវិភាគប្រចាំថ្ងៃ" : "Daily Schedule"}
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+              {isKm ? "កាលវិភាគប្រចាំថ្ងៃ" : $ui("Daily Schedule")}
             </span>
-            <h4 className="text-base font-extrabold text-gray-900 mt-0.5">
+            <h4 className="text-base font-extrabold text-foreground mt-0.5">
               {selectedCalendarDay
                 ? isKm
-                  ? `ថ្ងៃទី${toKhmerNumber(selectedCalendarDay)} ខែ${GREGORIAN_MONTHS_KM[calendarMonth]} ឆ្នាំ${toKhmerNumber(calendarYear)}`
-                  : `${monthNames[calendarMonth]} ${selectedCalendarDay}, ${calendarYear}`
+                  ? $ui("ថ្ងៃទី{{value0}} ខែ{{value1}} ឆ្នាំ{{value2}}", { value0: (toKhmerNumber(selectedCalendarDay)), value1: (GREGORIAN_MONTHS_KM[calendarMonth]), value2: (toKhmerNumber(calendarYear)) })
+                  : $ui("{{value0}} {{value1}}, {{value2}}", { value0: (monthNames[calendarMonth]), value1: (selectedCalendarDay), value2: (calendarYear) })
                 : isKm
                 ? "ជ្រើសរើសកាលបរិច្ឆេទ"
-                : "Select a Date"}
+                : $ui("Select a Date")}
             </h4>
           </div>
           {selectedDayLeaves.length > 0 && (
             <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {selectedDayLeaves.length} {isKm ? "នាក់ឈប់សម្រាក" : "On Leave"}
+              {selectedDayLeaves.length} {isKm ? "នាក់ឈប់សម្រាក" : $ui("On Leave")}
             </span>
           )}
         </div>
@@ -118,21 +120,21 @@ export const LeaveCalendarDayAgenda = memo(function LeaveCalendarDayAgenda({
                 )}
               </div>
               <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-purple-200/80 text-purple-800 shrink-0 ml-auto">
-                {isKm ? "បុណ្យជាតិ" : "Paid Holiday"}
+                {isKm ? "បុណ្យជាតិ" : $ui("Paid Holiday")}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-purple-100 text-[10px] text-purple-600 font-medium">
-              <span>{isKm ? "ច្បាប់ការងារ មាត្រា ១៦១" : "Cambodia Labor Law Art. 161"}</span>
-              <span>{isKm ? "ឈប់សម្រាកប្រាក់ឈ្នួល ១០០%" : "100% Paid Day Off"}</span>
+              <span>{isKm ? "ច្បាប់ការងារ មាត្រា ១៦១" : $ui("Cambodia Labor Law Art. 161")}</span>
+              <span>{isKm ? "ឈប់សម្រាកប្រាក់ឈ្នួល ១០០%" : $ui("100% Paid Day Off")}</span>
             </div>
           </div>
         )}
 
         <div className="space-y-3">
           {selectedDayLeaves.length === 0 ? (
-            <div className="text-center py-14 text-gray-400">
+            <div className="text-center py-14 text-muted-foreground">
               <i className="ri-calendar-check-line text-3xl block mb-2 text-gray-300" />
-              <p className="text-xs font-medium">No employees on leave on this date.</p>
+              <p className="text-xs font-medium">{$ui("No employees on leave on this date.")}</p>
             </div>
           ) : (
             selectedDayLeaves.map((l) => {
@@ -141,22 +143,20 @@ export const LeaveCalendarDayAgenda = memo(function LeaveCalendarDayAgenda({
                 <div
                   key={l.id}
                   onClick={() => onInspectRequest(l)}
-                  className="p-3.5 rounded-2xl border border-gray-100 bg-gray-50/70 hover:bg-gray-100 transition-colors cursor-pointer space-y-1.5"
+                  className="p-3.5 rounded-2xl border border-border bg-muted hover:bg-accent transition-colors cursor-pointer space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="font-extrabold text-xs text-gray-900">
-                      {getLeaveEmployeeName(l.employees)}
+                    <p className="font-extrabold text-xs text-foreground">
+                      {$ui(getLeaveEmployeeName(l.employees))}
                     </p>
                     <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${cfg.badgeBg}`}>
-                      {cfg.label}
+                      {$ui(cfg.label)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-gray-500">
-                    {l.employees?.role} &middot; {l.employees?.department}
+                  <p className="text-[11px] text-muted-foreground">
+                    {l.employees?.role}{" "}{$ui("&middot;")}{" "}{l.employees?.department}
                   </p>
-                  <p className="text-[10px] text-gray-400 font-medium">
-                    Duration: {formatDateShort(l.start_date)} &rarr; {formatDateShort(l.end_date)} ({l.days} days)
-                  </p>
+                  <p className="text-[10px] text-muted-foreground font-medium">{$ui("Duration:")}{$ui(formatDateShort(l.start_date))}{" "}{$ui("&rarr;")}{" "}{$ui(formatDateShort(l.end_date))} ({l.days}{$ui("days)")}</p>
                 </div>
               );
             })

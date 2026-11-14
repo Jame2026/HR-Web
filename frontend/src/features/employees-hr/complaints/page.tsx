@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useCallback } from "react";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
@@ -78,7 +79,7 @@ export default function ComplaintsPage() {
   }, []);
 
   const handleDelete = useCallback(async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this record?")) {
+    if (window.confirm(appUiText("Are you sure you want to delete this record?"))) {
       await deleteComplaint(id);
       if (selectedRecord?.id === id) setSelectedRecord(null);
     }
@@ -95,7 +96,7 @@ export default function ComplaintsPage() {
       }
     } else {
       if (!currentBranchId) {
-        alert("No Business Unit assigned.");
+        alert(appUiText("No Business Unit assigned."));
         return;
       }
       const createdId = await createComplaint(form, currentBranchId);

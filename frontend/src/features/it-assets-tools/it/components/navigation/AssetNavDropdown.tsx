@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useRef, useEffect } from "react";
 import type { ITTabType } from "../../types";
 
@@ -25,6 +26,7 @@ export const AssetNavDropdown: React.FC<AssetNavDropdownProps> = ({
   onSelectTab,
   className = "",
 }) => {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -44,19 +46,19 @@ export const AssetNavDropdown: React.FC<AssetNavDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#253C7D] transition-colors py-1 cursor-pointer group focus:outline-none focus-visible:outline-none"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground hover:text-primary transition-colors py-1 cursor-pointer group focus:outline-none focus-visible:outline-none"
       >
-        <span>Asset</span>
+        <span>{$ui("Asset")}</span>
         <i
-          className={`ri-arrow-down-s-line text-xs text-slate-400 group-hover:text-[#253C7D] transition-transform duration-150 ${
-            isOpen ? "rotate-180 text-[#253C7D]" : ""
+          className={`ri-arrow-down-s-line text-xs text-muted-foreground group-hover:text-primary transition-transform duration-150 ${
+            isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
       </button>
 
       {/* Popover Dropdown matching Screenshot */}
       {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-56 bg-white rounded-md shadow-xl border border-slate-200/90 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
+        <div className="absolute left-0 mt-1.5 w-56 bg-white rounded-md shadow-xl border border-border py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
           {NAV_ITEMS.map((item) => {
             const isActive =
               currentTab === item.key ||
@@ -72,12 +74,12 @@ export const AssetNavDropdown: React.FC<AssetNavDropdownProps> = ({
                 }}
                 className={`w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-[#253C7D]/10 text-[#253C7D] font-bold"
-                    : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-primary/10 text-primary font-bold"
+                    : "text-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
-                <i className={`${item.icon} text-sm ${isActive ? "text-[#253C7D]" : "text-slate-400"}`} />
-                <span className="truncate">{item.label}</span>
+                <i className={`${item.icon} text-sm ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+                <span className="truncate">{$ui(item.label)}</span>
               </button>
             );
           })}

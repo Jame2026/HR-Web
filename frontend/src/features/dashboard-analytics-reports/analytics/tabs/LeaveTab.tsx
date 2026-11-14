@@ -1,3 +1,5 @@
+import { uiText as arrayUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -22,10 +24,11 @@ export const LeaveTab = memo(function LeaveTab({
   empMap,
   department,
 }: LeaveTabProps) {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Leave Days by Department</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Leave Days by Department")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={leaveByDept}>
@@ -39,8 +42,8 @@ export const LeaveTab = memo(function LeaveTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Leave by Type</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Leave by Type")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -56,16 +59,16 @@ export const LeaveTab = memo(function LeaveTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl overflow-hidden lg:col-span-2">
-        <div className="px-5 py-4 border-b border-gray-100">
-          <h3 className="text-[14px] font-semibold text-gray-900">Leave Requests Detail</h3>
+      <div className="border border-border rounded-xl overflow-hidden lg:col-span-2">
+        <div className="px-5 py-4 border-b border-border">
+          <h3 className="text-[14px] font-semibold text-foreground">{$ui("Leave Requests Detail")}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-gray-50">
+              <tr className="bg-muted">
                 {["Employee", "Type", "Department", "Dates", "Days", "Status"].map((h) => (
-                  <th key={h} className="px-5 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
+                  <th key={arrayUiText(h)} className="px-5 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{arrayUiText(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -75,11 +78,11 @@ export const LeaveTab = memo(function LeaveTab({
                 .map((l) => {
                   const emp = empMap.get(l.employee_id);
                   return (
-                    <tr key={l.id} className="border-t border-gray-50 hover:bg-gray-50">
-                      <td className="px-5 py-3 text-[13px] text-gray-900">{emp ? formatKhmerFullName(emp) : "—"}</td>
-                      <td className="px-5 py-3 text-[13px] text-gray-600 capitalize">{l.leave_type}</td>
-                      <td className="px-5 py-3 text-[13px] text-gray-600">{emp?.department || "—"}</td>
-                      <td className="px-5 py-3 text-[13px] text-gray-600">{l.start_date} → {l.end_date}</td>
+                    <tr key={l.id} className="border-t border-gray-50 hover:bg-accent">
+                      <td className="px-5 py-3 text-[13px] text-foreground">{emp ? formatKhmerFullName(emp) : "—"}</td>
+                      <td className="px-5 py-3 text-[13px] text-foreground capitalize">{l.leave_type}</td>
+                      <td className="px-5 py-3 text-[13px] text-foreground">{emp?.department || "—"}</td>
+                      <td className="px-5 py-3 text-[13px] text-foreground">{l.start_date} → {l.end_date}</td>
                       <td className="px-5 py-3 text-[13px] font-medium">{l.days}</td>
                       <td className="px-5 py-3">
                         <span className={`text-[11px] font-medium px-2 py-1 rounded-full capitalize ${l.status === "approved" ? "bg-green-50 text-green-700" : l.status === "pending" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700"}`}>

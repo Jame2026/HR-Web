@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 
 interface AssetExportMenuProps {
@@ -7,6 +8,7 @@ interface AssetExportMenuProps {
 export const AssetExportMenu = memo(function AssetExportMenu({
   onExport,
 }: AssetExportMenuProps) {
+  const $ui = useAppUiText();
   const [showExportMenu, setShowExportMenu] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
 
@@ -25,50 +27,42 @@ export const AssetExportMenu = memo(function AssetExportMenu({
       <button
         type="button"
         onClick={() => setShowExportMenu((prev) => !prev)}
-        title="Export Assets"
-        className="w-7 h-7 rounded-sm border border-[#253C7D]/30 bg-white hover:bg-[#253C7D]/5 text-[#253C7D] flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+        title={$ui("Export Assets")}
+        className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-2xs cursor-pointer"
       >
         <i className="ri-download-cloud-2-line text-xs" />
       </button>
 
       {showExportMenu && (
-        <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-          <div className="px-3 py-1 font-bold text-slate-400 text-[10px] uppercase tracking-wider">
-            Export Data
-          </div>
+        <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+          <div className="px-3 py-1 font-bold text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Export Data")}</div>
           <button
             type="button"
             onClick={() => {
               onExport?.("csv");
               setShowExportMenu(false);
             }}
-            className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+            className="w-full px-3 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2"
           >
-            <i className="ri-file-text-line text-emerald-600" />
-            Export as CSV
-          </button>
+            <i className="ri-file-text-line text-emerald-600" />{$ui("Export as CSV")}</button>
           <button
             type="button"
             onClick={() => {
               onExport?.("excel");
               setShowExportMenu(false);
             }}
-            className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+            className="w-full px-3 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2"
           >
-            <i className="ri-file-excel-line text-emerald-700" />
-            Export as Excel
-          </button>
+            <i className="ri-file-excel-line text-emerald-700" />{$ui("Export as Excel")}</button>
           <button
             type="button"
             onClick={() => {
               onExport?.("json");
               setShowExportMenu(false);
             }}
-            className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+            className="w-full px-3 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2"
           >
-            <i className="ri-code-s-slash-line text-amber-600" />
-            Export as JSON
-          </button>
+            <i className="ri-code-s-slash-line text-amber-600" />{$ui("Export as JSON")}</button>
         </div>
       )}
     </div>

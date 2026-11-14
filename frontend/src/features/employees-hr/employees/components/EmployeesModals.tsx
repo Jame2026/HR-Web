@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { AddEmployeeModal } from "./AddEmployeeModal";
 import { CreateChangeStatusModal } from "./CreateChangeStatusModal";
@@ -81,6 +82,7 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
   onPinSuccess,
   userEmail,
 }) => {
+  const $ui = useAppUiText();
   return (
     <>
       <AddEmployeeModal
@@ -133,8 +135,8 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
         onClose={onClosePinModal}
         onSuccess={onPinSuccess}
         userEmail={userEmail}
-        title="Privacy PIN Required"
-        description="Enter your Privacy PIN code to reveal masked employee salaries."
+        title={$ui("Privacy PIN Required")}
+        description={$ui("Enter your Privacy PIN code to reveal masked employee salaries.")}
       />
     </>
   );

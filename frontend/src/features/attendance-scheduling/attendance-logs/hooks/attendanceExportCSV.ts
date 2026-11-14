@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
 import { calcHours } from "../constants";
 import type { AttendanceRecord } from "../types";
@@ -9,7 +10,7 @@ export function exportAttendanceToCSV(
   dateBounds: DateBounds | null
 ) {
   if (records.length === 0) {
-    toast("Export", "No records to export with current filters", "warning");
+    toast(appUiText("Export"), appUiText("No records to export with current filters"), "warning");
     return;
   }
   const headers = [
@@ -50,5 +51,5 @@ export function exportAttendanceToCSV(
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  toast("Export Complete", `Exported ${records.length} records to CSV`, "success");
+  toast(appUiText("Export Complete"), appUiText("Exported {{value0}} records to CSV", { value0: (records.length) }), "success");
 }

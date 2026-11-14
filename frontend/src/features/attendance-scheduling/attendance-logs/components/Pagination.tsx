@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface PaginationProps {
@@ -17,6 +18,7 @@ export const Pagination = memo(function Pagination({
   setPage,
   totalPages,
 }: PaginationProps) {
+  const $ui = useAppUiText();
   if (totalCount === 0) return null;
 
   const safePage = Math.max(1, Math.min(page, totalPages));
@@ -34,20 +36,18 @@ export const Pagination = memo(function Pagination({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 mt-4 bg-white border border-gray-100 rounded-2xl">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 mt-4 bg-white border border-border rounded-2xl">
       <div className="flex items-center gap-3 flex-wrap">
-        <p className="text-[11px] text-gray-500">
-          Showing <span className="font-semibold text-gray-700">{pageStart}</span>–<span className="font-semibold text-gray-700">{pageEnd}</span> of <span className="font-semibold text-gray-700">{totalCount}</span> attendance records
-        </p>
+        <p className="text-[11px] text-muted-foreground">{$ui("Showing")}<span className="font-semibold text-foreground">{pageStart}</span>–<span className="font-semibold text-foreground">{pageEnd}</span>{" "}{$ui("of")}{" "}<span className="font-semibold text-foreground">{totalCount}</span>{$ui("attendance records")}</p>
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-gray-400">Per page</span>
+          <span className="text-[11px] text-muted-foreground">{$ui("Per page")}</span>
           <select
             value={pageSize >= 999999 ? 999999 : pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="px-2 py-1 border border-gray-200 rounded-lg text-[11px] bg-white text-gray-700 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2 py-1 border border-border rounded-lg text-[11px] bg-white text-foreground focus:outline-none focus:border-primary cursor-pointer"
           >
             {[
               { label: "10", value: 10 },
@@ -58,7 +58,7 @@ export const Pagination = memo(function Pagination({
               { label: "All", value: 999999 },
             ].map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {$ui(opt.label)}
               </option>
             ))}
           </select>
@@ -69,24 +69,24 @@ export const Pagination = memo(function Pagination({
         <button
           onClick={() => setPage((current) => Math.max(1, current - 1))}
           disabled={safePage === 1}
-          aria-label="Previous page"
-          className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          aria-label={$ui("Previous page")}
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <i className="ri-arrow-left-s-line" />
         </button>
         {pageWindow(safePage, totalPages).map((pageNumber, index) =>
           pageNumber === "..." ? (
-            <span key={`ellipsis-${index}`} className="w-8 h-8 flex items-center justify-center text-[11px] text-gray-400">
+            <span key={`ellipsis-${index}`} className="w-8 h-8 flex items-center justify-center text-[11px] text-muted-foreground">
               …
             </span>
           ) : (
             <button
               key={pageNumber}
               onClick={() => setPage(pageNumber)}
-              aria-label={`Page ${pageNumber}`}
+              aria-label={$ui("Page {{value0}}", { value0: (pageNumber) })}
               aria-current={pageNumber === safePage ? "page" : undefined}
               className={`w-8 h-8 flex items-center justify-center rounded-lg text-[12px] font-semibold transition-colors cursor-pointer ${
-                pageNumber === safePage ? "bg-[#253C7D] text-white" : "text-gray-600 hover:bg-gray-100"
+                pageNumber === safePage ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent"
               }`}
             >
               {pageNumber}
@@ -96,8 +96,8 @@ export const Pagination = memo(function Pagination({
         <button
           onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
           disabled={safePage === totalPages}
-          aria-label="Next page"
-          className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          aria-label={$ui("Next page")}
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <i className="ri-arrow-right-s-line" />
         </button>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CheckInStep } from "../types";
 
@@ -23,6 +24,7 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   onClockOut,
   onClockIn,
 }: MobileAttendanceHeaderProps) {
+  const $ui = useAppUiText();
   return (
     <div className="relative overflow-hidden bg-[#0F2D6B] text-white px-5 pt-7 pb-10 rounded-b-[40px] shadow-[0_16px_36px_rgba(15,45,107,0.32)]">
       {/* Dynamic World Map & Cyan Wave Banner Background */}
@@ -48,13 +50,13 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
       </div>
 
       {/* Floating Attendance Status Card */}
-      <div className="relative z-10 bg-white dark:bg-slate-900/90 rounded-2xl p-3.5 px-4 shadow-[0_10px_28px_rgba(10,25,60,0.18)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] border border-white/90 dark:border-white/10 flex items-center justify-between text-slate-800 dark:text-slate-100">
+      <div className="relative z-10 bg-white rounded-2xl p-3.5 px-4 shadow-[0_10px_28px_rgba(10,25,60,0.18)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] border border-white/90 dark:border-white/10 flex items-center justify-between text-foreground">
         <div className="flex items-center gap-3.5 min-w-0">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs transition-colors ${
               isOnTimeToCheckout
                 ? "bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400"
-                : "bg-[#EEF3FA] dark:bg-white/10 text-[#253C7D] dark:text-sky-300"
+                : "bg-[#EEF3FA] dark:bg-white/10 text-primary dark:text-sky-300"
             }`}
           >
             <i className={`${isOnTimeToCheckout ? "ri-alarm-warning-fill" : "ri-calendar-2-line"} text-lg`} />
@@ -62,31 +64,25 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
           <div className="min-w-0">
             {isCheckedIn && !isCheckedOut ? (
               <div>
-                <p className="text-[12px] font-semibold text-[#6B7B9E] dark:text-slate-400 leading-tight flex items-center gap-1.5">
-                  <span>{isOnTimeToCheckout ? "Shift Ended" : "Checked in at"}</span>
+                <p className="text-[12px] font-semibold text-[#6B7B9E] dark:text-muted-foreground leading-tight flex items-center gap-1.5">
+                  <span>{isOnTimeToCheckout ? $ui("Shift Ended") : $ui("Checked in at")}</span>
                   {isOnTimeToCheckout && (
-                    <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-400/40">
-                      ON TIME
-                    </span>
+                    <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-400/40">{$ui("ON TIME")}</span>
                   )}
                 </p>
                 <p className="text-[14px] font-extrabold text-[#14234B] dark:text-white mt-0.5 leading-tight tracking-tight">
-                  {isOnTimeToCheckout ? "Time to check out" : clockInTime || "08:18:26"}
+                  {isOnTimeToCheckout ? $ui("Time to check out") : clockInTime || "08:18:26"}
                 </p>
               </div>
             ) : isCheckedOut ? (
               <div>
-                <p className="text-[12px] font-semibold text-[#6B7B9E] dark:text-slate-400 leading-tight">Attendance</p>
-                <p className="text-[14px] font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 leading-tight tracking-tight">
-                  Completed ✓
-                </p>
+                <p className="text-[12px] font-semibold text-[#6B7B9E] dark:text-muted-foreground leading-tight">{$ui("Attendance")}</p>
+                <p className="text-[14px] font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 leading-tight tracking-tight">{$ui("Completed ✓")}</p>
               </div>
             ) : (
               <div>
-                <p className="text-[12px] font-semibold text-[#6B7B9E] dark:text-slate-400 leading-tight">Attendance</p>
-                <p className="text-[14px] font-extrabold text-[#14234B] dark:text-white mt-0.5 leading-tight tracking-tight">
-                  Take attendance
-                </p>
+                <p className="text-[12px] font-semibold text-[#6B7B9E] dark:text-muted-foreground leading-tight">{$ui("Attendance")}</p>
+                <p className="text-[14px] font-extrabold text-[#14234B] dark:text-white mt-0.5 leading-tight tracking-tight">{$ui("Take attendance")}</p>
               </div>
             )}
           </div>
@@ -96,12 +92,12 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
           type="button"
           disabled={processing || isCheckedOut || checkInStep === "locating"}
           onClick={isCheckedIn && !isCheckedOut ? onClockOut : onClockIn}
-          className={`relative px-5 py-3 min-w-[115px] text-center rounded-2xl text-[14px] font-bold text-white tracking-wide transition-all active:scale-95 cursor-pointer shrink-0 shadow-lg flex items-center justify-center gap-1.5 disabled:opacity-75 ${
+          className={`relative px-5 py-3 min-w-[115px] text-center rounded-2xl text-[14px] font-bold text-primary-foreground tracking-wide transition-all active:scale-95 cursor-pointer shrink-0 shadow-lg flex items-center justify-center gap-1.5 disabled:opacity-75 ${
             isCheckedOut
               ? "bg-emerald-600 cursor-default shadow-emerald-600/25"
               : isOnTimeToCheckout
               ? "bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 active:from-amber-700 shadow-[0_4px_20px_rgba(245,158,11,0.45)] ring-4 ring-amber-400/35 animate-pulse"
-              : "bg-[#29ABE2] hover:bg-[#2096C7] active:bg-[#1984B2] shadow-[#29ABE2]/35"
+              : "bg-primary hover:bg-[#2096C7] active:bg-[#1984B2] shadow-[#29ABE2]/35"
           }`}
         >
           {isOnTimeToCheckout && !processing && checkInStep !== "locating" && (
@@ -113,12 +109,12 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
           {processing || checkInStep === "locating" ? (
             <>
               <i className="ri-loader-4-line animate-spin text-base" />
-              <span>{isCheckedIn && !isCheckedOut ? "Checking out..." : "Checking in..."}</span>
+              <span>{isCheckedIn && !isCheckedOut ? $ui("Checking out...") : $ui("Checking in...")}</span>
             </>
           ) : (
             <>
               {isOnTimeToCheckout && <i className="ri-alarm-warning-fill text-sm animate-bounce" />}
-              <span>{isCheckedIn && !isCheckedOut ? "Check Out" : isCheckedOut ? "Done ✓" : "Check In"}</span>
+              <span>{isCheckedIn && !isCheckedOut ? $ui("Check Out") : isCheckedOut ? $ui("Done ✓") : $ui("Check In")}</span>
             </>
           )}
         </button>

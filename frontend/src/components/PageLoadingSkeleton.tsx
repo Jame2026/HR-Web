@@ -1,9 +1,11 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 const SkeletonBlock = ({ className }: { readonly className: string }) => (
   <div className={`animate-pulse rounded-lg bg-slate-200/80 ${className}`} />
 );
 
 /** A neutral page layout shown while a route's code-split bundle is loading. */
 export default function PageLoadingSkeleton() {
+  const $ui = useAppUiText();
   return (
     <main
       className="w-full p-4 sm:p-6 lg:p-8"
@@ -20,7 +22,7 @@ export default function PageLoadingSkeleton() {
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div key={item} className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm">
               <SkeletonBlock className="h-4 w-24" />
               <SkeletonBlock className="h-8 w-16" />
               <SkeletonBlock className="h-3 w-full" />
@@ -28,8 +30,8 @@ export default function PageLoadingSkeleton() {
           ))}
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 p-5">
+        <section className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-border p-5">
             <SkeletonBlock className="h-5 w-36" />
             <SkeletonBlock className="h-8 w-24" />
           </div>
@@ -45,7 +47,7 @@ export default function PageLoadingSkeleton() {
           </div>
         </section>
       </div>
-      <output className="sr-only">Loading page content</output>
+      <output className="sr-only">{$ui("Loading page content")}</output>
     </main>
   );
 }

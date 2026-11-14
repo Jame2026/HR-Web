@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 
 interface AssetDateRangeFilterProps {
@@ -17,6 +18,7 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
   dateRangeLabel = "01/01/2026 - 31/12/2026",
   setDateRangeLabel,
 }: AssetDateRangeFilterProps) {
+  const $ui = useAppUiText();
   const [showDateMenu, setShowDateMenu] = useState(false);
   const dateRef = useRef<HTMLDivElement>(null);
 
@@ -35,18 +37,16 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
       <button
         type="button"
         onClick={() => setShowDateMenu((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#253C7D]/30 bg-white hover:bg-[#253C7D]/5 text-[#253C7D] text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
       >
         <i className="ri-calendar-line text-xs" />
-        <span>{dateRangeLabel}</span>
+        <span>{$ui(dateRangeLabel)}</span>
         <i className="ri-arrow-down-s-line text-xs" />
       </button>
 
       {showDateMenu && (
-        <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-          <div className="px-3 py-1 font-bold text-slate-400 text-[10px] uppercase tracking-wider">
-            Filter by Year / Range
-          </div>
+        <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+          <div className="px-3 py-1 font-bold text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Filter by Year / Range")}</div>
           {DATE_RANGES.map((range) => (
             <button
               key={range}
@@ -57,12 +57,12 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
               }}
               className={`w-full px-3.5 py-2 text-left flex items-center justify-between font-medium ${
                 dateRangeLabel === range
-                  ? "bg-slate-50 text-[#253C7D] font-bold"
-                  : "text-slate-700 hover:bg-slate-50"
+                  ? "bg-muted text-primary font-bold"
+                  : "text-foreground hover:bg-accent"
               }`}
             >
               <span>{range}</span>
-              {dateRangeLabel === range && <i className="ri-check-line text-[#253C7D]" />}
+              {dateRangeLabel === range && <i className="ri-check-line text-primary" />}
             </button>
           ))}
         </div>

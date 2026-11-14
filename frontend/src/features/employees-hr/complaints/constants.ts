@@ -58,9 +58,9 @@ export const COMPLAINT_STATUS_CONFIG: Record<
   dismissed: {
     label: "Dismissed",
     icon: "ri-close-circle-line",
-    bg: "bg-gray-50",
-    text: "text-gray-600",
-    border: "border-gray-200",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
   },
 };
 

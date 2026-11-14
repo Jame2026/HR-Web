@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { updateEmployee } from "@/features/employees-hr";
 import { toast } from "@/components/Toast";
@@ -24,13 +25,13 @@ export function useOrgChartMutations({
     try {
       const { error } = await updateEmployee(selectedEmployee.id, { reports_to: managerId });
       if (error) throw new Error(error.message);
-      toast("Success", "Reporting relationship updated", "success");
+      toast(appUiText("Success"), appUiText("Reporting relationship updated"), "success");
       setEditManagerModal(false);
       setSelectedEmployee(null);
       setNewManagerId("");
       await loadEmployees();
     } catch (error) {
-      toast("Error", error instanceof Error ? error.message : "Failed to update reporting manager", "error");
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update reporting manager"), "error");
     } finally {
       setSaving(false);
     }

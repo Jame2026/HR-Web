@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, Fragment } from "react";
 import { Link } from "react-router-dom";
 
@@ -10,39 +11,38 @@ export const LeaveRequestsSection = memo(function LeaveRequestsSection({
   showLeave,
   leaveRequests,
 }: LeaveRequestsSectionProps) {
+  const $ui = useAppUiText();
   if (!showLeave) return null;
 
   return (
     <div className="mb-6">
-      <div className="bg-white border border-gray-200/80 rounded-2xl shadow-2xs p-5 sm:p-6 w-full">
+      <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6 w-full">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-sm font-bold text-gray-900">Recent Leave Requests</h2>
-            <p className="text-[11px] text-gray-500 mt-0.5">Latest time-off requests submitted by team members</p>
+            <h2 className="text-sm font-bold text-foreground">{$ui("Recent Leave Requests")}</h2>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Latest time-off requests submitted by team members")}</p>
           </div>
-          <Link to="/leave" className="text-[11px] text-[#253C7D] font-bold hover:underline">
-            View All
-          </Link>
+          <Link to="/leave" className="text-[11px] text-primary font-bold hover:underline">{$ui("View All")}</Link>
         </div>
-        <div className="border border-gray-100 rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           {/* Desktop table header */}
-          <div className="hidden sm:grid grid-cols-4 bg-gray-50 px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-            <span>Employee</span>
-            <span>Type</span>
-            <span>Dates</span>
-            <span>Status</span>
+          <div className="hidden sm:grid grid-cols-4 bg-muted px-4 py-2.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span>{$ui("Employee")}</span>
+            <span>{$ui("Type")}</span>
+            <span>{$ui("Dates")}</span>
+            <span>{$ui("Status")}</span>
           </div>
           {leaveRequests.length > 0 ? (
             leaveRequests.map((l) => (
               <Fragment key={l.id}>
                 {/* Desktop row */}
                 <div className="hidden sm:grid grid-cols-4 px-4 py-3 border-t border-gray-50 text-[13px]">
-                  <span className="text-gray-900 font-medium truncate">
-                    {l.employees ? `${l.employees.last_name} ${l.employees.first_name}` : "Unknown"}
+                  <span className="text-foreground font-medium truncate">
+                    {l.employees ? $ui("{{value0}} {{value1}}", { value0: (l.employees.last_name), value1: (l.employees.first_name) }) : $ui("Unknown")}
                   </span>
-                  <span className="text-gray-600 capitalize">{l.leave_type}</span>
-                  <span className="text-gray-500">
-                    {l.start_date?.slice(5)} - {l.end_date?.slice(5)}
+                  <span className="text-foreground capitalize">{l.leave_type}</span>
+                  <span className="text-muted-foreground">
+                    {$ui(l.start_date?.slice(5))} - {$ui(l.end_date?.slice(5))}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span
@@ -54,17 +54,17 @@ export const LeaveRequestsSection = memo(function LeaveRequestsSection({
                           : "bg-rose-500"
                       }`}
                     />
-                    <span className="text-gray-600 capitalize">{l.status}</span>
+                    <span className="text-foreground capitalize">{l.status}</span>
                   </span>
                 </div>
                 {/* Mobile card */}
                 <div className="sm:hidden flex items-center justify-between px-4 py-3 border-t border-gray-50">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-gray-900 truncate">
-                      {l.employees ? `${l.employees.last_name} ${l.employees.first_name}` : "Unknown"}
+                    <p className="text-[13px] font-semibold text-foreground truncate">
+                      {l.employees ? $ui("{{value0}} {{value1}}", { value0: (l.employees.last_name), value1: (l.employees.first_name) }) : $ui("Unknown")}
                     </p>
-                    <p className="text-[11px] text-gray-500 capitalize mt-0.5">
-                      {l.leave_type} &middot; {l.start_date?.slice(5)} – {l.end_date?.slice(5)}
+                    <p className="text-[11px] text-muted-foreground capitalize mt-0.5">
+                      {l.leave_type}{" "}{$ui("&middot;")}{" "}{$ui(l.start_date?.slice(5))} – {$ui(l.end_date?.slice(5))}
                     </p>
                   </div>
                   <span
@@ -82,7 +82,7 @@ export const LeaveRequestsSection = memo(function LeaveRequestsSection({
               </Fragment>
             ))
           ) : (
-            <p className="text-center py-8 text-[13px] text-gray-400">No leave requests yet</p>
+            <p className="text-center py-8 text-[13px] text-muted-foreground">{$ui("No leave requests yet")}</p>
           )}
         </div>
       </div>

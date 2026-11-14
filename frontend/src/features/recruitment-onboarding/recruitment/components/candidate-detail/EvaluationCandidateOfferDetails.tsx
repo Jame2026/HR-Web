@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface EvaluationCandidateOfferDetailsProps {
@@ -29,87 +30,74 @@ export const EvaluationCandidateOfferDetails = memo(function EvaluationCandidate
   afterProbationSalary,
   setAfterProbationSalary,
 }: EvaluationCandidateOfferDetailsProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+    <div className="bg-muted p-4 rounded-sm border border-border space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
-          <i className="ri-file-paper-2-line text-[#253C7D]" />
-          Offer Details (For Successful Applicants Only)
-        </span>
-        <span className="text-[10px] text-gray-400 font-semibold">Included in Results Form</span>
+        <span className="text-[11px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+          <i className="ri-file-paper-2-line text-primary" />{$ui("Offer Details (For Successful Applicants Only)")}</span>
+        <span className="text-[10px] text-muted-foreground font-semibold">{$ui("Included in Results Form")}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Office Department
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Office Department")}</label>
           <input
             type="text"
             value={offerDepartment}
             onChange={(e) => setOfferDepartment(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-800"
-            placeholder="Department name"
+            className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
+            placeholder={$ui("Department name")}
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Director / Unit
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Director / Unit")}</label>
           <input
             type="text"
             value={director}
             onChange={(e) => setDirector(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-800"
-            placeholder="Director title / Unit"
+            className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
+            placeholder={$ui("Director title / Unit")}
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Officer Position
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Officer Position")}</label>
           <input
             type="text"
             value={officerPosition}
             onChange={(e) => setOfficerPosition(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-800"
-            placeholder="Position title"
+            className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
+            placeholder={$ui("Position title")}
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            On-Board Date
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("On-Board Date")}</label>
           <input
             type="text"
             value={onBoardDate}
             onChange={(e) => setOnBoardDate(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-800"
-            placeholder="e.g. YYYY-MM-DD"
+            className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
+            placeholder={$ui("e.g. YYYY-MM-DD")}
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Probation Salary
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Probation Salary")}</label>
           <input
             type="text"
             value={probationSalary}
             onChange={(e) => setProbationSalary(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-800"
-            placeholder="e.g. $1,200 (Net)"
+            className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
+            placeholder={$ui("e.g. $1,200 (Net)")}
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            After Probation Salary
-          </label>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("After Probation Salary")}</label>
           <input
             type="text"
             value={afterProbationSalary}
             onChange={(e) => setAfterProbationSalary(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-800"
-            placeholder="e.g. $1,500 (Net)"
+            className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
+            placeholder={$ui("e.g. $1,500 (Net)")}
           />
         </div>
       </div>

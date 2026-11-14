@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { DailyReportSummaryCards } from "./daily-report/DailyReportSummaryCards";
 import { DailyReportToolbar } from "./daily-report/DailyReportToolbar";
 import { DailyReportModal } from "./daily-report/DailyReportModal";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function DailyReportTab({ employeeId }: Props) {
+  const $ui = useAppUiText();
   const {
     logs,
     loading,
@@ -45,9 +47,8 @@ export default function DailyReportTab({ employeeId }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-gray-400">
-        <i className="ri-loader-4-line text-2xl animate-spin mr-2" /> Loading reports...
-      </div>
+      <div className="flex items-center justify-center py-20 text-muted-foreground">
+        <i className="ri-loader-4-line text-2xl animate-spin mr-2" />{$ui("Loading reports...")}</div>
     );
   }
 

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
 import type { TimeRequest, WorkLocation } from "../../types";
 import { exportTimeRequestsXLSX } from "../../exports";
@@ -44,33 +46,34 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   employeeTypes,
   employeeLevels,
 }: TimeRequestToolbarProps) {
+  const $ui = useAppUiText();
   const handleExport = async () => {
     if (sortedRequests.length === 0) {
-      return toast("No Data", "There are no time requests to export.", "info");
+      return toast(appUiText("No Data"), appUiText("There are no time requests to export."), "info");
     }
     try {
       await exportTimeRequestsXLSX(sortedRequests);
-      toast("Export Complete", "Time requests report exported to Excel.", "success");
+      toast(appUiText("Export Complete"), appUiText("Time requests report exported to Excel."), "success");
     } catch (err: any) {
-      toast("Export Failed", err.message || "Failed to export time requests.", "error");
+      toast(appUiText("Export Failed"), err.message || appUiText("Failed to export time requests."), "error");
     }
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl p-4 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+    <div className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
       <div className="flex items-center gap-2">
         <div className="flex items-center">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search..."
-            className="w-56 sm:w-64 px-3.5 py-2 bg-white dark:bg-slate-800 border border-r-0 border-gray-200 dark:border-slate-700 rounded-l-xl text-xs text-gray-800 dark:text-slate-100 placeholder:text-gray-400 focus:outline-none focus:border-[#253C7D]"
+            placeholder={$ui("Search...")}
+            className="w-56 sm:w-64 px-3.5 py-2 bg-white border border-r-0 border-border rounded-l-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
           />
           <button
             type="button"
-            className="px-3.5 py-2 bg-[#253C7D] hover:bg-[#1a2d61] text-white rounded-r-xl text-xs flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title="Search"
+            className="px-3.5 py-2 bg-primary hover:bg-[#1a2d61] text-primary-foreground rounded-r-xl text-xs flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+            title={$ui("Search")}
           >
             <i className="ri-search-line text-sm" />
           </button>
@@ -79,8 +82,8 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
           type="button"
           onClick={handleExport}
           className="w-10 h-10 inline-flex items-center justify-center rounded-md border border-blue-500 bg-white text-blue-600 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          title="Export filtered time requests to Excel (.xlsx)"
-          aria-label="Export to Excel"
+          title={$ui("Export filtered time requests to Excel (.xlsx)")}
+          aria-label={$ui("Export to Excel")}
         >
           <i className="ri-download-cloud-2-line text-lg" />
         </button>
@@ -108,7 +111,7 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
             className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
           >
             <i className="ri-delete-bin-line mr-1" />
-            {isActioningBulkDelete ? "Deleting..." : `Delete (${selectedCount})`}
+            {isActioningBulkDelete ? $ui("Deleting...") : $ui("Delete ({{value0}})", { value0: (selectedCount) })}
           </button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect } from "react";
 
 interface DeviceIdentitiesFilterBarProps {
@@ -19,6 +20,7 @@ export function DeviceIdentitiesFilterBar({
   setSiteFilter,
   uniqueSites,
 }: DeviceIdentitiesFilterBarProps) {
+  const $ui = useAppUiText();
   const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
@@ -44,13 +46,13 @@ export function DeviceIdentitiesFilterBar({
           type="text"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search..."
-          className="flex-1 px-3 py-1.5 text-xs text-gray-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-l focus:outline-none focus:border-[#2196F3] dark:focus:border-[#2196F3] placeholder:text-gray-400"
+          placeholder={$ui("Search...")}
+          className="flex-1 px-3 py-1.5 text-xs text-foreground bg-white border border-input rounded-l focus:outline-none focus:border-[#2196F3] dark:focus:border-[#2196F3] placeholder:text-muted-foreground"
         />
         <button
           type="button"
           className="px-3.5 py-1.5 bg-[#1976D2] hover:bg-[#1565C0] text-white flex items-center justify-center rounded-r transition-colors cursor-pointer"
-          title="Search"
+          title={$ui("Search")}
         >
           <i className="ri-search-line text-xs font-bold" />
         </button>
@@ -65,25 +67,25 @@ export function DeviceIdentitiesFilterBar({
             className={`px-3.5 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none ${
               statusFilter !== "all"
                 ? "border-[#1976D2] bg-[#1976D2]/10 text-[#1976D2] font-semibold"
-                : "border-sky-400/80 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-900"
+                : "border-sky-400/80 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 bg-white"
             }`}
           >
-            <span>{statusFilter === "all" ? "Status" : statusFilter}</span>
+            <span>{statusFilter === "all" ? $ui("Status") : statusFilter}</span>
             <i className="ri-arrow-down-s-line text-xs text-sky-600" />
           </button>
 
           {isStatusMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-36 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
+            <div className="absolute right-0 mt-1.5 w-36 bg-white border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
               {(["all", "Approved", "Pending", "Rejected"] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => { setStatusFilter(st); setIsStatusMenuOpen(false); }}
-                  className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer ${
-                    statusFilter === st ? "font-semibold text-[#1976D2]" : "text-gray-700 dark:text-slate-300"
+                  className={`w-full text-left px-3 py-1.5 hover:bg-accent flex items-center justify-between cursor-pointer ${
+                    statusFilter === st ? "font-semibold text-[#1976D2]" : "text-foreground"
                   }`}
                 >
-                  <span>{st === "all" ? "All Statuses" : st}</span>
+                  <span>{st === "all" ? $ui("All Statuses") : st}</span>
                   {statusFilter === st && <i className="ri-check-line text-[#1976D2]" />}
                 </button>
               ))}
@@ -99,26 +101,24 @@ export function DeviceIdentitiesFilterBar({
             className={`px-3.5 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none ${
               siteFilter !== "all"
                 ? "border-[#1976D2] bg-[#1976D2]/10 text-[#1976D2] font-semibold"
-                : "border-sky-400/80 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-900"
+                : "border-sky-400/80 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 bg-white"
             }`}
           >
-            <span>{siteFilter === "all" ? "Filter" : `Site: ${siteFilter}`}</span>
+            <span>{siteFilter === "all" ? $ui("Filter") : $ui("Site: {{value0}}", { value0: (siteFilter) })}</span>
             <i className="ri-arrow-down-s-line text-xs text-sky-600" />
           </button>
 
           {isFilterMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-44 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
-              <div className="px-3 py-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                Filter by Site
-              </div>
+            <div className="absolute right-0 mt-1.5 w-44 bg-white border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
+              <div className="px-3 py-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{$ui("Filter by Site")}</div>
               <button
                 type="button"
                 onClick={() => { setSiteFilter("all"); setIsFilterMenuOpen(false); }}
-                className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer ${
-                  siteFilter === "all" ? "font-semibold text-[#1976D2]" : "text-gray-700 dark:text-slate-300"
+                className={`w-full text-left px-3 py-1.5 hover:bg-accent flex items-center justify-between cursor-pointer ${
+                  siteFilter === "all" ? "font-semibold text-[#1976D2]" : "text-foreground"
                 }`}
               >
-                <span>All Sites</span>
+                <span>{$ui("All Sites")}</span>
                 {siteFilter === "all" && <i className="ri-check-line text-[#1976D2]" />}
               </button>
               {uniqueSites.map((site) => (
@@ -126,8 +126,8 @@ export function DeviceIdentitiesFilterBar({
                   key={site}
                   type="button"
                   onClick={() => { setSiteFilter(site); setIsFilterMenuOpen(false); }}
-                  className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer ${
-                    siteFilter === site ? "font-semibold text-[#1976D2]" : "text-gray-700 dark:text-slate-300"
+                  className={`w-full text-left px-3 py-1.5 hover:bg-accent flex items-center justify-between cursor-pointer ${
+                    siteFilter === site ? "font-semibold text-[#1976D2]" : "text-foreground"
                   }`}
                 >
                   <span>{site}</span>

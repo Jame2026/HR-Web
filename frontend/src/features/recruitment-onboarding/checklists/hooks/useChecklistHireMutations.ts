@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -35,12 +36,12 @@ export function useChecklistHireMutations({
       .eq("id", selectedHire.id);
 
     if (error) {
-      toast("Approval Failed", "Could not approve onboarding request", "error");
+      toast(appUiText("Approval Failed"), appUiText("Could not approve onboarding request"), "error");
     } else {
       setSelectedHire((prev) => (prev ? { ...prev, status: "approved" } : null));
       setHires((prev) => prev.map((h) => (h.id === selectedHire.id ? { ...h, status: "approved" } : h)));
       const hireName = getHireName(selectedHire);
-      toast("Onboarding Approved", `${hireName} is approved! Step 1 (Document Collection) is now unlocked.`, "success");
+      toast(appUiText("Onboarding Approved"), appUiText("{{value0}} is approved! Step 1 (Document Collection) is now unlocked.", { value0: (hireName) }), "success");
       logActivity({
         module: "onboarding",
         action: "approved",
@@ -77,11 +78,11 @@ export function useChecklistHireMutations({
           }
           setSelectedHire((prev) => (prev ? { ...prev, status: "completed", stage: "complete" } : null));
           setHires((prev) => prev.map((h) => (h.id === selectedHire.id ? { ...h, status: "completed", stage: "complete" } : h)));
-          toast("Onboarding Completed", `${getHireName(selectedHire)} has completed all onboarding stages!`, "success");
+          toast(appUiText("Onboarding Completed"), appUiText("{{value0}} has completed all onboarding stages!", { value0: (getHireName(selectedHire)) }), "success");
           loadData();
         }
       } else {
-        toast("Info", "Already at the final onboarding stage", "info");
+        toast(appUiText("Info"), appUiText("Already at the final onboarding stage"), "info");
       }
       return;
     }
@@ -96,11 +97,11 @@ export function useChecklistHireMutations({
       .eq("id", selectedHire.id);
 
     if (error) {
-      toast("Error", "Failed to advance stage", "error");
+      toast(appUiText("Error"), appUiText("Failed to advance stage"), "error");
     } else {
       setSelectedHire((prev) => (prev ? { ...prev, stage: nextStage, status: "approved" } : null));
       setHires((prev) => prev.map((h) => (h.id === selectedHire.id ? { ...h, stage: nextStage, status: "approved" } : h)));
-      toast("Stage Advanced", `Moved to ${nextStage.replace("_", " ").toUpperCase()}`, "success");
+      toast(appUiText("Stage Advanced"), appUiText("Moved to {{value0}}", { value0: (nextStage.replace("_", " ").toUpperCase()) }), "success");
       loadData();
     }
   }, [selectedHire, setSelectedHire, setHires, loadData]);

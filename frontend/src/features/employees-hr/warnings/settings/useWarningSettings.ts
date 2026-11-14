@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -54,16 +55,16 @@ export function useWarningSettings() {
 
         if (id) {
           await api.put(`/hr/disciplinary/warning-types/${id}`, payload);
-          toast("Warning Type Updated", "Warning type saved to database", "success");
+          toast(appUiText("Warning Type Updated"), appUiText("Warning type saved to database"), "success");
         } else {
           await api.post("/hr/disciplinary/warning-types", payload);
-          toast("Warning Type Added", "New warning type saved to database", "success");
+          toast(appUiText("Warning Type Added"), appUiText("New warning type saved to database"), "success");
         }
 
         await loadData();
         return true;
       } catch (err: any) {
-        toast("Error", err?.message || "Could not save warning type", "error");
+        toast(appUiText("Error"), err?.message || appUiText("Could not save warning type"), "error");
         await loadData();
         return false;
       } finally {
@@ -79,8 +80,8 @@ export function useWarningSettings() {
       try {
         await api.put(`/hr/disciplinary/warning-types/${id}`, { status: next });
         await loadData();
-        toast("Status Updated", `Warning type set to ${next}`, "success");
-      } catch (error: any) { toast("Error", error?.message || "Could not update warning type", "error"); }
+        toast(appUiText("Status Updated"), appUiText("Warning type set to {{value0}}", { value0: (next) }), "success");
+      } catch (error: any) { toast(appUiText("Error"), error?.message || appUiText("Could not update warning type"), "error"); }
     },
     [loadData]
   );
@@ -90,8 +91,8 @@ export function useWarningSettings() {
       try {
         await api.delete(`/hr/disciplinary/warning-types/${id}`);
         await loadData();
-        toast("Warning Type Deleted", "Warning type deleted", "success");
-      } catch (error: any) { toast("Error", error?.message || "Could not delete warning type", "error"); }
+        toast(appUiText("Warning Type Deleted"), appUiText("Warning type deleted"), "success");
+      } catch (error: any) { toast(appUiText("Error"), error?.message || appUiText("Could not delete warning type"), "error"); }
     },
     [loadData]
   );

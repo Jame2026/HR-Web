@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import type { WorkSite, WorkSiteFormState } from "../../types";
 import { SiteInfoFields } from "./SiteInfoFields";
@@ -28,6 +29,7 @@ export function CreateOrEditSiteForm({
   onSave,
   onSwitchToEdit,
 }: CreateOrEditSiteFormProps) {
+  const $ui = useAppUiText();
   const [form, setForm] = useState<WorkSiteFormState>(() => ({
     name: editingSite?.name || "",
     description: editingSite?.description || "",
@@ -99,9 +101,9 @@ export function CreateOrEditSiteForm({
   const title = isReadOnly ? `View Site: ${editingSite?.name || "Site Details"}` : editingSite ? "Edit Site" : "Create Site";
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <h2 className="text-base font-medium text-slate-700 dark:text-slate-200">{title}</h2>
+    <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
+      <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+        <h2 className="text-base font-medium text-foreground">{title}</h2>
         <div className="flex items-center gap-2">
           {isReadOnly && onSwitchToEdit && (
             <button
@@ -110,16 +112,16 @@ export function CreateOrEditSiteForm({
               className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#2b8de3] hover:bg-[#2272b8] text-white text-xs font-medium rounded shadow-2xs cursor-pointer"
             >
               <i className="ri-edit-line text-xs" />
-              <span>Edit Site</span>
+              <span>{$ui("Edit Site")}</span>
             </button>
           )}
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium rounded shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium rounded shadow-2xs cursor-pointer"
           >
             <i className="ri-arrow-left-line text-xs" />
-            <span>Back</span>
+            <span>{$ui("Back")}</span>
           </button>
         </div>
       </div>
@@ -131,33 +133,33 @@ export function CreateOrEditSiteForm({
         <SiteContactFields form={form} setForm={setForm} isReadOnly={isReadOnly} />
 
         {!isReadOnly ? (
-          <div className="flex items-center gap-3 pt-6 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-3 pt-6 border-t border-border">
             <button
               type="submit"
               disabled={saving}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2b8de3] hover:bg-[#2272b8] text-white text-xs font-semibold rounded shadow-2xs cursor-pointer disabled:opacity-60"
             >
-              {saving ? "Saving..." : <><i className="ri-save-line text-sm" /><span>Save Site</span></>}
+              {saving ? $ui("Saving...") : <><i className="ri-save-line text-sm" /><span>{$ui("Save Site")}</span></>}
             </button>
             <button
               type="button"
               disabled={saving}
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-semibold rounded shadow-2xs cursor-pointer"
             >
               <i className="ri-close-line text-sm" />
-              <span>Discard</span>
+              <span>{$ui("Discard")}</span>
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-3 pt-6 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-3 pt-6 border-t border-border">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium rounded cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted hover:bg-slate-200 dark:bg-slate-800 text-foreground text-xs font-medium rounded cursor-pointer"
             >
               <i className="ri-arrow-left-line text-xs" />
-              <span>Back to Sites</span>
+              <span>{$ui("Back to Sites")}</span>
             </button>
           </div>
         )}

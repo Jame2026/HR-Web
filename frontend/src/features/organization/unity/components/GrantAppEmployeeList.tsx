@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Employee } from "../types";
 import { initials } from "../unityUtils";
@@ -13,8 +14,9 @@ export const GrantAppEmployeeList = memo(function GrantAppEmployeeList({
   selectedEmpIds,
   toggleEmployee,
 }: GrantAppEmployeeListProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="flex-1 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50 max-h-52 p-1 text-xs">
+    <div className="flex-1 overflow-y-auto border border-border rounded-xl divide-y divide-gray-50 max-h-52 p-1 text-xs">
       {filteredEmployees.map((emp) => {
         const isSelected = selectedEmpIds.includes(emp.id);
         const empName = `${emp.last_name} ${emp.first_name}`;
@@ -24,7 +26,7 @@ export const GrantAppEmployeeList = memo(function GrantAppEmployeeList({
             key={emp.id}
             onClick={() => toggleEmployee(emp.id)}
             className={`p-2 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-              isSelected ? "bg-blue-50/50" : "hover:bg-gray-50"
+              isSelected ? "bg-blue-50/50" : "hover:bg-accent"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -35,14 +37,14 @@ export const GrantAppEmployeeList = memo(function GrantAppEmployeeList({
                   className="w-6 h-6 rounded-full object-cover ring-1 ring-gray-200"
                 />
               ) : (
-                <div className="w-6 h-6 rounded-full bg-[#253C7D] text-white text-[8px] font-bold flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center">
                   {initials(emp.first_name, emp.last_name)}
                 </div>
               )}
               <div>
-                <p className="font-semibold text-gray-800 leading-tight">{empName}</p>
-                <p className="text-[10px] text-gray-400">
-                  {emp.department || "General"} &middot; {emp.role || "Staff"}
+                <p className="font-semibold text-foreground leading-tight">{empName}</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {emp.department || $ui("General")}{" "}{$ui("&middot;")}{" "}{emp.role || $ui("Staff")}
                 </p>
               </div>
             </div>
@@ -51,13 +53,13 @@ export const GrantAppEmployeeList = memo(function GrantAppEmployeeList({
               type="checkbox"
               checked={isSelected}
               onChange={() => {}}
-              className="w-4 h-4 rounded text-[#253C7D] focus:ring-[#253C7D] pointer-events-none"
+              className="w-4 h-4 rounded text-primary focus:ring-primary pointer-events-none"
             />
           </div>
         );
       })}
       {filteredEmployees.length === 0 && (
-        <p className="text-center py-6 text-gray-400 italic">No available employees found.</p>
+        <p className="text-center py-6 text-muted-foreground italic">{$ui("No available employees found.")}</p>
       )}
     </div>
   );

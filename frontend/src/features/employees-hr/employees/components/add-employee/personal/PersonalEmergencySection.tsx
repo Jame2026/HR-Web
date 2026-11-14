@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo } from "react";
 import type { PersonalSectionProps } from "./types";
@@ -6,6 +7,7 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
   form,
   onChange,
 }: PersonalSectionProps) {
+  const $ui = useAppUiText();
   const handleAdd = () => {
     const current = form.emergency_contacts || [];
     onChange("emergency_contacts", [
@@ -21,16 +23,14 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
   };
 
   return (
-    <div className="pt-4 border-t border-slate-200 w-full">
+    <div className="pt-4 border-t border-border w-full">
       <div className="flex items-center justify-between mb-2.5">
-        <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
-          Emergency Contacts
-        </h3>
+        <h3 className="text-xs font-black text-primary uppercase tracking-wider">{$ui("Emergency Contacts")}</h3>
         <button
           type="button"
           onClick={handleAdd}
           className="w-7 h-7 rounded-none border border-sky-400 text-sky-600 hover:bg-sky-50 flex items-center justify-center text-base transition-colors cursor-pointer"
-          title="Add Emergency Contact"
+          title={$ui("Add Emergency Contact")}
         >
           <i className="ri-add-line" />
         </button>
@@ -39,8 +39,8 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
       <div className="space-y-3">
             {form.emergency_contacts && form.emergency_contacts.length > 0 ? (
               form.emergency_contacts.map((contact, idx) => (
-                <HistoryEntry key={idx} title="Emergency contact" index={idx} onRemove={() => handleRemove(idx)}>
-                  <HistoryField label="Contact Person">
+                <HistoryEntry key={idx} title={$ui("Emergency contact")} index={idx} onRemove={() => handleRemove(idx)}>
+                  <HistoryField label={$ui("Contact Person")}>
                     <input
                       type="text"
                       value={contact.contact_person}
@@ -52,11 +52,11 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
                           onChange("emergency_contact_name", e.target.value);
                         }
                       }}
-                      placeholder="Contact person name"
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-[#253C7D]"
+                      placeholder={$ui("Contact person name")}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-white text-xs font-medium focus:outline-none focus:border-primary"
                     />
                   </HistoryField>
-                  <HistoryField label="Relationship">
+                  <HistoryField label={$ui("Relationship")}>
                     <select
                       value={contact.relationship}
                       onChange={(e) => {
@@ -64,20 +64,20 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
                         updated[idx] = { ...updated[idx], relationship: e.target.value };
                         onChange("emergency_contacts", updated);
                       }}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-[#253C7D]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-white text-xs font-semibold focus:outline-none focus:border-primary"
                     >
-                      <option value="Father">Father</option>
-                      <option value="Mother">Mother</option>
-                      <option value="Spouse">Spouse</option>
-                      <option value="Sibling">Sibling</option>
-                      <option value="Child">Child</option>
-                      <option value="Friend">Friend</option>
-                      <option value="Colleague">Colleague</option>
-                      <option value="Relative">Relative</option>
-                      <option value="Other">Other</option>
+                      <option value="Father">{$ui("Father")}</option>
+                      <option value="Mother">{$ui("Mother")}</option>
+                      <option value="Spouse">{$ui("Spouse")}</option>
+                      <option value="Sibling">{$ui("Sibling")}</option>
+                      <option value="Child">{$ui("Child")}</option>
+                      <option value="Friend">{$ui("Friend")}</option>
+                      <option value="Colleague">{$ui("Colleague")}</option>
+                      <option value="Relative">{$ui("Relative")}</option>
+                      <option value="Other">{$ui("Other")}</option>
                     </select>
                   </HistoryField>
-                  <HistoryField label="Phone Number">
+                  <HistoryField label={$ui("Phone Number")}>
                     <input
                       type="text"
                       value={contact.phone_number}
@@ -90,20 +90,18 @@ export const PersonalEmergencySection = memo(function PersonalEmergencySection({
                         }
                       }}
                       placeholder="e.g. 091 234 567"
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono font-bold focus:outline-none focus:border-[#253C7D]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-white text-xs font-mono font-bold focus:outline-none focus:border-primary"
                     />
                   </HistoryField>
                 </HistoryEntry>
               ))
             ) : (
-              <div className="flex items-center justify-between gap-3 border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-xs text-slate-400"><span>
-                  Empty Emergency Contacts
-                </span><div>
+              <div className="flex items-center justify-between gap-3 border border-dashed border-border bg-muted px-3 py-4 text-xs text-muted-foreground"><span>{$ui("Empty Emergency Contacts")}</span><div>
                   <button
                     type="button"
                     onClick={handleAdd}
                     className="w-5 h-5 mx-auto rounded-none border border-sky-400 text-sky-500 hover:bg-sky-50 flex items-center justify-center text-xs cursor-pointer"
-                    title="Add Emergency Contact"
+                    title={$ui("Add Emergency Contact")}
                   >
                     <i className="ri-add-line" />
                   </button>

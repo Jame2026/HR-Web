@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { notify } from "@/lib/notify";
@@ -25,6 +26,7 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
   loadBookings,
   showToast,
 }: ApprovalReviewModalProps) {
+  const $ui = useAppUiText();
   const { isOpen, booking } = approvalModal;
   const [approvedReqs, setApprovedReqs] = useState<string[]>([]);
   const [declinedReqs, setDeclinedReqs] = useState<string[]>([]);
@@ -120,31 +122,31 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto space-y-4 text-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
           <div>
-            <span className="text-[10px] font-mono text-emerald-600 font-bold uppercase tracking-wider block">MANAGER APPROVAL REVIEW</span>
-            <h3 className="text-base font-extrabold text-gray-900 mt-0.5">Approve Meeting Reservation</h3>
+            <span className="text-[10px] font-mono text-emerald-600 font-bold uppercase tracking-wider block">{$ui("MANAGER APPROVAL REVIEW")}</span>
+            <h3 className="text-base font-extrabold text-foreground mt-0.5">{$ui("Approve Meeting Reservation")}</h3>
           </div>
-          <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer">
+          <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer">
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
-        <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 space-y-1">
+        <div className="p-3.5 bg-muted rounded-2xl border border-border space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Workspace:</span>
-            <div className="flex items-center gap-1.5 font-bold text-gray-900">
+            <span className="text-muted-foreground">{$ui("Workspace:")}</span>
+            <div className="flex items-center gap-1.5 font-bold text-foreground">
               <span>{targetRoom?.name}</span>
               <FloorBadge floor={roomFloor} size="sm" isVIP={isVIP} />
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Date &amp; Time:</span>
-            <span className="font-bold text-gray-900">{formatDateDisplay(booking.date)} &middot; {fmtTime(booking.start_time)}–{fmtTime(booking.end_time)}</span>
+            <span className="text-muted-foreground">{$ui("Date & Time:")}</span>
+            <span className="font-bold text-foreground">{$ui(formatDateDisplay(booking.date))}{" "}{$ui("&middot;")}{" "}{$ui(fmtTime(booking.start_time))}–{$ui(fmtTime(booking.end_time))}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Requested By:</span>
-            <span className="font-bold text-gray-900">{booking.employees?.last_name} {booking.employees?.first_name}</span>
+            <span className="text-muted-foreground">{$ui("Requested By:")}</span>
+            <span className="font-bold text-foreground">{booking.employees?.last_name} {booking.employees?.first_name}</span>
           </div>
         </div>
 
@@ -158,27 +160,25 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
         />
 
         <div>
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Approval Note / Instructions (Optional)</label>
+          <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Approval Note / Instructions (Optional)")}</label>
           <textarea
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g., Confirmed with Facilities team..."
-            className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-[#253C7D]"
+            placeholder={$ui("e.g., Confirmed with Facilities team...")}
+            className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs focus:bg-white focus:outline-none focus:border-primary"
           />
         </div>
 
-        <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2.5">
-          <button type="button" onClick={onClose} className="px-4 py-2 font-bold text-gray-500 hover:text-gray-800 rounded-xl hover:bg-gray-100 cursor-pointer">
-            Cancel
-          </button>
+        <div className="pt-3 border-t border-border flex items-center justify-end gap-2.5">
+          <button type="button" onClick={onClose} className="px-4 py-2 font-bold text-muted-foreground hover:text-foreground rounded-xl hover:bg-accent cursor-pointer">{$ui("Cancel")}</button>
           <button
             type="button"
             onClick={handleConfirmApproval}
             disabled={processing}
             className="px-5 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
           >
-            {processing ? "Approving..." : "Confirm Approval"}
+            {processing ? $ui("Approving...") : $ui("Confirm Approval")}
           </button>
         </div>
       </div>

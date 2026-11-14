@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate } from "../../types";
 
@@ -20,17 +21,17 @@ export const CandidateNotesCard = memo(function CandidateNotesCard({
   savingNotes,
   onSaveNotes,
 }: CandidateNotesCardProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-bold text-gray-900">Recruiter Notes</h2>
+        <h2 className="text-sm font-bold text-foreground">{$ui("Recruiter Notes")}</h2>
         {!isEditingNotes && (
           <button
             onClick={() => setIsEditingNotes(true)}
-            className="px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+            className="px-3 py-1.5 bg-white hover:bg-accent text-foreground border border-border text-xs font-bold rounded-sm shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
           >
-            <i className="ri-edit-line text-xs" /> Edit Notes
-          </button>
+            <i className="ri-edit-line text-xs" />{$ui("Edit Notes")}</button>
         )}
       </div>
 
@@ -40,30 +41,28 @@ export const CandidateNotesCard = memo(function CandidateNotesCard({
             rows={4}
             value={notesText}
             onChange={(e) => setNotesText(e.target.value)}
-            placeholder="Candidate background, salary expectations, recruiter impressions..."
-            className="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl text-xs font-medium text-gray-900 focus:bg-white focus:outline-none focus:border-[#172B4D]"
+            placeholder={$ui("Candidate background, salary expectations, recruiter impressions...")}
+            className="w-full p-3.5 bg-muted border border-border rounded-sm text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-[#172B4D]"
           />
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setIsEditingNotes(false)}
-              className="px-3.5 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-3.5 py-1.5 text-xs font-bold text-foreground hover:bg-accent rounded-sm transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="button"
               disabled={savingNotes}
               onClick={onSaveNotes}
-              className="px-4 py-1.5 bg-[#172B4D] hover:bg-[#0f1d35] text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-sm transition-all shadow-xs cursor-pointer disabled:opacity-50"
             >
-              {savingNotes ? "Saving..." : "Save Notes"}
+              {savingNotes ? $ui("Saving...") : $ui("Save Notes")}
             </button>
           </div>
         </div>
       ) : (
-        <div className="p-4 bg-gray-50/80 rounded-2xl border border-gray-100 text-xs text-gray-700 leading-relaxed min-h-[60px]">
-          {candidate.notes || "No candidate evaluation notes recorded yet."}
+        <div className="p-4 bg-muted rounded-sm border border-border text-xs text-foreground leading-relaxed min-h-[60px]">
+          {candidate.notes || $ui("No candidate evaluation notes recorded yet.")}
         </div>
       )}
     </div>

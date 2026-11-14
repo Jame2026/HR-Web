@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmploymentContract, ContractModalType } from "../../types/contractTypes";
 import { exportContractPdf } from "../../exports/exportContractPdf";
@@ -20,8 +21,9 @@ export const ContractActionButtons = memo(function ContractActionButtons({
   onOpenGenerate,
   onOpenWorkflow,
 }: ContractActionButtonsProps) {
+  const $ui = useAppUiText();
   if (!isCurrentScopeHr) {
-    return <span className="text-[11px] text-gray-400 italic">Actions restricted to HR Division</span>;
+    return <span className="text-[11px] text-muted-foreground italic">{$ui("Actions restricted to HR Division")}</span>;
   }
 
   if (!contract) {
@@ -29,10 +31,10 @@ export const ContractActionButtons = memo(function ContractActionButtons({
       <button
         type="button"
         onClick={onOpenGenerate}
-        className="px-4 py-2 bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-bold rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer"
+        className="px-4 py-2 bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-bold rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer"
       >
         <i className="ri-file-add-line" />
-        <span>Generate Contract</span>
+        <span>{$ui("Generate Contract")}</span>
       </button>
     );
   }
@@ -47,7 +49,7 @@ export const ContractActionButtons = memo(function ContractActionButtons({
           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer"
         >
           <i className="ri-user-search-line" />
-          <span>Endorse HR Review</span>
+          <span>{$ui("Endorse HR Review")}</span>
         </button>
       );
 
@@ -57,11 +59,11 @@ export const ContractActionButtons = memo(function ContractActionButtons({
           <button
             type="button"
             disabled
-            title="Restricted: Requires HR Admin Director permission to approve"
+            title={$ui("Restricted: Requires HR Admin Director permission to approve")}
             className="px-4 py-2 bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed opacity-80"
           >
             <i className="ri-lock-line text-amber-600" />
-            <span>Awaiting HR Admin Director Approval</span>
+            <span>{$ui("Awaiting HR Admin Director Approval")}</span>
           </button>
         );
       }
@@ -72,7 +74,7 @@ export const ContractActionButtons = memo(function ContractActionButtons({
           className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer"
         >
           <i className="ri-shield-user-line" />
-          <span>HR Admin Director Approve</span>
+          <span>{$ui("HR Admin Director Approve")}</span>
         </button>
       );
 
@@ -82,11 +84,11 @@ export const ContractActionButtons = memo(function ContractActionButtons({
           <button
             type="button"
             disabled
-            title="Restricted: Requires Chairwoman permission to authorize"
+            title={$ui("Restricted: Requires Chairwoman permission to authorize")}
             className="px-4 py-2 bg-purple-50 text-purple-800 border border-purple-300 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed opacity-80"
           >
             <i className="ri-lock-line text-purple-600" />
-            <span>Awaiting Chairwoman Sign-off</span>
+            <span>{$ui("Awaiting Chairwoman Sign-off")}</span>
           </button>
         );
       }
@@ -97,7 +99,7 @@ export const ContractActionButtons = memo(function ContractActionButtons({
           className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer"
         >
           <i className="ri-award-line" />
-          <span>Chairwoman Authorize</span>
+          <span>{$ui("Chairwoman Authorize")}</span>
         </button>
       );
 
@@ -110,23 +112,23 @@ export const ContractActionButtons = memo(function ContractActionButtons({
             className="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <i className="ri-eye-line text-purple-600" />
-            <span>View Contract Document</span>
+            <span>{$ui("View Contract Document")}</span>
           </button>
           <button
             type="button"
             onClick={() => exportContractWord(contract)}
-            className="px-3.5 py-2 bg-white hover:bg-gray-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white hover:bg-accent text-foreground border border-border rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <i className="ri-file-word-line text-blue-700" />
-            <span>Download document as Word</span>
+            <span>{$ui("Download document as Word")}</span>
           </button>
           <button
             type="button"
             onClick={() => exportContractPdf(contract)}
-            className="px-3.5 py-2 bg-white hover:bg-gray-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white hover:bg-accent text-foreground border border-border rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <i className="ri-file-pdf-line text-red-600" />
-            <span>Download document as PDF</span>
+            <span>{$ui("Download document as PDF")}</span>
           </button>
           <button
             type="button"
@@ -134,7 +136,7 @@ export const ContractActionButtons = memo(function ContractActionButtons({
             className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <i className="ri-edit-2-line" />
-            <span>Record Countersignature</span>
+            <span>{$ui("Record Countersignature")}</span>
           </button>
         </div>
       );
@@ -151,7 +153,7 @@ export const ContractActionButtons = memo(function ContractActionButtons({
               className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5"
             >
               <i className="ri-attachment-line" />
-              <span>View Signed Contract</span>
+              <span>{$ui("View Signed Contract")}</span>
             </a>
           ) : (
             <button
@@ -160,28 +162,28 @@ export const ContractActionButtons = memo(function ContractActionButtons({
               className="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
             >
               <i className="ri-eye-line text-purple-600" />
-              <span>View Contract Document</span>
+              <span>{$ui("View Contract Document")}</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => exportContractWord(contract)}
-            className="px-3.5 py-2 bg-white hover:bg-gray-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white hover:bg-accent text-foreground border border-border rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <i className="ri-file-word-line text-blue-700" />
-            <span>Download document as Word</span>
+            <span>{$ui("Download document as Word")}</span>
           </button>
           <button
             type="button"
             onClick={() => exportContractPdf(contract)}
-            className="px-3.5 py-2 bg-white hover:bg-gray-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white hover:bg-accent text-foreground border border-border rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <i className="ri-file-pdf-line text-red-600" />
-            <span>Download document as PDF</span>
+            <span>{$ui("Download document as PDF")}</span>
           </button>
           <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1">
             <i className="ri-checkbox-circle-fill text-emerald-600" />
-            <span>Contract Completed</span>
+            <span>{$ui("Contract Completed")}</span>
           </span>
         </div>
       );

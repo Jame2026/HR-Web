@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { DashboardHero } from "./components/DashboardHero";
 import { DashboardKpiGrid } from "./components/DashboardKpiGrid";
 import { DashboardDateRangePicker } from "./components/DashboardDateRangePicker";
@@ -14,6 +15,7 @@ import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShi
 import { useCompanyDashboard } from "./hooks/useCompanyDashboard";
 
 export default function CompanyDashboard() {
+  const $ui = useAppUiText();
   const {
     user,
     can,
@@ -50,7 +52,7 @@ export default function CompanyDashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="w-10 h-10 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -84,7 +86,7 @@ export default function CompanyDashboard() {
       {/* Pull-to-refresh mobile indicator */}
       {isPulling && pullDistance > 10 && (
         <div
-          className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-center bg-[#253C7D] text-white transition-all"
+          className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-center bg-primary text-primary-foreground transition-all"
           style={{ height: `${Math.min(pullDistance, PULL_THRESHOLD)}px` }}
         >
           <i
@@ -93,7 +95,7 @@ export default function CompanyDashboard() {
             }`}
           />
           <span className="text-xs ml-2">
-            {pullDistance >= PULL_THRESHOLD ? "Release to refresh" : "Pull to refresh"}
+            {pullDistance >= PULL_THRESHOLD ? $ui("Release to refresh") : $ui("Pull to refresh")}
           </span>
         </div>
       )}

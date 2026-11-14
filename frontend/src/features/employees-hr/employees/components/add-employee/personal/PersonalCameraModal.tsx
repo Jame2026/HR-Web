@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useEffect } from "react";
 
 interface PersonalCameraModalProps {
@@ -11,6 +13,7 @@ export const PersonalCameraModal = memo(function PersonalCameraModal({
   onClose,
   onCapture,
 }: PersonalCameraModalProps) {
+  const $ui = useAppUiText();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -35,7 +38,7 @@ export const PersonalCameraModal = memo(function PersonalCameraModal({
           videoRef.current.play().catch(() => {});
         }
       } catch (err: any) {
-        alert("Unable to access camera. Please check camera permissions or upload an image instead.");
+        alert(appUiText("Unable to access camera. Please check camera permissions or upload an image instead."));
         onClose();
       }
     };
@@ -81,9 +84,7 @@ export const PersonalCameraModal = memo(function PersonalCameraModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
       <div className="bg-white rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col items-center">
-        <h4 className="text-sm font-bold text-slate-800 mb-3 uppercase tracking-wide">
-          Take Profile Photo
-        </h4>
+        <h4 className="text-sm font-bold text-foreground mb-3 uppercase tracking-wide">{$ui("Take Profile Photo")}</h4>
         <div className="w-60 h-60 rounded-full overflow-hidden bg-black mb-4 relative shadow-inner">
           <video
             ref={videoRef}
@@ -97,17 +98,13 @@ export const PersonalCameraModal = memo(function PersonalCameraModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="flex-1 py-2 rounded-lg border border-input text-xs font-semibold text-foreground hover:bg-accent cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             onClick={handleCapture}
             className="flex-1 py-2 rounded-lg bg-[#22c3b8] hover:bg-[#1bb0a6] text-white text-xs font-semibold shadow-xs cursor-pointer"
-          >
-            Capture Photo
-          </button>
+          >{$ui("Capture Photo")}</button>
         </div>
       </div>
     </div>

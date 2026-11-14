@@ -97,7 +97,7 @@ export function BranchTabContent({
     <>
       {activeTab === "profile" && currentBranch && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
             <BranchCompanyProfileSection
               branch={currentBranch}
               canManage={canManage}
@@ -108,7 +108,7 @@ export function BranchTabContent({
             />
           </div>
           {currentBranch.is_biometrics_enabled && (
-            <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
               <BranchBiometricsSection branchId={currentBranch.id} branchName={currentBranch.name} canManage={canManage} />
             </div>
           )}
@@ -117,7 +117,7 @@ export function BranchTabContent({
 
       {activeTab === "sites" && currentBranch && (
         <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
             <BranchWorkSitesSection
               branchId={currentBranch.id}
               branchName={currentBranch.company_name || currentBranch.name}

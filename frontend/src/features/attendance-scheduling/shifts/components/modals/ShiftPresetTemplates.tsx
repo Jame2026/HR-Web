@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { SHIFT_TEMPLATES } from "../../constants";
 import type { ShiftForm, ShiftTemplate } from "../../types";
@@ -11,11 +12,10 @@ export const ShiftPresetTemplates = memo(function ShiftPresetTemplates({
   shiftForm,
   onApplyTemplate,
 }: ShiftPresetTemplatesProps) {
+  const $ui = useAppUiText();
   return (
     <div>
-      <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-        Quick Shift Presets
-      </label>
+      <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">{$ui("Quick Shift Presets")}</label>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {SHIFT_TEMPLATES.map((tpl) => {
           const isActive = shiftForm.start_time === tpl.start && shiftForm.end_time === tpl.end;
@@ -26,15 +26,15 @@ export const ShiftPresetTemplates = memo(function ShiftPresetTemplates({
               onClick={() => onApplyTemplate(tpl)}
               className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                 isActive
-                  ? "bg-blue-50 border-[#253C7D] ring-1 ring-[#253C7D] shadow-2xs"
-                  : "bg-slate-50/70 border-slate-200 hover:bg-slate-100 hover:border-slate-300"
+                  ? "bg-blue-50 border-primary ring-1 ring-primary shadow-2xs"
+                  : "bg-muted border-border hover:bg-accent hover:border-input"
               }`}
             >
-              <p className="text-xs font-bold text-slate-900 truncate flex items-center justify-between">
-                <span>{tpl.label}</span>
+              <p className="text-xs font-bold text-foreground truncate flex items-center justify-between">
+                <span>{$ui(tpl.label)}</span>
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tpl.color }} />
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-muted-foreground mt-0.5">
                 {tpl.start} – {tpl.end}
               </p>
             </button>

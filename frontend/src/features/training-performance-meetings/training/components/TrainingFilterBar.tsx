@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { TrainingTab } from "../types";
 
@@ -32,26 +33,27 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
   searchQuery,
   setSearchQuery,
 }: TrainingFilterBarProps) {
+  const $ui = useAppUiText();
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
       {/* Search Input */}
       <div className="relative flex-1 max-w-sm">
-        <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+        <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={
             activeTab === "courses"
-              ? "Search courses by title..."
-              : "Search learners or course title..."
+              ? $ui("Search courses by title...")
+              : $ui("Search learners or course title...")
           }
-          className="w-full pl-9 pr-8 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-[#253C7D] transition-colors"
+          className="w-full pl-9 pr-8 py-2 bg-white border border-border rounded-xl text-xs focus:outline-none focus:border-primary transition-colors"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <i className="ri-close-circle-fill text-xs" />
           </button>
@@ -65,12 +67,12 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
           <select
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-3 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="">📅 All Months</option>
+            <option value="">{$ui("📅 All Months")}</option>
             {availableMonths.map((m) => (
               <option key={m.value} value={m.value}>
-                📅 {m.label}
+                📅 {$ui(m.label)}
               </option>
             ))}
           </select>
@@ -80,11 +82,11 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
           <select
             value={filterScope}
             onChange={(e) => setFilterScope(e.target.value as "all" | "admin" | "branch")}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-3 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="all">🌐 All Scopes</option>
-            <option value="admin">🌐 Company-Wide (Admin)</option>
-            <option value="branch">🏢 Branch Only</option>
+            <option value="all">{$ui("🌐 All Scopes")}</option>
+            <option value="admin">{$ui("🌐 Company-Wide (Admin)")}</option>
+            <option value="branch">{$ui("🏢 Branch Only")}</option>
           </select>
         )}
 
@@ -92,9 +94,9 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
           <select
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-3 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="">All Categories</option>
+            <option value="">{$ui("All Categories")}</option>
             {categories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -107,14 +109,14 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-3 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="">All Statuses</option>
-            <option value="enrolled">Enrolled</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed</option>
-            <option value="failed">Failed</option>
-            <option value="dropped">Dropped</option>
+            <option value="">{$ui("All Statuses")}</option>
+            <option value="enrolled">{$ui("Enrolled")}</option>
+            <option value="in_progress">{$ui("In Progress")}</option>
+            <option value="completed">{$ui("Completed")}</option>
+            <option value="failed">{$ui("Failed")}</option>
+            <option value="dropped">{$ui("Dropped")}</option>
           </select>
         )}
       </div>

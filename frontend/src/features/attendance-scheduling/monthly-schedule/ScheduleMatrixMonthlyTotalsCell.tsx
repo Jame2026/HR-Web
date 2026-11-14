@@ -43,15 +43,15 @@ export const ScheduleMatrixMonthlyTotalsCell = memo(function ScheduleMatrixMonth
   return (
     <>
       {/* 1. Work Schedule (Hour) */}
-      <td className="w-[82px] min-w-[82px] max-w-[82px] p-0.5 border-b border-r border-gray-100 font-mono select-none">
-        <div className="w-full h-[56px] bg-[#253C7D] text-white font-extrabold text-xs flex items-center justify-center rounded-[3px] shadow-2xs">
+      <td className="w-[82px] min-w-[82px] max-w-[82px] p-0.5 border-b border-r border-border font-mono select-none">
+        <div className="w-full h-[56px] bg-primary text-primary-foreground font-extrabold text-xs flex items-center justify-center rounded-[3px] shadow-2xs">
           {totals.workSched}
         </div>
       </td>
 
       {/* 2. On Duty Hour (3 Tiers: S, C, L) */}
-      <td className="w-[84px] min-w-[84px] max-w-[84px] p-0.5 border-b border-r border-gray-100 font-mono select-none">
-        <div className="w-full rounded-[3px] overflow-hidden bg-[#253C7D] text-white shadow-2xs">
+      <td className="w-[84px] min-w-[84px] max-w-[84px] p-0.5 border-b border-r border-border font-mono select-none">
+        <div className="w-full rounded-[3px] overflow-hidden bg-primary text-primary-foreground shadow-2xs">
           <div className="h-[18px] flex items-center justify-center text-[10.5px] font-bold">
             {totals.onDutySched}
           </div>

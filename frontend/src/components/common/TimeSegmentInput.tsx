@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useCallback } from "react";
 
 interface TimeSegmentInputProps {
@@ -35,6 +36,7 @@ export function TimeSegmentInput({
   defaultTime = "08:00 AM",
   disabled = false,
 }: Readonly<TimeSegmentInputProps>) {
+  const $ui = useAppUiText();
   const parsed = parseVal(value, defaultTime);
   const [hour, setHour] = useState(parsed.h);
   const [minute, setMinute] = useState(parsed.m);
@@ -98,33 +100,33 @@ export function TimeSegmentInput({
     <div className="inline-flex items-center gap-1.5">
       <input
         type="text"
-        aria-label="Hour"
+        aria-label={$ui("Hour")}
         disabled={disabled}
         value={hour}
         onChange={handleHourChange}
         onBlur={handleHourBlur}
         maxLength={2}
         placeholder="08"
-        className="w-12 h-9 text-center bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs font-normal text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500 shadow-2xs"
+        className="w-12 h-9 text-center bg-white border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-sky-500 shadow-2xs"
       />
-      <span className="text-slate-500 font-bold text-xs">:</span>
+      <span className="text-muted-foreground font-bold text-xs">:</span>
       <input
         type="text"
-        aria-label="Minute"
+        aria-label={$ui("Minute")}
         disabled={disabled}
         value={minute}
         onChange={handleMinuteChange}
         onBlur={handleMinuteBlur}
         maxLength={2}
         placeholder="00"
-        className="w-12 h-9 text-center bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs font-normal text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500 shadow-2xs"
+        className="w-12 h-9 text-center bg-white border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-sky-500 shadow-2xs"
       />
       <select
-        aria-label="AM or PM"
+        aria-label={$ui("AM or PM")}
         disabled={disabled}
         value={period}
         onChange={handlePeriodChange}
-        className="h-9 px-2 text-center bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs font-normal text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500 shadow-2xs cursor-pointer ml-1"
+        className="h-9 px-2 text-center bg-white border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-sky-500 shadow-2xs cursor-pointer ml-1"
       >
         <option value="AM">AM</option>
         <option value="PM">PM</option>

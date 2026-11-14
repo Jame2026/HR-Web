@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useTraining } from "./hooks/useTraining";
 import { TrainingHeader } from "./components/TrainingHeader";
 import { TrainingFilterBar } from "./components/TrainingFilterBar";
@@ -11,6 +12,7 @@ import { CourseDetailDrawer } from "./components/modals/CourseDetailDrawer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 
 export default function TrainingPage() {
+  const $ui = useAppUiText();
   const {
     isPartnerBranchBlocked, userBranchName, userBranchId, canManage, courses,
     enrollments, employees, branches, meetingRooms, loading, activeTab, setActiveTab,
@@ -61,13 +63,11 @@ export default function TrainingPage() {
     <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-4 sm:p-6 font-sans">
       {/* Mobile Coming Soon View */}
       <div className="block md:hidden min-h-[65vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-[#253C7D] dark:text-sky-400 flex items-center justify-center text-3xl mb-4 shadow-sm border border-sky-100 dark:border-sky-900/50">
+        <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-primary dark:text-sky-400 flex items-center justify-center text-3xl mb-4 shadow-sm border border-sky-100 dark:border-sky-900/50">
           <i className="ri-graduation-cap-line" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Coming Soon</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-xs">
-          Training & Development is currently under development for mobile and will be available soon.
-        </p>
+        <h2 className="text-xl font-bold text-foreground">{$ui("Coming Soon")}</h2>
+        <p className="text-xs text-muted-foreground mt-1.5 max-w-xs">{$ui("Training & Development is currently under development for mobile and will be available soon.")}</p>
       </div>
 
       {/* Desktop View */}
@@ -105,9 +105,9 @@ export default function TrainingPage() {
         />
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-            <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-semibold text-gray-500">Loading course curriculum &amp; learner progress...</p>
+          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+            <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading course curriculum & learner progress...")}</p>
           </div>
         ) : activeTab === "courses" ? (
           <CoursesGridView

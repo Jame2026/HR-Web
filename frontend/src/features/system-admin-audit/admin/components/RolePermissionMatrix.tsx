@@ -45,7 +45,7 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
   } = useRolePermissionMatrix({ roles, users, canManageRoles, showToast });
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+    <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
       {/* Top Header */}
       <MatrixTopHeader
         totalSystemModules={totalSystemModules}

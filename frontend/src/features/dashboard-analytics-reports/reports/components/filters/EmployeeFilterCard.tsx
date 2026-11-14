@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface EmployeeFilterCardProps {
@@ -25,12 +26,13 @@ export const EmployeeFilterCard = memo(function EmployeeFilterCard({
   departments,
   branches,
 }: EmployeeFilterCardProps) {
+  const $ui = useAppUiText();
   if (!isEmployeeScoped) {
     return (
-      <div className="p-4 bg-slate-50/50">
-        <div className="flex items-center gap-2 text-slate-400 text-xs">
-          <i className="ri-information-line text-slate-400 text-sm" />
-          <span>No employee filters for this report</span>
+      <div className="p-4 bg-muted">
+        <div className="flex items-center gap-2 text-muted-foreground text-xs">
+          <i className="ri-information-line text-muted-foreground text-sm" />
+          <span>{$ui("No employee filters for this report")}</span>
         </div>
       </div>
     );
@@ -39,9 +41,7 @@ export const EmployeeFilterCard = memo(function EmployeeFilterCard({
   return (
     <div className="p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-          Staff &amp; Hierarchy
-        </label>
+        <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Staff & Hierarchy")}</label>
         {(employeeSearch || departmentFilter || branchFilter) && (
           <button
             onClick={() => {
@@ -49,33 +49,29 @@ export const EmployeeFilterCard = memo(function EmployeeFilterCard({
               setDepartmentFilter("");
               setBranchFilter("");
             }}
-            className="text-[11px] text-[#253C7D] font-medium hover:underline cursor-pointer"
-          >
-            Clear
-          </button>
+            className="text-[11px] text-primary font-medium hover:underline cursor-pointer"
+          >{$ui("Clear")}</button>
         )}
       </div>
 
       {/* Employee Search */}
       {isNameScoped && (
         <div>
-          <label className="text-xs font-semibold text-slate-600 mb-1 block">
-            Employee Name
-          </label>
+          <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Employee Name")}</label>
           <div className="relative">
-            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
             <input
               type="text"
               value={employeeSearch}
               onChange={(e) => setEmployeeSearch(e.target.value)}
-              placeholder="Filter by name..."
-              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#253C7D] focus:bg-white transition-colors"
+              placeholder={$ui("Filter by name...")}
+              className="w-full pl-8 pr-7 py-1.5 bg-muted hover:bg-accent border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-colors"
             />
             {employeeSearch && (
               <button
                 type="button"
                 onClick={() => setEmployeeSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <i className="ri-close-circle-fill text-xs" />
               </button>
@@ -86,15 +82,13 @@ export const EmployeeFilterCard = memo(function EmployeeFilterCard({
 
       {/* Department Filter */}
       <div>
-        <label className="text-xs font-semibold text-slate-600 mb-1 block">
-          Department
-        </label>
+        <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Department")}</label>
         <select
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
-          className="w-full px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#253C7D] focus:bg-white cursor-pointer transition-colors"
+          className="w-full px-2.5 py-1.5 bg-muted hover:bg-accent border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white cursor-pointer transition-colors"
         >
-          <option value="">All Departments</option>
+          <option value="">{$ui("All Departments")}</option>
           {departments.map((d) => (
             <option key={d} value={d}>
               {d}
@@ -106,15 +100,13 @@ export const EmployeeFilterCard = memo(function EmployeeFilterCard({
       {/* Branch Filter */}
       {branches.length > 1 && (
         <div>
-          <label className="text-xs font-semibold text-slate-600 mb-1 block">
-            Branch / Location
-          </label>
+          <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Branch / Location")}</label>
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#253C7D] focus:bg-white cursor-pointer transition-colors"
+            className="w-full px-2.5 py-1.5 bg-muted hover:bg-accent border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white cursor-pointer transition-colors"
           >
-            <option value="">All Branches</option>
+            <option value="">{$ui("All Branches")}</option>
             {branches.map((b) => (
               <option key={b} value={b}>
                 {b}

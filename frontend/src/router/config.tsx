@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactElement, type ComponentType } from "react";
+import { PageTransition } from "@/shared/components/ui/PageTransition";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
@@ -91,15 +92,15 @@ const fallback = <PageLoadingSkeleton />;
 function mod(module: string | string[], element: ReactElement) {
   return (
     <Suspense fallback={fallback}>
-      <RequireModule module={module}>{element}</RequireModule>
+      <RequireModule module={module}><PageTransition>{element}</PageTransition></RequireModule>
     </Suspense>
   );
 }
 
 const routes: RouteObject[] = [
-  { path: "/login", element: <Suspense fallback={fallback}><Login /></Suspense> },
-  { path: "/forgot-password", element: <Suspense fallback={fallback}><ForgotPassword /></Suspense> },
-  { path: "/reset-password", element: <Suspense fallback={fallback}><ResetPassword /></Suspense> },
+  { path: "/login", element: <Suspense fallback={fallback}><PageTransition><Login /></PageTransition></Suspense> },
+  { path: "/forgot-password", element: <Suspense fallback={fallback}><PageTransition><ForgotPassword /></PageTransition></Suspense> },
+  { path: "/reset-password", element: <Suspense fallback={fallback}><PageTransition><ResetPassword /></PageTransition></Suspense> },
   {
     path: "/",
     element: <ProtectedRoute><AppLayout /></ProtectedRoute>,
@@ -167,18 +168,18 @@ const routes: RouteObject[] = [
       { path: "change-status/settings", element: mod("employees", <ChangeStatusSettingPage />) },
       { path: "change-statuses", element: mod("employees", <Movements />) },
       { path: "change-statuses/settings", element: mod("employees", <ChangeStatusSettingPage />) },
-      { path: "profile", element: <Suspense fallback={fallback}><Profile /></Suspense> },
+      { path: "profile", element: <Suspense fallback={fallback}><PageTransition><Profile /></PageTransition></Suspense> },
       {
         path: "admin",
-        element: <Suspense fallback={fallback}><RequireAdmin><AdminPortal /></RequireAdmin></Suspense>,
+        element: <Suspense fallback={fallback}><RequireAdmin><PageTransition><AdminPortal /></PageTransition></RequireAdmin></Suspense>,
       },
       {
         path: "recycle-bin",
-        element: <Suspense fallback={fallback}><RequireRecycleBin><RecycleBin /></RequireRecycleBin></Suspense>,
+        element: <Suspense fallback={fallback}><RequireRecycleBin><PageTransition><RecycleBin /></PageTransition></RequireRecycleBin></Suspense>,
       },
     ],
   },
-  { path: "*", element: <NotFound /> },
+  { path: "*", element: <Suspense fallback={fallback}><PageTransition><NotFound /></PageTransition></Suspense> },
 ];
 
 export default routes;

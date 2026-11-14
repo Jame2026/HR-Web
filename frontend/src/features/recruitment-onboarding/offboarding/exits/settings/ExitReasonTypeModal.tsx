@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { ExitReasonTypeSetting, SettingFormData } from "./types";
@@ -18,6 +19,7 @@ export const ExitReasonTypeModal = memo(function ExitReasonTypeModal({
   saving,
   onSave,
 }: ExitReasonTypeModalProps) {
+  const $ui = useAppUiText();
   const [form, setForm] = useState<SettingFormData>(DEFAULT_SETTING_FORM);
 
   useEffect(() => {
@@ -51,57 +53,51 @@ export const ExitReasonTypeModal = memo(function ExitReasonTypeModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
-        <div className="px-6 py-3.5 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-xs font-bold text-[#0284c7] tracking-wider uppercase">
-            REASON TYPE
-          </h2>
+        <div className="px-6 py-3.5 border-b border-border">
+          <h2 className="text-xs font-bold text-[#0284c7] tracking-wider uppercase">{$ui("REASON TYPE")}</h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="grid grid-cols-[140px_1fr] items-center gap-4">
-            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300">
-              Reason Type Code <span className="text-red-500">*</span>
+            <label className="text-right text-xs font-medium text-foreground">{$ui("Reason Type Code")}<span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="Reason Type Code"
+              placeholder={$ui("Reason Type Code")}
               value={form.code || ""}
               onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
-              className="w-full h-8 px-3 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+              className="w-full h-8 px-3 text-xs bg-white border border-input rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           <div className="grid grid-cols-[140px_1fr] items-center gap-4">
-            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300">
-              Reason Type Name <span className="text-red-500">*</span>
+            <label className="text-right text-xs font-medium text-foreground">{$ui("Reason Type Name")}<span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="Reason Type Name"
+              placeholder={$ui("Reason Type Name")}
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              className="w-full h-8 px-3 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+              className="w-full h-8 px-3 text-xs bg-white border border-input rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           <div className="grid grid-cols-[140px_1fr] items-start gap-4">
-            <label className="text-right text-xs font-medium text-slate-700 dark:text-slate-300 pt-1.5">
-              Remark
-            </label>
+            <label className="text-right text-xs font-medium text-foreground pt-1.5">{$ui("Remark")}</label>
             <textarea
               rows={3}
-              placeholder="Remark"
+              placeholder={$ui("Remark")}
               value={form.remark || ""}
               onChange={(e) => setForm((p) => ({ ...p, remark: e.target.value }))}
-              className="w-full p-2.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 resize-y"
+              className="w-full p-2.5 text-xs bg-white border border-input rounded focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]/20 outline-none text-foreground placeholder:text-muted-foreground resize-y"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
             <button
               type="submit"
               disabled={saving || !form.name.trim() || !form.code?.trim()}
@@ -112,16 +108,16 @@ export const ExitReasonTypeModal = memo(function ExitReasonTypeModal({
               ) : (
                 <i className="ri-checkbox-circle-fill text-xs" />
               )}
-              <span>Done</span>
+              <span>{$ui("Done")}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 rounded transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-foreground bg-white border border-input hover:bg-accent rounded transition-colors cursor-pointer"
             >
               <i className="ri-close-line text-xs font-bold" />
-              <span>Cancel</span>
+              <span>{$ui("Cancel")}</span>
             </button>
           </div>
         </form>

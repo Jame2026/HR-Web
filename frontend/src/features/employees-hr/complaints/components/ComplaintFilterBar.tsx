@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import { ComplaintDateFilter } from "./ComplaintDateFilter";
 import { COMPLAINT_STATUS_CONFIG, COMPLAINT_STATUS_ORDER } from "../constants";
@@ -31,6 +32,7 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
   onExportCSV,
   onExportXLSX,
 }: ComplaintFilterBarProps) {
+  const $ui = useAppUiText();
   const [showExport, setShowExport] = useState(false);
 
   return (
@@ -40,16 +42,16 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
         <div className="relative flex-1">
           <input
             type="text"
-            placeholder="Search..."
+            placeholder={$ui("Search...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white border border-r-0 border-slate-300 rounded-l focus:outline-none focus:border-[#253C7D] text-slate-800"
+            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white border border-r-0 border-input rounded-l focus:outline-none focus:border-primary text-foreground"
           />
         </div>
         <button
           type="button"
-          title="Search"
-          className="px-3 py-1.5 bg-[#253C7D] hover:bg-[#1E3066] text-white border border-[#253C7D] rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+          title={$ui("Search")}
+          className="px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground border border-primary rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
         >
           <i className="ri-search-line text-xs" />
         </button>
@@ -63,14 +65,14 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
             <button
               type="button"
               onClick={() => setShowExport(!showExport)}
-              className="px-2.5 py-1 text-xs border border-slate-300 rounded-full bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+              className="px-2.5 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
             >
               <i className="ri-download-2-line text-xs" />
-              <span>Export</span>
-              <i className="ri-arrow-down-s-line text-[10px] text-slate-400" />
+              <span>{$ui("Export")}</span>
+              <i className="ri-arrow-down-s-line text-[10px] text-muted-foreground" />
             </button>
             {showExport && (
-              <div className="absolute right-0 top-7 w-36 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-7 w-36 bg-white border border-border rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
                 {onExportXLSX && (
                   <button
                     type="button"
@@ -78,10 +80,10 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
                       setShowExport(false);
                       onExportXLSX();
                     }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer"
                   >
                     <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-                    <span>Excel (.xlsx)</span>
+                    <span>{$ui("Excel (.xlsx)")}</span>
                   </button>
                 )}
                 {onExportCSV && (
@@ -91,10 +93,10 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
                       setShowExport(false);
                       onExportCSV();
                     }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer border-t border-slate-100"
+                    className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer border-t border-border"
                   >
-                    <i className="ri-file-text-line text-[#253C7D] text-sm" />
-                    <span>CSV (.csv)</span>
+                    <i className="ri-file-text-line text-primary text-sm" />
+                    <span>{$ui("CSV (.csv)")}</span>
                   </button>
                 )}
               </div>
@@ -106,9 +108,9 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
         <select
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3 py-1 text-xs border border-slate-300 rounded-full bg-white text-slate-700 hover:bg-slate-50 cursor-pointer focus:outline-none focus:border-[#253C7D] shadow-2xs"
+          className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
         >
-          <option value="all">Status</option>
+          <option value="all">{$ui("Status")}</option>
           {COMPLAINT_STATUS_ORDER.map((s) => (
             <option key={s} value={s}>
               {COMPLAINT_STATUS_CONFIG[s]?.label || s}
@@ -129,8 +131,8 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
         {/* Filter Setting Icon Button */}
         <button
           type="button"
-          title="Filter Settings"
-          className="w-7 h-7 rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
+          title={$ui("Filter Settings")}
+          className="w-7 h-7 rounded-full border border-input bg-white text-foreground hover:bg-accent flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
         >
           <i className="ri-settings-3-line text-xs" />
         </button>

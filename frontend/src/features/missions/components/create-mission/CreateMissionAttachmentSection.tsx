@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface CreateMissionAttachmentSectionProps {
@@ -17,15 +18,14 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
   setIsDragOver,
   fileInputRef,
 }) => {
+  const $ui = useAppUiText();
   return (
-    <div className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        ATTACHMENT INFO {required && <span className="text-rose-500">*</span>}
+    <div className="space-y-4 pt-6 border-t border-border">
+      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("ATTACHMENT INFO")}{required && <span className="text-rose-500">*</span>}
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-2 sm:text-right font-medium text-slate-700 dark:text-slate-300 text-xs pt-2">
-          Attachment {required && <span className="text-rose-500">*</span>}
+        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs pt-2">{$ui("Attachment")}{required && <span className="text-rose-500">*</span>}
         </label>
 
         <div className="sm:col-span-10">
@@ -57,19 +57,18 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
             className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
               isDragOver
                 ? "border-sky-500 bg-sky-50/50 dark:bg-sky-950/20"
-                : "border-slate-300 dark:border-slate-700 hover:border-slate-400 bg-slate-50/50 dark:bg-slate-800/40"
+                : "border-input hover:border-slate-400 bg-muted"
             }`}
           >
             {attachmentFile ? (
-              <div className="flex items-center justify-between p-2 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 max-w-md mx-auto text-xs">
+              <div className="flex items-center justify-between p-2 bg-white rounded border border-border max-w-md mx-auto text-xs">
                 <div className="flex items-center gap-2 truncate">
                   <i className="ri-file-text-line text-lg text-sky-600" />
-                  <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
+                  <span className="font-medium text-foreground truncate">
                     {attachmentFile.name}
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    ({Math.round(attachmentFile.size / 1024)} KB)
-                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    ({$ui(Math.round(attachmentFile.size / 1024))}{$ui("KB)")}</span>
                 </div>
                 <button
                   type="button"
@@ -78,21 +77,18 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
                     setAttachmentFile(null);
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
-                  className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
-                  title="Remove file"
+                  className="p-1 text-muted-foreground hover:text-rose-500 cursor-pointer"
+                  title={$ui("Remove file")}
                 >
                   <i className="ri-close-line text-base" />
                 </button>
               </div>
             ) : (
               <div className="space-y-1 select-none">
-                <i className="ri-upload-cloud-2-line text-3xl text-slate-400" />
-                <div className="text-xs text-slate-600 dark:text-slate-300">
-                  <span className="font-semibold text-[#0284c7]">Click to upload</span> or drag and drop
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  PDF, DOCX, XLSX, PNG, JPG (max. 10MB)
-                </p>
+                <i className="ri-upload-cloud-2-line text-3xl text-muted-foreground" />
+                <div className="text-xs text-foreground">
+                  <span className="font-semibold text-[#0284c7]">{$ui("Click to upload")}</span>{$ui("or drag and drop")}</div>
+                <p className="text-[11px] text-muted-foreground">{$ui("PDF, DOCX, XLSX, PNG, JPG (max. 10MB)")}</p>
               </div>
             )}
           </div>

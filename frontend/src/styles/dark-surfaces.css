@@ -20,7 +20,7 @@
   html.dark [class*="bg-[#F8F8F7]"],
   html.dark [class*="bg-slate-50/"],
   html.dark [class*="bg-gray-50/"] {
-    background-color: #0b0f19 !important;
+    background-color: hsl(var(--background)) !important;
   }
 
   /* 2. Elevated Card & Panel Surfaces */
@@ -29,11 +29,11 @@
   html.dark .bg-white\/90,
   html.dark .bg-white\/95,
   html.dark [class*="bg-white"]:not([class*="hover:"]):not(input):not(select):not(textarea):not(.pac-container):not(.pac-item):not(.recharts-default-tooltip) {
-    background-color: #151e2e !important;
+    background-color: hsl(var(--card)) !important;
   }
 
   html.dark .bg-white\/60 {
-    background-color: rgb(21 30 46 / 0.75) !important;
+    background-color: hsl(var(--card) / 0.75) !important;
   }
 
   /* 3. Sub-surfaces & Inset Elements (Table headers, filters, badge pills) */
@@ -42,13 +42,13 @@
   html.dark [class*="bg-gray-50"]:not([class*="hover:"]):not([class*="/"]):not(input):not(select):not(textarea),
   html.dark [class*="bg-gray-100"]:not([class*="hover:"]):not([class*="/"]),
   html.dark [class*="bg-slate-100"]:not([class*="hover:"]):not([class*="/"]) {
-    background-color: #101726 !important;
+    background-color: hsl(var(--muted)) !important;
   }
 
   html.dark .bg-gray-200,
   html.dark [class*="bg-gray-200"],
   html.dark [class*="bg-slate-200"] {
-    background-color: #1a2538 !important;
+    background-color: hsl(var(--secondary)) !important;
   }
 
   /* 4. Modal and drawer backdrop overlays */
@@ -65,16 +65,16 @@
   html.dark [class*="from-slate-50"],
   html.dark [class*="from-gray-50"],
   html.dark [class*="from-white"] {
-    --tw-gradient-from: #1e293b !important;
+    --tw-gradient-from: hsl(var(--secondary)) !important;
   }
   html.dark [class*="via-gray-50"],
   html.dark [class*="via-slate-50"] {
-    --tw-gradient-via: #1e293b !important;
+    --tw-gradient-via: hsl(var(--secondary)) !important;
   }
   html.dark [class*="to-white"],
   html.dark [class*="to-gray-50"],
   html.dark [class*="to-slate-50"] {
-    --tw-gradient-to: #151e2e !important;
+    --tw-gradient-to: hsl(var(--card)) !important;
   }
 
   /* 6. Cohesive Slate Borders */
@@ -84,7 +84,7 @@
   html.dark .border-gray-300,
   html.dark [class*="border-gray-"],
   html.dark [class*="border-slate-"] {
-    border-color: #24334a !important;
+    border-color: hsl(var(--border)) !important;
   }
 
   /* 7. Typography and Contrast */
@@ -156,7 +156,7 @@
   html.dark .hover\:bg-black\/5:hover,
   html.dark .hover\:bg-slate-50\/80:hover,
   html.dark [class*="hover:bg-slate-50"]:hover {
-    background-color: #1e2a3e !important;
+    background-color: hsl(var(--accent)) !important;
   }
 
   html.dark .hover\:text-gray-900:hover,
@@ -190,7 +190,7 @@
 
   html.dark option,
   html.dark optgroup {
-    background-color: #0c121e !important;
+    background-color: hsl(var(--card)) !important;
     color: #f8fafc !important;
   }
 }

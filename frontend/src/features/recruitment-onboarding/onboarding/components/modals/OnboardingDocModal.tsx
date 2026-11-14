@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OnboardingRequest, DocForm } from "../../types";
 import { STAGES } from "../../constants";
@@ -35,6 +36,7 @@ export const OnboardingDocModal = memo(function OnboardingDocModal({
   fileInputRef,
   onSubmit,
 }: OnboardingDocModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen || !selectedRequest) return null;
 
   const stageLabel = STAGES.find((s) => s.key === selectedStage)?.label || selectedStage;
@@ -47,16 +49,16 @@ export const OnboardingDocModal = memo(function OnboardingDocModal({
       <div className="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="text-base font-extrabold text-gray-900">
-              {editingDocId ? "Edit Checklist Item" : "Add Checklist Item"}
+            <h3 className="text-base font-extrabold text-foreground">
+              {editingDocId ? $ui("Edit Checklist Item") : $ui("Add Checklist Item")}
             </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              {fullName} &middot; {stageLabel}
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {fullName}{" "}{$ui("&middot;")}{" "}{$ui(stageLabel)}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -65,37 +67,31 @@ export const OnboardingDocModal = memo(function OnboardingDocModal({
         <form onSubmit={onSubmit} className="space-y-4">
           {/* Document / Task Name */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Document / Task Description *
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Document / Task Description *")}</label>
             <input
               type="text"
               required
               value={docForm.document_name}
               onChange={(e) => setDocForm({ ...docForm, document_name: e.target.value })}
-              placeholder="e.g., Signed Employment Agreement or ID Scan"
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("e.g., Signed Employment Agreement or ID Scan")}
+              className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
           {/* Due Date */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Due Date & Time
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Due Date & Time")}</label>
             <input
               type="datetime-local"
               value={docForm.due_date}
               onChange={(e) => setDocForm({ ...docForm, due_date: e.target.value })}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
           {/* File Upload Area */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Attachment File (Optional)
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Attachment File (Optional)")}</label>
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -114,15 +110,13 @@ export const OnboardingDocModal = memo(function OnboardingDocModal({
               onClick={() => fileInputRef.current?.click()}
               className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-all ${
                 isDragOver
-                  ? "border-[#253C7D] bg-[#253C7D]/5"
-                  : "border-gray-200 hover:border-gray-300 bg-gray-50/50"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-input bg-muted"
               }`}
             >
-              <i className="ri-upload-cloud-2-line text-2xl text-gray-400 mb-1 block" />
-              <p className="text-xs font-bold text-gray-700">
-                Click or drag & drop file here
-              </p>
-              <p className="text-[10px] text-gray-400 mt-0.5">PDF, DOCX, PNG, JPG up to 10MB</p>
+              <i className="ri-upload-cloud-2-line text-2xl text-muted-foreground mb-1 block" />
+              <p className="text-xs font-bold text-foreground">{$ui("Click or drag & drop file here")}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{$ui("PDF, DOCX, PNG, JPG up to 10MB")}</p>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -132,23 +126,20 @@ export const OnboardingDocModal = memo(function OnboardingDocModal({
             </div>
             {selectedFileName && (
               <p className="text-[11px] text-sky-600 font-bold mt-1.5 flex items-center gap-1">
-                <i className="ri-file-line" />
-                Current: {selectedFileName}
+                <i className="ri-file-line" />{$ui("Current:")}{selectedFileName}
               </p>
             )}
           </div>
 
           {/* Notes */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Instructions or Notes
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Instructions or Notes")}</label>
             <textarea
               rows={2}
               value={docForm.notes}
               onChange={(e) => setDocForm({ ...docForm, notes: e.target.value })}
-              placeholder="Instructions for the new hire or internal team..."
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D] resize-none"
+              placeholder={$ui("Instructions for the new hire or internal team...")}
+              className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary resize-none"
             />
           </div>
 
@@ -157,16 +148,14 @@ export const OnboardingDocModal = memo(function OnboardingDocModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={uploading}
-              className="px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
-              {uploading ? "Saving..." : editingDocId ? "Save Changes" : "Add to Checklist"}
+              {uploading ? $ui("Saving...") : editingDocId ? $ui("Save Changes") : $ui("Add to Checklist")}
             </button>
           </div>
         </form>

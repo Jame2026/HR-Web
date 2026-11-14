@@ -1,3 +1,4 @@
+import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Employee } from "../../types";
@@ -14,12 +15,13 @@ export const EmployeeInfoCell = memo(function EmployeeInfoCell({
   fullName,
   employeeCode,
 }: EmployeeInfoCellProps) {
+  const tx = useUiText();
   const initials = [e.first_name?.[0], e.last_name?.[0]].filter(Boolean).join("").toUpperCase() || "?";
 
   return (
-    <td className="py-2.5 px-3">
+    <td className="border-b border-border/70 py-4 px-3">
       <Link to={`/employees/${e.id}`} className="flex items-center gap-2.5 group">
-        <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-center font-bold text-[11px]">
+        <div className="w-10 h-10 rounded-full overflow-hidden bg-muted text-foreground border border-border shrink-0 flex items-center justify-center font-bold text-[11px]">
           {e.avatar_url ? (
             <img src={e.avatar_url} alt="" className="w-full h-full object-cover" />
           ) : (
@@ -27,11 +29,11 @@ export const EmployeeInfoCell = memo(function EmployeeInfoCell({
           )}
         </div>
         <div className="min-w-0">
-          <p className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#253C7D] transition-colors truncate leading-snug text-xs">
+          <p className="font-semibold text-foreground group-hover:text-primary transition-colors truncate leading-snug text-[13px]">
             {fullName}
           </p>
-          <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-            <i className="ri-global-line text-[10px] text-slate-400" />
+          <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded border border-border bg-muted text-[10px] text-foreground font-mono">
+            <i className="ri-global-line text-[10px] text-muted-foreground" />
             <span>{employeeCode || "-"}</span>
           </span>
         </div>
@@ -49,14 +51,15 @@ export const DepartmentLocationCell = memo(function DepartmentLocationCell({
   department,
   siteName,
 }: DepartmentLocationCellProps) {
+  const tx = useUiText();
   return (
-    <td className="py-2.5 px-3">
-      <p className="font-bold text-slate-800 dark:text-slate-100 uppercase text-[11px] truncate">
+    <td className="border-b border-border/70 py-4 px-3">
+      <p className="font-medium text-foreground text-xs truncate">
         {department || "-"}
       </p>
       {siteName ? (
-        <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-          <i className="ri-building-line text-[10px] text-slate-400" />
+        <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded border border-border bg-muted text-[10px] text-foreground font-mono">
+          <i className="ri-building-line text-[10px] text-muted-foreground" />
           <span>{siteName}</span>
         </span>
       ) : null}

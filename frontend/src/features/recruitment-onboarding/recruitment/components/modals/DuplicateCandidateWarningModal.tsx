@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate } from "../../types";
 import type { DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
@@ -26,6 +27,7 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
   onCreateNew,
   merging = false,
 }: DuplicateCandidateWarningModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen || !matchResult.matchedCandidate) return null;
 
   const existing = matchResult.matchedCandidate;
@@ -37,7 +39,7 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col my-auto"
+        className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl border border-border overflow-hidden flex flex-col my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Warning / Match Badge */}
@@ -68,26 +70,21 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
                       : "bg-amber-100 text-amber-900 border border-amber-200"
                   }`}
                 >
-                  {isStrong ? "Strong Match — 100%" : `Possible Duplicate — ${matchResult.matchScore}% Match`}
+                  {isStrong ? $ui("Strong Match — 100%") : $ui("Possible Duplicate — {{value0}}% Match", { value0: (matchResult.matchScore) })}
                 </span>
-                <span className="text-xs font-semibold text-gray-500">
-                  Existing candidate detected in database
-                </span>
+                <span className="text-xs font-semibold text-muted-foreground">{$ui("Existing candidate detected in database")}</span>
               </div>
-              <h3 className="text-lg font-extrabold text-gray-900">
-                {isStrong ? "Existing Candidate Found" : "Potential Duplicate Candidate Profile"}
+              <h3 className="text-lg font-extrabold text-foreground">
+                {isStrong ? $ui("Existing Candidate Found") : $ui("Potential Duplicate Candidate Profile")}
               </h3>
-              <p className="text-xs text-gray-500 leading-relaxed">
-                The uploaded CV matches a candidate profile already registered in your system.
-                <strong> The system never merges automatically</strong> — please select an action below.
-              </p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{$ui("The uploaded CV matches a candidate profile already registered in your system.")}<strong>{" "}{$ui("The system never merges automatically")}</strong>{$ui("— please select an action below.")}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-white/80 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl text-muted-foreground hover:text-foreground hover:bg-white/80 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <i className="ri-close-line text-xl" />
           </button>
@@ -96,12 +93,10 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
         {/* Modal Body */}
         <div className="p-6 space-y-5 overflow-y-auto max-h-[70vh]">
           {/* Match Reason Alerts */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
-            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <i className="ri-shield-check-line text-emerald-600" />
-              Detected Matching Criteria:
-            </p>
-            <ul className="space-y-1.5 text-xs font-semibold text-gray-800">
+          <div className="bg-muted border border-border rounded-2xl p-4">
+            <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <i className="ri-shield-check-line text-emerald-600" />{$ui("Detected Matching Criteria:")}</p>
+            <ul className="space-y-1.5 text-xs font-semibold text-foreground">
               {matchResult.matchReasons.map((reason, idx) => (
                 <li key={idx} className="flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
@@ -117,52 +112,50 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
             <div className="border border-blue-200 bg-blue-50/30 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-blue-100">
                 <span className="text-[11px] font-bold text-blue-800 uppercase tracking-wider flex items-center gap-1">
-                  <i className="ri-database-2-line" /> Existing Candidate in System
-                </span>
+                  <i className="ri-database-2-line" />{$ui("Existing Candidate in System")}</span>
                 <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-extrabold rounded-md uppercase">
-                  {existing.stage || "Registered"}
+                  {existing.stage || $ui("Registered")}
                 </span>
               </div>
 
               <div>
-                <h4 className="text-base font-extrabold text-gray-900">
+                <h4 className="text-base font-extrabold text-foreground">
                   {existing.full_name}
                 </h4>
-                <p className="text-xs text-gray-500 font-medium">
-                  {existing.job_postings?.title || "Master Candidate Record"}
+                <p className="text-xs text-muted-foreground font-medium">
+                  {existing.job_postings?.title || $ui("Master Candidate Record")}
                 </p>
               </div>
 
-              <div className="space-y-1.5 text-xs text-gray-600 font-medium">
+              <div className="space-y-1.5 text-xs text-foreground font-medium">
                 <div className="flex items-center gap-2">
-                  <i className="ri-mail-line text-gray-400 w-4" />
+                  <i className="ri-mail-line text-muted-foreground w-4" />
                   <span className={isStrong && extractedData.email === existing.email ? "font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded" : ""}>
-                    {existing.email || "No email on record"}
+                    {existing.email || $ui("No email on record")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <i className="ri-phone-line text-gray-400 w-4" />
+                  <i className="ri-phone-line text-muted-foreground w-4" />
                   <span className={isStrong && extractedData.phone && existing.phone?.includes(extractedData.phone) ? "font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded" : ""}>
-                    {existing.phone || "No phone on record"}
+                    {existing.phone || $ui("No phone on record")}
                   </span>
                 </div>
                 {existing.education && (
                   <div className="flex items-start gap-2 pt-1">
-                    <i className="ri-graduation-cap-line text-gray-400 w-4 mt-0.5" />
-                    <span className="text-[11px] text-gray-700 line-clamp-2">{existing.education}</span>
+                    <i className="ri-graduation-cap-line text-muted-foreground w-4 mt-0.5" />
+                    <span className="text-[11px] text-foreground line-clamp-2">{existing.education}</span>
                   </div>
                 )}
                 {existing.work_experience && (
                   <div className="flex items-start gap-2 pt-1">
-                    <i className="ri-briefcase-line text-gray-400 w-4 mt-0.5" />
-                    <span className="text-[11px] text-gray-700 line-clamp-2">{existing.work_experience}</span>
+                    <i className="ri-briefcase-line text-muted-foreground w-4 mt-0.5" />
+                    <span className="text-[11px] text-foreground line-clamp-2">{existing.work_experience}</span>
                   </div>
                 )}
                 {(existing.resume_name || (existing.documents && existing.documents.length > 0)) && (
                   <div className="flex items-center gap-2 pt-1.5 border-t border-blue-100/80 text-[11px] text-blue-900 font-bold">
                     <i className="ri-file-pdf-2-line text-rose-500 w-4 shrink-0" />
-                    <span className="truncate" title={existing.resume_name || existing.documents?.[0]?.name}>
-                      CV on record: {existing.resume_name || existing.documents?.[0]?.name}
+                    <span className="truncate" title={existing.resume_name || existing.documents?.[0]?.name}>{$ui("CV on record:")}{existing.resume_name || existing.documents?.[0]?.name}
                     </span>
                   </div>
                 )}
@@ -173,57 +166,53 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
             <div className="border border-purple-200 bg-purple-50/30 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-purple-100">
                 <span className="text-[11px] font-bold text-purple-800 uppercase tracking-wider flex items-center gap-1">
-                  <i className="ri-file-text-line" /> Newly Uploaded CV
-                </span>
-                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-extrabold rounded-md">
-                  Extracted Info
-                </span>
+                  <i className="ri-file-text-line" />{$ui("Newly Uploaded CV")}</span>
+                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-extrabold rounded-md">{$ui("Extracted Info")}</span>
               </div>
 
               <div>
-                <h4 className="text-base font-extrabold text-gray-900">
-                  {extractedData.full_name || "Name not extracted"}
+                <h4 className="text-base font-extrabold text-foreground">
+                  {extractedData.full_name || $ui("Name not extracted")}
                 </h4>
-                <p className="text-xs text-gray-500 font-medium truncate">
-                  {newFile?.name || "Uploaded CV Document"}
+                <p className="text-xs text-muted-foreground font-medium truncate">
+                  {newFile?.name || $ui("Uploaded CV Document")}
                 </p>
               </div>
 
-              <div className="space-y-1.5 text-xs text-gray-600 font-medium">
+              <div className="space-y-1.5 text-xs text-foreground font-medium">
                 <div className="flex items-center gap-2">
-                  <i className="ri-mail-line text-gray-400 w-4" />
+                  <i className="ri-mail-line text-muted-foreground w-4" />
                   <span className={isStrong && extractedData.email === existing.email ? "font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded" : ""}>
-                    {extractedData.email || "Not detected"}
+                    {extractedData.email || $ui("Not detected")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <i className="ri-phone-line text-gray-400 w-4" />
+                  <i className="ri-phone-line text-muted-foreground w-4" />
                   <span className={isStrong && extractedData.phone && existing.phone?.includes(extractedData.phone) ? "font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded" : ""}>
-                    {extractedData.phone || "Not detected"}
+                    {extractedData.phone || $ui("Not detected")}
                   </span>
                 </div>
                 {extractedData.education && (
                   <div className="flex items-start gap-2 pt-1">
-                    <i className="ri-graduation-cap-line text-gray-400 w-4 mt-0.5" />
-                    <span className="text-[11px] text-gray-700 line-clamp-2">{extractedData.education}</span>
+                    <i className="ri-graduation-cap-line text-muted-foreground w-4 mt-0.5" />
+                    <span className="text-[11px] text-foreground line-clamp-2">{extractedData.education}</span>
                   </div>
                 )}
                 {(extractedData.previous_companies?.length || extractedData.previous_positions?.length) ? (
                   <div className="flex items-start gap-2 pt-1">
-                    <i className="ri-briefcase-line text-gray-400 w-4 mt-0.5" />
-                    <span className="text-[11px] text-gray-700 line-clamp-2">
-                      {[
+                    <i className="ri-briefcase-line text-muted-foreground w-4 mt-0.5" />
+                    <span className="text-[11px] text-foreground line-clamp-2">
+                      {$ui([
                         ...(extractedData.previous_positions || []),
                         ...(extractedData.previous_companies || []),
-                      ].join(" · ")}
+                      ].join(" · "))}
                     </span>
                   </div>
                 ) : null}
                 {newFile && (
                   <div className="flex items-center gap-2 pt-1.5 border-t border-purple-100/80 text-[11px] text-purple-900 font-bold">
                     <i className="ri-file-upload-line text-purple-600 w-4 shrink-0" />
-                    <span className="truncate" title={newFile.name}>
-                      Uploading: {newFile.name}
+                    <span className="truncate" title={newFile.name}>{$ui("Uploading:")}{newFile.name}
                     </span>
                   </div>
                 )}
@@ -233,12 +222,12 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
 
           {/* Fields Checked Table */}
           {matchResult.fieldMatches.length > 0 && (
-            <div className="border border-gray-100 rounded-2xl overflow-hidden">
-              <div className="bg-gray-50 px-4 py-2 border-b border-gray-100 flex items-center justify-between text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                <span>Field Checked</span>
-                <span>Match Status</span>
+            <div className="border border-border rounded-2xl overflow-hidden">
+              <div className="bg-muted px-4 py-2 border-b border-border flex items-center justify-between text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                <span>{$ui("Field Checked")}</span>
+                <span>{$ui("Match Status")}</span>
               </div>
-              <div className="divide-y divide-gray-100 text-xs">
+              <div className="divide-y divide-border text-xs">
                 {matchResult.fieldMatches.map((f, i) => (
                   <div key={i} className="px-4 py-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -247,15 +236,14 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
                       ) : (
                         <i className="ri-close-circle-line text-gray-300 text-base" />
                       )}
-                      <span className="font-semibold text-gray-800">{f.label}</span>
+                      <span className="font-semibold text-foreground">{$ui(f.label)}</span>
                     </div>
                     <div>
                       {f.isMatched ? (
-                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[11px]">
-                          Matched {f.scoreContribution ? `(${f.scoreContribution})` : ""}
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[11px]">{$ui("Matched")}{f.scoreContribution ? $ui("({{value0}})", { value0: (f.scoreContribution) }) : ""}
                         </span>
                       ) : (
-                        <span className="text-gray-400 text-[11px]">Different</span>
+                        <span className="text-muted-foreground text-[11px]">{$ui("Different")}</span>
                       )}
                     </div>
                   </div>
@@ -266,20 +254,18 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
         </div>
 
         {/* Footer with 3 Required Actions */}
-        <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <div className="text-[11px] text-gray-400 font-medium text-center sm:text-left">
-            Choose how to handle this candidate record.
-          </div>
+        <div className="px-6 py-4 bg-muted border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <div className="text-[11px] text-muted-foreground font-medium text-center sm:text-left">{$ui("Choose how to handle this candidate record.")}</div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
             {/* Action 1: View Candidate */}
             <button
               type="button"
               onClick={() => onViewCandidate(existing.id)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3.5 py-2 rounded-xl border border-border bg-white hover:bg-accent text-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <i className="ri-external-link-line" />
-              <span>View Candidate</span>
+              <span>{$ui("View Candidate")}</span>
             </button>
 
             {/* Action 2: Merge */}
@@ -287,10 +273,10 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
               type="button"
               disabled={merging}
               onClick={() => onMerge(existing.id)}
-              className="px-4 py-2 rounded-xl bg-[#253C7D] hover:bg-[#1f3268] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#253C7D]/20 disabled:opacity-60"
+              className="px-4 py-2 rounded-xl bg-primary hover:bg-[#1f3268] text-primary-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#253C7D]/20 disabled:opacity-60"
             >
               <i className="ri-git-merge-line" />
-              <span>{merging ? "Merging Profile..." : "Merge into Existing"}</span>
+              <span>{merging ? $ui("Merging Profile...") : $ui("Merge into Existing")}</span>
             </button>
 
             {/* Action 3: Create New */}
@@ -300,7 +286,7 @@ export const DuplicateCandidateWarningModal = memo(function DuplicateCandidateWa
               className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <i className="ri-user-add-line" />
-              <span>Create New Record</span>
+              <span>{$ui("Create New Record")}</span>
             </button>
           </div>
         </div>

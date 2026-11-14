@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { NewUserState } from "../types";
 
 interface AddUserAccountTypeBarProps {
@@ -13,21 +14,22 @@ export function AddUserAccountTypeBar({
   setNewUser,
   onSwitchAccountType,
 }: AddUserAccountTypeBarProps) {
+  const $ui = useAppUiText();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
       {/* Segmented Account Type Tabs */}
-      <div className="flex items-center gap-1.5 p-0.5 bg-gray-100 dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700">
+      <div className="flex items-center gap-1.5 p-0.5 bg-muted rounded-lg border border-border">
         <button
           type="button"
           onClick={() => onSwitchAccountType("email")}
           className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
             accountType === "email"
-              ? "bg-white dark:bg-slate-900 text-[#253C7D] dark:text-sky-400 shadow-xs"
-              : "text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
+              ? "bg-white text-primary dark:text-sky-400 shadow-xs"
+              : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
           }`}
         >
           <i className="ri-mail-line text-xs" />
-          <span>Email Account</span>
+          <span>{$ui("Email Account")}</span>
         </button>
 
         <button
@@ -35,38 +37,38 @@ export function AddUserAccountTypeBar({
           onClick={() => onSwitchAccountType("phone")}
           className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
             accountType === "phone"
-              ? "bg-white dark:bg-slate-900 text-[#253C7D] dark:text-sky-400 shadow-xs"
-              : "text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
+              ? "bg-white text-primary dark:text-sky-400 shadow-xs"
+              : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
           }`}
         >
           <i className="ri-phone-line text-xs" />
-          <span>Phone Account</span>
+          <span>{$ui("Phone Account")}</span>
         </button>
       </div>
 
       {/* Invite Delivery Option */}
       {accountType === "email" ? (
-        <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-gray-600 dark:text-slate-300">
+        <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-foreground">
           <input
             type="checkbox"
             id="sendInvite"
             checked={newUser.sendInvite}
             onChange={(e) => setNewUser((p) => ({ ...p, sendInvite: e.target.checked }))}
-            className="rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+            className="rounded border-input text-primary focus:ring-0 cursor-pointer"
           />
-          <span>Send invitation email to set password</span>
+          <span>{$ui("Send invitation email to set password")}</span>
         </label>
       ) : (
-        <div className="flex items-center gap-4 text-xs text-gray-600 dark:text-slate-300">
+        <div className="flex items-center gap-4 text-xs text-foreground">
           <label className="flex items-center gap-1.5 cursor-pointer select-none">
             <input
               type="radio"
               name="phoneAccountMode"
               checked={newUser.sendInvite}
               onChange={() => setNewUser((p) => ({ ...p, sendInvite: true }))}
-              className="text-[#253C7D] focus:ring-0 cursor-pointer"
+              className="text-primary focus:ring-0 cursor-pointer"
             />
-            <span>Invite via Telegram link</span>
+            <span>{$ui("Invite via Telegram link")}</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer select-none">
             <input
@@ -74,9 +76,9 @@ export function AddUserAccountTypeBar({
               name="phoneAccountMode"
               checked={!newUser.sendInvite}
               onChange={() => setNewUser((p) => ({ ...p, sendInvite: false }))}
-              className="text-[#253C7D] focus:ring-0 cursor-pointer"
+              className="text-primary focus:ring-0 cursor-pointer"
             />
-            <span>Set password manually</span>
+            <span>{$ui("Set password manually")}</span>
           </label>
         </div>
       )}

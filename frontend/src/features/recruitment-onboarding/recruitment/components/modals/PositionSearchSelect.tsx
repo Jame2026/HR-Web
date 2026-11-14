@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useRef } from "react";
 
 export interface PositionOption {
@@ -22,6 +23,7 @@ export function PositionSearchSelect({
   placeholder = "Select or search position from Org...",
   required = false,
 }: Props) {
+  const $ui = useAppUiText();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -71,14 +73,14 @@ export function PositionSearchSelect({
           setOpen((prev) => !prev);
           if (!open) setTimeout(() => inputRef.current?.focus(), 50);
         }}
-        className={`w-full pl-8 pr-7 py-1.5 bg-slate-50/70 hover:bg-white border ${
-          open ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200"
-        } rounded-xl text-xs font-semibold text-slate-800 transition-all cursor-pointer flex items-center justify-between select-none shadow-2xs`}
+        className={`w-full pl-8 pr-7 py-1.5 bg-muted hover:bg-white border ${
+          open ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-border"
+        } rounded-xl text-xs font-semibold text-foreground transition-all cursor-pointer flex items-center justify-between select-none shadow-2xs`}
       >
-        <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs">
+        <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted-foreground text-xs">
           <i className="ri-briefcase-line" />
         </div>
-        <span className={`truncate ${value ? "text-slate-900 font-bold" : "text-slate-400 font-medium"}`}>
+        <span className={`truncate ${value ? "text-foreground font-bold" : "text-muted-foreground font-medium"}`}>
           {value || placeholder}
         </span>
         <div className="absolute inset-y-0 right-0 pr-3 flex items-center gap-1">
@@ -86,22 +88,22 @@ export function PositionSearchSelect({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onChange(""); setQuery(""); }}
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+              className="text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
             >
               <i className="ri-close-circle-fill text-xs" />
             </button>
           )}
-          <i className={`ri-arrow-down-s-line text-slate-400 text-xs transition-transform ${open ? "rotate-180 text-blue-600" : ""}`} />
+          <i className={`ri-arrow-down-s-line text-muted-foreground text-xs transition-transform ${open ? "rotate-180 text-blue-600" : ""}`} />
         </div>
       </div>
 
       {required && <input type="text" value={value} onChange={() => {}} required className="sr-only" tabIndex={-1} />}
 
       {open && (
-        <div className="absolute z-50 mt-1.5 w-full bg-white border border-slate-200/90 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          <div className="p-2.5 border-b border-slate-100 bg-slate-50/60">
+        <div className="absolute z-50 mt-1.5 w-full bg-white border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="p-2.5 border-b border-border bg-muted">
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground text-xs">
                 <i className="ri-search-line" />
               </div>
               <input
@@ -110,21 +112,21 @@ export function PositionSearchSelect({
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setHighlight(0); }}
                 onKeyDown={handleKeyDown}
-                placeholder="Search position name..."
-                className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 font-medium"
+                placeholder={$ui("Search position name...")}
+                className="w-full pl-8 pr-3 py-1.5 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 font-medium"
               />
             </div>
           </div>
 
-          <div className="px-3 py-1.5 bg-slate-50/40 border-b border-slate-100 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            <span>Organization Positions</span>
-            <span>{filtered.length} available</span>
+          <div className="px-3 py-1.5 bg-muted border-b border-border flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span>{$ui("Organization Positions")}</span>
+            <span>{filtered.length}{" "}{$ui("available")}</span>
           </div>
 
           <div className="max-h-56 overflow-y-auto py-1 divide-y divide-slate-50">
             {filtered.length === 0 ? (
               <div className="p-4 text-center">
-                <p className="text-xs text-slate-500 font-medium">No position matches "{query}".</p>
+                <p className="text-xs text-muted-foreground font-medium">{$ui("No position matches \"")}{query}".</p>
                 {query.trim() && (
                   <button
                     type="button"
@@ -132,7 +134,7 @@ export function PositionSearchSelect({
                     className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg text-xs font-bold cursor-pointer"
                   >
                     <i className="ri-add-line" />
-                    <span>Use "{query.trim()}" as custom title</span>
+                    <span>{$ui("Use \"")}{$ui(query.trim())}{$ui("\" as custom title")}</span>
                   </button>
                 )}
               </div>
@@ -150,12 +152,12 @@ export function PositionSearchSelect({
                       isSelected
                         ? "bg-blue-50/80 text-blue-700 font-bold"
                         : i === highlight
-                        ? "bg-slate-50 text-slate-900 font-semibold"
-                        : "text-slate-700 hover:bg-slate-50/60 font-medium"
+                        ? "bg-muted text-foreground font-semibold"
+                        : "text-foreground hover:bg-accent font-medium"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 ${isSelected ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                      <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 ${isSelected ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"}`}>
                         <i className="ri-user-star-line" />
                       </div>
                       <span className="text-xs truncate">{pos.name}</span>

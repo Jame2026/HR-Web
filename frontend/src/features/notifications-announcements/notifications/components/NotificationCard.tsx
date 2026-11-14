@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Notification } from "../types";
 import { TYPE_CONFIG, SOURCE_LABELS, getCanonicalEventBadge } from "../constants";
@@ -23,6 +24,7 @@ export const NotificationCard = memo(function NotificationCard({
   onMarkRead,
   onDeleteNotification,
 }: NotificationCardProps) {
+  const $ui = useAppUiText();
   const cfg = TYPE_CONFIG[notification.type] || TYPE_CONFIG.info;
   const canonicalBadge = getCanonicalEventBadge(notification.title, notification.message);
   const cleanTitle = stripEmojis(notification.title);
@@ -38,7 +40,7 @@ export const NotificationCard = memo(function NotificationCard({
           ? "bg-blue-50/60"
           : !notification.is_read
           ? "bg-blue-50/15 hover:bg-blue-50/30"
-          : "bg-white hover:bg-slate-50/70"
+          : "bg-white hover:bg-accent"
       }`}
     >
       {/* Checkbox & Unread Dot */}
@@ -48,12 +50,12 @@ export const NotificationCard = memo(function NotificationCard({
             type="checkbox"
             checked={isSelected}
             onChange={() => onToggleSelect(notification.id)}
-            className="w-3.5 h-3.5 rounded text-[#253C7D] border-slate-300 focus:ring-[#253C7D] cursor-pointer"
+            className="w-3.5 h-3.5 rounded text-primary border-input focus:ring-primary cursor-pointer"
           />
         )}
         <div className="w-1.5 h-1.5 flex items-center justify-center">
           {!notification.is_read && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#253C7D]" title="Unread" />
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" title={$ui("Unread")} />
           )}
         </div>
       </div>
@@ -68,28 +70,28 @@ export const NotificationCard = memo(function NotificationCard({
         <div className="flex items-center gap-1.5 flex-wrap">
           <p
             className={`text-xs ${
-              !notification.is_read ? "font-semibold text-slate-900" : "font-medium text-slate-700"
+              !notification.is_read ? "font-semibold text-foreground" : "font-medium text-foreground"
             }`}
           >
-            {cleanTitle}
+            {$ui(cleanTitle)}
           </p>
           {canonicalBadge && (
             <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border flex items-center gap-1 ${canonicalBadge.color}`}>
               <i className={`${canonicalBadge.icon} text-[10px]`} />
-              <span>{canonicalBadge.label}</span>
+              <span>{$ui(canonicalBadge.label)}</span>
             </span>
           )}
-          <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200/60">
+          <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted text-foreground border border-border">
             {SOURCE_LABELS[notification.source] || notification.source}
           </span>
         </div>
 
-        <p className={`text-xs mt-1 leading-relaxed ${!notification.is_read ? "text-slate-600" : "text-slate-400"}`}>
-          {cleanMessage}
+        <p className={`text-xs mt-1 leading-relaxed ${!notification.is_read ? "text-foreground" : "text-muted-foreground"}`}>
+          {$ui(cleanMessage)}
         </p>
 
-        <p className="text-[10px] text-slate-400 mt-1 font-medium">
-          {relativeTime(notification.created_at)}
+        <p className="text-[10px] text-muted-foreground mt-1 font-medium">
+          {$ui(relativeTime(notification.created_at))}
         </p>
       </div>
 
@@ -98,21 +100,21 @@ export const NotificationCard = memo(function NotificationCard({
         {!notification.is_read && (
           <button
             onClick={() => onMarkRead(notification.id)}
-            className="p-1 rounded text-slate-400 hover:text-[#253C7D] hover:bg-slate-100 transition-colors cursor-pointer"
-            title="Mark as read"
+            className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-accent transition-colors cursor-pointer"
+            title={$ui("Mark as read")}
           >
             <i className="ri-mail-open-line text-xs" />
           </button>
         )}
         <button
           onClick={() => onDeleteNotification(notification.id)}
-          className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-          title="Delete"
+          className="p-1 rounded text-muted-foreground hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          title={$ui("Delete")}
         >
           <i className="ri-delete-bin-line text-xs" />
         </button>
         {isNavigable && (
-          <i className="ri-arrow-right-s-line text-slate-300 group-hover:text-slate-500 text-sm transition-colors" />
+          <i className="ri-arrow-right-s-line text-slate-300 group-hover:text-muted-foreground text-sm transition-colors" />
         )}
       </div>
     </div>

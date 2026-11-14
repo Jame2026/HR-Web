@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { ITTabType } from "../types";
 
@@ -14,6 +15,7 @@ export const ITHeader = memo(function ITHeader({
   onOpenSettings,
   tab = "assets",
 }: ITHeaderProps) {
+  const $ui = useAppUiText();
   const [showAssetMenu, setShowAssetMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -31,18 +33,18 @@ export const ITHeader = memo(function ITHeader({
     <div className="flex items-center justify-between gap-4 mb-4 select-none">
       {/* Title matching Screenshot 1 */}
       <div>
-        <h1 className="text-xl font-medium text-slate-700 tracking-tight">
+        <h1 className="text-xl font-medium text-foreground tracking-tight">
           {tab === "assets"
-            ? "Asset Inventory"
+            ? $ui("Asset Inventory")
             : tab === "categories"
-            ? "Asset Categories"
+            ? $ui("Asset Categories")
             : tab === "tickets"
-            ? "Helpdesk Tickets"
+            ? $ui("Helpdesk Tickets")
             : tab === "stationery"
-            ? "Stationery & Supplies"
+            ? $ui("Stationery & Supplies")
             : tab === "settings"
-            ? "Setting"
-            : "Enterprise Security"}
+            ? $ui("Setting")
+            : $ui("Enterprise Security")}
         </h1>
       </div>
 
@@ -53,16 +55,16 @@ export const ITHeader = memo(function ITHeader({
             <button
               type="button"
               onClick={() => setShowAssetMenu((prev) => !prev)}
-              className="inline-flex items-center gap-2 bg-[#253C7D] hover:bg-[#1E2E5D] text-white px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-all shadow-2xs cursor-pointer active:scale-98"
+              className="inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-all shadow-2xs cursor-pointer active:scale-98"
             >
-              <span>Asset Inventory</span>
+              <span>{$ui("Asset Inventory")}</span>
               <i className="ri-arrow-down-s-line text-xs ml-0.5" />
             </button>
 
             {showAssetMenu && (
-              <div className="absolute right-0 mt-2 w-52 bg-white rounded-md shadow-xl border border-slate-200/90 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+              <div className="absolute right-0 mt-2 w-52 bg-white rounded-md shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
                 {/* Popover Triangle Arrow Pointer */}
-                <div className="absolute -top-1.5 right-6 w-3 h-3 bg-white border-t border-l border-slate-200/90 rotate-45 z-40" />
+                <div className="absolute -top-1.5 right-6 w-3 h-3 bg-white border-t border-l border-border rotate-45 z-40" />
 
                 <button
                   type="button"
@@ -70,10 +72,10 @@ export const ITHeader = memo(function ITHeader({
                     onOpenAssetModal();
                     setShowAssetMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium relative z-50 cursor-pointer"
+                  className="w-full px-4 py-2 text-left text-foreground hover:bg-accent flex items-center gap-2.5 font-medium relative z-50 cursor-pointer"
                 >
-                  <i className="ri-add-circle-line text-slate-500 text-base" />
-                  <span className="text-slate-700 text-xs">Create Asset Inventory</span>
+                  <i className="ri-add-circle-line text-muted-foreground text-base" />
+                  <span className="text-foreground text-xs">{$ui("Create Asset Inventory")}</span>
                 </button>
 
                 {onOpenSettings && (
@@ -83,10 +85,10 @@ export const ITHeader = memo(function ITHeader({
                       onOpenSettings();
                       setShowAssetMenu(false);
                     }}
-                    className="w-full px-4 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium relative z-50 cursor-pointer"
+                    className="w-full px-4 py-2 text-left text-foreground hover:bg-accent flex items-center gap-2.5 font-medium relative z-50 cursor-pointer"
                   >
-                    <i className="ri-settings-3-line text-slate-500 text-base" />
-                    <span className="text-slate-700 text-xs">Setting</span>
+                    <i className="ri-settings-3-line text-muted-foreground text-base" />
+                    <span className="text-foreground text-xs">{$ui("Setting")}</span>
                   </button>
                 )}
               </div>

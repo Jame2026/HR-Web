@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
 
@@ -6,10 +7,11 @@ interface ProfileApplicationHistoryProps {
 }
 
 export function ProfileApplicationHistory({ applications }: ProfileApplicationHistoryProps) {
+  const $ui = useAppUiText();
   const [showHistory, setShowHistory] = useState(true);
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-4">
+    <div className="bg-white rounded-3xl border border-border p-6 shadow-2xs space-y-4">
       <div
         onClick={() => setShowHistory(!showHistory)}
         className="flex items-center justify-between cursor-pointer select-none"
@@ -19,23 +21,21 @@ export function ProfileApplicationHistory({ applications }: ProfileApplicationHi
             <i className="ri-history-line text-[16px]"></i>
           </div>
           <div>
-            <h4 className="text-[14px] font-bold text-gray-900">
-              Application & Outcome History
-            </h4>
-            <p className="text-[12px] text-gray-500">
+            <h4 className="text-[14px] font-bold text-foreground">{$ui("Application & Outcome History")}</h4>
+            <p className="text-[12px] text-muted-foreground">
               {applications.length > 0
-                ? `${applications.length} recorded application${applications.length > 1 ? "s" : ""} across hiring pipelines`
-                : "All historical job submissions linked to your candidate ID"}
+                ? $ui("{{value0}} recorded application{{value1}} across hiring pipelines", { value0: (applications.length), value1: (applications.length > 1 ? "s" : "") })
+                : $ui("All historical job submissions linked to your candidate ID")}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[#253C7D] bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
-            {applications.length} Record{applications.length !== 1 ? "s" : ""}
+          <span className="text-xs font-bold text-primary bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+            {applications.length}{" "}{$ui("Record")}{applications.length !== 1 ? "s" : ""}
           </span>
           <i
-            className={`ri-arrow-down-s-line text-lg text-gray-400 transition-transform ${
+            className={`ri-arrow-down-s-line text-lg text-muted-foreground transition-transform ${
               showHistory ? "rotate-180" : ""
             }`}
           ></i>
@@ -48,37 +48,36 @@ export function ProfileApplicationHistory({ applications }: ProfileApplicationHi
             applications.map((app) => (
               <div
                 key={app.id}
-                className="p-4 bg-gray-50/80 hover:bg-slate-50 border border-gray-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                className="p-4 bg-muted hover:bg-accent border border-border rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-bold text-gray-900">
-                      {app.job_posting?.title || "Direct Candidate Submission"}
+                    <span className="text-[14px] font-bold text-foreground">
+                      {app.job_posting?.title || $ui("Direct Candidate Submission")}
                     </span>
                     {app.job_posting?.department && (
-                      <span className="text-[11px] font-semibold text-gray-500 bg-white px-2 py-0.5 rounded-md border border-gray-200">
+                      <span className="text-[11px] font-semibold text-muted-foreground bg-white px-2 py-0.5 rounded-md border border-border">
                         {app.job_posting.department}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 text-[11px] text-gray-400">
-                    <span>
-                      Applied:{" "}
-                      <strong className="text-gray-600">
-                        {formatDMY(app.applied_at)}
+                  <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                    <span>{$ui("Applied:")}{" "}
+                      <strong className="text-foreground">
+                        {$ui(formatDMY(app.applied_at))}
                       </strong>
                     </span>
                     {app.source && (
                       <>
-                        <span>&middot;</span>
-                        <span>Via {app.source}</span>
+                        <span>{$ui("&middot;")}</span>
+                        <span>{$ui("Via")}{" "}{app.source}</span>
                       </>
                     )}
                   </div>
 
                   {app.notes && (
-                    <p className="text-[12px] text-gray-600 italic bg-white/70 p-2 rounded-xl border border-gray-200/50 mt-1">
+                    <p className="text-[12px] text-foreground italic bg-white/70 p-2 rounded-xl border border-border mt-1">
                       "{app.notes}"
                     </p>
                   )}
@@ -95,24 +94,20 @@ export function ProfileApplicationHistory({ applications }: ProfileApplicationHi
                           ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                           : app.outcome === "rejected"
                           ? "bg-rose-100 text-rose-800 border border-rose-200"
-                          : "bg-slate-200 text-slate-700 border border-slate-300"
+                          : "bg-slate-200 text-foreground border border-input"
                       }`}
                     >
-                      {app.outcome.replace("_", " ")}
+                      {$ui(app.outcome.replace("_", " "))}
                     </span>
                   )}
                 </div>
               </div>
             ))
           ) : (
-            <div className="p-6 text-center bg-gray-50/50 border border-dashed border-gray-200 rounded-2xl">
+            <div className="p-6 text-center bg-muted border border-dashed border-border rounded-2xl">
               <i className="ri-inbox-line text-2xl text-gray-300 mb-1 block"></i>
-              <p className="text-[12px] font-medium text-gray-500">
-                No previous recruitment applications linked yet.
-              </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                When you apply or get considered for vacancies, records will automatically appear here.
-              </p>
+              <p className="text-[12px] font-medium text-muted-foreground">{$ui("No previous recruitment applications linked yet.")}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("When you apply or get considered for vacancies, records will automatically appear here.")}</p>
             </div>
           )}
         </div>

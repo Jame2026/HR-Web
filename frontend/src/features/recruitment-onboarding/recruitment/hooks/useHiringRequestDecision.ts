@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -41,10 +42,10 @@ export function useHiringRequestDecision({
           `/recruitment/hiring-requests/${encodeURIComponent(requestId)}/assignment`,
           { employeeId: hrId }
         );
-        toast("Recruiter Updated", hrName ? `Assigned to ${hrName}.` : "Recruiter unassigned.", "success");
+        toast(appUiText("Recruiter Updated"), hrName ? appUiText("Assigned to {{value0}}.", { value0: (hrName) }) : appUiText("Recruiter unassigned."), "success");
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to update recruiter assignment", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to update recruiter assignment"), "error");
       }
     },
     [loadData]
@@ -58,7 +59,7 @@ export function useHiringRequestDecision({
       const isChairmanOrSuper = Boolean(canChairmanApprove || isSuperAdmin);
 
       if (decisionAction === "rejected" && !rejectionReason.trim()) {
-        toast("Validation", "Please specify a reason for rejection.", "error");
+        toast(appUiText("Validation"), appUiText("Please specify a reason for rejection."), "error");
         return;
       }
 
@@ -83,7 +84,7 @@ export function useHiringRequestDecision({
         setDecisionModal(false);
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to process requisition decision", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to process requisition decision"), "error");
       } finally {
         setProcessingDecision(false);
       }

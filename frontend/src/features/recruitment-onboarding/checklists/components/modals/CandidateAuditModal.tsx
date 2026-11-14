@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OnboardingHire } from "../../types";
 import { getHireName } from "../../checklistUtils";
@@ -17,6 +18,7 @@ export const CandidateAuditModal = memo(function CandidateAuditModal({
   hireAuditLogs,
   loadingAuditLogs,
 }: CandidateAuditModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen || !selectedHire) return null;
 
   return (
@@ -25,38 +27,35 @@ export const CandidateAuditModal = memo(function CandidateAuditModal({
       <div className="relative w-full max-w-xl bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150 max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-base font-extrabold text-gray-900">Candidate Onboarding History</h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Audit log for <span className="text-[#253C7D] font-bold">{getHireName(selectedHire)}</span>
+            <h3 className="text-base font-extrabold text-foreground">{$ui("Candidate Onboarding History")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{$ui("Audit log for")}<span className="text-primary font-bold">{$ui(getHireName(selectedHire))}</span>
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
         {loadingAuditLogs ? (
-          <div className="py-12 text-center text-xs text-gray-400">Loading audit history...</div>
+          <div className="py-12 text-center text-xs text-muted-foreground">{$ui("Loading audit history...")}</div>
         ) : hireAuditLogs.length === 0 ? (
-          <div className="py-12 text-center text-xs text-gray-400">
-            No audit records recorded for this candidate yet.
-          </div>
+          <div className="py-12 text-center text-xs text-muted-foreground">{$ui("No audit records recorded for this candidate yet.")}</div>
         ) : (
-          <div className="space-y-3 divide-y divide-gray-100">
+          <div className="space-y-3 divide-y divide-border">
             {hireAuditLogs.map((log) => (
               <div key={log.id} className="pt-3 first:pt-0 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-gray-900 capitalize">
-                    {log.action} &middot; {log.actor_name || "Admin"}
+                  <span className="font-extrabold text-foreground capitalize">
+                    {log.action}{" "}{$ui("&middot;")}{" "}{log.actor_name || $ui("Admin")}
                   </span>
-                  <span className="text-[10px] text-gray-400">
+                  <span className="text-[10px] text-muted-foreground">
                     {new Date(log.created_at).toLocaleString()}
                   </span>
                 </div>
-                <p className="text-gray-600 mt-0.5">{log.description}</p>
+                <p className="text-foreground mt-0.5">{log.description}</p>
               </div>
             ))}
           </div>

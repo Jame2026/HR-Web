@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { uiText as appUiText } from "@/i18n/ui-text";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -97,7 +98,7 @@ export function useLogin() {
       setIsLocked(true);
       setLockoutSeconds(currentStatus.remainingSeconds);
       setError(
-        `Too many failed login attempts. Please wait ${formatLockoutTimer(currentStatus.remainingSeconds)} before trying again.`
+        appUiText("Too many failed login attempts. Please wait {{value0}} before trying again.", { value0: (formatLockoutTimer(currentStatus.remainingSeconds)) })
       );
       return;
     }
@@ -146,7 +147,7 @@ export function useLogin() {
           setAttemptsRemaining(outcome.attemptsRemaining);
           setError(outcome.message);
         } else {
-          setError(err.message || "Invalid email, phone number, or password");
+          setError(err.message || appUiText("Invalid email, phone number, or password"));
         }
       }
     } finally {
@@ -163,7 +164,7 @@ export function useLogin() {
       await verifyOTP(email, code, password, rememberDevice);
       navigate("/self-service");
     } catch (err: any) {
-      setError(err.message || "Invalid verification code");
+      setError(err.message || appUiText("Invalid verification code"));
       setOtp(["", "", "", "", "", ""]);
       otpInputRef.current[0]?.focus();
     } finally {
@@ -206,7 +207,7 @@ export function useLogin() {
       if (err.telegramNotConnected || err.botUrl) {
         setTelegramBotUrl(err.botUrl || "https://t.me/HRM_OPS_bot?start=connect");
       } else {
-        setError(err.message || "Failed to resend code");
+        setError(err.message || appUiText("Failed to resend code"));
       }
     }
   };

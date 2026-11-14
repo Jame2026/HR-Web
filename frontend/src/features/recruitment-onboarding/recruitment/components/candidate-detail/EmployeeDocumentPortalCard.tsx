@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useCallback } from "react";
 import type { Candidate, CandidateDocument, DocumentVerificationStatus } from "../../types";
 import { REQUIRED_DOCUMENT_SLOTS, findSlotDocument, getPortalCompletionStats, type DocumentSlotConfig } from "../../constants/documentPortalConfig";
@@ -19,6 +21,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
   onDeleteDocument,
   onUpdateCandidate,
 }: EmployeeDocumentPortalCardProps) {
+  const $ui = useAppUiText();
   const documents = candidate.documents || [];
   const stats = getPortalCompletionStats(documents);
 
@@ -44,9 +47,9 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
 
         await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
         if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
-        toast("Document Uploaded", `${slot.title} uploaded to AWS S3.`, "success");
+        toast(appUiText("Document Uploaded"), appUiText("{{value0}} uploaded to AWS S3.", { value0: (slot.title) }), "success");
       } catch (err: any) {
-        toast("Upload Error", `Failed to upload ${slot.title}: ${err.message || "Unknown error"}`, "error");
+        toast(appUiText("Upload Error"), appUiText("Failed to upload {{value0}}: {{value1}}", { value0: (slot.title), value1: (err.message || "Unknown error") }), "error");
       }
     },
     [candidate.id, candidate.documents, onUpdateCandidate]
@@ -64,9 +67,9 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
         await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: remainingDocs });
         if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: remainingDocs } : prev));
         if (onDeleteDocument) onDeleteDocument(url);
-        toast("Document Removed", "Document removed from slot.", "success");
+        toast(appUiText("Document Removed"), appUiText("Document removed from slot."), "success");
       } catch (err: any) {
-        toast("Delete Failed", err.message || "Could not delete document", "error");
+        toast(appUiText("Delete Failed"), err.message || appUiText("Could not delete document"), "error");
       }
     },
     [candidate.id, candidate.documents, onUpdateCandidate, onDeleteDocument]
@@ -96,9 +99,9 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
           }).catch((e) => console.error("[notifyDocumentMissing reject] error:", e));
         }
 
-        toast(status === "verified" ? "Document Verified" : status === "rejected" ? "Document Rejected" : "Status Updated", `Document status updated to ${status.replace("_", " ")}.`, status === "rejected" ? "error" : "success");
+        toast(status === "verified" ? appUiText("Document Verified") : status === "rejected" ? appUiText("Document Rejected") : appUiText("Status Updated"), appUiText("Document status updated to {{value0}}.", { value0: (status.replace("_", " ")) }), status === "rejected" ? "error" : "success");
       } catch (err: any) {
-        toast("Update Failed", err.message || "Could not update status", "error");
+        toast(appUiText("Update Failed"), err.message || appUiText("Could not update status"), "error");
       }
     },
     [candidate, onUpdateCandidate]
@@ -112,7 +115,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
   const handleNotifyMissing = useCallback(async () => {
     const missingNames = missingSlots.map((s) => s.title);
     if (missingNames.length === 0) {
-      toast("All Documents Present", "No missing documents detected.", "info");
+      toast(appUiText("All Documents Present"), appUiText("No missing documents detected."), "info");
       return;
     }
     await notifyDocumentMissing({
@@ -121,7 +124,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
       deadline: "Prior to contract finalization",
       businessUnit: candidate.job_postings?.branches?.name || "OPS Solutions Co ., Ltd",
     });
-    toast("Missing Documents Alerted", `Dispatched notification for ${missingNames.length} missing document(s) via In-App & Telegram.`, "success");
+    toast(appUiText("Missing Documents Alerted"), appUiText("Dispatched notification for {{value0}} missing document(s) via In-App & Telegram.", { value0: (missingNames.length) }), "success");
   }, [candidate, missingSlots]);
 
   const handleVerifyAll = useCallback(async () => {
@@ -130,61 +133,61 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
       const updatedDocs = existingDocs.map((d: any) => ({ ...d, verification_status: "verified", reviewed_at: new Date().toISOString() }));
       await api.put(`/recruitment/candidates/${encodeURIComponent(candidate.id)}/documents`, { documents: updatedDocs });
       if (onUpdateCandidate) onUpdateCandidate((prev) => (prev ? { ...prev, documents: updatedDocs } : prev));
-      toast("All Documents Verified", "All uploaded documents marked as Verified.", "success");
+      toast(appUiText("All Documents Verified"), appUiText("All uploaded documents marked as Verified."), "success");
     } catch (err: any) {
-      toast("Verification Failed", err.message || "Could not verify documents", "error");
+      toast(appUiText("Verification Failed"), err.message || appUiText("Could not verify documents"), "error");
     }
   }, [candidate.id, candidate.documents, onUpdateCandidate]);
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-5">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs space-y-5">
       {/* Header with Title & Progress */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700">
+            <div className="w-8 h-8 rounded-sm bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700">
               <i className="ri-folder-shield-2-line text-lg" />
             </div>
-            <h2 className="text-sm sm:text-base font-black text-gray-900 tracking-tight">Employee Document Portal</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">10.1 & 10.2 Document Status</span>
+            <h2 className="text-sm sm:text-base font-black text-foreground tracking-tight">{$ui("Employee Document Portal")}</h2>
+            <span className="px-2 py-0.5 rounded-sm text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">{$ui("10.1 & 10.2 Document Status")}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-1 pl-10">Tracked independently: Missing / Uploaded / Under Review / Verified / Rejected</p>
+          <p className="text-xs text-muted-foreground mt-1 pl-10">{$ui("Tracked independently: Missing / Uploaded / Under Review / Verified / Rejected")}</p>
         </div>
 
         {/* Progress Pill & Breakdown */}
         <div className="sm:text-right shrink-0 space-y-1.5">
-          <div className="flex items-center sm:justify-end gap-2 text-xs font-bold text-gray-800 flex-wrap">
-            <span>Verified:</span>
+          <div className="flex items-center sm:justify-end gap-2 text-xs font-bold text-foreground flex-wrap">
+            <span>{$ui("Verified:")}</span>
             <span className={stats.isAllComplete ? "text-emerald-700 font-extrabold" : "text-blue-700 font-extrabold"}>
-              {stats.verifiedRequired} of {stats.totalRequired} Required ({stats.percentage}%)
+              {stats.verifiedRequired}{" "}{$ui("of")}{" "}{stats.totalRequired}{" "}{$ui("Required (")}{stats.percentage}%)
             </span>
             {missingSlots.length > 0 && (
               <button
                 type="button"
                 onClick={handleNotifyMissing}
-                className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-extrabold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
-                title="Send In-App & Telegram notification for missing required documents"
+                className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-sm text-xs font-extrabold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
+                title={$ui("Send In-App & Telegram notification for missing required documents")}
               >
                 <i className="ri-alarm-warning-line" />
-                <span>Alert Missing ({missingSlots.length})</span>
+                <span>{$ui("Alert Missing (")}{missingSlots.length})</span>
               </button>
             )}
             {!stats.isAllComplete && stats.totalUploaded > 0 && (
               <button
                 type="button"
                 onClick={handleVerifyAll}
-                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-extrabold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
-                title="Mark all uploaded documents as Verified"
+                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-sm text-xs font-extrabold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
+                title={$ui("Mark all uploaded documents as Verified")}
               >
                 <i className="ri-checkbox-circle-line" />
-                <span>Verify All</span>
+                <span>{$ui("Verify All")}</span>
               </button>
             )}
             {stats.totalRejected > 0 && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-extrabold">{stats.totalRejected} Rejected</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-extrabold">{stats.totalRejected}{" "}{$ui("Rejected")}</span>
             )}
           </div>
-          <div className="w-48 sm:w-56 h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-200/60 ml-auto">
+          <div className="w-48 sm:w-56 h-2 bg-muted rounded-sm overflow-hidden border border-border ml-auto">
             <div className={`h-full transition-all duration-500 ${stats.isAllComplete ? "bg-emerald-500" : "bg-blue-600"}`} style={{ width: `${Math.min(100, stats.percentage)}%` }} />
           </div>
         </div>

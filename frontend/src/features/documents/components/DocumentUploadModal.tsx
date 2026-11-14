@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Document, DocumentFolder, DocFormState } from "../types";
 import { DocumentDropzone } from "./DocumentDropzone";
@@ -42,6 +43,7 @@ export const DocumentUploadModal = memo(function DocumentUploadModal({
   onOpenNewFolder,
   onSubmit,
 }: DocumentUploadModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen) return null;
 
   return (
@@ -50,21 +52,21 @@ export const DocumentUploadModal = memo(function DocumentUploadModal({
       onClick={() => !submitting && onClose()}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100/80 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[90vh]"
+        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50/80 to-white flex items-center justify-between shrink-0">
+        <div className="p-5 sm:p-6 border-b border-border bg-gradient-to-r from-gray-50/80 to-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center font-bold text-xl shrink-0 shadow-2xs">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0 shadow-2xs">
               <i className={editingDoc ? "ri-edit-line" : "ri-upload-cloud-line"} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-extrabold text-gray-900">
-                {editingDoc ? "Edit Document Metadata" : "Upload Corporate Document"}
+              <h3 className="text-base sm:text-lg font-extrabold text-foreground">
+                {editingDoc ? $ui("Edit Document Metadata") : $ui("Upload Corporate Document")}
               </h3>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {editingDoc ? "Update document terms and visibility" : "Add new file to corporate repository"}
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {editingDoc ? $ui("Update document terms and visibility") : $ui("Add new file to corporate repository")}
               </p>
             </div>
           </div>
@@ -72,7 +74,7 @@ export const DocumentUploadModal = memo(function DocumentUploadModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -81,16 +83,15 @@ export const DocumentUploadModal = memo(function DocumentUploadModal({
         {/* Form Body */}
         <form onSubmit={onSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Document Title <span className="text-rose-500">*</span>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Document Title")}<span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Employee Code of Conduct & Ethics 2026"
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("e.g. Employee Code of Conduct & Ethics 2026")}
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -117,16 +118,14 @@ export const DocumentUploadModal = memo(function DocumentUploadModal({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 bg-muted hover:bg-accent text-foreground rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={submitting || !form.title.trim()}
-              className="px-5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer disabled:opacity-50"
             >
-              {submitting ? "Saving..." : editingDoc ? "Save Changes" : "Publish Document"}
+              {submitting ? $ui("Saving...") : editingDoc ? $ui("Save Changes") : $ui("Publish Document")}
             </button>
           </div>
         </form>

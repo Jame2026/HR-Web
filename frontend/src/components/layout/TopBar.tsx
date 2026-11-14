@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
-import { useTheme } from "@/app/providers/ThemeContext";
 import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
 import GlobalSearch from "./topbar/GlobalSearch";
 import NotificationDropdown from "./topbar/NotificationDropdown";
 import ProfileDropdown from "./topbar/ProfileDropdown";
+import ThemeToggle from "./topbar/ThemeToggle";
+import LanguageSwitcher from "./topbar/LanguageSwitcher";
+import WorkspaceNavigation from "./topbar/WorkspaceNavigation";
 
 export default function TopBar() {
-  const { isDark, toggleTheme } = useTheme();
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -52,7 +52,6 @@ export default function TopBar() {
     return () => window.removeEventListener("toggle-mobile-drawer", handleToggle);
   }, [setMenuOpen]);
 
-  const textColor = "text-gray-600 hover:text-gray-900 dark:text-slate-300 dark:hover:text-white";
 
   return (
     <>
@@ -70,39 +69,28 @@ export default function TopBar() {
       />
 
       <header
-        className="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/90 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 transition-all duration-300"
+        className="sticky top-0 z-40 bg-card/95 backdrop-blur-xl border-b border-border/80 transition-colors duration-200"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        <div className="flex items-center justify-between px-3 sm:px-4 lg:px-8 py-2.5 sm:py-3">
+        <div className="flex min-h-16 items-center justify-between gap-2 px-3 sm:px-5 lg:px-7 py-2.5">
 
           {/* Left — Mobile Brand & Desktop Nav Links */}
           <div className="flex items-center gap-3">
             {/* Mobile Brand */}
             <div className="topbar-mobile-brand items-center gap-2">
               <div
-                className="w-8 h-8 rounded-lg p-0.5 flex items-center justify-center shadow-xs border border-gray-200 dark:border-white/20 shrink-0"
+                className="w-8 h-8 rounded-sm p-0.5 flex items-center justify-center shadow-xs border border-border shrink-0"
                 style={{ backgroundColor: "#ffffff" }}
               >
                 <img src="/logo-mark.png" alt="HRM_OPS" className="w-full h-full object-contain" />
               </div>
-              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+              <span className="text-sm font-semibold tracking-tight text-foreground">
                 HRM_OPS
               </span>
             </div>
 
             {/* Desktop Nav Links */}
-            <nav className="topbar-desktop-nav items-center gap-5" aria-label="Primary">
-              {can("employees") && (
-                <Link to="/employees" className={`text-[13px] font-medium ${textColor} transition-colors`}>
-                  Employment
-                </Link>
-              )}
-              {can("analytics") && (
-                <Link to="/analytics" className={`text-[13px] font-medium ${textColor} transition-colors`}>
-                  Analytics
-                </Link>
-              )}
-            </nav>
+            <WorkspaceNavigation />
           </div>
 
           {/* Centre — global search (Desktop only) */}
@@ -119,22 +107,10 @@ export default function TopBar() {
             />
           </div>
 
-          {/* Right — theme toggle, notifications, profile */}
+          {/* Right — language, appearance, notifications, profile */}
           <div className="flex items-center gap-2 sm:gap-3">
-
-            {/* Theme toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-pointer flex items-center justify-center"
-              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label="Toggle theme"
-            >
-              {isDark
-                ? <i className="ri-sun-line text-lg text-amber-400 transition-transform duration-300 hover:rotate-45" />
-                : <i className="ri-moon-line text-lg text-slate-700 hover:text-indigo-600 transition-transform duration-300 hover:-rotate-12" />
-              }
-            </button>
+            <LanguageSwitcher />
+            <ThemeToggle />
 
             <NotificationDropdown
               open={notifOpen}

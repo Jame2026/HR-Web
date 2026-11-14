@@ -68,9 +68,9 @@ export const STATUS_CONFIG: Record<
   scheduled: {
     label: "Scheduled",
     short: "SCH",
-    bg: "bg-slate-50 dark:bg-slate-800",
-    text: "text-slate-600 dark:text-slate-300",
-    border: "border-slate-200 dark:border-slate-700",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
     icon: "ri-calendar-check-line",
     dot: "bg-slate-400",
   },

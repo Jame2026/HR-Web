@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useRef } from "react";
 import { MODULES } from "../constants";
 import { toYMD, todayYMD } from "@/lib/date";
@@ -20,40 +21,41 @@ interface ReportPreviewHeaderProps {
 }
 
 export function ReportPreviewHeader(props: ReportPreviewHeaderProps) {
+  const $ui = useAppUiText();
   const { activeModule, config, onDataReady, dateFrom, setDateFrom, dateTo, setDateTo, isDateScoped, reportColumns, reportData } = props;
   const activeModuleInfo = MODULES.find((m) => m.id === activeModule)!;
   const printRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="bg-white border border-gray-100 rounded-xl p-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-gray-100">
+    <div className="bg-white border border-border rounded-xl p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 flex items-center justify-center rounded-xl border ${activeModuleInfo.color}`}>
             <i className={`${activeModuleInfo.icon} text-lg`} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-gray-900">{activeModuleInfo.label}</h2>
+              <h2 className="text-base font-bold text-foreground">{$ui(activeModuleInfo.label)}</h2>
               {isDateScoped && (
-                <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-md bg-muted text-foreground text-[11px] font-semibold">
                   {dateFrom === todayYMD() && dateTo === todayYMD()
-                    ? "Per Day (Today)"
+                    ? $ui("Per Day (Today)")
                     : dateFrom || dateTo
-                      ? `${dateFrom || "Start"} → ${dateTo || "Today"}`
-                      : "All Time"}
+                      ? $ui("{{value0}} → {{value1}}", { value0: (dateFrom || "Start"), value1: (dateTo || "Today") })
+                      : $ui("All Time")}
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              {isDateScoped ? (dateFrom || dateTo ? `${dateFrom || "Start"} → ${dateTo || "Today"}` : "All time") : "Live snapshot"}
-              {reportData.length > 0 && ` · ${reportData.length} records`}
+            <p className="text-xs text-muted-foreground">
+              {isDateScoped ? (dateFrom || dateTo ? $ui("{{value0}} → {{value1}}", { value0: (dateFrom || "Start"), value1: (dateTo || "Today") }) : $ui("All time")) : $ui("Live snapshot")}
+              {reportData.length > 0 && $ui("· {{value0}} records", { value0: (reportData.length) })}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {isDateScoped && (
-            <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200 shadow-2xs">
+            <div className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-border shadow-2xs">
               <button
                 onClick={() => {
                   const t = todayYMD();
@@ -62,12 +64,10 @@ export function ReportPreviewHeader(props: ReportPreviewHeaderProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   dateFrom === todayYMD() && dateTo === todayYMD()
-                    ? "bg-[#253C7D] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-foreground hover:text-foreground hover:bg-white/80"
                 }`}
-              >
-                Per Day
-              </button>
+              >{$ui("Per Day")}</button>
               <button
                 onClick={() => {
                   const w = getWeekRange();
@@ -76,12 +76,10 @@ export function ReportPreviewHeader(props: ReportPreviewHeaderProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   dateFrom === getWeekRange().from && dateTo === getWeekRange().to
-                    ? "bg-[#253C7D] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-foreground hover:text-foreground hover:bg-white/80"
                 }`}
-              >
-                Per Week
-              </button>
+              >{$ui("Per Week")}</button>
               <button
                 onClick={() => {
                   const m = getMonthRange();
@@ -90,12 +88,10 @@ export function ReportPreviewHeader(props: ReportPreviewHeaderProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   dateFrom === getMonthRange().from && dateTo === getMonthRange().to
-                    ? "bg-[#253C7D] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-foreground hover:text-foreground hover:bg-white/80"
                 }`}
-              >
-                Per Month
-              </button>
+              >{$ui("Per Month")}</button>
               <button
                 onClick={() => {
                   setDateFrom("");
@@ -103,12 +99,10 @@ export function ReportPreviewHeader(props: ReportPreviewHeaderProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   !dateFrom && !dateTo
-                    ? "bg-[#253C7D] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-foreground hover:text-foreground hover:bg-white/80"
                 }`}
-              >
-                All Time
-              </button>
+              >{$ui("All Time")}</button>
             </div>
           )}
 

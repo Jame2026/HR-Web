@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Expense, ExpenseStatus } from "../types";
 import { STATUS_CONFIG, CATEGORY_COLORS } from "../constants";
@@ -19,13 +21,14 @@ export const ExpenseCard = memo(function ExpenseCard({
   onEdit,
   onDelete,
 }: ExpenseCardProps) {
+  const $ui = useAppUiText();
   const cfg = STATUS_CONFIG[expense.status] || STATUS_CONFIG.pending;
   const catColor = CATEGORY_COLORS[expense.category] || "#253C7D";
 
   return (
     <div
       onClick={() => onSelect(expense)}
-      className="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
+      className="bg-white rounded-3xl border border-border p-5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
     >
       <div>
         <div className="flex items-start justify-between gap-3 mb-3.5">
@@ -37,51 +40,51 @@ export const ExpenseCard = memo(function ExpenseCard({
               <i className="ri-money-dollar-circle-line" />
             </div>
             <div className="min-w-0">
-              <h4 className="font-extrabold text-gray-900 group-hover:text-[#253C7D] transition-colors truncate text-sm">
+              <h4 className="font-extrabold text-foreground group-hover:text-primary transition-colors truncate text-sm">
                 {expense.category}
               </h4>
-              <p className="text-[11px] text-gray-400 truncate">{expense.branches?.name || "HQ"}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{expense.branches?.name || $ui("HQ")}</p>
             </div>
           </div>
 
           <span
             className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase border shrink-0 ${cfg.bg} ${cfg.text} ${cfg.border}`}
           >
-            {cfg.label}
+            {$ui(cfg.label)}
           </span>
         </div>
 
-        <div className="p-3 bg-gray-50 rounded-2xl space-y-1.5 text-xs mb-3">
+        <div className="p-3 bg-muted rounded-2xl space-y-1.5 text-xs mb-3">
           <div className="flex items-center justify-between">
-            <span className="text-gray-500 text-[11px]">Amount:</span>
-            <span className="font-black text-sm text-[#253C7D]">
-              ${Number(expense.amount).toLocaleString()}
+            <span className="text-muted-foreground text-[11px]">{$ui("Amount:")}</span>
+            <span className="font-black text-sm text-primary">
+              ${$ui(Number(expense.amount).toLocaleString())}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-500 text-[11px]">Date:</span>
-            <span className="font-bold text-gray-800">
-              {new Date(expense.date + "T00:00:00").toLocaleDateString("en-US", {
+            <span className="text-muted-foreground text-[11px]">{$ui("Date:")}</span>
+            <span className="font-bold text-foreground">
+              {$ui(new Date(expense.date + "T00:00:00").toLocaleDateString(getUiLocale("en-US"), {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
-              })}
+              }))}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-500 text-[11px]">Submitted By:</span>
-            <span className="font-semibold text-gray-700 truncate">{expense.submitted_by || "Finance"}</span>
+            <span className="text-muted-foreground text-[11px]">{$ui("Submitted By:")}</span>
+            <span className="font-semibold text-foreground truncate">{expense.submitted_by || $ui("Finance")}</span>
           </div>
         </div>
 
         {expense.description && (
-          <p className="text-[11px] text-gray-500 line-clamp-2 bg-slate-50 p-2 rounded-xl border border-gray-100 mb-2">
+          <p className="text-[11px] text-muted-foreground line-clamp-2 bg-muted p-2 rounded-xl border border-border mb-2">
             {expense.description}
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-gray-100 gap-1.5">
+      <div className="flex items-center justify-between pt-3 border-t border-border gap-1.5">
         {canManage && expense.status === "pending" && (
           <>
             <button
@@ -89,19 +92,15 @@ export const ExpenseCard = memo(function ExpenseCard({
                 e.stopPropagation();
                 onUpdateStatus(expense.id, "approved");
               }}
-              className="flex-1 py-1.5 bg-[#253C7D]/10 hover:bg-[#253C7D]/20 text-[#253C7D] text-xs font-bold rounded-xl transition-colors cursor-pointer text-center"
-            >
-              Approve
-            </button>
+              className="flex-1 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-xl transition-colors cursor-pointer text-center"
+            >{$ui("Approve")}</button>
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 onUpdateStatus(expense.id, "rejected");
               }}
               className="flex-1 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center"
-            >
-              Reject
-            </button>
+            >{$ui("Reject")}</button>
           </>
         )}
 
@@ -112,9 +111,7 @@ export const ExpenseCard = memo(function ExpenseCard({
               onUpdateStatus(expense.id, "paid");
             }}
             className="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center"
-          >
-            Mark as Paid
-          </button>
+          >{$ui("Mark as Paid")}</button>
         )}
 
         {canManage && (
@@ -124,8 +121,8 @@ export const ExpenseCard = memo(function ExpenseCard({
                 e.stopPropagation();
                 onEdit(expense);
               }}
-              className="p-1.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-              title="Edit"
+              className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+              title={$ui("Edit")}
             >
               <i className="ri-edit-line text-sm" />
             </button>
@@ -134,8 +131,8 @@ export const ExpenseCard = memo(function ExpenseCard({
                 e.stopPropagation();
                 onDelete(expense);
               }}
-              className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-              title="Delete"
+              className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+              title={$ui("Delete")}
             >
               <i className="ri-delete-bin-line text-sm" />
             </button>

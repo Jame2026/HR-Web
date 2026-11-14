@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
 import { read as xlsxRead, utils as xlsxUtils, writeFile as xlsxWriteFile } from "xlsx";
 import type { Branch } from "../../types";
@@ -19,10 +20,10 @@ export async function downloadEmployeeTemplate(branches: Branch[]) {
     const wb = xlsxUtils.book_new();
     xlsxUtils.book_append_sheet(wb, ws, "Employee Import Template");
     xlsxWriteFile(wb, "employee_import_template.xlsx");
-    toast("Template Ready", "Downloaded Employee Import template (.xlsx)", "success");
+    toast(appUiText("Template Ready"), appUiText("Downloaded Employee Import template (.xlsx)"), "success");
   } catch (e) {
     console.error(e);
-    toast("Download Failed", "Could not generate Excel template", "error");
+    toast(appUiText("Download Failed"), appUiText("Could not generate Excel template"), "error");
   }
 }
 
@@ -36,7 +37,7 @@ export async function scanSpreadsheetFile(file: File): Promise<{
   const wb = await xlsxRead(buffer, { type: "array" });
 
   if (!wb || !wb.SheetNames || wb.SheetNames.length === 0) {
-    toast("Empty File", "The uploaded file has no sheets.", "error");
+    toast(appUiText("Empty File"), appUiText("The uploaded file has no sheets."), "error");
     return { headers: [], rawRows: [] };
   }
   const firstSheetName = wb.SheetNames[0];
@@ -46,7 +47,7 @@ export async function scanSpreadsheetFile(file: File): Promise<{
   const grid: any[][] = (worksheet?.data as any[][]) || [];
 
   if (!grid || grid.length === 0) {
-    toast("Empty File", "The uploaded sheet contains no data rows.", "error");
+    toast(appUiText("Empty File"), appUiText("The uploaded sheet contains no data rows."), "error");
     return { headers: [], rawRows: [] };
   }
 

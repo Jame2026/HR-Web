@@ -14,13 +14,13 @@ export const STATIONERY_CATEGORY_CONFIG: Record<
   string,
   { label: string; icon: string; color: string; bg: string }
 > = {
-  "Paper & Notebooks": { label: "Paper & Notebooks", icon: "ri-file-paper-2-line", color: "text-[#253C7D]", bg: "bg-[#253C7D]/10" },
+  "Paper & Notebooks": { label: "Paper & Notebooks", icon: "ri-file-paper-2-line", color: "text-primary", bg: "bg-primary/10" },
   "Writing & Pens": { label: "Writing & Pens", icon: "ri-edit-line", color: "text-indigo-600", bg: "bg-indigo-50" },
   "Filing & Binders": { label: "Filing & Binders", icon: "ri-folder-shared-line", color: "text-amber-600", bg: "bg-amber-50" },
   "Desk & Fasteners": { label: "Desk & Fasteners", icon: "ri-attachment-line", color: "text-teal-600", bg: "bg-teal-50" },
   "Printer & Toner": { label: "Printer & Toner", icon: "ri-printer-line", color: "text-purple-600", bg: "bg-purple-50" },
   "Accessories & Badges": { label: "Accessories & Badges", icon: "ri-id-card-line", color: "text-cyan-600", bg: "bg-cyan-50" },
-  "Other Supplies": { label: "Other Supplies", icon: "ri-box-3-line", color: "text-slate-600", bg: "bg-slate-100" },
+  "Other Supplies": { label: "Other Supplies", icon: "ri-box-3-line", color: "text-foreground", bg: "bg-muted" },
 };
 
 export const STATIONERY_STATUS_CONFIG = {

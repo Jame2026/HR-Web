@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
 import { toast } from "@/components/Toast";
 import type { Shift, ShiftAssignment, Employee } from "../../types";
@@ -46,6 +48,7 @@ export const AssignStaffModal = memo(function AssignStaffModal({
   onAssign,
   onOpenEditShift,
 }: AssignStaffModalProps) {
+  const $ui = useAppUiText();
   if (!show || !selectedShift) return null;
 
   const excludeIds = selectedShiftAssignments.map((a) => a.employee_id);
@@ -61,7 +64,7 @@ export const AssignStaffModal = memo(function AssignStaffModal({
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-100">
+      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-border">
         <AssignStaffHeader
           selectedShift={selectedShift}
           selectedShiftAssignments={selectedShiftAssignments}
@@ -76,10 +79,8 @@ export const AssignStaffModal = memo(function AssignStaffModal({
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 shadow-xs">
                 <i className="ri-shield-check-line text-2xl" />
               </div>
-              <h3 className="text-base font-bold text-emerald-900">Shift is 100% Fully Staffed</h3>
-              <p className="text-xs text-emerald-700 mt-1 max-w-md mx-auto">
-                All {selectedShift.capacity} required employee positions are already assigned to this shift.
-              </p>
+              <h3 className="text-base font-bold text-emerald-900">{$ui("Shift is 100% Fully Staffed")}</h3>
+              <p className="text-xs text-emerald-700 mt-1 max-w-md mx-auto">{$ui("All")}{selectedShift.capacity}{$ui("required employee positions are already assigned to this shift.")}</p>
               <div className="mt-4 flex justify-center gap-2">
                 <button
                   type="button"
@@ -87,10 +88,8 @@ export const AssignStaffModal = memo(function AssignStaffModal({
                     onClose();
                     onOpenEditShift(selectedShift);
                   }}
-                  className="px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl hover:bg-[#1F336A] transition-colors cursor-pointer shadow-xs"
-                >
-                  Increase Shift Capacity
-                </button>
+                  className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl hover:bg-[#1F336A] transition-colors cursor-pointer shadow-xs"
+                >{$ui("Increase Shift Capacity")}</button>
               </div>
             </div>
           ) : (
@@ -105,8 +104,8 @@ export const AssignStaffModal = memo(function AssignStaffModal({
               />
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs px-1 text-slate-500">
-                  <span className="font-semibold text-[11px]">{filtered.length} available staff</span>
+                <div className="flex items-center justify-between text-xs px-1 text-muted-foreground">
+                  <span className="font-semibold text-[11px]">{filtered.length}{" "}{$ui("available staff")}</span>
                   {filtered.length > 0 && (
                     <button
                       type="button"
@@ -114,18 +113,18 @@ export const AssignStaffModal = memo(function AssignStaffModal({
                         if (assignEmployeeIds.length === remainingSpots) setAssignEmployeeIds([]);
                         else setAssignEmployeeIds(filtered.map((e) => e.id).slice(0, remainingSpots));
                       }}
-                      className="text-xs font-bold text-[#253C7D] hover:underline cursor-pointer flex items-center gap-1"
+                      className="text-xs font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
                     >
                       <i className="ri-magic-line text-xs" />
-                      <span>{assignEmployeeIds.length === remainingSpots ? "Clear Selection" : `Auto-fill remaining ${remainingSpots} spot(s)`}</span>
+                      <span>{assignEmployeeIds.length === remainingSpots ? $ui("Clear Selection") : $ui("Auto-fill remaining {{value0}} spot(s)", { value0: (remainingSpots) })}</span>
                     </button>
                   )}
                 </div>
 
                 {filtered.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
+                  <div className="py-12 text-center text-muted-foreground bg-muted rounded-2xl border border-dashed border-border">
                     <i className="ri-user-search-line text-3xl mb-1 block" />
-                    <p className="text-xs font-semibold">No available employees found</p>
+                    <p className="text-xs font-semibold">{$ui("No available employees found")}</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[310px] overflow-y-auto overflow-x-hidden pr-1">
@@ -143,7 +142,7 @@ export const AssignStaffModal = memo(function AssignStaffModal({
                           isSlotDisabled={isSlotDisabled}
                           onToggle={() => {
                             if (isSlotDisabled) {
-                              toast("Capacity Reached", `You can only select up to ${remainingSpots} staff members. Deselect one first to swap.`, "info");
+                              toast(appUiText("Capacity Reached"), appUiText("You can only select up to {{value0}} staff members. Deselect one first to swap.", { value0: (remainingSpots) }), "info");
                               return;
                             }
                             if (isChecked) setAssignEmployeeIds(assignEmployeeIds.filter((id) => id !== emp.id));

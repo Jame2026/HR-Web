@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
@@ -51,7 +52,7 @@ export function useShiftData() {
       setEmployees(e || []);
     } catch (err) {
       console.error("Failed to load shift data:", err);
-      toast("Error", "Could not load shift schedules", "error");
+      toast(appUiText("Error"), appUiText("Could not load shift schedules"), "error");
     } finally {
       setLoading(false);
     }

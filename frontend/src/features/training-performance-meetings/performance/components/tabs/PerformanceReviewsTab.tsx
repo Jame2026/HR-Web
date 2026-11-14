@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Review } from "../../types";
 import { PerformanceReviewCard } from "./PerformanceReviewCard";
@@ -32,6 +33,7 @@ export const PerformanceReviewsTab = memo(function PerformanceReviewsTab({
   canManage,
   onStartAppraisal,
 }: PerformanceReviewsTabProps) {
+  const $ui = useAppUiText();
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       <div className={`flex-1 min-w-0 transition-all ${selectedReview ? "lg:max-w-[60%]" : ""}`}>
@@ -40,9 +42,9 @@ export const PerformanceReviewsTab = memo(function PerformanceReviewsTab({
           <select
             value={filterQ}
             onChange={(e) => setFilterQ(e.target.value)}
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Quarters</option>
+            <option value="all">{$ui("All Quarters")}</option>
             <option value="Q1">Q1</option>
             <option value="Q2">Q2</option>
             <option value="Q3">Q3</option>
@@ -51,19 +53,19 @@ export const PerformanceReviewsTab = memo(function PerformanceReviewsTab({
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Status</option>
-            <option value="submitted">Completed / Approved</option>
-            <option value="self_review">Self-Review Submitted</option>
-            <option value="draft">Draft</option>
+            <option value="all">{$ui("All Status")}</option>
+            <option value="submitted">{$ui("Completed / Approved")}</option>
+            <option value="self_review">{$ui("Self-Review Submitted")}</option>
+            <option value="draft">{$ui("Draft")}</option>
           </select>
           <select
             value={filterDept}
             onChange={(e) => setFilterDept(e.target.value)}
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Departments</option>
+            <option value="all">{$ui("All Departments")}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -83,9 +85,9 @@ export const PerformanceReviewsTab = memo(function PerformanceReviewsTab({
           ))}
 
           {reviews.length === 0 && (
-            <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-2xs">
+            <div className="text-center py-16 bg-white rounded-xl border border-border shadow-2xs">
               <i className="ri-file-list-3-line text-4xl text-gray-200" />
-              <p className="text-gray-400 mt-2">No reviews found</p>
+              <p className="text-muted-foreground mt-2">{$ui("No reviews found")}</p>
             </div>
           )}
         </div>

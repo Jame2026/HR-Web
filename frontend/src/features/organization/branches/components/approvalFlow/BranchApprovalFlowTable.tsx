@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BranchApprovalFlowTableProps } from "./types";
 
@@ -8,27 +9,28 @@ export const BranchApprovalFlowTable = memo(function BranchApprovalFlowTable({
   onEditStep,
   onDeleteStep,
 }: BranchApprovalFlowTableProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="w-full overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-t">
+    <div className="w-full overflow-x-auto border border-border rounded-t">
       <table className="w-full text-left text-xs border-collapse">
-        <thead className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold">
+        <thead className="bg-white border-b border-border text-foreground font-semibold">
           <tr>
-            <th className="py-2.5 px-3 w-12 text-center">No.</th>
-            <th className="py-2.5 px-3">Approval condition</th>
-            <th className="py-2.5 px-3">Flow title</th>
-            <th className="py-2.5 px-3">Flow Type</th>
-            <th className="py-2.5 px-3">Description</th>
-            <th className="py-2.5 px-3">Condition</th>
-            <th className="py-2.5 px-3">Step</th>
-            <th className="py-2.5 px-3">Expired hours</th>
-            <th className="py-2.5 px-3 text-center w-28">Display in print</th>
+            <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
+            <th className="py-2.5 px-3">{$ui("Approval condition")}</th>
+            <th className="py-2.5 px-3">{$ui("Flow title")}</th>
+            <th className="py-2.5 px-3">{$ui("Flow Type")}</th>
+            <th className="py-2.5 px-3">{$ui("Description")}</th>
+            <th className="py-2.5 px-3">{$ui("Condition")}</th>
+            <th className="py-2.5 px-3">{$ui("Step")}</th>
+            <th className="py-2.5 px-3">{$ui("Expired hours")}</th>
+            <th className="py-2.5 px-3 text-center w-28">{$ui("Display in print")}</th>
             <th className="py-2.5 px-3 w-16 text-center">
               {canManage && (
                 <button
                   type="button"
                   onClick={onAddStep}
-                  className="text-[#29ABE2] hover:text-sky-600 transition-transform hover:scale-110 cursor-pointer text-base"
-                  title="Add flow step"
+                  className="text-primary hover:text-sky-600 transition-transform hover:scale-110 cursor-pointer text-base"
+                  title={$ui("Add flow step")}
                 >
                   <i className="ri-add-circle-line text-lg" />
                 </button>
@@ -36,36 +38,34 @@ export const BranchApprovalFlowTable = memo(function BranchApprovalFlowTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+        <tbody className="divide-y divide-border bg-white">
           {steps.length === 0 ? (
             <tr>
-              <td colSpan={10} className="py-8 text-center text-slate-400 font-medium text-xs">
-                No records found
-              </td>
+              <td colSpan={10} className="py-8 text-center text-muted-foreground font-medium text-xs">{$ui("No records found")}</td>
             </tr>
           ) : (
             steps.map((st, idx) => (
               <tr
                 key={st.id || idx}
-                className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300 transition-colors"
+                className="hover:bg-accent text-foreground transition-colors"
               >
-                <td className="py-2.5 px-3 text-center text-slate-500">{idx + 1}</td>
-                <td className="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100">
-                  {idx === 0 ? "" : (st.conditionPrefix || st.approvalCondition || "OR")}
+                <td className="py-2.5 px-3 text-center text-muted-foreground">{idx + 1}</td>
+                <td className="py-2.5 px-3 font-bold text-foreground">
+                  {idx === 0 ? "" : (st.conditionPrefix || st.approvalCondition || $ui("OR"))}
                 </td>
-                <td className="py-2.5 px-3">{st.flowTitle || "Notified to"}</td>
-                <td className="py-2.5 px-3">{st.flowType || "Employee"}</td>
+                <td className="py-2.5 px-3">{st.flowTitle || $ui("Notified to")}</td>
+                <td className="py-2.5 px-3">{st.flowType || $ui("Employee")}</td>
                 <td className="py-2.5 px-3">
-                  <span className="px-2.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-normal border border-slate-200/60 dark:border-slate-700">
+                  <span className="px-2.5 py-0.5 rounded bg-muted text-foreground text-xs font-normal border border-border">
                     {st.description}
                   </span>
                 </td>
-                <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">{st.condition || ">=0"}</td>
-                <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">{st.step || 1}</td>
-                <td className="py-2.5 px-3 text-slate-500">{st.expiredHours || ""}</td>
+                <td className="py-2.5 px-3 text-foreground">{st.condition || ">=0"}</td>
+                <td className="py-2.5 px-3 text-foreground">{st.step || 1}</td>
+                <td className="py-2.5 px-3 text-muted-foreground">{st.expiredHours || ""}</td>
                 <td className="py-2.5 px-3 text-center">
                   {st.displayInPrint ? (
-                    <i className="ri-check-line text-slate-500 dark:text-slate-300 font-bold text-sm" />
+                    <i className="ri-check-line text-muted-foreground font-bold text-sm" />
                   ) : (
                     <span className="text-slate-300">—</span>
                   )}
@@ -76,16 +76,16 @@ export const BranchApprovalFlowTable = memo(function BranchApprovalFlowTable({
                       <button
                         type="button"
                         onClick={() => onEditStep(idx)}
-                        className="text-slate-400 hover:text-sky-600 cursor-pointer p-0.5"
-                        title="Edit step"
+                        className="text-muted-foreground hover:text-sky-600 cursor-pointer p-0.5"
+                        title={$ui("Edit step")}
                       >
                         <i className="ri-edit-line text-xs" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onDeleteStep(idx)}
-                        className="text-slate-400 hover:text-rose-600 cursor-pointer p-0.5"
-                        title="Delete step"
+                        className="text-muted-foreground hover:text-rose-600 cursor-pointer p-0.5"
+                        title={$ui("Delete step")}
                       >
                         <i className="ri-delete-bin-line text-xs" />
                       </button>

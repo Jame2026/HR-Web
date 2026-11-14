@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime, calcNetHours } from "../constants";
@@ -17,20 +18,21 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   canManage = false,
   onEditRecord,
 }: AttendanceRowPunchCellProps) {
+  const $ui = useAppUiText();
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
 
   return (
     <td className="py-2.5 px-3 whitespace-nowrap">
-      <div className="flex items-center gap-1.5 text-[11px] text-gray-700 dark:text-slate-300 font-sans">
-        <span className={hasClockIn ? "font-semibold text-gray-900 dark:text-slate-100" : "text-gray-400 dark:text-slate-500"}>
+      <div className="flex items-center gap-1.5 text-[11px] text-foreground font-sans">
+        <span className={hasClockIn ? "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockIn ? formatTime(r.clock_in) : "—"}
         </span>
-        <span className="text-gray-400 text-[10px]">→</span>
-        <span className={hasClockOut ? "font-semibold text-gray-900 dark:text-slate-100" : "text-gray-400 dark:text-slate-500"}>
+        <span className="text-muted-foreground text-[10px]">→</span>
+        <span className={hasClockOut ? "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockOut ? formatTime(r.clock_out) : "—"}
         </span>
         {hasClockIn && hasClockOut && (
-          <span className="text-[10px] font-semibold text-gray-500 dark:text-slate-400">
+          <span className="text-[10px] font-semibold text-muted-foreground">
             ({netHours})
           </span>
         )}
@@ -39,8 +41,8 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
           <button
             type="button"
             onClick={() => onEditRecord(r)}
-            className="p-0.5 text-gray-400 hover:text-[#253C7D] dark:hover:text-sky-400 cursor-pointer rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors ml-0.5"
-            title="Edit Punch"
+            className="p-0.5 text-muted-foreground hover:text-primary dark:hover:text-sky-400 cursor-pointer rounded hover:bg-accent transition-colors ml-0.5"
+            title={$ui("Edit Punch")}
           >
             <i className="ri-edit-line text-[11px]" />
           </button>

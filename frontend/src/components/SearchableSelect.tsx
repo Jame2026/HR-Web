@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 
 export interface SearchableSelectOption {
@@ -24,12 +25,12 @@ export interface SearchableSelectProps {
 
 function getButtonStateClass(disabled: boolean, isOpen: boolean): string {
   if (disabled) {
-    return "opacity-60 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 cursor-not-allowed text-slate-400";
+    return "opacity-60 bg-muted border-border cursor-not-allowed text-muted-foreground";
   }
   if (isOpen) {
-    return "border-[#253C7D] ring-1 ring-[#253C7D] text-slate-900 dark:text-slate-100";
+    return "border-primary ring-1 ring-primary text-foreground";
   }
-  return "border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 text-slate-800 dark:text-slate-200";
+  return "border-input hover:border-slate-400 dark:hover:border-slate-600 text-foreground";
 }
 
 export function SearchableSelect({
@@ -46,6 +47,7 @@ export function SearchableSelect({
   id,
   name,
 }: SearchableSelectProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -130,9 +132,9 @@ export function SearchableSelect({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Clear selected option"
-          className="absolute right-8 top-1/2 z-10 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded cursor-pointer"
-          title="Clear"
+          aria-label={$ui("Clear selected option")}
+          className="absolute right-8 top-1/2 z-10 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 rounded cursor-pointer"
+          title={$ui("Clear")}
         >
           <i aria-hidden="true" className="ri-close-line text-xs" />
         </button>
@@ -144,49 +146,49 @@ export function SearchableSelect({
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
-        className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border rounded text-xs text-left transition-colors cursor-pointer ${getButtonStateClass(disabled, isOpen)} ${buttonClassName ?? ""}`}
+        className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-white border rounded text-xs text-left transition-colors cursor-pointer ${getButtonStateClass(disabled, isOpen)} ${buttonClassName ?? ""}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className={`truncate ${!selectedOption ? "text-slate-400 dark:text-slate-500" : "font-medium"}`}>
+        <span className={`truncate ${!selectedOption ? "text-muted-foreground" : "font-medium"}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <span className="flex items-center gap-1 shrink-0">
           <i
             aria-hidden="true"
-            className={`ri-arrow-down-s-line text-slate-400 transition-transform duration-150 ${
-              isOpen ? "rotate-180 text-[#253C7D] dark:text-sky-400" : ""
+            className={`ri-arrow-down-s-line text-muted-foreground transition-transform duration-150 ${
+              isOpen ? "rotate-180 text-primary dark:text-sky-400" : ""
             }`}
           />
         </span>
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 w-full min-w-[200px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 py-1.5 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
-          <div className="px-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+        <div className="absolute left-0 top-full mt-1 w-full min-w-[200px] bg-white border border-border rounded-xl shadow-xl z-50 py-1.5 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
+          <div className="px-2 pb-1.5 border-b border-border">
             <div className="relative">
-              <i aria-hidden="true" className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+              <i aria-hidden="true" className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
-                aria-label={searchPlaceholder}
+                aria-label={$ui(searchPlaceholder)}
                 onKeyDown={handleKeyDown}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                 }}
-                placeholder={searchPlaceholder}
-                className="w-full pl-7 pr-7 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+                placeholder={$ui(searchPlaceholder)}
+                className="w-full pl-7 pr-7 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={$ui("Clear search")}
                   onClick={() => {
                     setSearchQuery("");
                     searchInputRef.current?.focus();
                   }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <i aria-hidden="true" className="ri-close-circle-fill text-xs" />
                 </button>
@@ -195,20 +197,20 @@ export function SearchableSelect({
           </div>
 
           {filteredOptions.length === 0 ? (
-            <p className="px-3 py-4 text-center text-slate-400 dark:text-slate-500">No matching options found</p>
+            <p className="px-3 py-4 text-center text-muted-foreground">{$ui("No matching options found")}</p>
           ) : (
             <select
               ref={selectRef}
-              aria-label={placeholder}
+              aria-label={$ui(placeholder)}
               size={Math.min(8, Math.max(2, filteredOptions.length))}
               value=""
               onChange={(event) => {
                 const option = filteredOptions[Number(event.target.value)];
                 if (option) handleSelect(option.value);
               }}
-              className="w-full max-h-56 overflow-y-auto bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"
+              className="w-full max-h-56 overflow-y-auto bg-white text-foreground"
             >
-              <option value="" disabled hidden>Select an option</option>
+              <option value="" disabled hidden>{$ui("Select an option")}</option>
               {filteredOptions.map((option, index) => (
                 <option key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`} value={index}>
                   {[option.label, option.badge, option.sublabel].filter(Boolean).join(" · ")}

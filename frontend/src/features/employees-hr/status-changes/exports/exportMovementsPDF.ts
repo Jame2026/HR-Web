@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -142,7 +143,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
 
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
-    alert("Please allow popups to generate the print-ready PDF.");
+    alert(appUiText("Please allow popups to generate the print-ready PDF."));
     return false;
   }
   printWindow.document.open();

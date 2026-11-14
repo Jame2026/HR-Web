@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -27,10 +28,10 @@ export function useCandidateMutations({
         await api.post(`/recruitment/candidates/${encodeURIComponent(id)}/stage`, { stage });
       } catch (error) {
         console.error("Failed to update candidate stage:", error);
-        toast("Error", `Failed to update candidate stage: ${error instanceof Error ? error.message : "Unknown error"}`, "error");
+        toast(appUiText("Error"), appUiText("Failed to update candidate stage: {{value0}}", { value0: (error instanceof Error ? error.message : "Unknown error") }), "error");
         return;
       }
-      toast("Stage updated", `Candidate moved to ${STAGE_CONFIG[stage]?.label || stage}.`, "success");
+      toast(appUiText("Stage updated"), appUiText("Candidate moved to {{value0}}.", { value0: (STAGE_CONFIG[stage]?.label || stage) }), "success");
 
       await dispatchCandidateStageNotification({
         candidateId: id,
@@ -49,10 +50,10 @@ export function useCandidateMutations({
       try {
         await api.post(`/recruitment/candidates/${id}/rating`, { rating });
       } catch {
-        toast("Error", "Failed to save rating", "error");
+        toast(appUiText("Error"), appUiText("Failed to save rating"), "error");
         return;
       }
-      toast("Rating saved", `Candidate rated ${rating}/5.`, "success");
+      toast(appUiText("Rating saved"), appUiText("Candidate rated {{value0}}/5.", { value0: (rating) }), "success");
       loadData();
     },
     [loadData]
@@ -60,14 +61,14 @@ export function useCandidateMutations({
 
   const deleteCandidate = useCallback(
     async (id: string, name: string) => {
-      if (!confirm(`Move candidate "${name}" to Recycle Bin?`)) return;
+      if (!confirm(appUiText("Move candidate \"{{value0}}\" to Recycle Bin?", { value0: (name) }))) return;
       try {
         await api.delete(`/recruitment/candidates/${id}`);
       } catch {
-        toast("Error", "Failed to delete candidate", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete candidate"), "error");
         return;
       }
-      toast("Candidate Deleted", "Candidate sent to Recycle Bin.", "success");
+      toast(appUiText("Candidate Deleted"), appUiText("Candidate sent to Recycle Bin."), "success");
       loadData();
     },
     [loadData]
@@ -111,10 +112,10 @@ export function useCandidateMutations({
           name: item.name, url: item.url, size: item.size, type: item.type,
         });
 
-        toast("Resume uploaded", "Resume attached successfully.", "success");
+        toast(appUiText("Resume uploaded"), appUiText("Resume attached successfully."), "success");
         loadData();
       } catch (err) {
-        toast("Upload failed", err instanceof Error ? err.message : "Could not attach resume", "error");
+        toast(appUiText("Upload failed"), err instanceof Error ? err.message : appUiText("Could not attach resume"), "error");
       } finally {
         setUploadingResume(false);
       }

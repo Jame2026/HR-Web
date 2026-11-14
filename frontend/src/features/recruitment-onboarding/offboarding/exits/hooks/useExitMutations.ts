@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -55,7 +56,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
   // ── Create ──────────────────────────────────────────────────────────────
   const createExit = useCallback(async (form: ExitFormState): Promise<boolean> => {
     if (!form.employee_id || !form.last_working_day) {
-      toast("Validation Error", "Employee and Last Working Day are required.", "error");
+      toast(appUiText("Validation Error"), appUiText("Employee and Last Working Day are required."), "error");
       return false;
     }
     setSaving(true);
@@ -68,14 +69,14 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
     }
 
     if (error) {
-      toast("Error", error.message || "Failed to record exit.", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to record exit."), "error");
       setSaving(false);
       return false;
     }
 
     await asResult(api.post(`/employees/${encodeURIComponent(form.employee_id)}/status`, { status: "inactive" }));
 
-    toast("Exit Recorded", "Employee exit requirement form saved successfully.", "success");
+    toast(appUiText("Exit Recorded"), appUiText("Employee exit requirement form saved successfully."), "success");
     logActivity({
       module: "exit",
       action: "created",
@@ -102,11 +103,11 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
     }
 
     if (error) {
-      toast("Error", error.message || "Failed to update exit record.", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to update exit record."), "error");
       setSaving(false);
       return false;
     }
-    toast("Updated", "Exit record updated successfully.", "success");
+    toast(appUiText("Updated"), appUiText("Exit record updated successfully."), "success");
     logActivity({
       module: "exit",
       action: "updated",
@@ -138,7 +139,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
     }
 
     if (error) {
-      toast("Error", error.message || "Failed to delete exit record.", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to delete exit record."), "error");
       return;
     }
 
@@ -155,7 +156,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
       }
     }
 
-    toast("Deleted", "Exit record removed successfully.", "success");
+    toast(appUiText("Deleted"), appUiText("Exit record removed successfully."), "success");
     logActivity({
       module: "exit",
       action: "deleted",
@@ -175,7 +176,7 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
       return { url: res.url, name: file.name };
     } catch (s3Err: any) {
       console.error("AWS S3 upload error:", s3Err);
-      toast("Upload Failed", s3Err?.message || "Failed to upload document to AWS S3.", "error");
+      toast(appUiText("Upload Failed"), s3Err?.message || appUiText("Failed to upload document to AWS S3."), "error");
       return null;
     }
   }, []);

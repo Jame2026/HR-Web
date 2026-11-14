@@ -1,9 +1,10 @@
+import { getUiLocale } from "@/i18n/locale";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 export const fmtDateTime = (iso?: string | null): string =>
   iso
-    ? new Date(iso).toLocaleString("en-US", {
+    ? new Date(iso).toLocaleString(getUiLocale("en-US"), {
         month: "short",
         day: "numeric",
         year: "numeric",

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
@@ -47,8 +48,8 @@ export function useCandidateDetailStageActions({
       const gate = checkInterviewStageProgressionGate(candidate.stage, stage, candidate, interviews);
       if (!gate.allowed) {
         toast(
-          "Stage Transition Blocked",
-          gate.reason || "Both Interview Schedule and Evaluation forms must be completed before moving forward.",
+          appUiText("Stage Transition Blocked"),
+          gate.reason || appUiText("Both Interview Schedule and Evaluation forms must be completed before moving forward."),
           "warning"
         );
         return;
@@ -58,7 +59,7 @@ export function useCandidateDetailStageActions({
         await api.post(`/recruitment/candidates/${id}/stage`, { stage });
       } catch (error) {
         console.error("Failed to update candidate stage:", error);
-        toast("Error", `Failed to update candidate stage: ${error instanceof Error ? error.message : "Unknown error"}`, "error");
+        toast(appUiText("Error"), appUiText("Failed to update candidate stage: {{value0}}", { value0: (error instanceof Error ? error.message : "Unknown error") }), "error");
         return;
       }
       setCandidate((prev) => (prev ? { ...prev, stage } : prev));
@@ -68,15 +69,15 @@ export function useCandidateDetailStageActions({
           const { error: obErr } = await startOnboardingForCandidate(id, actorName);
           if (obErr) {
             console.error("Failed to create onboarding request:", obErr);
-            toast("Warning", "Stage updated to Hired, but onboarding enrollment encountered an issue: " + (obErr.message || "Unknown error"), "warning");
+            toast(appUiText("Warning"), "Stage updated to Hired, but onboarding enrollment encountered an issue: " + (obErr.message || "Unknown error"), "warning");
           } else {
-            toast("Enrolled in Onboarding", `${candidate.full_name} is now officially enrolled in the Onboarding pipeline.`, "success");
+            toast(appUiText("Enrolled in Onboarding"), appUiText("{{value0}} is now officially enrolled in the Onboarding pipeline.", { value0: (candidate.full_name) }), "success");
           }
         } catch (err: any) {
           console.error("Failed to enroll in onboarding:", err);
         }
       } else {
-        toast("Stage Updated", `Candidate moved to ${STAGE_CONFIG[stage]?.label || stage}.`, "success");
+        toast(appUiText("Stage Updated"), appUiText("Candidate moved to {{value0}}.", { value0: (STAGE_CONFIG[stage]?.label || stage) }), "success");
       }
 
       // Canonical Notification Engine Dispatch
@@ -126,11 +127,11 @@ export function useCandidateDetailStageActions({
       try {
         await api.post(`/recruitment/candidates/${id}/rating`, { rating: star });
       } catch {
-        toast("Error", "Failed to save rating", "error");
+        toast(appUiText("Error"), appUiText("Failed to save rating"), "error");
         return;
       }
       setCandidate((prev) => (prev ? { ...prev, rating: star } : prev));
-      toast("Rating Saved", `${star}/5 stars recorded.`, "success");
+      toast(appUiText("Rating Saved"), appUiText("{{value0}}/5 stars recorded.", { value0: (star) }), "success");
     },
     [id, setCandidate]
   );
@@ -142,13 +143,13 @@ export function useCandidateDetailStageActions({
       await api.put(`/recruitment/candidates/${id}/profile`, { notes: notesText.trim() });
     } catch {
       setSavingNotes(false);
-      toast("Error", "Failed to save notes", "error");
+      toast(appUiText("Error"), appUiText("Failed to save notes"), "error");
       return;
     }
     setSavingNotes(false);
     setCandidate((prev) => (prev ? { ...prev, notes: notesText.trim() } : prev));
     setIsEditingNotes(false);
-    toast("Notes Saved", "Candidate recruiter notes updated.", "success");
+    toast(appUiText("Notes Saved"), appUiText("Candidate recruiter notes updated."), "success");
   }, [id, notesText, setCandidate, setIsEditingNotes, setSavingNotes]);
 
   const deleteCandidate = useCallback(async () => {
@@ -156,10 +157,10 @@ export function useCandidateDetailStageActions({
     try {
       await api.delete(`/recruitment/candidates/${id}`);
     } catch {
-      toast("Error", "Failed to delete candidate", "error");
+      toast(appUiText("Error"), appUiText("Failed to delete candidate"), "error");
       return;
     }
-    toast("Candidate Deleted", `${candidate.full_name} was removed.`, "success");
+    toast(appUiText("Candidate Deleted"), appUiText("{{value0}} was removed.", { value0: (candidate.full_name) }), "success");
     navigate("/hire");
   }, [id, candidate, navigate]);
 
@@ -172,11 +173,11 @@ export function useCandidateDetailStageActions({
           source: source || candidate?.source || "Direct",
           notes: notes || null,
         });
-        toast("Application Created", "Candidate added to new vacancy pipeline.", "success");
+        toast(appUiText("Application Created"), appUiText("Candidate added to new vacancy pipeline."), "success");
         await loadCandidate(id);
         return true;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to create application", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to create application"), "error");
         return false;
       }
     },

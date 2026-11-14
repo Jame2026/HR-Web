@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -46,7 +47,7 @@ export function useEmployeesSelection({
     const toInvite = selected.filter((e) => !!e.email);
 
     if (toInvite.length === 0) {
-      toast("No Email Found", "Selected employee(s) have no email address (biometric only).", "info");
+      toast(appUiText("No Email Found"), appUiText("Selected employee(s) have no email address (biometric only)."), "info");
       return;
     }
 
@@ -63,8 +64,8 @@ export function useEmployeesSelection({
     }
     const skipped = selected.length - toInvite.length;
     toast(
-      "Bulk Invites",
-      `Sent ${successCount} of ${toInvite.length} invites${skipped > 0 ? ` (${skipped} biometric-only skipped)` : ""}.`,
+      appUiText("Bulk Invites"),
+      appUiText("Sent {{value0}} of {{value1}} invites{{value2}}.", { value0: (successCount), value1: (toInvite.length), value2: (skipped > 0 ? ` (${skipped} biometric-only skipped)` : "") }),
       "success"
     );
     setSelectedIds(new Set());
@@ -72,12 +73,12 @@ export function useEmployeesSelection({
   }, [pagedEmployees, selectedIds, inviteUser]);
 
   const bulkDelete = useCallback(async () => {
-    if (!confirm(`Are you sure you want to delete ${selectedIds.size} employees?`)) return;
+    if (!confirm(appUiText("Are you sure you want to delete {{value0}} employees?", { value0: (selectedIds.size) }))) return;
     try {
       const result = await api.post<{ count: number }>("/employees/bulk-delete", {
         ids: Array.from(selectedIds),
       });
-      toast("Deleted", `${result.count} employees and associated user accounts moved to trash.`, "success");
+      toast(appUiText("Deleted"), appUiText("{{value0}} employees and associated user accounts moved to trash.", { value0: (result.count) }), "success");
       await logActivity({
         module: "employees",
         action: "deleted",
@@ -90,7 +91,7 @@ export function useEmployeesSelection({
       setSelectAll(false);
       loadEmployees();
     } catch (error) {
-      toast("Error", error instanceof Error ? error.message : "Failed to delete selected employees.", "error");
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete selected employees."), "error");
     }
   }, [selectedIds, actorName, roleName, loadEmployees]);
 

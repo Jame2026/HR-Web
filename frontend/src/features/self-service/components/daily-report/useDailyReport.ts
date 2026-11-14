@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import type { WorkLog } from "./DailyReportEntryRow";
 import { MONTHS, toYMD, hoursBetween, emptyForm } from "./dailyReportUtils";
@@ -103,7 +104,7 @@ export function useDailyReport(employeeId: string) {
 
   const handleDelete = async () => {
     if (!editingLog) return;
-    if (!confirm("Delete this entry?")) return;
+    if (!confirm(appUiText("Delete this entry?"))) return;
     setSaving(true);
     try {
       const { error } = await recordTable("work_logs")

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface DefaultAvatarSvgProps {
@@ -7,10 +8,11 @@ interface DefaultAvatarSvgProps {
 export const DefaultAvatarSvg = memo(function DefaultAvatarSvg({
   className = "w-full h-full",
 }: DefaultAvatarSvgProps) {
+  const $ui = useAppUiText();
   return (
     <svg
       role="img"
-      aria-label="Default profile image"
+      aria-label={$ui("Default profile image")}
       className={className}
       viewBox="0 0 200 200"
       fill="none"

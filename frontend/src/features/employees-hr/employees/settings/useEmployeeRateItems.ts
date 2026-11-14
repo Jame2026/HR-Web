@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -15,7 +16,7 @@ export function useEmployeeRateItems() {
       setRateItems(data);
     } catch (err: any) {
       console.error("Failed to load rate items:", err);
-      toast("Error", "Could not load rate items", "error");
+      toast(appUiText("Error"), appUiText("Could not load rate items"), "error");
     } finally {
       setLoading(false);
     }
@@ -42,12 +43,12 @@ export function useEmployeeRateItems() {
         } else {
           await api.post("/employees/rate-items", payload);
         }
-        toast("Success", item.id ? "Rate item updated" : "Rate item created", "success");
+        toast(appUiText("Success"), item.id ? appUiText("Rate item updated") : appUiText("Rate item created"), "success");
         await loadRateItems();
         return true;
       } catch (err: any) {
         console.error("Failed to save rate item:", err);
-        toast("Error", err.message || "Failed to save rate item", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save rate item"), "error");
         return false;
       } finally {
         setSaving(false);
@@ -64,9 +65,9 @@ export function useEmployeeRateItems() {
         setRateItems((prev) =>
           prev.map((r) => (r.id === id ? { ...r, status: nextStatus } : r))
         );
-        toast("Updated", `Rate item set to ${nextStatus}`, "success");
+        toast(appUiText("Updated"), appUiText("Rate item set to {{value0}}", { value0: (nextStatus) }), "success");
       } catch (err: any) {
-        toast("Error", err.message || "Failed to update status", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to update status"), "error");
       }
     },
     []
@@ -77,9 +78,9 @@ export function useEmployeeRateItems() {
       try {
         await api.delete(`/employees/rate-items/${id}`);
         setRateItems((prev) => prev.filter((r) => r.id !== id));
-        toast("Deleted", "Rate item removed", "success");
+        toast(appUiText("Deleted"), appUiText("Rate item removed"), "success");
       } catch (err: any) {
-        toast("Error", err.message || "Failed to delete rate item", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to delete rate item"), "error");
       }
     },
     []

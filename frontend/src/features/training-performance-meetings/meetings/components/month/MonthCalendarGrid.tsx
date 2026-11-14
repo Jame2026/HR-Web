@@ -1,3 +1,5 @@
+import { uiText as arrayUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { Booking, MeetingRoom } from "../../types";
 import { fmtTime } from "../../roomUtils";
@@ -17,6 +19,7 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
   rooms,
   onSelectBooking,
 }: MonthCalendarGridProps) {
+  const $ui = useAppUiText();
   const current = new Date(`${selectedDate}T00:00:00`);
   const year = current.getFullYear();
   const month = current.getMonth();
@@ -43,8 +46,8 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
       {/* Weekday Header */}
       <div className="grid grid-cols-7 gap-1 text-center mb-2">
         {daysHeaders.map((d) => (
-          <span key={d} className="text-[11px] font-bold text-gray-400 uppercase tracking-wider py-1">
-            {d}
+          <span key={arrayUiText(d)} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-1">
+            {arrayUiText(d)}
           </span>
         ))}
       </div>
@@ -56,7 +59,7 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
             return (
               <div
                 key={`empty-${idx}`}
-                className="min-h-[85px] sm:min-h-[105px] rounded-2xl bg-gray-50/40 p-2"
+                className="min-h-[85px] sm:min-h-[105px] rounded-2xl bg-muted p-2"
               />
             );
           }
@@ -71,16 +74,16 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
               onClick={() => onSelectDate(dateStr)}
               className={`min-h-[85px] sm:min-h-[105px] rounded-2xl p-2 border transition-all cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? "bg-[#253C7D]/5 border-[#253C7D] ring-2 ring-[#253C7D]/20 shadow-xs"
+                  ? "bg-primary/5 border-primary ring-2 ring-primary/20 shadow-xs"
                   : dayBookings.length > 0
-                  ? "bg-white border-gray-200/80 hover:border-gray-300"
-                  : "bg-white border-gray-100 hover:bg-gray-50"
+                  ? "bg-white border-border hover:border-input"
+                  : "bg-white border-border hover:bg-accent"
               }`}
             >
               <div className="flex items-center justify-between">
                 <span
                   className={`text-xs font-black w-5 h-5 rounded-full flex items-center justify-center ${
-                    isSelected ? "bg-[#253C7D] text-white" : "text-gray-700"
+                    isSelected ? "bg-primary text-primary-foreground" : "text-foreground"
                   }`}
                 >
                   {d}
@@ -113,9 +116,8 @@ export const MonthCalendarGrid = memo(function MonthCalendarGrid({
                 })}
 
                 {dayBookings.length > 2 && (
-                  <span className="text-[9px] font-extrabold text-gray-400 block text-right">
-                    +{dayBookings.length - 2} more
-                  </span>
+                  <span className="text-[9px] font-extrabold text-muted-foreground block text-right">
+                    +{dayBookings.length - 2}{$ui("more")}</span>
                 )}
               </div>
             </div>

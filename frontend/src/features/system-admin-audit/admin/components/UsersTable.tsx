@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback } from "react";
 import type { AppRole, UserAssignment } from "../types";
 import { UserRowItem } from "./UserRowItem";
@@ -28,6 +29,7 @@ export const UsersTable = memo(function UsersTable({
   onResendInvite,
   onRemoveUser,
 }: UsersTableProps) {
+  const $ui = useAppUiText();
   const [phoneModalUser, setPhoneModalUser] = useState<UserAssignment | null>(null);
 
   const handleOpenPhoneModal = useCallback((user: UserAssignment) => {
@@ -40,14 +42,14 @@ export const UsersTable = memo(function UsersTable({
 
   if (displayedUsers.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="flex flex-col items-center justify-center h-48 text-gray-400 dark:text-slate-500 p-6 text-center">
-          <i className="ri-team-line text-4xl mb-2 text-gray-300 dark:text-slate-600" />
-          <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">No users found</p>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">
+      <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-2xs">
+        <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-6 text-center">
+          <i className="ri-team-line text-4xl mb-2 text-gray-300 dark:text-foreground" />
+          <p className="text-sm font-semibold text-foreground">{$ui("No users found")}</p>
+          <p className="text-xs text-muted-foreground mt-1">
             {searchQuery || filterBranch !== "all"
-              ? "Try clearing your branch filter or search query."
-              : 'Click "Add User" to provision a new user account.'}
+              ? $ui("Try clearing your branch filter or search query.")
+              : $ui("Click \"Add User\" to provision a new user account.")}
           </p>
         </div>
       </div>
@@ -56,7 +58,7 @@ export const UsersTable = memo(function UsersTable({
 
   return (
     <>
-      <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+      <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-2xs">
         <div className="divide-y divide-gray-50 dark:divide-slate-800">
           {displayedUsers.map((user) => (
             <UserRowItem

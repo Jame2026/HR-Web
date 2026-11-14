@@ -1,5 +1,7 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Outlet, useLocation } from "react-router-dom";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import BottomNav from "./BottomNav";
@@ -10,39 +12,22 @@ import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
 import { UrgentAnnouncementAlert } from "@/features/notifications-announcements";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 
-function getRouteIndex(pathname: string, search: string): number {
-  const currentTab = new URLSearchParams(search).get("tab");
-  if (pathname === "/self-service") {
-    if (currentTab === "leave") return 1;
-    if (currentTab === "attendance") return 2;
-    if (currentTab === "payslips") return 3;
-    return 0;
-  }
-  if (pathname.startsWith("/leave")) return 1;
-  if (pathname.startsWith("/payroll")) return 3;
-  if (pathname.startsWith("/meeting-rooms")) return 4;
-  return 0;
-}
-
 function NotInDirectoryScreen() {
+  const $ui = useAppUiText();
   const { logout } = useAuth();
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FC] p-6">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-xl border border-gray-100">
-        <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <i className="ri-user-unfollow-line text-3xl text-amber-600" />
+    <div className="min-h-screen flex items-center justify-center bg-background p-6">
+      <div className="bg-card text-card-foreground rounded-sm p-8 max-w-md w-full text-center shadow-xl border border-border">
+        <div className="w-16 h-16 bg-amber-50 dark:bg-amber-950/40 rounded-sm flex items-center justify-center mx-auto mb-4">
+          <AppIcon className="ri-user-unfollow-line text-3xl text-amber-600" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2">Access Not Activated</h2>
-        <p className="text-xs text-gray-500 leading-relaxed mb-6">
-          Your account must first be added to the <strong>Employee Directory</strong> of your branch before you can access the system. Please contact your Branch Admin or HR to activate your profile.
-        </p>
+        <h2 className="text-xl font-semibold text-card-foreground mb-2">{$ui("Access Not Activated")}</h2>
+        <p className="text-xs text-muted-foreground leading-relaxed mb-6">{$ui("Your account must first be added to the")}<strong>{$ui("Employee Directory")}</strong>{$ui("of your branch before you can access the system. Please contact your Branch Admin or HR to activate your profile.")}</p>
         <button
           type="button"
           onClick={() => logout()}
-          className="w-full py-3 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
-        >
-          Sign Out
-        </button>
+          className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-sm transition-colors shadow-sm cursor-pointer"
+        >{$ui("Sign Out")}</button>
       </div>
     </div>
   );
@@ -55,21 +40,6 @@ function LayoutContent() {
   const { user } = useAuth();
   const { role, loading: permsLoading } = usePermissions();
 
-  const routeIdx = useMemo(
-    () => getRouteIndex(location.pathname, location.search),
-    [location.pathname, location.search]
-  );
-  const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
-  const prevRouteRef = useRef(routeIdx);
-
-  useEffect(() => {
-    if (routeIdx > prevRouteRef.current) {
-      setSlideDirection("next");
-    } else if (routeIdx < prevRouteRef.current) {
-      setSlideDirection("prev");
-    }
-    prevRouteRef.current = routeIdx;
-  }, [routeIdx]);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 480);
@@ -84,10 +54,9 @@ function LayoutContent() {
   }
 
   const sidebarWidth = collapsed ? 64 : 260;
-  const slideClass = slideDirection === "prev" ? "animate-cover-prev" : "animate-cover-next";
 
   return (
-    <div className="flex min-h-screen bg-white dark:bg-[#0b0f19] w-full max-w-full overflow-x-hidden">
+    <div className="flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">
       <Sidebar />
       <div
         className="flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden transition-all duration-300 ease-in-out"
@@ -100,7 +69,7 @@ function LayoutContent() {
         >
           <div
             key={location.pathname}
-            className={`w-full max-w-full overflow-x-hidden ${isMobile ? slideClass : ""}`}
+            className="w-full max-w-full overflow-x-hidden"
           >
             <Outlet />
           </div>

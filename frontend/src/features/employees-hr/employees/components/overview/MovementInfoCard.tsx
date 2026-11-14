@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useCallback } from "react";
 import type { Employee } from "../../types";
 import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-changes/services/movementService";
@@ -11,6 +12,7 @@ interface MovementInfoCardProps {
 }
 
 export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) => {
+  const $ui = useAppUiText();
   const [movements, setMovements] = useState<EmployeeMovement[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [privacyHidden, setPrivacyHidden] = useState<boolean>(false);
@@ -73,11 +75,9 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
   const currentShown = pagedList.length;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-6">
+    <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-          EMPLOYEE MOVEMENT INFO
-        </h3>
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">{$ui("EMPLOYEE MOVEMENT INFO")}</h3>
 
         <div className="flex items-center gap-2">
           <button
@@ -85,20 +85,20 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
             onClick={() => setPrivacyHidden((prev) => !prev)}
             className="px-3.5 py-1 rounded-full border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 text-xs transition-colors cursor-pointer"
           >
-            <span>{privacyHidden ? "Show Privacy" : "Hide Privacy"}</span>
+            <span>{privacyHidden ? $ui("Show Privacy") : $ui("Hide Privacy")}</span>
           </button>
         </div>
       </div>
 
       {loading && movements.length === 0 ? (
-        <div className="py-8 text-center text-xs text-gray-400">Loading movements...</div>
+        <div className="py-8 text-center text-xs text-muted-foreground">{$ui("Loading movements...")}</div>
       ) : movements.length === 0 ? (
-        <div className="text-center py-10 bg-slate-50/50 dark:bg-slate-800/30 rounded border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500">
-          <div className="w-10 h-10 mx-auto mb-2 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+        <div className="text-center py-10 bg-muted rounded border border-dashed border-border text-xs text-muted-foreground">
+          <div className="w-10 h-10 mx-auto mb-2 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
             <i className="ri-history-line text-lg" />
           </div>
-          <p className="font-semibold text-slate-700 dark:text-slate-300">No movements recorded</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Status change history will appear here once recorded</p>
+          <p className="font-semibold text-foreground">{$ui("No movements recorded")}</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Status change history will appear here once recorded")}</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -115,20 +115,18 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
       )}
 
       {totalCount > 0 && (
-        <div className="flex items-center justify-between pt-1 text-xs text-gray-500 dark:text-slate-400">
+        <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
           {visibleCount < totalCount ? (
             <button
               type="button"
               onClick={() => setVisibleCount((prev) => Math.min(prev + 5, totalCount))}
               className="text-sky-600 dark:text-sky-400 font-semibold hover:underline cursor-pointer"
-            >
-              Load More
-            </button>
+            >{$ui("Load More")}</button>
           ) : (
             <div />
           )}
-          <span className="font-normal text-slate-500">
-            {currentShown} of {totalCount}
+          <span className="font-normal text-muted-foreground">
+            {currentShown}{" "}{$ui("of")}{" "}{totalCount}
           </span>
         </div>
       )}

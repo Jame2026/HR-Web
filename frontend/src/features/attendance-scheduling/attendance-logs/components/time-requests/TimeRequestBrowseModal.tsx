@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { AttendanceRecord, Employee, WorkLocation } from "../../types";
 import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
@@ -20,21 +21,20 @@ interface Props {
 }
 
 export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseDateLabel, handlePrevDay, handleNextDay, datePickerInputRef, browseFilters, setBrowseFilters, branches, workLocations, divisions, departments, positions, employeeTypes, employeeLevels, hasActiveBrowseFilters, employeeAttendanceLogs, selectedEmployee, browseSelectedIds, setBrowseSelectedIds, isAllBrowseSelected, handleToggleSelectAllBrowse, customDateInput, setCustomDateInput, handleAddCustomDate, handleConfirmBrowseSelection }: Readonly<Props>) {
+  const $ui = useAppUiText();
   return (
     <>
       {/* BROWSE ATTENDANCE LOG MODAL (Corarl HR Screenshot 3) */}
       {browseModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-2xl max-w-4xl w-full p-6 space-y-4">
+          <div className="bg-white border border-border rounded-xl shadow-2xl max-w-4xl w-full p-6 space-y-4">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
-              <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">
-                Browse attendance log
-              </h3>
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h3 className="text-base font-bold text-foreground">{$ui("Browse attendance log")}</h3>
               <button
                 type="button"
                 onClick={() => setBrowseModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+                className="text-muted-foreground hover:text-foreground p-1 cursor-pointer"
               >
                 <i className="ri-close-line text-xl" />
               </button>
@@ -48,8 +48,8 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                   type="text"
                   value={browseSearchQuery}
                   onChange={(e) => setBrowseSearchQuery(e.target.value)}
-                  placeholder="Search..."
-                  className="w-52 sm:w-64 px-3 py-1.5 bg-white dark:bg-slate-800 border border-r-0 border-gray-300 dark:border-slate-700 rounded-l-lg text-xs text-gray-800 dark:text-slate-100 placeholder:text-gray-400 focus:outline-none focus:border-[#0077b6]"
+                  placeholder={$ui("Search...")}
+                  className="w-52 sm:w-64 px-3 py-1.5 bg-white border border-r-0 border-input rounded-l-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#0077b6]"
                 />
                 <button
                   type="button"
@@ -61,12 +61,12 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
 
               {/* Right: Date Range with Arrows & Filter Button (Corarl HR "Show by Day") */}
               <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                <div className="flex items-center border border-gray-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800 text-xs shadow-2xs">
+                <div className="flex items-center border border-border rounded-lg overflow-hidden bg-white text-xs shadow-2xs">
                   <button
                     type="button"
                     onClick={handlePrevDay}
-                    className="px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 border-r border-gray-200 dark:border-slate-700 cursor-pointer"
-                    title="Previous day"
+                    className="px-2 py-1.5 hover:bg-accent text-foreground border-r border-border cursor-pointer"
+                    title={$ui("Previous day")}
                   >
                     <i className="ri-arrow-left-s-line text-sm" />
                   </button>
@@ -81,11 +81,11 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                         }
                       }
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-gray-700 dark:text-slate-200 font-medium hover:bg-gray-50 dark:hover:bg-slate-700/60 cursor-pointer"
-                    title="Click to select specific day"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-foreground font-medium hover:bg-accent cursor-pointer"
+                    title={$ui("Click to select specific day")}
                   >
                     <i className="ri-calendar-line text-[#0077b6] dark:text-sky-400" />
-                    <span>{browseDateLabel}</span>
+                    <span>{$ui(browseDateLabel)}</span>
                   </button>
                   <input
                     type="date"
@@ -99,8 +99,8 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                   <button
                     type="button"
                     onClick={handleNextDay}
-                    className="px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 border-l border-gray-200 dark:border-slate-700 cursor-pointer"
-                    title="Next day"
+                    className="px-2 py-1.5 hover:bg-accent text-foreground border-l border-border cursor-pointer"
+                    title={$ui("Next day")}
                   >
                     <i className="ri-arrow-right-s-line text-sm" />
                   </button>
@@ -144,11 +144,11 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                         employeeLevel: "",
                       })
                     }
-                    className="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                    title="Reset filters"
+                    className="px-2.5 py-1 rounded-full border border-input bg-white hover:bg-accent text-muted-foreground hover:text-foreground dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    title={$ui("Reset filters")}
                   >
                     <i className="ri-refresh-line text-xs" />
-                    <span>Reset</span>
+                    <span>{$ui("Reset")}</span>
                   </button>
                 )}
               </div>
@@ -157,22 +157,20 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
             <TimeRequestBrowseTable employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} />
 
             {/* Custom Date Quick Add */}
-            <div className="flex items-center justify-between gap-3 pt-2 text-xs text-gray-600 dark:text-slate-400 flex-wrap">
+            <div className="flex items-center justify-between gap-3 pt-2 text-xs text-foreground flex-wrap">
               <div className="flex items-center gap-2">
-                <span>Or add missing punch date:</span>
+                <span>{$ui("Or add missing punch date:")}</span>
                 <input
                   type="date"
                   value={customDateInput}
                   onChange={(e) => setCustomDateInput(e.target.value)}
-                  className="px-2 py-1 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded text-xs"
+                  className="px-2 py-1 bg-white border border-border rounded text-xs"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomDate}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-slate-200 rounded text-xs font-semibold cursor-pointer"
-                >
-                  Add Custom Date
-                </button>
+                  className="px-3 py-1 bg-muted hover:bg-accent text-foreground rounded text-xs font-semibold cursor-pointer"
+                >{$ui("Add Custom Date")}</button>
               </div>
 
               {/* Modal Action Buttons (Screenshot 3) */}
@@ -181,17 +179,13 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                   type="button"
                   onClick={handleConfirmBrowseSelection}
                   className="px-5 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded-lg text-xs font-bold cursor-pointer transition-colors shadow-xs"
-                >
-                  Select
-                </button>
+                >{$ui("Select")}</button>
 
                 <button
                   type="button"
                   onClick={() => setBrowseModalOpen(false)}
-                  className="px-5 py-2 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
-                >
-                  Discard
-                </button>
+                  className="px-5 py-2 bg-white hover:bg-accent text-foreground border border-border rounded-lg text-xs font-semibold cursor-pointer transition-colors"
+                >{$ui("Discard")}</button>
               </div>
             </div>
           </div>

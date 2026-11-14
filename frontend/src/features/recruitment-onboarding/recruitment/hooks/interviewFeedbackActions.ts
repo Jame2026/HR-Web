@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Interview, Candidate, Job } from "../types";
@@ -33,7 +34,7 @@ export async function executeSaveFeedback(params: {
 
   await api.post(`/recruitment/interviews/${interview.id}/feedback`, { score, feedback: notes || null });
 
-  toast("Feedback Submitted", "Interview feedback recorded.", "success");
+  toast(appUiText("Feedback Submitted"), appUiText("Interview feedback recorded."), "success");
 
   // Dual standing notification: Hiring Manager / Evaluator + Assigned Recruiter
   const matchedJob = jobs.find((j) => j.id === matchedCand?.job_posting_id);

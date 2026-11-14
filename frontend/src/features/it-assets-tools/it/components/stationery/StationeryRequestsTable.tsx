@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { StationeryRequest } from "../../types";
 import { STATIONERY_REQUEST_STATUS_CONFIG } from "../../constants";
@@ -17,40 +19,39 @@ export function StationeryRequestsTable({
   onIssue,
   onReject,
 }: StationeryRequestsTableProps) {
+  const $ui = useAppUiText();
   if (requests.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-3 text-gray-400">
+      <div className="bg-white rounded-2xl border border-border p-12 text-center shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3 text-muted-foreground">
           <i className="ri-hand-coin-line text-2xl" />
         </div>
-        <h3 className="text-sm font-bold text-gray-900">No supply requisitions found</h3>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-          No staff requisitions matched your current filters.
-        </p>
+        <h3 className="text-sm font-bold text-foreground">{$ui("No supply requisitions found")}</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No staff requisitions matched your current filters.")}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/70 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-              <th className="py-3 px-4">Requested Item</th>
-              <th className="py-3 px-4">Requester &amp; Dept</th>
-              <th className="py-3 px-4">Qty</th>
-              <th className="py-3 px-4">Urgency</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4">Purpose / Note</th>
-              <th className="py-3 px-4">Date Requested</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+            <tr className="border-b border-border bg-muted text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+              <th className="py-3 px-4">{$ui("Requested Item")}</th>
+              <th className="py-3 px-4">{$ui("Requester & Dept")}</th>
+              <th className="py-3 px-4">{$ui("Qty")}</th>
+              <th className="py-3 px-4">{$ui("Urgency")}</th>
+              <th className="py-3 px-4">{$ui("Status")}</th>
+              <th className="py-3 px-4">{$ui("Purpose / Note")}</th>
+              <th className="py-3 px-4">{$ui("Date Requested")}</th>
+              <th className="py-3 px-4 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50 text-xs">
             {requests.map((req) => {
               const status = STATIONERY_REQUEST_STATUS_CONFIG[req.status] || STATIONERY_REQUEST_STATUS_CONFIG.pending;
-              const dateStr = new Date(req.created_at).toLocaleDateString("en-US", {
+              const dateStr = new Date(req.created_at).toLocaleDateString(getUiLocale("en-US"), {
                 month: "short",
                 day: "numeric",
                 hour: "numeric",
@@ -58,35 +59,33 @@ export function StationeryRequestsTable({
               });
 
               return (
-                <tr key={req.id} className="hover:bg-slate-50/70 transition-colors group">
+                <tr key={req.id} className="hover:bg-accent transition-colors group">
                   <td className="py-3 px-4">
-                    <p className="font-bold text-gray-900 truncate max-w-xs">{req.item_name}</p>
+                    <p className="font-bold text-foreground truncate max-w-xs">{req.item_name}</p>
                   </td>
 
                   <td className="py-3 px-4">
-                    <p className="font-semibold text-gray-800">{req.requested_by_name}</p>
-                    <p className="text-[10px] text-gray-400 font-medium">{req.department}</p>
+                    <p className="font-semibold text-foreground">{req.requested_by_name}</p>
+                    <p className="text-[10px] text-muted-foreground font-medium">{req.department}</p>
                   </td>
 
-                  <td className="py-3 px-4 font-black text-gray-900 tabular-nums">
+                  <td className="py-3 px-4 font-black text-foreground tabular-nums">
                     {req.quantity}
                   </td>
 
                   <td className="py-3 px-4">
                     {req.urgency === "urgent" ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                        Urgent
-                      </span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />{$ui("Urgent")}</span>
                     ) : (
-                      <span className="text-[11px] text-gray-500 font-medium">Normal</span>
+                      <span className="text-[11px] text-muted-foreground font-medium">{$ui("Normal")}</span>
                     )}
                   </td>
 
                   <td className="py-3 px-4">
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${status.bg} ${status.text} border ${status.border}`}>
                       <i className={`${status.icon} text-xs`} />
-                      {status.label}
+                      {$ui(status.label)}
                     </span>
                     {req.rejection_reason && (
                       <p className="text-[10px] text-rose-500 mt-0.5 italic truncate max-w-xs">
@@ -95,11 +94,11 @@ export function StationeryRequestsTable({
                     )}
                   </td>
 
-                  <td className="py-3 px-4 text-gray-500 max-w-xs truncate" title={req.purpose || undefined}>
+                  <td className="py-3 px-4 text-muted-foreground max-w-xs truncate" title={req.purpose || undefined}>
                     {req.purpose || "—"}
                   </td>
 
-                  <td className="py-3 px-4 text-gray-400 tabular-nums text-[11px]">
+                  <td className="py-3 px-4 text-muted-foreground tabular-nums text-[11px]">
                     {dateStr}
                   </td>
 
@@ -110,24 +109,18 @@ export function StationeryRequestsTable({
                           <button
                             type="button"
                             onClick={() => onApprove(req)}
-                            className="px-2.5 py-1 bg-blue-50 text-[#253C7D] hover:bg-blue-100 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-                          >
-                            Approve
-                          </button>
+                            className="px-2.5 py-1 bg-blue-50 text-primary hover:bg-blue-100 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
+                          >{$ui("Approve")}</button>
                           <button
                             type="button"
                             onClick={() => onIssue(req)}
                             className="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-                          >
-                            Issue Now
-                          </button>
+                          >{$ui("Issue Now")}</button>
                           <button
                             type="button"
                             onClick={() => onReject(req)}
-                            className="px-2 py-1 text-gray-400 hover:text-rose-600 rounded-lg text-[11px] font-bold hover:bg-rose-50 transition-all cursor-pointer"
-                          >
-                            Decline
-                          </button>
+                            className="px-2 py-1 text-muted-foreground hover:text-rose-600 rounded-lg text-[11px] font-bold hover:bg-rose-50 transition-all cursor-pointer"
+                          >{$ui("Decline")}</button>
                         </>
                       )}
 
@@ -136,16 +129,12 @@ export function StationeryRequestsTable({
                           type="button"
                           onClick={() => onIssue(req)}
                           className="px-3 py-1 bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg text-[11px] font-bold transition-all shadow-2xs cursor-pointer"
-                        >
-                          Disburse / Issue
-                        </button>
+                        >{$ui("Disburse / Issue")}</button>
                       )}
 
                       {req.status === "issued" && (
                         <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-                          <i className="ri-check-double-line" />
-                          Fulfilled
-                        </span>
+                          <i className="ri-check-double-line" />{$ui("Fulfilled")}</span>
                       )}
                     </div>
                   </td>

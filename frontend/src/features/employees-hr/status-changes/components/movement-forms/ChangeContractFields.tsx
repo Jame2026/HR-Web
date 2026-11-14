@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { CONTRACT_TYPES } from "../../constants";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
@@ -19,16 +20,15 @@ export const ChangeContractFields: React.FC<Props> = ({
   contractEndDate,
   onContractEndDateChange,
 }) => {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          New Contract Type
-        </label>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("New Contract Type")}</label>
         <select
           value={contractType}
           onChange={(e) => onContractTypeChange(e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         >
           {CONTRACT_TYPES.map((c) => (
             <option key={c} value={c}>
@@ -38,23 +38,19 @@ export const ChangeContractFields: React.FC<Props> = ({
         </select>
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Contract Start Date
-        </label>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Contract Start Date")}</label>
         <DatePickerDMY
           value={contractStartDate}
           onChange={onContractStartDateChange}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         />
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Contract End Date (if FDC)
-        </label>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Contract End Date (if FDC)")}</label>
         <DatePickerDMY
           value={contractEndDate}
           onChange={onContractEndDateChange}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         />
       </div>
     </div>

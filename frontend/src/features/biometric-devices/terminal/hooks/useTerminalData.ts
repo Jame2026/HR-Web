@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -94,7 +95,7 @@ export function useTerminalData() {
       setCommands(cmdData);
     } catch (err) {
       console.error("Error fetching terminal data:", err);
-      toast("Error", "Could not load terminal data", "error");
+      toast(appUiText("Error"), appUiText("Could not load terminal data"), "error");
     } finally {
       setLoading(false);
     }
@@ -205,32 +206,32 @@ export function useTerminalData() {
       const options = { headers: { "Idempotency-Key": crypto.randomUUID() } };
       if (editingLocation) {
         await api.put(`/organization/work-sites/${editingLocation.id}`, payload, options);
-        toast("Success", `Clock location "${form.name}" updated`, "success");
+        toast(appUiText("Success"), appUiText("Clock location \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/work-sites", payload, options);
-        toast("Success", `Clock location "${form.name}" created`, "success");
+        toast(appUiText("Success"), appUiText("Clock location \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
       closeLocationModal();
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save location";
-      toast("Error", msg, "error");
+      toast(appUiText("Error"), msg, "error");
     } finally {
       setSavingLocation(false);
     }
   };
 
   const handleDeleteLocation = async (loc: ClockLocation) => {
-    if (!confirm(`Are you sure you want to delete clock location "${loc.name}"?`)) {
+    if (!confirm(appUiText("Are you sure you want to delete clock location \"{{value0}}\"?", { value0: (loc.name) }))) {
       return;
     }
     try {
       await api.delete(`/organization/work-sites/${loc.id}`, { headers: { "Idempotency-Key": crypto.randomUUID() } });
-      toast("Deleted", `Clock location "${loc.name}" removed`, "success");
+      toast(appUiText("Deleted"), appUiText("Clock location \"{{value0}}\" removed", { value0: (loc.name) }), "success");
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete location";
-      toast("Error", msg, "error");
+      toast(appUiText("Error"), msg, "error");
     }
   };
 
@@ -250,32 +251,32 @@ export function useTerminalData() {
     try {
       if (editingDevice) {
         await api.put(`/attendance/terminal/devices/${editingDevice.id}`, payload);
-        toast("Success", `Terminal "${form.device_name}" updated`, "success");
+        toast(appUiText("Success"), appUiText("Terminal \"{{value0}}\" updated", { value0: (form.device_name) }), "success");
       } else {
         await api.post("/attendance/terminal/devices", payload);
-        toast("Success", `Terminal "${form.device_name}" registered`, "success");
+        toast(appUiText("Success"), appUiText("Terminal \"{{value0}}\" registered", { value0: (form.device_name) }), "success");
       }
       closeDeviceModal();
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save device";
-      toast("Error", msg, "error");
+      toast(appUiText("Error"), msg, "error");
     } finally {
       setSavingDevice(false);
     }
   };
 
   const handleDeleteDevice = async (device: TerminalDevice) => {
-    if (!confirm(`Are you sure you want to delete terminal "${device.device_name}" (${device.device_serial})?`)) {
+    if (!confirm(appUiText("Are you sure you want to delete terminal \"{{value0}}\" ({{value1}})?", { value0: (device.device_name), value1: (device.device_serial) }))) {
       return;
     }
     try {
       await api.delete(`/attendance/terminal/devices/${device.id}`);
-      toast("Deleted", `Terminal "${device.device_name}" removed`, "success");
+      toast(appUiText("Deleted"), appUiText("Terminal \"{{value0}}\" removed", { value0: (device.device_name) }), "success");
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete terminal";
-      toast("Error", msg, "error");
+      toast(appUiText("Error"), msg, "error");
     }
   };
 
@@ -287,13 +288,13 @@ export function useTerminalData() {
       const { online: isOnline } = await api.post<{ online: boolean }>(`/attendance/terminal/devices/${device.id}/ping`);
 
       toast(
-        isOnline ? "Terminal Online" : "Terminal Offline",
-        `Ping responded from ${device.device_name} (${device.device_ip || "Cloud ADMS"})`,
+        isOnline ? appUiText("Terminal Online") : appUiText("Terminal Offline"),
+        appUiText("Ping responded from {{value0}} ({{value1}})", { value0: (device.device_name), value1: (device.device_ip || "Cloud ADMS") }),
         isOnline ? "success" : "warning"
       );
       fetchData();
     } catch {
-      toast("Ping Failed", `Could not reach ${device.device_name}`, "error");
+      toast(appUiText("Ping Failed"), appUiText("Could not reach {{value0}}", { value0: (device.device_name) }), "error");
     } finally {
       setTestingPingId(null);
     }
@@ -302,7 +303,7 @@ export function useTerminalData() {
   // Sync Employees to Device
   const handleSyncEmployeesToDevice = async (device: TerminalDevice, specificEmpIds?: string[]) => {
     if (!device.device_serial) {
-      toast("Error", "Terminal has no serial number configured", "error");
+      toast(appUiText("Error"), appUiText("Terminal has no serial number configured"), "error");
       return;
     }
 
@@ -313,14 +314,14 @@ export function useTerminalData() {
         employeeIds: specificEmpIds && specificEmpIds.length > 0 ? specificEmpIds : undefined,
       });
       toast(
-        "Sync Queued!",
-        `Queued ${result.queued} employee profile(s) for ${device.device_name}. Machine will sync automatically.`,
+        appUiText("Sync Queued!"),
+        appUiText("Queued {{value0}} employee profile(s) for {{value1}}. Machine will sync automatically.", { value0: (result.queued), value1: (device.device_name) }),
         "success"
       );
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Sync failed";
-      toast(/active employees/i.test(msg) ? "No Employees" : "Sync Failed", msg, /active employees/i.test(msg) ? "warning" : "error");
+      toast(/active employees/i.test(msg) ? appUiText("No Employees") : appUiText("Sync Failed"), msg, /active employees/i.test(msg) ? "warning" : "error");
     } finally {
       setSyncingDeviceId(null);
     }
@@ -331,10 +332,10 @@ export function useTerminalData() {
     if (!device.device_serial || !pin) return;
     try {
       await api.post(`/attendance/terminal/devices/${device.id}/remove-user`, { pin: String(pin) });
-      toast("Command Queued", `Queued deletion of ${empName} (PIN: ${pin}) from ${device.device_name}`, "success");
+      toast(appUiText("Command Queued"), appUiText("Queued deletion of {{value0}} (PIN: {{value1}}) from {{value2}}", { value0: (empName), value1: (pin), value2: (device.device_name) }), "success");
       fetchData();
     } catch (err: unknown) {
-      toast("Error", err instanceof Error ? err.message : "Failed to queue delete command", "error");
+      toast(appUiText("Error"), err instanceof Error ? err.message : appUiText("Failed to queue delete command"), "error");
     }
   };
 
@@ -342,18 +343,18 @@ export function useTerminalData() {
   const handleAutoAssignPins = async () => {
     const unassigned = employees.filter((e) => !e.biometric_user_id || isNaN(parseInt(e.biometric_user_id, 10)));
     if (unassigned.length === 0) {
-      toast("All Assigned", "All active employees already have biometric PINs configured.", "info");
+      toast(appUiText("All Assigned"), appUiText("All active employees already have biometric PINs configured."), "info");
       return;
     }
 
     try {
       // One server transaction, continuing after the highest ID in use company-wide.
       const { assigned } = await api.post<{ assigned: number }>("/attendance/terminal/auto-assign-pins");
-      toast("PINs Assigned", `Successfully assigned unique biometric PINs to ${assigned} employees.`, "success");
+      toast(appUiText("PINs Assigned"), appUiText("Successfully assigned unique biometric PINs to {{value0}} employees.", { value0: (assigned) }), "success");
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to assign PINs";
-      toast("Error", msg, "error");
+      toast(appUiText("Error"), msg, "error");
     }
   };
 
@@ -371,11 +372,11 @@ export function useTerminalData() {
     const target = devices.find((d) => d.id === targetDeviceId);
 
     if (!source || !target) {
-      toast("Selection Error", "Please select both source and target terminals", "warning");
+      toast(appUiText("Selection Error"), appUiText("Please select both source and target terminals"), "warning");
       return;
     }
     if (source.id === target.id) {
-      toast("Invalid Selection", "Source and target terminals cannot be the same", "warning");
+      toast(appUiText("Invalid Selection"), appUiText("Source and target terminals cannot be the same"), "warning");
       return;
     }
 
@@ -408,14 +409,14 @@ export function useTerminalData() {
       }
 
       toast(
-        "Migration Initiated!",
-        `Successfully queued migration of ${result.users} users from "${source.device_name}" to "${target.device_name}".`,
+        appUiText("Migration Initiated!"),
+        appUiText("Successfully queued migration of {{value0}} users from \"{{value1}}\" to \"{{value2}}\".", { value0: (result.users), value1: (source.device_name), value2: (target.device_name) }),
         "success"
       );
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Migration failed";
-      toast("Migration Failed", msg, "error");
+      toast(appUiText("Migration Failed"), msg, "error");
     } finally {
       setMigrating(false);
     }

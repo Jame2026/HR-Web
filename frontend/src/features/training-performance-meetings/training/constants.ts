@@ -12,7 +12,7 @@ export const ENROLL_STATUS_CONFIG: Record<string, { label: string; color: string
   in_progress: { label: "In Progress", color: "bg-amber-100 text-amber-700" },
   completed: { label: "Completed", color: "bg-emerald-100 text-emerald-700" },
   failed: { label: "Failed", color: "bg-red-100 text-red-600" },
-  dropped: { label: "Dropped", color: "bg-gray-100 text-gray-500" },
+  dropped: { label: "Dropped", color: "bg-muted text-muted-foreground" },
 };
 
 export const emptyCourseForm: CourseFormState = {

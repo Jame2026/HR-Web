@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect, memo } from "react";
 import { verifyPrivacyPin } from "@/lib/privacyPin";
 
@@ -18,9 +19,9 @@ function getDigitClass(error: boolean, digit: string): string {
     return "border-rose-400 bg-rose-50/40 text-rose-600 dark:bg-rose-950/30 dark:border-rose-600";
   }
   if (digit) {
-    return "border-[#253C7D] bg-slate-50 dark:bg-slate-800 text-[#253C7D] dark:text-sky-400 font-bold";
+    return "border-primary bg-muted text-primary dark:text-sky-400 font-bold";
   }
-  return "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]";
+  return "border-input bg-white text-foreground focus:border-primary focus:ring-1 focus:ring-primary";
 }
 
 export const PrivacyPinModal = memo(function PrivacyPinModal({
@@ -31,6 +32,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
   title = "Privacy PIN Verification",
   description = "Enter your 4-digit security PIN to unmask confidential salary data.",
 }: PrivacyPinModalProps) {
+  const $ui = useAppUiText();
   const [digits, setDigits] = useState<string[]>(new Array(PIN_LENGTH).fill(""));
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
@@ -166,25 +168,25 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
         }}
         aria-labelledby="privacy-pin-title"
         aria-describedby="privacy-pin-description"
-        className={`fixed inset-0 m-auto bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-[360px] overflow-hidden ${
+        className={`fixed inset-0 m-auto bg-white rounded-lg border border-border shadow-xl w-full max-w-[360px] overflow-hidden ${
           shake ? "animate-shake" : ""
         }`}
       >
         {/* Header Bar */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-[#253C7D]/10 text-[#253C7D] dark:bg-sky-950 dark:text-sky-400 flex items-center justify-center text-xs">
+            <div className="w-6 h-6 rounded bg-primary/10 text-primary dark:bg-sky-950 dark:text-sky-400 flex items-center justify-center text-xs">
               <i aria-hidden="true" className="ri-shield-keyhole-line" />
             </div>
-            <h3 id="privacy-pin-title" className="text-xs font-bold text-slate-800 dark:text-slate-100">
+            <h3 id="privacy-pin-title" className="text-xs font-bold text-foreground">
               {title}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close PIN verification"
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base leading-none cursor-pointer"
+            aria-label={$ui("Close PIN verification")}
+            className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 text-base leading-none cursor-pointer"
           >
             <i aria-hidden="true" className="ri-close-line" />
           </button>
@@ -192,7 +194,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
 
         {/* Content Body */}
         <div className="p-5">
-          <p id="privacy-pin-description" className="text-xs text-slate-500 dark:text-slate-400 text-center mb-5">
+          <p id="privacy-pin-description" className="text-xs text-muted-foreground text-center mb-5">
             {description}
           </p>
 
@@ -210,7 +212,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
                   inputMode="numeric"
                   maxLength={1}
                   value={digit}
-                  aria-label={`PIN digit ${index + 1}`}
+                  aria-label={$ui("PIN digit {{value0}}", { value0: (index + 1) })}
                   onChange={(e) => handleDigitChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   className={`w-11 h-12 text-center text-lg font-bold font-mono rounded border transition-all focus:outline-none ${getDigitClass(error, digit)}`}
@@ -223,7 +225,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
           {error && (
             <div role="alert" className="text-[11px] text-rose-500 font-medium text-center mb-3 flex items-center justify-center gap-1">
               <i aria-hidden="true" className="ri-error-warning-fill text-xs" />
-              <span>Incorrect PIN. Please try again.</span>
+              <span>{$ui("Incorrect PIN. Please try again.")}</span>
             </div>
           )}
 
@@ -234,7 +236,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
                 key={n}
                 type="button"
                 onClick={() => handleKeypadPress(String(n))}
-                className="h-10 rounded border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80 active:bg-slate-200 transition-colors cursor-pointer select-none"
+                className="h-10 rounded border border-border bg-muted text-xs font-semibold text-foreground hover:bg-accent active:bg-slate-200 transition-colors cursor-pointer select-none"
               >
                 {n}
               </button>
@@ -242,22 +244,20 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
             <button
               type="button"
               onClick={() => setDigits(new Array(PIN_LENGTH).fill(""))}
-              className="h-10 rounded border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 transition-colors cursor-pointer select-none uppercase"
-            >
-              Clear
-            </button>
+              className="h-10 rounded border border-border bg-muted text-[10px] font-medium text-muted-foreground hover:bg-accent transition-colors cursor-pointer select-none uppercase"
+            >{$ui("Clear")}</button>
             <button
               type="button"
               onClick={() => handleKeypadPress("0")}
-              className="h-10 rounded border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 active:bg-slate-200 transition-colors cursor-pointer select-none"
+              className="h-10 rounded border border-border bg-muted text-xs font-semibold text-foreground hover:bg-accent active:bg-slate-200 transition-colors cursor-pointer select-none"
             >
               0
             </button>
             <button
               type="button"
               onClick={handleKeypadBackspace}
-              aria-label="Delete last PIN digit"
-              className="h-10 rounded border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 active:bg-slate-200 transition-colors flex items-center justify-center cursor-pointer select-none"
+              aria-label={$ui("Delete last PIN digit")}
+              className="h-10 rounded border border-border bg-muted text-xs text-foreground hover:bg-accent active:bg-slate-200 transition-colors flex items-center justify-center cursor-pointer select-none"
             >
               <i aria-hidden="true" className="ri-delete-back-2-line" />
             </button>
@@ -265,22 +265,18 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+        <div className="px-4 py-2.5 bg-muted border-t border-border flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-600 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="px-3 py-1.5 rounded border border-input text-xs font-medium text-foreground bg-white hover:bg-accent transition-colors cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             onClick={() => checkPin(digits.join(""))}
             disabled={!isComplete}
-            className="px-3.5 py-1.5 rounded bg-[#253C7D] hover:bg-[#1b2d5e] text-white text-xs font-medium transition-colors disabled:opacity-40 cursor-pointer shadow-xs"
-          >
-            Unlock
-          </button>
+            className="px-3.5 py-1.5 rounded bg-primary hover:bg-[#1b2d5e] text-primary-foreground text-xs font-medium transition-colors disabled:opacity-40 cursor-pointer shadow-xs"
+          >{$ui("Unlock")}</button>
         </div>
       </dialog>
     </div>

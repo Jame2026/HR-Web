@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo } from "react";
 import { createJdTemplate, deleteJdTemplate, updateJdTemplate } from "../../../services/jdTemplateService";
 import { toast } from "@/components/Toast";
@@ -84,7 +85,7 @@ export function useManageJdTemplates(
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editForm.title.trim()) {
-      toast("Validation", "Please enter a Job Title for the template.", "error");
+      toast(appUiText("Validation"), appUiText("Please enter a Job Title for the template."), "error");
       return;
     }
     setSaving(true);
@@ -101,18 +102,18 @@ export function useManageJdTemplates(
       };
       if (isCreatingNew) {
         const data = await createJdTemplate(payload);
-        toast("Template Created", `Added "${editForm.title}" to JD Library.`, "success");
+        toast(appUiText("Template Created"), appUiText("Added \"{{value0}}\" to JD Library.", { value0: (editForm.title) }), "success");
         await onRefresh();
         if (data?.id) setSelectedTemplateId(data.id);
       } else if (editForm.id) {
         await updateJdTemplate(editForm.id, payload);
-        toast("Template Updated", `Changes to "${editForm.title}" saved.`, "success");
+        toast(appUiText("Template Updated"), appUiText("Changes to \"{{value0}}\" saved.", { value0: (editForm.title) }), "success");
         await onRefresh();
       }
       setIsEditing(false);
       setIsCreatingNew(false);
     } catch (err: any) {
-      toast("Save Failed", err.message || "Could not save template", "error");
+      toast(appUiText("Save Failed"), err.message || appUiText("Could not save template"), "error");
     } finally {
       setSaving(false);
     }
@@ -122,12 +123,12 @@ export function useManageJdTemplates(
     setDeleting(true);
     try {
       await deleteJdTemplate(id);
-      toast("Deleted", "Job Description template removed from library.", "success");
+      toast(appUiText("Deleted"), appUiText("Job Description template removed from library."), "success");
       setDeleteConfirmId(null);
       await onRefresh();
       if (selectedTemplateId === id) setSelectedTemplateId("");
     } catch (err: any) {
-      toast("Delete Error", err.message || "Failed to delete template", "error");
+      toast(appUiText("Delete Error"), err.message || appUiText("Failed to delete template"), "error");
     } finally {
       setDeleting(false);
     }

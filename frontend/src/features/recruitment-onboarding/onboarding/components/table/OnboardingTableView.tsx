@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OnboardingRequest, OnboardingDoc } from "../../types";
 import { STAGES } from "../../constants";
@@ -19,23 +20,24 @@ export const OnboardingTableView = memo(function OnboardingTableView({
   onApprove,
   onDeleteRequest,
 }: OnboardingTableViewProps) {
+  const $ui = useAppUiText();
   if (requests.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/70 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-              <th className="px-5 py-3.5">Employee</th>
-              <th className="px-5 py-3.5">Branch / Dept</th>
-              <th className="px-5 py-3.5">Current Stage</th>
-              <th className="px-5 py-3.5">Overall Progress</th>
-              <th className="px-5 py-3.5">Approval Status</th>
-              <th className="px-5 py-3.5 text-right">Actions</th>
+            <tr className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+              <th className="px-5 py-3.5">{$ui("Employee")}</th>
+              <th className="px-5 py-3.5">{$ui("Branch / Dept")}</th>
+              <th className="px-5 py-3.5">{$ui("Current Stage")}</th>
+              <th className="px-5 py-3.5">{$ui("Overall Progress")}</th>
+              <th className="px-5 py-3.5">{$ui("Approval Status")}</th>
+              <th className="px-5 py-3.5 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {requests.map((req) => {
               const emp = req.employees;
               const fullName = emp ? formatKhmerFullName(emp) : "Unknown Staff";
@@ -46,41 +48,41 @@ export const OnboardingTableView = memo(function OnboardingTableView({
                 <tr
                   key={req.id}
                   onClick={() => onSelectRequest(req.id)}
-                  className="hover:bg-slate-50/80 transition-colors cursor-pointer"
+                  className="hover:bg-accent transition-colors cursor-pointer"
                 >
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#253C7D]/10 text-[#253C7D] font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
                         {initials(emp?.first_name, emp?.last_name)}
                       </div>
                       <div>
-                        <p className="font-extrabold text-gray-900 text-xs sm:text-[13px]">{fullName}</p>
-                        <p className="text-[11px] text-gray-400 font-medium">{emp?.role || "Staff"}</p>
+                        <p className="font-extrabold text-foreground text-xs sm:text-[13px]">{fullName}</p>
+                        <p className="text-[11px] text-muted-foreground font-medium">{emp?.role || $ui("Staff")}</p>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap text-gray-600 font-medium">
-                    {emp?.branches?.name || "HQ"} &middot; {emp?.department || "General"}
+                  <td className="px-5 py-3.5 whitespace-nowrap text-foreground font-medium">
+                    {emp?.branches?.name || $ui("HQ")}{" "}{$ui("&middot;")}{" "}{emp?.department || $ui("General")}
                   </td>
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
-                    <span className="font-bold text-gray-800 bg-gray-100 px-2.5 py-1 rounded-lg">
+                    <span className="font-bold text-foreground bg-muted px-2.5 py-1 rounded-lg">
                       {stageLabel}
                     </span>
                   </td>
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <div className="flex items-center gap-2 max-w-[140px]">
-                      <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            req.status === "completed" ? "bg-emerald-500" : "bg-[#253C7D]"
+                            req.status === "completed" ? "bg-emerald-500" : "bg-primary"
                           }`}
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <span className="text-[10px] font-black text-gray-700">{progress}%</span>
+                      <span className="text-[10px] font-black text-foreground">{progress}%</span>
                     </div>
                   </td>
 
@@ -95,10 +97,10 @@ export const OnboardingTableView = memo(function OnboardingTableView({
                       }`}
                     >
                       {req.status === "completed"
-                        ? "Completed"
+                        ? $ui("Completed")
                         : req.status === "approved"
-                        ? "In Progress"
-                        : "Pending Approval"}
+                        ? $ui("In Progress")
+                        : $ui("Pending Approval")}
                     </span>
                   </td>
 
@@ -111,17 +113,15 @@ export const OnboardingTableView = memo(function OnboardingTableView({
                             onApprove(req);
                           }}
                           className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs"
-                        >
-                          Approve
-                        </button>
+                        >{$ui("Approve")}</button>
                       )}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           onDeleteRequest(req);
                         }}
-                        className="p-1.5 text-gray-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
-                        title="Delete"
+                        className="p-1.5 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                        title={$ui("Delete")}
                       >
                         <i className="ri-delete-bin-line text-sm" />
                       </button>

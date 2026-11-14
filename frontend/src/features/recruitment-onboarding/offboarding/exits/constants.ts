@@ -55,9 +55,9 @@ export const EXIT_TYPE_CONFIG: Record<
   death: {
     label: "Deceased",
     icon: "ri-hearts-line",
-    bg: "bg-gray-50",
-    text: "text-gray-600",
-    border: "border-gray-200",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
     hex: "#6B7280",
   },
 };

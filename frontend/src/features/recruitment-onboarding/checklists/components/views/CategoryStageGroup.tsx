@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { ChecklistTask } from "../../types";
 import { CATEGORY_META } from "../../constants";
@@ -32,13 +33,14 @@ export const CategoryStageGroup = memo(function CategoryStageGroup({
   onMarkAllComplete,
   onOpenAddModal,
 }: CategoryStageGroupProps) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(true);
   const meta = CATEGORY_META[categoryKey] || {
     label: categoryKey,
     icon: "ri-folder-line",
-    bg: "bg-gray-50",
-    text: "text-gray-700",
-    border: "border-gray-200",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
   };
 
   const completedCount = categoryTasks.filter((t) => t.completed).length;
@@ -46,11 +48,11 @@ export const CategoryStageGroup = memo(function CategoryStageGroup({
   const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
       {/* Category Header */}
       <div
         onClick={() => setOpen(!open)}
-        className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/60 select-none transition-colors border-b border-gray-100"
+        className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-accent select-none transition-colors border-b border-border"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${meta.bg} ${meta.text}`}>
@@ -58,17 +60,16 @@ export const CategoryStageGroup = memo(function CategoryStageGroup({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="font-extrabold text-sm sm:text-base text-gray-900 truncate">
-                {meta.label}
+              <h4 className="font-extrabold text-sm sm:text-base text-foreground truncate">
+                {$ui(meta.label)}
               </h4>
               {isLocked && (
-                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-gray-100 text-gray-500 border border-gray-200 flex items-center gap-1">
-                  <i className="ri-lock-line text-[9px]" /> Locked Step
-                </span>
+                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-muted text-muted-foreground border border-border flex items-center gap-1">
+                  <i className="ri-lock-line text-[9px]" />{$ui("Locked Step")}</span>
               )}
             </div>
-            <p className="text-xs text-gray-400">
-              {completedCount} of {totalCount} tasks completed ({pct}%)
+            <p className="text-xs text-muted-foreground">
+              {completedCount}{" "}{$ui("of")}{" "}{totalCount}{" "}{$ui("tasks completed (")}{pct}%)
             </p>
           </div>
         </div>
@@ -81,28 +82,26 @@ export const CategoryStageGroup = memo(function CategoryStageGroup({
                 e.stopPropagation();
                 onMarkAllComplete(categoryKey);
               }}
-              className="px-2.5 py-1 text-[11px] font-bold text-[#253C7D] hover:bg-[#253C7D]/10 rounded-lg transition-colors cursor-pointer hidden sm:inline-block"
-            >
-              Mark All Done
-            </button>
+              className="px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer hidden sm:inline-block"
+            >{$ui("Mark All Done")}</button>
           )}
 
-          <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden hidden sm:block">
+          <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden hidden sm:block">
             <div
               className={`h-full rounded-full transition-all ${
-                pct === 100 ? "bg-emerald-500" : "bg-[#253C7D]"
+                pct === 100 ? "bg-emerald-500" : "bg-primary"
               }`}
               style={{ width: `${pct}%` }}
             />
           </div>
 
-          <i className={`ri-arrow-down-s-line text-lg text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
+          <i className={`ri-arrow-down-s-line text-lg text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
         </div>
       </div>
 
       {/* Category Task List */}
       {open && (
-        <div className="p-4 sm:p-5 space-y-2.5 bg-slate-50/40">
+        <div className="p-4 sm:p-5 space-y-2.5 bg-muted">
           {categoryTasks.map((task) => (
             <ChecklistTaskItem
               key={task.id}
@@ -119,19 +118,16 @@ export const CategoryStageGroup = memo(function CategoryStageGroup({
           ))}
 
           {categoryTasks.length === 0 && (
-            <div className="p-6 text-center text-xs text-gray-400">
-              No tasks added in this category yet.
-            </div>
+            <div className="p-6 text-center text-xs text-muted-foreground">{$ui("No tasks added in this category yet.")}</div>
           )}
 
           <div className="pt-2">
             <button
               onClick={() => onOpenAddModal(categoryKey)}
               disabled={isLocked}
-              className="text-xs font-bold text-[#253C7D] hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-40"
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-40"
             >
-              <i className="ri-add-line" />
-              Add Task to {meta.label}
+              <i className="ri-add-line" />{$ui("Add Task to")}{$ui(meta.label)}
             </button>
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import type { Employee, EmployeeNssfInfo } from "../../types";
 import { toast } from "@/components/Toast";
@@ -15,6 +17,7 @@ export const NssfEditModal: React.FC<NssfEditModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const $ui = useAppUiText();
   const khParts = (employee.kh_name || (employee as any).khmer_name || "").trim().split(/\s+/).filter(Boolean);
   const defaultKhLast = khParts.length > 1 ? khParts[0] : (khParts[0] || "");
   const defaultKhFirst = khParts.length > 1 ? khParts.slice(1).join(" ") : (khParts[0] || "");
@@ -73,11 +76,11 @@ export const NssfEditModal: React.FC<NssfEditModalProps> = ({
 
       if (error) throw error;
 
-      toast("NSSF Updated", "Social Security details updated successfully.", "success");
+      toast(appUiText("NSSF Updated"), appUiText("Social Security details updated successfully."), "success");
       onSaved(updatedNssf);
       onClose();
     } catch (err: any) {
-      toast("Update Failed", err.message || "Could not update NSSF details", "error");
+      toast(appUiText("Update Failed"), err.message || appUiText("Could not update NSSF details"), "error");
     } finally {
       setSaving(false);
     }
@@ -85,26 +88,22 @@ export const NssfEditModal: React.FC<NssfEditModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-2xl max-w-2xl w-full border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
               <i className="ri-shield-cross-line text-lg" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Official NSSF Information
-              </h3>
-              <p className="text-xs text-slate-500">
-                National Social Security Fund (MLVT / Cambodia)
-              </p>
+              <h3 className="text-sm font-bold text-foreground">{$ui("Official NSSF Information")}</h3>
+              <p className="text-xs text-muted-foreground">{$ui("National Social Security Fund (MLVT / Cambodia)")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -117,21 +116,19 @@ export const NssfEditModal: React.FC<NssfEditModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <div className="px-6 py-3.5 bg-muted border-t border-border flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200/70 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-bold text-foreground hover:bg-slate-200/70 rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={saving}
               className="px-5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-xl transition-colors shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
             >
               {saving ? <i className="ri-loader-4-line animate-spin text-sm" /> : <i className="ri-check-line text-sm" />}
-              <span>{saving ? "Saving..." : "Save NSSF Details"}</span>
+              <span>{saving ? $ui("Saving...") : $ui("Save NSSF Details")}</span>
             </button>
           </div>
         </form>

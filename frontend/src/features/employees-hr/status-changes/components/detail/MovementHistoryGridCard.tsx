@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { EmployeeMovement } from "../../types";
 import { MOVEMENT_TYPES } from "../../constants";
@@ -100,6 +102,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
   movement: m,
   isCurrent,
 }) => {
+  const $ui = useAppUiText();
   const emp = m.employees;
   const typeConfig = MOVEMENT_TYPES[m.movement_type];
   const typeLabel = m.title || typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Join";
@@ -141,8 +144,8 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
     baseSalary > 0 ? (baseSalary === 100 ? 150 : baseSalary * 1.2) : 150
   );
 
-  const salaryDisplay = baseSalary > 0 ? baseSalary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "100.00";
-  const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "150.00";
+  const salaryDisplay = baseSalary > 0 ? baseSalary.toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "100.00";
+  const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "150.00";
 
   const remark = m.remarks || `${typeLabel} Status`;
   const salaryType = m.new_values?.salary_type || m.new_values?.contract_rate_type || (emp as any)?.contract_rate_type || "Gross";
@@ -150,20 +153,18 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
   return (
     <div className="space-y-2 font-sans">
       <div className="flex items-center justify-between">
-        <h3 className="font-normal text-slate-900 dark:text-white text-sm sm:text-base">
-          <strong className="underline underline-offset-2">{typeLabel}</strong> : {effectiveDate}
+        <h3 className="font-normal text-foreground text-sm sm:text-base">
+          <strong className="underline underline-offset-2">{$ui(typeLabel)}</strong> : {effectiveDate}
         </h3>
         {isCurrent && (
-          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-normal">
-            Current Status
-          </span>
+          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-normal">{$ui("Current Status")}</span>
         )}
       </div>
 
       <div className="w-full overflow-x-auto">
         <table
           role="presentation"
-          className="w-full min-w-[720px] border-collapse border border-black dark:border-slate-500 table-fixed bg-white dark:bg-slate-900"
+          className="w-full min-w-[720px] border-collapse border border-black dark:border-slate-500 table-fixed bg-white"
         >
           <tbody>
             <tr>
@@ -171,41 +172,31 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {division}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Division
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Division")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {department}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Department
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Department")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {position}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Position
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Position")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {bu}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Business Unit
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Business Unit")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {contractPeriod}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Contract Type
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Contract Type")}</div>
               </td>
             </tr>
 
@@ -214,51 +205,41 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {site}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Site
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Site")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {empType}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Employee Type
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Employee Type")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight">
                   {supervisor}
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Supervisor
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Supervisor")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
                   <span>USD {salaryDisplay}</span>
                   <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">{salaryType}</span>
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Salary
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Salary")}</div>
               </td>
               <td className="border border-black dark:border-slate-500 p-2 sm:p-2.5 align-top w-1/5">
                 <div className="font-normal text-black dark:text-white text-xs sm:text-[13px] leading-tight flex items-center flex-wrap gap-1">
                   <span>USD {salaryAfterDisplay}</span>
                   <span className="bg-[#FFFF00] text-black px-1 font-normal inline-block">{salaryType}</span>
                 </div>
-                <div className="italic text-gray-700 dark:text-gray-300 text-[11px] sm:text-xs mt-1">
-                  Salary After Probation
-                </div>
+                <div className="italic text-foreground text-[11px] sm:text-xs mt-1">{$ui("Salary After Probation")}</div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div className="pt-0.5 text-slate-800 dark:text-slate-200 text-xs sm:text-[13px]">
-        <span className="underline underline-offset-2">Remark</span> : <span>{remark}</span>
+      <div className="pt-0.5 text-foreground text-xs sm:text-[13px]">
+        <span className="underline underline-offset-2">{$ui("Remark")}</span> : <span>{remark}</span>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo, useState } from "react";
 import type { Branch, Candidate, Job, NewCandidateFormState } from "../../types";
 import type { SearchableEmployee } from "@/features/employees-hr";
@@ -50,6 +51,7 @@ export const CandidateModal = memo(function CandidateModal({
   onSubmit,
   onMergeCandidate,
 }: CandidateModalProps) {
+  const $ui = useAppUiText();
   const [analyzingCv, setAnalyzingCv] = useState(false);
   const [duplicateWarningOpen, setDuplicateWarningOpen] = useState(false);
   const [duplicateMatchResult, setDuplicateMatchResult] = useState<DuplicateMatchResult | null>(null);
@@ -229,34 +231,32 @@ export const CandidateModal = memo(function CandidateModal({
       onClick={() => !uploadingResume && onClose()}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100/80 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[92vh]"
+        className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 bg-white flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center font-bold text-base">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-base">
               <i className={editingCandidate ? "ri-user-settings-line" : "ri-user-add-line"} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-gray-900">
-                  {editingCandidate ? "Edit Candidate Master Profile" : "New Candidate Master Profile"}
+                <h3 className="text-base font-bold text-foreground">
+                  {editingCandidate ? $ui("Edit Candidate Master Profile") : $ui("New Candidate Master Profile")}
                 </h3>
                 <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-mono font-bold">
-                  {editingCandidate?.candidate_code || "CAN-2026-XXXXXX (Auto)"}
+                  {editingCandidate?.candidate_code || $ui("CAN-2026-XXXXXX (Auto)")}
                 </span>
               </div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Reusable candidate record across all current and future job applications
-              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Reusable candidate record across all current and future job applications")}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -265,43 +265,39 @@ export const CandidateModal = memo(function CandidateModal({
         {/* Form Body */}
         <form onSubmit={handleFormSubmit} className="p-6 space-y-6 overflow-y-auto">
           {/* Section 1: Contact & Personal Info */}
-          <div className="p-4 bg-gray-50/70 rounded-2xl border border-gray-100 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
-              <i className="ri-user-line text-[#253C7D]" />
-              <span>Contact & Identity</span>
+          <div className="p-4 bg-muted rounded-2xl border border-border space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+              <i className="ri-user-line text-primary" />
+              <span>{$ui("Contact & Identity")}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Full Name <span className="text-rose-500">*</span>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Full Name")}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={form.full_name}
                   onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  placeholder="e.g. Sarah Jenkins"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. Sarah Jenkins")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Location / City
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Location / City")}</label>
                 <input
                   type="text"
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  placeholder="e.g. Phnom Penh, Cambodia (or Remote)"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. Phnom Penh, Cambodia (or Remote)")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Email Address <span className="text-rose-500">*</span>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Email Address")}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="email"
@@ -309,37 +305,33 @@ export const CandidateModal = memo(function CandidateModal({
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="sarah@example.com"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Phone Number
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Phone Number")}</label>
                 <input
                   type="tel"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+855 12 345 678"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 2: Compensation & Availability */}
-          <div className="p-4 bg-gray-50/70 rounded-2xl border border-gray-100 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
+          <div className="p-4 bg-muted rounded-2xl border border-border space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <i className="ri-money-dollar-circle-line text-emerald-600" />
-              <span>Compensation & Availability</span>
+              <span>{$ui("Compensation & Availability")}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Expected Salary (USD / Month)
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Expected Salary (USD / Month)")}</label>
                 <input
                   type="number"
                   min="0"
@@ -347,18 +339,16 @@ export const CandidateModal = memo(function CandidateModal({
                   value={form.expected_salary}
                   onChange={(e) => setForm({ ...form, expected_salary: e.target.value })}
                   placeholder="e.g. 1200"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Notice Period
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Notice Period")}</label>
                 <select
                   value={form.notice_period}
                   onChange={(e) => setForm({ ...form, notice_period: e.target.value })}
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
                   {NOTICE_PERIOD_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -371,91 +361,82 @@ export const CandidateModal = memo(function CandidateModal({
           </div>
 
           {/* Section 3: Professional Background */}
-          <div className="p-4 bg-gray-50/70 rounded-2xl border border-gray-100 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
+          <div className="p-4 bg-muted rounded-2xl border border-border space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <i className="ri-graduation-cap-line text-purple-600" />
-              <span>Education, Experience & Skills</span>
+              <span>{$ui("Education, Experience & Skills")}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Education Background
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Education Background")}</label>
                 <input
                   type="text"
                   value={form.education}
                   onChange={(e) => setForm({ ...form, education: e.target.value })}
-                  placeholder="e.g. B.S. Computer Science, RUPP"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. B.S. Computer Science, RUPP")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Work Experience Summary
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Work Experience Summary")}</label>
                 <input
                   type="text"
                   value={form.work_experience}
                   onChange={(e) => setForm({ ...form, work_experience: e.target.value })}
-                  placeholder="e.g. 4+ years as Full Stack Engineer at TechCorp"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. 4+ years as Full Stack Engineer at TechCorp")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Core Skills (Comma-separated)
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Core Skills (Comma-separated)")}</label>
                 <input
                   type="text"
                   value={form.skills}
                   onChange={(e) => setForm({ ...form, skills: e.target.value })}
-                  placeholder="e.g. React, Node.js, PostgreSQL, Docker"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. React, Node.js, PostgreSQL, Docker")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Languages Spoken
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Languages Spoken")}</label>
                 <input
                   type="text"
                   value={form.languages}
                   onChange={(e) => setForm({ ...form, languages: e.target.value })}
-                  placeholder="e.g. English (Fluent), Khmer (Native)"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. English (Fluent), Khmer (Native)")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 4: Recruitment & Sourcing Details */}
-          <div className="p-4 bg-gray-50/70 rounded-2xl border border-gray-100 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
+          <div className="p-4 bg-muted rounded-2xl border border-border space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <i className="ri-compass-3-line text-blue-600" />
-              <span>Sourcing Channel & Recruiter Assignment</span>
+              <span>{$ui("Sourcing Channel & Recruiter Assignment")}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Target Vacancy <span className="text-rose-500">*</span>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Target Vacancy")}<span className="text-rose-500">*</span>
                 </label>
                 <select
                   required
                   value={form.job_posting_id}
                   onChange={(e) => setForm({ ...form, job_posting_id: e.target.value })}
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
-                  <option value="">Select target vacancy position...</option>
+                  <option value="">{$ui("Select target vacancy position...")}</option>
                   {groupedJobs.map((grp) => (
-                    <optgroup key={grp.buName} label={`${grp.buName} Positions (${grp.list.length})`}>
+                    <optgroup key={grp.buName} label={$ui("{{value0}} Positions ({{value1}})", { value0: (grp.buName), value1: (grp.list.length) })}>
                       {grp.list.map((j) => (
                         <option key={j.id} value={j.id}>
-                          {j.title} — {j.department || "General"} {j.type ? `(${j.type})` : ""}
+                          {j.title} — {j.department || $ui("General")} {j.type ? $ui("({{value0}})", { value0: (j.type) }) : ""}
                         </option>
                       ))}
                     </optgroup>
@@ -464,13 +445,11 @@ export const CandidateModal = memo(function CandidateModal({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Sourcing Channel
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Sourcing Channel")}</label>
                 <select
                   value={form.source}
                   onChange={(e) => setForm({ ...form, source: e.target.value })}
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
                   {CANDIDATE_SOURCES.map((src) => (
                     <option key={src} value={src}>
@@ -482,37 +461,30 @@ export const CandidateModal = memo(function CandidateModal({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
-                    Assigned Recruiter (HR Division)
-                  </label>
-                  <span className="text-[10px] text-purple-600 font-semibold">
-                    HR Division Only
-                  </span>
+                  <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Assigned Recruiter (HR Division)")}</label>
+                  <span className="text-[10px] text-purple-600 font-semibold">{$ui("HR Division Only")}</span>
                 </div>
                 <select
                   value={form.assigned_recruiter_id}
                   onChange={(e) => setForm({ ...form, assigned_recruiter_id: e.target.value })}
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
-                  <option value="">Unassigned</option>
+                  <option value="">{$ui("Unassigned")}</option>
                   {hrEmployees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {formatKhmerFullName(emp)} — {emp.role || "HR Officer"} (HR Division)
-                    </option>
+                      {formatKhmerFullName(emp)} — {emp.role || $ui("HR Officer")}{$ui("(HR Division)")}</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                  Tags (e.g. #Senior, #FastTrack)
-                </label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Tags (e.g. #Senior, #FastTrack)")}</label>
                 <input
                   type="text"
                   value={form.tags}
                   onChange={(e) => setForm({ ...form, tags: e.target.value })}
-                  placeholder="e.g. Senior, Urgent, Executive"
-                  className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("e.g. Senior, Urgent, Executive")}
+                  className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -521,23 +493,19 @@ export const CandidateModal = memo(function CandidateModal({
           {/* Section 5: Multiple Documents & CV Upload (AWS S3) */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                <span>CV & Supporting Documents</span>
-                <span className="bg-amber-100 text-amber-800 text-[9px] font-extrabold px-1.5 py-0.2 rounded-md">
-                  AWS S3
-                </span>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <span>{$ui("CV & Supporting Documents")}</span>
+                <span className="bg-amber-100 text-amber-800 text-[9px] font-extrabold px-1.5 py-0.2 rounded-md">{$ui("AWS S3")}</span>
                 <span className="bg-blue-50 text-blue-700 border border-blue-200/70 text-[9px] font-extrabold px-2 py-0.2 rounded-md flex items-center gap-1">
-                  <i className="ri-file-text-line text-blue-600" />
-                  Built-in CV Parser
-                </span>
+                  <i className="ri-file-text-line text-blue-600" />{$ui("Built-in CV Parser")}</span>
               </label>
-              <span className="text-[10px] text-gray-400 font-medium">Multiple files allowed</span>
+              <span className="text-[10px] text-muted-foreground font-medium">{$ui("Multiple files allowed")}</span>
             </div>
 
-            <label className="border-2 border-dashed border-gray-200 hover:border-[#253C7D] hover:bg-slate-50/60 rounded-2xl p-3.5 flex flex-col items-center justify-center cursor-pointer transition-all">
-              <i className="ri-upload-cloud-2-line text-2xl text-[#253C7D] mb-1" />
-              <p className="text-xs font-bold text-gray-700">Choose or drag candidate CV & files</p>
-              <p className="text-[10px] text-gray-400 mt-0.5">Resume, Portfolio, Certificates, ID (.pdf, .docx, .png, .jpg)</p>
+            <label className="border-2 border-dashed border-border hover:border-primary hover:bg-accent rounded-2xl p-3.5 flex flex-col items-center justify-center cursor-pointer transition-all">
+              <i className="ri-upload-cloud-2-line text-2xl text-primary mb-1" />
+              <p className="text-xs font-bold text-foreground">{$ui("Choose or drag candidate CV & files")}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{$ui("Resume, Portfolio, Certificates, ID (.pdf, .docx, .png, .jpg)")}</p>
               <input
                 type="file"
                 multiple
@@ -548,17 +516,13 @@ export const CandidateModal = memo(function CandidateModal({
             </label>
 
             {analyzingCv && (
-              <div className="mt-2.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-[#253C7D] text-white flex items-center justify-center font-bold text-sm shrink-0">
+              <div className="mt-2.5 p-3.5 bg-muted border border-border rounded-2xl flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shrink-0">
                   <i className="ri-loader-4-line animate-spin" />
                 </div>
                 <div className="text-xs">
-                  <p className="font-bold text-slate-900">
-                    Parsing CV & Checking Duplicate Candidates...
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Extracting candidate data and cross-referencing database records
-                  </p>
+                  <p className="font-bold text-foreground">{$ui("Parsing CV & Checking Duplicate Candidates...")}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Extracting candidate data and cross-referencing database records")}</p>
                 </div>
               </div>
             )}
@@ -568,12 +532,12 @@ export const CandidateModal = memo(function CandidateModal({
                 {currentFiles.map((file, idx) => (
                   <div
                     key={`${file.name}-${idx}`}
-                    className="flex items-center justify-between p-2 bg-slate-50 border border-slate-200/70 rounded-xl text-xs"
+                    className="flex items-center justify-between p-2 bg-muted border border-border rounded-xl text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <i className="ri-file-3-line text-[#253C7D] shrink-0 text-sm" />
-                      <span className="font-bold text-gray-800 truncate max-w-[240px]">{file.name}</span>
-                      <span className="text-[10px] text-gray-400 shrink-0">({formatFileSize(file.size)})</span>
+                      <i className="ri-file-3-line text-primary shrink-0 text-sm" />
+                      <span className="font-bold text-foreground truncate max-w-[240px]">{file.name}</span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">({formatFileSize(file.size)})</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
@@ -582,16 +546,16 @@ export const CandidateModal = memo(function CandidateModal({
                           setPreviewFile(file);
                           setPreviewCvModalOpen(true);
                         }}
-                        className="w-6 h-6 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer"
-                        title="Preview CV / Document"
+                        className="w-6 h-6 rounded-lg text-muted-foreground hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer"
+                        title={$ui("Preview CV / Document")}
                       >
                         <i className="ri-eye-line text-sm" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRemoveFile(idx)}
-                        className="w-6 h-6 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                        title="Remove file"
+                        className="w-6 h-6 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                        title={$ui("Remove file")}
                       >
                         <i className="ri-close-line text-sm" />
                       </button>
@@ -604,41 +568,37 @@ export const CandidateModal = memo(function CandidateModal({
 
           {/* Section 6: Recruiter Notes */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Recruiter Evaluation Notes
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Recruiter Evaluation Notes")}</label>
             <textarea
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Candidate background notes, preliminary screening impressions, salary fit..."
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("Candidate background notes, preliminary screening impressions, salary fit...")}
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
           {/* Action Buttons */}
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-bold text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={uploadingResume || !form.full_name || !form.email || !form.job_posting_id}
-              className="px-5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              className="px-5 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
             >
               {uploadingResume ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Uploading to AWS S3...</span>
+                  <span>{$ui("Uploading to AWS S3...")}</span>
                 </>
               ) : editingCandidate ? (
-                "Save Profile Changes"
+                $ui("Save Profile Changes")
               ) : (
-                "Register Candidate"
+                $ui("Register Candidate")
               )}
             </button>
           </div>

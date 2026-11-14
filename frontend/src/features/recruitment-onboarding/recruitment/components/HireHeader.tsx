@@ -1,7 +1,9 @@
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import type { HireTab, Candidate, Job, Interview, HiringRequest } from "../types";
 import { HireExportMenu } from "./HireExportMenu";
 import { HireSettingsDropdown } from "./HireSettingsDropdown";
+import { Button } from "@/shared/components/ui/button";
 
 interface HireHeaderProps {
   activeJobsCount: number;
@@ -38,27 +40,28 @@ export const HireHeader = memo(function HireHeader({
   interviews = [],
   requests = [],
 }: HireHeaderProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">
-          <span>Talent Acquisition</span>
-          <i className="ri-arrow-right-s-line text-xs" />
-          <span className="text-[#253C7D] font-bold">Recruitment Hub</span>
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+          <span>{t("recruitment.breadcrumb")}</span>
+          <i className="ri-arrow-right-s-line" aria-hidden="true" />
+          <span className="text-primary">{t("recruitment.hub")}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2.5">
-          Recruitment &amp; Hiring
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#253C7D]/10 text-[#253C7D]">
-            {activeJobsCount} Active Jobs
+        <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight flex items-center gap-2.5">
+          {t("recruitment.title")}
+          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary tabular-nums">
+            {t("recruitment.activeJobs", { count: activeJobsCount })}
           </span>
         </h1>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Manage open vacancies, evaluate applicant pipelines, schedule candidate interviews, and transition new hires.
+        <p className="text-[13px] text-muted-foreground mt-1">
+          {t("recruitment.subtitle")}
         </p>
       </div>
 
       {/* Top Action Buttons */}
-      <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap">
         <HireSettingsDropdown
           onOpenManageJd={onOpenManageJd}
           onOpenCvBank={onOpenCvBank}
@@ -74,36 +77,24 @@ export const HireHeader = memo(function HireHeader({
         />
 
         {activeTab === "candidates" && Boolean(canManageCandidates) && (
-          <button
-            type="button"
-            onClick={onOpenCreateCandidate}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-gray-200/80 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-          >
-            <i className="ri-user-add-line text-sm" />
-            <span>+ Add Candidate</span>
-          </button>
+          <Button type="button" variant="outline" size="sm" onClick={onOpenCreateCandidate}>
+            <i className="ri-user-add-line text-sm" aria-hidden="true" />
+            <span>{t("recruitment.addCandidate")}</span>
+          </Button>
         )}
 
         {activeTab === "interviews" && (
-          <button
-            type="button"
-            onClick={onOpenCreateInterview}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-gray-200/80 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-          >
-            <i className="ri-calendar-event-line text-sm" />
-            + Schedule Interview
-          </button>
+          <Button type="button" variant="outline" size="sm" onClick={onOpenCreateInterview}>
+            <i className="ri-calendar-event-line text-sm" aria-hidden="true" />
+            {t("recruitment.scheduleInterview")}
+          </Button>
         )}
 
         {activeTab === "jobs" && canManage && (
-          <button
-            type="button"
-            onClick={onOpenCreateJob}
-            className="inline-flex items-center gap-2 bg-[#253C7D] hover:bg-[#1E3064] text-white px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition-all shadow-sm hover:shadow-md cursor-pointer active:scale-98"
-          >
-            <i className="ri-briefcase-line text-base font-bold" />
-            Post New Job
-          </button>
+          <Button type="button" size="sm" onClick={onOpenCreateJob}>
+            <i className="ri-briefcase-line text-sm" aria-hidden="true" />
+            {t("recruitment.postNewJob")}
+          </Button>
         )}
       </div>
     </div>

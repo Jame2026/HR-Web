@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
@@ -24,7 +25,7 @@ export function useRecycleBinData() {
     try {
       byTable = (await api.get<Record<string, any[]>>(`/recycle-bin?branchId=${encodeURIComponent(targetBranch)}`)) || {};
     } catch (err: any) {
-      toast("Error", err?.message || "Failed to load the recycle bin.", "error");
+      toast(appUiText("Error"), err?.message || appUiText("Failed to load the recycle bin."), "error");
     }
     const flat: BinItem[] = [];
     MODULES.forEach((cfg) => {

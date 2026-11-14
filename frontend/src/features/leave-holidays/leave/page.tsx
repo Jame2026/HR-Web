@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LeaveHeader } from "./components/LeaveHeader";
@@ -13,6 +14,7 @@ import { INITIAL_LEAVE_FORM } from "./constants";
 import { HolidaysView } from "../holidays/HolidaysView";
 
 export default function Leave() {
+  const $ui = useAppUiText();
   const [searchParams, setSearchParams] = useSearchParams();
   const l = useLeave();
   const settings = useLeaveSettings();
@@ -50,7 +52,7 @@ export default function Leave() {
 
   if (l.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
         <LeaveHeader onLeaveTodayCount={0} filteredRequests={[]} onRequestLeave={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Leave Management" userBranchName={l.userBranchName} hasNoBranch={!l.userBranchId} />
       </div>
@@ -109,21 +111,19 @@ export default function Leave() {
   if (viewMode === "create_type") {
     if (!canModifyLeaveSettings) {
       return (
-        <div className="min-h-screen bg-slate-50/60 p-6 font-sans">
-          <div className="p-6 bg-white border border-gray-200 rounded-2xl max-w-md mx-auto text-center space-y-3">
+        <div className="min-h-screen bg-muted p-6 font-sans">
+          <div className="p-6 bg-white border border-border rounded-2xl max-w-md mx-auto text-center space-y-3">
             <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
-            <h3 className="text-base font-bold text-gray-900">Permission Denied</h3>
-            <p className="text-xs text-gray-500">Only BU Admin and Super Admin have permission to create or modify leave types.</p>
-            <button onClick={() => setViewMode("hub")} className="px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl cursor-pointer">
-              Back to Leave Hub
-            </button>
+            <h3 className="text-base font-bold text-foreground">{$ui("Permission Denied")}</h3>
+            <p className="text-xs text-muted-foreground">{$ui("Only BU Admin and Super Admin have permission to create or modify leave types.")}</p>
+            <button onClick={() => setViewMode("hub")} className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl cursor-pointer">{$ui("Back to Leave Hub")}</button>
           </div>
         </div>
       );
     }
 
     return (
-      <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
         <LeaveTypeForm
           initialData={settings.editingType}
           onSave={async (data) => {
@@ -143,7 +143,7 @@ export default function Leave() {
 
   if (viewMode === "settings") {
     return (
-      <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
         {settings.toast && (
           <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 ${settings.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
             <span>{settings.toast.message}</span>
@@ -174,10 +174,10 @@ export default function Leave() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
       {l.toast && (
-        <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${l.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : l.toast.type === "error" ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-slate-50 text-slate-800 border-slate-200"}`}>
-          <i className={`text-sm ${l.toast.type === "success" ? "ri-checkbox-circle-fill text-emerald-600" : l.toast.type === "error" ? "ri-error-warning-fill text-rose-600" : "ri-information-fill text-slate-600"}`} />
+        <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${l.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : l.toast.type === "error" ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-muted text-foreground border-border"}`}>
+          <i className={`text-sm ${l.toast.type === "success" ? "ri-checkbox-circle-fill text-emerald-600" : l.toast.type === "error" ? "ri-error-warning-fill text-rose-600" : "ri-information-fill text-foreground"}`} />
           <span>{l.toast.message}</span>
         </div>
       )}

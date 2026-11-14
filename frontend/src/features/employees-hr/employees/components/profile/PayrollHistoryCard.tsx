@@ -15,7 +15,7 @@ export const PayrollHistoryCard = memo(function PayrollHistoryCard({
   if (!employee) return null;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-0">
+    <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-0">
       {/* 1. Payroll Info + Tax Info */}
       <PayrollInfoSection employee={employee} />
 

@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { MeetingRoom } from "./types";
 
 export function getRoomFloor(room: MeetingRoom): number;
@@ -26,7 +27,7 @@ export const formatDateDisplay = (dateStr: string): string => {
     const [y, m, d] = dateStr.split("-").map(Number);
     if (!y || !m || !d) return dateStr;
     const date = new Date(y, m - 1, d);
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(getUiLocale("en-US"), {
       weekday: "short",
       month: "short",
       day: "numeric",

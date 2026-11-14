@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -117,7 +118,7 @@ export function useHireData() {
       setCandidates([]);
       setAllCandidates([]);
       console.error("Error loading hire data:", err);
-      toast("Error", "Failed to load recruitment data", "error");
+      toast(appUiText("Error"), appUiText("Failed to load recruitment data"), "error");
     } finally {
       setLoading(false);
     }

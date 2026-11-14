@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { MissionRecord } from "../../types";
@@ -22,6 +23,7 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
   onVoidMission,
   onDeleteMission,
 }) => {
+  const $ui = useAppUiText();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
 
@@ -67,7 +69,7 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
           onToggle();
         }}
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-medium shadow-2xs transition-colors cursor-pointer"
-        aria-label="Actions"
+        aria-label={$ui("Actions")}
       >
         <i className="ri-settings-3-line text-xs" />
         <i className="ri-arrow-down-s-fill text-[10px]" />
@@ -83,7 +85,7 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
               top: `${coords.top}px`,
               left: `${coords.left}px`,
             }}
-            className="w-44 rounded-md shadow-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 py-1 z-50 animate-in fade-in-50 text-xs"
+            className="w-44 rounded-md shadow-xl bg-white border border-border py-1 z-50 animate-in fade-in-50 text-xs"
           >
             <button
               type="button"
@@ -92,10 +94,10 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
                 onClose();
                 onSelectMission(mission);
               }}
-              className="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer transition-colors"
+              className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <i className="ri-eye-line text-sm text-slate-400" />
-              <span>View this mission</span>
+              <i className="ri-eye-line text-sm text-muted-foreground" />
+              <span>{$ui("View this mission")}</span>
             </button>
             {onVoidMission && (
               <button
@@ -108,7 +110,7 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
                 className="w-full text-left px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <i className="ri-file-close-line text-sm text-rose-500" />
-                <span>Void this mission</span>
+                <span>{$ui("Void this mission")}</span>
               </button>
             )}
             {onDeleteMission && (
@@ -122,7 +124,7 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({
                 className="w-full text-left px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <i className="ri-delete-bin-line text-sm text-rose-500" />
-                <span>Delete this mission</span>
+                <span>{$ui("Delete this mission")}</span>
               </button>
             )}
           </div>,

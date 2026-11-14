@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { GREGORIAN_MONTHS_KM, toKhmerNumber } from "khmer-chhankitek-calendar";
 
@@ -32,32 +33,33 @@ export const LeaveCalendarHeader = memo(function LeaveCalendarHeader({
   setCalDeptFilter,
   monthNamesEn,
 }: LeaveCalendarHeaderProps) {
+  const $ui = useAppUiText();
   const isKm = calendarLang === "km";
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
       <div className="flex items-center gap-2.5 flex-wrap">
-        <h3 className="text-lg font-black text-gray-900">
+        <h3 className="text-lg font-black text-foreground">
           {isKm
-            ? `ខែ${GREGORIAN_MONTHS_KM[calendarMonth]} ឆ្នាំ${toKhmerNumber(calendarYear)}`
-            : `${monthNamesEn[calendarMonth]} ${calendarYear}`}
+            ? $ui("ខែ{{value0}} ឆ្នាំ{{value1}}", { value0: (GREGORIAN_MONTHS_KM[calendarMonth]), value1: (toKhmerNumber(calendarYear)) })
+            : $ui("{{value0}} {{value1}}", { value0: (monthNamesEn[calendarMonth]), value1: (calendarYear) })}
         </h3>
         <button
           type="button"
           onClick={todayMonth}
-          className="px-2.5 py-1 text-xs font-bold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+          className="px-2.5 py-1 text-xs font-bold text-foreground hover:text-foreground bg-muted hover:bg-accent rounded-lg transition-colors cursor-pointer"
         >
-          {isKm ? "ថ្ងៃនេះ" : "Today"}
+          {isKm ? "ថ្ងៃនេះ" : $ui("Today")}
         </button>
         {onOpenHolidaysModal && (
           <button
             type="button"
             onClick={onOpenHolidaysModal}
             className="px-2.5 py-1 text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 rounded-lg border border-purple-200 dark:border-purple-800 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            title="Cambodia Labor Law Public Holidays"
+            title={$ui("Cambodia Labor Law Public Holidays")}
           >
             <i className="ri-calendar-event-fill text-purple-600 dark:text-purple-400 text-xs" />
-            <span>{isKm ? "បុណ្យជាតិ" : "Public Holidays"}</span>
+            <span>{isKm ? "បុណ្យជាតិ" : $ui("Public Holidays")}</span>
             {holidayCount !== undefined && holidayCount > 0 && (
               <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-purple-200 dark:bg-purple-900 text-purple-800 dark:text-purple-200 font-extrabold">
                 {isKm ? toKhmerNumber(holidayCount) : holidayCount}
@@ -67,27 +69,27 @@ export const LeaveCalendarHeader = memo(function LeaveCalendarHeader({
         )}
 
         {/* Language Toggle: English / Khmer */}
-        <div className="inline-flex items-center p-0.5 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs font-bold shrink-0 shadow-2xs">
+        <div className="inline-flex items-center p-0.5 rounded-xl bg-muted border border-border text-xs font-bold shrink-0 shadow-2xs">
           <button
             type="button"
             onClick={() => onToggleLang("en")}
             className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
               calendarLang === "en"
-                ? "bg-white dark:bg-slate-900 text-[#253C7D] dark:text-blue-200 shadow-xs font-extrabold"
-                : "text-gray-500 hover:text-gray-900 dark:text-slate-400"
+                ? "bg-white text-primary dark:text-blue-200 shadow-xs font-extrabold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
-            title="View Calendar in English"
+            title={$ui("View Calendar in English")}
           >
-            <i className="ri-global-line text-xs text-[#253C7D] dark:text-blue-300" />
-            <span>EN</span>
+            <i className="ri-global-line text-xs text-primary dark:text-blue-300" />
+            <span>{$ui("EN")}</span>
           </button>
           <button
             type="button"
             onClick={() => onToggleLang("km")}
             className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
               calendarLang === "km"
-                ? "bg-white dark:bg-slate-900 text-purple-900 dark:text-purple-200 shadow-xs font-extrabold"
-                : "text-gray-500 hover:text-gray-900 dark:text-slate-400"
+                ? "bg-white text-purple-900 dark:text-purple-200 shadow-xs font-extrabold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
             title="មើលប្រតិទិនជាភាសាខ្មែរ (ចន្ទគតិ និងបុណ្យជាតិ)"
           >
@@ -102,9 +104,9 @@ export const LeaveCalendarHeader = memo(function LeaveCalendarHeader({
           <select
             value={calDeptFilter}
             onChange={(e) => setCalDeptFilter(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-medium focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">{isKm ? "គ្រប់ផ្នែកទាំងអស់" : "All Departments"}</option>
+            <option value="all">{isKm ? "គ្រប់ផ្នែកទាំងអស់" : $ui("All Departments")}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -117,14 +119,14 @@ export const LeaveCalendarHeader = memo(function LeaveCalendarHeader({
           <button
             type="button"
             onClick={prevMonth}
-            className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg border border-border hover:bg-accent text-foreground transition-colors cursor-pointer"
           >
             <i className="ri-arrow-left-s-line text-base" />
           </button>
           <button
             type="button"
             onClick={nextMonth}
-            className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg border border-border hover:bg-accent text-foreground transition-colors cursor-pointer"
           >
             <i className="ri-arrow-right-s-line text-base" />
           </button>

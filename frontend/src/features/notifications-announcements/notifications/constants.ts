@@ -24,10 +24,10 @@ export const TYPE_CONFIG: Record<NotificationType, TypeConfigItem> = {
   },
   info: {
     icon: "ri-information-line",
-    bg: "bg-[#253C7D]/10",
-    text: "text-[#253C7D]",
-    border: "border-[#253C7D]/20",
-    accent: "bg-[#253C7D]",
+    bg: "bg-primary/10",
+    text: "text-primary",
+    border: "border-primary/20",
+    accent: "bg-primary",
   },
 };
 

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -19,6 +20,7 @@ export const OrgLocationFields = memo(function OrgLocationFields({
   onSelectBranch,
   onSelectSite,
 }: OrgLocationFieldsProps) {
+  const $ui = useAppUiText();
   const branchOptions = cleanBranches.map((b) => ({
     value: b.id,
     label: b.name,
@@ -36,15 +38,14 @@ export const OrgLocationFields = memo(function OrgLocationFields({
       {/* Business Unit (BU) */}
       {cleanBranches.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-            Business Unit (BU) <span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Business Unit (BU)")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <SearchableSelect
               options={branchOptions}
               value={form.branch_id || ""}
               onChange={(val) => onSelectBranch?.(val)}
-              placeholder="Select Business Unit"
+              placeholder={$ui("Select Business Unit")}
               searchPlaceholder="Search Business Unit..."
               required
               showClear
@@ -55,8 +56,7 @@ export const OrgLocationFields = memo(function OrgLocationFields({
 
       {/* Site */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-          Site <span className="text-rose-500">*</span>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Site")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-2 flex items-center gap-1.5">
           <div className="flex-1">
@@ -64,7 +64,7 @@ export const OrgLocationFields = memo(function OrgLocationFields({
               options={siteOptions}
               value={form.default_work_location_id || form.site || ""}
               onChange={(val) => onSelectSite(val)}
-              placeholder="Select Site"
+              placeholder={$ui("Select Site")}
               searchPlaceholder="Search site..."
               showClear
             />
@@ -72,8 +72,8 @@ export const OrgLocationFields = memo(function OrgLocationFields({
           <button
             type="button"
             onClick={() => onSelectSite("")}
-            className="p-1.5 text-slate-500 hover:text-[#253C7D] hover:bg-slate-100 rounded border border-slate-300 cursor-pointer shrink-0"
-            title="Reset Site"
+            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-accent rounded border border-input cursor-pointer shrink-0"
+            title={$ui("Reset Site")}
           >
             <i className="ri-refresh-line text-xs" />
           </button>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -58,7 +59,7 @@ export function useDocumentsData({
       if (doc.file_url) {
         window.open(doc.file_url, "_blank");
       } else {
-        toast("Download", "No attached file or external URL found for this document.", "error");
+        toast(appUiText("Download"), appUiText("No attached file or external URL found for this document."), "error");
         return;
       }
       let downloadCount = (doc.download_count || 0) + 1;
@@ -81,9 +82,9 @@ export function useDocumentsData({
   const handleCopyLink = useCallback((doc: Document) => {
     if (doc.file_url) {
       navigator.clipboard.writeText(doc.file_url);
-      toast("Link Copied", "Document link copied to your clipboard.", "success");
+      toast(appUiText("Link Copied"), appUiText("Document link copied to your clipboard."), "success");
     } else {
-      toast("Link", "No link available for this document.", "error");
+      toast(appUiText("Link"), appUiText("No link available for this document."), "error");
     }
   }, []);
 

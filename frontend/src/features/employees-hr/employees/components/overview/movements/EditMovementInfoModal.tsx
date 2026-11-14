@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { createPortal } from "react-dom";
 import type { Employee } from "../../../types";
@@ -22,6 +23,7 @@ export const EditMovementInfoModal: React.FC<Props> = ({
   movement,
   onSaved,
 }) => {
+  const $ui = useAppUiText();
   const form = useEditMovementForm({
     open,
     employee,
@@ -34,19 +36,17 @@ export const EditMovementInfoModal: React.FC<Props> = ({
 
   const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs overflow-y-auto animate-in fade-in-50">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden my-auto text-xs">
+      <div className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden my-auto text-xs">
         {/* Header */}
-        <div className="px-6 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 sticky top-0 z-10">
-          <h2 className="text-base font-normal text-slate-800 dark:text-slate-100 tracking-tight">
-            Edit Change Status
-          </h2>
+        <div className="px-6 py-3 border-b border-border flex items-center justify-between bg-white sticky top-0 z-10">
+          <h2 className="text-base font-normal text-foreground tracking-tight">{$ui("Edit Change Status")}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-200/80 dark:border-slate-700"
+            className="px-3 py-1 rounded bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-border"
           >
             <i className="ri-arrow-left-line text-xs" />
-            <span>Back</span>
+            <span>{$ui("Back")}</span>
           </button>
         </div>
 
@@ -62,7 +62,7 @@ export const EditMovementInfoModal: React.FC<Props> = ({
           {/* Employee Info Banner */}
           <EditMovementEmployeeBanner employee={employee} />
 
-          <div className="border-t border-slate-100 dark:border-slate-800" />
+          <div className="border-t border-border" />
 
           {/* Change Status Info Section */}
           <ChangeStatusInfoSection
@@ -113,7 +113,7 @@ export const EditMovementInfoModal: React.FC<Props> = ({
             onReloadSites={form.reloadSites}
           />
 
-          <div className="border-t border-slate-100 dark:border-slate-800" />
+          <div className="border-t border-border" />
 
           {/* Attachment Info Section */}
           <div>
@@ -124,16 +124,16 @@ export const EditMovementInfoModal: React.FC<Props> = ({
             {movement?.document_url && !form.attachmentFile && (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2 mt-2">
                 <div className="md:col-span-3" />
-                <div className="md:col-span-9 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <div className="md:col-span-9 flex items-center gap-2 text-xs text-foreground">
                   <i className="ri-attachment-line text-sky-600" />
-                  <span>Existing File:</span>
+                  <span>{$ui("Existing File:")}</span>
                   <a
                     href={movement.document_url}
                     target="_blank"
                     rel="noreferrer"
                     className="text-sky-600 hover:underline font-medium truncate max-w-xs"
                   >
-                    {movement.document_name || "View Document"}
+                    {movement.document_name || $ui("View Document")}
                   </a>
                 </div>
               </div>
@@ -141,21 +141,21 @@ export const EditMovementInfoModal: React.FC<Props> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+          <div className="pt-3 border-t border-border flex items-center gap-2">
             <button
               type="submit"
               disabled={form.saving}
-              className="px-4 py-1.5 rounded bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="px-4 py-1.5 rounded bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
             >
               {form.saving ? (
                 <>
                   <i className="ri-loader-4-line animate-spin text-xs" />
-                  <span>Saving...</span>
+                  <span>{$ui("Saving...")}</span>
                 </>
               ) : (
                 <>
                   <i className="ri-save-line text-xs" />
-                  <span>Save</span>
+                  <span>{$ui("Save")}</span>
                   <i className="ri-arrow-down-s-line text-[10px] text-slate-300" />
                 </>
               )}
@@ -164,10 +164,10 @@ export const EditMovementInfoModal: React.FC<Props> = ({
               type="button"
               onClick={onClose}
               disabled={form.saving}
-              className="px-3.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+              className="px-3.5 py-1.5 rounded bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-border"
             >
               <i className="ri-close-line text-xs" />
-              <span>Discard</span>
+              <span>{$ui("Discard")}</span>
             </button>
           </div>
         </form>

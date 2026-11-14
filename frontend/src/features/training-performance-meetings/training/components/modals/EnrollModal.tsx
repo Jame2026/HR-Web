@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo } from "react";
 import type { Course, Employee, Enrollment, Branch } from "../../types";
 import { EnrollLearnerList } from "./EnrollLearnerList";
@@ -35,6 +36,7 @@ export const EnrollModal = memo(function EnrollModal({
   onSave,
   onClose,
 }: EnrollModalProps) {
+  const $ui = useAppUiText();
   const [search, setSearch] = useState("");
 
   const selectedCourse = useMemo(
@@ -101,27 +103,23 @@ export const EnrollModal = memo(function EnrollModal({
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-xl rounded-3xl bg-white p-6 sm:p-8 shadow-2xl space-y-5 max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-150 border border-gray-100 my-auto"
+        className="w-full max-w-xl rounded-3xl bg-white p-6 sm:p-8 shadow-2xl space-y-5 max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-150 border border-border my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+        <div className="flex items-center justify-between pb-4 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <i className="ri-user-add-line text-xl" />
             </div>
             <div>
-              <h3 className="text-lg font-extrabold text-gray-900 tracking-tight">
-                Enroll Staff into Training
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Assign branch team members to this curriculum.
-              </p>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">{$ui("Enroll Staff into Training")}</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">{$ui("Assign branch team members to this curriculum.")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => !saving && onClose()}
-            className="w-8 h-8 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer transition-colors"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -130,8 +128,7 @@ export const EnrollModal = memo(function EnrollModal({
         <div className="space-y-4 text-xs">
           {/* Select Course */}
           <div>
-            <label className="block font-extrabold text-gray-900 text-xs sm:text-sm mb-1.5">
-              Select Course <span className="text-rose-500">*</span>
+            <label className="block font-extrabold text-foreground text-xs sm:text-sm mb-1.5">{$ui("Select Course")}<span className="text-rose-500">*</span>
             </label>
             <select
               value={enrollCourseId || ""}
@@ -145,7 +142,7 @@ export const EnrollModal = memo(function EnrollModal({
                   setEnrollDueDate(targetDate);
                 }
               }}
-              className="w-full px-3.5 py-2.5 bg-gray-50/80 border border-gray-200 rounded-xl font-bold text-gray-900 text-xs sm:text-sm focus:outline-none focus:border-[#253C7D] focus:bg-white cursor-pointer shadow-2xs"
+              className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl font-bold text-foreground text-xs sm:text-sm focus:outline-none focus:border-primary focus:bg-white cursor-pointer shadow-2xs"
             >
               {courses.map((c) => {
                 const bName = branches.find((b) => b.id === c.branch_id)?.name;
@@ -163,56 +160,49 @@ export const EnrollModal = memo(function EnrollModal({
           <div className="flex items-center justify-between p-3 bg-blue-50/70 border border-blue-100/90 rounded-2xl text-xs">
             <div className="flex items-center gap-2">
               <i className="ri-building-line text-blue-600 text-sm" />
-              <span className="text-gray-700">
-                Target Scope:{" "}
-                <strong className="text-gray-900 font-extrabold">
+              <span className="text-foreground">{$ui("Target Scope:")}{" "}
+                <strong className="text-foreground font-extrabold">
                   {selectedCourse?.is_admin_course
-                    ? "🌐 Company-Wide (All Staff)"
+                    ? $ui("🌐 Company-Wide (All Staff)")
                     : selectedBranch
-                    ? `🏢 ${selectedBranch.name}`
-                    : "Designated Branch"}
+                    ? $ui("🏢 {{value0}}", { value0: (selectedBranch.name) })
+                    : $ui("Designated Branch")}
                 </strong>
               </span>
             </div>
             <span className="text-[11px] font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md">
-              {branchScopedEmployees.length} Branch Staff
-            </span>
+              {branchScopedEmployees.length}{$ui("Branch Staff")}</span>
           </div>
 
           {/* Target Due Date */}
           <div>
-            <label className="block font-extrabold text-gray-900 text-xs mb-1.5">
-              Target Completion Date
-            </label>
+            <label className="block font-extrabold text-foreground text-xs mb-1.5">{$ui("Target Completion Date")}</label>
             <input
               type="date"
               value={enrollDueDate}
               onChange={(e) => setEnrollDueDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-gray-50/80 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:border-[#253C7D] focus:bg-white"
+              className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:border-primary focus:bg-white"
             />
           </div>
 
           {/* Learner Selector */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block font-extrabold text-gray-900 text-xs">
-                Select Learners ({enrollEmployeeIds.length} chosen)
-              </label>
+              <label className="block font-extrabold text-foreground text-xs">{$ui("Select Learners (")}{enrollEmployeeIds.length}{$ui("chosen)")}</label>
               {alreadyEnrolledIds.size > 0 && (
                 <span className="text-[11px] text-emerald-700 font-semibold">
-                  {alreadyEnrolledIds.size} already enrolled
-                </span>
+                  {alreadyEnrolledIds.size}{$ui("already enrolled")}</span>
               )}
             </div>
 
             <div className="relative mb-2">
-              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search staff by name or department..."
-                className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-[#253C7D] focus:bg-white"
+                placeholder={$ui("Search staff by name or department...")}
+                className="w-full pl-9 pr-4 py-2 bg-muted border border-border rounded-xl text-xs focus:outline-none focus:border-primary focus:bg-white"
               />
             </div>
 
@@ -227,29 +217,27 @@ export const EnrollModal = memo(function EnrollModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 font-bold cursor-pointer text-xs sm:text-sm transition-colors"
-          >
-            Cancel
-          </button>
+            className="px-5 py-2.5 rounded-xl text-foreground hover:bg-accent font-bold cursor-pointer text-xs sm:text-sm transition-colors"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             onClick={onSave}
             disabled={saving || enrollEmployeeIds.length === 0}
-            className="px-6 py-2.5 bg-[#253C7D] text-white rounded-xl font-extrabold text-xs sm:text-sm hover:bg-[#1E293B] disabled:opacity-50 transition-all shadow-md cursor-pointer flex items-center gap-2"
+            className="px-6 py-2.5 bg-primary text-primary-foreground rounded-xl font-extrabold text-xs sm:text-sm hover:bg-[#1E293B] disabled:opacity-50 transition-all shadow-md cursor-pointer flex items-center gap-2"
           >
             {saving ? (
               <>
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Enrolling…</span>
+                <span>{$ui("Enrolling…")}</span>
               </>
             ) : (
               <>
                 <i className="ri-user-add-line text-sm" />
-                <span>Enroll {enrollEmployeeIds.length} Staff</span>
+                <span>{$ui("Enroll")}{" "}{enrollEmployeeIds.length}{" "}{$ui("Staff")}</span>
               </>
             )}
           </button>

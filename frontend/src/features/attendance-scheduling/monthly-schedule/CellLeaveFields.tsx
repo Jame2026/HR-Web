@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { CellLeaveAttachment } from "./CellLeaveAttachment";
 
@@ -53,34 +54,33 @@ export const CellLeaveFields = memo(function CellLeaveFields({
   attachmentFile,
   setAttachmentFile,
 }: CellLeaveFieldsProps) {
+  const $ui = useAppUiText();
   return (
     <>
-      <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-slate-800">
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">LEAVE TYPE INFO</h3>
+      <div className="space-y-4 pt-4 border-t border-border">
+        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("LEAVE TYPE INFO")}</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-            Leave Type <span className="text-rose-500">*</span>
+          <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("Leave Type")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-9 relative">
             <select
               value={leaveType}
               onChange={(e) => setLeaveType(e.target.value)}
-              className="w-full px-3.5 py-2 pr-9 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md text-xs font-medium text-gray-800 dark:text-slate-100 focus:outline-none focus:border-[#0284c7] cursor-pointer appearance-none"
+              className="w-full px-3.5 py-2 pr-9 bg-white border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-[#0284c7] cursor-pointer appearance-none"
             >
               {LEAVE_TYPES.map((lt) => (
-                <option key={lt.value} value={lt.value}>{lt.label}</option>
+                <option key={lt.value} value={lt.value}>{$ui(lt.label)}</option>
               ))}
             </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
               <i className="ri-arrow-down-s-fill text-xs" />
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-            From Date <span className="text-rose-500">*</span>
+          <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("From Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-9">
             <input
@@ -88,14 +88,13 @@ export const CellLeaveFields = memo(function CellLeaveFields({
               required
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-full px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md text-xs font-medium text-gray-800 dark:text-slate-100 focus:outline-none focus:border-[#0284c7]"
+              className="w-full px-3.5 py-2 bg-white border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-[#0284c7]"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-            To Date <span className="text-rose-500">*</span>
+          <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("To Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-9">
             <input
@@ -103,14 +102,13 @@ export const CellLeaveFields = memo(function CellLeaveFields({
               required
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md text-xs font-medium text-gray-800 dark:text-slate-100 focus:outline-none focus:border-[#0284c7]"
+              className="w-full px-3.5 py-2 bg-white border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-[#0284c7]"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-          <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300 pt-2">
-            Reason <span className="text-rose-500">*</span>
+          <label className="sm:col-span-3 text-right font-medium text-foreground pt-2">{$ui("Reason")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-9">
             <textarea
@@ -118,23 +116,21 @@ export const CellLeaveFields = memo(function CellLeaveFields({
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Reason"
-              className="w-full px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md text-xs font-medium text-gray-800 dark:text-slate-100 focus:outline-none focus:border-[#0284c7] resize-none"
+              placeholder={$ui("Reason")}
+              className="w-full px-3.5 py-2 bg-white border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-[#0284c7] resize-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-          <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300 pt-2">
-            Remark
-          </label>
+          <label className="sm:col-span-3 text-right font-medium text-foreground pt-2">{$ui("Remark")}</label>
           <div className="sm:col-span-9">
             <textarea
               rows={2}
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
-              placeholder="Remark"
-              className="w-full px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-md text-xs font-medium text-gray-800 dark:text-slate-100 focus:outline-none focus:border-[#0284c7] resize-none"
+              placeholder={$ui("Remark")}
+              className="w-full px-3.5 py-2 bg-white border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-[#0284c7] resize-none"
             />
           </div>
         </div>
@@ -146,33 +142,32 @@ export const CellLeaveFields = memo(function CellLeaveFields({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded-md text-xs font-medium shadow-2xs cursor-pointer"
           >
             <i className="ri-information-line text-sm" />
-            <span>{showDeductionPeriod ? "Hide deduction period" : "Show deduction period"}</span>
+            <span>{showDeductionPeriod ? $ui("Hide deduction period") : $ui("Show deduction period")}</span>
           </button>
 
           {showDeductionPeriod && (
             <div className="mt-3 p-4 bg-sky-50/70 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl space-y-2 text-xs">
               <div className="flex items-center justify-between font-bold text-sky-900 dark:text-sky-200 pb-1.5 border-b border-sky-200 dark:border-sky-800/60">
-                <span>Deduction Schedule Breakdown</span>
+                <span>{$ui("Deduction Schedule Breakdown")}</span>
                 <span className="text-[11px] px-2 py-0.5 rounded bg-sky-200 dark:bg-sky-800 font-extrabold">
-                  {totalDays} {totalDays === 1 ? "Day" : "Days"} Total
-                </span>
+                  {totalDays} {totalDays === 1 ? $ui("Day") : $ui("Days")}{$ui("Total")}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-[11px]">
                 <div>
-                  <p className="text-gray-500 dark:text-slate-400">Start Date</p>
-                  <p className="font-semibold text-gray-800 dark:text-slate-200">{formatDateDisplay(fromDate)}</p>
+                  <p className="text-muted-foreground">{$ui("Start Date")}</p>
+                  <p className="font-semibold text-foreground">{$ui(formatDateDisplay(fromDate))}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500 dark:text-slate-400">End Date</p>
-                  <p className="font-semibold text-gray-800 dark:text-slate-200">{formatDateDisplay(toDate)}</p>
+                  <p className="text-muted-foreground">{$ui("End Date")}</p>
+                  <p className="font-semibold text-foreground">{$ui(formatDateDisplay(toDate))}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500 dark:text-slate-400">Deduction Type</p>
-                  <p className="font-semibold text-gray-800 dark:text-slate-200 uppercase">Paid Leave</p>
+                  <p className="text-muted-foreground">{$ui("Deduction Type")}</p>
+                  <p className="font-semibold text-foreground uppercase">{$ui("Paid Leave")}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500 dark:text-slate-400">Status</p>
-                  <p className="font-bold text-amber-600 dark:text-amber-400">Pending Approval</p>
+                  <p className="text-muted-foreground">{$ui("Status")}</p>
+                  <p className="font-bold text-amber-600 dark:text-amber-400">{$ui("Pending Approval")}</p>
                 </div>
               </div>
             </div>

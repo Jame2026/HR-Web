@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useRef } from "react";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
@@ -54,6 +55,7 @@ export default function EmployeeSearchSelect({
   placeholder = "Search by name, employee ID, department...",
   excludeIds = [],
 }: Props) {
+  const $ui = useAppUiText();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -88,7 +90,7 @@ export default function EmployeeSearchSelect({
   return (
     <div className="relative" ref={ref}>
       <div className="relative">
-        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none" />
+        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none" />
         <input
           id={id}
           type="text"
@@ -122,20 +124,20 @@ export default function EmployeeSearchSelect({
               setOpen(false);
             }
           }}
-          placeholder={placeholder}
-          className="w-full pl-9 pr-9 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-900 focus:outline-none focus:border-[#253C7D] bg-white"
+          placeholder={$ui(placeholder)}
+          className="w-full pl-9 pr-9 py-2.5 border border-border rounded-lg text-sm text-foreground focus:outline-none focus:border-primary bg-white"
         />
-        <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
       </div>
 
       {open && (
-        <div className="absolute z-20 mt-1.5 w-full bg-white border border-gray-100 rounded-xl shadow-xl max-h-60 overflow-y-auto py-1">
-          <p className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-            {filtered.length} employee{filtered.length === 1 ? "" : "s"}
-            {query.trim() ? ` matching "${query.trim()}"` : ""}
+        <div className="absolute z-20 mt-1.5 w-full bg-white border border-border rounded-xl shadow-xl max-h-60 overflow-y-auto py-1">
+          <p className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            {filtered.length}{" "}{$ui("employee")}{filtered.length === 1 ? "" : "s"}
+            {query.trim() ? $ui("matching \"{{value0}}\"", { value0: (query.trim()) }) : ""}
           </p>
           {filtered.length === 0 ? (
-            <p className="px-3 py-4 text-[12px] text-gray-400">No employees match your search.</p>
+            <p className="px-3 py-4 text-[12px] text-muted-foreground">{$ui("No employees match your search.")}</p>
           ) : (
             filtered.map((emp, i) => {
               const isSelected = emp.id === value;
@@ -150,9 +152,9 @@ export default function EmployeeSearchSelect({
                     setOpen(false);
                   }}
                   onMouseEnter={() => setHighlight(i)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer ${i === highlight ? "bg-gray-50" : ""}`}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer ${i === highlight ? "bg-muted" : ""}`}
                 >
-                  <span className="w-7 h-7 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-[10px] font-bold shrink-0 overflow-hidden">
+                  <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0 overflow-hidden">
                     {emp.avatar_url ? (
                       <img src={emp.avatar_url} alt="" className="w-7 h-7 object-cover" />
                     ) : (
@@ -162,25 +164,25 @@ export default function EmployeeSearchSelect({
                   <span className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[13px] font-medium text-gray-900 truncate">
-                          {getSearchableEmployeeDisplayName(emp)}
+                        <span className="text-[13px] font-medium text-foreground truncate">
+                          {$ui(getSearchableEmployeeDisplayName(emp))}
                         </span>
                         {emp.employee_id && (
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 font-bold shrink-0">
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-foreground font-bold shrink-0">
                             {emp.employee_id}
                           </span>
                         )}
                       </div>
                     </div>
-                    <span className="block text-[11px] text-gray-400 truncate">
+                    <span className="block text-[11px] text-muted-foreground truncate">
                       {emp.department}{
                         (emp.app_role && /manager|admin|director|head|lead|ceo|supervisor/i.test(emp.app_role))
-                          ? ` Ã‚ -  ${emp.app_role}`
-                          : (emp.role ? ` Ã‚ -  ${emp.role}` : "")
+                          ? $ui("Ã‚ - {{value0}}", { value0: (emp.app_role) })
+                          : (emp.role ? $ui("Ã‚ - {{value0}}", { value0: (emp.role) }) : "")
                       }
                     </span>
                   </span>
-                  {isSelected && <i className="ri-check-line text-[#253C7D] text-sm shrink-0" />}
+                  {isSelected && <i className="ri-check-line text-primary text-sm shrink-0" />}
                 </button>
               );
             })

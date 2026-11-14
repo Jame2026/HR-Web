@@ -13,9 +13,9 @@ export const STATUS_CONFIG: Record<
   },
   approved: {
     label: "Approved",
-    bg: "bg-[#253C7D]/10",
-    text: "text-[#253C7D]",
-    border: "border-[#253C7D]/20",
+    bg: "bg-primary/10",
+    text: "text-primary",
+    border: "border-primary/20",
     icon: "ri-checkbox-circle-line",
   },
   paid: {

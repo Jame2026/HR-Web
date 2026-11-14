@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface MetricCardsProps {
@@ -27,8 +28,9 @@ export const MetricCards = memo(function MetricCards({
   totalAssets,
   totalExpense,
 }: MetricCardsProps) {
+  const $ui = useAppUiText();
   const stats = [
-    { label: "Employees", value: totalEmployees, sub: `${activeEmployees} active`, color: "bg-[#253C7D]/10 text-[#253C7D]" },
+    { label: "Employees", value: totalEmployees, sub: `${activeEmployees} active`, color: "bg-primary/10 text-primary" },
     { label: "Avg Tenure", value: `${avgTenure}yr`, sub: "", color: "bg-emerald-50 text-emerald-700" },
     { label: "Open Roles", value: openJobsCount, sub: `${candidatesCount} candidates`, color: "bg-amber-50 text-amber-700" },
     { label: "Pending Leave", value: pendingLeaveCount, sub: "", color: "bg-sky-50 text-sky-700" },
@@ -43,7 +45,7 @@ export const MetricCards = memo(function MetricCards({
       {stats.map((s) => (
         <div key={s.label} className={`rounded-xl p-3 ${s.color}`}>
           <p className="text-lg font-bold">{s.value}</p>
-          <p className="text-[10px] font-semibold mt-0.5 leading-tight">{s.label}</p>
+          <p className="text-[10px] font-semibold mt-0.5 leading-tight">{$ui(s.label)}</p>
           {s.sub && <p className="text-[9px] mt-0.5 opacity-70">{s.sub}</p>}
         </div>
       ))}

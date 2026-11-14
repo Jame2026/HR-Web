@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -25,7 +26,7 @@ export function useFinancePolicyMutations({
   const handleSavePolicy = useCallback(
     async (policyData: Partial<BranchFinancePolicy>) => {
       if (!targetBranch) {
-        toast("Error", "Please select a specific branch first", "error");
+        toast(appUiText("Error"), appUiText("Please select a specific branch first"), "error");
         return;
       }
       setSavingPolicy(true);
@@ -50,13 +51,13 @@ export function useFinancePolicyMutations({
 
       setSavingPolicy(false);
       if (error) {
-        toast("Error", error.message || "Failed to update financial policy", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to update financial policy"), "error");
         return;
       }
 
       setBranchPolicy(data as BranchFinancePolicy);
       setPolicyModalOpen(false);
-      toast("Policy Saved", "Branch financial controls and limits updated.", "success");
+      toast(appUiText("Policy Saved"), appUiText("Branch financial controls and limits updated."), "success");
       logActivity({
         module: "finance",
         action: "updated",

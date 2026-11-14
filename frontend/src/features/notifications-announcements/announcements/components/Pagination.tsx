@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface PaginationProps {
@@ -17,6 +18,7 @@ export const Pagination = memo(function Pagination({
   setPage,
   totalPages,
 }: PaginationProps) {
+  const $ui = useAppUiText();
   if (totalCount === 0) return null;
 
   const safePage = Math.min(page, totalPages);
@@ -34,20 +36,18 @@ export const Pagination = memo(function Pagination({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-white border border-gray-200/80 rounded-2xl shadow-2xs mt-6">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-white border border-border rounded-2xl shadow-2xs mt-6">
       <div className="flex items-center gap-3 flex-wrap">
-        <p className="text-xs text-gray-500 font-medium">
-          Showing <span className="font-bold text-gray-900">{pageStart}</span>–<span className="font-bold text-gray-900">{pageEnd}</span> of <span className="font-bold text-gray-900">{totalCount}</span> announcements
-        </p>
+        <p className="text-xs text-muted-foreground font-medium">{$ui("Showing")}<span className="font-bold text-foreground">{pageStart}</span>–<span className="font-bold text-foreground">{pageEnd}</span>{" "}{$ui("of")}{" "}<span className="font-bold text-foreground">{totalCount}</span>{$ui("announcements")}</p>
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-gray-400">Per page</span>
+          <span className="text-xs text-muted-foreground">{$ui("Per page")}</span>
           <select
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="px-2 py-1 border border-gray-200 rounded-lg text-xs bg-gray-50 font-bold text-gray-700 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2 py-1 border border-border rounded-lg text-xs bg-muted font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
           >
             {[6, 9, 18, 36].map((n) => (
               <option key={n} value={n}>
@@ -62,13 +62,13 @@ export const Pagination = memo(function Pagination({
         <button
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={safePage === 1}
-          className="w-8 h-8 flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="w-8 h-8 flex items-center justify-center rounded-xl border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <i className="ri-arrow-left-s-line" />
         </button>
         {pageWindow(safePage, totalPages).map((p, i) =>
           p === "..." ? (
-            <span key={`ellipsis-${i}`} className="w-8 h-8 flex items-center justify-center text-xs text-gray-400">
+            <span key={`ellipsis-${i}`} className="w-8 h-8 flex items-center justify-center text-xs text-muted-foreground">
               …
             </span>
           ) : (
@@ -76,7 +76,7 @@ export const Pagination = memo(function Pagination({
               key={p}
               onClick={() => setPage(p)}
               className={`w-8 h-8 flex items-center justify-center rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                p === safePage ? "bg-[#253C7D] text-white shadow-xs" : "text-gray-600 hover:bg-gray-100"
+                p === safePage ? "bg-primary text-primary-foreground shadow-xs" : "text-foreground hover:bg-accent"
               }`}
             >
               {p}
@@ -86,7 +86,7 @@ export const Pagination = memo(function Pagination({
         <button
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           disabled={safePage === totalPages}
-          className="w-8 h-8 flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="w-8 h-8 flex items-center justify-center rounded-xl border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <i className="ri-arrow-right-s-line" />
         </button>

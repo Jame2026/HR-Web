@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -13,14 +14,14 @@ export function useInterviewMutations({ loadData }: UseInterviewMutationsProps) 
 
   const deleteInterview = useCallback(
     async (id: string) => {
-      if (!confirm("Move this interview to Recycle Bin?")) return;
+      if (!confirm(appUiText("Move this interview to Recycle Bin?"))) return;
       try {
         await api.delete(`/recruitment/interviews/${encodeURIComponent(id)}`);
       } catch {
-        toast("Error", "Failed to delete interview", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete interview"), "error");
         return;
       }
-      toast("Interview Deleted", "Interview moved to Recycle Bin.", "success");
+      toast(appUiText("Interview Deleted"), appUiText("Interview moved to Recycle Bin."), "success");
       loadData();
     },
     [loadData]
@@ -35,12 +36,12 @@ export function useInterviewMutations({ loadData }: UseInterviewMutationsProps) 
           score: feedbackScore,
         });
       } catch {
-        toast("Error", "Failed to save interview feedback", "error");
+        toast(appUiText("Error"), appUiText("Failed to save interview feedback"), "error");
         return false;
       } finally {
         setSavingFeedback(false);
       }
-      toast("Feedback saved", "Interview marked as completed with score recorded.", "success");
+      toast(appUiText("Feedback saved"), appUiText("Interview marked as completed with score recorded."), "success");
       loadData();
       return true;
     },

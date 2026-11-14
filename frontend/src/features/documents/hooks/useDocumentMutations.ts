@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -70,13 +71,13 @@ export function useDocumentMutations({
     async (doc: Document, newCategoryId: string) => {
       try {
         await api.put(`/documents/${encodeURIComponent(doc.id)}`, { category: newCategoryId });
-        toast("Moved", "Document moved successfully.", "success");
+        toast(appUiText("Moved"), appUiText("Document moved successfully."), "success");
         if (selectedDoc?.id === doc.id) {
           setSelectedDoc((prev) => (prev ? { ...prev, category: newCategoryId } : null));
         }
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to move folder", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to move folder"), "error");
       }
     },
     [selectedDoc?.id, setSelectedDoc, loadData]
@@ -113,19 +114,19 @@ export function useDocumentMutations({
 
         if (editingDoc) {
           await api.put(`/documents/${encodeURIComponent(editingDoc.id)}`, basePayload);
-          toast("Document Updated", `"${form.title}" saved.`, "success");
+          toast(appUiText("Document Updated"), appUiText("\"{{value0}}\" saved.", { value0: (form.title) }), "success");
         } else {
           await api.post("/documents", {
             ...basePayload,
             created_by: actorName,
             branch_id: targetBranch,
           });
-          toast("Document Created", `"${form.title}" published.`, "success");
+          toast(appUiText("Document Created"), appUiText("\"{{value0}}\" published.", { value0: (form.title) }), "success");
         }
         setShowUploadModal(false);
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save document.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save document."), "error");
       } finally {
         setSubmitting(false);
       }
@@ -138,10 +139,10 @@ export function useDocumentMutations({
       const nextStatus = doc.status === "archived" ? "active" : "archived";
       try { await api.put(`/documents/${encodeURIComponent(doc.id)}`, { status: nextStatus }); }
       catch (error) {
-        toast("Error", error instanceof Error ? error.message : "Failed to update status", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update status"), "error");
         return;
       }
-      toast("Status Updated", `Document marked as ${nextStatus}.`, "success");
+      toast(appUiText("Status Updated"), appUiText("Document marked as {{value0}}.", { value0: (nextStatus) }), "success");
       if (selectedDoc?.id === doc.id) {
         setSelectedDoc((prev) => (prev ? { ...prev, status: nextStatus } : null));
       }
@@ -152,13 +153,13 @@ export function useDocumentMutations({
 
   const handleDelete = useCallback(
     async (doc: Document) => {
-      if (!confirm(`Are you sure you want to delete "${doc.title}"?`)) return;
+      if (!confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (doc.title) }))) return;
       try { await api.delete(`/documents/${encodeURIComponent(doc.id)}`); }
       catch (error) {
-        toast("Error", error instanceof Error ? error.message : "Failed to delete document", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete document"), "error");
         return;
       }
-      toast("Deleted", `Document "${doc.title}" moved to trash.`, "success");
+      toast(appUiText("Deleted"), appUiText("Document \"{{value0}}\" moved to trash.", { value0: (doc.title) }), "success");
       setSelectedDoc(null);
       await loadData();
     },

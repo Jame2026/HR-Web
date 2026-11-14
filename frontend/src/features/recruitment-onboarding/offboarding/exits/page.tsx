@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
@@ -20,6 +22,7 @@ import { toast } from "@/components/Toast";
 import { EMPTY_EXIT_FORM, exitToFormState, type EmployeeExit, type ExitFormState } from "./types";
 
 export default function ExitPage() {
+  const $ui = useAppUiText();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { role, isAdmin, isSuperAdmin, canEdit, can } = usePermissions();
@@ -72,7 +75,7 @@ export default function ExitPage() {
 
   const handleDelete = useCallback(
     async (id: string) => {
-      if (window.confirm("Are you sure you want to delete this exit record?")) {
+      if (window.confirm(appUiText("Are you sure you want to delete this exit record?"))) {
         await deleteExit(id);
       }
     },
@@ -85,10 +88,10 @@ export default function ExitPage() {
       const requestedStatus = String(exit.reason_type || "active").toLowerCase();
       const status = requestedStatus === "active" ? "active" : requestedStatus;
       await api.put(`/employees/${encodeURIComponent(exit.employee_id)}`, { status });
-      toast("Employee Status Updated", `Employee status is now ${status}.`, "success");
+      toast(appUiText("Employee Status Updated"), appUiText("Employee status is now {{value0}}.", { value0: (status) }), "success");
       await loadData();
     } catch (error) {
-      toast("Restore Failed", error instanceof Error ? error.message : "Could not restore employee status.", "error");
+      toast(appUiText("Restore Failed"), error instanceof Error ? error.message : appUiText("Could not restore employee status."), "error");
     }
   }, [loadData]);
 
@@ -114,14 +117,14 @@ export default function ExitPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-white dark:bg-slate-900 p-4 sm:p-6 font-sans">
+      <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
         <PartnerBranchPrivacyShield moduleName="Exit Management" userBranchName={targetBranch || ""} hasNoBranch={false} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-900 p-4 sm:p-6 font-sans">
+    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
       <ExitHeader
         onRecord={handleOpenRecord}
         exits={displayedExits}
@@ -135,10 +138,10 @@ export default function ExitPage() {
         onOpenSettings={() => navigate("/exit/settings")}
       />
 
-      <div className="mb-3 flex items-center gap-2 border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-        <i className="ri-user-unfollow-line text-[#253C7D] dark:text-sky-400" />
-        <span>Employees exited</span>
-        <strong className="text-slate-900 dark:text-white">{stats.exitedEmployees}</strong>
+      <div className="mb-3 flex items-center gap-2 border border-border bg-white px-3 py-2 text-xs text-foreground dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <i className="ri-user-unfollow-line text-primary dark:text-sky-400" />
+        <span>{$ui("Employees exited")}</span>
+        <strong className="text-foreground">{stats.exitedEmployees}</strong>
       </div>
 
       <ExitFilterBar
@@ -155,7 +158,7 @@ export default function ExitPage() {
         exitTypeOptions={exitTypes}
       />
 
-      <div className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white border-t border-border overflow-hidden">
         <ExitTable
           exits={displayedExits}
           loading={loading}

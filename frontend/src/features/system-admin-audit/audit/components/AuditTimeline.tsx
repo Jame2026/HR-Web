@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AuditLog } from "../types";
 import { AuditLogItem } from "./AuditLogItem";
@@ -41,6 +42,7 @@ export const AuditTimeline = memo(function AuditTimeline({
   setPage,
   totalPages,
 }: AuditTimelineProps) {
+  const $ui = useAppUiText();
   const {
     logToDelete,
     setLogToDelete,
@@ -61,7 +63,7 @@ export const AuditTimeline = memo(function AuditTimeline({
   });
 
   return (
-    <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+    <div className="bg-white border border-border rounded-xl overflow-hidden shadow-sm">
       <AuditTimelineHeader
         selectedCount={selectedIds.size}
         hasLogs={pagedLogs.length > 0}
@@ -75,12 +77,12 @@ export const AuditTimeline = memo(function AuditTimeline({
 
       {loading ? (
         <div className="flex items-center justify-center h-48">
-          <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
       ) : filteredCount === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 text-gray-400">
+        <div className="flex flex-col items-center justify-center h-48 text-muted-foreground">
           <i className="ri-file-search-line text-3xl mb-2" />
-          <p className="text-sm">No audit events found</p>
+          <p className="text-sm">{$ui("No audit events found")}</p>
         </div>
       ) : (
         <>

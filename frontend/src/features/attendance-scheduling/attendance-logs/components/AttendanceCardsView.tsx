@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
 import type { Holiday } from "@/features/leave-holidays";
@@ -26,6 +27,7 @@ export const AttendanceCardsView = memo(function AttendanceCardsView({
   onDeleteRecord,
   onLogTimeForEmployee,
 }: AttendanceCardsViewProps) {
+  const $ui = useAppUiText();
   const holidayMap = useMemo(() => {
     const map = new Map<string, Holiday>();
     holidays.forEach((h) => map.set(h.date, h));

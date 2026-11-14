@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Booking } from "../../types";
 
@@ -24,8 +25,9 @@ export const BookingDetailActionButtons = memo(function BookingDetailActionButto
   onOpenApprovalModal,
   onOpenReasonModal,
 }: BookingDetailActionButtonsProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+    <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2.5">
       {/* Left side actions (Creator actions) */}
       <div className="flex items-center gap-2 w-full sm:w-auto">
         {isCreator && isPending && (
@@ -36,15 +38,15 @@ export const BookingDetailActionButtons = memo(function BookingDetailActionButto
               className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
             >
               <i className="ri-delete-bin-line text-sm" />
-              <span>Cancel Request</span>
+              <span>{$ui("Cancel Request")}</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenEditModal(booking)}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#253C7D] text-white hover:bg-[#1f336b] text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-[#1f336b] text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
             >
               <i className="ri-edit-line text-sm" />
-              <span>Edit Booking</span>
+              <span>{$ui("Edit Booking")}</span>
             </button>
           </>
         )}
@@ -56,7 +58,7 @@ export const BookingDetailActionButtons = memo(function BookingDetailActionButto
             className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
           >
             <i className="ri-close-circle-line text-sm" />
-            <span>Cancel Reservation</span>
+            <span>{$ui("Cancel Reservation")}</span>
           </button>
         )}
       </div>
@@ -70,7 +72,7 @@ export const BookingDetailActionButtons = memo(function BookingDetailActionButto
             className="flex-1 sm:flex-initial px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
           >
             <i className="ri-close-line text-sm" />
-            <span>Decline</span>
+            <span>{$ui("Decline")}</span>
           </button>
           <button
             type="button"
@@ -78,7 +80,7 @@ export const BookingDetailActionButtons = memo(function BookingDetailActionButto
             className="flex-1 sm:flex-initial px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs hover:shadow-md cursor-pointer flex items-center justify-center gap-1.5"
           >
             <i className="ri-checkbox-circle-line text-sm" />
-            <span>Approve</span>
+            <span>{$ui("Approve")}</span>
           </button>
         </div>
       )}

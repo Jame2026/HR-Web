@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef, useState } from "react";
 import type { ExitFormState } from "../../types";
 
@@ -12,6 +13,7 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
   onChange,
   onUploadDocument,
 }: ExitAttachmentSectionProps) {
+  const $ui = useAppUiText();
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -33,14 +35,10 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
 
   return (
     <div className="space-y-4 pt-2">
-      <div className="text-xs font-black tracking-wider text-sky-600 uppercase border-b border-slate-100 pb-1.5">
-        Attachment Info
-      </div>
+      <div className="text-xs font-black tracking-wider text-sky-600 uppercase border-b border-border pb-1.5">{$ui("Attachment Info")}</div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 items-center">
-        <label className="text-xs font-bold text-slate-700">
-          Attachment
-        </label>
+        <label className="text-xs font-bold text-foreground">{$ui("Attachment")}</label>
 
         <div className="md:col-span-3">
           <input
@@ -56,21 +54,19 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
           />
 
           {form.document_url ? (
-            <div className="flex items-center justify-between p-3 rounded-lg border border-slate-200 bg-slate-50">
+            <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted">
               <div className="flex items-center gap-2.5 min-w-0">
-                <i className="ri-file-text-line text-[#253C7D] text-lg flex-shrink-0" />
+                <i className="ri-file-text-line text-primary text-lg flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-800 truncate">
-                    {form.document_name || "Attachment"}
+                  <p className="text-xs font-bold text-foreground truncate">
+                    {form.document_name || $ui("Attachment")}
                   </p>
                   <a
                     href={form.document_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-[#253C7D] hover:underline"
-                  >
-                    View file
-                  </a>
+                    className="text-[11px] text-primary hover:underline"
+                  >{$ui("View file")}</a>
                 </div>
               </div>
               <button
@@ -79,7 +75,7 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
                   onChange("document_url", "");
                   onChange("document_name", "");
                 }}
-                className="text-slate-400 hover:text-rose-500 cursor-pointer p-1 text-sm"
+                className="text-muted-foreground hover:text-rose-500 cursor-pointer p-1 text-sm"
               >
                 <i className="ri-close-line" />
               </button>
@@ -89,17 +85,17 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
-              className="border border-dashed border-slate-300 rounded-lg py-4 px-4 text-center cursor-pointer hover:border-[#253C7D] hover:bg-slate-50/60 transition-all group"
+              className="border border-dashed border-input rounded-lg py-4 px-4 text-center cursor-pointer hover:border-primary hover:bg-accent transition-all group"
             >
               {uploading ? (
-                <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
-                  <div className="w-4 h-4 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-                  <span>Uploading attachment to AWS S3…</span>
+                <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span>{$ui("Uploading attachment to AWS S3…")}</span>
                 </div>
               ) : (
-                <div className="flex items-center justify-center gap-1.5 text-xs text-slate-600">
-                  <i className="ri-upload-cloud-2-line text-sm text-[#253C7D]" />
-                  <span>Drop file here or <span className="text-[#253C7D] font-bold underline">Browse</span></span>
+                <div className="flex items-center justify-center gap-1.5 text-xs text-foreground">
+                  <i className="ri-upload-cloud-2-line text-sm text-primary" />
+                  <span>{$ui("Drop file here or")}{" "}<span className="text-primary font-bold underline">{$ui("Browse")}</span></span>
                 </div>
               )}
             </div>

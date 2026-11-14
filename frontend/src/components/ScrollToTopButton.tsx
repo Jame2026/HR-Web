@@ -1,6 +1,8 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useCallback } from "react";
 
 export default function ScrollToTopButton() {
+  const $ui = useAppUiText();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
 
@@ -41,10 +43,10 @@ export default function ScrollToTopButton() {
     <button
       type="button"
       onClick={scrollToTop}
-      aria-label="Scroll back to top"
+      aria-label={$ui("Scroll back to top")}
       tabIndex={visible ? 0 : -1}
-      title="Back to top"
-      className={`fixed z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full cursor-pointer flex items-center justify-center transition-all duration-300 transform select-none right-5 bottom-20 lg:bottom-8 lg:right-8 group shadow-lg hover:shadow-xl hover:-translate-y-1 active:scale-95 bg-white dark:bg-slate-900 border-none outline-none focus:outline-none focus:ring-0 ${
+      title={$ui("Back to top")}
+      className={`fixed z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full cursor-pointer flex items-center justify-center transition-all duration-300 transform select-none right-5 bottom-20 lg:bottom-8 lg:right-8 group shadow-lg hover:shadow-xl hover:-translate-y-1 active:scale-95 bg-white border-none outline-none focus:outline-none focus:ring-0 ${
         visible
           ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
           : "opacity-0 translate-y-4 scale-90 pointer-events-none"
@@ -61,7 +63,7 @@ export default function ScrollToTopButton() {
           cx="22"
           cy="22"
           r={radius}
-          className="text-slate-100 dark:text-slate-800/80"
+          className="text-slate-100 dark:text-foreground"
           strokeWidth="2.5"
           stroke="currentColor"
           fill="transparent"
@@ -71,7 +73,7 @@ export default function ScrollToTopButton() {
           cx="22"
           cy="22"
           r={radius}
-          className="text-[#253C7D] dark:text-[#29ABE2] transition-all duration-150 ease-out"
+          className="text-primary dark:text-primary transition-all duration-150 ease-out"
           strokeWidth="2.5"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
@@ -82,7 +84,7 @@ export default function ScrollToTopButton() {
       </svg>
 
       {/* Up Arrow Icon */}
-      <i aria-hidden="true" className="ri-arrow-up-line text-lg sm:text-xl text-slate-700 dark:text-slate-200 group-hover:text-[#253C7D] dark:group-hover:text-[#29ABE2] transition-all duration-200 group-hover:-translate-y-0.5 relative z-10" />
+      <i aria-hidden="true" className="ri-arrow-up-line text-lg sm:text-xl text-foreground group-hover:text-primary dark:group-hover:text-primary transition-all duration-200 group-hover:-translate-y-0.5 relative z-10" />
     </button>
   );
 }

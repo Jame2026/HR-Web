@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -21,7 +22,7 @@ export function usePositions(branchId?: string) {
       setPositions(data);
     } catch (err) {
       console.error("Error fetching positions:", err);
-      toast("Could not load positions", "Please try again.", "error");
+      toast(appUiText("Could not load positions"), appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -40,15 +41,15 @@ export function usePositions(branchId?: string) {
       const payload = { name: form.name.trim(), tax_position: form.tax_position.trim() || null, status: form.status };
       if (selectedPosition && (currentView === "edit" || currentView === "create")) {
         await api.put(`/organization/positions/${selectedPosition.id}`, payload);
-        toast(`Position "${form.name}" updated`, "success");
+        toast(appUiText("Position \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/positions", { ...payload, sort_order: positions.length });
-        toast(`Position "${form.name}" created`, "success");
+        toast(appUiText("Position \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
       closeForm();
       await fetchPositions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to save position", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to save position"), "error");
     } finally {
       setSaving(false);
     }
@@ -58,33 +59,33 @@ export function usePositions(branchId?: string) {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
       await api.put(`/organization/positions/${pos.id}`, { status: nextStatus });
-      toast(`Position "${pos.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Position \"{{value0}}\" is now {{value1}}", { value0: (pos.name), value1: (nextStatus) }), "success");
       await fetchPositions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update position", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update position"), "error");
     }
   };
 
   const handleDeletePosition = async (pos: Position) => {
-    if (!confirm(`Delete position "${pos.name}"?`)) return;
+    if (!confirm(appUiText("Delete position \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/positions/${pos.id}`);
-      toast(`Position "${pos.name}" deleted`, "success");
+      toast(appUiText("Position \"{{value0}}\" deleted", { value0: (pos.name) }), "success");
       await fetchPositions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete position", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete position"), "error");
     }
   };
 
   const handleBulkDeletePositions = async (ids: string[]) => {
     if (!ids?.length) return;
-    if (!confirm(`Delete ${ids.length} selected position(s)?`)) return;
+    if (!confirm(appUiText("Delete {{value0}} selected position(s)?", { value0: (ids.length) }))) return;
     try {
       await api.post("/organization/positions/bulk-delete", { ids });
-      toast(`Deleted ${ids.length} position(s)`, "success");
+      toast(appUiText("Deleted {{value0}} position(s)", { value0: (ids.length) }), "success");
       await fetchPositions();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete positions", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete positions"), "error");
     }
   };
 
@@ -95,10 +96,10 @@ export function usePositions(branchId?: string) {
       const payloads = items.map((item, idx) => ({ name: item.name.trim(), tax_position: item.tax_position?.trim() || null, status: item.status === "disabled" ? "disabled" as const : "active" as const, sort_order: item.sort_order ?? positions.length + idx + 1 }));
       await api.post("/organization/positions/bulk", { positions: payloads });
       await fetchPositions();
-      toast(`Successfully imported ${payloads.length} position(s)`, "success");
+      toast(appUiText("Successfully imported {{value0}} position(s)", { value0: (payloads.length) }), "success");
       return true;
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to import positions", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to import positions"), "error");
       return false;
     } finally {
       setSaving(false);

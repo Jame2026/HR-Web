@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   ResponsiveContainer,
@@ -21,19 +22,18 @@ export const OffboardAnalyticsTabContent = memo(function OffboardAnalyticsTabCon
   reasonChartData,
   deptChartData,
 }: OffboardAnalyticsTabContentProps) {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Chart 1: Reasons for Departure */}
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-5 sm:p-6 shadow-2xs">
+      <div className="bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs">
         <div className="mb-4">
-          <h3 className="text-base font-extrabold text-gray-900">Reasons for Departure</h3>
-          <p className="text-xs text-gray-400 mt-0.5">Primary exit factors across all recorded departures</p>
+          <h3 className="text-base font-extrabold text-foreground">{$ui("Reasons for Departure")}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Primary exit factors across all recorded departures")}</p>
         </div>
 
         {reasonChartData.length === 0 ? (
-          <div className="h-64 flex items-center justify-center text-xs text-gray-400">
-            No departure data available for visualization.
-          </div>
+          <div className="h-64 flex items-center justify-center text-xs text-muted-foreground">{$ui("No departure data available for visualization.")}</div>
         ) : (
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -75,16 +75,14 @@ export const OffboardAnalyticsTabContent = memo(function OffboardAnalyticsTabCon
       </div>
 
       {/* Chart 2: Departures by Department */}
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-5 sm:p-6 shadow-2xs">
+      <div className="bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs">
         <div className="mb-4">
-          <h3 className="text-base font-extrabold text-gray-900">Departures by Department</h3>
-          <p className="text-xs text-gray-400 mt-0.5">Turnover distribution across company departments</p>
+          <h3 className="text-base font-extrabold text-foreground">{$ui("Departures by Department")}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Turnover distribution across company departments")}</p>
         </div>
 
         {deptChartData.length === 0 ? (
-          <div className="h-64 flex items-center justify-center text-xs text-gray-400">
-            No department data available for visualization.
-          </div>
+          <div className="h-64 flex items-center justify-center text-xs text-muted-foreground">{$ui("No department data available for visualization.")}</div>
         ) : (
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">

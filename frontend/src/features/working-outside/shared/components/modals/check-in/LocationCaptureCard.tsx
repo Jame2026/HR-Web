@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { getGoogleMapsUrl } from "../../../geoUtils";
 
@@ -21,23 +22,23 @@ export const LocationCaptureCard = memo(function LocationCaptureCard({
   isCheckIn,
   isOptional,
 }: LocationCaptureCardProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-3">
+    <div className="rounded-xl border border-border bg-muted p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
             <i className="ri-map-pin-2-line text-sm" />
           </span>
           <div>
-            <h4 className="text-xs font-bold text-slate-800">
-              GPS Location {isCheckIn && !isOptional && <span className="text-rose-500">*</span>}
+            <h4 className="text-xs font-bold text-foreground">{$ui("GPS Location")}{isCheckIn && !isOptional && <span className="text-rose-500">*</span>}
             </h4>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-muted-foreground">
               {location 
-                ? "Coordinates recorded" 
+                ? $ui("Coordinates recorded") 
                 : isOptional 
-                  ? "Optional (predefined location exists)" 
-                  : "Required to verify field location"}
+                  ? $ui("Optional (predefined location exists)") 
+                  : $ui("Required to verify field location")}
             </p>
           </div>
         </div>
@@ -50,36 +51,32 @@ export const LocationCaptureCard = memo(function LocationCaptureCard({
         >
           {locating ? (
             <>
-              <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Locating…
-            </>
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />{$ui("Locating…")}</>
           ) : (
             <>
               <i className="ri-crosshair-2-line text-xs" />
-              {location ? "Update GPS" : "Get GPS"}
+              {location ? $ui("Update GPS") : $ui("Get GPS")}
             </>
           )}
         </button>
       </div>
 
       {location && (
-        <div className="rounded-lg bg-white p-3 border border-slate-200/70 text-xs space-y-1">
-          <div className="flex items-center justify-between text-slate-600">
+        <div className="rounded-lg bg-white p-3 border border-border text-xs space-y-1">
+          <div className="flex items-center justify-between text-foreground">
             <span className="font-mono text-[11px]">
-              {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
+              {$ui(location.lat.toFixed(5))}, {$ui(location.lng.toFixed(5))}
             </span>
             {location.accuracy !== null && (
-              <span className="text-[10px] text-slate-400">
-                &plusmn;{location.accuracy}m accuracy
-              </span>
+              <span className="text-[10px] text-muted-foreground">{$ui("&plusmn;")}{location.accuracy}{$ui("m accuracy")}</span>
             )}
           </div>
           {location.address ? (
-            <p className="text-slate-800 font-medium text-[11px] leading-snug">
+            <p className="text-foreground font-medium text-[11px] leading-snug">
               {location.address}
             </p>
           ) : (
-            <p className="text-slate-400 italic text-[11px]">Resolving street address…</p>
+            <p className="text-muted-foreground italic text-[11px]">{$ui("Resolving street address…")}</p>
           )}
           <a
             href={getGoogleMapsUrl(location.lat, location.lng)}
@@ -87,9 +84,7 @@ export const LocationCaptureCard = memo(function LocationCaptureCard({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] text-indigo-600 hover:underline pt-0.5"
           >
-            <i className="ri-external-link-line" />
-            View on Google Maps
-          </a>
+            <i className="ri-external-link-line" />{$ui("View on Google Maps")}</a>
         </div>
       )}
     </div>

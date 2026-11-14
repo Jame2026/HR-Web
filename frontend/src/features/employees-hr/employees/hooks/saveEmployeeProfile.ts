@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { formatPaddedPin } from "@/lib/biometricUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee } from "../types";
@@ -35,8 +36,8 @@ export async function executeSaveEmployeeProfile({
     const duplicates = await checkEmployeeDuplicates({ excludeId: id, email: cleanEmail, phone: cleanPhone }).catch(() => null);
     if (duplicates?.phone) {
       toast(
-        "Phone Number Already Registered",
-        `An employee (${formatKhmerFullName(duplicates.phone)}) already has the phone number "${cleanPhone}". Duplicate phone numbers are not allowed.`,
+        appUiText("Phone Number Already Registered"),
+        appUiText("An employee ({{value0}}) already has the phone number \"{{value1}}\". Duplicate phone numbers are not allowed.", { value0: (formatKhmerFullName(duplicates.phone)), value1: (cleanPhone) }),
         "error"
       );
       setSaving(false);
@@ -44,8 +45,8 @@ export async function executeSaveEmployeeProfile({
     }
     if (duplicates?.email) {
       toast(
-        "Email Already Registered",
-        `An employee (${formatKhmerFullName(duplicates.email)}) already has the email "${cleanEmail}". Duplicate emails are not allowed.`,
+        appUiText("Email Already Registered"),
+        appUiText("An employee ({{value0}}) already has the email \"{{value1}}\". Duplicate emails are not allowed.", { value0: (formatKhmerFullName(duplicates.email)), value1: (cleanEmail) }),
         "error"
       );
       setSaving(false);
@@ -134,16 +135,16 @@ export async function executeSaveEmployeeProfile({
   if (error) {
     const errMsg = String(error?.message || error?.details || "").toLowerCase();
     if (errMsg.includes("employees_phone_unique_idx") || errMsg.includes("(phone)")) {
-      toast("Phone Number Already Registered", `An employee with phone number "${form.phone}" already exists in the system. Duplicate phone numbers are not allowed.`, "error");
+      toast(appUiText("Phone Number Already Registered"), appUiText("An employee with phone number \"{{value0}}\" already exists in the system. Duplicate phone numbers are not allowed.", { value0: (form.phone) }), "error");
     } else if (errMsg.includes("employees_email_unique_idx") || errMsg.includes("(email)") || errMsg.includes("lower(trim(both from email))")) {
-      toast("Email Already Registered", `An employee with the email "${form.email}" already exists in the system. Please use a different email address.`, "error");
+      toast(appUiText("Email Already Registered"), appUiText("An employee with the email \"{{value0}}\" already exists in the system. Please use a different email address.", { value0: (form.email) }), "error");
     } else if (errMsg.includes("employees_biometric_user_id_unique") || errMsg.includes("(biometric_user_id)")) {
-      toast("Biometric ID Already In Use", `Biometric User ID "${form.biometric_user_id}" already belongs to another employee. Please assign a different ID.`, "error");
+      toast(appUiText("Biometric ID Already In Use"), appUiText("Biometric User ID \"{{value0}}\" already belongs to another employee. Please assign a different ID.", { value0: (form.biometric_user_id) }), "error");
     } else {
-      toast("Error", error.message, "error");
+      toast(appUiText("Error"), error.message, "error");
     }
   } else {
-    toast("Saved", "Employee profile updated successfully", "success");
+    toast(appUiText("Saved"), appUiText("Employee profile updated successfully"), "success");
     setEditing(false);
     // The server keeps account display names in sync after profile saves.
     loadEmployee(id);

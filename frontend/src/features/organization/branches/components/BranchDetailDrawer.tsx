@@ -32,7 +32,7 @@ function BranchDetailDrawerInner({
   const canManageThisBranch = isSuperAdmin || isAdmin || (canManage && (!userBranchId || branch.id === userBranchId));
 
   return (
-    <div className="fixed right-0 top-0 h-full w-full sm:w-[480px] lg:w-[520px] bg-white border-l border-gray-100 overflow-y-auto z-40 flex flex-col shadow-2xl">
+    <div className="fixed right-0 top-0 h-full w-full sm:w-[480px] lg:w-[520px] bg-white border-l border-border overflow-y-auto z-40 flex flex-col shadow-2xl">
       {/* Panel Hero Header */}
       <BranchDrawerHero
         branch={branch}

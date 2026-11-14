@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { EMPLOYEE_TYPES, type ChangeStatusOrgFieldsProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -14,6 +15,7 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
   buOptions = [], siteOptions = [], divisions = [],
   departments = [], positions = [], employeeLevels = [], onReloadBranches, onReloadSites,
 }) => {
+  const $ui = useAppUiText();
   const { typeNames, refreshTypes } = useActiveChangeStatusTypeNames();
   const currentPosition = position !== undefined ? position : designation || "";
 
@@ -32,22 +34,22 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
   return (
     <>
       {/* Status Type - dynamically fetched from status setting */}
-      <FieldRow label="Status Type" required>
+      <FieldRow label={$ui("Status Type")} required>
         <div className="flex items-center gap-1.5">
           <div className="flex-1">
             <SearchableSelect
               options={typeNames}
               value={statusType}
               onChange={setStatusType}
-              placeholder="Select Status Type"
+              placeholder={$ui("Select Status Type")}
               searchPlaceholder="Search status..."
             />
           </div>
           <button
             type="button"
             onClick={handleRefreshStatusTypes}
-            title="Refresh Status Types from Settings"
-            className="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+            title={$ui("Refresh Status Types from Settings")}
+            className="p-1.5 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 rounded border border-border hover:bg-accent cursor-pointer shrink-0"
           >
             <i className="ri-refresh-line text-xs" />
           </button>
@@ -55,24 +57,24 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
       </FieldRow>
 
       {/* Effective Date */}
-      <FieldRow label="Effective Date" required>
+      <FieldRow label={$ui("Effective Date")} required>
         <DatePickerDMY
           value={effectiveDate}
           onChange={setEffectiveDate}
           required
-          className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:border-[#0284c7]"
+          className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
         />
       </FieldRow>
 
       {/* BU / Business Unit */}
-      <FieldRow label="BU" required>
+      <FieldRow label={$ui("BU")} required>
         <div className="flex items-center gap-1.5">
           <div className="flex-1">
             <SearchableSelect
               options={buOptions.map((b) => ({ value: b.name, label: b.name }))}
               value={bu}
               onChange={(val) => setBu?.(val)}
-              placeholder="Select Business Unit (BU)"
+              placeholder={$ui("Select Business Unit (BU)")}
               searchPlaceholder="Search BU..."
               showClear
             />
@@ -80,8 +82,8 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
           <button
             type="button"
             onClick={onReloadBranches}
-            title="Reload Business Units"
-            className="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+            title={$ui("Reload Business Units")}
+            className="p-1.5 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 rounded border border-border hover:bg-accent cursor-pointer shrink-0"
           >
             <i className="ri-refresh-line text-xs" />
           </button>
@@ -89,14 +91,14 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
       </FieldRow>
 
       {/* Site */}
-      <FieldRow label="Site" required>
+      <FieldRow label={$ui("Site")} required>
         <div className="flex items-center gap-1.5">
           <div className="flex-1">
             <SearchableSelect
               options={siteOptions}
               value={site}
               onChange={setSite}
-              placeholder="Select Site"
+              placeholder={$ui("Select Site")}
               searchPlaceholder="Search site..."
               showClear
             />
@@ -105,8 +107,8 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
             <button
               type="button"
               onClick={onReloadSites}
-              title="Reload Sites"
-              className="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+              title={$ui("Reload Sites")}
+              className="p-1.5 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 rounded border border-border hover:bg-accent cursor-pointer shrink-0"
             >
               <i className="ri-refresh-line text-xs" />
             </button>
@@ -115,59 +117,59 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
       </FieldRow>
 
       {/* Division */}
-      <FieldRow label="Division">
+      <FieldRow label={$ui("Division")}>
         <SearchableSelect
           options={divisions}
           value={division}
           onChange={(val) => setDivision?.(val)}
-          placeholder="Select Division"
+          placeholder={$ui("Select Division")}
           searchPlaceholder="Search division..."
           showClear
         />
       </FieldRow>
 
       {/* Department */}
-      <FieldRow label="Department">
+      <FieldRow label={$ui("Department")}>
         <SearchableSelect
           options={departments}
           value={department}
           onChange={setDepartment}
-          placeholder="Select Department"
+          placeholder={$ui("Select Department")}
           searchPlaceholder="Search department..."
           showClear
         />
       </FieldRow>
 
       {/* Position */}
-      <FieldRow label="Position" required>
+      <FieldRow label={$ui("Position")} required>
         <SearchableSelect
           options={positions}
           value={currentPosition}
           onChange={handlePositionChange}
-          placeholder="Select Position"
+          placeholder={$ui("Select Position")}
           searchPlaceholder="Search position..."
           showClear
         />
       </FieldRow>
 
       {/* Employee Type */}
-      <FieldRow label="Employee Type" required>
+      <FieldRow label={$ui("Employee Type")} required>
         <SearchableSelect
           options={EMPLOYEE_TYPES}
           value={employeeType}
           onChange={setEmployeeType}
-          placeholder="Select Employee Type"
+          placeholder={$ui("Select Employee Type")}
           searchPlaceholder="Search type..."
         />
       </FieldRow>
 
       {/* Employee Level */}
-      <FieldRow label="Employee Level">
+      <FieldRow label={$ui("Employee Level")}>
         <SearchableSelect
           options={employeeLevels && employeeLevels.length > 0 ? employeeLevels : BU_DEFAULT_EMPLOYEE_LEVELS}
           value={employeeLevel}
           onChange={setEmployeeLevel}
-          placeholder="Select Employee Level"
+          placeholder={$ui("Select Employee Level")}
           searchPlaceholder="Search employee level..."
           showClear
         />

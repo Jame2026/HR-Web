@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -23,12 +24,12 @@ export function useRecycleBinMutations({
       const error = await restoreSingleItem(item);
       setWorking(false);
       if (error) {
-        toast("Error", "Failed to restore item", "error");
+        toast(appUiText("Error"), appUiText("Failed to restore item"), "error");
         return;
       }
       toast(
-        "Restored",
-        `"${item.label}" is back in ${MODULES.find((m) => m.table === item.table)?.name}.`,
+        appUiText("Restored"),
+        appUiText("\"{{value0}}\" is back in {{value1}}.", { value0: (item.label), value1: (MODULES.find((m) => m.table === item.table)?.name) }),
         "success"
       );
       logActivity({
@@ -55,9 +56,9 @@ export function useRecycleBinMutations({
       setWorking(false);
       const failed = results.filter(Boolean).length;
       if (failed > 0) {
-        toast("Partial Success", `Restored ${items.length - failed} of ${items.length} items.`, "warning");
+        toast(appUiText("Partial Success"), appUiText("Restored {{value0}} of {{value1}} items.", { value0: (items.length - failed), value1: (items.length) }), "warning");
       } else {
-        toast("Success", `Restored ${items.length} item(s) successfully.`, "success");
+        toast(appUiText("Success"), appUiText("Restored {{value0}} item(s) successfully.", { value0: (items.length) }), "success");
       }
       logActivity({
         module: "settings",
@@ -76,7 +77,7 @@ export function useRecycleBinMutations({
   const deleteForever = useCallback(
     async (target: BinItem | BinItem[]) => {
       if (!isAdmin) {
-        toast("Access denied", "Only administrators can permanently delete Recycle Bin items.", "error");
+        toast(appUiText("Access denied"), appUiText("Only administrators can permanently delete Recycle Bin items."), "error");
         return;
       }
       setWorking(true);
@@ -87,9 +88,9 @@ export function useRecycleBinMutations({
 
       const failed = results.filter(Boolean).length;
       if (failed > 0) {
-        toast("Partial Success", `Deleted ${items.length - failed} of ${items.length} items.`, "warning");
+        toast(appUiText("Partial Success"), appUiText("Deleted {{value0}} of {{value1}} items.", { value0: (items.length - failed), value1: (items.length) }), "warning");
       } else {
-        toast("Deleted forever", `${items.length} item(s) permanently erased.`, "success");
+        toast(appUiText("Deleted forever"), appUiText("{{value0}} item(s) permanently erased.", { value0: (items.length) }), "success");
       }
 
       items.forEach((item) => {

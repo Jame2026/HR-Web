@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { CandidateProfileHeader } from "./components/candidate-detail/CandidateProfileHeader";
@@ -48,6 +50,7 @@ import type { Interview, HiringRequest, CandidateDocument, OfferLetter } from ".
 export type CandidateDetailTab = "profile" | "documents" | "offer_contract" | "evidence_interviews" | "all";
 
 export default function CandidateDetail() {
+  const $ui = useAppUiText();
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { effectiveBranchName } = useBranchScope();
@@ -290,8 +293,8 @@ export default function CandidateDetail() {
         setIsSalaryProposalModal(false);
 
         toast(
-          "Salary Proposal Created",
-          `Proposal ${created.offer_number} submitted! Moving to Step 2: Generate Offer Letter.`,
+          appUiText("Salary Proposal Created"),
+          appUiText("Proposal {{value0}} submitted! Moving to Step 2: Generate Offer Letter.", { value0: (created.offer_number) }),
           "success"
         );
 
@@ -299,7 +302,7 @@ export default function CandidateDetail() {
         setWorkflowModalType("generate_draft");
       } catch (err: any) {
         console.error("Failed to create salary proposal:", err);
-        toast("Error", "Could not create salary proposal.", "error");
+        toast(appUiText("Error"), appUiText("Could not create salary proposal."), "error");
         throw err;
       }
     },
@@ -314,20 +317,20 @@ export default function CandidateDetail() {
         if (isCurrentScopeHr) {
           setWorkflowModalType("hr_review");
           toast(
-            "Offer Letter Generated",
-            "Generated directly from candidate & requisition records (no retyping required). Opening HR Manager Review...",
+            appUiText("Offer Letter Generated"),
+            appUiText("Generated directly from candidate & requisition records (no retyping required). Opening HR Manager Review..."),
             "success"
           );
         } else {
           setWorkflowModalType(null);
           toast(
-            "Sent to HR Division",
-            "Offer letter draft generated and sent across to the HR Division for review. Your BU action is complete.",
+            appUiText("Sent to HR Division"),
+            appUiText("Offer letter draft generated and sent across to the HR Division for review. Your BU action is complete."),
             "success"
           );
         }
       } catch {
-        toast("Error", "Failed to generate offer letter draft.", "error");
+        toast(appUiText("Error"), appUiText("Failed to generate offer letter draft."), "error");
       }
     },
     [isCurrentScopeHr]
@@ -340,12 +343,12 @@ export default function CandidateDetail() {
         setActiveOffer(updated);
         setWorkflowModalType(null);
         toast(
-          "HR Review Endorsed",
-          `Offer letter endorsed by ${actorName} and forwarded for final management approval.`,
+          appUiText("HR Review Endorsed"),
+          appUiText("Offer letter endorsed by {{value0}} and forwarded for final management approval.", { value0: (actorName) }),
           "success"
         );
       } catch {
-        toast("Error", "Failed to endorse HR review.", "error");
+        toast(appUiText("Error"), appUiText("Failed to endorse HR review."), "error");
       }
     },
     [actorName]
@@ -358,12 +361,12 @@ export default function CandidateDetail() {
         setActiveOffer(updated);
         setWorkflowModalType(null);
         toast(
-          "Offer Authorized & Approved",
-          "Executive sign-off complete. Offer is authorized for issuance.",
+          appUiText("Offer Authorized & Approved"),
+          appUiText("Executive sign-off complete. Offer is authorized for issuance."),
           "success"
         );
       } catch {
-        toast("Error", "Failed to approve offer.", "error");
+        toast(appUiText("Error"), appUiText("Failed to approve offer."), "error");
       }
     },
     [actorName]
@@ -376,12 +379,12 @@ export default function CandidateDetail() {
         setActiveOffer(updated);
         setWorkflowModalType(null);
         toast(
-          "Approved by BU CEO",
-          `Proposal for ${offer.candidate_name} approved by BU CEO and forwarded to HR Division.`,
+          appUiText("Approved by BU CEO"),
+          appUiText("Proposal for {{value0}} approved by BU CEO and forwarded to HR Division.", { value0: (offer.candidate_name) }),
           "success"
         );
       } catch {
-        toast("Error", "Failed to approve salary proposal as BU CEO.", "error");
+        toast(appUiText("Error"), appUiText("Failed to approve salary proposal as BU CEO."), "error");
       }
     },
     [actorName]
@@ -394,12 +397,12 @@ export default function CandidateDetail() {
         setActiveOffer(updated);
         setWorkflowModalType(null);
         toast(
-          "HR Manager Approved",
-          `Offer review endorsed. Forwarded to HR Admin Director.`,
+          appUiText("HR Manager Approved"),
+          appUiText("Offer review endorsed. Forwarded to HR Admin Director."),
           "success"
         );
       } catch {
-        toast("Error", "Failed to complete HR Manager review.", "error");
+        toast(appUiText("Error"), appUiText("Failed to complete HR Manager review."), "error");
       }
     },
     [actorName]
@@ -412,12 +415,12 @@ export default function CandidateDetail() {
         setActiveOffer(updated);
         setWorkflowModalType(null);
         toast(
-          "HR Admin Director Authorized",
-          `Offer authorized. Forwarded to Chairwoman.`,
+          appUiText("HR Admin Director Authorized"),
+          appUiText("Offer authorized. Forwarded to Chairwoman."),
           "success"
         );
       } catch {
-        toast("Error", "Failed to authorize offer as HR Admin Director.", "error");
+        toast(appUiText("Error"), appUiText("Failed to authorize offer as HR Admin Director."), "error");
       }
     },
     [actorName]
@@ -430,12 +433,12 @@ export default function CandidateDetail() {
         setActiveOffer(updated);
         setWorkflowModalType(null);
         toast(
-          "Offer Fully Authorized",
-          `Chairwoman supreme sign-off granted. Offer is authorized to be issued.`,
+          appUiText("Offer Fully Authorized"),
+          appUiText("Chairwoman supreme sign-off granted. Offer is authorized to be issued."),
           "success"
         );
       } catch {
-        toast("Error", "Failed to authorize offer as Chairwoman.", "error");
+        toast(appUiText("Error"), appUiText("Failed to authorize offer as Chairwoman."), "error");
       }
     },
     [actorName]
@@ -449,13 +452,13 @@ export default function CandidateDetail() {
         setWorkflowModalType(null);
         await updateStage("offer");
         toast(
-          "Offer Officially Issued",
-          `Offer letter issued to ${offer.candidate_name}. Pipeline stage updated to Offer.`,
+          appUiText("Offer Officially Issued"),
+          appUiText("Offer letter issued to {{value0}}. Pipeline stage updated to Offer.", { value0: (offer.candidate_name) }),
           "success"
         );
         exportOfferLetterPdf(updated);
       } catch {
-        toast("Error", "Failed to issue offer letter.", "error");
+        toast(appUiText("Error"), appUiText("Failed to issue offer letter."), "error");
       }
     },
     [actorName, updateStage]
@@ -493,14 +496,14 @@ export default function CandidateDetail() {
         }
 
         toast(
-          decision === "accepted" ? "Offer Accepted!" : "Offer Declined",
+          decision === "accepted" ? appUiText("Offer Accepted!") : appUiText("Offer Declined"),
           decision === "accepted"
-            ? `${offer.candidate_name} accepted the offer! Candidate stage updated to Accepted.`
-            : `Offer marked as declined: ${rejectionReason || "None specified"}.`,
+            ? appUiText("{{value0}} accepted the offer! Candidate stage updated to Accepted.", { value0: (offer.candidate_name) })
+            : appUiText("Offer marked as declined: {{value0}}.", { value0: (rejectionReason || "None specified") }),
           decision === "accepted" ? "success" : "info"
         );
       } catch {
-        toast("Error", "Failed to record candidate decision.", "error");
+        toast(appUiText("Error"), appUiText("Failed to record candidate decision."), "error");
       }
     },
     [candidate, updateStage]
@@ -513,9 +516,9 @@ export default function CandidateDetail() {
   const handleExportWord = useCallback(async (offer: OfferLetter) => {
     try {
       await exportOfferLetterWord(offer);
-      toast("Word Exported", `Offer letter for ${offer.candidate_name} downloaded as .`, "success");
+      toast(appUiText("Word Exported"), appUiText("Offer letter for {{value0}} downloaded as .", { value0: (offer.candidate_name) }), "success");
     } catch {
-      toast("Export Error", "Failed to generate Word document.", "error");
+      toast(appUiText("Export Error"), appUiText("Failed to generate Word document."), "error");
     }
   }, []);
 
@@ -558,7 +561,7 @@ export default function CandidateDetail() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
         <div className="w-9 h-9 border-3 border-[#172B4D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading candidate profile...</p>
+        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading candidate profile...")}</p>
       </div>
     );
   }
@@ -566,19 +569,15 @@ export default function CandidateDetail() {
   if (!candidate) {
     return (
       <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-8 flex flex-col items-center justify-center">
-        <div className="w-16 h-16 bg-gray-100 rounded-3xl flex items-center justify-center text-2xl text-gray-400 mb-4">
+        <div className="w-16 h-16 bg-muted rounded-3xl flex items-center justify-center text-2xl text-muted-foreground mb-4">
           <i className="ri-user-unfollow-line" />
         </div>
-        <h2 className="text-lg font-bold text-gray-900">Candidate Not Found</h2>
-        <p className="text-xs text-gray-400 mt-1 mb-6">
-          The requested candidate profile may have been removed or moved to the Recycle Bin.
-        </p>
+        <h2 className="text-lg font-bold text-foreground">{$ui("Candidate Not Found")}</h2>
+        <p className="text-xs text-muted-foreground mt-1 mb-6">{$ui("The requested candidate profile may have been removed or moved to the Recycle Bin.")}</p>
         <Link
           to="/hire"
-          className="px-5 py-2.5 bg-[#172B4D] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#0f1d35] transition-all"
-        >
-          ← Return to Recruitment Hub
-        </Link>
+          className="px-5 py-2.5 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs hover:bg-primary/90 transition-all"
+        >{$ui("← Return to Recruitment Hub")}</Link>
       </div>
     );
   }
@@ -586,16 +585,12 @@ export default function CandidateDetail() {
   return (
     <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans max-w-7xl mx-auto">
       {/* Top Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 mb-5">
-        <Link to="/" className="hover:text-[#172B4D] transition-colors">
-          Dashboard
-        </Link>
+      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-5">
+        <Link to="/" className="hover:text-[#172B4D] transition-colors">{$ui("Dashboard")}</Link>
         <span>›</span>
-        <Link to="/hire" className="hover:text-[#172B4D] transition-colors">
-          Recruitment Hub
-        </Link>
+        <Link to="/hire" className="hover:text-[#172B4D] transition-colors">{$ui("Recruitment Hub")}</Link>
         <span>›</span>
-        <span className="text-gray-900 font-bold capitalize">{candidate.full_name}</span>
+        <span className="text-foreground font-bold capitalize">{candidate.full_name}</span>
       </div>
 
       {/* Top Profile Header Card */}
@@ -638,19 +633,19 @@ export default function CandidateDetail() {
         {/* Left Primary Column */}
         <div className="lg:col-span-2 space-y-6">
           {/* Segmented Workspace Navigation Tabs */}
-          <div className="sticky top-2 z-20 bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200/80 p-1.5 shadow-xs flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="sticky top-2 z-20 bg-white/95 backdrop-blur-md rounded-2xl border border-border p-1.5 shadow-xs flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {/* Tab 1: Profile & History */}
             <button
               type="button"
               onClick={() => handleSelectTab("profile")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "profile"
-                  ? "bg-[#253C7D] text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100/70"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-foreground hover:text-foreground hover:bg-accent"
               }`}
             >
               <i className="ri-user-3-line text-sm" />
-              <span>Profile &amp; History</span>
+              <span>{$ui("Profile & History")}</span>
             </button>
 
             {/* Tab 2: Documents & Files */}
@@ -659,18 +654,18 @@ export default function CandidateDetail() {
               onClick={() => handleSelectTab("documents")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "documents"
-                  ? "bg-[#253C7D] text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100/70"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-foreground hover:text-foreground hover:bg-accent"
               }`}
             >
               <i className="ri-folder-open-line text-sm" />
-              <span>Documents &amp; Files</span>
+              <span>{$ui("Documents & Files")}</span>
               {docCount > 0 && (
                 <span
                   className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ${
                     activeTab === "documents"
                       ? "bg-white/20 text-white"
-                      : "bg-gray-100 text-gray-700"
+                      : "bg-muted text-foreground"
                   }`}
                 >
                   {docCount}
@@ -684,12 +679,12 @@ export default function CandidateDetail() {
               onClick={() => handleSelectTab("offer_contract")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "offer_contract"
-                  ? "bg-[#253C7D] text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100/70"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-foreground hover:text-foreground hover:bg-accent"
               }`}
             >
               <i className="ri-file-shield-2-line text-sm" />
-              <span>Offer &amp; Contract</span>
+              <span>{$ui("Offer & Contract")}</span>
               {hasOfferOrContract && (
                 <span
                   className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-1 ${
@@ -701,10 +696,10 @@ export default function CandidateDetail() {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span>
                     {candidate.stage === "contract"
-                      ? "Contract"
+                      ? $ui("Contract")
                       : activeOffer?.status
                       ? activeOffer.status.replace(/_/g, " ")
-                      : "Active"}
+                      : $ui("Active")}
                   </span>
                 </span>
               )}
@@ -716,18 +711,18 @@ export default function CandidateDetail() {
               onClick={() => handleSelectTab("evidence_interviews")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "evidence_interviews"
-                  ? "bg-[#253C7D] text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100/70"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-foreground hover:text-foreground hover:bg-accent"
               }`}
             >
               <i className="ri-shield-check-line text-sm" />
-              <span>Evidence &amp; Interviews</span>
+              <span>{$ui("Evidence & Interviews")}</span>
               {interviews.length > 0 && (
                 <span
                   className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ${
                     activeTab === "evidence_interviews"
                       ? "bg-white/20 text-white"
-                      : "bg-gray-100 text-gray-700"
+                      : "bg-muted text-foreground"
                   }`}
                 >
                   {interviews.length}
@@ -742,12 +737,12 @@ export default function CandidateDetail() {
               className={`ml-auto px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 activeTab === "all"
                   ? "bg-gray-800 text-white shadow-xs"
-                  : "text-gray-400 hover:text-gray-700 hover:bg-gray-100/70"
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
               }`}
-              title="View all sections together in one continuous page"
+              title={$ui("View all sections together in one continuous page")}
             >
               <i className="ri-layout-grid-line text-xs" />
-              <span>All in One</span>
+              <span>{$ui("All in One")}</span>
             </button>
           </div>
 
@@ -809,10 +804,8 @@ export default function CandidateDetail() {
                 />
               ) : (
                 activeTab === "documents" && (
-                  <div className="p-5 bg-slate-50 border border-dashed border-gray-200 rounded-2xl text-center text-xs text-gray-500">
-                    <i className="ri-information-line mr-1.5 text-blue-600 text-sm align-middle" />
-                    Employee Document Portal (National ID, NSSF Card, Family Book, Bank Account) activates once an offer is accepted.
-                  </div>
+                  <div className="p-5 bg-muted border border-dashed border-border rounded-2xl text-center text-xs text-muted-foreground">
+                    <i className="ri-information-line mr-1.5 text-blue-600 text-sm align-middle" />{$ui("Employee Document Portal (National ID, NSSF Card, Family Book, Bank Account) activates once an offer is accepted.")}</div>
                 )
               )}
             </>
@@ -854,25 +847,22 @@ export default function CandidateDetail() {
                 </>
               ) : (
                 activeTab === "offer_contract" && (
-                  <div className="p-8 bg-white rounded-3xl border border-gray-200/80 text-center shadow-2xs">
+                  <div className="p-8 bg-white rounded-3xl border border-border text-center shadow-2xs">
                     <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-2xl mx-auto mb-3">
                       <i className="ri-file-shield-2-line" />
                     </div>
-                    <h3 className="text-sm font-bold text-gray-900">Offer &amp; Contract Workflow</h3>
-                    <p className="text-xs text-gray-500 max-w-md mx-auto mt-1 mb-4">
-                      Candidate is currently in the{" "}
-                      <strong className="capitalize text-gray-800">
-                        {candidate.stage.replace(/_/g, " ")}
-                      </strong>{" "}
-                      stage. When interviews and evaluations are complete, you can generate a salary proposal and employment contract here.
-                    </p>
+                    <h3 className="text-sm font-bold text-foreground">{$ui("Offer & Contract Workflow")}</h3>
+                    <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-4">{$ui("Candidate is currently in the")}{" "}
+                      <strong className="capitalize text-foreground">
+                        {$ui(candidate.stage.replace(/_/g, " "))}
+                      </strong>{" "}{$ui("stage. When interviews and evaluations are complete, you can generate a salary proposal and employment contract here.")}</p>
                     <button
                       type="button"
                       onClick={() => setIsSalaryProposalModal(true)}
-                      className="px-4 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <i className="ri-file-add-line text-sm" />
-                      <span>Create Salary Proposal</span>
+                      <span>{$ui("Create Salary Proposal")}</span>
                     </button>
                   </div>
                 )
@@ -904,8 +894,8 @@ export default function CandidateDetail() {
                   });
                   if (!canFeedback) {
                     toast(
-                      "Access Restricted",
-                      "You can only feedback candidates that the recruiter invited you to interview.",
+                      appUiText("Access Restricted"),
+                      appUiText("You can only feedback candidates that the recruiter invited you to interview."),
                       "error"
                     );
                     return;
@@ -939,8 +929,8 @@ export default function CandidateDetail() {
                   });
                   if (!canFeedback) {
                     toast(
-                      "Access Restricted",
-                      "You can only feedback candidates that the recruiter invited you to interview.",
+                      appUiText("Access Restricted"),
+                      appUiText("You can only feedback candidates that the recruiter invited you to interview."),
                       "error"
                     );
                     return;

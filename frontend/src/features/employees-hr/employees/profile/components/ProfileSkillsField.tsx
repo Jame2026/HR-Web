@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 
 interface ProfileSkillsFieldProps {
@@ -19,6 +20,7 @@ const COMMON_SKILL_SUGGESTIONS = [
 ];
 
 export function ProfileSkillsField({ skills, setSkills }: ProfileSkillsFieldProps) {
+  const $ui = useAppUiText();
   const [skillInput, setSkillInput] = useState("");
 
   const handleAddSkill = (text?: string) => {
@@ -42,15 +44,13 @@ export function ProfileSkillsField({ skills, setSkills }: ProfileSkillsFieldProp
 
   return (
     <div>
-      <label className="text-[12px] font-bold text-gray-700 block mb-2">
-        Core Competencies & Skills
-      </label>
+      <label className="text-[12px] font-bold text-foreground block mb-2">{$ui("Core Competencies & Skills")}</label>
 
       <div className="flex flex-wrap gap-2 mb-3">
         {skills.map((skill) => (
           <span
             key={skill}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-bold bg-blue-50/80 text-[#253C7D] border border-blue-200/70 shadow-2xs transition-all hover:bg-blue-100"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-bold bg-blue-50/80 text-primary border border-blue-200/70 shadow-2xs transition-all hover:bg-blue-100"
           >
             <span>{skill}</span>
             <button
@@ -63,9 +63,7 @@ export function ProfileSkillsField({ skills, setSkills }: ProfileSkillsFieldProp
           </span>
         ))}
         {skills.length === 0 && (
-          <span className="text-[12px] text-gray-400 italic py-1">
-            No skills added yet. Type below or select from suggestions.
-          </span>
+          <span className="text-[12px] text-muted-foreground italic py-1">{$ui("No skills added yet. Type below or select from suggestions.")}</span>
         )}
       </div>
 
@@ -75,26 +73,24 @@ export function ProfileSkillsField({ skills, setSkills }: ProfileSkillsFieldProp
           value={skillInput}
           onChange={(e) => setSkillInput(e.target.value)}
           onKeyDown={handleKeyDownSkill}
-          placeholder="Add skill (press Enter)..."
-          className="flex-1 px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-[13px] text-gray-800 focus:outline-none focus:border-[#253C7D] focus:bg-white"
+          placeholder={$ui("Add skill (press Enter)...")}
+          className="flex-1 px-4 py-2 bg-muted border border-border rounded-xl text-[13px] text-foreground focus:outline-none focus:border-primary focus:bg-white"
         />
         <button
           type="button"
           onClick={() => handleAddSkill()}
-          className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[12px] cursor-pointer transition-colors"
-        >
-          + Add
-        </button>
+          className="px-4 py-2 bg-muted hover:bg-accent text-foreground font-semibold rounded-xl text-[12px] cursor-pointer transition-colors"
+        >{$ui("+ Add")}</button>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        <span className="text-[11px] text-gray-400 font-medium mr-1">Quick Add:</span>
+        <span className="text-[11px] text-muted-foreground font-medium mr-1">{$ui("Quick Add:")}</span>
         {COMMON_SKILL_SUGGESTIONS.filter((s) => !skills.includes(s)).slice(0, 6).map((suggested) => (
           <button
             key={suggested}
             type="button"
             onClick={() => handleAddSkill(suggested)}
-            className="px-2 py-0.5 rounded-lg bg-gray-100/80 hover:bg-blue-50 hover:text-[#253C7D] hover:border-blue-200 text-gray-600 text-[11px] border border-gray-200/60 transition-colors cursor-pointer"
+            className="px-2 py-0.5 rounded-lg bg-muted hover:bg-blue-50 hover:text-primary hover:border-blue-200 text-foreground text-[11px] border border-border transition-colors cursor-pointer"
           >
             + {suggested}
           </button>

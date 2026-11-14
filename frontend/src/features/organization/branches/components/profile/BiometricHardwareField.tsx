@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import { FormRow } from "./FormRow";
 import { useBiometricDevices } from "../../hooks/useBiometricDevices";
@@ -13,6 +14,7 @@ interface BiometricHardwareFieldProps {
 }
 
 export function BiometricHardwareField({ form, setForm, branchId = "", branchName }: BiometricHardwareFieldProps) {
+  const $ui = useAppUiText();
   const isEnabled = Boolean(form.is_biometrics_enabled);
   const { devices, modalOpen, editingDevice, saving, openAddModal, openEditModal, closeModal, handleSaveDevice, handleDeleteDevice } = useBiometricDevices(branchId);
   const { sites } = useWorkSites(branchId);
@@ -26,53 +28,47 @@ export function BiometricHardwareField({ form, setForm, branchId = "", branchNam
 
   return (
     <>
-      <FormRow label="Biometric Machines" alignTop>
+      <FormRow label={$ui("Biometric Machines")} alignTop>
         <div className="space-y-3 pt-0.5">
           <label className="inline-flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={isEnabled}
               onChange={(e) => handleToggle(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-[#0088cc] focus:ring-[#0088cc] cursor-pointer"
+              className="w-4 h-4 rounded border-input text-[#0088cc] focus:ring-[#0088cc] cursor-pointer"
             />
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <i className="ri-fingerprint-line text-sm text-[#0088cc]" />
-              Enable Biometric Fingerprint / Facial Machines (ZKTeco)
-            </span>
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <i className="ri-fingerprint-line text-sm text-[#0088cc]" />{$ui("Enable Biometric Fingerprint / Facial Machines (ZKTeco)")}</span>
           </label>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal pl-6">
+          <p className="text-[11px] text-muted-foreground leading-normal pl-6">
             {isEnabled
-              ? "Biometric machines are enabled for this Business Unit. Configure ZKTeco IP or Cloud Push machines below."
-              : "When disabled, biometric machine management is hidden from Sites. Enable this if this BU utilizes physical ZKTeco hardware."}
+              ? $ui("Biometric machines are enabled for this Business Unit. Configure ZKTeco IP or Cloud Push machines below.")
+              : $ui("When disabled, biometric machine management is hidden from Sites. Enable this if this BU utilizes physical ZKTeco hardware.")}
           </p>
 
           {/* Machine List & Add Button when enabled */}
           {isEnabled && (
             <div className="pl-6 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                  Configured Machines ({devices.length})
+                <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">{$ui("Configured Machines (")}{devices.length})
                 </span>
                 <button
                   type="button"
                   onClick={openAddModal}
                   className="text-[11px] font-semibold text-[#0088cc] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <i className="ri-add-line" /> Add Machine
-                </button>
+                  <i className="ri-add-line" />{$ui("Add Machine")}</button>
               </div>
 
               {devices.length === 0 ? (
-                <div className="p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-center">
-                  <p className="text-xs text-slate-400 italic">No biometric fingerprint machines registered yet.</p>
+                <div className="p-3.5 rounded-xl border border-dashed border-border bg-muted text-center">
+                  <p className="text-xs text-muted-foreground italic">{$ui("No biometric fingerprint machines registered yet.")}</p>
                   <button
                     type="button"
                     onClick={openAddModal}
                     className="mt-1.5 text-xs font-semibold text-[#0088cc] hover:underline cursor-pointer"
-                  >
-                    + Register ZKTeco Machine (IP / Cloud)
-                  </button>
+                  >{$ui("+ Register ZKTeco Machine (IP / Cloud)")}</button>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -81,17 +77,16 @@ export function BiometricHardwareField({ form, setForm, branchId = "", branchNam
                     return (
                       <div
                         key={dev.id}
-                        className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl border border-border bg-white shadow-2xs flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#0088cc] flex items-center justify-center shrink-0">
                             <i className="ri-fingerprint-fill text-sm" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{dev.device_name}</p>
-                            <p className="text-[10px] text-slate-400 truncate">
-                              SN: {dev.device_serial} {dev.device_ip ? `• IP: ${dev.device_ip}` : "• Cloud ADMS"}
-                              {assignedSite ? ` • ${assignedSite.name}` : ""}
+                            <p className="text-xs font-bold text-foreground truncate">{dev.device_name}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">{$ui("SN:")}{dev.device_serial} {dev.device_ip ? $ui("• IP: {{value0}}", { value0: (dev.device_ip) }) : $ui("• Cloud ADMS")}
+                              {assignedSite ? $ui("• {{value0}}", { value0: (assignedSite.name) }) : ""}
                             </p>
                           </div>
                         </div>
@@ -100,16 +95,16 @@ export function BiometricHardwareField({ form, setForm, branchId = "", branchNam
                           <button
                             type="button"
                             onClick={() => openEditModal(dev)}
-                            className="p-1 text-slate-400 hover:text-[#0088cc] rounded cursor-pointer"
-                            title="Edit Device"
+                            className="p-1 text-muted-foreground hover:text-[#0088cc] rounded cursor-pointer"
+                            title={$ui("Edit Device")}
                           >
                             <i className="ri-edit-line text-xs" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteDevice(dev)}
-                            className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
-                            title="Delete Device"
+                            className="p-1 text-muted-foreground hover:text-rose-600 rounded cursor-pointer"
+                            title={$ui("Delete Device")}
                           >
                             <i className="ri-delete-bin-line text-xs" />
                           </button>

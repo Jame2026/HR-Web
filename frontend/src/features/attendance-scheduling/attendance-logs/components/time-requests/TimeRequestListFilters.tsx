@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TimeRequest, WorkLocation } from "../../types";
 import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
@@ -26,11 +27,11 @@ interface Props {
 }
 
 const pillBaseClass = "px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer select-none";
-const pillActiveClass = "border-[#253C7D] bg-[#253C7D] text-white shadow-xs";
-const pillInactiveClass = "border-[#253C7D]/40 text-[#253C7D] bg-white dark:bg-slate-800 hover:bg-[#253C7D]/5";
-const panelClass = "absolute right-0 top-full mt-1.5 z-50 overflow-y-auto rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl text-xs text-gray-700 dark:text-slate-200 animate-in fade-in zoom-in-95 duration-100";
-const applyClass = "rounded-md bg-[#253C7D] hover:bg-[#1a2d61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer";
-const cancelClass = "rounded-md border border-gray-200 dark:border-slate-700 px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer";
+const pillActiveClass = "border-primary bg-primary text-primary-foreground shadow-xs";
+const pillInactiveClass = "border-primary/40 text-primary bg-white hover:bg-primary/5";
+const panelClass = "absolute right-0 top-full mt-1.5 z-50 overflow-y-auto rounded-xl border border-border bg-white shadow-xl text-xs text-foreground animate-in fade-in zoom-in-95 duration-100";
+const applyClass = "rounded-md bg-primary hover:bg-[#1a2d61] px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer";
+const cancelClass = "rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent cursor-pointer";
 
 export function TimeRequestListFilters({
   requests,
@@ -44,6 +45,7 @@ export function TimeRequestListFilters({
   employeeTypes,
   employeeLevels,
 }: Readonly<Props>) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState<"date" | "status" | null>(null);
   const [draftPreset, setDraftPreset] = useState<TimeRequestDatePreset>("all");
   const [draftStart, setDraftStart] = useState("");
@@ -222,14 +224,14 @@ export function TimeRequestListFilters({
       <div className="relative">
         <button
           type="button"
-          title="Filter by adjustment date"
+          title={$ui("Filter by adjustment date")}
           aria-haspopup="dialog"
           aria-expanded={open === "date"}
           onClick={() => toggleMenu("date")}
           className={`${pillBaseClass} ${open === "date" || isDateActive ? pillActiveClass : pillInactiveClass}`}
         >
           <i className="ri-calendar-line text-xs" />
-          <span>{dateLabel}</span>
+          <span>{$ui(dateLabel)}</span>
           <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${open === "date" ? "rotate-180" : ""}`} />
         </button>
 
@@ -237,7 +239,7 @@ export function TimeRequestListFilters({
           <dialog
             open
             ref={panelRef}
-            aria-label="Filter adjustment dates"
+            aria-label={$ui("Filter adjustment dates")}
             className={`${panelClass} m-0 w-64 max-w-[calc(100vw-3rem)] p-2 space-y-1`}
           >
             {TIME_REQUEST_DATE_PRESETS.map((preset) => (
@@ -250,43 +252,39 @@ export function TimeRequestListFilters({
                   setDateError("");
                 }}
                 className={`block w-full rounded-md px-3 py-1.5 text-left cursor-pointer transition-colors ${
-                  draftPreset === preset.id ? "bg-[#253C7D] text-white font-medium" : "bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700"
+                  draftPreset === preset.id ? "bg-primary text-primary-foreground font-medium" : "bg-muted hover:bg-accent"
                 }`}
               >
-                {preset.label}
+                {$ui(preset.label)}
               </button>
             ))}
             {draftPreset === "custom" && (
               <div className="space-y-2 px-1 py-2">
                 <label className="block">
-                  <span>Start date</span>
+                  <span>{$ui("Start date")}</span>
                   <input
                     type="date"
                     value={draftStart}
                     onChange={(event) => setDraftStart(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2"
+                    className="mt-1 w-full rounded-md border border-border bg-white p-2"
                   />
                 </label>
                 <label className="block">
-                  <span>End date</span>
+                  <span>{$ui("End date")}</span>
                   <input
                     type="date"
                     value={draftEnd}
                     min={draftStart || undefined}
                     onChange={(event) => setDraftEnd(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2"
+                    className="mt-1 w-full rounded-md border border-border bg-white p-2"
                   />
                 </label>
               </div>
             )}
             {dateError && <p role="alert" className="p-1 text-rose-600 dark:text-rose-400">{dateError}</p>}
-            <div className="flex gap-2 border-t border-gray-100 dark:border-slate-800 pt-2">
-              <button type="button" onClick={applyDate} className={applyClass}>
-                Apply
-              </button>
-              <button type="button" onClick={() => setOpen(null)} className={cancelClass}>
-                Cancel
-              </button>
+            <div className="flex gap-2 border-t border-border pt-2">
+              <button type="button" onClick={applyDate} className={applyClass}>{$ui("Apply")}</button>
+              <button type="button" onClick={() => setOpen(null)} className={cancelClass}>{$ui("Cancel")}</button>
             </div>
           </dialog>
         )}
@@ -301,7 +299,7 @@ export function TimeRequestListFilters({
           onClick={() => toggleMenu("status")}
           className={`${pillBaseClass} ${open === "status" || isStatusActive ? pillActiveClass : pillInactiveClass}`}
         >
-          <span>{statusLabel}</span>
+          <span>{$ui(statusLabel)}</span>
           <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${open === "status" ? "rotate-180" : ""}`} />
         </button>
 
@@ -309,7 +307,7 @@ export function TimeRequestListFilters({
           <dialog
             open
             ref={panelRef}
-            aria-label="Filter request statuses"
+            aria-label={$ui("Filter request statuses")}
             className={`${panelClass} m-0 w-44 p-3 space-y-2`}
           >
             <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -319,9 +317,9 @@ export function TimeRequestListFilters({
                 onChange={() =>
                   setDraftStatuses(allStatusesSelected ? [] : statusOptions.map((option) => option.value))
                 }
-                className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
               />
-              <span className="font-semibold text-slate-800 dark:text-slate-100">All</span>
+              <span className="font-semibold text-foreground">{$ui("All")}</span>
             </label>
             {statusOptions.map((option) => (
               <label key={option.value} className="flex items-center gap-2 cursor-pointer select-none">
@@ -335,12 +333,12 @@ export function TimeRequestListFilters({
                         : previous.filter((status) => status !== option.value)
                     )
                   }
-                  className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                  className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
-                <span className="text-slate-700 dark:text-slate-200">{option.label}</span>
+                <span className="text-foreground">{$ui(option.label)}</span>
               </label>
             ))}
-            <div className="flex gap-2 border-t border-gray-100 dark:border-slate-800 pt-2">
+            <div className="flex gap-2 border-t border-border pt-2">
               <button
                 type="button"
                 className={applyClass}
@@ -348,12 +346,8 @@ export function TimeRequestListFilters({
                   onChange({ ...value, statuses: allStatusesSelected ? null : draftStatuses });
                   setOpen(null);
                 }}
-              >
-                Apply
-              </button>
-              <button type="button" className={cancelClass} onClick={() => setOpen(null)}>
-                Cancel
-              </button>
+              >{$ui("Apply")}</button>
+              <button type="button" className={cancelClass} onClick={() => setOpen(null)}>{$ui("Cancel")}</button>
             </div>
           </dialog>
         )}
@@ -389,11 +383,11 @@ export function TimeRequestListFilters({
         <button
           type="button"
           onClick={handleResetAll}
-          className="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-          title="Reset all filters"
+          className="px-2.5 py-1 rounded-full border border-input bg-white hover:bg-accent text-muted-foreground hover:text-foreground dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+          title={$ui("Reset all filters")}
         >
           <i className="ri-refresh-line text-xs" />
-          <span>Reset</span>
+          <span>{$ui("Reset")}</span>
         </button>
       )}
     </div>

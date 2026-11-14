@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useCallback, useEffect, useMemo } from "react";
 import type { EmployeeExit, ExitFormState } from "../types";
 import { useExitEmployeeSearch } from "../hooks/useExitEmployeeSearch";
@@ -33,6 +34,7 @@ export const ExitFormModal = memo(function ExitFormModal({
   onSubmit,
   onUploadDocument,
 }: ExitFormModalProps) {
+  const $ui = useAppUiText();
   const { results, searching, search } = useExitEmployeeSearch();
   const { exitTypes, reasonTypes, refreshOptions } = useExitFormOptions();
 
@@ -87,25 +89,22 @@ export const ExitFormModal = memo(function ExitFormModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+        <div className="px-6 py-4 bg-muted border-b border-border flex items-center justify-between flex-shrink-0">
           <div>
-            <h3 className="text-base font-black text-slate-900">
-              {editing ? "Edit Exit Requirement Form" : "Exit Requirement Form"}
+            <h3 className="text-base font-black text-foreground">
+              {editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
             </h3>
             {(selectedEmp?.branches?.name || editing?.employees?.branches?.name) ? (
-              <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
-                Business Unit: <span className="text-[#253C7D] font-bold">{selectedEmp?.branches?.name || editing?.employees?.branches?.name}</span>
+              <p className="text-[11px] text-muted-foreground font-semibold mt-0.5">{$ui("Business Unit:")}<span className="text-primary font-bold">{selectedEmp?.branches?.name || editing?.employees?.branches?.name}</span>
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                All Business Units
-              </p>
+              <p className="text-[11px] text-muted-foreground font-medium mt-0.5">{$ui("All Business Units")}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-slate-200 transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -139,19 +138,15 @@ export const ExitFormModal = memo(function ExitFormModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between flex-shrink-0">
-            <p className="text-[11px] text-slate-500">
-              Employee status will be set to <span className="font-bold text-rose-600">Inactive</span> upon saving
-            </p>
+          <div className="px-6 py-3.5 bg-muted border-t border-border flex items-center justify-between flex-shrink-0">
+            <p className="text-[11px] text-muted-foreground">{$ui("Employee status will be set to")}<span className="font-bold text-rose-600">{$ui("Inactive")}</span>{$ui("upon saving")}</p>
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={saving}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-4 py-2 text-xs font-bold text-foreground hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="submit"
                 disabled={saving || !form.employee_id}
@@ -160,7 +155,7 @@ export const ExitFormModal = memo(function ExitFormModal({
               >
                 {saving && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                 <i className="ri-check-line text-sm" />
-                {editing ? "Save Changes" : "Submit Exit Form"}
+                {editing ? $ui("Save Changes") : $ui("Submit Exit Form")}
               </button>
             </div>
           </div>

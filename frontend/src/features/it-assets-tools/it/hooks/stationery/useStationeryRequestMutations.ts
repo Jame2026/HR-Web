@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -44,11 +45,11 @@ export function useStationeryRequestMutations({
     e.preventDefault();
     const item = items.find((i) => i.id === requestForm.item_id);
     if (!item) {
-      toast("Error", "Please select a valid stationery item.", "error");
+      toast(appUiText("Error"), appUiText("Please select a valid stationery item."), "error");
       return;
     }
     if (requestForm.quantity <= 0) {
-      toast("Error", "Quantity must be at least 1.", "error");
+      toast(appUiText("Error"), appUiText("Quantity must be at least 1."), "error");
       return;
     }
 
@@ -67,7 +68,7 @@ export function useStationeryRequestMutations({
     };
 
     setRequests((prev) => [newReq, ...prev]);
-    toast("Requisition Submitted", `Requested ${newReq.quantity}x ${newReq.item_name}.`, "success");
+    toast(appUiText("Requisition Submitted"), appUiText("Requested {{value0}}x {{value1}}.", { value0: (newReq.quantity), value1: (newReq.item_name) }), "success");
     logActivity({
       module: "it",
       action: "created",
@@ -89,7 +90,7 @@ export function useStationeryRequestMutations({
       approved_at: new Date().toISOString(),
     };
     setRequests((prev) => prev.map((r) => (r.id === req.id ? updated : r)));
-    toast("Request Approved", `Requisition for ${req.item_name} approved. Ready to disburse.`, "success");
+    toast(appUiText("Request Approved"), appUiText("Requisition for {{value0}} approved. Ready to disburse.", { value0: (req.item_name) }), "success");
     logActivity({
       module: "it",
       action: "approved",
@@ -105,11 +106,11 @@ export function useStationeryRequestMutations({
   const handleIssueRequest = useCallback(async (req: StationeryRequest) => {
     const targetItem = items.find((i) => i.id === req.item_id);
     if (!targetItem) {
-      toast("Error", "Item no longer exists in inventory.", "error");
+      toast(appUiText("Error"), appUiText("Item no longer exists in inventory."), "error");
       return;
     }
     if (targetItem.stock_quantity < req.quantity) {
-      toast("Insufficient Stock", `Only ${targetItem.stock_quantity} available in stock. Cannot disburse ${req.quantity}.`, "error");
+      toast(appUiText("Insufficient Stock"), appUiText("Only {{value0}} available in stock. Cannot disburse {{value1}}.", { value0: (targetItem.stock_quantity), value1: (req.quantity) }), "error");
       return;
     }
 
@@ -126,7 +127,7 @@ export function useStationeryRequestMutations({
     };
     setRequests((prev) => prev.map((r) => (r.id === req.id ? updated : r)));
 
-    toast("Items Disbursed", `${req.quantity}x ${req.item_name} issued to ${req.requested_by_name}. Stock deducted.`, "success");
+    toast(appUiText("Items Disbursed"), appUiText("{{value0}}x {{value1}} issued to {{value2}}. Stock deducted.", { value0: (req.quantity), value1: (req.item_name), value2: (req.requested_by_name) }), "success");
     logActivity({
       module: "it",
       action: "processed",
@@ -151,7 +152,7 @@ export function useStationeryRequestMutations({
       rejection_reason: reason.trim() || "Declined by administrator",
     };
     setRequests((prev) => prev.map((r) => (r.id === req.id ? updated : r)));
-    toast("Request Declined", `Requisition for ${req.item_name} declined.`, "info");
+    toast(appUiText("Request Declined"), appUiText("Requisition for {{value0}} declined.", { value0: (req.item_name) }), "info");
     logActivity({
       module: "it",
       action: "rejected",

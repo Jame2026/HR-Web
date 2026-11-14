@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
 import type { AvailableAssetItem } from "./types";
 
@@ -14,6 +15,7 @@ export const SelectAssetModal = memo(function SelectAssetModal({
   availableAssets,
   onSelect,
 }: SelectAssetModalProps) {
+  const $ui = useAppUiText();
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -64,34 +66,30 @@ export const SelectAssetModal = memo(function SelectAssetModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-lg shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-lg shadow-2xl border border-border w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">
-            SELECT ASSET
-          </h3>
+        <div className="p-4 border-b border-border flex items-center justify-between">
+          <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("SELECT ASSET")}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 text-lg leading-none"
-          >
-            &times;
-          </button>
+            className="text-muted-foreground hover:text-foreground text-lg leading-none"
+          >{$ui("&times;")}</button>
         </div>
 
         {/* Search & Filter */}
-        <div className="p-3 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
-          <div className="flex rounded-md overflow-hidden border border-slate-300 bg-white max-w-sm w-full focus-within:border-[#253C7D] focus-within:ring-1 focus-within:ring-[#253C7D]">
+        <div className="p-3 border-b border-border flex items-center justify-between gap-3 bg-muted">
+          <div className="flex rounded-md overflow-hidden border border-input bg-white max-w-sm w-full focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search..."
-              className="flex-1 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+              placeholder={$ui("Search...")}
+              className="flex-1 px-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none"
             />
             <button
               type="button"
-              className="px-3 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs flex items-center justify-center transition-colors cursor-pointer"
+              className="px-3 bg-primary hover:bg-primary text-primary-foreground text-xs flex items-center justify-center transition-colors cursor-pointer"
             >
               <i className="ri-search-line" />
             </button>
@@ -101,11 +99,11 @@ export const SelectAssetModal = memo(function SelectAssetModal({
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-md border border-slate-300 text-xs text-slate-700 bg-white focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+              className="px-3 py-1.5 rounded-md border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
-                  {c === "All" ? "Filter All" : c.split(":")[0]}
+                  {c === "All" ? $ui("Filter All") : c.split(":")[0]}
                 </option>
               ))}
             </select>
@@ -115,32 +113,30 @@ export const SelectAssetModal = memo(function SelectAssetModal({
         {/* Table List */}
         <div className="flex-1 overflow-y-auto min-h-[250px] max-h-[420px]">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold sticky top-0">
+            <thead className="bg-muted border-b border-border text-foreground font-bold sticky top-0">
               <tr>
                 <th className="py-2 px-3 w-10 text-center">
                   <input
                     type="checkbox"
                     checked={filtered.length > 0 && selectedIds.length === filtered.length}
                     onChange={toggleSelectAll}
-                    className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                    className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
                   />
                 </th>
-                <th className="py-2 px-3 w-12 text-center">No.</th>
+                <th className="py-2 px-3 w-12 text-center">{$ui("No.")}</th>
                 <th className="py-2 px-3 w-1/2">
                   <div className="flex items-center gap-1 cursor-pointer select-none">
-                    <span>Category</span>
-                    <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                    <span>{$ui("Category")}</span>
+                    <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                   </div>
                 </th>
-                <th className="py-2 px-3">Name</th>
+                <th className="py-2 px-3">{$ui("Name")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="divide-y divide-border bg-white">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-slate-400 font-medium">
-                    No matching assets found
-                  </td>
+                  <td colSpan={4} className="py-8 text-center text-muted-foreground font-medium">{$ui("No matching assets found")}</td>
                 </tr>
               ) : (
                 filtered.map((item, idx) => {
@@ -149,8 +145,8 @@ export const SelectAssetModal = memo(function SelectAssetModal({
                     <tr
                       key={item.id}
                       onClick={() => toggleItem(item.id)}
-                      className={`hover:bg-[#253C7D]/5 transition-colors cursor-pointer ${
-                        isChecked ? "bg-[#253C7D]/10" : ""
+                      className={`hover:bg-primary/5 transition-colors cursor-pointer ${
+                        isChecked ? "bg-primary/10" : ""
                       }`}
                     >
                       <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
@@ -158,23 +154,23 @@ export const SelectAssetModal = memo(function SelectAssetModal({
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => toggleItem(item.id)}
-                          className="w-3.5 h-3.5 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                          className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
                         />
                       </td>
-                      <td className="py-2 px-3 text-center text-slate-500 font-medium">
+                      <td className="py-2 px-3 text-center text-muted-foreground font-medium">
                         {idx + 1}
                       </td>
                       <td className="py-2 px-3">
-                        <div className="font-semibold text-slate-800 leading-tight">
+                        <div className="font-semibold text-foreground leading-tight">
                           {item.category}
                         </div>
                         {item.subType && (
-                          <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                          <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-foreground border border-border">
                             {item.subType}
                           </span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-slate-700 font-medium">
+                      <td className="py-2 px-3 text-foreground font-medium">
                         {item.name}
                       </td>
                     </tr>
@@ -186,23 +182,21 @@ export const SelectAssetModal = memo(function SelectAssetModal({
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50">
+        <div className="p-3 border-t border-border flex items-center justify-end gap-2 bg-muted">
           <button
             type="button"
             onClick={handleConfirm}
             disabled={selectedIds.length === 0}
-            className="px-4 py-1.5 rounded-md bg-[#253C7D] hover:bg-[#1E3064] disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-md bg-primary hover:bg-primary disabled:opacity-50 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="ri-save-line" />
-            <span>Select</span>
+            <span>{$ui("Select")}</span>
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-md border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Discard
-          </button>
+            className="px-3.5 py-1.5 rounded-md border border-input hover:bg-accent text-foreground text-xs font-semibold transition-colors cursor-pointer"
+          >{$ui("Discard")}</button>
         </div>
       </div>
     </div>

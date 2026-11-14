@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { Interview } from "../../types";
 import { parseInterviewPanelFromNotes } from "../../utils/interviewPanelHelper";
 import type { InterviewerSlot } from "../../exports/exportInterviewEvaluationPdf";
@@ -139,8 +140,8 @@ export function extractInterviewerSlots(
   const slots: InterviewerSlot[] = [];
 
   const dateStr = iv?.scheduled_at
-    ? new Date(iv.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" })
-    : (fallbackDate ? new Date(fallbackDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) : "");
+    ? new Date(iv.scheduled_at).toLocaleDateString(getUiLocale("en-GB"), { day: "numeric", month: "short", year: "2-digit" })
+    : (fallbackDate ? new Date(fallbackDate).toLocaleDateString(getUiLocale("en-GB"), { day: "numeric", month: "short", year: "2-digit" }) : "");
 
   const panel = iv?.notes ? parseInterviewPanelFromNotes(iv.notes) : null;
   const primaryName = iv?.employees

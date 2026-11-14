@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Branch, VisibleColumns } from "../types";
 
@@ -28,18 +29,19 @@ export const EmployeesAdvancedFilters = memo(function EmployeesAdvancedFilters({
   visibleColumns,
   setVisibleColumns,
 }: EmployeesAdvancedFiltersProps) {
+  const $ui = useAppUiText();
   if (!showFilters && !showColumnMenu) return null;
 
   return (
     <div className="space-y-3">
       {showFilters && (
-        <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-2.5">
+        <div className="mt-3 pt-3 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-2.5">
           <select
             value={filterBranch}
             onChange={(e) => setFilterBranch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-700 focus:outline-none focus:border-[#3498db] cursor-pointer"
+            className="px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#3498db] cursor-pointer"
           >
-            <option value="">All Branches & Sites</option>
+            <option value="">{$ui("All Branches & Sites")}</option>
             {branches
               .filter((b) => !b.is_site && !b.id.startsWith("site:"))
               .map((b) => {
@@ -54,15 +56,11 @@ export const EmployeesAdvancedFilters = memo(function EmployeesAdvancedFilters({
                 return (
                   <optgroup key={b.id} label={b.name}>
                     <option value={`branch:${b.id}`}>
-                      {b.name} (All Locations)
-                    </option>
-                    <option value={`main:${b.id}`}>
-                      ↳ Main Office Only
-                    </option>
+                      {b.name}{$ui("(All Locations)")}</option>
+                    <option value={`main:${b.id}`}>{$ui("↳ Main Office Only")}</option>
                     {subSites.map((s) => (
                       <option key={s.id} value={`site:${s.id}`}>
-                        ↳ {s.name} (Sub-Branch)
-                      </option>
+                        ↳ {s.name}{$ui("(Sub-Branch)")}</option>
                     ))}
                   </optgroup>
                 );
@@ -72,34 +70,34 @@ export const EmployeesAdvancedFilters = memo(function EmployeesAdvancedFilters({
           <select
             value={filterAccount}
             onChange={(e) => setFilterAccount(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-700 focus:outline-none focus:border-[#3498db] cursor-pointer"
+            className="px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#3498db] cursor-pointer"
           >
-            <option value="">All Account Statuses</option>
-            <option value="has_account">Has Account</option>
-            <option value="invited">Invited</option>
-            <option value="no_account">No Account</option>
+            <option value="">{$ui("All Account Statuses")}</option>
+            <option value="has_account">{$ui("Has Account")}</option>
+            <option value="invited">{$ui("Invited")}</option>
+            <option value="no_account">{$ui("No Account")}</option>
           </select>
 
           <button
             type="button"
             onClick={() => setShowColumnMenu(!showColumnMenu)}
-            className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded border border-input bg-white hover:bg-accent text-xs font-medium text-foreground flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <i className="ri-layout-column-line text-xs text-slate-500" />
-            <span>Customize Columns</span>
+            <i className="ri-layout-column-line text-xs text-muted-foreground" />
+            <span>{$ui("Customize Columns")}</span>
           </button>
         </div>
       )}
 
       {showColumnMenu && (
-        <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-4">
+        <div className="mt-3 pt-3 border-t border-border flex flex-wrap gap-4">
           {Object.entries(visibleColumns).map(([key, visible]) => (
-            <label key={key} className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
+            <label key={key} className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={visible}
                 onChange={(e) => setVisibleColumns((prev) => ({ ...prev, [key]: e.target.checked }))}
-                className="w-3.5 h-3.5 rounded border-slate-300 text-[#3498db] focus:ring-[#3498db]"
+                className="w-3.5 h-3.5 rounded border-input text-[#3498db] focus:ring-[#3498db]"
               />
               <span className="capitalize">{key.replace(/([A-Z])/g, " $1").trim()}</span>
             </label>

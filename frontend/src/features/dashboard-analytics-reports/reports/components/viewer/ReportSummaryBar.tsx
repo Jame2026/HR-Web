@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface ReportSummaryBarProps {
@@ -13,12 +14,13 @@ function getMetricIcon(key: string): string {
   if (k.includes("coverage") || k.includes("rate") || k.includes("%") || k.includes("punctual")) return "ri-pie-chart-line text-purple-500";
   if (k.includes("pay") || k.includes("salary") || k.includes("cost") || k.includes("amount") || k.includes("expense")) return "ri-money-dollar-circle-line text-teal-500";
   if (k.includes("deleted") || k.includes("rejected")) return "ri-delete-bin-line text-rose-500";
-  return "ri-bar-chart-line text-slate-500";
+  return "ri-bar-chart-line text-muted-foreground";
 }
 
 export const ReportSummaryBar = memo(function ReportSummaryBar({
   summary,
 }: ReportSummaryBarProps) {
+  const $ui = useAppUiText();
   const entries = Object.entries(summary);
   if (entries.length === 0) return null;
 
@@ -40,24 +42,24 @@ export const ReportSummaryBar = memo(function ReportSummaryBar({
         return (
           <div
             key={k}
-            className={`bg-white border rounded-xl p-3.5 shadow-2xs flex flex-col justify-between transition-all hover:border-slate-300 ${
+            className={`bg-white border rounded-xl p-3.5 shadow-2xs flex flex-col justify-between transition-all hover:border-input ${
               isDel
                 ? "border-rose-200 bg-rose-50/20"
                 : isOpenSlot
                 ? "border-amber-200 bg-amber-50/10"
-                : "border-slate-200"
+                : "border-border"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 {k}
               </span>
-              <div className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center shrink-0">
+              <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
                 <i className={`${iconClass} text-xs`} />
               </div>
             </div>
             <p className={`text-xl font-bold tracking-tight mt-1.5 ${
-              isDel ? "text-rose-600" : isOpenSlot ? "text-amber-700" : "text-slate-900"
+              isDel ? "text-rose-600" : isOpenSlot ? "text-amber-700" : "text-foreground"
             }`}>
               {v}
             </p>

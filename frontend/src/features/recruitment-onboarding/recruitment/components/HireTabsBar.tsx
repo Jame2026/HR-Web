@@ -1,4 +1,6 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef, useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { HireTab } from "../types";
 
 interface HireTabsBarProps {
@@ -31,7 +33,9 @@ export const HireTabsBar = memo(function HireTabsBar({
   offersCount = 0,
   isHrDivisionScope = true,
 }: HireTabsBarProps) {
+  const $ui = useAppUiText();
   const currentTab = activeTab || tab || "requests";
+  const { t } = useTranslation();
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
@@ -60,7 +64,7 @@ export const HireTabsBar = memo(function HireTabsBar({
         ? [
             {
               key: "actions" as HireTab,
-              label: "My Recruitment Actions",
+              label: t("recruitment.tab.actions"),
               icon: "ri-checkbox-circle-line",
               count: actionsCount,
               isBadge: true,
@@ -68,14 +72,14 @@ export const HireTabsBar = memo(function HireTabsBar({
             },
           ]
         : []),
-      { key: "requests" as HireTab, label: "Requisitions", icon: "ri-file-list-3-line", count: totalReqCount, isBadge: true },
-      { key: "jobs" as HireTab, label: "Job Openings", icon: "ri-briefcase-line", count: jobsCount },
-      { key: "candidates" as HireTab, label: "Candidates", icon: "ri-user-search-line", count: candidatesCount },
-      { key: "interviews" as HireTab, label: "Interviews", icon: "ri-calendar-todo-line", count: interviewsCount },
-      { key: "offers" as HireTab, label: "Offer Letters", icon: "ri-mail-check-line", count: offersCount, isBadge: true },
-      { key: "pipeline" as HireTab, label: "Hiring Pipeline", icon: "ri-kanban-view", count: null },
+      { key: "requests" as HireTab, label: t("recruitment.tab.requests"), icon: "ri-file-list-3-line", count: totalReqCount, isBadge: true },
+      { key: "jobs" as HireTab, label: t("recruitment.tab.jobs"), icon: "ri-briefcase-line", count: jobsCount },
+      { key: "candidates" as HireTab, label: t("recruitment.tab.candidates"), icon: "ri-user-search-line", count: candidatesCount },
+      { key: "interviews" as HireTab, label: t("recruitment.tab.interviews"), icon: "ri-calendar-todo-line", count: interviewsCount },
+      { key: "offers" as HireTab, label: t("recruitment.tab.offers"), icon: "ri-mail-check-line", count: offersCount, isBadge: true },
+      { key: "pipeline" as HireTab, label: t("recruitment.tab.pipeline"), icon: "ri-kanban-view", count: null },
     ],
-    [isHrDivisionScope, actionsCount, totalReqCount, jobsCount, candidatesCount, interviewsCount, offersCount]
+    [t, isHrDivisionScope, actionsCount, totalReqCount, jobsCount, candidatesCount, interviewsCount, offersCount]
   );
 
   useEffect(() => {
@@ -92,12 +96,12 @@ export const HireTabsBar = memo(function HireTabsBar({
   return (
     <div
       ref={tabsContainerRef}
-      className="relative flex items-center gap-1 border-b border-gray-200/80 mb-6 overflow-x-auto no-scrollbar pb-px"
+      className="relative flex items-center gap-1 border-b border-border mb-6 overflow-x-auto no-scrollbar pb-px"
     >
       {/* Sliding PowerPoint-style active indicator bar */}
       {indicator.ready && (
         <div
-          className="absolute bottom-0 h-[2.5px] bg-[#253C7D] rounded-full pointer-events-none shadow-xs"
+          className="absolute bottom-0 h-[2.5px] bg-primary rounded-full pointer-events-none shadow-xs"
           style={{
             left: `${indicator.left}px`,
             width: `${indicator.width}px`,
@@ -119,12 +123,12 @@ export const HireTabsBar = memo(function HireTabsBar({
             onClick={() => handleSelectTab(t.key)}
             className={`relative flex items-center gap-1.5 px-3 py-2.5 sm:px-3.5 sm:py-3 text-xs sm:text-sm font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
               isActive
-                ? "text-[#253C7D]"
-                : "text-gray-500 hover:text-gray-900"
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <i className={`${t.icon} text-base`} />
-            <span>{t.label}</span>
+            <span>{$ui(t.label)}</span>
             {t.count !== null && (
               <span
                 className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full transition-colors ${
@@ -133,8 +137,8 @@ export const HireTabsBar = memo(function HireTabsBar({
                       ? "bg-emerald-600 text-white shadow-2xs"
                       : "bg-emerald-100 text-emerald-800 border border-emerald-300"
                     : isActive
-                    ? "bg-[#253C7D]/10 text-[#253C7D]"
-                    : "bg-gray-100 text-gray-600"
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-foreground"
                 }`}
               >
                 {t.count}

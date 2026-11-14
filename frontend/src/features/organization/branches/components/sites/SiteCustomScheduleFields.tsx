@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { WorkSiteFormState } from "../../types";
 
@@ -15,6 +16,7 @@ const SHIFT_PRESETS = [
 ];
 
 export function SiteCustomScheduleFields({ form, setForm, isReadOnly = false }: Props) {
+  const $ui = useAppUiText();
   const applyPreset = (preset: typeof SHIFT_PRESETS[0]) => {
     setForm((p) => ({
       ...p,
@@ -30,18 +32,18 @@ export function SiteCustomScheduleFields({ form, setForm, isReadOnly = false }: 
   };
 
   return (
-    <div className="space-y-3.5 bg-slate-50/50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+    <div className="space-y-3.5 bg-muted p-4 rounded-xl border border-border">
       {!isReadOnly && (
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] text-slate-500 font-medium">Quick Presets:</span>
+          <span className="text-[11px] text-muted-foreground font-medium">{$ui("Quick Presets:")}</span>
           {SHIFT_PRESETS.map((p) => (
             <button
               key={p.label}
               type="button"
               onClick={() => applyPreset(p)}
-              className="px-2 py-0.5 rounded text-[11px] bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+              className="px-2 py-0.5 rounded text-[11px] bg-white text-foreground border border-border hover:bg-accent cursor-pointer transition-colors"
             >
-              {p.label} ({p.start}–{p.end})
+              {$ui(p.label)} ({p.start}–{p.end})
             </button>
           ))}
         </div>
@@ -49,40 +51,36 @@ export function SiteCustomScheduleFields({ form, setForm, isReadOnly = false }: 
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Daily Punch Mode</label>
+          <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Daily Punch Mode")}</label>
           <div className="grid grid-cols-2 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg gap-1">
             <button
               type="button"
               disabled={isReadOnly}
               onClick={() => setForm((p) => ({ ...p, is_four_punch_enabled: false }))}
               className={`py-1 text-xs font-semibold rounded cursor-pointer transition-all ${
-                !form.is_four_punch_enabled ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-2xs" : "text-slate-600"
+                !form.is_four_punch_enabled ? "bg-white text-foreground shadow-2xs" : "text-foreground"
               }`}
-            >
-              2 Punches / Day
-            </button>
+            >{$ui("2 Punches / Day")}</button>
             <button
               type="button"
               disabled={isReadOnly}
               onClick={() => setForm((p) => ({ ...p, is_four_punch_enabled: true }))}
               className={`py-1 text-xs font-semibold rounded cursor-pointer transition-all ${
-                form.is_four_punch_enabled ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-2xs" : "text-slate-600"
+                form.is_four_punch_enabled ? "bg-white text-foreground shadow-2xs" : "text-foreground"
               }`}
-            >
-              4 Punches / Day
-            </button>
+            >{$ui("4 Punches / Day")}</button>
           </div>
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Auto Check-Out Cutoff</label>
+          <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Auto Check-Out Cutoff")}</label>
           <div className="flex items-center gap-2">
             <input
               type="time"
               disabled={isReadOnly || !(form.is_auto_checkout_enabled ?? true)}
               value={form.auto_checkout_time || "18:00"}
               onChange={(e) => setForm((p) => ({ ...p, auto_checkout_time: e.target.value }))}
-              className="w-full px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono"
+              className="w-full px-2.5 py-1 bg-white border border-input rounded text-xs font-mono"
             />
             <button
               type="button"
@@ -91,10 +89,10 @@ export function SiteCustomScheduleFields({ form, setForm, isReadOnly = false }: 
               className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
                 form.is_auto_checkout_enabled ?? true
                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-400"
+                  : "bg-slate-200 text-foreground dark:bg-slate-700 dark:text-muted-foreground"
               }`}
             >
-              {form.is_auto_checkout_enabled ?? true ? "Active" : "Disabled"}
+              {form.is_auto_checkout_enabled ?? true ? $ui("Active") : $ui("Disabled")}
             </button>
           </div>
         </div>
@@ -102,43 +100,43 @@ export function SiteCustomScheduleFields({ form, setForm, isReadOnly = false }: 
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div>
-          <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Work Start</label>
+          <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Work Start")}</label>
           <input
             type="time"
             disabled={isReadOnly}
             value={form.work_start_time}
             onChange={(e) => setForm((p) => ({ ...p, work_start_time: e.target.value }))}
-            className="w-full px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono"
+            className="w-full px-2.5 py-1 bg-white border border-input rounded text-xs font-mono"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Work End</label>
+          <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Work End")}</label>
           <input
             type="time"
             disabled={isReadOnly}
             value={form.work_end_time}
             onChange={(e) => setForm((p) => ({ ...p, work_end_time: e.target.value }))}
-            className="w-full px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono"
+            className="w-full px-2.5 py-1 bg-white border border-input rounded text-xs font-mono"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Lunch Break Start</label>
+          <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Lunch Break Start")}</label>
           <input
             type="time"
             disabled={isReadOnly}
             value={form.break_start_time}
             onChange={(e) => setForm((p) => ({ ...p, break_start_time: e.target.value }))}
-            className="w-full px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono"
+            className="w-full px-2.5 py-1 bg-white border border-input rounded text-xs font-mono"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Lunch Break End</label>
+          <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Lunch Break End")}</label>
           <input
             type="time"
             disabled={isReadOnly}
             value={form.break_end_time}
             onChange={(e) => setForm((p) => ({ ...p, break_end_time: e.target.value }))}
-            className="w-full px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono"
+            className="w-full px-2.5 py-1 bg-white border border-input rounded text-xs font-mono"
           />
         </div>
       </div>

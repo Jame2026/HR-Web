@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import type { ChecklistTask } from "../../types";
 import { isOverdue } from "../../checklistUtils";
@@ -26,6 +27,7 @@ export const ChecklistUrgencyView = memo(function ChecklistUrgencyView({
   onDelete,
   onViewDetails,
 }: ChecklistUrgencyViewProps) {
+  const $ui = useAppUiText();
   const groups = useMemo(() => {
     const overdueList = tasks.filter((t) => isOverdue(t));
     const highPrio = tasks.filter((t) => !t.completed && !isOverdue(t) && t.priority === "high");
@@ -42,8 +44,8 @@ export const ChecklistUrgencyView = memo(function ChecklistUrgencyView({
 
   if (tasks.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center shadow-2xs">
-        <p className="font-extrabold text-sm text-gray-800">No Urgency Tasks Found</p>
+      <div className="bg-white rounded-3xl border border-border p-12 text-center shadow-2xs">
+        <p className="font-extrabold text-sm text-foreground">{$ui("No Urgency Tasks Found")}</p>
       </div>
     );
   }
@@ -54,7 +56,7 @@ export const ChecklistUrgencyView = memo(function ChecklistUrgencyView({
         <div key={group.key} className="space-y-2.5">
           <div className="flex items-center gap-2 px-1">
             <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg border ${group.color}`}>
-              {group.label} ({group.items.length})
+              {$ui(group.label)} ({group.items.length})
             </span>
           </div>
 

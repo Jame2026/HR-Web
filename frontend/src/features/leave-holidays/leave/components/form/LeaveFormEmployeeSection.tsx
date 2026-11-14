@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { Employee } from "../../types";
 import { LeaveEmployeeAutocomplete } from "./LeaveEmployeeAutocomplete";
@@ -32,12 +33,11 @@ export function LeaveFormEmployeeSection({
   supervisorName,
   headOfDepartmentName,
 }: LeaveFormEmployeeSectionProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-4 w-full">
       <div>
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-          EMPLOYEE INFO
-        </h3>
+        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
       </div>
 
       <LeaveEmployeeAutocomplete

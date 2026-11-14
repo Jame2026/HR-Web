@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Booking, MeetingRoom } from "../types";
 import { FloorBadge } from "./FloorBadge";
@@ -18,18 +19,17 @@ export const PendingBookingsQueue = memo(function PendingBookingsQueue({
   onJumpToBookingDate,
   canApprove = false,
 }: PendingBookingsQueueProps) {
+  const $ui = useAppUiText();
   const pendingBookings = bookings.filter((b) => b.status === "pending");
 
   if (pendingBookings.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center shadow-2xs">
+      <div className="bg-white rounded-3xl border border-border p-12 text-center shadow-2xs">
         <div className="w-12 h-12 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">
           <i className="ri-checkbox-circle-line" />
         </div>
-        <p className="font-extrabold text-sm text-gray-800">All Caught Up!</p>
-        <p className="text-xs text-gray-400 mt-1 max-w-md mx-auto">
-          There are no pending meeting room reservation requests awaiting review.
-        </p>
+        <p className="font-extrabold text-sm text-foreground">{$ui("All Caught Up!")}</p>
+        <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">{$ui("There are no pending meeting room reservation requests awaiting review.")}</p>
       </div>
     );
   }
@@ -45,18 +45,14 @@ export const PendingBookingsQueue = memo(function PendingBookingsQueue({
             <i className="ri-hourglass-2-line" />
           </div>
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900">
-              Pending Room Reservations ({pendingBookings.length})
+            <h3 className="text-sm font-extrabold text-foreground">{$ui("Pending Room Reservations (")}{pendingBookings.length})
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Review and decision requests requiring Admin/HR approval
-            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">{$ui("Review and decision requests requiring Admin/HR approval")}</p>
           </div>
         </div>
 
         <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full">
-          {pendingBookings.length} Awaiting Decision
-        </span>
+          {pendingBookings.length}{$ui("Awaiting Decision")}</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -76,16 +72,16 @@ export const PendingBookingsQueue = memo(function PendingBookingsQueue({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-extrabold text-sm text-gray-900 group-hover:text-[#253C7D] transition-colors">
+                    <span className="font-extrabold text-sm text-foreground group-hover:text-primary transition-colors">
                       {b.title}
                     </span>
                     <FloorBadge floor={roomFloor} size="sm" isVIP={isVIP} />
                   </div>
-                  <p className="text-xs text-gray-600 font-medium mt-1 flex items-center gap-1.5 flex-wrap">
-                    <i className="ri-door-open-line text-gray-400" />
-                    <strong>{room?.name || "Meeting Room"}</strong>
-                    <span className="text-gray-300">&bull;</span>
-                    <span>Max {room?.capacity || "—"} ppl</span>
+                  <p className="text-xs text-foreground font-medium mt-1 flex items-center gap-1.5 flex-wrap">
+                    <i className="ri-door-open-line text-muted-foreground" />
+                    <strong>{room?.name || $ui("Meeting Room")}</strong>
+                    <span className="text-gray-300">{$ui("&bull;")}</span>
+                    <span>{$ui("Max")}{" "}{room?.capacity || "—"}{" "}{$ui("ppl")}</span>
                     {room?.branch_name && (
                       <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100/80 text-amber-900 border border-amber-200 ml-1">
                         {room.branch_name}
@@ -94,33 +90,27 @@ export const PendingBookingsQueue = memo(function PendingBookingsQueue({
                   </p>
                 </div>
 
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white uppercase tracking-wider shrink-0">
-                  Pending
-                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white uppercase tracking-wider shrink-0">{$ui("Pending")}</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs bg-white/80 p-2.5 rounded-xl border border-amber-100/80">
                 <div>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                    Reserved Date
-                  </span>
-                  <span className="font-bold text-gray-800">{formatDateDisplay(b.date)}</span>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Reserved Date")}</span>
+                  <span className="font-bold text-foreground">{formatDateDisplay(b.date)}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                    Time Window
-                  </span>
-                  <span className="font-bold text-[#253C7D]">
-                    {fmtTime(b.start_time)} &rarr; {fmtTime(b.end_time)}
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Time Window")}</span>
+                  <span className="font-bold text-primary">
+                    {fmtTime(b.start_time)}{" "}{$ui("&rarr;")}{" "}{fmtTime(b.end_time)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-gray-500 pt-1">
+              <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
                 <div className="flex items-center gap-1.5 truncate">
-                  <i className="ri-user-3-line text-gray-400" />
-                  <span className="font-semibold text-gray-800">{bookerName}</span>
-                  <span className="text-gray-400">({dept})</span>
+                  <i className="ri-user-3-line text-muted-foreground" />
+                  <span className="font-semibold text-foreground">{bookerName}</span>
+                  <span className="text-muted-foreground">({dept})</span>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -131,10 +121,8 @@ export const PendingBookingsQueue = memo(function PendingBookingsQueue({
                         e.stopPropagation();
                         onJumpToBookingDate(b.date);
                       }}
-                      className="px-2.5 py-1 text-[11px] font-bold text-[#253C7D] bg-white border border-[#253C7D]/30 hover:bg-[#253C7D]/5 rounded-lg transition-colors cursor-pointer"
-                    >
-                      View on Date
-                    </button>
+                      className="px-2.5 py-1 text-[11px] font-bold text-primary bg-white border border-primary/30 hover:bg-primary/5 rounded-lg transition-colors cursor-pointer"
+                    >{$ui("View on Date")}</button>
                   )}
 
                   <button
@@ -145,7 +133,7 @@ export const PendingBookingsQueue = memo(function PendingBookingsQueue({
                     }}
                     className="px-3 py-1 text-[11px] font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-2xs transition-colors cursor-pointer"
                   >
-                    {canApprove ? "Review Decision" : "View Details"}
+                    {canApprove ? $ui("Review Decision") : $ui("View Details")}
                   </button>
                 </div>
               </div>

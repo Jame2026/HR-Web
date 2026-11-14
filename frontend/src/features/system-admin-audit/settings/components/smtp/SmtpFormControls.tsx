@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 export function SmtpField({
@@ -7,10 +8,11 @@ export function SmtpField({
   label: string;
   children: React.ReactNode;
 }) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-semibold text-gray-800 dark:text-slate-200">
-        {label}
+      <label className="block text-xs font-semibold text-foreground">
+        {$ui(label)}
       </label>
       {children}
     </div>
@@ -32,15 +34,16 @@ export function SmtpInput({
   placeholder?: string;
   className?: string;
 }) {
+  const $ui = useAppUiText();
   return (
     <input
       id={id}
       type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
+      placeholder={$ui(placeholder)}
       autoComplete="off"
-      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-[#253C7D]/20 dark:focus:ring-blue-500/20 focus:border-[#253C7D] dark:focus:border-blue-500 transition-colors ${className}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-xs text-foreground placeholder-gray-400 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-primary/20 dark:focus:ring-blue-500/20 focus:border-primary dark:focus:border-blue-500 transition-colors ${className}`}
     />
   );
 }

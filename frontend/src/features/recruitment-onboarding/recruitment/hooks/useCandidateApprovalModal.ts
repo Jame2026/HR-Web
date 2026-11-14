@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { Candidate, Interview, CandidateApproval } from "../types";
 import {
@@ -87,11 +88,11 @@ export function useCandidateApprovalModal({
         const saved = await saveCandidateApproval(data);
         setData(saved);
         if (showToast) {
-          toast("Approval Saved", "Candidate approval details updated successfully.", "success");
+          toast(appUiText("Approval Saved"), appUiText("Candidate approval details updated successfully."), "success");
         }
         return saved;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save approval details", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save approval details"), "error");
         return null;
       } finally {
         setSaving(false);
@@ -116,7 +117,7 @@ export function useCandidateApprovalModal({
         setData(saved);
         toast(notifyRes.title, notifyRes.message, "success");
       } catch (err: any) {
-        toast("Error", err.message || "Failed to record approval sign-off.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to record approval sign-off."), "error");
       } finally {
         setSaving(false);
       }
@@ -127,16 +128,16 @@ export function useCandidateApprovalModal({
   const handleApproveAll = useCallback(async () => {
     if (!data) return;
     if (!isAdmin) {
-      toast("Permission Denied", "Only Administrators can fast-sign all steps.", "error");
+      toast(appUiText("Permission Denied"), appUiText("Only Administrators can fast-sign all steps."), "error");
       return;
     }
     setSaving(true);
     try {
       const saved = await executeApproveAllSteps(data, currentUserName);
       setData(saved);
-      toast("Candidate Approved", "All 4 executive approval steps have been signed and approved!", "success");
+      toast(appUiText("Candidate Approved"), appUiText("All 4 executive approval steps have been signed and approved!"), "success");
     } catch {
-      toast("Error", "Failed to approve all steps.", "error");
+      toast(appUiText("Error"), appUiText("Failed to approve all steps."), "error");
     } finally {
       setSaving(false);
     }
@@ -150,10 +151,10 @@ export function useCandidateApprovalModal({
     if (!data) return;
     try {
       await exportApprovalAsWord(data);
-      toast("Success", "Word document exported successfully.", "success");
+      toast(appUiText("Success"), appUiText("Word document exported successfully."), "success");
     } catch (err) {
       console.error("Failed to export Word document:", err);
-      toast("Export Error", "Failed to export Word document.", "error");
+      toast(appUiText("Export Error"), appUiText("Failed to export Word document."), "error");
     }
   }, [data]);
 

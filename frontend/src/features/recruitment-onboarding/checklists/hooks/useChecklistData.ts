@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useBranchScope } from "@/context/BranchContext";
@@ -108,7 +109,7 @@ export function useChecklistData() {
       }
     } catch (err) {
       console.error("Failed to load onboarding checklist data:", err);
-      toast("Error", "Failed to load checklist data", "error");
+      toast(appUiText("Error"), appUiText("Failed to load checklist data"), "error");
     } finally {
       setLoading(false);
     }

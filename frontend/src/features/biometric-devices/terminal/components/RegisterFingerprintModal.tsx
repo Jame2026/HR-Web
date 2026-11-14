@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { TerminalDevice, TerminalEmployee } from "../types";
@@ -49,6 +51,7 @@ export function RegisterFingerprintModal({
   onClose,
   onSuccess,
 }: RegisterFingerprintModalProps) {
+  const $ui = useAppUiText();
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   // Track status for each finger: 0 to 9
   const [fingerStates, setFingerStates] = useState<Record<number, FingerStatus>>({});
@@ -81,13 +84,13 @@ export function RegisterFingerprintModal({
 
   const handleDone = async () => {
     if (!selectedDeviceId) {
-      toast("Select Device", "Please select a terminal device first", "warning");
+      toast(appUiText("Select Device"), appUiText("Please select a terminal device first"), "warning");
       return;
     }
 
     const targetDev = devices.find((d) => d.id === selectedDeviceId);
     if (!targetDev) {
-      toast("Error", "Selected terminal was not found", "error");
+      toast(appUiText("Error"), appUiText("Selected terminal was not found"), "error");
       return;
     }
 
@@ -106,8 +109,8 @@ export function RegisterFingerprintModal({
       );
 
       toast(
-        "Fingerprint Registered",
-        `Enrolled fingerprint for ${empName} (PIN ${targetPin}) on ${targetDev.device_name}`,
+        appUiText("Fingerprint Registered"),
+        appUiText("Enrolled fingerprint for {{value0}} (PIN {{value1}}) on {{value2}}", { value0: (empName), value1: (targetPin), value2: (targetDev.device_name) }),
         "success"
       );
 
@@ -115,7 +118,7 @@ export function RegisterFingerprintModal({
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to register fingerprint";
-      toast("Registration Failed", msg, "error");
+      toast(appUiText("Registration Failed"), msg, "error");
     } finally {
       setSaving(false);
     }
@@ -123,57 +126,54 @@ export function RegisterFingerprintModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-2xl max-w-xl w-full overflow-hidden text-gray-800 dark:text-slate-100 font-sans">
+      <div className="bg-white rounded-lg border border-border shadow-2xl max-w-xl w-full overflow-hidden text-foreground font-sans">
         {/* Header */}
-        <div className="px-6 pt-5 pb-3 border-b border-gray-200 dark:border-slate-800">
-          <h2 className="text-base font-semibold tracking-wide text-[#1976D2] dark:text-sky-400 uppercase">
-            Register Fingerprint
-          </h2>
+        <div className="px-6 pt-5 pb-3 border-b border-border">
+          <h2 className="text-base font-semibold tracking-wide text-[#1976D2] dark:text-sky-400 uppercase">{$ui("Register Fingerprint")}</h2>
         </div>
 
         {/* Form Details */}
         <div className="px-6 py-4 space-y-3.5 text-xs">
           {/* Employee Name */}
           <div className="grid grid-cols-3 items-center gap-4">
-            <label className="text-xs text-gray-700 dark:text-slate-300">Employee Name</label>
+            <label className="text-xs text-foreground">{$ui("Employee Name")}</label>
             <div className="col-span-2">
               <input
                 type="text"
                 readOnly
                 value={empName}
-                className="w-full px-3 py-1.5 text-xs text-gray-700 dark:text-slate-200 bg-[#EEF2F6] dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded focus:outline-none"
+                className="w-full px-3 py-1.5 text-xs text-foreground bg-[#EEF2F6] dark:bg-slate-800/80 border border-input rounded focus:outline-none"
               />
             </div>
           </div>
 
           {/* Employee Code */}
           <div className="grid grid-cols-3 items-center gap-4">
-            <label className="text-xs text-gray-700 dark:text-slate-300">Employee Code</label>
+            <label className="text-xs text-foreground">{$ui("Employee Code")}</label>
             <div className="col-span-2">
               <input
                 type="text"
                 readOnly
                 value={empCode}
-                className="w-full px-3 py-1.5 text-xs text-gray-700 dark:text-slate-200 bg-[#EEF2F6] dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded focus:outline-none"
+                className="w-full px-3 py-1.5 text-xs text-foreground bg-[#EEF2F6] dark:bg-slate-800/80 border border-input rounded focus:outline-none"
               />
             </div>
           </div>
 
           {/* Device Name */}
           <div className="grid grid-cols-3 items-center gap-4">
-            <label className="text-xs text-gray-700 dark:text-slate-300">
-              Device Name <span className="text-red-500">*</span>
+            <label className="text-xs text-foreground">{$ui("Device Name")}<span className="text-red-500">*</span>
             </label>
             <div className="col-span-2">
               <select
                 value={selectedDeviceId}
                 onChange={(e) => setSelectedDeviceId(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs text-gray-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1976D2] cursor-pointer"
+                className="w-full px-3 py-1.5 text-xs text-foreground bg-white border border-input rounded focus:outline-none focus:border-[#1976D2] cursor-pointer"
               >
-                <option value="">Select</option>
+                <option value="">{$ui("Select")}</option>
                 {devices.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.device_name} {d.device_ip ? `(${d.device_ip})` : ""}
+                    {d.device_name} {d.device_ip ? $ui("({{value0}})", { value0: (d.device_ip) }) : ""}
                   </option>
                 ))}
               </select>
@@ -181,16 +181,12 @@ export function RegisterFingerprintModal({
           </div>
         </div>
 
-        <div className="border-t border-gray-200 dark:border-slate-800" />
+        <div className="border-t border-border" />
 
         {/* Place Your Finger instruction */}
         <div className="px-6 pt-4 pb-2">
-          <h3 className="text-xs font-bold text-[#1976D2] dark:text-sky-400 uppercase tracking-wide">
-            Place Your Finger
-          </h3>
-          <p className="text-xs font-semibold text-gray-800 dark:text-slate-100 mt-0.5">
-            Lift and rest your finger on the fingerprint machine three times repeatedly
-          </p>
+          <h3 className="text-xs font-bold text-[#1976D2] dark:text-sky-400 uppercase tracking-wide">{$ui("Place Your Finger")}</h3>
+          <p className="text-xs font-semibold text-foreground mt-0.5">{$ui("Lift and rest your finger on the fingerprint machine three times repeatedly")}</p>
         </div>
 
         {/* Interactive Hands Graphic */}
@@ -216,9 +212,7 @@ export function RegisterFingerprintModal({
               className="text-3xl font-semibold fill-gray-800 dark:fill-slate-100"
               fontSize="34"
               fontWeight="600"
-            >
-              Left
-            </text>
+            >{$ui("Left")}</text>
 
             {/* Right Palm Circle */}
             <circle
@@ -236,9 +230,7 @@ export function RegisterFingerprintModal({
               className="text-3xl font-semibold fill-gray-800 dark:fill-slate-100"
               fontSize="34"
               fontWeight="600"
-            >
-              Right
-            </text>
+            >{$ui("Right")}</text>
 
             {/* Fingers */}
             {FINGERS.map((finger) => {
@@ -264,7 +256,7 @@ export function RegisterFingerprintModal({
                   onClick={() => handleFingerClick(finger)}
                   className="cursor-pointer transition-transform hover:opacity-90"
                 >
-                  <title>{finger.name}: Click to change status</title>
+                  <title>{finger.name}{$ui(": Click to change status")}</title>
                   <rect
                     x={finger.cx - finger.w / 2}
                     y={finger.cy - finger.h / 2}
@@ -284,24 +276,24 @@ export function RegisterFingerprintModal({
           </svg>
 
           {/* Legend */}
-          <div className="flex items-center justify-center gap-5 mt-2 text-[11px] text-gray-700 dark:text-slate-300">
+          <div className="flex items-center justify-center gap-5 mt-2 text-[11px] text-foreground">
             <div className="flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded-xs border border-gray-700 dark:border-slate-400 bg-white dark:bg-slate-900 inline-block" />
-              <span>No Fingerprint</span>
+              <span className="w-3.5 h-3.5 rounded-xs border border-gray-700 dark:border-slate-400 bg-white inline-block" />
+              <span>{$ui("No Fingerprint")}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-3.5 h-3.5 rounded-xs bg-[#2196F3] border border-[#1976D2] inline-block" />
-              <span>Scanning Fingerprint</span>
+              <span>{$ui("Scanning Fingerprint")}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-3.5 h-3.5 rounded-xs bg-[#26A69A] border border-[#00897B] inline-block" />
-              <span>Has Fingerprint</span>
+              <span>{$ui("Has Fingerprint")}</span>
             </div>
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-3 border-t border-gray-200 dark:border-slate-800 flex items-center justify-end gap-2 bg-gray-50/50 dark:bg-slate-900/50">
+        <div className="px-6 py-3 border-t border-border flex items-center justify-end gap-2 bg-muted">
           <button
             type="button"
             onClick={handleDone}
@@ -309,15 +301,15 @@ export function RegisterFingerprintModal({
             className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#2196F3] hover:bg-[#1E88E5] text-white text-xs font-medium rounded shadow-xs cursor-pointer transition-colors disabled:opacity-60"
           >
             <i className="ri-save-3-line text-xs" />
-            <span>{saving ? "Saving..." : "Done"}</span>
+            <span>{saving ? $ui("Saving...") : $ui("Done")}</span>
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 text-xs font-medium rounded shadow-2xs cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-input hover:bg-accent text-foreground text-xs font-medium rounded shadow-2xs cursor-pointer transition-colors"
           >
             <i className="ri-close-line text-xs" />
-            <span>Cancel</span>
+            <span>{$ui("Cancel")}</span>
           </button>
         </div>
       </div>

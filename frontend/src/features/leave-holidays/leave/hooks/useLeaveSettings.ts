@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   fetchLeaveSettings,
@@ -72,7 +73,7 @@ export function useLeaveSettings() {
 
   const handleDelete = useCallback(
     async (id: string, name: string) => {
-      if (!confirm(`Are you sure you want to delete leave type "${name}"?`)) return;
+      if (!confirm(appUiText("Are you sure you want to delete leave type \"{{value0}}\"?", { value0: (name) }))) return;
       await deleteLeaveSetting(id);
       setLeaveTypes((prev) => prev.filter((x) => x.id !== id));
       showToast("success", `Leave type "${name}" removed.`);

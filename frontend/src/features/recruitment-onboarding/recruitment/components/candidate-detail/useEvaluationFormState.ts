@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect } from "react";
 import type { Candidate, Interview } from "../../types";
 import { parseInterviewPanelFromNotes } from "../../utils/interviewPanelHelper";
@@ -183,17 +184,17 @@ export function useEvaluationFormState({
 
   const handleExportPdf = () => {
     exportInterviewEvaluationPdf(getExportPayload());
-    toast("Exporting PDF", "Preparing official Interview Results scorecard...", "info");
+    toast(appUiText("Exporting PDF"), appUiText("Preparing official Interview Results scorecard..."), "info");
   };
 
   const handleExportWord = async () => {
     setExportingWord(true);
     try {
       await exportInterviewEvaluationWord(getExportPayload());
-      toast("Export Complete", "Official Interview Results Word document (.docx) downloaded.", "success");
+      toast(appUiText("Export Complete"), appUiText("Official Interview Results Word document (.docx) downloaded."), "success");
     } catch (err) {
       console.error("Word export failed:", err);
-      toast("Export Failed", "Could not generate Word document.", "error");
+      toast(appUiText("Export Failed"), appUiText("Could not generate Word document."), "error");
     } finally {
       setExportingWord(false);
     }

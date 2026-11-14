@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord, Employee, WorkLocation } from "../types";
 import { AttendanceHeader } from "./AttendanceHeader";
@@ -56,11 +57,12 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
   onEditRecord,
   onDeleteRecord,
 }: Props) {
+  const $ui = useAppUiText();
   if (loading && !hasRecords) {
     return (
       <div className="attendance-hub min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB]">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading attendance control center...</p>
+        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading attendance control center...")}</p>
       </div>
     );
   }

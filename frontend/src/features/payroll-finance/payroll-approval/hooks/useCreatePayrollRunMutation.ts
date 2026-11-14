@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { CreatePayrollRunForm } from "../types";
@@ -60,7 +61,7 @@ export function useCreatePayrollRunMutation({
         .single();
 
       if (error || !data) {
-        toast("Error", "Failed to create payroll run", "error");
+        toast(appUiText("Error"), appUiText("Failed to create payroll run"), "error");
         setCreating(false);
         return;
       }
@@ -71,7 +72,7 @@ export function useCreatePayrollRunMutation({
       ]);
 
       setCreating(false);
-      toast("Payroll Run Created", "Submitted into the multi-stage approval queue.", "success");
+      toast(appUiText("Payroll Run Created"), appUiText("Submitted into the multi-stage approval queue."), "success");
       setTab("pending");
       await loadData();
     },

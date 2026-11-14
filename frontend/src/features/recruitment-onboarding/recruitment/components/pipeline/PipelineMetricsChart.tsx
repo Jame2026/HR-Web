@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   BarChart,
@@ -18,6 +19,7 @@ interface PipelineMetricsChartProps {
 export const PipelineMetricsChart = memo(function PipelineMetricsChart({
   stageCounts,
 }: PipelineMetricsChartProps) {
+  const $ui = useAppUiText();
   const chartData = PIPELINE_STAGES.map((st) => ({
     stage: STAGE_CONFIG[st]?.label || st,
     count: stageCounts[st] || 0,
@@ -25,12 +27,10 @@ export const PipelineMetricsChart = memo(function PipelineMetricsChart({
   }));
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs">
-      <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 mb-1">
-        <i className="ri-bar-chart-grouped-line text-[#253C7D]" />
-        Applicant Distribution by Stage
-      </h3>
-      <p className="text-xs text-gray-400 mb-4">Volume of talent moving through recruitment funnel</p>
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs">
+      <h3 className="text-sm font-bold text-foreground flex items-center gap-2 mb-1">
+        <i className="ri-bar-chart-grouped-line text-primary" />{$ui("Applicant Distribution by Stage")}</h3>
+      <p className="text-xs text-muted-foreground mb-4">{$ui("Volume of talent moving through recruitment funnel")}</p>
 
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">

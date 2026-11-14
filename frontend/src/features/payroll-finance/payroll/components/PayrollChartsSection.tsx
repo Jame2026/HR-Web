@@ -1,3 +1,5 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   BarChart,
@@ -25,31 +27,25 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
   deptDistributionData,
   isDark,
 }: PayrollChartsSectionProps) {
+  const $ui = useAppUiText();
   if (chartData.length === 0 && deptDistributionData.length === 0) return null;
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
       {/* Compensation Distribution Bar Chart */}
-      <div className="xl:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-700 p-5 sm:p-6 shadow-2xs">
+      <div className="xl:col-span-2 bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-white">
-              Compensation Breakdown (in $k)
-            </h3>
-            <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">
-              Comparison of base salary, additions, deductions, and net payout
-            </p>
+            <h3 className="text-sm font-extrabold text-foreground">{$ui("Compensation Breakdown (in $k)")}</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Comparison of base salary, additions, deductions, and net payout")}</p>
           </div>
           <div className="flex items-center gap-3 text-[11px] font-bold">
-            <span className="flex items-center gap-1 text-[#253C7D] dark:text-sky-400">
-              <span className="w-2 h-2 rounded-full bg-[#253C7D] dark:bg-sky-400" /> Base
-            </span>
+            <span className="flex items-center gap-1 text-primary dark:text-sky-400">
+              <span className="w-2 h-2 rounded-full bg-primary dark:bg-sky-400" />{$ui("Base")}</span>
             <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" /> Bonus
-            </span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />{$ui("Bonus")}</span>
             <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
-              <span className="w-2 h-2 rounded-full bg-rose-500" /> Deduct
-            </span>
+              <span className="w-2 h-2 rounded-full bg-rose-500" />{$ui("Deduct")}</span>
           </div>
         </div>
 
@@ -82,23 +78,19 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
                   fontSize: "11px",
                 }}
               />
-              <Bar dataKey="base" fill={isDark ? "#5B7FD1" : "#253C7D"} radius={[4, 4, 0, 0]} name="Base Salary" />
-              <Bar dataKey="bonus" fill="#10b981" radius={[4, 4, 0, 0]} name="Bonus" />
-              <Bar dataKey="deductions" fill="#f43f5e" radius={[4, 4, 0, 0]} name="Deductions" />
+              <Bar dataKey="base" fill={isDark ? "#5B7FD1" : "#253C7D"} radius={[4, 4, 0, 0]} name={appUiText("Base Salary")} />
+              <Bar dataKey="bonus" fill="#10b981" radius={[4, 4, 0, 0]} name={appUiText("Bonus")} />
+              <Bar dataKey="deductions" fill="#f43f5e" radius={[4, 4, 0, 0]} name={appUiText("Deductions")} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Department Breakdown Donut */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-700 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+      <div className="bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900 dark:text-white">
-            Payout by Department
-          </h3>
-          <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">
-            Net compensation allocation
-          </p>
+          <h3 className="text-sm font-extrabold text-foreground">{$ui("Payout by Department")}</h3>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Net compensation allocation")}</p>
         </div>
 
         <div className="h-56 w-full relative my-2">
@@ -140,9 +132,7 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
           </ResponsiveContainer>
         </div>
 
-        <div className="text-[10px] text-gray-400 dark:text-slate-500 text-center border-t border-gray-100 dark:border-slate-800 pt-2">
-          Aggregated across active filter parameters
-        </div>
+        <div className="text-[10px] text-muted-foreground text-center border-t border-border pt-2">{$ui("Aggregated across active filter parameters")}</div>
       </div>
     </div>
   );

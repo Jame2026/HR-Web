@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { uiText as appUiText } from "@/i18n/ui-text";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { invalidatePermissionsCache } from "./usePermissions";
@@ -41,16 +42,16 @@ export function useResetPassword() {
     e.preventDefault();
     setError("");
     if (password.length < 6) {
-      setError("Password must be at least 6 characters long");
+      setError(appUiText("Password must be at least 6 characters long"));
       return;
     }
     if (password !== confirm) {
-      setError("Passwords do not match");
+      setError(appUiText("Passwords do not match"));
       return;
     }
     const token = new URLSearchParams(window.location.search).get("token");
     if (!token) {
-      setError("This setup link is invalid or has already been used");
+      setError(appUiText("This setup link is invalid or has already been used"));
       return;
     }
     setLoading(true);
@@ -60,7 +61,7 @@ export function useResetPassword() {
       invalidateMyEmployeeCache();
       navigate("/login", { replace: true });
     } catch (err: any) {
-      setError(err.message || "Failed to update password");
+      setError(err.message || appUiText("Failed to update password"));
     } finally {
       setLoading(false);
     }

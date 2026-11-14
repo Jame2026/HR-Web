@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -52,11 +53,11 @@ export function useBenefitsPlanMutations({
     setSaving(false);
 
     if (error) {
-      toast("Error", error.message || "Failed to create benefit plan", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to create benefit plan"), "error");
       return false;
     }
 
-    toast("Plan Created", `"${form.name}" has been published.`, "success");
+    toast(appUiText("Plan Created"), appUiText("\"{{value0}}\" has been published.", { value0: (form.name) }), "success");
     logActivity({
       module: "benefits",
       action: "created",
@@ -90,11 +91,11 @@ export function useBenefitsPlanMutations({
     setSaving(false);
 
     if (error) {
-      toast("Error", error.message || "Failed to update benefit plan", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to update benefit plan"), "error");
       return false;
     }
 
-    toast("Plan Updated", `"${form.name}" was updated successfully.`, "success");
+    toast(appUiText("Plan Updated"), appUiText("\"{{value0}}\" was updated successfully.", { value0: (form.name) }), "success");
     logActivity({
       module: "benefits",
       action: "updated",
@@ -113,15 +114,15 @@ export function useBenefitsPlanMutations({
 
   const handleDeletePlan = useCallback(async (p: BenefitPlan) => {
     if (!canManage) return;
-    if (!confirm(`Delete benefit plan "${p.name}"? Active enrollments will be affected.`)) return;
+    if (!confirm(appUiText("Delete benefit plan \"{{value0}}\"? Active enrollments will be affected.", { value0: (p.name) }))) return;
 
     const { error } = await recordTable("benefit_plans").delete().eq("id", p.id);
     if (error) {
-      toast("Error", error.message || "Failed to delete plan", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to delete plan"), "error");
       return;
     }
 
-    toast("Plan Deleted", `"${p.name}" was removed.`, "success");
+    toast(appUiText("Plan Deleted"), appUiText("\"{{value0}}\" was removed.", { value0: (p.name) }), "success");
     logActivity({
       module: "benefits",
       action: "deleted",

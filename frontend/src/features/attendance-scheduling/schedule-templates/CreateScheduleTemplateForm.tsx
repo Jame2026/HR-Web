@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, memo } from "react";
 import type { ScheduleTemplate, ScheduleTemplateDayAssignment } from "./types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
@@ -28,6 +30,7 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
   onBack,
   onSave,
 }: Props) {
+  const $ui = useAppUiText();
   const { effectiveBranchName, effectiveBranchId } = useBranchScope();
   const shiftsHook = useShiftsManager();
   const availableShifts = useMemo(() => (
@@ -70,7 +73,7 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return alert("Please enter a title for this schedule template.");
+    if (!title.trim()) return alert(appUiText("Please enter a title for this schedule template."));
     onSave({
       id: initialData?.id || `st-${Date.now()}`,
       title: title.trim(),
@@ -88,24 +91,24 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
     <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 dark:text-slate-400 uppercase tracking-wider mb-1">
-            <span>Workforce Operations</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+            <span>{$ui("Workforce Operations")}</span>
             <i className="ri-arrow-right-s-line text-xs" />
-            <span>Time &amp; Attendance</span>
+            <span>{$ui("Time & Attendance")}</span>
             <i className="ri-arrow-right-s-line text-xs" />
-            <span className="text-[#253C7D] dark:text-sky-400 font-bold">Schedule Templates</span>
+            <span className="text-primary dark:text-sky-400 font-bold">{$ui("Schedule Templates")}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-slate-100 tracking-tight">
-            {isEditing ? "Edit Schedule Template" : "Create Schedule Templates"}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+            {isEditing ? $ui("Edit Schedule Template") : $ui("Create Schedule Templates")}
           </h1>
         </div>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-gray-50 border border-gray-200/80 dark:border-slate-800 text-gray-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-2xs cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-accent border border-border text-foreground text-xs font-bold rounded-xl shadow-2xs cursor-pointer"
         >
-          <i className="ri-arrow-left-line text-sm text-[#253C7D] dark:text-sky-400" />
-          <span>Back</span>
+          <i className="ri-arrow-left-line text-sm text-primary dark:text-sky-400" />
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 
@@ -136,43 +139,41 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
           siteName={siteName}
         />
 
-        <div className="pt-2 flex items-center justify-between gap-3 border-t border-gray-200 dark:border-slate-800">
+        <div className="pt-2 flex items-center justify-between gap-3 border-t border-border">
           <div className="flex items-center gap-2.5">
             <div className="relative inline-flex shadow-xs rounded-xl overflow-hidden">
               <button
                 type="submit"
-                className="px-4 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
                 <i className="ri-save-3-line text-sm" />
-                <span>Save Template</span>
+                <span>{$ui("Save Template")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSaveMenuOpen((p) => !p)}
-                className="px-2.5 py-2.5 bg-[#1E3064] text-white text-xs border-l border-white/20 cursor-pointer flex items-center"
+                className="px-2.5 py-2.5 bg-primary text-primary-foreground text-xs border-l border-white/20 cursor-pointer flex items-center"
               >
                 <i className="ri-arrow-down-s-line text-xs" />
               </button>
               {saveMenuOpen && (
-                <div className="absolute left-0 bottom-full mb-1.5 w-44 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-xl py-1 z-30 text-xs">
+                <div className="absolute left-0 bottom-full mb-1.5 w-44 bg-white border border-border rounded-xl shadow-xl py-1 z-30 text-xs">
                   <button
                     type="submit"
                     onClick={() => setSaveMenuOpen(false)}
-                    className="w-full text-left px-3.5 py-2 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 cursor-pointer flex items-center gap-2 font-medium"
+                    className="w-full text-left px-3.5 py-2 hover:bg-accent text-foreground cursor-pointer flex items-center gap-2 font-medium"
                   >
-                    <i className="ri-check-line text-[#253C7D] dark:text-sky-400" />
-                    Save &amp; Close
-                  </button>
+                    <i className="ri-check-line text-primary dark:text-sky-400" />{$ui("Save & Close")}</button>
                 </div>
               )}
             </div>
             <button
               type="button"
               onClick={onBack}
-              className="px-4 py-2.5 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 text-gray-700 dark:text-slate-300 text-xs font-bold rounded-xl cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2.5 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl cursor-pointer flex items-center gap-1.5"
             >
-              <i className="ri-close-line text-sm text-gray-400" />
-              <span>Discard</span>
+              <i className="ri-close-line text-sm text-muted-foreground" />
+              <span>{$ui("Discard")}</span>
             </button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -92,7 +93,7 @@ export function useBranches() {
     } catch (error) {
       if (requestId !== detailRequestId.current) return;
       setBranchEmployees([]);
-      toast("Could not load branch employees", error instanceof Error ? error.message : "Please try again.", "error");
+      toast(appUiText("Could not load branch employees"), error instanceof Error ? error.message : appUiText("Please try again."), "error");
     } finally {
       if (requestId === detailRequestId.current) setEmpLoading(false);
     }

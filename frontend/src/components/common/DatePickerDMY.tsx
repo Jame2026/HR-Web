@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useRef, memo } from "react";
 
 interface DatePickerDMYProps {
@@ -25,6 +26,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   id,
   name,
 }: Readonly<DatePickerDMYProps>) {
+  const $ui = useAppUiText();
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
   const isoToDmy = (iso?: string | null): string => {
     if (!iso) return "";
@@ -110,13 +112,13 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         name={name}
         required={required}
         disabled={disabled}
-        placeholder={placeholder}
+        placeholder={$ui(placeholder)}
         value={text}
         onChange={handleTextChange}
         maxLength={10}
         className={
           className ||
-          "w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500 font-mono tracking-wider pr-8"
+          "w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500 font-mono tracking-wider pr-8"
         }
       />
       
@@ -126,8 +128,8 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         tabIndex={-1}
         disabled={disabled}
         onClick={openCalendar}
-        className="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5 transition-colors"
-        title="Choose date (DD/MM/YYYY)"
+        className="absolute right-2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer p-0.5 transition-colors"
+        title={$ui("Choose date (DD/MM/YYYY)")}
       >
         <i className="ri-calendar-line text-sm pointer-events-none" />
       </button>

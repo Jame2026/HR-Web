@@ -43,8 +43,8 @@ services:
           cpus: "0.25"
           memory: 256M
         limits:
-          cpus: "2.0"
-          memory: 1G
+          cpus: "1.0"
+          memory: 512M
     logging:
       driver: json-file
       options:

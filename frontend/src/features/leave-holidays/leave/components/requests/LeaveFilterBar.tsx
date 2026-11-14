@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG, STATUS_CONFIG } from "../../constants";
@@ -38,11 +39,12 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   selectedRequests,
   onToast,
 }: LeaveFilterBarProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="flex bg-white rounded-xl border border-slate-200/80 p-2 sm:p-2.5 shadow-2xs flex-col md:flex-row md:items-center justify-between gap-2">
+    <div className="flex bg-white rounded-xl border border-border p-2 sm:p-2.5 shadow-2xs flex-col md:flex-row md:items-center justify-between gap-2">
       {/* Search Input */}
       <div className="relative w-full md:max-w-xs">
-        <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+        <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
         <input
           type="text"
           value={searchQuery}
@@ -50,8 +52,8 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
             setSearchQuery(e.target.value);
             setPage(1);
           }}
-          placeholder="Search employee or reason..."
-          className="w-full bg-slate-50/80 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#253C7D] rounded-lg pl-7 pr-7 py-1.5 text-xs text-slate-800 placeholder-slate-400 transition-colors focus:outline-none"
+          placeholder={$ui("Search employee or reason...")}
+          className="w-full bg-muted hover:bg-accent focus:bg-white border border-border focus:border-primary rounded-lg pl-7 pr-7 py-1.5 text-xs text-foreground placeholder-slate-400 transition-colors focus:outline-none"
         />
         {searchQuery && (
           <button
@@ -60,7 +62,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
               setSearchQuery("");
               setPage(1);
             }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <i className="ri-close-line text-xs" />
           </button>
@@ -77,16 +79,16 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
               setLeaveTypeFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full appearance-none px-3 py-1.5 pr-7 rounded-lg border border-slate-200/90 hover:border-slate-300 bg-white text-slate-700 text-xs font-medium focus:outline-none focus:border-[#253C7D] cursor-pointer transition-colors"
+            className="w-full appearance-none px-3 py-1.5 pr-7 rounded-lg border border-border hover:border-input bg-white text-foreground text-xs font-medium focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
-            <option value="all">All Leave Types</option>
+            <option value="all">{$ui("All Leave Types")}</option>
             {Object.keys(LEAVE_TYPE_CONFIG).map((t) => (
               <option key={t} value={t}>
-                {LEAVE_TYPE_CONFIG[t].label}
+                {$ui(LEAVE_TYPE_CONFIG[t].label)}
               </option>
             ))}
           </select>
-          <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+          <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
         </div>
 
         {/* Department */}
@@ -97,16 +99,16 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
               setDepartmentFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full appearance-none px-3 py-1.5 pr-7 rounded-lg border border-slate-200/90 hover:border-slate-300 bg-white text-slate-700 text-xs font-medium focus:outline-none focus:border-[#253C7D] cursor-pointer transition-colors max-w-[140px] truncate"
+            className="w-full appearance-none px-3 py-1.5 pr-7 rounded-lg border border-border hover:border-input bg-white text-foreground text-xs font-medium focus:outline-none focus:border-primary cursor-pointer transition-colors max-w-[140px] truncate"
           >
-            <option value="all">All Departments</option>
+            <option value="all">{$ui("All Departments")}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
               </option>
             ))}
           </select>
-          <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+          <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
         </div>
 
         {/* Status */}
@@ -117,16 +119,16 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full appearance-none px-3 py-1.5 pr-7 rounded-lg border border-slate-200/90 hover:border-slate-300 bg-white text-slate-700 text-xs font-medium focus:outline-none focus:border-[#253C7D] cursor-pointer transition-colors"
+            className="w-full appearance-none px-3 py-1.5 pr-7 rounded-lg border border-border hover:border-input bg-white text-foreground text-xs font-medium focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">{$ui("All Statuses")}</option>
             {Object.keys(STATUS_CONFIG).map((s) => (
               <option key={s} value={s}>
-                {STATUS_CONFIG[s].label}
+                {$ui(STATUS_CONFIG[s].label)}
               </option>
             ))}
           </select>
-          <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+          <i className="ri-arrow-down-s-line absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
         </div>
 
         {/* Export Action */}

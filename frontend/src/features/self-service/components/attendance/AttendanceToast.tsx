@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { CheckInDataReturn } from "../../hooks/useCheckInData";
 
 interface AttendanceToastProps {
@@ -6,6 +7,7 @@ interface AttendanceToastProps {
 }
 
 export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
+  const $ui = useAppUiText();
   const isSuccess = toast.type === "success";
   const rawMsg = toast.message;
   const isCheckOut = /checked\s*out/i.test(rawMsg);
@@ -51,7 +53,7 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
                     type="button"
                     onClick={onClose}
                     className="text-white/70 hover:text-white transition-colors cursor-pointer p-0.5 -mt-0.5 -mr-1 rounded-md hover:bg-white/10"
-                    aria-label="Close notification"
+                    aria-label={$ui("Close notification")}
                   >
                     <i className="ri-close-line text-base" />
                   </button>
@@ -66,7 +68,7 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
                     <span className="inline-flex items-center gap-1 text-white/95">
                       <i className="ri-map-pin-2-fill text-sky-300 text-xs" />
                       <span className="truncate max-w-[200px] sm:max-w-none">
-                        {distance.replace("📍 ", "")}
+                        {$ui(distance.replace("📍 ", ""))}
                       </span>
                     </span>
                   )}
@@ -97,7 +99,7 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
               type="button"
               onClick={onClose}
               className="text-white/70 hover:text-white transition-colors cursor-pointer p-1 rounded-md hover:bg-white/10 shrink-0"
-              aria-label="Close notification"
+              aria-label={$ui("Close notification")}
             >
               <i className="ri-close-line text-base" />
             </button>

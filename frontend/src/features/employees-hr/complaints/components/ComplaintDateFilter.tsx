@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
@@ -28,6 +29,7 @@ export const ComplaintDateFilter = memo(function ComplaintDateFilter({
   endDate,
   setEndDate,
 }: ComplaintDateFilterProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [tempOption, setTempOption] = useState(filterDateOption);
   const [tempStart, setTempStart] = useState(startDate);
@@ -102,19 +104,19 @@ export const ComplaintDateFilter = memo(function ComplaintDateFilter({
         onClick={handleOpen}
         className={`px-3 py-1 text-xs rounded-full flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs font-medium border ${
           isActive
-            ? "bg-[#253C7D] text-white border-[#253C7D]"
-            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+            ? "bg-primary text-primary-foreground border-primary"
+            : "bg-white text-foreground border-input hover:bg-accent"
         }`}
       >
-        <i className={`ri-calendar-line text-xs ${isActive ? "text-white" : "text-[#253C7D]"}`} />
-        <span>{getLabel()}</span>
-        <i className={`ri-arrow-down-s-line text-xs ${isActive ? "text-white/80" : "text-slate-400"}`} />
+        <i className={`ri-calendar-line text-xs ${isActive ? "text-white" : "text-primary"}`} />
+        <span>{$ui(getLabel())}</span>
+        <i className={`ri-arrow-down-s-line text-xs ${isActive ? "text-white/80" : "text-muted-foreground"}`} />
       </button>
 
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-8 w-60 rounded-md bg-white border border-slate-200 shadow-xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1.5 text-xs"
+          className="absolute right-0 top-8 w-60 rounded-md bg-white border border-border shadow-xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1.5 text-xs"
         >
           {PRESETS.map((p) => {
             const isSelected = tempOption === p.id;
@@ -124,47 +126,43 @@ export const ComplaintDateFilter = memo(function ComplaintDateFilter({
                 type="button"
                 onClick={() => handleSelectPreset(p.id)}
                 className={`w-full text-left px-3 py-1.5 rounded text-xs transition-colors cursor-pointer block ${
-                  isSelected ? "bg-[#253C7D] text-white font-medium" : "bg-gray-50 hover:bg-gray-100 text-gray-700"
+                  isSelected ? "bg-primary text-primary-foreground font-medium" : "bg-muted hover:bg-accent text-foreground"
                 }`}
               >
-                {p.label}
+                {$ui(p.label)}
               </button>
             );
           })}
 
           {tempOption === "custom" && (
-            <div className="pt-2 pb-1 space-y-2 border-t border-slate-100 mt-1">
+            <div className="pt-2 pb-1 space-y-2 border-t border-border mt-1">
               <div>
-                <label className="text-[10px] text-slate-500 font-medium block mb-0.5">Start Date</label>
+                <label className="text-[10px] text-muted-foreground font-medium block mb-0.5">{$ui("Start Date")}</label>
                 <DatePickerDMY
                   value={tempStart}
                   onChange={setTempStart}
-                  className="w-full text-xs border border-slate-300 rounded px-2 py-1 bg-white focus:outline-none focus:border-[#253C7D]"
+                  className="w-full text-xs border border-input rounded px-2 py-1 bg-white focus:outline-none focus:border-primary"
                 />
               </div>
               <div>
-                <label className="text-[10px] text-slate-500 font-medium block mb-0.5">End Date</label>
+                <label className="text-[10px] text-muted-foreground font-medium block mb-0.5">{$ui("End Date")}</label>
                 <DatePickerDMY
                   value={tempEnd}
                   onChange={setTempEnd}
-                  className="w-full text-xs border border-slate-300 rounded px-2 py-1 bg-white focus:outline-none focus:border-[#253C7D]"
+                  className="w-full text-xs border border-input rounded px-2 py-1 bg-white focus:outline-none focus:border-primary"
                 />
               </div>
               <div className="pt-2 flex items-center justify-end gap-1.5">
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium cursor-pointer"
-                >
-                  Cancel
-                </button>
+                  className="px-2.5 py-1 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium cursor-pointer"
+                >{$ui("Cancel")}</button>
                 <button
                   type="button"
                   onClick={handleApplyCustom}
-                  className="px-3 py-1 rounded bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-medium cursor-pointer transition-colors"
-                >
-                  Apply
-                </button>
+                  className="px-3 py-1 rounded bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium cursor-pointer transition-colors"
+                >{$ui("Apply")}</button>
               </div>
             </div>
           )}

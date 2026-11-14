@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { DOC_TO_TASK } from "@/lib/onboarding";
 
@@ -41,6 +42,7 @@ export const SetupRequirementsStageSection = memo(function SetupRequirementsStag
   onToggleStage,
   onToggleItem,
 }: SetupRequirementsStageSectionProps) {
+  const $ui = useAppUiText();
   const meta = STAGE_LABELS[stageKey] || {
     label: stageKey,
     icon: "ri-folder-line",
@@ -57,24 +59,24 @@ export const SetupRequirementsStageSection = memo(function SetupRequirementsStag
   const allStageSelected = templates.length > 0 && stageSelectedCount === templates.length;
 
   return (
-    <div className="border border-gray-200/80 rounded-2xl overflow-hidden bg-white">
+    <div className="border border-border rounded-2xl overflow-hidden bg-white">
       {/* Stage Header */}
-      <div className="p-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between gap-3">
+      <div className="p-3 bg-muted border-b border-border flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-xs">
+          <div className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center text-xs">
             <i className={meta.icon} />
           </div>
           <div>
-            <h4 className="text-xs font-black text-gray-900 leading-tight">{meta.label}</h4>
-            <p className="text-[10px] text-gray-400">{meta.desc}</p>
+            <h4 className="text-xs font-black text-foreground leading-tight">{$ui(meta.label)}</h4>
+            <p className="text-[10px] text-muted-foreground">{meta.desc}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onToggleStage(stageKey)}
-          className="text-[10px] font-bold text-[#253C7D] hover:underline cursor-pointer"
+          className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
         >
-          {allStageSelected ? "Deselect Stage" : `Select All (${stageSelectedCount}/${templates.length})`}
+          {allStageSelected ? $ui("Deselect Stage") : $ui("Select All ({{value0}}/{{value1}})", { value0: (stageSelectedCount), value1: (templates.length) })}
         </button>
       </div>
 
@@ -88,20 +90,19 @@ export const SetupRequirementsStageSection = memo(function SetupRequirementsStag
               aria-label={name}
               className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer text-xs ${
                 isChecked
-                  ? "bg-blue-50/40 border-blue-200 text-gray-900 font-bold"
-                  : "bg-white border-gray-200/60 hover:bg-gray-50 text-gray-600 font-medium"
+                  ? "bg-blue-50/40 border-blue-200 text-foreground font-bold"
+                  : "bg-white border-border hover:bg-accent text-foreground font-medium"
               }`}
             >
               <input
                 type="checkbox"
                 checked={isChecked}
                 onChange={() => onToggleItem(name)}
-                className="mt-0.5 rounded border-gray-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+                className="mt-0.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
               />
               <div className="min-w-0 flex-1">
                 <span className="block truncate">{name}</span>
-                <span className="text-[10px] font-normal text-gray-400 truncate block">
-                  Task: {DOC_TO_TASK[name] || name}
+                <span className="text-[10px] font-normal text-muted-foreground truncate block">{$ui("Task:")}{DOC_TO_TASK[name] || name}
                 </span>
               </div>
             </label>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -22,7 +23,7 @@ export function useExitTypesMutations(
             display_order: Number(form.display_order) || 0,
           };
           await api.put(`/hr/exit-types/${id}`, updatePayload);
-          toast("Exit Type Updated", "Exit type updated in database", "success");
+          toast(appUiText("Exit Type Updated"), appUiText("Exit type updated in database"), "success");
         } else {
           const insertPayload = {
             name: form.name.trim(),
@@ -33,12 +34,12 @@ export function useExitTypesMutations(
           };
 
           await api.post("/hr/exit-types", insertPayload);
-          toast("Exit Type Added", "New exit type saved to database", "success");
+          toast(appUiText("Exit Type Added"), appUiText("New exit type saved to database"), "success");
         }
         await loadData();
         return true;
       } catch (error: any) {
-        toast("Error", error?.message || "Could not save exit type", "error");
+        toast(appUiText("Error"), error?.message || appUiText("Could not save exit type"), "error");
         await loadData();
         return false;
       } finally {
@@ -54,8 +55,8 @@ export function useExitTypesMutations(
       try {
         await api.put(`/hr/exit-types/${item.id}`, { status: nextStatus });
         await loadData();
-        toast("Status Updated", `Exit type is now ${nextStatus}`, "success");
-      } catch (error: any) { toast("Error", error?.message || "Could not update exit type", "error"); }
+        toast(appUiText("Status Updated"), appUiText("Exit type is now {{value0}}", { value0: (nextStatus) }), "success");
+      } catch (error: any) { toast(appUiText("Error"), error?.message || appUiText("Could not update exit type"), "error"); }
     },
     [loadData]
   );
@@ -65,8 +66,8 @@ export function useExitTypesMutations(
       try {
         await api.delete(`/hr/exit-types/${id}`);
         await loadData();
-        toast("Exit Type Deleted", "Exit type deleted from database", "success");
-      } catch (error: any) { toast("Error", error?.message || "Could not delete exit type", "error"); }
+        toast(appUiText("Exit Type Deleted"), appUiText("Exit type deleted from database"), "success");
+      } catch (error: any) { toast(appUiText("Error"), error?.message || appUiText("Could not delete exit type"), "error"); }
     },
     [loadData]
   );

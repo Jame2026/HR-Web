@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import { REFRESHMENTS_OPTIONS } from "../../constants";
 
@@ -22,6 +23,7 @@ export const RefreshmentsSelectDropdown = memo(function RefreshmentsSelectDropdo
   customRef = "",
   setCustomRef,
 }: RefreshmentsSelectDropdownProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -57,28 +59,26 @@ export const RefreshmentsSelectDropdown = memo(function RefreshmentsSelectDropdo
 
   return (
     <div className="relative space-y-2" ref={dropdownRef}>
-      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
-        Refreshments &amp; Catering
-      </label>
+      <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Refreshments & Catering")}</label>
 
       {/* Dropdown Trigger */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full px-3.5 py-2.5 bg-gray-50/80 hover:bg-white border rounded-2xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs ${
+        className={`w-full px-3.5 py-2.5 bg-muted hover:bg-white border rounded-2xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs ${
           isOpen
             ? "border-emerald-600 ring-2 ring-emerald-600/10 bg-white"
-            : "border-gray-200/80 hover:border-gray-300"
+            : "border-border hover:border-input"
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">
             <i className="ri-cup-line" />
           </div>
-          <span className="truncate text-gray-800">
+          <span className="truncate text-foreground">
             {currentRefs.length === 0
-              ? "Select refreshments & catering..."
-              : `${currentRefs.length} item${currentRefs.length > 1 ? "s" : ""} selected (${currentRefs.join(", ")})`}
+              ? $ui("Select refreshments & catering...")
+              : $ui("{{value0}} item{{value1}} selected ({{value2}})", { value0: (currentRefs.length), value1: (currentRefs.length > 1 ? "s" : ""), value2: (currentRefs.join(", ")) })}
           </span>
         </div>
 
@@ -89,7 +89,7 @@ export const RefreshmentsSelectDropdown = memo(function RefreshmentsSelectDropdo
             </span>
           )}
           <i
-            className={`ri-arrow-down-s-line text-gray-400 text-base transition-transform duration-200 ${
+            className={`ri-arrow-down-s-line text-muted-foreground text-base transition-transform duration-200 ${
               isOpen ? "rotate-180 text-emerald-600" : ""
             }`}
           />
@@ -98,25 +98,21 @@ export const RefreshmentsSelectDropdown = memo(function RefreshmentsSelectDropdo
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-gray-200/90 rounded-2xl shadow-xl z-50 p-2 space-y-1.5 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
-          <div className="flex items-center justify-between px-2 py-1 text-[11px] text-gray-500 border-b border-gray-100">
-            <span>Choose refreshments:</span>
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-border rounded-2xl shadow-xl z-50 p-2 space-y-1.5 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
+          <div className="flex items-center justify-between px-2 py-1 text-[11px] text-muted-foreground border-b border-border">
+            <span>{$ui("Choose refreshments:")}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={selectAll}
                 className="text-emerald-700 font-bold hover:underline cursor-pointer"
-              >
-                Select All
-              </button>
-              <span>&middot;</span>
+              >{$ui("Select All")}</button>
+              <span>{$ui("&middot;")}</span>
               <button
                 type="button"
                 onClick={clearAll}
-                className="text-gray-400 hover:text-gray-600 font-medium cursor-pointer"
-              >
-                Clear
-              </button>
+                className="text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+              >{$ui("Clear")}</button>
             </div>
           </div>
 
@@ -130,12 +126,12 @@ export const RefreshmentsSelectDropdown = memo(function RefreshmentsSelectDropdo
                   className={`p-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-colors text-xs font-semibold ${
                     isSelected
                       ? "bg-emerald-50 text-emerald-800 font-bold"
-                      : "hover:bg-gray-50 text-gray-700"
+                      : "hover:bg-accent text-foreground"
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <i className={`${ref.icon} text-sm shrink-0`} />
-                    <span className="truncate">{ref.label}</span>
+                    <span className="truncate">{$ui(ref.label)}</span>
                   </div>
                   <input
                     type="checkbox"
@@ -155,8 +151,8 @@ export const RefreshmentsSelectDropdown = memo(function RefreshmentsSelectDropdo
           type="text"
           value={customRef}
           onChange={(e) => setCustomRef(e.target.value)}
-          placeholder="Other custom refreshments or requests (optional)..."
-          className="w-full px-3.5 py-2 bg-gray-50/80 border border-gray-200/80 rounded-2xl text-xs font-semibold focus:bg-white focus:outline-none focus:border-emerald-600"
+          placeholder={$ui("Other custom refreshments or requests (optional)...")}
+          className="w-full px-3.5 py-2 bg-muted border border-border rounded-2xl text-xs font-semibold focus:bg-white focus:outline-none focus:border-emerald-600"
         />
       )}
     </div>

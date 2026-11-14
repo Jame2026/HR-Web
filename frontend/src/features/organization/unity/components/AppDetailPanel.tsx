@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -54,12 +55,12 @@ export default function AppDetailPanel({
         headers: { "Idempotency-Key": grantRequest.current.key },
       });
       grantRequest.current = null;
-      toast("Success", `Access granted to ${selectedEmpIds.length} employees.`, "success");
+      toast(appUiText("Success"), appUiText("Access granted to {{value0}} employees.", { value0: (selectedEmpIds.length) }), "success");
       setGrantModal(false);
       setSelectedEmpIds([]);
       onRefresh();
     } catch (error) {
-      toast("Error", error instanceof Error ? error.message : "Failed to grant access", "error");
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to grant access"), "error");
     } finally {
       setSaving(false);
     }
@@ -74,10 +75,10 @@ export default function AppDetailPanel({
           headers: { "Idempotency-Key": key },
         });
         revokeRequests.current.delete(accessId);
-        toast("Success", `Access revoked for ${empName}`, "success");
+        toast(appUiText("Success"), appUiText("Access revoked for {{value0}}", { value0: (empName) }), "success");
         onRefresh();
       } catch (error) {
-        toast("Error", error instanceof Error ? error.message : "Failed to revoke access", "error");
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to revoke access"), "error");
       }
     },
     [app.id, onRefresh]

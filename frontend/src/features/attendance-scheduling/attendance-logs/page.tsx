@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAttendance } from "./hooks/useAttendance";
@@ -106,7 +107,7 @@ export default function AttendancePage() {
   const handleSelectSubView = useCallback((v: "records" | "time-requests" | "request" | "request-for") => {
     setIsTimeRequestDetailOpen(false);
     if ((v === "request" || v === "request-for") && !canCreateTimeRequest) {
-      toast("Access Denied", "Employees cannot create Time Requests. Please contact HR.", "error");
+      toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
       return;
     }
     setSearchParams((prev) => {
@@ -135,13 +136,13 @@ export default function AttendancePage() {
   }, [handleSelectSubView]);
 
   const handleSyncFromDevice = useCallback(async () => {
-    toast("Syncing Device Logs", "Fetching latest attendance entries and biometric records...", "info");
+    toast(appUiText("Syncing Device Logs"), appUiText("Fetching latest attendance entries and biometric records..."), "info");
     try {
       await fetchData();
       await loadTimeRequests();
-      toast("Sync Complete", "Attendance records and time requests are up to date.", "success");
+      toast(appUiText("Sync Complete"), appUiText("Attendance records and time requests are up to date."), "success");
     } catch (err: any) {
-      toast("Sync Failed", err.message || "Failed to sync device records.", "error");
+      toast(appUiText("Sync Failed"), err.message || appUiText("Failed to sync device records."), "error");
     }
   }, [fetchData, loadTimeRequests]);
 

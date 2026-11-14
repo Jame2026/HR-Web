@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface CandidateCvHeaderProps {
@@ -29,6 +30,7 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
   onOpenExternal,
   onClose,
 }: CandidateCvHeaderProps) {
+  const $ui = useAppUiText();
   return (
     <div className="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-slate-800 to-[#1E3064] text-white flex items-center justify-between gap-3 shrink-0 shadow-sm">
       <div className="flex items-center gap-3 min-w-0">
@@ -38,7 +40,7 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-sm font-bold text-white truncate max-w-[280px] sm:max-w-md">
-              {candidateName || "Candidate CV & Document"}
+              {candidateName || $ui("Candidate CV & Document")}
             </h2>
             {position && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/30 text-blue-200 border border-blue-400/40">
@@ -46,11 +48,11 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
               </span>
             )}
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-              {fileType.toUpperCase()}
+              {$ui(fileType.toUpperCase())}
             </span>
           </div>
           <p className="text-[11px] text-slate-300 truncate max-w-md mt-0.5">
-            {resolvedName} {appliedDate ? `• Applied ${appliedDate}` : ""}
+            {resolvedName} {appliedDate ? $ui("• Applied {{value0}}", { value0: (appliedDate) }) : ""}
           </p>
         </div>
       </div>
@@ -65,8 +67,7 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
                 activeTab === "visual" ? "bg-blue-600 text-white shadow-xs" : "text-slate-300 hover:text-white"
               }`}
             >
-              <i className="ri-file-line mr-1" /> Document
-            </button>
+              <i className="ri-file-line mr-1" />{$ui("Document")}</button>
             <button
               type="button"
               onClick={() => setActiveTab("text")}
@@ -74,8 +75,7 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
                 activeTab === "text" ? "bg-blue-600 text-white shadow-xs" : "text-slate-300 hover:text-white"
               }`}
             >
-              <i className="ri-text mr-1" /> OCR Text
-            </button>
+              <i className="ri-text mr-1" />{$ui("OCR Text")}</button>
           </div>
         )}
 
@@ -84,16 +84,16 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
             <button
               type="button"
               onClick={onDownload}
-              title="Download File"
+              title={$ui("Download File")}
               className="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <i className="ri-download-2-line text-sm" />
-              <span className="hidden sm:inline">Download</span>
+              <span className="hidden sm:inline">{$ui("Download")}</span>
             </button>
             <button
               type="button"
               onClick={onOpenExternal}
-              title="Open in new window"
+              title={$ui("Open in new window")}
               className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white transition-colors cursor-pointer"
             >
               <i className="ri-external-link-line text-sm" />
@@ -105,7 +105,7 @@ export const CandidateCvHeader = memo(function CandidateCvHeader({
           type="button"
           onClick={onClose}
           className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-rose-600 border border-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer ml-1"
-          title="Close (ESC)"
+          title={$ui("Close (ESC)")}
         >
           <i className="ri-close-line text-base" />
         </button>

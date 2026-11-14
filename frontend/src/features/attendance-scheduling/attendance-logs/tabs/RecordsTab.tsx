@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord, ViewMode } from "../types";
 import { Pagination } from "../components/Pagination";
@@ -59,16 +60,15 @@ export const RecordsTab = memo(function RecordsTab({
   sortOrder,
   onSort,
 }: RecordsTabProps) {
+  const $ui = useAppUiText();
   if (filteredRecords.length === 0) {
     return (
-      <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800 shadow-2xs">
-        <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
+      <div className="text-center py-16 bg-white rounded-3xl border border-border shadow-2xs">
+        <div className="w-14 h-14 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
           <i className="ri-calendar-close-line" />
         </div>
-        <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">No Attendance Records Found</h3>
-        <p className="text-xs text-gray-400 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-          No entries match your selected date range and filter parameters. Try adjusting your date range or search.
-        </p>
+        <h3 className="text-base font-bold text-foreground">{$ui("No Attendance Records Found")}</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No entries match your selected date range and filter parameters. Try adjusting your date range or search.")}</p>
       </div>
     );
   }
@@ -78,19 +78,16 @@ export const RecordsTab = memo(function RecordsTab({
       {isFiltered && (
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 mb-3 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 rounded-2xl text-xs text-blue-900 dark:text-blue-200 shadow-2xs">
           <div className="flex items-center gap-2 flex-wrap">
-            <i className="ri-filter-3-fill text-[#253C7D] dark:text-sky-400 text-sm" />
-            <span>
-              Filters are active: Showing <strong>{filteredRecords.length}</strong> {totalRecordsCount !== undefined ? `of ${totalRecordsCount}` : ""} records.
-            </span>
+            <i className="ri-filter-3-fill text-primary dark:text-sky-400 text-sm" />
+            <span>{$ui("Filters are active: Showing")}<strong>{filteredRecords.length}</strong> {totalRecordsCount !== undefined ? $ui("of {{value0}}", { value0: (totalRecordsCount) }) : ""}{$ui("records.")}</span>
           </div>
           {onResetFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 font-bold text-[#253C7D] dark:text-sky-400 hover:underline cursor-pointer text-xs shrink-0"
+              className="inline-flex items-center gap-1 font-bold text-primary dark:text-sky-400 hover:underline cursor-pointer text-xs shrink-0"
             >
-              <i className="ri-refresh-line" /> Clear Filters (Show All Dates)
-            </button>
+              <i className="ri-refresh-line" />{$ui("Clear Filters (Show All Dates)")}</button>
           )}
         </div>
       )}

@@ -1,6 +1,7 @@
 pipeline {
     agent any
 
+
     options {
         disableConcurrentBuilds()
         skipDefaultCheckout(true)
@@ -9,15 +10,17 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '30'))
     }
 
+
     parameters {
         choice(name: 'SONAR_PROJECT_KEY', choices: ['hrmsystem-staging'], description: 'SonarQube project key')
         choice(name: 'HARBOR_PROJECT', choices: ['hrm-system'], description: 'Harbor project name')
         booleanParam(name: 'DEPLOY_STAGING', defaultValue: false, description: 'Deploy to staging only after the host and pinned host-key credentials are configured')
     }
 
+
     environment {
         REPO_URL          = 'https://github.com/OPSSolution/hrmsystem.git'
-        GIT_BRANCH        = 'docker-compose'
+        GIT_BRANCH        = 'new-ui'
         GIT_CREDENTIAL_ID = 'github-credential'
 
         HARBOR_REGISTRY      = 'harbor.opssolution.tech'
@@ -34,6 +37,7 @@ pipeline {
         TRIVY_IMAGE = 'aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c'
     }
 
+
     stages {
         stage('Preflight') {
             steps {
@@ -42,12 +46,13 @@ pipeline {
                         error('HARBOR_PROJECT contains unsupported characters.')
                     }
                 }
-                sh '''#!/bin/sh
-set -eu
-docker info >/dev/null
-git --version
-python3 --version
-'''
+                sh
+                '''#!/bin/sh
+                set -eu
+                docker info >/dev/null
+                git --version
+                python3 --version
+                '''
             }
         }
 
@@ -56,6 +61,7 @@ python3 --version
                 deleteDir()
             }
         }
+
 
         stage('Clone') {
             steps {
@@ -70,6 +76,7 @@ python3 --version
                 }
             }
         }
+
 
         stage('Test') {
             steps {

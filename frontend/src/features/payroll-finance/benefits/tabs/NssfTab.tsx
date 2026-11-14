@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo } from "react";
 import { useNssf } from "../hooks/useNssf";
 import { NssfImportModal } from "../components/NssfImportModal";
@@ -8,6 +9,7 @@ import { exportNssfXLSX } from "../exports/exportNssfXLSX";
 import { exportNssfCSV } from "../exports/exportNssfCSV";
 
 export const NssfTab = memo(function NssfTab() {
+  const $ui = useAppUiText();
   const {
     filtered,
     loading,
@@ -49,11 +51,8 @@ export const NssfTab = memo(function NssfTab() {
             <i className="ri-database-2-line text-amber-600" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-bold text-amber-900">Database Migration Required</p>
-            <p className="text-xs text-amber-700 mt-0.5">
-              The NSSF fields (nssf_number, gender, date_of_birth, etc.) are not yet in your database.
-              Run the migration file against the application PostgreSQL database:
-              <code className="ml-1 bg-amber-100 px-1 rounded text-amber-800">20260915120000_nssf_management_enhancements.sql</code>
+            <p className="text-sm font-bold text-amber-900">{$ui("Database Migration Required")}</p>
+            <p className="text-xs text-amber-700 mt-0.5">{$ui("The NSSF fields (nssf_number, gender, date_of_birth, etc.) are not yet in your database. Run the migration file against the application PostgreSQL database:")}<code className="ml-1 bg-amber-100 px-1 rounded text-amber-800">{$ui("20260915120000_nssf_management_enhancements.sql")}</code>
             </p>
           </div>
         </div>
@@ -79,33 +78,33 @@ export const NssfTab = memo(function NssfTab() {
       />
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-gray-400">Loading NSSF data…</p>
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <p className="text-xs text-muted-foreground">{$ui("Loading NSSF data…")}</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
               <i className="ri-shield-user-line text-2xl text-gray-300" />
             </div>
-            <p className="text-sm font-semibold text-gray-500">No employees found</p>
-            <p className="text-xs text-gray-400">Try adjusting your search or filter</p>
+            <p className="text-sm font-semibold text-muted-foreground">{$ui("No employees found")}</p>
+            <p className="text-xs text-muted-foreground">{$ui("Try adjusting your search or filter")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Employee</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">NSSF No.</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Name (KH)</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Gender</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Date of Birth</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Join Date</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Salary (USD)</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wide">Status</th>
+                <tr className="border-b border-border bg-muted">
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Employee")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("NSSF No.")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Name (KH)")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Gender")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Date of Birth")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Join Date")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Salary (USD)")}</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wide">{$ui("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,9 +113,7 @@ export const NssfTab = memo(function NssfTab() {
                 ))}
               </tbody>
             </table>
-            <div className="px-4 py-2.5 border-t border-gray-100 text-[11px] text-gray-400">
-              Showing {filtered.length} of {employees.length} employees
-            </div>
+            <div className="px-4 py-2.5 border-t border-border text-[11px] text-muted-foreground">{$ui("Showing")}{filtered.length}{" "}{$ui("of")}{" "}{employees.length}{$ui("employees")}</div>
           </div>
         )}
       </div>

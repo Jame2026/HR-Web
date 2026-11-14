@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EmployeeOption } from "../../types";
 import { initials } from "../../onboardingUtils";
@@ -32,6 +33,7 @@ export const StartOnboardingModal = memo(function StartOnboardingModal({
   setSelectedDocNames,
   onSubmit,
 }: StartOnboardingModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen) return null;
 
   return (
@@ -40,14 +42,12 @@ export const StartOnboardingModal = memo(function StartOnboardingModal({
       <div className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="text-lg font-extrabold text-gray-900">Start New Hire Onboarding</h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Select an employee to initiate the 4-stage onboarding checklist workflow
-            </p>
+            <h3 className="text-lg font-extrabold text-foreground">{$ui("Start New Hire Onboarding")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{$ui("Select an employee to initiate the 4-stage onboarding checklist workflow")}</p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -55,22 +55,20 @@ export const StartOnboardingModal = memo(function StartOnboardingModal({
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-              Search New Hire Employee *
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Search New Hire Employee *")}</label>
             <div className="relative mb-2">
-              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
               <input
                 type="text"
                 value={empSearch}
                 onChange={(e) => setEmpSearch(e.target.value)}
-                placeholder="Filter by name, role, department..."
-                className="w-full pl-8 pr-7 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                placeholder={$ui("Filter by name, role, department...")}
+                className="w-full pl-8 pr-7 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:bg-white focus:outline-none focus:border-primary"
               />
             </div>
 
             {/* Eligible Employees Picker List */}
-            <div className="border border-gray-200 rounded-2xl max-h-56 overflow-y-auto divide-y divide-gray-100 bg-gray-50/50">
+            <div className="border border-border rounded-2xl max-h-56 overflow-y-auto divide-y divide-border bg-muted">
               {filteredEligibleEmployees.map((emp) => {
                 const isSelected = startEmployeeId === emp.id;
                 return (
@@ -78,39 +76,39 @@ export const StartOnboardingModal = memo(function StartOnboardingModal({
                     key={emp.id}
                     onClick={() => setStartEmployeeId(emp.id)}
                     className={`p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                      isSelected ? "bg-[#253C7D]/10 text-[#253C7D]" : "hover:bg-white"
+                      isSelected ? "bg-primary/10 text-primary" : "hover:bg-white"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-xl bg-white border border-gray-200 text-[#253C7D] font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-white border border-border text-primary font-bold text-xs flex items-center justify-center shrink-0">
                         {initials(emp.first_name, emp.last_name)}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="font-extrabold text-xs text-gray-900 truncate">
+                          <p className="font-extrabold text-xs text-foreground truncate">
                             {emp.last_name} {emp.first_name}
                           </p>
                           {emp.branches?.name && (
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[9px] shrink-0">
+                            <span className="px-1.5 py-0.5 rounded bg-muted text-foreground font-semibold text-[9px] shrink-0">
                               {emp.branches.name}
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-gray-400 truncate">
-                          {emp.role || "Team Member"} &middot; {emp.department || "General"}
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {emp.role || $ui("Team Member")}{" "}{$ui("&middot;")}{" "}{emp.department || $ui("General")}
                         </p>
                       </div>
                     </div>
-                    {isSelected && <i className="ri-checkbox-circle-fill text-[#253C7D] text-base" />}
+                    {isSelected && <i className="ri-checkbox-circle-fill text-primary text-base" />}
                   </div>
                 );
               })}
 
               {filteredEligibleEmployees.length === 0 && (
-                <div className="p-6 text-center text-xs text-gray-400">
+                <div className="p-6 text-center text-xs text-muted-foreground">
                   {eligibleCount === 0
-                    ? "All employees already have onboarding journeys initialized."
-                    : "No eligible new hires match your search query."}
+                    ? $ui("All employees already have onboarding journeys initialized.")
+                    : $ui("No eligible new hires match your search query.")}
                 </div>
               )}
             </div>
@@ -127,16 +125,14 @@ export const StartOnboardingModal = memo(function StartOnboardingModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={!startEmployeeId || starting}
-              className="px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
-              {starting ? "Starting..." : "Start Onboarding Journey"}
+              {starting ? $ui("Starting...") : $ui("Start Onboarding Journey")}
             </button>
           </div>
         </form>

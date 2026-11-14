@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 
@@ -44,6 +45,7 @@ function getFileIcon(name: string) {
 export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentSection({
   request,
 }: LeaveDetailAttachmentSectionProps) {
+  const $ui = useAppUiText();
   const urls: string[] = [];
 
   if (request.attachment_url && request.attachment_url.startsWith("http")) {
@@ -60,14 +62,12 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
   }
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
-        <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase">
-          Attachments
-        </div>
+    <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-2xs space-y-3">
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase">{$ui("Attachments")}</div>
         {urls.length > 0 && (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-            {urls.length} {urls.length === 1 ? "file" : "files"}
+            {urls.length} {urls.length === 1 ? $ui("file") : $ui("files")}
           </span>
         )}
       </div>
@@ -82,7 +82,7 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
               return (
                 <div
                   key={`${url}-${idx}`}
-                  className="flex items-center justify-between p-2.5 sm:p-3 border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all"
+                  className="flex items-center justify-between p-2.5 sm:p-3 border border-border bg-muted hover:bg-accent rounded-xl transition-all"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
@@ -91,11 +91,10 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
                       <i className={meta.icon} />
                     </div>
                     <div className="min-w-0">
-                      <span className="font-semibold text-gray-800 dark:text-slate-200 truncate block text-xs">
+                      <span className="font-semibold text-foreground truncate block text-xs">
                         {fileName}
                       </span>
-                      <span className="text-[9.5px] text-slate-400 dark:text-slate-500">
-                        Attachment #{idx + 1}
+                      <span className="text-[9.5px] text-muted-foreground">{$ui("Attachment #")}{idx + 1}
                       </span>
                     </div>
                   </div>
@@ -103,19 +102,19 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1 bg-white dark:bg-slate-800 border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-400 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/40 text-[11px] font-bold cursor-pointer transition-colors shrink-0 ml-2 inline-flex items-center gap-1 shadow-2xs"
+                    className="px-2.5 py-1 bg-white border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-400 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/40 text-[11px] font-bold cursor-pointer transition-colors shrink-0 ml-2 inline-flex items-center gap-1 shadow-2xs"
                   >
                     <i className="ri-external-link-line" />
-                    <span>View</span>
+                    <span>{$ui("View")}</span>
                   </a>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-4 text-center text-slate-400 dark:text-slate-500 bg-slate-50/40 dark:bg-slate-800/20">
-            <i className="ri-file-line text-xl text-slate-300 dark:text-slate-600 mb-1 block" />
-            <span>No attachments attached to this request</span>
+          <div className="border border-dashed border-border rounded-xl p-4 text-center text-muted-foreground bg-muted">
+            <i className="ri-file-line text-xl text-slate-300 dark:text-foreground mb-1 block" />
+            <span>{$ui("No attachments attached to this request")}</span>
           </div>
         )}
       </div>

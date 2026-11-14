@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -73,10 +74,10 @@ export function useEmployeeSettings() {
       };
 
       await api.put("/employees/settings", payload);
-      toast("Success", "Employee settings applied successfully", "success");
+      toast(appUiText("Success"), appUiText("Employee settings applied successfully"), "success");
     } catch (err: any) {
       console.error("Error applying employee settings:", err);
-      toast("Error", err.message || "Failed to apply settings", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to apply settings"), "error");
     } finally {
       setSaving(false);
     }

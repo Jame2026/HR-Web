@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -78,12 +79,12 @@ export function useSetupRequirements(
         selectedNames: Array.from(selectedItems),
       });
 
-      toast("Requirements Saved", `Updated onboarding requirements for ${employeeName}`, "success");
+      toast(appUiText("Requirements Saved"), appUiText("Updated onboarding requirements for {{value0}}", { value0: (employeeName) }), "success");
       onSaved?.();
       onClose();
     } catch (err) {
       console.error("Failed to save requirements:", err);
-      toast("Error", "Failed to update requirements", "error");
+      toast(appUiText("Error"), appUiText("Failed to update requirements"), "error");
     } finally {
       setSaving(false);
     }

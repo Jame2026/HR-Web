@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { Employee } from "../../../types";
 import { formatDMY } from "../../../dateUtils";
@@ -10,6 +11,7 @@ interface Props {
 export const ProfilePersonalInfoSection = memo(function ProfilePersonalInfoSection({
   employee,
 }: Props) {
+  const $ui = useAppUiText();
   const [showDob, setShowDob] = useState(false);
 
   const displayAs = formatKhmerFullName(employee);
@@ -21,55 +23,53 @@ export const ProfilePersonalInfoSection = memo(function ProfilePersonalInfoSecti
 
   return (
     <div className="space-y-3">
-      <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-        PERSONAL INFO
-      </h3>
+      <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">{$ui("PERSONAL INFO")}</h3>
 
       <div className="space-y-1.5 text-[13px]">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Title</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.title || "Mr"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Title")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.title || $ui("Mr")}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">First Name</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.first_name || "-"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("First Name")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.first_name || "-"}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Last Name</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.last_name || "-"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Last Name")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.last_name || "-"}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Display Name as</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{displayAs}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Display Name as")}</span>
+          <span className="sm:col-span-9 text-foreground">{displayAs}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Khmer Name (KH Name)</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.kh_name || "-"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Khmer Name (KH Name)")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.kh_name || "-"}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Employee Code</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.employee_code || "-"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Employee Code")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.employee_code || "-"}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Enrolled ID</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{enrolledId}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Enrolled ID")}</span>
+          <span className="sm:col-span-9 text-foreground">{enrolledId}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Date of Birth</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
+          <span className="sm:col-span-3 text-foreground">{$ui("Date of Birth")}</span>
+          <span className="sm:col-span-9 text-foreground inline-flex items-center gap-1.5">
             {showDob ? formatDMY(employee.date_of_birth) : "*****"}
             <button
               type="button"
               onClick={() => setShowDob((prev) => !prev)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              title={showDob ? "Hide Date of Birth" : "Show Date of Birth"}
+              className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
+              title={showDob ? $ui("Hide Date of Birth") : $ui("Show Date of Birth")}
             >
               <i className={showDob ? "ri-eye-off-line" : "ri-eye-line"} />
             </button>
@@ -77,52 +77,52 @@ export const ProfilePersonalInfoSection = memo(function ProfilePersonalInfoSecti
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Gender</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 capitalize">{employee.gender || "-"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Gender")}</span>
+          <span className="sm:col-span-9 text-foreground capitalize">{employee.gender || "-"}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Marital Status</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100 capitalize">{employee.marital_status || "-"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Marital Status")}</span>
+          <span className="sm:col-span-9 text-foreground capitalize">{employee.marital_status || "-"}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Nationality</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.nationality || "Khmer"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Nationality")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.nationality || $ui("Khmer")}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Resident</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Resident")}</span>
           <span className="sm:col-span-9">
-            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-slate-400 bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-slate-400 bg-muted text-[10px] text-foreground">
               {employee.is_resident !== false ? "✓" : ""}
             </span>
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Fringe Benefit</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.fringe_benefit ? "Yes" : "No"}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Fringe Benefit")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.fringe_benefit ? $ui("Yes") : $ui("No")}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Blood Group</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.blood_group || ""}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Blood Group")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.blood_group || ""}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Religion</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.religion || ""}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Religion")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.religion || ""}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Employee Tax Number</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{employee.employee_tax_number || ""}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Employee Tax Number")}</span>
+          <span className="sm:col-span-9 text-foreground">{employee.employee_tax_number || ""}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-slate-700 dark:text-slate-300">Payment Method</span>
-          <span className="sm:col-span-9 text-slate-900 dark:text-slate-100">{paymentMethod}</span>
+          <span className="sm:col-span-3 text-foreground">{$ui("Payment Method")}</span>
+          <span className="sm:col-span-9 text-foreground">{paymentMethod}</span>
         </div>
       </div>
     </div>

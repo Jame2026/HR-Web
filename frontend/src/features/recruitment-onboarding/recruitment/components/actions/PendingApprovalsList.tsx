@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { HiringRequest } from "../../types";
 import { formatRelative } from "../../hireUtils";
@@ -11,30 +12,28 @@ export const PendingApprovalsList = memo(function PendingApprovalsList({
   requests,
   onOpenDecision,
 }: PendingApprovalsListProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs">
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
+          <div className="w-8 h-8 rounded-sm bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
             <i className="ri-shield-check-line" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-gray-900">Approval Pending</h3>
-            <p className="text-[11px] text-gray-400">
-              Headcount requisitions requiring decision sign-off for your responsibility stage
-            </p>
+            <h3 className="text-sm font-black text-foreground">{$ui("Approval Pending")}</h3>
+            <p className="text-[11px] text-muted-foreground">{$ui("Headcount requisitions requiring decision sign-off for your responsibility stage")}</p>
           </div>
         </div>
-        <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-          {requests.length} Requisitions
-        </span>
+        <span className="text-xs font-black px-2.5 py-0.5 rounded-sm bg-purple-50 text-purple-700 border border-purple-200">
+          {requests.length}{$ui("Requisitions")}</span>
       </div>
 
       {requests.length === 0 ? (
-        <div className="py-8 text-center border-2 border-dashed border-gray-200 rounded-2xl">
+        <div className="py-8 text-center border-2 border-dashed border-border rounded-sm">
           <i className="ri-checkbox-circle-line text-3xl text-emerald-500 mb-1" />
-          <p className="text-xs font-bold text-gray-700">No approvals pending!</p>
-          <p className="text-[11px] text-gray-400">You are completely up-to-date on requisition authorizations.</p>
+          <p className="text-xs font-bold text-foreground">{$ui("No approvals pending!")}</p>
+          <p className="text-[11px] text-muted-foreground">{$ui("You are completely up-to-date on requisition authorizations.")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -44,15 +43,15 @@ export const PendingApprovalsList = memo(function PendingApprovalsList({
             return (
               <div
                 key={req.id}
-                className="p-4 rounded-2xl border border-gray-200/80 hover:border-gray-300 hover:shadow-xs transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-4 rounded-sm border border-border hover:border-input hover:shadow-xs transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center text-base font-bold shrink-0">
+                  <div className="w-10 h-10 rounded-sm bg-purple-100 text-purple-800 flex items-center justify-center text-base font-bold shrink-0">
                     <i className="ri-file-list-3-line" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="font-extrabold text-sm text-gray-900 truncate">
+                      <h4 className="font-extrabold text-sm text-foreground truncate">
                         {req.title}
                       </h4>
                       {req.requisition_id && (
@@ -61,25 +60,24 @@ export const PendingApprovalsList = memo(function PendingApprovalsList({
                         </span>
                       )}
                       <span
-                        className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase border ${
+                        className={`text-[9px] font-black px-2 py-0.5 rounded-sm uppercase border ${
                           isUrgent
                             ? "bg-rose-50 text-rose-700 border-rose-200"
-                            : "bg-gray-100 text-gray-700 border-gray-200"
+                            : "bg-muted text-foreground border-border"
                         }`}
                       >
                         {req.urgency}
                       </span>
                     </div>
 
-                    <p className="text-xs text-gray-600 font-medium mt-0.5 truncate">
-                      {req.department} • Headcount: <strong>{req.headcount}</strong> •{" "}
-                      {req.branches?.name || "HR Division"}
+                    <p className="text-xs text-foreground font-medium mt-0.5 truncate">
+                      {req.department}{" "}{$ui("• Headcount:")}{" "}<strong>{req.headcount}</strong> •{" "}
+                      {req.branches?.name || $ui("HR Division")}
                     </p>
 
-                    <div className="flex items-center gap-3 text-[11px] text-gray-400 mt-1 flex-wrap">
+                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1 flex-wrap">
                       <span>
-                        <i className="ri-user-line mr-1" />
-                        Requested by: {req.requested_by_name}
+                        <i className="ri-user-line mr-1" />{$ui("Requested by:")}{req.requested_by_name}
                       </span>
                       <span>
                         <i className="ri-calendar-line mr-1" />
@@ -99,11 +97,9 @@ export const PendingApprovalsList = memo(function PendingApprovalsList({
                   <button
                     type="button"
                     onClick={() => onOpenDecision(req, "approved")}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white text-xs font-bold rounded-sm shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
                   >
-                    <i className="ri-check-line text-sm" />
-                    Review & Decide
-                  </button>
+                    <i className="ri-check-line text-sm" />{$ui("Review & Decide")}</button>
                 </div>
               </div>
             );

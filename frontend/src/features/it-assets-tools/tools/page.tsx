@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useTools } from "./hooks/useTools";
 import { ToolsHeader } from "./components/ToolsHeader";
 import { ToolsFilterBar } from "./components/ToolsFilterBar";
@@ -10,6 +11,7 @@ import { GrantAccessModal } from "./components/modals/GrantAccessModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 
 export default function ToolsPage() {
+  const $ui = useAppUiText();
   const {
     isPartnerBranchBlocked,
     userBranchName,
@@ -90,9 +92,9 @@ export default function ToolsPage() {
 
       {/* Main Tab Views */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-          <div className="w-8 h-8 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-xs font-semibold text-gray-500">Loading tools &amp; permissions catalog...</p>
+        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+          <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading tools & permissions catalog...")}</p>
         </div>
       ) : tab === "tools" ? (
         <>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -194,8 +195,8 @@ export async function commitEmployeeImport({
   });
 
   toast(
-    "Import Completed",
-    `Successfully imported ${inserted?.length || inserts.length} employees into the directory!`,
+    appUiText("Import Completed"),
+    appUiText("Successfully imported {{value0}} employees into the directory!", { value0: (inserted?.length || inserts.length) }),
     "success"
   );
 

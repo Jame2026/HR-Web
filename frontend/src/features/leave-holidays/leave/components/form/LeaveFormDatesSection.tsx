@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useMemo, useEffect } from "react";
 import type { LeaveFormData, LeaveTypeBalanceStats, Employee } from "../../types";
 import {
@@ -53,6 +54,7 @@ export function LeaveFormDatesSection({
   handleSelectSpecialCategory,
   handleSelectMaternityCategory,
 }: LeaveFormDatesSectionProps) {
+  const $ui = useAppUiText();
   // Dynamic active leave types list from Settings filtered by Cambodia Labour Law & employee eligibility
   const activeLeaveTypes = useMemo(() => {
     const list = propLeaveTypes && propLeaveTypes.length > 0 ? propLeaveTypes : getStoredLeaveTypes();
@@ -111,22 +113,19 @@ export function LeaveFormDatesSection({
     <div className="space-y-4 w-full my-4">
       {/* LEAVE TYPE INFO Blue Header */}
       <div>
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-          LEAVE TYPE INFO
-        </h3>
+        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("LEAVE TYPE INFO")}</h3>
       </div>
 
       {/* Row 1: Leave Type */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
-        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-slate-700 dark:text-slate-300 shrink-0">
-          Leave Type <span className="text-rose-500">*</span>
+        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-foreground shrink-0">{$ui("Leave Type")}<span className="text-rose-500">*</span>
         </label>
 
         <div className="w-full max-w-md relative">
           <select
             value={formData.leave_type}
             onChange={handleTypeChange}
-            className="w-full py-1.5 px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
+            className="w-full py-1.5 px-3 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
           >
             {activeLeaveTypes.map((type) => {
               const slug = getLeaveTypeSlug(type);
@@ -134,12 +133,12 @@ export function LeaveFormDatesSection({
               const label = type.name?.includes("(") ? type.name : display.fullName;
               return (
                 <option key={type.id || type.code} value={slug}>
-                  {label}
+                  {$ui(label)}
                 </option>
               );
             })}
           </select>
-          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
             <i className="ri-arrow-down-s-fill text-xs" />
           </div>
         </div>
@@ -170,7 +169,7 @@ export function LeaveFormDatesSection({
         formData={formData}
         setFormData={setFormData}
       />
-      {formData.leave_type === "annual" && annualPreview?.loading && <p className="text-xs text-slate-500">Calculating scheduled leave…</p>}
+      {formData.leave_type === "annual" && annualPreview?.loading && <p className="text-xs text-muted-foreground">{$ui("Calculating scheduled leave…")}</p>}
       {formData.leave_type === "annual" && annualPreview?.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
 
       {/* Show deduction period Button & Breakdown */}

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { parseDeviceFromUserAgent } from "./deviceUserAgent";
 export { parseDeviceFromUserAgent, getDeviceIcon } from "./deviceUserAgent";
 
@@ -62,11 +63,11 @@ export function formatDate(date: Date): string {
 
 export function formatTimeAgo(date: Date): string {
   const diff = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diff < 60) return "Just now";
-  if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))}m ago`;
-  if (diff < 86400) return `${Math.max(1, Math.floor(diff / 3600))}h ago`;
+  if (diff < 60) return appUiText("Just now");
+  if (diff < 3600) return appUiText("{{value0}}m ago", {value0: (Math.max(1, Math.floor(diff / 60)))});
+  if (diff < 86400) return appUiText("{{value0}}h ago", {value0: (Math.max(1, Math.floor(diff / 3600)))});
   const days = Math.floor(diff / 86400);
-  return `${days} ${days === 1 ? "day" : "days"} ago`;
+  return appUiText("{{value0}} {{value1}} ago", {value0: (days),value1: (days === 1 ? "day" : "days")});
 }
 
 function getStorageKey(userIdentifier?: string): string {

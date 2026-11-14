@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -52,7 +53,7 @@ export function useTicketMutations({
         });
       } catch {
         setSavingTicket(false);
-        toast("Error", "Failed to create ticket", "error");
+        toast(appUiText("Error"), appUiText("Failed to create ticket"), "error");
         return;
       }
       setSavingTicket(false);
@@ -63,7 +64,7 @@ export function useTicketMutations({
         requester_name: actorName,
       });
 
-      toast("Ticket Created", "IT incident logged into the helpdesk queue.", "success");
+      toast(appUiText("Ticket Created"), appUiText("IT incident logged into the helpdesk queue."), "success");
       logActivity({
         module: "it",
         action: "created",
@@ -91,11 +92,11 @@ export function useTicketMutations({
       try {
         await api.post(`/it/tickets/${id}/status`, { status });
       } catch {
-        toast("Error", "Failed to update ticket status", "error");
+        toast(appUiText("Error"), appUiText("Failed to update ticket status"), "error");
         return;
       }
 
-      toast("Ticket Updated", `Status marked as ${TICKET_STATUS_CONFIG[status]?.label || status}`, "success");
+      toast(appUiText("Ticket Updated"), appUiText("Status marked as {{value0}}", { value0: (TICKET_STATUS_CONFIG[status]?.label || status) }), "success");
       const t = tickets.find((tk) => tk.id === id);
       logActivity({
         module: "it",
@@ -134,16 +135,16 @@ export function useTicketMutations({
 
   const handleDeleteTicket = useCallback(
     async (ticket: ITTicket) => {
-      if (!confirm(`Move ticket "${ticket.title}" to the Recycle Bin?`)) return;
+      if (!confirm(appUiText("Move ticket \"{{value0}}\" to the Recycle Bin?", { value0: (ticket.title) }))) return;
 
       try {
         await api.delete(`/it/tickets/${ticket.id}`);
       } catch {
-        toast("Error", "Failed to delete ticket", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete ticket"), "error");
         return;
       }
 
-      toast("Ticket Deleted", "Moved to Recycle Bin.", "success");
+      toast(appUiText("Ticket Deleted"), appUiText("Moved to Recycle Bin."), "success");
       logActivity({
         module: "it",
         action: "deleted",

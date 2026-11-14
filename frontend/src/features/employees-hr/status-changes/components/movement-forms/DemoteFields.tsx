@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface Props {
@@ -13,31 +14,29 @@ export const DemoteFields: React.FC<Props> = ({
   demoteReason,
   onDemoteReasonChange,
 }) => {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Reclassified Role <span className="text-rose-500">*</span>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Reclassified Role")}<span className="text-rose-500">*</span>
         </label>
         <input
           type="text"
           required
           value={demoteRole}
-          placeholder="e.g. Junior Operations Associate"
+          placeholder={$ui("e.g. Junior Operations Associate")}
           onChange={(e) => onDemoteRoleChange(e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         />
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Reclassification Justification
-        </label>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Reclassification Justification")}</label>
         <input
           type="text"
           value={demoteReason}
-          placeholder="e.g. Team restructuring or mutual agreement"
+          placeholder={$ui("e.g. Team restructuring or mutual agreement")}
           onChange={(e) => onDemoteReasonChange(e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         />
       </div>
     </div>

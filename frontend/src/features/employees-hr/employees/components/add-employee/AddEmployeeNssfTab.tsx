@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback, useMemo } from "react";
 import type { EmployeeFormState, EmployeeNssfInfo } from "../../types";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -13,6 +15,7 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
   form,
   onChange,
 }: AddEmployeeNssfTabProps) {
+  const $ui = useAppUiText();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -66,9 +69,9 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
         uploaded_at: new Date().toISOString(),
       };
       onChange("payroll_attachments", [...current, newAtt]);
-      toast("Attachment Uploaded", `${file.name} saved successfully.`, "success");
+      toast(appUiText("Attachment Uploaded"), appUiText("{{value0}} saved successfully.", { value0: (file.name) }), "success");
     } catch (err: any) {
-      toast("Upload Failed", err.message || "Could not upload attachment", "error");
+      toast(appUiText("Upload Failed"), err.message || appUiText("Could not upload attachment"), "error");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -78,24 +81,23 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="flex items-center gap-2 pt-1">
-        <label className="inline-flex items-center gap-2 text-xs font-normal text-slate-800 cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 text-xs font-normal text-foreground cursor-pointer select-none">
           <input
             type="checkbox"
             checked={isRegistered}
             onChange={(e) => handleToggleRegister(e.target.checked)}
-            className="w-4 h-4 rounded text-[#253C7D] focus:ring-[#253C7D] border-slate-300 cursor-pointer"
+            className="w-4 h-4 rounded text-primary focus:ring-primary border-input cursor-pointer"
           />
-          <span>Register Nssf</span>
+          <span>{$ui("Register Nssf")}</span>
         </label>
       </div>
 
       {isRegistered && (
-        <div className="space-y-4 pt-2 border-t border-slate-100 animate-in fade-in duration-150">
-          <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">NSSF Details</h3>
+        <div className="space-y-4 pt-2 border-t border-border animate-in fade-in duration-150">
+          <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("NSSF Details")}</h3>
           <div className="space-y-3 max-w-xl">
             <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-              <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">
-                Identity Code <span className="text-rose-500">*</span>
+              <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Identity Code")}<span className="text-rose-500">*</span>
               </label>
               <div className="sm:col-span-2">
                 <input
@@ -103,64 +105,64 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
                   required={isRegistered}
                   value={nssf.identity_code || ""}
                   onChange={(e) => updateNssf("identity_code", e.target.value)}
-                  placeholder="Identity Code of Worker"
-                  className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+                  placeholder={$ui("Identity Code of Worker")}
+                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-              <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Joining Date</label>
+              <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Joining Date")}</label>
               <div className="sm:col-span-2">
                 <DatePickerDMY
                   value={nssf.joining_date || ""}
                   onChange={(iso) => updateNssf("joining_date", iso)}
-                  className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] focus:ring-1 focus:ring-[#253C7D]"
+                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-              <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Wage Type</label>
+              <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Wage Type")}</label>
               <div className="sm:col-span-2">
                 <select
                   value={nssf.monthly_wage_type || "Formula"}
                   onChange={(e) => updateNssf("monthly_wage_type", e.target.value)}
-                  className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
-                  <option value="Formula">Formula</option>
-                  <option value="Gross Salary">Gross Salary</option>
-                  <option value="Net Salary">Net Salary</option>
-                  <option value="Fixed Rate">Fixed Rate</option>
+                  <option value="Formula">{$ui("Formula")}</option>
+                  <option value="Gross Salary">{$ui("Gross Salary")}</option>
+                  <option value="Net Salary">{$ui("Net Salary")}</option>
+                  <option value="Fixed Rate">{$ui("Fixed Rate")}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-              <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Monthly Wage</label>
+              <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Monthly Wage")}</label>
               <div className="sm:col-span-2">
                 <select
                   value={nssf.monthly_wage || "Taxable Salary"}
                   onChange={(e) => updateNssf("monthly_wage", e.target.value)}
-                  className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
-                  <option value="Taxable Salary">Taxable Salary</option>
-                  <option value="Basic Salary">Basic Salary</option>
-                  <option value="Gross Salary">Gross Salary</option>
-                  <option value="Actual Earnings">Actual Earnings</option>
+                  <option value="Taxable Salary">{$ui("Taxable Salary")}</option>
+                  <option value="Basic Salary">{$ui("Basic Salary")}</option>
+                  <option value="Gross Salary">{$ui("Gross Salary")}</option>
+                  <option value="Actual Earnings">{$ui("Actual Earnings")}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
-              <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4 pt-1.5">Remark</label>
+              <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4 pt-1.5">{$ui("Remark")}</label>
               <div className="sm:col-span-2">
                 <textarea
                   rows={2}
                   value={nssf.remark || ""}
                   onChange={(e) => updateNssf("remark", e.target.value)}
-                  placeholder="Remark"
-                  className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#253C7D]"
+                  placeholder={$ui("Remark")}
+                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -169,18 +171,18 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
       )}
 
       {/* ATTACHMENT INFO Section */}
-      <div className="pt-6 border-t border-slate-100 space-y-4">
-        <h3 className="text-xs font-bold text-[#253C7D] uppercase tracking-wider">Attachment Info</h3>
+      <div className="pt-6 border-t border-border space-y-4">
+        <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("Attachment Info")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 max-w-xl">
-          <label className="text-xs font-normal text-slate-700 sm:text-right sm:pr-4">Attachment</label>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Attachment")}</label>
           <div className="sm:col-span-2">
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="w-full border border-dashed border-slate-300 rounded px-4 py-3 flex items-center justify-center gap-2 text-xs text-slate-500 hover:border-[#253C7D] hover:text-[#253C7D] bg-white cursor-pointer transition-colors"
+              className="w-full border border-dashed border-input rounded px-4 py-3 flex items-center justify-center gap-2 text-xs text-muted-foreground hover:border-primary hover:text-primary bg-white cursor-pointer transition-colors"
             >
               <i className="ri-upload-cloud-line text-sm" />
-              <span>{uploading ? "Uploading..." : "Drop file here or "}</span>
-              <span className="text-[#253C7D] font-semibold underline">Browse</span>
+              <span>{uploading ? $ui("Uploading...") : $ui("Drop file here or")}</span>
+              <span className="text-primary font-semibold underline">{$ui("Browse")}</span>
             </div>
             <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
           </div>
@@ -191,10 +193,10 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
             {form.payroll_attachments?.map((att, idx) => (
               <div
                 key={att.url || idx}
-                className="flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700"
+                className="flex items-center justify-between px-2.5 py-1.5 bg-muted border border-border rounded text-xs text-foreground"
               >
                 <div className="flex items-center gap-1.5 truncate">
-                  <i className="ri-file-text-line text-slate-400" />
+                  <i className="ri-file-text-line text-muted-foreground" />
                   <span className="truncate">{att.name}</span>
                 </div>
                 <button
@@ -203,7 +205,7 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
                     const next = (form.payroll_attachments || []).filter((_, i) => i !== idx);
                     onChange("payroll_attachments", next);
                   }}
-                  className="text-slate-400 hover:text-rose-500 ml-2 cursor-pointer"
+                  className="text-muted-foreground hover:text-rose-500 ml-2 cursor-pointer"
                 >
                   <i className="ri-close-line" />
                 </button>

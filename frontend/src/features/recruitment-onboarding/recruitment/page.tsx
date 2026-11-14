@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useCallback, useEffect } from "react";
 import { HireHeader } from "./components/HireHeader";
 import { HireTabsBar } from "./components/HireTabsBar";
@@ -20,6 +21,7 @@ const TAB_ORDER: HireTab[] = [
 ];
 
 export default function HirePage() {
+  const $ui = useAppUiText();
   const h = useHire();
   const offersManager = useOfferLetters(h.actorName, h.loadData);
   const [slideDirection, setSlideDirection] = useState<"right" | "left" | null>(null);
@@ -53,8 +55,8 @@ export default function HirePage() {
   if (h.loading && h.jobs.length === 0 && h.candidates.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#253C7D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-gray-500">Loading recruitment operations...</p>
+        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading recruitment operations...")}</p>
       </div>
     );
   }

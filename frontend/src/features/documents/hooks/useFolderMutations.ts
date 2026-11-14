@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -57,7 +58,7 @@ export function useFolderMutations({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!folderForm.label.trim()) {
-        toast("Validation Error", "Folder name is required.", "error");
+        toast(appUiText("Validation Error"), appUiText("Folder name is required."), "error");
         return;
       }
       setFolderSubmitting(true);
@@ -75,7 +76,7 @@ export function useFolderMutations({
               bg: colorPresetObj.bg,
               parent_id: folderForm.parentId || null,
             });
-          toast("Folder Updated", `Folder "${folderForm.label}" updated.`, "success");
+          toast(appUiText("Folder Updated"), appUiText("Folder \"{{value0}}\" updated.", { value0: (folderForm.label) }), "success");
         } else {
           const slugId =
             folderForm.label
@@ -95,7 +96,7 @@ export function useFolderMutations({
             parent_id: folderForm.parentId || null,
             branch_id: targetBranch,
           });
-          toast("Folder Created", `Folder "${folderForm.label}" created.`, "success");
+          toast(appUiText("Folder Created"), appUiText("Folder \"{{value0}}\" created.", { value0: (folderForm.label) }), "success");
 
           if (folderForm.parentId) {
             setExpandedFolderIds((prev) => new Set([...prev, folderForm.parentId]));
@@ -106,7 +107,7 @@ export function useFolderMutations({
         setShowFolderModal(false);
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save folder", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save folder"), "error");
       } finally {
         setFolderSubmitting(false);
       }
@@ -118,21 +119,21 @@ export function useFolderMutations({
     async (folder: DocumentFolder) => {
       const hasSubfolders = folders.some((f) => f.parent_id === folder.id);
       if (hasSubfolders) {
-        toast("Cannot Delete", "This folder contains subfolders. Please delete or move them first.", "error");
+        toast(appUiText("Cannot Delete"), appUiText("This folder contains subfolders. Please delete or move them first."), "error");
         return;
       }
-      if (!confirm(`Are you sure you want to delete folder "${folder.label}"?`)) return;
+      if (!confirm(appUiText("Are you sure you want to delete folder \"{{value0}}\"?", { value0: (folder.label) }))) return;
 
       try {
         await api.delete(`/document-folders/${encodeURIComponent(folder.id)}`);
 
-        toast("Folder Deleted", `Folder "${folder.label}" removed.`, "success");
+        toast(appUiText("Folder Deleted"), appUiText("Folder \"{{value0}}\" removed.", { value0: (folder.label) }), "success");
         if (activeCategory === folder.id) {
           setActiveCategory("all");
         }
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to delete folder", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to delete folder"), "error");
       }
     },
     [folders, activeCategory, setActiveCategory, loadData]

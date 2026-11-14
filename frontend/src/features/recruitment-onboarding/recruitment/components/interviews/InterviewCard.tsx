@@ -1,7 +1,9 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Interview } from "../../types";
 import { formatScheduleDateTime } from "../../hireUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { CandidateAvatar } from "../ui";
 
 interface InterviewCardProps {
   interview: Interview;
@@ -11,6 +13,11 @@ interface InterviewCardProps {
   canFeedback?: boolean;
 }
 
+const STATUS_STYLES: Record<string, string> = {
+  completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  scheduled: "bg-sky-50 text-sky-700 border-sky-200",
+};
+
 export const InterviewCard = memo(function InterviewCard({
   interview,
   onOpenFeedback,
@@ -18,34 +25,37 @@ export const InterviewCard = memo(function InterviewCard({
   onDelete,
   canFeedback = true,
 }: InterviewCardProps) {
+  const $ui = useAppUiText();
   const isCompleted = interview.status === "completed";
   const isScheduled = interview.status === "scheduled";
+  const candidateName = interview.candidates?.full_name || "Applicant";
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group">
+    <article className="bg-white rounded-sm border border-border p-4 shadow-sm hover:shadow-md hover:border-input transition-all flex flex-col justify-between group">
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
-          <div>
-            <span
-              className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase border ${
-                isCompleted
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : isScheduled
-                  ? "bg-sky-50 text-sky-700 border-sky-200"
-                  : "bg-gray-100 text-gray-600 border-gray-200"
-              }`}
-            >
-              ● {interview.status}
-            </span>
-            <h4 className="font-extrabold text-base text-gray-900 group-hover:text-[#253C7D] transition-colors mt-1 truncate">
-              {interview.candidates?.full_name || "Applicant"}
-            </h4>
-            <p className="text-xs text-gray-400 font-medium truncate">
-              {interview.candidates?.job_postings?.title || "Direct"}
-            </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <CandidateAvatar name={candidateName} size="md" />
+            <div className="min-w-0">
+              <span
+                className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ${STATUS_STYLES[interview.status] || "bg-muted text-foreground border-border"}`}
+              >
+                <span className="w-1.5 h-1.5 rounded-sm bg-current" />
+                {interview.status}
+              </span>
+              <h4 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors mt-1 truncate">
+                {candidateName}
+              </h4>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {interview.candidates?.job_postings?.title || $ui("Direct")}
+              </p>
+            </div>
           </div>
 
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-sm font-bold shrink-0">
+          <span
+            className="w-9 h-9 rounded-sm bg-muted text-muted-foreground flex items-center justify-center text-sm shrink-0"
+            title={interview.type}
+          >
             <i
               className={
                 interview.type === "video"
@@ -55,31 +65,29 @@ export const InterviewCard = memo(function InterviewCard({
                   : "ri-phone-line"
               }
             />
-          </div>
+          </span>
         </div>
 
         {/* Schedule & Duration Information */}
-        <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 text-xs mb-3 space-y-1.5">
-          <div className="flex items-center justify-between text-gray-600">
-            <span className="flex items-center gap-1.5 text-gray-500 font-medium">
-              <i className="ri-time-line text-[#253C7D]" />
-              Schedule:
-            </span>
-            <span className="font-extrabold text-gray-900">
-              {formatScheduleDateTime(interview.scheduled_at)}
+        <div className="px-3 py-2.5 bg-muted rounded-sm border border-border text-xs mb-3 space-y-1.5">
+          <div className="flex items-center justify-between text-foreground gap-2">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <i className="ri-time-line text-primary" />{$ui("Schedule")}</span>
+            <span className="font-semibold text-foreground text-right">
+              {$ui(formatScheduleDateTime(interview.scheduled_at))}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-gray-600">
-            <span className="text-gray-500 font-medium">Duration:</span>
-            <span className="font-bold text-gray-800">{interview.duration_minutes || 60} mins</span>
+          <div className="flex items-center justify-between text-foreground">
+            <span className="text-muted-foreground">{$ui("Duration")}</span>
+            <span className="font-medium text-foreground tabular-nums">{interview.duration_minutes || 60}{" "}{$ui("mins")}</span>
           </div>
 
           {interview.employees && (
-            <div className="flex items-center justify-between text-gray-600">
-              <span className="text-gray-500 font-medium">Interviewer:</span>
-              <span className="font-bold text-gray-800">
-                {formatKhmerFullName(interview.employees)}
+            <div className="flex items-center justify-between text-foreground gap-2">
+              <span className="text-muted-foreground">{$ui("Interviewer")}</span>
+              <span className="font-medium text-foreground text-right">
+                {$ui(formatKhmerFullName(interview.employees))}
               </span>
             </div>
           )}
@@ -87,60 +95,60 @@ export const InterviewCard = memo(function InterviewCard({
 
         {/* Score and Notes if present */}
         {interview.score > 0 && (
-          <div className="flex items-center justify-between p-2.5 bg-emerald-50/60 rounded-xl border border-emerald-100 text-xs mb-3">
-            <span className="text-emerald-800 font-semibold">Evaluation Score:</span>
-            <span className="font-black text-emerald-700">{interview.score} / 5</span>
+          <div className="flex items-center justify-between px-3 py-2 bg-emerald-50/60 rounded-sm border border-emerald-100 text-xs mb-3">
+            <span className="text-emerald-800 font-medium">{$ui("Evaluation score")}</span>
+            <span className="font-semibold text-emerald-700 tabular-nums">{interview.score} / 5</span>
           </div>
         )}
 
         {interview.feedback && (
-          <p className="text-[11px] text-gray-600 bg-slate-50 p-2.5 rounded-xl border border-gray-100 line-clamp-2 mb-3 leading-relaxed">
+          <p className="text-[11px] text-foreground bg-muted p-2.5 rounded-sm border border-border line-clamp-2 mb-3 leading-relaxed">
             "{interview.feedback}"
           </p>
         )}
       </div>
 
       {/* Card Actions */}
-      <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-1.5">
+      <div className="pt-3 border-t border-border flex items-center justify-between gap-1.5">
         {canFeedback ? (
           <button
             onClick={() => onOpenFeedback(interview)}
-            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
               isCompleted
-                ? "text-gray-600 hover:bg-gray-100"
-                : "bg-[#253C7D] text-white hover:bg-[#1E3064] shadow-xs"
+                ? "text-foreground hover:bg-accent border border-border"
+                : "bg-primary text-primary-foreground hover:bg-primary shadow-sm"
             }`}
           >
             <i className="ri-feedback-line" />
-            {isCompleted ? "Edit Feedback" : "Record Feedback"}
+            {isCompleted ? $ui("Edit Feedback") : $ui("Record Feedback")}
           </button>
         ) : (
           <span
-            className="px-2.5 py-1 text-xs font-semibold rounded-xl text-gray-400 bg-gray-50 border border-gray-200/80 flex items-center gap-1.5 cursor-not-allowed select-none"
-            title="Only invited interviewers for this candidate can record feedback"
+            className="px-2.5 py-1.5 text-xs font-medium rounded-sm text-muted-foreground bg-muted border border-border inline-flex items-center gap-1.5 cursor-not-allowed select-none"
+            title={$ui("Only invited interviewers for this candidate can record feedback")}
           >
-            <i className="ri-lock-line text-xs" />
-            Not Invited
-          </span>
+            <i className="ri-lock-line text-xs" />{$ui("Not Invited")}</span>
         )}
 
         <div className="flex items-center gap-1">
           <button
             onClick={() => onEdit(interview)}
-            className="p-1.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-            title="Edit"
+            className="p-2 text-muted-foreground hover:text-foreground hover:bg-accent rounded-sm transition-colors cursor-pointer"
+            title={$ui("Edit")}
+            aria-label={$ui("Edit interview with {{value0}}", { value0: (candidateName) })}
           >
             <i className="ri-edit-line text-sm" />
           </button>
           <button
             onClick={() => onDelete(interview.id)}
-            className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-            title="Delete"
+            className="p-2 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-sm transition-colors cursor-pointer"
+            title={$ui("Delete")}
+            aria-label={$ui("Delete interview with {{value0}}", { value0: (candidateName) })}
           >
             <i className="ri-delete-bin-line text-sm" />
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 });

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { AssetCategoryCardConfig } from "../../constants";
@@ -37,6 +38,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
   onSave,
   initialData,
 }: CreateAssetCategoryModalProps) {
+  const $ui = useAppUiText();
   const [formData, setFormData] = useState<AssetCategoryFormData>(DEFAULT_FORM_DATA);
   const [customType, setCustomType] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -82,19 +84,17 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
 
   const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-md shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-cover-down">
+      <div className="bg-white rounded-md shadow-2xl border border-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-cover-down">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 bg-white flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between">
           <h3 className="text-xs font-bold text-[#3498db] uppercase tracking-wider">
-            {initialData ? "EDIT ASSET CATEGORY" : "CREATE ASSET CATEGORY"}
+            {initialData ? $ui("EDIT ASSET CATEGORY") : $ui("CREATE ASSET CATEGORY")}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
-          >
-            &times;
-          </button>
+            className="w-7 h-7 rounded hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
+          >{$ui("&times;")}</button>
         </div>
 
         {/* Form Body in Standard Uniform 2-Column ERP Grid */}
@@ -120,7 +120,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         </form>
 
         {/* Footer buttons */}
-        <div className="px-6 py-3.5 border-t border-gray-100 flex items-center justify-end gap-2.5 bg-white">
+        <div className="px-6 py-3.5 border-t border-border flex items-center justify-end gap-2.5 bg-white">
           <button
             type="button"
             onClick={handleSubmit}
@@ -128,15 +128,15 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
             className="px-4 py-1.5 rounded bg-[#3498db] hover:bg-[#2980b9] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
           >
             <i className="ri-checkbox-circle-fill text-xs" />
-            <span>Done</span>
+            <span>{$ui("Done")}</span>
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
+            className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
           >
-            <i className="ri-close-fill text-xs text-gray-800" />
-            <span>Cancel</span>
+            <i className="ri-close-fill text-xs text-foreground" />
+            <span>{$ui("Cancel")}</span>
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { formatMonthLabel } from "../payrollUtils";
 
@@ -36,18 +37,19 @@ export const PayrollFilterBar = memo(function PayrollFilterBar({
   setViewMode,
   onNavigateMonth,
 }: PayrollFilterBarProps) {
+  const $ui = useAppUiText();
   const selectedMonthLabel = formatMonthLabel(selectedMonth);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-700 p-4 sm:p-5 shadow-2xs space-y-3.5 mb-6">
+    <div className="bg-white rounded-3xl border border-border p-4 sm:p-5 shadow-2xs space-y-3.5 mb-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Month Selector & Navigation */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-2xl border border-gray-200/60 dark:border-slate-700">
+          <div className="flex items-center bg-muted p-1 rounded-2xl border border-border">
             <button
               onClick={() => onNavigateMonth(-1)}
-              className="w-7 h-7 flex items-center justify-center rounded-xl text-gray-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 hover:text-gray-900 dark:hover:text-white transition-all cursor-pointer"
-              title="Previous Month"
+              className="w-7 h-7 flex items-center justify-center rounded-xl text-muted-foreground hover:bg-white dark:hover:bg-slate-700 hover:text-foreground dark:hover:text-white transition-all cursor-pointer"
+              title={$ui("Previous Month")}
             >
               <i className="ri-arrow-left-s-line text-base" />
             </button>
@@ -58,7 +60,7 @@ export const PayrollFilterBar = memo(function PayrollFilterBar({
                 setSelectedMonth(e.target.value);
                 setPeriodMode("month");
               }}
-              className="px-2.5 py-1 bg-transparent text-xs font-black text-gray-800 dark:text-white focus:outline-none cursor-pointer"
+              className="px-2.5 py-1 bg-transparent text-xs font-black text-foreground focus:outline-none cursor-pointer"
             >
               {availableMonths.map((m) => (
                 <option key={m} value={m} className="dark:bg-slate-900">
@@ -69,81 +71,79 @@ export const PayrollFilterBar = memo(function PayrollFilterBar({
 
             <button
               onClick={() => onNavigateMonth(1)}
-              className="w-7 h-7 flex items-center justify-center rounded-xl text-gray-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 hover:text-gray-900 dark:hover:text-white transition-all cursor-pointer"
-              title="Next Month"
+              className="w-7 h-7 flex items-center justify-center rounded-xl text-muted-foreground hover:bg-white dark:hover:bg-slate-700 hover:text-foreground dark:hover:text-white transition-all cursor-pointer"
+              title={$ui("Next Month")}
             >
               <i className="ri-arrow-right-s-line text-base" />
             </button>
           </div>
 
           {/* Period Mode Toggle */}
-          <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-2xl border border-gray-200/60 dark:border-slate-700 text-xs">
+          <div className="flex items-center bg-muted p-1 rounded-2xl border border-border text-xs">
             <button
               onClick={() => setPeriodMode("month")}
               className={`px-3 py-1 rounded-xl font-bold transition-all cursor-pointer ${
                 periodMode === "month"
-                  ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-300 shadow-2xs font-extrabold"
-                  : "text-gray-500 dark:text-slate-400"
+                  ? "bg-white text-primary dark:text-sky-300 shadow-2xs font-extrabold"
+                  : "text-muted-foreground"
               }`}
             >
-              {selectedMonthLabel}
+              {$ui(selectedMonthLabel)}
             </button>
             <button
               onClick={() => setPeriodMode("all")}
               className={`px-3 py-1 rounded-xl font-bold transition-all cursor-pointer ${
                 periodMode === "all"
-                  ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-300 shadow-2xs font-extrabold"
-                  : "text-gray-500 dark:text-slate-400"
+                  ? "bg-white text-primary dark:text-sky-300 shadow-2xs font-extrabold"
+                  : "text-muted-foreground"
               }`}
-            >
-              All Periods
-            </button>
+            >{$ui("All Periods")}</button>
           </div>
         </div>
 
         {/* View Switcher: Table vs Cards */}
-        <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-xl border border-gray-200/60 dark:border-slate-700 self-end lg:self-auto">
+        <div className="flex items-center bg-muted p-1 rounded-xl border border-border self-end lg:self-auto">
           <button
             onClick={() => setViewMode("table")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               viewMode === "table"
-                ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-300 shadow-xs"
-                : "text-gray-500 dark:text-slate-400"
+                ? "bg-white text-primary dark:text-sky-300 shadow-xs"
+                : "text-muted-foreground"
             }`}
           >
             <i className="ri-table-line" />
-            <span className="hidden sm:inline">Table</span>
+            <span className="hidden sm:inline">{$ui("Table")}</span>
           </button>
           <button
             onClick={() => setViewMode("cards")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               viewMode === "cards"
-                ? "bg-white dark:bg-slate-700 text-[#253C7D] dark:text-sky-300 shadow-xs"
-                : "text-gray-500 dark:text-slate-400"
+                ? "bg-white text-primary dark:text-sky-300 shadow-xs"
+                : "text-muted-foreground"
             }`}
           >
             <i className="ri-grid-line" />
-            <span className="hidden sm:inline">Cards</span>
+            <span className="hidden sm:inline">{$ui("Cards")}</span>
           </button>
         </div>
       </div>
 
       {/* Filter Row: Search & Dropdowns */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100 dark:border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border">
         {/* Search */}
         <div className="relative">
-          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500 text-sm" />
+          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search employee, role, or month..."
-            className="w-full pl-9 pr-8 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-[#253C7D] font-medium"
+            placeholder={$ui("Search employee, role, or month...")}
+            className="w-full pl-9 pr-8 py-2 bg-muted border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-primary font-medium"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <i className="ri-close-circle-fill text-xs" />
             </button>
@@ -154,9 +154,9 @@ export const PayrollFilterBar = memo(function PayrollFilterBar({
         <select
           value={filterDepartment}
           onChange={(e) => setFilterDepartment(e.target.value)}
-          className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs text-gray-700 dark:text-slate-200 font-bold focus:outline-none focus:border-[#253C7D] cursor-pointer"
+          className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-bold focus:outline-none focus:border-primary cursor-pointer"
         >
-          <option value="all">All Departments</option>
+          <option value="all">{$ui("All Departments")}</option>
           {departments.map((d) => (
             <option key={d} value={d}>
               {d}
@@ -168,12 +168,12 @@ export const PayrollFilterBar = memo(function PayrollFilterBar({
         <select
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
-          className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs text-gray-700 dark:text-slate-200 font-bold focus:outline-none focus:border-[#253C7D] cursor-pointer"
+          className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground font-bold focus:outline-none focus:border-primary cursor-pointer"
         >
-          <option value="all">All Statuses</option>
-          <option value="paid">Paid</option>
-          <option value="processed">Processed</option>
-          <option value="pending">Pending</option>
+          <option value="all">{$ui("All Statuses")}</option>
+          <option value="paid">{$ui("Paid")}</option>
+          <option value="processed">{$ui("Processed")}</option>
+          <option value="pending">{$ui("Pending")}</option>
         </select>
       </div>
     </div>

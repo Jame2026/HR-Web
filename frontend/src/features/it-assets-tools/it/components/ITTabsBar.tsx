@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ITTabType } from "../types";
 
@@ -18,6 +19,7 @@ export const ITTabsBar = memo(function ITTabsBar({
   stationeryItemsCount,
   pendingRequestsCount = 0,
 }: ITTabsBarProps) {
+  const $ui = useAppUiText();
   const tabs = [
     { key: "assets" as const, label: "Hardware & Asset Register", icon: "ri-macbook-line", count: assetsCount },
     { key: "categories" as const, label: "Asset Category", icon: "ri-folders-line", count: 8 },
@@ -33,7 +35,7 @@ export const ITTabsBar = memo(function ITTabsBar({
   ];
 
   return (
-    <div className="flex items-center gap-2 border-b border-gray-200/80 mb-6 overflow-x-auto no-scrollbar pb-px">
+    <div className="flex items-center gap-2 border-b border-border mb-6 overflow-x-auto no-scrollbar pb-px">
       {tabs.map((t) => {
         const isActive = activeTab === t.key;
         return (
@@ -42,16 +44,16 @@ export const ITTabsBar = memo(function ITTabsBar({
             onClick={() => setActiveTab(t.key)}
             className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
               isActive
-                ? "border-[#253C7D] text-[#253C7D]"
-                : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
             }`}
           >
             <i className={`${t.icon} text-base`} />
-            <span>{t.label}</span>
+            <span>{$ui(t.label)}</span>
             {t.count !== null && (
               <span
                 className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                  isActive ? "bg-[#253C7D]/10 text-[#253C7D]" : "bg-gray-100 text-gray-600"
+                  isActive ? "bg-primary/10 text-primary" : "bg-muted text-foreground"
                 }`}
               >
                 {t.count}

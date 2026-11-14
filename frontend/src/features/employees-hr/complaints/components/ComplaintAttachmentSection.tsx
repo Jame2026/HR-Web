@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useRef, useState } from "react";
 import type { ComplaintFormState } from "../types";
 import { WarningFileViewerModal } from "@/features/employees-hr/warnings/components/WarningFileViewerModal";
@@ -13,6 +14,7 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
   setForm,
   onUploadDocument,
 }: ComplaintAttachmentSectionProps) {
+  const $ui = useAppUiText();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -41,15 +43,11 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
 
   return (
     <div className="pt-2">
-      <div className="text-sm font-bold text-[#253C7D] uppercase tracking-wide">
-        ATTACHMENT INFO
-      </div>
-      <div className="border-b border-slate-200 mt-2 mb-6" />
+      <div className="text-sm font-bold text-primary uppercase tracking-wide">{$ui("ATTACHMENT INFO")}</div>
+      <div className="border-b border-border mt-2 mb-6" />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-        <label className="sm:w-52 text-xs font-semibold text-slate-700 sm:text-right">
-          Attachment
-        </label>
+        <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Attachment")}</label>
         <div className="flex-1 max-w-2xl">
           <input
             type="file"
@@ -74,25 +72,23 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
             onClick={() => !uploading && fileInputRef.current?.click()}
             className={`border border-dashed rounded px-4 py-2.5 text-xs cursor-pointer transition-colors flex items-center justify-center gap-2 ${
               dragOver
-                ? "border-[#253C7D] bg-slate-50"
-                : "border-slate-300 hover:border-slate-400 bg-white"
+                ? "border-primary bg-muted"
+                : "border-input hover:border-slate-400 bg-white"
             }`}
           >
             {uploading ? (
-              <div className="flex items-center gap-2 text-slate-500 font-medium">
-                <div className="w-3.5 h-3.5 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin" />
-                <span>Uploading to AWS S3...</span>
+              <div className="flex items-center gap-2 text-muted-foreground font-medium">
+                <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <span>{$ui("Uploading to AWS S3...")}</span>
               </div>
             ) : (
               <>
-                <i className="ri-upload-cloud-line text-sm text-slate-400" />
-                <span className="text-slate-600">Drop file here or</span>
-                <span className="text-[#253C7D] font-semibold hover:underline">
-                  Browse
-                </span>
+                <i className="ri-upload-cloud-line text-sm text-muted-foreground" />
+                <span className="text-foreground">{$ui("Drop file here or")}</span>
+                <span className="text-primary font-semibold hover:underline">{$ui("Browse")}</span>
 
                 {form.attachment_url && (
-                  <span className="ml-2 font-semibold text-slate-800 flex items-center gap-1.5">
+                  <span className="ml-2 font-semibold text-foreground flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -103,9 +99,9 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
                         });
                       }}
                       className="text-sky-700 hover:underline max-w-[200px] truncate"
-                      title="Click to view file"
+                      title={$ui("Click to view file")}
                     >
-                      ({form.attachment_name || "Attached File"})
+                      ({form.attachment_name || $ui("Attached File")})
                     </button>
                     <button
                       type="button"
@@ -118,7 +114,7 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
                         }));
                       }}
                       className="text-rose-500 hover:text-rose-700 p-0.5"
-                      title="Remove attachment"
+                      title={$ui("Remove attachment")}
                     >
                       <i className="ri-close-line text-xs" />
                     </button>

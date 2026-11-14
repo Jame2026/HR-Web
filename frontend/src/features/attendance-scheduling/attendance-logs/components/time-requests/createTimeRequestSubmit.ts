@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import type { Dispatch, SetStateAction, SubmitEvent } from "react";
 import type { Employee } from "../../types";
 import { createTimeRequest } from "../../services/timeRequestService";
@@ -27,7 +28,7 @@ type SubmitProps = Readonly<Props>;
 
 function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover }: SubmitProps): string | null {
   if (!canCreateTimeRequest) {
-    toast("Access Denied", "Employees cannot create Time Requests. Please contact HR.", "error");
+    toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
     return null;
   }
 
@@ -35,23 +36,23 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
     const message = isSelfRequest
       ? "No employee profile is linked to your account. Please contact HR."
       : "Please select an employee.";
-    toast("Validation Error", message, "error");
+    toast(appUiText("Validation Error"), message, "error");
     return null;
   }
 
   if (rows.length === 0) {
-    toast("Validation Error", "Please add at least one date in Time Request Info via 'Browse'.", "error");
+    toast(appUiText("Validation Error"), appUiText("Please add at least one date in Time Request Info via 'Browse'."), "error");
     return null;
   }
 
   const approverId = assignedApprover?.id;
   if (!approverId) {
-    toast("Approver Required", "No supervisor or approver found for this employee.", "error");
+    toast(appUiText("Approver Required"), appUiText("No supervisor or approver found for this employee."), "error");
     return null;
   }
 
   if (approverId === selectedEmployeeId) {
-    toast("Invalid Approver", "Target employee strictly cannot approve their own time request.", "error");
+    toast(appUiText("Invalid Approver"), appUiText("Target employee strictly cannot approve their own time request."), "error");
     return null;
   }
 
@@ -112,14 +113,14 @@ async function submitTimeRequest(props: SubmitProps): Promise<void> {
     await submitRows(props, approverId, attachmentUrl, attachmentName);
 
     toast(
-      "Time Request Created",
-      `Created ${props.rows.length} time adjustment request(s) queued for confirmation.`,
+      appUiText("Time Request Created"),
+      appUiText("Created {{value0}} time adjustment request(s) queued for confirmation.", { value0: (props.rows.length) }),
       "success"
     );
     props.onSuccess();
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to create time requests.";
-    toast("Submission Failed", message, "error");
+    toast(appUiText("Submission Failed"), message, "error");
   } finally {
     props.setSubmitting(false);
   }

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useMemo, memo } from "react";
 import type { Employee, Task } from "@/features/missions";
 import { CellLeaveEmployeeCard } from "@/features/attendance-scheduling";
@@ -71,6 +72,7 @@ export const TaskOutsideWorkMissionForm = memo(function TaskOutsideWorkMissionFo
   attachmentFile,
   setAttachmentFile,
 }: TaskOutsideWorkMissionFormProps) {
+  const $ui = useAppUiText();
   const selectedEmployee = useMemo(
     () => employees.find((e) => e.id === primaryEmpId) || null,
     [employees, primaryEmpId]
@@ -108,28 +110,25 @@ export const TaskOutsideWorkMissionForm = memo(function TaskOutsideWorkMissionFo
   }, [selectedEmployee]);
 
   return (
-    <div className="space-y-6 text-xs text-gray-700 dark:text-slate-300">
+    <div className="space-y-6 text-xs text-foreground">
       {/* SECTION 1: EMPLOYEE INFO */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-          EMPLOYEE INFO
-        </h3>
+        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-            Employee Name <span className="text-rose-500">*</span>
+          <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("Employee Name")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-9">
             <select
               value={primaryEmpId}
               onChange={(e) => setPrimaryEmpId(e.target.value)}
               required
-              className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
+              className="w-full px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
             >
-              <option value="">Select Employee...</option>
+              <option value="">{$ui("Select Employee...")}</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {e.last_name} {e.first_name} ({(e as any).employee_code || (e as any).biometric_user_id || "No Code"})
+                  {e.last_name} {e.first_name} ({(e as any).employee_code || (e as any).biometric_user_id || $ui("No Code")})
                 </option>
               ))}
             </select>

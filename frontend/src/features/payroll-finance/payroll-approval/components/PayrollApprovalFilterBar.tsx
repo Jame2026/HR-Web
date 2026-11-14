@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { DEPARTMENTS } from "../constants";
 
@@ -34,22 +35,23 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
   setDeptFilter,
   periods,
 }: PayrollApprovalFilterBarProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 shadow-2xs mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+    <div className="bg-white rounded-2xl border border-border p-3.5 shadow-2xs mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200/60">
+        <div className="flex items-center bg-muted p-1 rounded-xl border border-border">
           <button
             onClick={() => setTab("pending")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              tab === "pending" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+              tab === "pending" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <i className="ri-time-line text-sm" />
-            <span>Pending Authorization</span>
+            <span>{$ui("Pending Authorization")}</span>
             <span
               className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold leading-none ${
-                tab === "pending" ? "bg-[#253C7D]/10 text-[#253C7D]" : "bg-gray-200 text-gray-600"
+                tab === "pending" ? "bg-primary/10 text-primary" : "bg-muted text-foreground"
               }`}
             >
               {pendingCount}
@@ -59,14 +61,14 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
           <button
             onClick={() => setTab("approved")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              tab === "approved" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+              tab === "approved" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <i className="ri-checkbox-circle-line text-sm text-emerald-600" />
-            <span>Ready for Disbursement</span>
+            <span>{$ui("Ready for Disbursement")}</span>
             <span
               className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold leading-none ${
-                tab === "approved" ? "bg-emerald-100 text-emerald-700" : "bg-gray-200 text-gray-600"
+                tab === "approved" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-foreground"
               }`}
             >
               {approvedCount}
@@ -76,14 +78,14 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
           <button
             onClick={() => setTab("history")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              tab === "history" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+              tab === "history" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <i className="ri-history-line text-sm" />
-            <span>Approval History</span>
+            <span>{$ui("Approval History")}</span>
             <span
               className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold leading-none ${
-                tab === "history" ? "bg-[#253C7D]/10 text-[#253C7D]" : "bg-gray-200 text-gray-600"
+                tab === "history" ? "bg-primary/10 text-primary" : "bg-muted text-foreground"
               }`}
             >
               {historyCount}
@@ -93,14 +95,14 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
           <button
             onClick={() => setTab("itemized")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              tab === "itemized" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+              tab === "itemized" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <i className="ri-list-check-2 text-sm text-[#253C7D]" />
-            <span>Itemized Records</span>
+            <i className="ri-list-check-2 text-sm text-primary" />
+            <span>{$ui("Itemized Records")}</span>
             <span
               className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold leading-none ${
-                tab === "itemized" ? "bg-[#253C7D]/15 text-[#253C7D]" : "bg-gray-200 text-gray-600"
+                tab === "itemized" ? "bg-primary/15 text-primary" : "bg-muted text-foreground"
               }`}
             >
               {itemizedCount}
@@ -111,11 +113,11 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
             <button
               onClick={() => setTab("create")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                tab === "create" ? "bg-white text-[#253C7D] shadow-xs" : "text-gray-500 hover:text-gray-800"
+                tab === "create" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <i className="ri-add-line text-sm" />
-              <span>Create Run</span>
+              <span>{$ui("Create Run")}</span>
             </button>
           )}
         </div>
@@ -126,18 +128,18 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Live Search */}
           <div className="relative w-full sm:w-52">
-            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search runs or records..."
-              className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium"
+              placeholder={$ui("Search runs or records...")}
+              className="w-full pl-8 pr-7 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <i className="ri-close-circle-fill text-xs" />
               </button>
@@ -148,9 +150,9 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
           <select
             value={periodFilter}
             onChange={(e) => setPeriodFilter(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-bold focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-bold focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Periods</option>
+            <option value="all">{$ui("All Periods")}</option>
             {periods
               .filter((p) => p !== "all")
               .map((p) => (
@@ -164,7 +166,7 @@ export const PayrollApprovalFilterBar = memo(function PayrollApprovalFilterBar({
           <select
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-bold focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-bold focus:outline-none focus:border-primary cursor-pointer"
           >
             {DEPARTMENTS.map((d) => (
               <option key={d} value={d === "All Departments" ? "all" : d}>

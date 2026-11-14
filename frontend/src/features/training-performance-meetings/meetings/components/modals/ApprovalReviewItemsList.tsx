@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface ApprovalReviewItemsListProps {
@@ -17,6 +18,7 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
   declinedRef,
   onToggleRef,
 }: ApprovalReviewItemsListProps) {
+  const $ui = useAppUiText();
   const allReqs = [...approvedReqs, ...declinedReqs];
   const allRef = [...approvedRef, ...declinedRef];
 
@@ -24,10 +26,9 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
     <>
       {allReqs.length > 0 && (
         <div>
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Requested Equipment ({allReqs.length})
+          <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Requested Equipment (")}{allReqs.length})
           </label>
-          <div className="space-y-1 bg-gray-50/70 p-2.5 rounded-2xl border border-gray-100">
+          <div className="space-y-1 bg-muted p-2.5 rounded-2xl border border-border">
             {allReqs.map((item) => {
               const isApproved = approvedReqs.includes(item);
               return (
@@ -38,12 +39,12 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
                   className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-colors ${
                     isApproved
                       ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      : "bg-gray-100 text-gray-400 line-through"
+                      : "bg-muted text-muted-foreground line-through"
                   }`}
                 >
                   <span>{item}</span>
                   <span className="text-[10px] font-bold">
-                    {isApproved ? "✓ Approved" : "✕ Declined"}
+                    {isApproved ? $ui("✓ Approved") : $ui("✕ Declined")}
                   </span>
                 </button>
               );
@@ -54,10 +55,9 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
 
       {allRef.length > 0 && (
         <div>
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Refreshments ({allRef.length})
+          <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Refreshments (")}{allRef.length})
           </label>
-          <div className="space-y-1 bg-gray-50/70 p-2.5 rounded-2xl border border-gray-100">
+          <div className="space-y-1 bg-muted p-2.5 rounded-2xl border border-border">
             {allRef.map((item) => {
               const isApproved = approvedRef.includes(item);
               return (
@@ -68,12 +68,12 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
                   className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-colors ${
                     isApproved
                       ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      : "bg-gray-100 text-gray-400 line-through"
+                      : "bg-muted text-muted-foreground line-through"
                   }`}
                 >
                   <span>{item}</span>
                   <span className="text-[10px] font-bold">
-                    {isApproved ? "✓ Approved" : "✕ Declined"}
+                    {isApproved ? $ui("✓ Approved") : $ui("✕ Declined")}
                   </span>
                 </button>
               );

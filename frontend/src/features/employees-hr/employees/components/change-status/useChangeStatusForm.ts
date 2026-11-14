@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/features/auth";
 import { toast } from "@/components/Toast";
@@ -167,7 +168,7 @@ export function useChangeStatusForm({
         dbWorkLocations: masterData.dbWorkLocations,
         user,
       });
-      toast("Success", `Status change recorded for ${formatKhmerFullName(selectedEmployee)}`, "success");
+      toast(appUiText("Success"), appUiText("Status change recorded for {{value0}}", { value0: (formatKhmerFullName(selectedEmployee)) }), "success");
       onSuccess?.();
       onClose();
     } catch (err: any) {

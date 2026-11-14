@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface BranchStatsRowProps {
@@ -11,6 +12,7 @@ export const BranchStatsRow = memo(function BranchStatsRow({
   activeBranches,
   totalEmployees,
 }: BranchStatsRowProps) {
+  const $ui = useAppUiText();
   const stats = [
     { label: "Total BU", value: totalBranches, icon: "ri-building-2-line", color: "#253C7D" },
     { label: "Active", value: activeBranches, icon: "ri-checkbox-circle-line", color: "#059669" },
@@ -26,10 +28,10 @@ export const BranchStatsRow = memo(function BranchStatsRow({
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-6">
       {stats.map((s) => (
-        <div key={s.label} className="bg-white border border-gray-200/80 rounded-2xl shadow-2xs p-4">
+        <div key={s.label} className="bg-white border border-border rounded-2xl shadow-2xs p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider truncate pr-2">
-              {s.label}
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider truncate pr-2">
+              {$ui(s.label)}
             </span>
             <div
               className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center"
@@ -38,7 +40,7 @@ export const BranchStatsRow = memo(function BranchStatsRow({
               <i className={`${s.icon} text-sm`} />
             </div>
           </div>
-          <p className="text-xl font-black text-gray-900 mt-2">{s.value}</p>
+          <p className="text-xl font-black text-foreground mt-2">{s.value}</p>
         </div>
       ))}
     </div>

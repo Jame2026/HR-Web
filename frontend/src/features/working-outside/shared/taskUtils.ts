@@ -1,3 +1,5 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
+import { getUiLocale } from "@/i18n/locale";
 import { notify } from "@/lib/notify";
 import type { Task, TaskActivity, Employee } from "@/features/missions";
 
@@ -13,14 +15,14 @@ export const prettyValue = (v: string | null) =>
 
 export const formatRelative = (ts: string) => {
   const diff = Date.now() - new Date(ts).getTime();
-  if (diff < 60000) return "just now";
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (diff < 60000) return appUiText("just now");
+  if (diff < 3600000) return appUiText("{{value0}}m ago", {value0: (Math.floor(diff / 60000))});
+  if (diff < 86400000) return appUiText("{{value0}}h ago", {value0: (Math.floor(diff / 3600000))});
+  return new Date(ts).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 };
 
 export const formatExact = (ts: string) =>
-  new Date(ts).toLocaleString("en-US", {
+  new Date(ts).toLocaleString(getUiLocale("en-US"), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -58,7 +60,7 @@ export const formatMonthDay = (v: string | null) => {
   if (!v) return "";
   const d = new Date(`${v}T00:00:00`);
   if (isNaN(d.getTime())) return v;
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 };
 
 export const formatDueDate = (v: string | null) => {
@@ -71,7 +73,7 @@ export const formatDueDate = (v: string | null) => {
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tomStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
   if (v === tomStr) return "Tomorrow";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 };
 
 export interface SubtaskInfo {
@@ -174,7 +176,7 @@ export const formatSubtasksToDescription = (
 };
 
 export const formatShortDate = (ts: string) =>
-  new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  new Date(ts).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", year: "numeric" });
 
 export const fmtDuration = (from: string, to: string | null) => {
   const ms = (to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime();

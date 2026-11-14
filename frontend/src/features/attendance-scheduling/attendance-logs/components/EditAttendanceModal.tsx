@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 import type { AttendanceRecord, WorkLocation } from "../types";
 import { STATUS_CONFIG } from "../constants";
@@ -22,6 +23,7 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
   onClose,
   onSubmit,
 }: EditAttendanceModalProps) {
+  const $ui = useAppUiText();
   if (!editingRecord || !canManage) return null;
 
   return (
@@ -30,18 +32,18 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
       onClick={() => !saving && onClose()}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100/80 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
+        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-gray-100 bg-white flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center font-bold text-sm">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
               <i className="ri-edit-line" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-gray-900">Edit Attendance Record</h3>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                {getAttendanceEmployeeName(editingRecord.employees)} · {editingRecord.date}
+              <h3 className="text-base font-bold text-foreground">{$ui("Edit Attendance Record")}</h3>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {$ui(getAttendanceEmployeeName(editingRecord.employees))} · {editingRecord.date}
               </p>
             </div>
           </div>
@@ -49,7 +51,7 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -57,9 +59,7 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
 
         <form onSubmit={onSubmit} className="p-5 sm:p-6 space-y-4">
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Status
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Status")}</label>
             <select
               value={editingRecord.status}
               onChange={(e) =>
@@ -68,11 +68,11 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
                   status: e.target.value as any,
                 })
               }
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
             >
               {Object.entries(STATUS_CONFIG).filter(([k]) => k !== "present").map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v.label}
+                  {$ui(v.label)}
                 </option>
               ))}
             </select>
@@ -80,25 +80,21 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
 
           <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Check In Time
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Check In Time")}</label>
               <input
                 type="time"
                 value={editingRecord.clock_in || ""}
                 onChange={(e) => setEditingRecord({ ...editingRecord, clock_in: e.target.value })}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
               />
             </div>
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Check Out Time
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Check Out Time")}</label>
               <input
                 type="time"
                 value={editingRecord.clock_out || ""}
                 onChange={(e) => setEditingRecord({ ...editingRecord, clock_out: e.target.value })}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -106,9 +102,7 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
 
           {editingRecord.status === "late" && (
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Minutes Late
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Minutes Late")}</label>
               <input
                 type="number"
                 min={0}
@@ -116,7 +110,7 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
                 onChange={(e) =>
                   setEditingRecord({ ...editingRecord, late_minutes: parseInt(e.target.value) || 0 })
                 }
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
               />
             </div>
           )}
@@ -124,21 +118,19 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
           {/* Work Site */}
           {workLocations.length > 0 && (
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                <i className="ri-building-2-line mr-1" />
-                Work Site
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                <i className="ri-building-2-line mr-1" />{$ui("Work Site")}</label>
               <select
                 value={editingRecord.work_location_id || ""}
                 onChange={(e) =>
                   setEditingRecord({ ...editingRecord, work_location_id: e.target.value || null })
                 }
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="">— Not specified —</option>
+                <option value="">{$ui("— Not specified —")}</option>
                 {workLocations.map((wl) => (
                   <option key={wl.id} value={wl.id}>
-                    {wl.name}{wl.is_default ? " (Default)" : ""}{wl.work_start_time ? ` · ${wl.work_start_time.slice(0, 5)}–${wl.work_end_time ? wl.work_end_time.slice(0, 5) : ""}` : ""}
+                    {wl.name}{wl.is_default ? $ui("(Default)") : ""}{wl.work_start_time ? $ui("· {{value0}}–{{value1}}", { value0: (wl.work_start_time.slice(0, 5)), value1: (wl.work_end_time ? wl.work_end_time.slice(0, 5) : "") }) : ""}
                   </option>
                 ))}
               </select>
@@ -146,31 +138,27 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
           )}
 
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Notes
-            </label>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Notes")}</label>
             <textarea
               rows={2}
               value={editingRecord.notes || ""}
               onChange={(e) => setEditingRecord({ ...editingRecord, notes: e.target.value })}
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-bold text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
-              {saving ? "Saving..." : "Update Record"}
+              {saving ? $ui("Saving...") : $ui("Update Record")}
             </button>
           </div>
         </form>

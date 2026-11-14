@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -38,7 +39,7 @@ export function useDisciplinaryMutations({
         `${effectiveWarningType.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())} - ${effectiveWarningDate}`;
 
       if (!record.employee_id) {
-        toast("Validation Error", "Please select an employee.", "error");
+        toast(appUiText("Validation Error"), appUiText("Please select an employee."), "error");
         return false;
       }
 
@@ -61,7 +62,7 @@ export function useDisciplinaryMutations({
             uploadedDocName = s3Item.name;
           } catch (uploadErr) {
             console.error("Warning attachment upload to AWS S3 failed:", uploadErr);
-            toast("Attachment Error", "Failed to upload document file to AWS S3.", "error");
+            toast(appUiText("Attachment Error"), appUiText("Failed to upload document file to AWS S3."), "error");
           }
         }
 
@@ -100,7 +101,7 @@ export function useDisciplinaryMutations({
         const { error } = await query;
         if (error) throw error;
 
-        toast(isEdit ? "Record Updated" : "Record Created", `Disciplinary record for ${emp?.first_name || "Employee"} saved.`, "success");
+        toast(isEdit ? appUiText("Record Updated") : appUiText("Record Created"), appUiText("Disciplinary record for {{value0}} saved.", { value0: (emp?.first_name || "Employee") }), "success");
         await logActivity({
           module: "disciplinary",
           action: isEdit ? "updated" : "created",
@@ -114,7 +115,7 @@ export function useDisciplinaryMutations({
         await fetchData();
         return true;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save record", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save record"), "error");
         return false;
       } finally {
         setSaving(false);
@@ -125,13 +126,13 @@ export function useDisciplinaryMutations({
 
   const handleVoidRecord = useCallback(
     async (record: DisciplinaryRecord) => {
-      if (!confirm(`Are you sure you want to void this employee warning?`)) return;
+      if (!confirm(appUiText("Are you sure you want to void this employee warning?"))) return;
       try {
         const { error } = await recordTable("disciplinary_records").update({ status: "voided" }).eq("id", record.id);
         if (error) {
           await recordTable("disciplinary_records").update({ status: "closed", remark: `${record.remark || ""} [VOIDED]`.trim() }).eq("id", record.id);
         }
-        toast("Warning Voided", "Employee warning has been voided.", "success");
+        toast(appUiText("Warning Voided"), appUiText("Employee warning has been voided."), "success");
         await logActivity({
           module: "disciplinary",
           action: "updated",
@@ -143,7 +144,7 @@ export function useDisciplinaryMutations({
         });
         await fetchData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to void warning", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to void warning"), "error");
       }
     },
     [actorName, roleName, fetchData]
@@ -151,13 +152,13 @@ export function useDisciplinaryMutations({
 
   const handleDeleteRecord = useCallback(
     async (record: DisciplinaryRecord) => {
-      if (!confirm(`Are you sure you want to delete this employee warning?`)) return;
+      if (!confirm(appUiText("Are you sure you want to delete this employee warning?"))) return;
       try {
         const { error } = await recordTable("disciplinary_records")
           .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
           .eq("id", record.id);
         if (error) throw error;
-        toast("Record Deleted", `Warning "${record.title || record.warning_type}" deleted.`, "success");
+        toast(appUiText("Record Deleted"), appUiText("Warning \"{{value0}}\" deleted.", { value0: (record.title || record.warning_type) }), "success");
         await logActivity({
           module: "disciplinary",
           action: "deleted",
@@ -170,7 +171,7 @@ export function useDisciplinaryMutations({
         setSelectedRecord(null);
         await fetchData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to delete record", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to delete record"), "error");
       }
     },
     [actorName, roleName, setSelectedRecord, fetchData]

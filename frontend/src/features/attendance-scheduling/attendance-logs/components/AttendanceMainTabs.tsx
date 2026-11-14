@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { usePermissions } from "@/features/auth";
 
@@ -10,6 +11,7 @@ export const AttendanceMainTabs = memo(function AttendanceMainTabs({
   activeMainTab,
   setActiveMainTab,
 }: Props) {
+  const $ui = useAppUiText();
   const { can, isSuperAdmin } = usePermissions();
 
   const allTabs: Array<{
@@ -28,7 +30,7 @@ export const AttendanceMainTabs = memo(function AttendanceMainTabs({
   const tabs = allTabs.filter((t) => isSuperAdmin || can(t.module));
 
   return (
-    <div className="inline-flex bg-gray-100 dark:bg-slate-800 p-1 rounded-xl border border-gray-200/80 dark:border-slate-700 overflow-x-auto max-w-full">
+    <div className="inline-flex bg-muted p-1 rounded-xl border border-border overflow-x-auto max-w-full">
       {tabs.map((tab) => {
         const isActive = activeMainTab === tab.id;
         return (
@@ -38,12 +40,12 @@ export const AttendanceMainTabs = memo(function AttendanceMainTabs({
             onClick={() => setActiveMainTab(tab.id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 ${
               isActive
-                ? "bg-[#253C7D] text-white shadow-xs"
-                : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-foreground hover:text-foreground dark:hover:text-white"
             }`}
           >
             <i className={`${tab.icon} text-xs`} />
-            {tab.label}
+            {$ui(tab.label)}
           </button>
         );
       })}

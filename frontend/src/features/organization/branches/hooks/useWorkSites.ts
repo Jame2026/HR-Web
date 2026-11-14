@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -68,7 +69,7 @@ export function useWorkSites(branchId?: string) {
     try { setSites(await api.get<WorkSite[]>(`/reference/work-locations${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ""}`)); }
     catch (error) {
       console.error("Error fetching work sites:", error);
-      toast("Could not load sites", error instanceof Error ? error.message : "Please try again.", "error");
+      toast(appUiText("Could not load sites"), error instanceof Error ? error.message : appUiText("Please try again."), "error");
     }
     finally { setSitesLoading(false); }
   }, [branchId]);
@@ -88,13 +89,13 @@ export function useWorkSites(branchId?: string) {
       let targetSiteId = selectedSite?.id;
       if (selectedSite && (currentView === "edit" || currentView === "create")) {
         try { await api.put(`/reference/work-locations/${encodeURIComponent(selectedSite.id)}`, fullPayload); }
-        catch (error) { setSavingSite(false); return toast("Error", error instanceof Error ? error.message : "Could not update site", "error"); }
-        toast("Saved", `"${formData.name}" updated successfully`, "success");
+        catch (error) { setSavingSite(false); return toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not update site"), "error"); }
+        toast(appUiText("Saved"), appUiText("\"{{value0}}\" updated successfully", { value0: (formData.name) }), "success");
       } else {
         const isFirst = sites.length === 0;
         try { const created = await api.post<WorkSite>("/reference/work-locations", { ...fullPayload, is_default: isFirst }); targetSiteId = created.id; }
-        catch (error) { setSavingSite(false); return toast("Error", error instanceof Error ? error.message : "Could not create site", "error"); }
-        toast("Created", `"${formData.name}" created successfully`, "success");
+        catch (error) { setSavingSite(false); return toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not create site"), "error"); }
+        toast(appUiText("Created"), appUiText("\"{{value0}}\" created successfully", { value0: (formData.name) }), "success");
       }
 
       if (formData.additional_branch_ids && formData.additional_branch_ids.length > 0) {
@@ -112,7 +113,7 @@ export function useWorkSites(branchId?: string) {
       closeForm();
       await fetchSites();
     } catch (error) {
-      toast("Error", error instanceof Error ? error.message : "Could not finish saving the site", "error");
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not finish saving the site"), "error");
     } finally {
       setSavingSite(false);
     }
@@ -121,23 +122,23 @@ export function useWorkSites(branchId?: string) {
   const handleToggleStatus = async (site: WorkSite) => {
     const nextStatus = site.status === "disabled" ? "active" : "disabled";
     try { await api.put(`/reference/work-locations/${encodeURIComponent(site.id)}`, { status: nextStatus }); }
-    catch (error) { return toast("Error", error instanceof Error ? error.message : "Failed to update status", "error"); }
-    toast("Status Updated", `"${site.name}" is now ${nextStatus}`, "success");
+    catch (error) { return toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update status"), "error"); }
+    toast(appUiText("Status Updated"), appUiText("\"{{value0}}\" is now {{value1}}", { value0: (site.name), value1: (nextStatus) }), "success");
     fetchSites();
   };
 
   const handleSetDefault = async (site: WorkSite) => {
     if (site.is_default) return;
     await api.post(`/reference/work-locations/${encodeURIComponent(site.id)}/default`, {});
-    toast("Updated", `"${site.name}" is now the default site`, "success");
+    toast(appUiText("Updated"), appUiText("\"{{value0}}\" is now the default site", { value0: (site.name) }), "success");
     fetchSites();
   };
 
   const handleDeleteSite = async (site: WorkSite) => {
-    if (!confirm(`Delete site "${site.name}"?`)) return;
+    if (!confirm(appUiText("Delete site \"{{value0}}\"?", { value0: (site.name) }))) return;
     try { await api.delete(`/reference/work-locations/${encodeURIComponent(site.id)}`); }
-    catch (error) { return toast("Error", error instanceof Error ? error.message : "Could not delete site", "error"); }
-    toast("Deleted", `"${site.name}" has been deleted`, "success");
+    catch (error) { return toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not delete site"), "error"); }
+    toast(appUiText("Deleted"), appUiText("\"{{value0}}\" has been deleted", { value0: (site.name) }), "success");
     fetchSites();
   };
 

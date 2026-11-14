@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CandidateApprovalSignatory } from "../../../types";
 
@@ -26,6 +27,7 @@ export const SignatoryCard = memo(function SignatoryCard({
   onCommentChange,
   onSign,
 }: SignatoryCardProps) {
+  const $ui = useAppUiText();
   const isApproved = signatory.status === "approved";
   const isDifferentUser = currentUserName && signatory.assigned_name && currentUserName !== signatory.assigned_name;
 
@@ -33,23 +35,22 @@ export const SignatoryCard = memo(function SignatoryCard({
     <div
       className={`rounded-2xl border p-4 shadow-2xs space-y-3 transition-all ${
         isLocked
-          ? "bg-gray-50/60 border-dashed border-gray-300 opacity-75"
+          ? "bg-muted border-dashed border-input opacity-75"
           : isApproved
             ? "bg-white border-emerald-200"
-            : "bg-white border-gray-200 hover:border-[#253C7D]/30"
+            : "bg-white border-border hover:border-primary/30"
       }`}
     >
       <div className="flex items-start justify-between">
         <div>
           <span
             className={`text-[10px] font-black uppercase tracking-wider block ${
-              isLocked ? "text-gray-400" : isApproved ? "text-emerald-600" : "text-[#253C7D]"
+              isLocked ? "text-muted-foreground" : isApproved ? "text-emerald-600" : "text-primary"
             }`}
-          >
-            STEP {stepNumber} • {subtitle}
+          >{$ui("STEP")}{stepNumber} • {subtitle}
           </span>
-          <h4 className="text-sm font-extrabold text-gray-900">{signatory.title}</h4>
-          <p className="text-xs text-gray-500 font-medium">{signatory.assigned_name}</p>
+          <h4 className="text-sm font-extrabold text-foreground">{signatory.title}</h4>
+          <p className="text-xs text-muted-foreground font-medium">{signatory.assigned_name}</p>
         </div>
 
         <span
@@ -57,28 +58,25 @@ export const SignatoryCard = memo(function SignatoryCard({
             isApproved
               ? "bg-emerald-100 text-emerald-800"
               : isLocked
-                ? "bg-gray-200 text-gray-600"
+                ? "bg-muted text-foreground"
                 : "bg-amber-100 text-amber-800"
           }`}
         >
           {isApproved ? (
             <>
-              <i className="ri-checkbox-circle-fill text-emerald-600" /> Signed
-            </>
+              <i className="ri-checkbox-circle-fill text-emerald-600" />{$ui("Signed")}</>
           ) : isLocked ? (
             <>
-              <i className="ri-lock-line" /> Locked
-            </>
+              <i className="ri-lock-line" />{$ui("Locked")}</>
           ) : (
             <>
-              <i className="ri-time-line text-amber-600" /> Pending Sign
-            </>
+              <i className="ri-time-line text-amber-600" />{$ui("Pending Sign")}</>
           )}
         </span>
       </div>
 
       <div>
-        <label className="text-[10px] font-bold text-gray-400 block mb-1">Comment</label>
+        <label className="text-[10px] font-bold text-muted-foreground block mb-1">{$ui("Comment")}</label>
         <textarea
           rows={2}
           value={signatory.comment || ""}
@@ -86,36 +84,32 @@ export const SignatoryCard = memo(function SignatoryCard({
           onChange={(e) => onCommentChange(e.target.value)}
           placeholder={
             isLocked
-              ? `Locked — awaiting ${waitingForTitle || "previous step"} first...`
-              : "Enter sign-off comment or remarks..."
+              ? $ui("Locked — awaiting {{value0}} first...", { value0: (waitingForTitle || "previous step") })
+              : $ui("Enter sign-off comment or remarks...")
           }
           className={`w-full text-xs p-2 rounded-xl border focus:outline-none transition-all ${
             isLocked
-              ? "border-gray-200 bg-gray-100/60 text-gray-400 cursor-not-allowed"
-              : "border-gray-200 focus:ring-2 focus:ring-[#253C7D] bg-gray-50/50"
+              ? "border-border bg-muted text-muted-foreground cursor-not-allowed"
+              : "border-border focus:ring-2 focus:ring-primary bg-muted"
           }`}
         />
       </div>
 
       <div className="flex items-center justify-between pt-1 min-h-[32px]">
-        <div className="text-[10px] text-gray-400">
+        <div className="text-[10px] text-muted-foreground">
           {isApproved ? (
-            <span className="text-emerald-700 font-medium">
-              Signed by {signatory.checked_by || signatory.assigned_name}{" "}
-              {signatory.signed_at ? `on ${new Date(signatory.signed_at).toLocaleDateString()}` : ""}
+            <span className="text-emerald-700 font-medium">{$ui("Signed by")}{signatory.checked_by || signatory.assigned_name}{" "}
+              {signatory.signed_at ? $ui("on {{value0}}", { value0: (new Date(signatory.signed_at).toLocaleDateString()) }) : ""}
             </span>
           ) : isLocked ? (
-            <span className="text-gray-400 italic">
-              <i className="ri-lock-line text-xs" /> Awaiting {waitingForTitle} sign-off
-            </span>
+            <span className="text-muted-foreground italic">
+              <i className="ri-lock-line text-xs" />{" "}{$ui("Awaiting")}{" "}{$ui(waitingForTitle)}{$ui("sign-off")}</span>
           ) : (
             <span>
               {isDifferentUser ? (
-                <span className="text-indigo-600 font-medium">
-                  Acting: {currentUserName} (Staff Delegate)
-                </span>
+                <span className="text-indigo-600 font-medium">{$ui("Acting:")}{currentUserName}{$ui("(Staff Delegate)")}</span>
               ) : (
-                "Awaiting authorized signature"
+                $ui("Awaiting authorized signature")
               )}
             </span>
           )}
@@ -126,18 +120,16 @@ export const SignatoryCard = memo(function SignatoryCard({
             <button
               type="button"
               onClick={onSign}
-              className="px-3 py-1 bg-[#253C7D] hover:bg-[#1d3065] text-white rounded-lg text-xs font-bold cursor-pointer transition-colors shadow-2xs flex items-center gap-1"
+              className="px-3 py-1 bg-primary hover:bg-[#1d3065] text-primary-foreground rounded-lg text-xs font-bold cursor-pointer transition-colors shadow-2xs flex items-center gap-1"
             >
-              <i className="ri-edit-line text-xs" />
-              Sign as {signatory.title.split("/")[0].trim()}
+              <i className="ri-edit-line text-xs" />{$ui("Sign as")}{$ui(signatory.title.split("/")[0].trim())}
             </button>
           ) : (
             <div
-              title={requiresPermissionHint || "Role permission required"}
+              title={requiresPermissionHint || $ui("Role permission required")}
               className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-help"
             >
-              <i className="ri-shield-keyhole-line" /> Permission Required
-            </div>
+              <i className="ri-shield-keyhole-line" />{$ui("Permission Required")}</div>
           )
         )}
       </div>

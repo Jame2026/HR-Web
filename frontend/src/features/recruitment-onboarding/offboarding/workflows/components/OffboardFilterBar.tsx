@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Branch } from "../types";
 import { STATUS_CONFIG, TASK_TYPE_COLORS } from "../constants";
@@ -33,28 +34,29 @@ export const OffboardFilterBar = memo(function OffboardFilterBar({
   departments,
   branches,
 }: OffboardFilterBarProps) {
+  const $ui = useAppUiText();
   if (tab === "analytics") return null;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3.5 mb-6">
+    <div className="bg-white rounded-2xl border border-border p-3.5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3.5 mb-6">
       {/* Search Input */}
       <div className="relative flex-1">
-        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={
             tab === "tasks"
-              ? "Filter tasks by title, employee name, assignee..."
-              : "Filter departures by employee name, role, department, reason..."
+              ? $ui("Filter tasks by title, employee name, assignee...")
+              : $ui("Filter departures by employee name, role, department, reason...")
           }
-          className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium"
+          className="w-full pl-8 pr-7 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <i className="ri-close-circle-fill text-xs" />
           </button>
@@ -68,9 +70,9 @@ export const OffboardFilterBar = memo(function OffboardFilterBar({
           <select
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-medium focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Departments</option>
+            <option value="all">{$ui("All Departments")}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -84,9 +86,9 @@ export const OffboardFilterBar = memo(function OffboardFilterBar({
           <select
             value={filterBranch}
             onChange={(e) => setFilterBranch(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-medium focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-medium focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Branches</option>
+            <option value="all">{$ui("All Branches")}</option>
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -100,14 +102,14 @@ export const OffboardFilterBar = memo(function OffboardFilterBar({
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-bold focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-bold focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Active Stages</option>
+            <option value="all">{$ui("All Active Stages")}</option>
             {Object.keys(STATUS_CONFIG)
               .filter((s) => s !== "completed")
               .map((s) => (
                 <option key={s} value={s}>
-                  {STATUS_CONFIG[s].label}
+                  {$ui(STATUS_CONFIG[s].label)}
                 </option>
               ))}
           </select>
@@ -118,13 +120,12 @@ export const OffboardFilterBar = memo(function OffboardFilterBar({
           <select
             value={filterTaskType}
             onChange={(e) => setFilterTaskType(e.target.value)}
-            className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 font-bold focus:outline-none focus:border-[#253C7D] cursor-pointer"
+            className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground font-bold focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">All Task Departments</option>
+            <option value="all">{$ui("All Task Departments")}</option>
             {Object.keys(TASK_TYPE_COLORS).map((t) => (
               <option key={t} value={t}>
-                {t} Tasks
-              </option>
+                {t}{$ui("Tasks")}</option>
             ))}
           </select>
         )}

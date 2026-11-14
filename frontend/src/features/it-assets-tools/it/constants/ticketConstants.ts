@@ -13,9 +13,9 @@ export const TICKET_STATUS_CONFIG: Record<
   },
   in_progress: {
     label: "In Progress",
-    bg: "bg-[#253C7D]/10",
-    text: "text-[#253C7D]",
-    border: "border-[#253C7D]/20",
+    bg: "bg-primary/10",
+    text: "text-primary",
+    border: "border-primary/20",
     icon: "ri-loader-2-line",
   },
   resolved: {
@@ -27,9 +27,9 @@ export const TICKET_STATUS_CONFIG: Record<
   },
   closed: {
     label: "Closed",
-    bg: "bg-slate-100",
-    text: "text-slate-600",
-    border: "border-slate-200",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
     icon: "ri-archive-line",
   },
 };
@@ -40,16 +40,16 @@ export const PRIORITY_CONFIG: Record<
 > = {
   low: {
     label: "Low",
-    bg: "bg-slate-100",
-    text: "text-slate-700",
-    border: "border-slate-200",
+    bg: "bg-muted",
+    text: "text-foreground",
+    border: "border-border",
     icon: "ri-arrow-down-line",
   },
   medium: {
     label: "Medium",
-    bg: "bg-[#253C7D]/10",
-    text: "text-[#253C7D]",
-    border: "border-[#253C7D]/20",
+    bg: "bg-primary/10",
+    text: "text-primary",
+    border: "border-primary/20",
     icon: "ri-equal-line",
   },
   high: {

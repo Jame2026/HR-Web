@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { MissionRecord } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -19,55 +20,56 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
   onVoidMission,
   onDeleteMission,
 }) => {
+  const $ui = useAppUiText();
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xs border border-slate-100 dark:border-slate-800 overflow-hidden">
+    <div className="bg-white rounded-xl shadow-xs border border-border overflow-hidden">
       <div className="overflow-x-auto min-h-[300px]">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-800/40 select-none">
-              <th className="py-3 px-4 w-12 text-center">No.</th>
+            <tr className="border-b border-border text-foreground font-semibold bg-muted select-none">
+              <th className="py-3 px-4 w-12 text-center">{$ui("No.")}</th>
               <th className="py-3 px-4">
                 <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>Mission Type</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                  <span>{$ui("Mission Type")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                 </div>
               </th>
               <th className="py-3 px-4">
                 <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>Employee</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                  <span>{$ui("Employee")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                 </div>
               </th>
               <th className="py-3 px-4">
                 <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>Mission Date</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                  <span>{$ui("Mission Date")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                 </div>
               </th>
               <th className="py-3 px-4">
                 <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>Mission Subject</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                  <span>{$ui("Mission Subject")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                 </div>
               </th>
               <th className="py-3 px-4">
                 <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>Status</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-[10px]" />
+                  <span>{$ui("Status")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                 </div>
               </th>
-              <th className="py-3 px-4 text-right pr-6 w-24 sticky right-0 bg-slate-50/95 dark:bg-slate-800/95 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10 select-none">Actions</th>
+              <th className="py-3 px-4 text-right pr-6 w-24 sticky right-0 bg-muted shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10 select-none">{$ui("Actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+          <tbody className="divide-y divide-border">
             {missions.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center text-slate-400 font-medium">
+                <td colSpan={7} className="py-16 text-center text-muted-foreground font-medium">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <i className="ri-inbox-line text-3xl text-slate-300 dark:text-slate-600" />
-                    <span>No records found</span>
+                    <i className="ri-inbox-line text-3xl text-slate-300 dark:text-foreground" />
+                    <span>{$ui("No records found")}</span>
                   </div>
                 </td>
               </tr>
@@ -92,10 +94,10 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                   <tr
                     key={mission.id}
                     onClick={() => onSelectMission(mission)}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+                    className="hover:bg-accent transition-colors cursor-pointer group"
                   >
                     {/* 1. No */}
-                    <td className="py-3 px-4 text-center text-slate-400 font-semibold">
+                    <td className="py-3 px-4 text-center text-muted-foreground font-semibold">
                       {index + 1}
                     </td>
 
@@ -111,18 +113,18 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                           <img
                             src={emp.avatar_url}
                             alt={empName}
-                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-border shadow-2xs"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
-                            {empName.slice(0, 2).toUpperCase()}
+                          <div className="w-8 h-8 rounded-full bg-muted text-foreground flex items-center justify-center font-bold text-xs shrink-0 border border-border shadow-2xs">
+                            {$ui(empName.slice(0, 2).toUpperCase())}
                           </div>
                         )}
                         <div className="flex flex-col min-w-0">
-                          <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          <span className="font-semibold text-foreground truncate">
                             {empName}
                           </span>
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-muted-foreground font-mono">
                             {empCode}
                           </span>
                         </div>
@@ -132,20 +134,18 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     {/* 4. Mission Date */}
                     <td className="py-3 px-4">
                       <div className="flex flex-col gap-1 items-start">
-                        <span className="font-medium text-slate-700 dark:text-slate-200">
+                        <span className="font-medium text-foreground">
                           {dateRangeStr}
                         </span>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#3b82f6] text-white shadow-2xs">
-                            {calDays} {calDays === 1 ? "Days" : "Days"}
+                            {calDays} {calDays === 1 ? $ui("Days") : $ui("Days")}
                           </span>
                           {isHourly && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                              Hourly Window
-                            </span>
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">{$ui("Hourly Window")}</span>
                           )}
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-600 text-white">
-                            {isHalfDay ? "0.5 Day" : `${calDays} Day`}
+                            {isHalfDay ? $ui("0.5 Day") : $ui("{{value0}} Day", { value0: (calDays) })}
                           </span>
                         </div>
                       </div>
@@ -154,22 +154,20 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     {/* 5. Mission Subject */}
                     <td className="py-3 px-4">
                       <div className="flex flex-col gap-0.5 max-w-sm">
-                        <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        <span className="font-semibold text-foreground truncate">
                           {mission.description || mission.title || "—"}
                         </span>
-                        <div className="flex items-center gap-3 text-[11px] text-slate-400 flex-wrap">
+                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
                           {requestedOnStr && (
-                            <span>
-                              Requested on:{" "}
-                              <span className="text-slate-600 dark:text-slate-300 font-medium">
+                            <span>{$ui("Requested on:")}{" "}
+                              <span className="text-foreground font-medium">
                                 {requestedOnStr}
                               </span>
                             </span>
                           )}
                           {requestedByName && (
-                            <span>
-                              Requested by:{" "}
-                              <span className="text-slate-600 dark:text-slate-300 font-medium">
+                            <span>{$ui("Requested by:")}{" "}
+                              <span className="text-foreground font-medium">
                                 {requestedByName}
                               </span>
                             </span>
@@ -184,7 +182,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     </td>
 
                     {/* 7. Action Menu */}
-                    <td className="py-3 px-4 text-right pr-6 sticky right-0 bg-white dark:bg-slate-900 group-hover:bg-slate-50/90 dark:group-hover:bg-slate-800/90 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
+                    <td className="py-3 px-4 text-right pr-6 sticky right-0 bg-white group-hover:bg-accent dark:group-hover:bg-slate-800/90 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
                       <MissionActionMenu
                         mission={mission}
                         isOpen={activeActionId === mission.id}

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState } from "react";
 import { toast } from "@/components/Toast";
 import type { ImportEmployeesModalProps, ParsedEmployeeRow, ColumnMappingState } from "./import/types";
@@ -19,6 +21,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
   onClose,
   onSuccess,
 }: ImportEmployeesModalProps) {
+  const $ui = useAppUiText();
   const [step, setStep] = useState<ImportStep>("upload");
   const [file, setFile] = useState<File | null>(null);
   const [detectedHeaders, setDetectedHeaders] = useState<string[]>([]);
@@ -52,10 +55,10 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
       const parsed = transformRowsWithMapping(rows, autoMapping);
       setParsedRows(parsed);
       setStep("mapping");
-      toast("File Scanned", `Detected ${headers.length} columns and ${rows.length} rows.`, "success");
+      toast(appUiText("File Scanned"), appUiText("Detected {{value0}} columns and {{value1}} rows.", { value0: (headers.length), value1: (rows.length) }), "success");
     } catch (err) {
       console.error(err);
-      toast("Scan Failed", "Could not scan spreadsheet.", "error");
+      toast(appUiText("Scan Failed"), appUiText("Could not scan spreadsheet."), "error");
     } finally {
       setScanning(false);
     }
@@ -71,20 +74,20 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
     const autoMapping = detectColumnMappings(detectedHeaders);
     setMapping(autoMapping);
     setParsedRows(transformRowsWithMapping(rawRows, autoMapping));
-    toast("Reset", "Restored auto-detected column matches.", "info");
+    toast(appUiText("Reset"), appUiText("Restored auto-detected column matches."), "info");
   };
 
   const handleSaveEditedRow = (updated: ParsedEmployeeRow) => {
     setParsedRows((prev) =>
       prev.map((r) => (r.rowNumber === updated.rowNumber ? updated : r))
     );
-    toast("Row Updated", `Updated details for ${updated.fullName}`, "success");
+    toast(appUiText("Row Updated"), appUiText("Updated details for {{value0}}", { value0: (updated.fullName) }), "success");
   };
 
   const handleCommit = async () => {
     const validRows = parsedRows.filter((r) => r.isValid);
     if (validRows.length === 0) {
-      toast("No Valid Records", "No records passed validation.", "error");
+      toast(appUiText("No Valid Records"), appUiText("No records passed validation."), "error");
       return;
     }
     setImporting(true);
@@ -99,7 +102,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
       });
     } catch (err: any) {
       console.error("Import error:", err);
-      toast("Import Failed", err?.message || "Could not insert records.", "error");
+      toast(appUiText("Import Failed"), err?.message || appUiText("Could not insert records."), "error");
     } finally {
       setImporting(false);
     }
@@ -109,20 +112,17 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-800 rounded-lg max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden text-xs">
+      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border overflow-hidden text-xs">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-md bg-[#253C7D] text-white flex items-center justify-center text-sm shadow-2xs">
+            <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm shadow-2xs">
               <i className="ri-file-excel-2-line text-base" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
-                Import Employees &bull; {step === "upload" ? "Upload File" : step === "mapping" ? "Column Mapping" : "Preview & Verify"}
+              <h3 className="font-semibold text-foreground text-sm">{$ui("Import Employees &bull;")}{step === "upload" ? $ui("Upload File") : step === "mapping" ? $ui("Column Mapping") : $ui("Preview & Verify")}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Scan spreadsheet, match columns with system schema, and batch insert
-              </p>
+              <p className="text-[11px] text-muted-foreground">{$ui("Scan spreadsheet, match columns with system schema, and batch insert")}</p>
             </div>
           </div>
 
@@ -130,15 +130,15 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:border-[#253C7D] text-[#253C7D] dark:text-[#7ba3d4] text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-input hover:border-primary text-primary dark:text-[#7ba3d4] text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer"
             >
               <i className="ri-download-2-line text-xs" />
-              <span>Template (.xlsx)</span>
+              <span>{$ui("Template (.xlsx)")}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 rounded text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
             >
               <i className="ri-close-line text-base" />
             </button>
@@ -146,21 +146,15 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
         </div>
 
         {/* Step Indicator */}
-        <div className="px-5 py-2 bg-slate-100/70 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-700 flex items-center gap-4 text-xs font-medium text-slate-500">
-          <span className={`flex items-center gap-1.5 ${step === "upload" ? "text-[#253C7D] dark:text-[#7ba3d4] font-semibold" : ""}`}>
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">1</span>
-            Upload Spreadsheet
-          </span>
-          <i className="ri-arrow-right-s-line text-slate-400" />
-          <span className={`flex items-center gap-1.5 ${step === "mapping" ? "text-[#253C7D] dark:text-[#7ba3d4] font-semibold" : ""}`}>
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">2</span>
-            Scan & Map Columns
-          </span>
-          <i className="ri-arrow-right-s-line text-slate-400" />
-          <span className={`flex items-center gap-1.5 ${step === "preview" ? "text-[#253C7D] dark:text-[#7ba3d4] font-semibold" : ""}`}>
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">3</span>
-            Preview & Confirm
-          </span>
+        <div className="px-5 py-2 bg-muted border-b border-border flex items-center gap-4 text-xs font-medium text-muted-foreground">
+          <span className={`flex items-center gap-1.5 ${step === "upload" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">1</span>{$ui("Upload Spreadsheet")}</span>
+          <i className="ri-arrow-right-s-line text-muted-foreground" />
+          <span className={`flex items-center gap-1.5 ${step === "mapping" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">2</span>{$ui("Scan & Map Columns")}</span>
+          <i className="ri-arrow-right-s-line text-muted-foreground" />
+          <span className={`flex items-center gap-1.5 ${step === "preview" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">3</span>{$ui("Preview & Confirm")}</span>
         </div>
 
         {/* Body */}
@@ -171,8 +165,8 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
 
           {scanning && (
             <div className="py-6 text-center">
-              <div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              <p className="text-xs text-slate-500">Scanning spreadsheet headers and rows...</p>
+              <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-xs text-muted-foreground">{$ui("Scanning spreadsheet headers and rows...")}</p>
             </div>
           )}
 
@@ -195,34 +189,28 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-border bg-muted flex items-center justify-between">
           <div>
             {step === "mapping" && (
               <button
                 type="button"
                 onClick={() => setStep("upload")}
-                className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
-              >
-                &larr; Choose Different File
-              </button>
+                className="px-3 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
+              >{$ui("&larr; Choose Different File")}</button>
             )}
             {step === "preview" && (
               <button
                 type="button"
                 onClick={() => setStep("mapping")}
-                className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
-              >
-                &larr; Back to Column Mapping
-              </button>
+                className="px-3 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
+              >{$ui("&larr; Back to Column Mapping")}</button>
             )}
             {step === "upload" && (
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-1.5 text-xs text-slate-600 hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-3.5 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
             )}
           </div>
 
@@ -231,10 +219,8 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
               <button
                 type="button"
                 onClick={() => setStep("preview")}
-                className="px-4 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer"
-              >
-                Review & Preview ({parsedRows.length} Rows) &rarr;
-              </button>
+                className="px-4 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer"
+              >{$ui("Review & Preview (")}{parsedRows.length}{$ui("Rows) &rarr;")}</button>
             )}
 
             {step === "preview" && (
@@ -242,17 +228,17 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
                 type="button"
                 onClick={handleCommit}
                 disabled={importing || validCount === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {importing ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Importing...</span>
+                    <span>{$ui("Importing...")}</span>
                   </>
                 ) : (
                   <>
                     <i className="ri-check-double-line text-xs" />
-                    <span>Confirm & Import ({validCount} Valid)</span>
+                    <span>{$ui("Confirm & Import (")}{validCount}{" "}{$ui("Valid)")}</span>
                   </>
                 )}
               </button>

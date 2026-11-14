@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 import type { ComplaintFormState, ComplaintSuggestion } from "../types";
 import { ComplaintInfoFields } from "./ComplaintInfoFields";
@@ -27,6 +28,7 @@ export const CreateComplaintForm = memo(function CreateComplaintForm({
   onSubmit,
   onUploadDocument,
 }: CreateComplaintFormProps) {
+  const $ui = useAppUiText();
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(e, false);
@@ -40,25 +42,23 @@ export const CreateComplaintForm = memo(function CreateComplaintForm({
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-16 font-sans">
       {/* Top Header Bar */}
-      <div className="bg-white border-b border-slate-200 px-6 py-3.5 mb-6 sticky top-0 z-30 flex items-center justify-between">
-        <h1 className="text-xl font-medium text-slate-600 tracking-tight">
-          {editingRecord ? "Edit Complaint/Suggestion" : "Create Complaint/Suggestion"}
+      <div className="bg-white border-b border-border px-6 py-3.5 mb-6 sticky top-0 z-30 flex items-center justify-between">
+        <h1 className="text-xl font-medium text-foreground tracking-tight">
+          {editingRecord ? $ui("Edit Complaint/Suggestion") : $ui("Create Complaint/Suggestion")}
         </h1>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium rounded transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-200 hover:bg-slate-300 text-foreground text-xs font-medium rounded transition-colors cursor-pointer"
         >
-          <i className="ri-arrow-left-line text-sm" />
-          Back
-        </button>
+          <i className="ri-arrow-left-line text-sm" />{$ui("Back")}</button>
       </div>
 
       {/* Main Form Body Container */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <form
           onSubmit={handleSubmitForm}
-          className="bg-white border border-slate-200 rounded p-6 sm:p-8 space-y-6 shadow-2xs"
+          className="bg-white border border-border rounded p-6 sm:p-8 space-y-6 shadow-2xs"
         >
           {/* 1. COMPLAINT/SUGGESTION INFO */}
           <ComplaintInfoFields

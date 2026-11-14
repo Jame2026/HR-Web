@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BranchDrawerTabsProps } from "./types";
 
@@ -6,43 +7,39 @@ export const BranchDrawerTabs = memo(function BranchDrawerTabs({
   setActiveTab,
   employeeCount,
 }: BranchDrawerTabsProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="flex border-b border-gray-100 bg-white sticky top-0 z-10 shrink-0">
+    <div className="flex border-b border-border bg-white sticky top-0 z-10 shrink-0">
       <button
         type="button"
         onClick={() => setActiveTab("profile")}
         className={`flex-1 py-3 text-xs font-semibold text-center border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
           activeTab === "profile"
-            ? "border-[#253C7D] text-[#253C7D]"
-            : "border-transparent text-gray-500 hover:text-gray-800"
+            ? "border-primary text-primary"
+            : "border-transparent text-muted-foreground hover:text-foreground"
         }`}
       >
-        <i className="ri-building-line text-sm" />
-        Company Profile
-      </button>
+        <i className="ri-building-line text-sm" />{$ui("Company Profile")}</button>
       <button
         type="button"
         onClick={() => setActiveTab("operations")}
         className={`flex-1 py-3 text-xs font-semibold text-center border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
           activeTab === "operations"
-            ? "border-[#253C7D] text-[#253C7D]"
-            : "border-transparent text-gray-500 hover:text-gray-800"
+            ? "border-primary text-primary"
+            : "border-transparent text-muted-foreground hover:text-foreground"
         }`}
       >
-        <i className="ri-time-line text-sm" />
-        Sites & Policies
-      </button>
+        <i className="ri-time-line text-sm" />{$ui("Sites & Policies")}</button>
       <button
         type="button"
         onClick={() => setActiveTab("staff")}
         className={`flex-1 py-3 text-xs font-semibold text-center border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
           activeTab === "staff"
-            ? "border-[#253C7D] text-[#253C7D]"
-            : "border-transparent text-gray-500 hover:text-gray-800"
+            ? "border-primary text-primary"
+            : "border-transparent text-muted-foreground hover:text-foreground"
         }`}
       >
-        <i className="ri-team-line text-sm" />
-        Staff ({employeeCount})
+        <i className="ri-team-line text-sm" />{$ui("Staff (")}{employeeCount})
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, HeadingLevel } from "docx";
 import type { Candidate } from "../types";
 import { getOfficialCompanyNameEnglish } from "@/services/formLogoService";
@@ -54,7 +55,7 @@ function sectionTitle(title: string): Paragraph {
 
 export async function exportHiringInfoWord(candidate: Candidate): Promise<boolean> {
   if (!candidate) {
-    toast("Export Failed", "Candidate record not found", "error");
+    toast(appUiText("Export Failed"), appUiText("Candidate record not found"), "error");
     return false;
   }
 
@@ -170,6 +171,6 @@ export async function exportHiringInfoWord(candidate: Candidate): Promise<boolea
     URL.revokeObjectURL(url);
   }, 1500);
 
-  toast("Word Document Exported", "Downloaded .docx record.", "success");
+  toast(appUiText("Word Document Exported"), appUiText("Downloaded .docx record."), "success");
   return true;
 }

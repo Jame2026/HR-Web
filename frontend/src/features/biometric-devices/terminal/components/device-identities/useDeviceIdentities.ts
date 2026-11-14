@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -20,7 +21,7 @@ export function useDeviceIdentities(_employees: TerminalEmployee[], onRefresh?: 
       const rows = await api.get<DeviceIdentification[]>("/attendance/terminal/device-identifications");
       setDeviceList(rows);
     } catch (error) {
-      toast("Load Failed", error instanceof Error ? error.message : "Could not load device identifications", "error");
+      toast(appUiText("Load Failed"), error instanceof Error ? error.message : appUiText("Could not load device identifications"), "error");
     } finally {
       setLoading(false);
     }
@@ -75,9 +76,9 @@ export function useDeviceIdentities(_employees: TerminalEmployee[], onRefresh?: 
       );
       setDeviceList((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
       setViewingDevice((current) => current?.id === updated.id ? updated : current);
-      toast(status === "Approved" ? "Device Approved" : "Device Rejected", `${device.phone_name} for ${device.user_name} was ${status.toLowerCase()}.`, status === "Approved" ? "success" : "info");
+      toast(status === "Approved" ? appUiText("Device Approved") : appUiText("Device Rejected"), appUiText("{{value0}} for {{value1}} was {{value2}}.", { value0: (device.phone_name), value1: (device.user_name), value2: (status.toLowerCase()) }), status === "Approved" ? "success" : "info");
     } catch (error) {
-      toast("Update Failed", error instanceof Error ? error.message : "Could not update device status", "error");
+      toast(appUiText("Update Failed"), error instanceof Error ? error.message : appUiText("Could not update device status"), "error");
     }
   }, []);
 
@@ -95,11 +96,11 @@ export function useDeviceIdentities(_employees: TerminalEmployee[], onRefresh?: 
         model_info: device.model_info,
       });
       setDeviceList((current) => [created, ...current.filter((entry) => entry.id !== created.id)]);
-      toast("Device Registered", `${created.phone_name} was registered and is pending approval.`, "success");
+      toast(appUiText("Device Registered"), appUiText("{{value0}} was registered and is pending approval.", { value0: (created.phone_name) }), "success");
       onRefresh?.();
       return true;
     } catch (error) {
-      toast("Registration Failed", error instanceof Error ? error.message : "Could not register device", "error");
+      toast(appUiText("Registration Failed"), error instanceof Error ? error.message : appUiText("Could not register device"), "error");
       return false;
     }
   };

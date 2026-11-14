@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { RecruitmentActionRole } from "../../types";
 import { ROLE_INFO } from "../../hooks/useRecruitmentActions";
@@ -24,10 +25,11 @@ export const RecruitmentActionsHeader = memo(function RecruitmentActionsHeader({
   defaultRole,
   totalCount,
 }: RecruitmentActionsHeaderProps) {
+  const $ui = useAppUiText();
   const roleInfo = ROLE_INFO[selectedRole];
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 shadow-2xs space-y-3">
+    <div className="bg-white rounded-2xl border border-border p-3.5 shadow-2xs space-y-3">
       {/* Top Header Row: Role Switcher & Active Role Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
@@ -43,20 +45,18 @@ export const RecruitmentActionsHeader = memo(function RecruitmentActionsHeader({
                 onClick={() => onSelectRole(r)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer border ${
                   isSelected
-                    ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs"
-                    : "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200/70"
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-muted hover:bg-accent text-foreground border-border"
                 }`}
               >
                 <i className={`${info.icon} text-xs`} />
-                <span>{info.label}</span>
+                <span>{$ui(info.label)}</span>
                 {isDefault && (
                   <span
                     className={`text-[9px] font-black px-1.5 py-0.2 rounded-md ${
-                      isSelected ? "bg-white/20 text-white" : "bg-blue-100 text-[#253C7D]"
+                      isSelected ? "bg-white/20 text-white" : "bg-blue-100 text-primary"
                     }`}
-                  >
-                    You
-                  </span>
+                  >{$ui("You")}</span>
                 )}
               </button>
             );
@@ -64,21 +64,20 @@ export const RecruitmentActionsHeader = memo(function RecruitmentActionsHeader({
         </div>
 
         <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-          <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-            {totalCount} Pending Actions
-          </span>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-muted text-foreground border border-border">
+            {totalCount}{$ui("Pending Actions")}</span>
         </div>
       </div>
 
       {/* Role Scope Context Hint */}
-      <div className="flex items-center justify-between gap-2 text-xs text-gray-500 bg-slate-50/70 px-3 py-2 rounded-xl border border-gray-100">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground bg-muted px-3 py-2 rounded-xl border border-border">
         <div className="flex items-center gap-2 min-w-0">
-          <i className={`${roleInfo.icon} text-sm text-[#253C7D] shrink-0`} />
+          <i className={`${roleInfo.icon} text-sm text-primary shrink-0`} />
           <span className="truncate">
-            <strong className="text-gray-900 font-bold">{roleInfo.label}:</strong> {roleInfo.description}
+            <strong className="text-foreground font-bold">{$ui(roleInfo.label)}:</strong> {roleInfo.description}
           </span>
         </div>
-        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-600 shrink-0">
+        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-white border border-border text-foreground shrink-0">
           {roleInfo.scopeBadge}
         </span>
       </div>

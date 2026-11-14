@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -71,13 +72,13 @@ export function useAssetMutations({
       setSavingAsset(false);
       if (error) {
         console.error("Failed to register asset:", error);
-        toast("Error", error.message || "Failed to register asset", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to register asset"), "error");
         return;
       }
 
       setAssetModal(false);
       setAssetForm(INITIAL_ASSET_FORM);
-      toast("Asset Registered", `Added ${assetForm.name} to asset inventory.`, "success");
+      toast(appUiText("Asset Registered"), appUiText("Added {{value0}} to asset inventory.", { value0: (assetForm.name) }), "success");
       logActivity({
         module: "it",
         action: "created",
@@ -161,13 +162,13 @@ export function useAssetMutations({
       setSavingAsset(false);
       if (error) {
         console.error("Failed to update asset:", error);
-        toast("Error", error.message || "Failed to update asset", "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to update asset"), "error");
         return;
       }
 
       setEditingAsset(null);
       setAssetModal(false);
-      toast("Asset Updated", "Asset record details updated.", "success");
+      toast(appUiText("Asset Updated"), appUiText("Asset record details updated."), "success");
       logActivity({
         module: "it",
         action: "updated",
@@ -187,7 +188,7 @@ export function useAssetMutations({
       if (!canManage) return;
       if (
         !confirm(
-          `Remove "${asset.name}" (${asset.asset_tag}) from the active hardware register? It will be moved to the Recycle Bin.`
+          appUiText("Remove \"{{value0}}\" ({{value1}}) from the active hardware register? It will be moved to the Recycle Bin.", { value0: (asset.name), value1: (asset.asset_tag) })
         )
       )
         return;
@@ -197,11 +198,11 @@ export function useAssetMutations({
       catch (requestError) { error = requestError; }
 
       if (error) {
-        toast("Error", "Failed to delete asset", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete asset"), "error");
         return;
       }
 
-      toast("Asset Removed", "Moved to Recycle Bin.", "success");
+      toast(appUiText("Asset Removed"), appUiText("Moved to Recycle Bin."), "success");
       logActivity({
         module: "it",
         action: "deleted",

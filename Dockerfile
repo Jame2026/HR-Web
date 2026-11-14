@@ -51,11 +51,8 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_S3_PUBLIC_URL=$VITE_S3_PUBLIC_URL \
     VITE_BOOTSTRAP_ADMIN_EMAILS=$VITE_BOOTSTRAP_ADMIN_EMAILS
 
-# Use --ignore-scripts to prevent redis-memory-server from trying to compile binaries via 'make'
-RUN npm ci --include=optional --ignore-scripts \
-    && npm rebuild @rollup/rollup-linux-arm64-gnu rollup esbuild \
-    && npm run build --workspace=frontend \
-    && npm run prisma:generate --workspace=backend \
+# Reuse installed dependencies; the backend build also generates Prisma Client.
+RUN npm run build --workspace=frontend \
     && npm run build --workspace=backend
 
 FROM node:24.22.3-bookworm-slim AS production-dependencies

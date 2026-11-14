@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo } from "react";
 import { DepartmentStatusFilter } from "../departments/DepartmentStatusFilter";
 import { DivisionsTableRow } from "./DivisionsTableRow";
@@ -27,6 +28,7 @@ export function DivisionsTable({
   onToggleStatus,
   onDelete,
 }: DivisionsTableProps) {
+  const $ui = useAppUiText();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all");
   const [sortField, setSortField] = useState<SortField>("name");
@@ -71,16 +73,12 @@ export function DivisionsTable({
   }, [divisions, search, statusFilter, sortField, sortDirection]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
       {/* Top Bar with Title and Create Button */}
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <div className="px-6 py-4 border-b border-border flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
-            Divisions
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage executive divisions and business groups above departments
-          </p>
+          <h2 className="text-base font-semibold text-foreground">{$ui("Divisions")}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Manage executive divisions and business groups above departments")}</p>
         </div>
         {canManage && (
           <button
@@ -89,20 +87,20 @@ export function DivisionsTable({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2b8de3] hover:bg-[#2272b8] text-white text-xs font-semibold rounded shadow-2xs cursor-pointer transition-colors"
           >
             <i className="ri-add-circle-line text-sm" />
-            <span>Create New Division</span>
+            <span>{$ui("Create New Division")}</span>
           </button>
         )}
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="px-6 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+      <div className="px-6 py-3 border-b border-border flex items-center justify-between gap-4">
         <div className="relative flex items-center max-w-sm w-full">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search divisions..."
-            className="w-full pl-3 pr-10 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-l text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#2b8de3]"
+            placeholder={$ui("Search divisions...")}
+            className="w-full pl-3 pr-10 py-1.5 bg-white border border-input rounded-l text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#2b8de3]"
           />
           <button
             type="button"
@@ -122,15 +120,15 @@ export function DivisionsTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold bg-slate-50/50 dark:bg-slate-900/50">
-              <th className="py-3 px-6 w-16">No.</th>
+            <tr className="border-b border-border text-foreground font-semibold bg-muted">
+              <th className="py-3 px-6 w-16">{$ui("No.")}</th>
               <th
                 onClick={() => handleSort("name")}
                 className="py-3 px-6 cursor-pointer select-none hover:text-[#2b8de3] transition-colors"
               >
                 <div className="flex items-center gap-1.5">
-                  <span>Division Name</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
+                  <span>{$ui("Division Name")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-xs" />
                 </div>
               </th>
               <th
@@ -138,28 +136,26 @@ export function DivisionsTable({
                 className="py-3 px-6 cursor-pointer select-none hover:text-[#2b8de3] transition-colors"
               >
                 <div className="flex items-center gap-1.5">
-                  <span>Head of Division</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
+                  <span>{$ui("Head of Division")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-xs" />
                 </div>
               </th>
               <th className="py-3 px-6 text-right w-24"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-slate-800 dark:text-slate-200">
+          <tbody className="divide-y divide-border text-foreground">
             {loading ? (
               <tr>
-                <td colSpan={4} className="py-12 text-center text-slate-400">
+                <td colSpan={4} className="py-12 text-center text-muted-foreground">
                   <div className="inline-flex items-center gap-2">
                     <div className="w-4 h-4 border-2 border-[#2b8de3] border-t-transparent rounded-full animate-spin" />
-                    <span>Loading divisions...</span>
+                    <span>{$ui("Loading divisions...")}</span>
                   </div>
                 </td>
               </tr>
             ) : filteredAndSorted.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-12 text-center text-slate-400">
-                  No divisions found.
-                </td>
+                <td colSpan={4} className="py-12 text-center text-muted-foreground">{$ui("No divisions found.")}</td>
               </tr>
             ) : (
               filteredAndSorted.map((div, index) => (

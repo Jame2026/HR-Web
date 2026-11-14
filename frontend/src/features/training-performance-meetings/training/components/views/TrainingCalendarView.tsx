@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo } from "react";
 import type { Course, Enrollment } from "../../types";
 import { buildCalendarEvents } from "./calendar/buildCalendarEvents";
@@ -21,6 +23,7 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
   onSelectCourse,
   onNewCourse,
 }: TrainingCalendarViewProps) {
+  const $ui = useAppUiText();
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [filterType, setFilterType] = useState<"all" | "due" | "expired" | "completed">("all");
   const [selectedDayEvents, setSelectedDayEvents] = useState<{ date: string; events: CalendarEvent[] } | null>(null);
@@ -106,7 +109,7 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
   const dueSoonCount = allEvents.filter((e) => e.isDueSoon).length;
   const upcomingCompletions = allEvents.filter((e) => e.type === "completed").length;
 
-  const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", {
+  const monthLabel = new Date(year, month, 1).toLocaleDateString(getUiLocale("en-US"), {
     month: "long",
     year: "numeric",
   });
@@ -124,35 +127,33 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
       />
 
       {/* Calendar Navigation Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 border border-border shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center bg-gray-100 p-1 rounded-xl">
+          <div className="flex items-center bg-muted p-1 rounded-xl">
             <button
               onClick={handlePrevMonth}
-              className="p-1.5 hover:bg-white rounded-lg text-gray-600 hover:text-gray-900 transition-all cursor-pointer"
-              title="Previous Month"
+              className="p-1.5 hover:bg-white rounded-lg text-foreground hover:text-foreground transition-all cursor-pointer"
+              title={$ui("Previous Month")}
             >
               <i className="ri-arrow-left-s-line text-lg" />
             </button>
             <button
               onClick={handleNextMonth}
-              className="p-1.5 hover:bg-white rounded-lg text-gray-600 hover:text-gray-900 transition-all cursor-pointer"
-              title="Next Month"
+              className="p-1.5 hover:bg-white rounded-lg text-foreground hover:text-foreground transition-all cursor-pointer"
+              title={$ui("Next Month")}
             >
               <i className="ri-arrow-right-s-line text-lg" />
             </button>
           </div>
 
-          <h2 className="text-lg sm:text-xl font-black text-gray-900 tracking-tight">
-            {monthLabel}
+          <h2 className="text-lg sm:text-xl font-black text-foreground tracking-tight">
+            {$ui(monthLabel)}
           </h2>
 
           <button
             onClick={handleToday}
-            className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-          >
-            Today
-          </button>
+            className="px-3 py-1 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-lg transition-colors cursor-pointer"
+          >{$ui("Today")}</button>
         </div>
 
         {/* Event Legend & Filter Pills */}
@@ -161,12 +162,10 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
             onClick={() => setFilterType("all")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               filterType === "all"
-                ? "bg-[#253C7D] text-white shadow-2xs"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                ? "bg-primary text-primary-foreground shadow-2xs"
+                : "bg-muted text-foreground hover:bg-accent"
             }`}
-          >
-            All Events
-          </button>
+          >{$ui("All Events")}</button>
           <button
             onClick={() => setFilterType("due")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -175,9 +174,7 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
                 : "bg-amber-50 text-amber-800 hover:bg-amber-100"
             }`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-            Due Dates
-          </button>
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{$ui("Due Dates")}</button>
           <button
             onClick={() => setFilterType("expired")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -186,9 +183,7 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
                 : "bg-rose-50 text-rose-800 hover:bg-rose-100"
             }`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-            Expired / Overdue
-          </button>
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />{$ui("Expired / Overdue")}</button>
           <button
             onClick={() => setFilterType("completed")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -197,27 +192,25 @@ export const TrainingCalendarView = memo(function TrainingCalendarView({
                 : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
             }`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            Completed
-          </button>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />{$ui("Completed")}</button>
         </div>
       </div>
 
       {/* Monthly Grid */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 border-b border-gray-100 bg-gray-50/70 text-center text-[11px] font-bold text-gray-500 uppercase tracking-wider py-2.5">
-          <span>Sun</span>
-          <span>Mon</span>
-          <span>Tue</span>
-          <span>Wed</span>
-          <span>Thu</span>
-          <span>Fri</span>
-          <span>Sat</span>
+        <div className="grid grid-cols-7 border-b border-border bg-muted text-center text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-2.5">
+          <span>{$ui("Sun")}</span>
+          <span>{$ui("Mon")}</span>
+          <span>{$ui("Tue")}</span>
+          <span>{$ui("Wed")}</span>
+          <span>{$ui("Thu")}</span>
+          <span>{$ui("Fri")}</span>
+          <span>{$ui("Sat")}</span>
         </div>
 
         {/* Days Cells Grid */}
-        <div className="grid grid-cols-7 auto-rows-fr divide-x divide-y divide-gray-100">
+        <div className="grid grid-cols-7 auto-rows-fr divide-x divide-y divide-border">
           {calendarDays.map((day, idx) => (
             <CalendarDayCell
               key={`${day.dateStr}-${idx}`}

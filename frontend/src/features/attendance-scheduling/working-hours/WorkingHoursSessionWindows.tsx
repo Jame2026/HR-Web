@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BranchScheduleData } from "./types";
 
@@ -6,6 +7,7 @@ interface Props {
 }
 
 export const WorkingHoursSessionWindows = memo(function WorkingHoursSessionWindows({ branch }: Props) {
+  const $ui = useAppUiText();
   const is4Punch = branch.is_four_punch_enabled ?? true;
 
   const is24hIn =
@@ -99,13 +101,11 @@ export const WorkingHoursSessionWindows = memo(function WorkingHoursSessionWindo
       ];
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+    <div className="bg-white rounded-xl border border-border overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
-          <i className="ri-time-line text-[#253C7D] dark:text-sky-400 text-sm" />
-          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-            Punch Windows
-          </h3>
+          <i className="ri-time-line text-primary dark:text-sky-400 text-sm" />
+          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">{$ui("Punch Windows")}</h3>
         </div>
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border ${
@@ -115,29 +115,29 @@ export const WorkingHoursSessionWindows = memo(function WorkingHoursSessionWindo
           }`}
         >
           <span className={`w-1.5 h-1.5 rounded-full ${is4Punch ? "bg-emerald-500" : "bg-blue-500"}`} />
-          {is4Punch ? "4-Punch Multi-Session" : "2-Punch Standard"}
+          {is4Punch ? $ui("4-Punch Multi-Session") : $ui("2-Punch Standard")}
         </span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              <th className="py-2.5 px-5">Session</th>
-              <th className="py-2.5 px-5">Allowed Window</th>
-              <th className="py-2.5 px-5 text-right">Standard Time</th>
+            <tr className="bg-muted border-b border-border text-[11px] font-bold text-muted-foreground">
+              <th className="py-2.5 px-5">{$ui("Session")}</th>
+              <th className="py-2.5 px-5">{$ui("Allowed Window")}</th>
+              <th className="py-2.5 px-5 text-right">{$ui("Standard Time")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-border">
             {windows.map((w) => (
               <tr
                 key={w.session}
-                className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                className="hover:bg-accent transition-colors"
               >
                 <td className="py-3 px-5">
                   <div className="flex items-center gap-2.5">
                     <span className={`w-2 h-2 rounded-full ${w.dotColor} shrink-0`} />
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                    <span className="font-bold text-foreground">
                       {w.session}
                     </span>
                   </div>
@@ -147,13 +147,13 @@ export const WorkingHoursSessionWindows = memo(function WorkingHoursSessionWindo
                     className={`inline-block font-mono text-xs font-bold px-2.5 py-0.5 rounded-md ${
                       w.isAllTime
                         ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/50"
+                        : "bg-muted text-foreground border border-border"
                     }`}
                   >
                     {w.window}
                   </span>
                 </td>
-                <td className="py-3 px-5 text-right font-mono font-bold text-slate-900 dark:text-slate-100 text-xs">
+                <td className="py-3 px-5 text-right font-mono font-bold text-foreground text-xs">
                   {w.target}
                 </td>
               </tr>

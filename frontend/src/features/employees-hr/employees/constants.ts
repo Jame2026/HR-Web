@@ -212,13 +212,13 @@ export const STATUS_META: Record<
 > = {
   active: { label: "Active", bg: "bg-emerald-100", text: "text-emerald-700", dot: "bg-emerald-500" },
   onboarding: { label: "Onboarding", bg: "bg-amber-100", text: "text-amber-700", dot: "bg-amber-500" },
-  on_leave: { label: "On Leave", bg: "bg-[#253C7D]/10", text: "text-[#1E3066]", dot: "bg-[#253C7D]" },
+  on_leave: { label: "On Leave", bg: "bg-primary/10", text: "text-[#1E3066]", dot: "bg-primary" },
   suspended: { label: "Suspended", bg: "bg-rose-100", text: "text-rose-700", dot: "bg-rose-500" },
-  inactive: { label: "Inactive", bg: "bg-gray-100", text: "text-gray-600", dot: "bg-gray-400" },
+  inactive: { label: "Inactive", bg: "bg-muted", text: "text-foreground", dot: "bg-gray-400" },
 };
 
 export const getStatusMeta = (status: string) =>
-  STATUS_META[status] || { label: status, bg: "bg-gray-100", text: "text-gray-600", dot: "bg-gray-400" };
+  STATUS_META[status] || { label: status, bg: "bg-muted", text: "text-foreground", dot: "bg-gray-400" };
 
 export const PROFILE_STATUS_META: Record<
   string,
@@ -251,7 +251,7 @@ export const PROFILE_STATUS_META: Record<
   inactive: {
     label: "Inactive",
     description: "Not currently active in the system.",
-    badge: "bg-gray-100 text-gray-600",
+    badge: "bg-muted text-foreground",
     dot: "bg-gray-400",
   },
 };
@@ -260,7 +260,7 @@ export const getProfileStatusMeta = (status: string) =>
   PROFILE_STATUS_META[status] || {
     label: status,
     description: "Unrecognized status.",
-    badge: "bg-gray-100 text-gray-600",
+    badge: "bg-muted text-foreground",
     dot: "bg-gray-400",
   };
 

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
@@ -95,7 +96,7 @@ export function useCreateWorkingOutsideForm() {
         }
       } catch (err) {
         console.error(err);
-        toast("Error", "Unable to load employees.", "error");
+        toast(appUiText("Error"), appUiText("Unable to load employees."), "error");
       } finally {
         setLoading(false);
         employeeLoadPromiseRef.current = null;
@@ -131,7 +132,7 @@ export function useCreateWorkingOutsideForm() {
     if (submitInProgressRef.current) return;
     const requiresAssignee = !isRequest || !lockRequestAssignee;
     if (!title.trim() || (requiresAssignee && !assigneeId)) {
-      toast("Validation", requiresAssignee ? "Task title and assignee are required." : "Request title is required.", "error");
+      toast(appUiText("Validation"), requiresAssignee ? appUiText("Task title and assignee are required.") : appUiText("Request title is required."), "error");
       return;
     }
     submitInProgressRef.current = true;
@@ -191,11 +192,11 @@ export function useCreateWorkingOutsideForm() {
         } catch { /* The request is already created; notification lookup is best-effort. */ }
       }
 
-      toast("Success", isRequest ? "Working outside request submitted for approval." : "Working outside task created successfully.", "success");
+      toast(appUiText("Success"), isRequest ? appUiText("Working outside request submitted for approval.") : appUiText("Working outside task created successfully."), "success");
       navigate("/working-outside");
     } catch (error: any) {
       console.error(error);
-      toast("Error", error?.message || "Unable to create the working outside task.", "error");
+      toast(appUiText("Error"), error?.message || appUiText("Unable to create the working outside task."), "error");
     } finally {
       submitInProgressRef.current = false;
       setSaving(false);

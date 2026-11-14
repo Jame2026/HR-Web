@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface CacheConnectionFormProps {
@@ -31,14 +32,13 @@ export const CacheConnectionForm: React.FC<CacheConnectionFormProps> = ({
   handleSave,
   endpoint,
 }) => {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
-      <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
+    <div className="bg-white rounded-2xl border border-border p-5 sm:p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
+      <div className="flex items-center justify-between pb-3 border-b border-border">
         <div className="flex items-center gap-2">
-          <i className="ri-server-line text-[#253C7D] dark:text-blue-400 text-base" />
-          <h4 className="text-xs font-bold text-gray-800 dark:text-slate-200 uppercase tracking-wider">
-            Connection Settings
-          </h4>
+          <i className="ri-server-line text-primary dark:text-blue-400 text-base" />
+          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">{$ui("Connection Settings")}</h4>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -48,20 +48,16 @@ export const CacheConnectionForm: React.FC<CacheConnectionFormProps> = ({
               setInputUrl("rediss://default:YOUR_PASSWORD@moved-redfish-212207.upstash.io:6379");
               setInputTls(true);
             }}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:border-gray-400 cursor-pointer"
-          >
-            Upstash
-          </button>
+            className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border bg-muted text-foreground hover:border-gray-400 cursor-pointer"
+          >{$ui("Upstash")}</button>
           <button
             type="button"
             onClick={() => {
               setInputUrl("redis://127.0.0.1:6379");
               setInputTls(false);
             }}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:border-gray-400 cursor-pointer"
-          >
-            Local
-          </button>
+            className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border bg-muted text-foreground hover:border-gray-400 cursor-pointer"
+          >{$ui("Local")}</button>
         </div>
       </div>
 
@@ -74,13 +70,13 @@ export const CacheConnectionForm: React.FC<CacheConnectionFormProps> = ({
               setInputUrl(e.target.value);
               setTestResult(null);
             }}
-            placeholder="rediss://default:password@host:6379"
-            className="w-full font-mono text-xs px-3.5 py-2.5 pr-10 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#253C7D]/20 focus:border-[#253C7D] transition-colors"
+            placeholder={$ui("rediss://default:password@host:6379")}
+            className="w-full font-mono text-xs px-3.5 py-2.5 pr-10 rounded-xl border border-border bg-white text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-300 cursor-pointer"
           >
             <i className={showPassword ? "ri-eye-off-line text-sm" : "ri-eye-line text-sm"} />
           </button>
@@ -93,14 +89,13 @@ export const CacheConnectionForm: React.FC<CacheConnectionFormProps> = ({
             type="checkbox"
             checked={inputTls}
             onChange={(e) => setInputTls(e.target.checked)}
-            className="w-3.5 h-3.5 rounded border-gray-300 text-[#253C7D] focus:ring-[#253C7D]"
+            className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary"
           />
-          <span className="text-xs text-gray-600 dark:text-slate-300 font-medium">
-            Enforce TLS (<code className="font-mono text-[11px]">rediss://</code>)
+          <span className="text-xs text-foreground font-medium">{$ui("Enforce TLS (")}<code className="font-mono text-[11px]">{$ui("rediss://")}</code>)
           </span>
         </label>
 
-        <span className="text-[11px] text-gray-400 dark:text-slate-500 font-mono truncate max-w-[280px]">
+        <span className="text-[11px] text-muted-foreground font-mono truncate max-w-[280px]">
           {endpoint}
         </span>
       </div>
@@ -116,8 +111,8 @@ export const CacheConnectionForm: React.FC<CacheConnectionFormProps> = ({
           <i className={testResult.ok ? "ri-checkbox-circle-line text-sm text-emerald-600" : "ri-error-warning-line text-sm text-rose-600"} />
           <span>
             {testResult.ok
-              ? `Connected successfully (${testResult.latencyMs}ms).`
-              : `Failed: ${testResult.error || "Cannot reach host"}`}
+              ? $ui("Connected successfully ({{value0}}ms).", { value0: (testResult.latencyMs) })
+              : $ui("Failed: {{value0}}", { value0: (testResult.error || "Cannot reach host") })}
           </span>
         </div>
       )}
@@ -127,28 +122,28 @@ export const CacheConnectionForm: React.FC<CacheConnectionFormProps> = ({
           type="button"
           disabled={testingConnection || !inputUrl.trim()}
           onClick={handleTest}
-          className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-100 transition-colors disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-border bg-muted text-foreground hover:bg-accent transition-colors disabled:opacity-50 cursor-pointer"
         >
           {testingConnection ? (
             <div className="w-3 h-3 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
           ) : (
             <i className="ri-radar-line text-xs" />
           )}
-          <span>Test</span>
+          <span>{$ui("Test")}</span>
         </button>
 
         <button
           type="button"
           disabled={savingConfig || !inputUrl.trim()}
           onClick={handleSave}
-          className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-[#253C7D] dark:bg-blue-600 text-white hover:bg-[#1e3066] dark:hover:bg-blue-700 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+          className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary dark:bg-blue-600 text-primary-foreground hover:bg-[#1e3066] dark:hover:bg-blue-700 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
         >
           {savingConfig ? (
             <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
           ) : (
             <i className="ri-save-line text-xs" />
           )}
-          <span>Save & Connect</span>
+          <span>{$ui("Save & Connect")}</span>
         </button>
       </div>
     </div>

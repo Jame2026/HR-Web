@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import { STATUS_CONFIG } from "../../constants";
 
@@ -12,6 +13,7 @@ export const StatusPillDropdown = memo(function StatusPillDropdown({
   setFilterStatus,
   onOpenChange,
 }: Props) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -45,12 +47,12 @@ export const StatusPillDropdown = memo(function StatusPillDropdown({
         onClick={toggle}
         className={`px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer select-none ${
           open || isSelected
-            ? "border-[#253C7D] bg-[#253C7D] text-white shadow-xs"
-            : "border-[#253C7D]/40 text-[#253C7D] bg-white dark:bg-slate-800 hover:bg-[#253C7D]/5"
+            ? "border-primary bg-primary text-primary-foreground shadow-xs"
+            : "border-primary/40 text-primary bg-white hover:bg-primary/5"
         }`}
         aria-expanded={open}
       >
-        <span className="capitalize">{currentLabel}</span>
+        <span className="capitalize">{$ui(currentLabel)}</span>
         <i
           className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
             open ? "rotate-180" : ""
@@ -59,7 +61,7 @@ export const StatusPillDropdown = memo(function StatusPillDropdown({
       </button>
 
       {open && (
-        <div className="absolute left-0 mt-1.5 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl z-50 py-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 mt-1.5 w-44 bg-white border border-border rounded-lg shadow-xl z-50 py-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
           <button
             type="button"
             onClick={() => {
@@ -69,15 +71,15 @@ export const StatusPillDropdown = memo(function StatusPillDropdown({
             }}
             className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left cursor-pointer transition-colors ${
               !isSelected
-                ? "bg-[#253C7D] text-white font-medium"
-                : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                ? "bg-primary text-primary-foreground font-medium"
+                : "text-foreground hover:bg-accent"
             }`}
           >
-            <span>All Statuses</span>
+            <span>{$ui("All Statuses")}</span>
             {!isSelected && <i className="ri-check-line font-bold" />}
           </button>
 
-          <div className="border-t border-slate-100 dark:border-slate-800 my-0.5" />
+          <div className="border-t border-border my-0.5" />
 
           {Object.entries(STATUS_CONFIG).map(([k, v]) => {
             const isCurrent = filterStatus === k;
@@ -92,13 +94,13 @@ export const StatusPillDropdown = memo(function StatusPillDropdown({
                 }}
                 className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left cursor-pointer transition-colors ${
                   isCurrent
-                    ? "bg-[#253C7D] text-white font-medium"
-                    : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "text-foreground hover:bg-accent"
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <i className={`${v.icon} text-xs ${isCurrent ? "text-white" : "text-slate-400"}`} />
-                  <span>{v.label}</span>
+                  <i className={`${v.icon} text-xs ${isCurrent ? "text-white" : "text-muted-foreground"}`} />
+                  <span>{$ui(v.label)}</span>
                 </div>
                 {isCurrent && <i className="ri-check-line font-bold" />}
               </button>

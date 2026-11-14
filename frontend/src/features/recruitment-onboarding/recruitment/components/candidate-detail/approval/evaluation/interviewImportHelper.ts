@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { Interview, CandidateApproval } from "../../../../types";
 import type { BuEmployeeOption } from "../../../../services/candidateApprovalService";
 import {
@@ -38,7 +39,7 @@ export function buildInvitedPanelMember(
 
   const dateFormatted = matchingIv
     ? formatInterviewEndTime(matchingIv.scheduled_at, matchingIv.duration_minutes || 60)
-    : new Date().toLocaleDateString("en-US", {
+    : new Date().toLocaleDateString(getUiLocale("en-US"), {
         day: "2-digit",
         month: "short",
         year: "numeric",

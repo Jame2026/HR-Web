@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef, useState, useMemo } from "react";
 import type { Branch, Job, NewJobFormState } from "../../types";
 import { DEFAULT_DEPARTMENTS } from "../../constants";
@@ -25,6 +26,7 @@ export const JobModal = memo(function JobModal({
   onClose,
   onSubmit,
 }: JobModalProps) {
+  const $ui = useAppUiText();
   const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
 
   const standardDepartments = useMemo(() => {
@@ -78,20 +80,20 @@ export const JobModal = memo(function JobModal({
       onClick={() => !postingJob && onClose()}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100/80 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[92vh]"
+        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-gray-100 bg-white flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center font-bold text-sm">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
               <i className={editingJob ? "ri-edit-line" : "ri-briefcase-line"} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-gray-900">
-                {editingJob ? "Edit Job Posting" : "Create New Job Opening"}
+              <h3 className="text-base font-bold text-foreground">
+                {editingJob ? $ui("Edit Job Posting") : $ui("Create New Job Opening")}
               </h3>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                {editingJob ? "Update vacancy criteria and details" : "Publish a new vacancy to attract talent"}
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {editingJob ? $ui("Update vacancy criteria and details") : $ui("Publish a new vacancy to attract talent")}
               </p>
             </div>
           </div>
@@ -99,7 +101,7 @@ export const JobModal = memo(function JobModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -107,23 +109,21 @@ export const JobModal = memo(function JobModal({
 
         <form onSubmit={onSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
           <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-              Job Title <span className="text-rose-500">*</span>
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Job Title")}<span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={form.title}
               onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-              placeholder="e.g. Senior Frontend Engineer"
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D]"
+              placeholder={$ui("e.g. Senior Frontend Engineer")}
+              className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Department <span className="text-rose-500">*</span>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Department")}<span className="text-rose-500">*</span>
               </label>
               <select
                 required
@@ -138,15 +138,15 @@ export const JobModal = memo(function JobModal({
                     setForm((prev) => ({ ...prev, department: val }));
                   }
                 }}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="" disabled>Select Department *</option>
+                <option value="" disabled>{$ui("Select Department *")}</option>
                 {standardDepartments.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
                 ))}
-                <option value="Other">Other (Type custom department...)</option>
+                <option value="Other">{$ui("Other (Type custom department...)")}</option>
               </select>
 
               {isCustomDept && (
@@ -154,10 +154,10 @@ export const JobModal = memo(function JobModal({
                   <input
                     type="text"
                     required
-                    placeholder="Type custom department name..."
+                    placeholder={$ui("Type custom department name...")}
                     value={form.department}
                     onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-blue-50/40 border border-blue-200 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#253C7D] transition-all placeholder-gray-400"
+                    className="w-full px-3.5 py-2 bg-blue-50/40 border border-blue-200 rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all placeholder-gray-400"
                     autoFocus
                   />
                 </div>
@@ -165,9 +165,7 @@ export const JobModal = memo(function JobModal({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Branch Location
-              </label>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">{$ui("Branch Location")}</label>
               <select
                 value={form.branch_id}
                 onChange={(e) => {
@@ -179,12 +177,12 @@ export const JobModal = memo(function JobModal({
                     location: selected ? selected.name : prev.location,
                   }));
                 }}
-                className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+                className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="">All / Remote</option>
+                <option value="">{$ui("All / Remote")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.is_site ? `↳ ${b.name} (Site)` : b.name}
+                    {b.is_site ? $ui("↳ {{value0}} (Site)", { value0: (b.name) }) : b.name}
                   </option>
                 ))}
               </select>
@@ -201,21 +199,19 @@ export const JobModal = memo(function JobModal({
 
           <JobModalSalaryAndMetaFields form={form} setForm={setForm} />
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-gray-100">
+          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-border">
             <button
               type="button"
               onClick={onClose}
               disabled={postingJob}
-              className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={postingJob}
-              className="px-5 py-2 text-xs font-bold text-white bg-[#253C7D] hover:bg-[#1f336b] rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-[#1f336b] rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
-              {postingJob ? "Saving..." : editingJob ? "Save Changes" : "Post Opening"}
+              {postingJob ? $ui("Saving...") : editingJob ? $ui("Save Changes") : $ui("Post Opening")}
             </button>
           </div>
         </form>

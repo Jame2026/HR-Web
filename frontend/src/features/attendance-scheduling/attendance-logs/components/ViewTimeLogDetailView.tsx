@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime } from "../constants";
@@ -28,6 +29,7 @@ export const ViewTimeLogDetailView = memo(function ViewTimeLogDetailView({
   onEdit,
   onDelete,
 }: ViewTimeLogDetailViewProps) {
+  const $ui = useAppUiText();
   const [showSalary, setShowSalary] = useState(false);
   const [empDetail, setEmpDetail] = useState<any>(null);
 
@@ -65,18 +67,16 @@ export const ViewTimeLogDetailView = memo(function ViewTimeLogDetailView({
   return (
     <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans space-y-6">
       {/* Top Header Row */}
-      <div className="flex items-center justify-between pb-2 border-b border-gray-200/80 dark:border-slate-800">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-slate-100 tracking-tight">
-          View Time Log Detail
-        </h1>
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{$ui("View Time Log Detail")}</h1>
 
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-accent border border-border text-foreground text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
         >
           <i className="ri-arrow-left-line text-sm" />
-          <span>Back</span>
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 

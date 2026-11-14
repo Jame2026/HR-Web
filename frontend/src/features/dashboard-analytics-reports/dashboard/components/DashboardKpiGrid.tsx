@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { LiveStats } from "../types";
@@ -11,6 +12,7 @@ export const DashboardKpiGrid = memo(function DashboardKpiGrid({
   stats,
   can,
 }: DashboardKpiGridProps) {
+  const $ui = useAppUiText();
   const kpis = [
     { label: "Total Staff", value: stats.employees.toLocaleString(), icon: "ri-group-line", link: "/employees", module: "employees" },
     { label: "Active Today", value: stats.activeEmployees.toLocaleString(), icon: "ri-user-follow-line", link: "/employees", module: "employees" },
@@ -26,15 +28,15 @@ export const DashboardKpiGrid = memo(function DashboardKpiGrid({
         <Link
           key={s.label}
           to={s.link}
-          className="bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 shadow-2xs hover:border-slate-300 transition-all group block"
+          className="bg-white border border-border rounded-xl p-3 sm:p-3.5 shadow-2xs hover:border-input transition-all group block"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate pr-1">
-              {s.label}
+            <span className="text-[10px] sm:text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider truncate pr-1">
+              {$ui(s.label)}
             </span>
-            <i className={`${s.icon} text-slate-400 group-hover:text-slate-700 text-sm transition-colors`} />
+            <i className={`${s.icon} text-muted-foreground group-hover:text-foreground text-sm transition-colors`} />
           </div>
-          <p className="text-base sm:text-lg font-bold text-slate-900 mt-1.5 tabular-nums">
+          <p className="text-base sm:text-lg font-bold text-foreground mt-1.5 tabular-nums">
             {s.value}
           </p>
         </Link>

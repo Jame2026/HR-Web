@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
@@ -22,6 +24,7 @@ export default function ViewMissionDetailPage({
   initialMission,
   onBack: propOnBack,
 }: ViewMissionDetailPageProps) {
+  const $ui = useAppUiText();
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -42,13 +45,13 @@ export default function ViewMissionDetailPage({
         const data = await fetchMissionById(id!);
         if (!isMounted) return;
         if (!data) {
-          setError("Mission not found.");
+          setError(appUiText("Mission not found."));
         } else {
           setMission(data);
         }
       } catch (err: any) {
         if (!isMounted) return;
-        setError(err?.message || "Failed to load mission details.");
+        setError(err?.message || appUiText("Failed to load mission details."));
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -72,8 +75,8 @@ export default function ViewMissionDetailPage({
     return (
       <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen animate-pulse space-y-6">
         <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded w-48" />
-        <div className="h-44 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
-        <div className="h-64 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
+        <div className="h-44 bg-muted rounded-lg" />
+        <div className="h-64 bg-muted rounded-lg" />
       </div>
     );
   }
@@ -82,17 +85,15 @@ export default function ViewMissionDetailPage({
     return (
       <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen text-center py-20 space-y-4">
         <i className="ri-error-warning-line text-4xl text-rose-500" />
-        <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-          {error || "Mission not found"}
+        <h2 className="text-lg font-semibold text-foreground">
+          {error || $ui("Mission not found")}
         </h2>
         <div>
           <button
             type="button"
             onClick={handleBack}
             className="px-4 py-2 bg-[#0284c7] text-white rounded text-xs font-medium hover:bg-[#0369a1] transition-colors cursor-pointer"
-          >
-            Back to Missions
-          </button>
+          >{$ui("Back to Missions")}</button>
         </div>
       </div>
     );

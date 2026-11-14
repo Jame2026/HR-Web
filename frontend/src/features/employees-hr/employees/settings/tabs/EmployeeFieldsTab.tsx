@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -37,6 +39,7 @@ function isFieldInfoSettings(value: unknown): value is Partial<EmployeeFieldInfo
 }
 
 export function EmployeeFieldsTab() {
+  const $ui = useAppUiText();
   const [fieldSettings, setFieldSettings] = useState<EmployeeFieldInfoSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,7 +53,7 @@ export function EmployeeFieldsTab() {
       }
     } catch (error: any) {
       console.error("Failed to load employee field visibility settings:", error);
-      toast("Error", error.message || "Could not load field visibility settings", "error");
+      toast(appUiText("Error"), error.message || appUiText("Could not load field visibility settings"), "error");
     } finally {
       setLoading(false);
     }
@@ -70,10 +73,10 @@ export function EmployeeFieldsTab() {
       setSaving(true);
       await api.put("/employees/settings/field-info", { field_info_config: updated });
       setFieldSettings(updated);
-      toast("Saved", "Field visibility setting updated", "success");
+      toast(appUiText("Saved"), appUiText("Field visibility setting updated"), "success");
     } catch (error: any) {
       console.error("Failed to save employee field visibility setting:", error);
-      toast("Error", error.message || "Failed to save field visibility setting", "error");
+      toast(appUiText("Error"), error.message || appUiText("Failed to save field visibility setting"), "error");
     } finally {
       setSaving(false);
     }
@@ -81,9 +84,7 @@ export function EmployeeFieldsTab() {
 
   return (
     <div className="space-y-6 max-w-4xl font-sans">
-      <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase pb-2 border-b border-gray-100 dark:border-slate-800">
-        EMPLOYEE FIELD INFO
-      </h3>
+      <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase pb-2 border-b border-border">{$ui("EMPLOYEE FIELD INFO")}</h3>
 
       <div className="space-y-4 pt-1">
         {FIELD_CONFIGS.map(({ key, label }) => (
@@ -96,10 +97,10 @@ export function EmployeeFieldsTab() {
               checked={fieldSettings[key]}
               onChange={() => handleToggle(key)}
               disabled={loading || saving}
-              className="w-4 h-4 rounded border-gray-300 dark:border-slate-700 text-[#1976D2] focus:ring-0 cursor-pointer accent-[#1976D2]"
+              className="w-4 h-4 rounded border-input text-[#1976D2] focus:ring-0 cursor-pointer accent-[#1976D2]"
             />
-            <span className="text-xs text-gray-700 dark:text-slate-300 font-normal group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-              {label}
+            <span className="text-xs text-foreground font-normal group-hover:text-foreground dark:group-hover:text-white transition-colors">
+              {$ui(label)}
             </span>
           </label>
         ))}

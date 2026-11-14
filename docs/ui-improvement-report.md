@@ -14,7 +14,7 @@ Priorities (impact × effort):
 | # | Initiative | Impact | Effort | Priority |
 |---|-----------|--------|--------|----------|
 | 1 | Consolidate duplicated picker/table/pagination components | High | Medium | P0 |
-| 2 | Introduce design tokens; fix dark-mode architecture | High | Medium | P0 |
+| 2 | Introduce d<br/>esign tokens; fix dark-mode architecture | High | Medium | P0 |
 | 3 | Wire up Khmer i18n (react-i18next already installed) | High (user-facing) | High | P1 |
 | 4 | Accessibility pass on modals, dropdowns, icon buttons | Medium | Medium | P1 |
 | 5 | Split mega-components (>800 lines) | Medium (enabler) | Medium | P2 |

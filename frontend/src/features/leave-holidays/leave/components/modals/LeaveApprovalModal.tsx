@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { createPortal } from "react-dom";
 import type { LeaveRequest } from "../../types";
@@ -27,6 +28,7 @@ export const LeaveApprovalModal = memo(function LeaveApprovalModal({
   processingApproval,
   onConfirm,
 }: LeaveApprovalModalProps) {
+  const $ui = useAppUiText();
   if (!isOpen || !selectedRequest) return null;
 
   const isApprove = approvalAction === "approved";
@@ -47,59 +49,57 @@ export const LeaveApprovalModal = memo(function LeaveApprovalModal({
               <i className={isApprove ? "ri-checkbox-circle-line" : "ri-close-circle-line"} />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-gray-900">
-                {isApprove ? "Approve Leave Request" : "Reject Leave Request"}
+              <h3 className="text-base font-extrabold text-foreground">
+                {isApprove ? $ui("Approve Leave Request") : $ui("Reject Leave Request")}
               </h3>
-              <p className="text-[11px] text-gray-500 font-medium">
+              <p className="text-[11px] text-muted-foreground font-medium">
                 {isApprove
-                  ? "Authorize this leave request according to the Business Unit workflow"
-                  : "Decline and terminate this leave request"}
+                  ? $ui("Authorize this leave request according to the Business Unit workflow")
+                  : $ui("Decline and terminate this leave request")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
         {/* Request Brief Summary */}
-        <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 mb-4 text-xs space-y-1.5">
+        <div className="p-3.5 bg-muted rounded-2xl border border-border mb-4 text-xs space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Employee:</span>
-            <span className="font-bold text-gray-900">
-              {getLeaveEmployeeName(selectedRequest.employees)}
+            <span className="text-muted-foreground">{$ui("Employee:")}</span>
+            <span className="font-bold text-foreground">
+              {$ui(getLeaveEmployeeName(selectedRequest.employees))}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Leave Type:</span>
-            <span className={`font-bold ${cfg.text}`}>{cfg.label}</span>
+            <span className="text-muted-foreground">{$ui("Leave Type:")}</span>
+            <span className={`font-bold ${cfg.text}`}>{$ui(cfg.label)}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Duration:</span>
-            <span className="font-extrabold text-gray-900">
-              {selectedRequest.days} days ({formatDateShort(selectedRequest.start_date)} - {formatDateShort(selectedRequest.end_date)})
+            <span className="text-muted-foreground">{$ui("Duration:")}</span>
+            <span className="font-extrabold text-foreground">
+              {selectedRequest.days}{" "}{$ui("days (")}{$ui(formatDateShort(selectedRequest.start_date))} - {$ui(formatDateShort(selectedRequest.end_date))})
             </span>
           </div>
         </div>
 
         {/* Approver Note */}
         <div className="mb-4">
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-            Managerial Decision Note (Optional)
-          </label>
+          <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">{$ui("Managerial Decision Note (Optional)")}</label>
           <textarea
             rows={3}
             value={approvalNote}
             onChange={(e) => setApprovalNote(e.target.value)}
             placeholder={
               isApprove
-                ? "Add an optional approval message..."
-                : "Provide a reason for rejection..."
+                ? $ui("Add an optional approval message...")
+                : $ui("Provide a reason for rejection...")
             }
-            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] font-medium resize-none"
+            className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground focus:bg-white focus:outline-none focus:border-primary font-medium resize-none"
           />
         </div>
 
@@ -107,10 +107,8 @@ export const LeaveApprovalModal = memo(function LeaveApprovalModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+            className="px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+          >{$ui("Cancel")}</button>
           <button
             type="button"
             disabled={processingApproval}
@@ -120,10 +118,10 @@ export const LeaveApprovalModal = memo(function LeaveApprovalModal({
             }`}
           >
             {processingApproval
-              ? "Processing..."
+              ? $ui("Processing...")
               : isApprove
-              ? "Approve Request"
-              : "Confirm Rejection"}
+              ? $ui("Approve Request")
+              : $ui("Confirm Rejection")}
           </button>
         </div>
       </div>

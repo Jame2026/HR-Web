@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect } from "react";
 import type { BinItem } from "../types";
 
@@ -16,6 +17,7 @@ export function RecycleBinActionMenu({
   onRestore,
   onConfirmDelete,
 }: RecycleBinActionMenuProps) {
+  const $ui = useAppUiText();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -36,30 +38,30 @@ export function RecycleBinActionMenu({
         type="button"
         disabled={working}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-center gap-0.5 px-2 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#0088cc] text-[#0088cc] rounded text-xs font-medium shadow-2xs cursor-pointer transition-colors disabled:opacity-50"
-        title="Actions"
+        className="inline-flex items-center justify-center gap-0.5 px-2 py-1 bg-white border border-input hover:border-[#0088cc] text-[#0088cc] rounded text-xs font-medium shadow-2xs cursor-pointer transition-colors disabled:opacity-50"
+        title={$ui("Actions")}
       >
         <i className="ri-settings-3-line text-xs" />
         <i className="ri-arrow-down-s-line text-xs -mr-0.5" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-36 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
+        <div className="absolute right-0 top-full mt-1 w-36 bg-white rounded-lg shadow-lg border border-border py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
           <button
             type="button"
             onClick={() => {
               setOpen(false);
               onRestore(item);
             }}
-            className="w-full text-left px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer font-medium"
+            className="w-full text-left px-3 py-1.5 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer font-medium"
           >
             <i className="ri-refresh-line text-emerald-600 dark:text-emerald-400 text-sm" />
-            <span>Restore</span>
+            <span>{$ui("Restore")}</span>
           </button>
 
           {isAdmin && (
             <>
-              <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+              <div className="my-1 border-t border-border" />
               <button
                 type="button"
                 onClick={() => {
@@ -69,7 +71,7 @@ export function RecycleBinActionMenu({
                 className="w-full text-left px-3 py-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer font-medium"
               >
                 <i className="ri-delete-bin-line text-rose-500 text-sm" />
-                <span>Delete forever</span>
+                <span>{$ui("Delete forever")}</span>
               </button>
             </>
           )}

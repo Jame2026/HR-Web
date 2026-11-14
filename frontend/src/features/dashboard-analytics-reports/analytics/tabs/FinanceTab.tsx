@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -21,8 +22,9 @@ export const FinanceTab = memo(function FinanceTab({
   expenseByCategory,
   expenseByStatus,
 }: FinanceTabProps) {
+  const $ui = useAppUiText();
   const stats = [
-    { label: "Total Expenses", value: `$${Math.round(totalExpense).toLocaleString()}`, color: "bg-gray-50 text-gray-700" },
+    { label: "Total Expenses", value: `$${Math.round(totalExpense).toLocaleString()}`, color: "bg-muted text-foreground" },
     { label: "Paid Out", value: `$${Math.round(paidExpense).toLocaleString()}`, color: "bg-green-50 text-green-700" },
     { label: "Pending Approval", value: expenses.filter((e) => e.status === "pending").length.toString(), color: "bg-amber-50 text-amber-700" },
   ];
@@ -33,13 +35,13 @@ export const FinanceTab = memo(function FinanceTab({
         {stats.map((s) => (
           <div key={s.label} className={`${s.color} rounded-xl p-4`}>
             <p className="text-2xl font-bold">{s.value}</p>
-            <p className="text-[12px] font-medium mt-1">{s.label}</p>
+            <p className="text-[12px] font-medium mt-1">{$ui(s.label)}</p>
           </div>
         ))}
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Spending by Category</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Spending by Category")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={expenseByCategory} layout="vertical">
@@ -62,8 +64,8 @@ export const FinanceTab = memo(function FinanceTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Expenses by Status</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Expenses by Status")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>

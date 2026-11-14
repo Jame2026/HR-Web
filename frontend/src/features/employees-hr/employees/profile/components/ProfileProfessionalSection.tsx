@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MyEmployee } from "../types";
 import { ProfileCandidateBanner } from "./ProfileCandidateBanner";
@@ -55,6 +56,7 @@ export function ProfileProfessionalSection({
   onResumeUpload,
   onRemoveResume,
 }: ProfileProfessionalSectionProps) {
+  const $ui = useAppUiText();
   const candidateId =
     employee?.candidate_code ||
     (employee?.candidate_id
@@ -73,11 +75,10 @@ export function ProfileProfessionalSection({
       />
 
       {/* Onboarding Source Notice */}
-      <div className="flex items-center gap-2.5 p-3.5 bg-blue-50/70 border border-blue-200/70 rounded-2xl text-[12px] text-[#253C7D] shadow-2xs">
+      <div className="flex items-center gap-2.5 p-3.5 bg-blue-50/70 border border-blue-200/70 rounded-2xl text-[12px] text-primary shadow-2xs">
         <i className="ri-shield-check-line text-[18px] text-blue-600 shrink-0"></i>
         <span>
-          <strong>Onboarding Data Pipeline:</strong> All credentials (CV file, Education, Experience, Skills, and Notice Period) are automatically retrieved from the new hire onboarding process.
-        </span>
+          <strong>{$ui("Onboarding Data Pipeline:")}</strong>{$ui("All credentials (CV file, Education, Experience, Skills, and Notice Period) are automatically retrieved from the new hire onboarding process.")}</span>
       </div>
 
       {/* ── 2. AWS S3 CV & Resume Management ── */}

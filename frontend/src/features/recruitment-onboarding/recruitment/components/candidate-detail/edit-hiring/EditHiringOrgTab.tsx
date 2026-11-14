@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { EditHiringFormData } from "./types";
 import { BranchSiteSelectorCard } from "./BranchSiteSelectorCard";
@@ -26,6 +27,7 @@ export const EditHiringOrgTab = memo(function EditHiringOrgTab({
   onSelectBranch,
   onSelectSite,
 }: EditHiringOrgTabProps) {
+  const $ui = useAppUiText();
   return (
     <div className="space-y-4">
       {/* Header Banner */}
@@ -35,16 +37,10 @@ export const EditHiringOrgTab = memo(function EditHiringOrgTab({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-black text-slate-900 tracking-wide">
-              Organizational Placement &amp; Physical Work Station
-            </h3>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/60">
-              Step 2 of 5
-            </span>
+            <h3 className="text-xs font-black text-foreground tracking-wide">{$ui("Organizational Placement & Physical Work Station")}</h3>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/60">{$ui("Step 2 of 5")}</span>
           </div>
-          <p className="text-[11px] text-slate-600 font-medium mt-0.5 leading-relaxed">
-            Select authoritative Main Branch and Sub-Branch/Work Location directly from database configurations with synchronized codes.
-          </p>
+          <p className="text-[11px] text-foreground font-medium mt-0.5 leading-relaxed">{$ui("Select authoritative Main Branch and Sub-Branch/Work Location directly from database configurations with synchronized codes.")}</p>
         </div>
       </div>
 

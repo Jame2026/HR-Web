@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo } from "react";
 import type { Tool, Employee, ToolAssignment } from "../../types";
 import { initials } from "../../toolsUtils";
@@ -21,6 +22,7 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
   onRevokeAccess,
   onOpenAssign,
 }: ToolsAccessMatrixViewProps) {
+  const $ui = useAppUiText();
   const [deptFilter, setDeptFilter] = useState("All");
   const [search, setSearch] = useState("");
 
@@ -47,17 +49,17 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
   }, [assignments]);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-2xs space-y-4">
+    <div className="bg-white rounded-2xl border border-border p-5 shadow-2xs space-y-4">
       {/* Matrix Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="relative flex-1 max-w-sm">
-          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter staff by name or role..."
-            className="w-full pl-9 pr-8 py-1.5 bg-gray-50/80 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-[#253C7D]"
+            placeholder={$ui("Filter staff by name or role...")}
+            className="w-full pl-9 pr-8 py-1.5 bg-muted border border-border rounded-xl text-xs focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -65,11 +67,11 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
           <select
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className="px-3 py-1.5 bg-gray-50/80 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer"
+            className="px-3 py-1.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
             {departments.map((d) => (
               <option key={d} value={d}>
-                {d === "All" ? "All Departments" : d}
+                {d === "All" ? $ui("All Departments") : d}
               </option>
             ))}
           </select>
@@ -80,13 +82,13 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-              <th className="px-4 py-3 sticky left-0 bg-gray-50/90 z-10">Employee</th>
+            <tr className="bg-muted border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
+              <th className="px-4 py-3 sticky left-0 bg-muted z-10">{$ui("Employee")}</th>
               {tools.map((t) => (
                 <th key={t.id} className="px-3 py-3 text-center whitespace-nowrap min-w-[100px]">
                   <div className="flex flex-col items-center">
-                    <span className="font-bold text-gray-700">{t.name}</span>
-                    <span className="text-[9px] text-gray-400 font-normal">{t.category}</span>
+                    <span className="font-bold text-foreground">{t.name}</span>
+                    <span className="text-[9px] text-muted-foreground font-normal">{t.category}</span>
                   </div>
                 </th>
               ))}
@@ -96,7 +98,7 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
             {filteredEmployees.map((emp) => {
               const empName = `${emp.last_name} ${emp.first_name}`;
               return (
-                <tr key={emp.id} className="hover:bg-slate-50/80 transition-colors">
+                <tr key={emp.id} className="hover:bg-accent transition-colors">
                   {/* Sticky employee column */}
                   <td className="px-4 py-3 sticky left-0 bg-white z-10 whitespace-nowrap shadow-xs">
                     <div className="flex items-center gap-2.5">
@@ -107,14 +109,14 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
                           className="w-6 h-6 rounded-full object-cover ring-1 ring-gray-200"
                         />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-[#253C7D] text-white text-[9px] font-bold flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-[9px] font-bold flex items-center justify-center">
                           {initials(emp.first_name, emp.last_name)}
                         </div>
                       )}
                       <div>
-                        <p className="font-bold text-gray-900">{empName}</p>
-                        <p className="text-[10px] text-gray-400">
-                          {emp.department || "No Dept"} &middot; {emp.role || "Staff"}
+                        <p className="font-bold text-foreground">{empName}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {emp.department || $ui("No Dept")}{" "}{$ui("&middot;")}{" "}{emp.role || $ui("Staff")}
                         </p>
                       </div>
                     </div>
@@ -135,15 +137,15 @@ export const ToolsAccessMatrixView = memo(function ToolsAccessMatrixView({
                             {canManage && assignment && (
                               <button
                                 onClick={() => onRevokeAccess(assignment.id, empName, t.name)}
-                                title={`Revoke access to ${t.name}`}
-                                className="w-5 h-5 rounded-full hover:bg-rose-100 text-gray-400 hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors"
+                                title={$ui("Revoke access to {{value0}}", { value0: (t.name) })}
+                                className="w-5 h-5 rounded-full hover:bg-rose-100 text-muted-foreground hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors"
                               >
                                 <i className="ri-close-line text-xs" />
                               </button>
                             )}
                           </div>
                         ) : (
-                          <span className="text-gray-300 font-mono text-sm">&mdash;</span>
+                          <span className="text-gray-300 font-mono text-sm">{$ui("&mdash;")}</span>
                         )}
                       </td>
                     );

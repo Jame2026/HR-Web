@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface StatsProps {
@@ -13,6 +14,7 @@ export const AttendanceStatsSummary = memo(function AttendanceStatsSummary({
   absentCount,
   totalHoursFormatted,
 }: StatsProps) {
+  const $ui = useAppUiText();
   const cards = [
     { label: "On Time", value: `${ontimeCount}d`, sub: "Punctual check-ins", icon: "ri-checkbox-circle-line", isSuccess: true },
     { label: "Late Arrivals", value: `${lateCount}d`, sub: "Late check-ins", icon: "ri-time-line", isWarning: lateCount > 0 },
@@ -25,27 +27,27 @@ export const AttendanceStatsSummary = memo(function AttendanceStatsSummary({
       {cards.map((s) => (
         <div
           key={s.label}
-          className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-lg sm:rounded-xl p-2.5 sm:p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
+          className="bg-white border border-border rounded-lg sm:rounded-xl p-2.5 sm:p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-              {s.label}
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+              {$ui(s.label)}
             </span>
             <i
               className={`${s.icon} text-xs ${
-                s.isDanger ? "text-rose-500 dark:text-rose-400" : s.isWarning ? "text-amber-500 dark:text-amber-400" : "text-slate-400 dark:text-slate-500"
+                s.isDanger ? "text-rose-500 dark:text-rose-400" : s.isWarning ? "text-amber-500 dark:text-amber-400" : "text-muted-foreground"
               } shrink-0`}
             />
           </div>
           <div className="mt-1.5">
             <p
               className={`text-lg sm:text-xl font-bold tracking-tight leading-tight ${
-                s.isDanger ? "text-rose-700 dark:text-rose-400" : s.isWarning ? "text-amber-700 dark:text-amber-400" : "text-slate-900 dark:text-slate-100"
+                s.isDanger ? "text-rose-700 dark:text-rose-400" : s.isWarning ? "text-amber-700 dark:text-amber-400" : "text-foreground"
               }`}
             >
               {s.value}
             </p>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium truncate">
+            <p className="text-[10px] text-muted-foreground mt-0.5 font-medium truncate">
               {s.sub}
             </p>
           </div>

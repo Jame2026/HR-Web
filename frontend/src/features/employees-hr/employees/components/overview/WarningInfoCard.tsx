@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useState, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../types";
@@ -21,6 +22,7 @@ interface WarningInfoCardProps {
 }
 
 export const WarningInfoCard: React.FC<WarningInfoCardProps> = ({ employee, onCountLoaded }) => {
+  const $ui = useAppUiText();
   const [warnings, setWarnings] = useState<DisciplinaryItem[]>([]);
   const [, setLoading] = useState(true);
   const onCountLoadedRef = useRef(onCountLoaded);
@@ -63,32 +65,30 @@ export const WarningInfoCard: React.FC<WarningInfoCardProps> = ({ employee, onCo
   }, [employee.id]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-6">
+    <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-6">
       {/* Warnings List / Empty State */}
       <div>
         {warnings.length === 0 ? (
-          <div className="py-2.5 px-4 bg-gray-50/70 dark:bg-slate-800/40 border border-gray-200/80 dark:border-slate-700/80 rounded text-center text-[13px] text-gray-500 dark:text-slate-400">
-            No records found
-          </div>
+          <div className="py-2.5 px-4 bg-muted border border-border rounded text-center text-[13px] text-muted-foreground">{$ui("No records found")}</div>
         ) : (
           <div className="space-y-3">
             {warnings.map((w) => (
               <div
                 key={w.id}
-                className="p-3.5 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 rounded text-[13px] flex justify-between items-center"
+                className="p-3.5 bg-muted border border-border rounded text-[13px] flex justify-between items-center"
               >
                 <div>
-                  <span className="font-semibold text-gray-800 dark:text-slate-200">
+                  <span className="font-semibold text-foreground">
                     {(w.warning_type || w.type || "Written Warning").replace(/_/g, " ")}
                   </span>
-                  <p className="text-gray-500 dark:text-slate-400 text-xs mt-0.5">
-                    {w.description || "Official notice"}
+                  <p className="text-muted-foreground text-xs mt-0.5">
+                    {w.description || $ui("Official notice")}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-gray-400 block">{w.warning_date || w.incident_date}</span>
+                  <span className="text-xs text-muted-foreground block">{w.warning_date || w.incident_date}</span>
                   <span className="text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 uppercase font-semibold">
-                    {w.status || "Active"}
+                    {w.status || $ui("Active")}
                   </span>
                 </div>
               </div>

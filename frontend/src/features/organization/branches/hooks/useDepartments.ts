@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -44,7 +45,7 @@ export function useDepartments(branchId?: string) {
       setDepartments(data);
     } catch (err) {
       console.error("Error fetching departments:", err);
-      toast("Could not load departments", "Please try again.", "error");
+      toast(appUiText("Could not load departments"), appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -90,16 +91,16 @@ export function useDepartments(branchId?: string) {
 
       if (selectedDepartment && (currentView === "edit" || currentView === "create")) {
         await api.put(`/organization/departments/${selectedDepartment.id}`, payload);
-        toast(`Department "${form.name}" updated`, "success");
+        toast(appUiText("Department \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/departments", payload);
-        toast(`Department "${form.name}" created`, "success");
+        toast(appUiText("Department \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
 
       closeForm();
       await fetchDepartments();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to save department", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to save department"), "error");
     } finally {
       setSaving(false);
     }
@@ -109,22 +110,22 @@ export function useDepartments(branchId?: string) {
     const nextStatus = dept.status === "disabled" ? "active" : "disabled";
     try {
       await api.put(`/organization/departments/${dept.id}`, { status: nextStatus });
-      toast(`Department "${dept.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Department \"{{value0}}\" is now {{value1}}", { value0: (dept.name), value1: (nextStatus) }), "success");
       await fetchDepartments();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update department", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update department"), "error");
     }
   };
 
   const handleDeleteDepartment = async (dept: Department) => {
-    if (!confirm(`Delete department "${dept.name}"?`)) return;
+    if (!confirm(appUiText("Delete department \"{{value0}}\"?", { value0: (dept.name) }))) return;
 
     try {
       await api.delete(`/organization/departments/${dept.id}`);
-      toast(`Department "${dept.name}" deleted`, "success");
+      toast(appUiText("Department \"{{value0}}\" deleted", { value0: (dept.name) }), "success");
       await fetchDepartments();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete department", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete department"), "error");
     }
   };
 

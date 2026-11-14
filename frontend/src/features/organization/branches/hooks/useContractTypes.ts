@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -17,7 +18,7 @@ export function useContractTypes(branchId?: string) {
       setContractTypes(data);
     } catch (err) {
       console.error("Error fetching contract types:", err);
-      toast("Could not load contract types", "Please try again.", "error");
+      toast(appUiText("Could not load contract types"), appUiText("Please try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -41,15 +42,15 @@ export function useContractTypes(branchId?: string) {
       const payload = { name: form.name.trim(), term: form.term, period_months: periodMonths, alert_days_before: alertDays, status: form.status };
       if (selectedContractType && (currentView === "edit" || currentView === "create")) {
         await api.put(`/organization/contract-types/${selectedContractType.id}`, payload);
-        toast(`Contract type "${form.name}" updated`, "success");
+        toast(appUiText("Contract type \"{{value0}}\" updated", { value0: (form.name) }), "success");
       } else {
         await api.post("/organization/contract-types", { ...payload, sort_order: contractTypes.length });
-        toast(`Contract type "${form.name}" created`, "success");
+        toast(appUiText("Contract type \"{{value0}}\" created", { value0: (form.name) }), "success");
       }
       closeForm();
       await fetchContractTypes();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to save contract type", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to save contract type"), "error");
     } finally {
       setSaving(false);
     }
@@ -59,21 +60,21 @@ export function useContractTypes(branchId?: string) {
     const nextStatus = pos.status === "disabled" ? "active" : "disabled";
     try {
       await api.put(`/organization/contract-types/${pos.id}`, { status: nextStatus });
-      toast(`Contract type "${pos.name}" is now ${nextStatus}`, "success");
+      toast(appUiText("Contract type \"{{value0}}\" is now {{value1}}", { value0: (pos.name), value1: (nextStatus) }), "success");
       await fetchContractTypes();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update contract type", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to update contract type"), "error");
     }
   };
 
   const handleDeleteContractType = async (pos: ContractType) => {
-    if (!confirm(`Delete contract type "${pos.name}"?`)) return;
+    if (!confirm(appUiText("Delete contract type \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/contract-types/${pos.id}`);
-      toast(`Contract type "${pos.name}" deleted`, "success");
+      toast(appUiText("Contract type \"{{value0}}\" deleted", { value0: (pos.name) }), "success");
       await fetchContractTypes();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete contract type", "error");
+      toast(err instanceof Error ? err.message : appUiText("Failed to delete contract type"), "error");
     }
   };
 

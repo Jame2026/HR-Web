@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import { api } from "@/shared/lib/apiClient";
 import { sendTelegramMessage } from "@/lib/telegramNotify";
 
@@ -25,7 +26,7 @@ function formatDateLabel(ymd?: string): string | null {
   if (!ymd) return null;
   const [y, m, d] = ymd.split("-").map(Number);
   if (!y || !m || !d) return null;
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" });
+  return new Date(y, m - 1, d).toLocaleDateString(getUiLocale("en-US"), { weekday: "short", year: "numeric", month: "short", day: "numeric" });
 }
 
 function formatTimeLabel(hms?: string): string | null {

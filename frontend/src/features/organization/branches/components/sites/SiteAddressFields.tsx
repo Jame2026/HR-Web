@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import { FormRow } from "../profile/FormRow";
 import { COUNTRIES } from "../profile/countriesData";
@@ -11,11 +13,12 @@ interface Props {
 }
 
 export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) {
+  const $ui = useAppUiText();
   const [detectingGps, setDetectingGps] = useState(false);
 
   const handleCaptureGps = () => {
     if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
+      alert(appUiText("Geolocation is not supported by your browser"));
       return;
     }
     setDetectingGps(true);
@@ -43,11 +46,9 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
   };
 
   return (
-    <div className="space-y-1 pt-4 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-1 pt-4 border-t border-border">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-bold text-[#0088cc] uppercase tracking-wider">
-          Address Info
-        </h3>
+        <h3 className="text-xs font-bold text-[#0088cc] uppercase tracking-wider">{$ui("Address Info")}</h3>
         {!isReadOnly && (
           <button
             type="button"
@@ -58,7 +59,7 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
             {detectingGps ? (
               <>
                 <i className="ri-loader-4-line animate-spin text-sm" />
-                <span className="text-[11px]">Capturing GPS...</span>
+                <span className="text-[11px]">{$ui("Capturing GPS...")}</span>
               </>
             ) : form.latitude ? (
               <>
@@ -69,65 +70,63 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
               </>
             ) : (
               <span className="text-[11px] flex items-center gap-1">
-                <i className="ri-map-pin-line text-sm" />
-                Capture GPS
-              </span>
+                <i className="ri-map-pin-line text-sm" />{$ui("Capture GPS")}</span>
             )}
           </button>
         )}
       </div>
 
-      <FormRow label="Address" alignTop>
+      <FormRow label={$ui("Address")} alignTop>
         <textarea
           rows={2}
           disabled={isReadOnly}
           value={form.address}
           onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
-          placeholder="Address"
-          className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#2b8de3] resize-y disabled:bg-slate-50 dark:disabled:bg-slate-800/60"
+          placeholder={$ui("Address")}
+          className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#2b8de3] resize-y disabled:bg-muted dark:disabled:bg-slate-800/60"
         />
       </FormRow>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-        <FormRow label="City">
+        <FormRow label={$ui("City")}>
           <input
             type="text"
             disabled={isReadOnly}
             value={form.city}
             onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))}
-            placeholder="City"
-            className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] disabled:bg-slate-50"
+            placeholder={$ui("City")}
+            className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] disabled:bg-muted"
           />
         </FormRow>
-        <FormRow label="Province">
+        <FormRow label={$ui("Province")}>
           <input
             type="text"
             disabled={isReadOnly}
             value={form.province}
             onChange={(e) => setForm((prev) => ({ ...prev, province: e.target.value }))}
-            placeholder="Province"
-            className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] disabled:bg-slate-50"
+            placeholder={$ui("Province")}
+            className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] disabled:bg-muted"
           />
         </FormRow>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-        <FormRow label="Postal Code">
+        <FormRow label={$ui("Postal Code")}>
           <input
             type="text"
             disabled={isReadOnly}
             value={form.postal_code}
             onChange={(e) => setForm((prev) => ({ ...prev, postal_code: e.target.value }))}
-            placeholder="Postal Code"
-            className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] disabled:bg-slate-50"
+            placeholder={$ui("Postal Code")}
+            className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] disabled:bg-muted"
           />
         </FormRow>
-        <FormRow label="Country">
+        <FormRow label={$ui("Country")}>
           <select
             disabled={isReadOnly}
             value={form.country || "Cambodia"}
             onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
-            className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] cursor-pointer disabled:cursor-not-allowed"
+            className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] cursor-pointer disabled:cursor-not-allowed"
           >
             {COUNTRIES.map((c) => (
               <option key={`${c.code}-${c.name}`} value={c.name}>
@@ -138,7 +137,7 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
         </FormRow>
       </div>
 
-      <FormRow label="GPS & Geofence" alignTop>
+      <FormRow label={$ui("GPS & Geofence")} alignTop>
         <div className="space-y-1.5 w-full">
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             <input
@@ -146,16 +145,16 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
               disabled={isReadOnly}
               value={form.latitude}
               onChange={(e) => setForm((prev) => ({ ...prev, latitude: e.target.value }))}
-              placeholder="Latitude"
-              className="w-full sm:w-[140px] px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] disabled:bg-slate-50"
+              placeholder={$ui("Latitude")}
+              className="w-full sm:w-[140px] px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] disabled:bg-muted"
             />
             <input
               type="text"
               disabled={isReadOnly}
               value={form.longitude}
               onChange={(e) => setForm((prev) => ({ ...prev, longitude: e.target.value }))}
-              placeholder="Longitude"
-              className="w-full sm:w-[140px] px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] disabled:bg-slate-50"
+              placeholder={$ui("Longitude")}
+              className="w-full sm:w-[140px] px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] disabled:bg-muted"
             />
             <div className="flex items-center gap-1.5">
               <input
@@ -166,9 +165,9 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
                 value={form.geofence_radius_m || "100"}
                 onChange={(e) => setForm((prev) => ({ ...prev, geofence_radius_m: e.target.value }))}
                 placeholder="100"
-                className="w-20 px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#2b8de3] disabled:bg-slate-50"
+                className="w-20 px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#2b8de3] disabled:bg-muted"
               />
-              <span className="text-xs text-slate-500 whitespace-nowrap">meters radius</span>
+              <span className="text-xs text-muted-foreground whitespace-nowrap">{$ui("meters radius")}</span>
             </div>
           </div>
         </div>

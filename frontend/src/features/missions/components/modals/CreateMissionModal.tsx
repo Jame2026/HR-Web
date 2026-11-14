@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, memo } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -32,6 +34,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   onClose,
   onSaved,
 }: CreateMissionModalProps) {
+  const $ui = useAppUiText();
   const { user } = useAuth();
   const [employees, setEmployees] = useState<FullEmployee[]>([]);
   const [selectedEmpId, setSelectedEmpId] = useState<string>(target?.empId || "");
@@ -193,7 +196,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !detail.trim() || !selectedEmpId) {
-      toast("Validation", "Please provide Mission Subject and Mission Detail", "error");
+      toast(appUiText("Validation"), appUiText("Please provide Mission Subject and Mission Detail"), "error");
       return;
     }
     setSubmitting(true);
@@ -217,11 +220,11 @@ export const CreateMissionModal = memo(function CreateMissionModal({
       });
 
       const empLabel = selectedEmployee?.display_name || selectedEmployee?.full_name || selectedEmployee?.first_name || target.empName;
-      toast("Success", `Mission created successfully and added to Tasks for ${empLabel}`, "success");
+      toast(appUiText("Success"), appUiText("Mission created successfully and added to Tasks for {{value0}}", { value0: (empLabel) }), "success");
       onSaved?.();
       onClose();
     } catch (err: any) {
-      toast("Error", err.message || "Failed to create mission", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to create mission"), "error");
     } finally {
       setSubmitting(false);
     }
@@ -229,10 +232,10 @@ export const CreateMissionModal = memo(function CreateMissionModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-gray-100 dark:border-slate-800 max-w-4xl w-full my-auto overflow-hidden animate-in zoom-in-95 duration-100 flex flex-col max-h-[92vh]">
-        <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <h2 className="text-base font-semibold text-gray-800 dark:text-slate-100">{modalTitle}</h2>
-          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+      <div className="bg-white rounded-xl shadow-2xl border border-border max-w-4xl w-full my-auto overflow-hidden animate-in zoom-in-95 duration-100 flex flex-col max-h-[92vh]">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between shrink-0">
+          <h2 className="text-base font-semibold text-foreground">{$ui(modalTitle)}</h2>
+          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent transition-colors cursor-pointer">
             <i className="ri-close-line text-lg" />
           </button>
         </div>
@@ -240,15 +243,15 @@ export const CreateMissionModal = memo(function CreateMissionModal({
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6 text-xs flex-1">
           {/* Section 1: EMPLOYEE INFO */}
           <div className="space-y-4">
-            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">EMPLOYEE INFO</h3>
+            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
             {formMode !== "self" && (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">Employee Name <span className="text-rose-500">*</span></label>
+              <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("Employee Name")}{" "}<span className="text-rose-500">*</span></label>
               <div className="sm:col-span-9">
-                <select value={selectedEmpId} onChange={(e) => setSelectedEmpId(e.target.value)} required className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer">
+                <select value={selectedEmpId} onChange={(e) => setSelectedEmpId(e.target.value)} required className="w-full px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer">
                   {employees.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.display_name?.trim() || e.full_name?.trim() || `${e.last_name} ${e.first_name}`} ({e.employee_code || e.biometric_user_id || "No Code"})
+                      {e.display_name?.trim() || e.full_name?.trim() || $ui("{{value0}} {{value1}}", { value0: (e.last_name), value1: (e.first_name) })} ({e.employee_code || e.biometric_user_id || $ui("No Code")})
                     </option>
                   ))}
                 </select>
@@ -270,10 +273,8 @@ export const CreateMissionModal = memo(function CreateMissionModal({
           <MissionInfoFields missionType={missionType} setMissionType={setMissionType} missionFor={missionFor} setMissionFor={setMissionFor} subject={subject} setSubject={setSubject} fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate} totalDays={totalDays} setTotalDays={setTotalDays} fromTime={fromTime} setFromTime={setFromTime} toTime={toTime} setToTime={setToTime} detail={detail} setDetail={setDetail} remark={remark} setRemark={setRemark} />
 
           {/* Section 3: TABS (Employee on Mission / Approver Information) */}
-          <div className="space-y-3 pt-4 border-t border-gray-100 dark:border-slate-800">
-            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-              EMPLOYEE ON MISSION
-            </h3>
+          <div className="space-y-3 pt-4 border-t border-border">
+            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE ON MISSION")}</h3>
             <MissionOtherEmployeesTable
               allEmployees={employees}
               mainEmployeeId={selectedEmpId}
@@ -283,30 +284,26 @@ export const CreateMissionModal = memo(function CreateMissionModal({
             />
           </div>
 
-          <div className="space-y-3 pt-4 border-t border-gray-100 dark:border-slate-800">
-            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-              APPROVER INFORMATION
-            </h3>
-            <div className="border border-slate-200 dark:border-slate-700 rounded-md overflow-hidden text-xs">
+          <div className="space-y-3 pt-4 border-t border-border">
+            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVER INFORMATION")}</h3>
+            <div className="border border-border rounded-md overflow-hidden text-xs">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
+                <thead className="bg-muted text-foreground font-semibold border-b border-border">
                   <tr>
-                    <th className="py-2.5 px-3 w-12 text-center">No.</th>
-                    <th className="py-2.5 px-3 w-36">Approval condition</th>
-                    <th className="py-2.5 px-3 w-40">Flow title</th>
-                    <th className="py-2.5 px-3 w-36">Flow Type</th>
-                    <th className="py-2.5 px-3">Approver</th>
+                    <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
+                    <th className="py-2.5 px-3 w-36">{$ui("Approval condition")}</th>
+                    <th className="py-2.5 px-3 w-40">{$ui("Flow title")}</th>
+                    <th className="py-2.5 px-3 w-36">{$ui("Flow Type")}</th>
+                    <th className="py-2.5 px-3">{$ui("Approver")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-3 text-center text-slate-400 font-semibold">1</td>
-                    <td className="py-2.5 px-3 font-bold text-slate-700 dark:text-slate-200">AND</td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 font-medium">Direct Supervisor</td>
+                <tbody className="divide-y divide-border">
+                  <tr className="hover:bg-accent">
+                    <td className="py-2.5 px-3 text-center text-muted-foreground font-semibold">1</td>
+                    <td className="py-2.5 px-3 font-bold text-foreground">{$ui("AND")}</td>
+                    <td className="py-2.5 px-3 text-foreground font-medium">{$ui("Direct Supervisor")}</td>
                     <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700">
-                        Supervisor
-                      </span>
+                      <span className="px-2 py-0.5 rounded bg-muted text-foreground text-[11px] font-medium border border-border">{$ui("Supervisor")}</span>
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -314,15 +311,15 @@ export const CreateMissionModal = memo(function CreateMissionModal({
                           <img
                             src={supervisorAvatarUrl}
                             alt={displayedSupervisorName}
-                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-border shadow-2xs"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-slate-700 dark:text-slate-200 font-bold text-xs">
-                            {getApproverInitials(displayedSupervisorName)}
+                          <div className="w-8 h-8 rounded-full border border-border bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-foreground font-bold text-xs">
+                            {$ui(getApproverInitials(displayedSupervisorName))}
                           </div>
                         )}
                         <div className="flex flex-col min-w-0">
-                          <span className="font-semibold text-xs text-slate-900 dark:text-white truncate leading-tight">
+                          <span className="font-semibold text-xs text-foreground truncate leading-tight">
                             {displayedSupervisorName}
                           </span>
                           {supervisorPosition && (
@@ -334,14 +331,12 @@ export const CreateMissionModal = memo(function CreateMissionModal({
                       </div>
                     </td>
                   </tr>
-                  <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-3 text-center text-slate-400 font-semibold">2</td>
-                    <td className="py-2.5 px-3 font-bold text-slate-700 dark:text-slate-200">AND</td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 font-medium">Head of Department / HR</td>
+                  <tr className="hover:bg-accent">
+                    <td className="py-2.5 px-3 text-center text-muted-foreground font-semibold">2</td>
+                    <td className="py-2.5 px-3 font-bold text-foreground">{$ui("AND")}</td>
+                    <td className="py-2.5 px-3 text-foreground font-medium">{$ui("Head of Department / HR")}</td>
                     <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700">
-                        HR Admin
-                      </span>
+                      <span className="px-2 py-0.5 rounded bg-muted text-foreground text-[11px] font-medium border border-border">{$ui("HR Admin")}</span>
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -349,19 +344,19 @@ export const CreateMissionModal = memo(function CreateMissionModal({
                           <img
                             src={hodAvatarUrl}
                             alt={displayedHodName}
-                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-border shadow-2xs"
                           />
                         ) : isSpecificHod ? (
-                          <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-slate-700 dark:text-slate-200 font-bold text-xs">
-                            {getApproverInitials(displayedHodName)}
+                          <div className="w-8 h-8 rounded-full border border-border bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-foreground font-bold text-xs">
+                            {$ui(getApproverInitials(displayedHodName))}
                           </div>
                         ) : (
-                          <div className="w-8 h-8 rounded-full border border-slate-200/80 dark:border-slate-700 bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-400 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs font-bold text-xs">
+                          <div className="w-8 h-8 rounded-full border border-border bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-400 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs font-bold text-xs">
                             <i className="ri-user-star-line text-sm" />
                           </div>
                         )}
                         <div className="flex flex-col min-w-0">
-                          <span className="font-semibold text-xs text-slate-900 dark:text-white truncate leading-tight">
+                          <span className="font-semibold text-xs text-foreground truncate leading-tight">
                             {displayedHodName}
                           </span>
                           {hodPosition && (
@@ -382,15 +377,13 @@ export const CreateMissionModal = memo(function CreateMissionModal({
           <CellLeaveAttachment attachmentFile={attachmentFile} setAttachmentFile={setAttachmentFile} />
 
           {/* Footer Action */}
-          <div className="pt-4 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="pt-4 border-t border-border flex items-center justify-between">
             <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 px-5 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 transition-colors">
               <i className={submitting ? "ri-loader-4-line animate-spin text-sm" : "ri-save-line text-sm"} />
-              <span>{submitting ? "Saving..." : "Save"}</span>
+              <span>{submitting ? $ui("Saving...") : $ui("Save")}</span>
               <i className="ri-arrow-down-s-line text-xs ml-0.5" />
             </button>
-            <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-semibold text-gray-500 hover:text-gray-700 dark:text-slate-400 cursor-pointer">
-              Cancel
-            </button>
+            <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer">{$ui("Cancel")}</button>
           </div>
         </form>
       </div>

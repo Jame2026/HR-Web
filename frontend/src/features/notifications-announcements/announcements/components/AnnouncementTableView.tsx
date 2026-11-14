@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Announcement } from "../types";
 import { CATEGORY_CONFIG, PRIORITY_CONFIG, AUDIENCE_CONFIG } from "../constants";
@@ -21,23 +22,24 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
   onOpenEditModal,
   onDeleteAnnouncement,
 }: AnnouncementTableViewProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-3xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/70 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-              <th className="px-5 py-3.5">Announcement</th>
-              <th className="px-5 py-3.5">Category</th>
-              <th className="px-5 py-3.5">Priority</th>
-              <th className="px-5 py-3.5">Audience</th>
-              <th className="px-5 py-3.5">Author</th>
-              <th className="px-5 py-3.5">Views</th>
-              <th className="px-5 py-3.5">Published</th>
-              <th className="px-5 py-3.5 text-right">Actions</th>
+            <tr className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+              <th className="px-5 py-3.5">{$ui("Announcement")}</th>
+              <th className="px-5 py-3.5">{$ui("Category")}</th>
+              <th className="px-5 py-3.5">{$ui("Priority")}</th>
+              <th className="px-5 py-3.5">{$ui("Audience")}</th>
+              <th className="px-5 py-3.5">{$ui("Author")}</th>
+              <th className="px-5 py-3.5">{$ui("Views")}</th>
+              <th className="px-5 py-3.5">{$ui("Published")}</th>
+              <th className="px-5 py-3.5 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {announcements.map((a) => {
               const cat = CATEGORY_CONFIG[a.category] || CATEGORY_CONFIG.general;
               const pri = PRIORITY_CONFIG[a.priority] || PRIORITY_CONFIG.normal;
@@ -47,12 +49,12 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
                 <tr
                   key={a.id}
                   onClick={() => onOpen(a)}
-                  className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                  className="hover:bg-accent transition-colors cursor-pointer group"
                 >
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2.5 max-w-sm">
                       {a.pinned && <i className="ri-pushpin-fill text-amber-500 text-sm shrink-0" />}
-                      <span className="font-extrabold text-gray-900 group-hover:text-[#253C7D] transition-colors truncate">
+                      <span className="font-extrabold text-foreground group-hover:text-primary transition-colors truncate">
                         {a.title}
                       </span>
                     </div>
@@ -61,32 +63,32 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${cat.bg} ${cat.color}`}>
                       <i className={cat.icon} />
-                      {cat.label}
+                      {$ui(cat.label)}
                     </span>
                   </td>
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border ${pri.badge}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${pri.dot}`} />
-                      {pri.label}
+                      {$ui(pri.label)}
                     </span>
                   </td>
 
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${aud.badge}`}>
-                      {aud.label}
+                      {$ui(aud.label)}
                     </span>
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap font-bold text-gray-800">
+                  <td className="px-5 py-3.5 whitespace-nowrap font-bold text-foreground">
                     {a.author_name}
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap font-black text-gray-900">
+                  <td className="px-5 py-3.5 whitespace-nowrap font-black text-foreground">
                     {(a.view_count || 0).toLocaleString()}
                   </td>
 
-                  <td className="px-5 py-3.5 whitespace-nowrap text-gray-500 font-medium">
+                  <td className="px-5 py-3.5 whitespace-nowrap text-muted-foreground font-medium">
                     {timeAgo(a.published_at)}
                   </td>
 
@@ -98,8 +100,8 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
                       <button
                         type="button"
                         onClick={(e) => onCopyLink(a, e)}
-                        className="p-1.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                        title="Copy link"
+                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
+                        title={$ui("Copy link")}
                       >
                         <i className="ri-share-forward-line text-sm" />
                       </button>
@@ -108,16 +110,16 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
                           <button
                             type="button"
                             onClick={(e) => onOpenEditModal(a, e)}
-                            className="p-1.5 text-gray-400 hover:text-[#253C7D] hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                            title="Edit announcement"
+                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-accent rounded-lg transition-colors cursor-pointer"
+                            title={$ui("Edit announcement")}
                           >
                             <i className="ri-edit-line text-sm" />
                           </button>
                           <button
                             type="button"
                             onClick={(e) => onDeleteAnnouncement(a, e)}
-                            className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete announcement"
+                            className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title={$ui("Delete announcement")}
                           >
                             <i className="ri-delete-bin-line text-sm" />
                           </button>

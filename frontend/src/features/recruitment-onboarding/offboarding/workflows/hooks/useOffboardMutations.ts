@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -51,11 +52,11 @@ export function useOffboardMutations({
         .eq("id", id);
 
       if (error) {
-        toast("Error", "Failed to update status", "error");
+        toast(appUiText("Error"), appUiText("Failed to update status"), "error");
         return;
       }
 
-      toast("Status Updated", STATUS_CONFIG[status]?.label || status, "success");
+      toast(appUiText("Status Updated"), STATUS_CONFIG[status]?.label || status, "success");
       const record = offboardings.find((o) => o.id === id);
       const empName = record?.employees
         ? `${record.employees.last_name} ${record.employees.first_name}`
@@ -87,16 +88,16 @@ export function useOffboardMutations({
 
   const deleteOffboarding = useCallback(
     async (id: string, empName: string) => {
-      if (!confirm(`Move offboarding record for "${empName}" to Recycle Bin?`)) return;
+      if (!confirm(appUiText("Move offboarding record for \"{{value0}}\" to Recycle Bin?", { value0: (empName) }))) return;
       const { error } = await recordTable("offboarding_requests")
         .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
         .eq("id", id);
 
       if (error) {
-        toast("Error", "Failed to delete offboarding record", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete offboarding record"), "error");
         return;
       }
-      toast("Offboarding Deleted", "Record moved to Recycle Bin.", "success");
+      toast(appUiText("Offboarding Deleted"), appUiText("Record moved to Recycle Bin."), "success");
       loadData();
     },
     [actorName, loadData]
@@ -130,10 +131,10 @@ export function useOffboardMutations({
 
       setSavingEdit(false);
       if (error) {
-        toast("Error", "Failed to update record", "error");
+        toast(appUiText("Error"), appUiText("Failed to update record"), "error");
         return;
       }
-      toast("Offboarding Updated", "Changes saved successfully.", "success");
+      toast(appUiText("Offboarding Updated"), appUiText("Changes saved successfully."), "success");
       setEditingOffboarding(null);
       loadData();
     },

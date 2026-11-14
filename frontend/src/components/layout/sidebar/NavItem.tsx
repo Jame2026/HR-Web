@@ -1,3 +1,6 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import type { DrawerItem } from "../topbar/constants";
@@ -60,6 +63,7 @@ function NavChildLink({
   inactiveClass,
   onSelect,
 }: NavChildLinkProps) {
+  const tx = useUiText();
   const childActive = isChildRouteActive(child, location, isWorkingOutsideFlow);
 
   if (isExpanded) {
@@ -72,10 +76,10 @@ function NavChildLink({
         }`}
       >
         <div className="w-4 h-4 flex items-center justify-center shrink-0">
-          <i aria-hidden="true" className={`${child.icon} text-sm`} />
+          <AppIcon aria-hidden="true" className={`${child.icon} text-sm`} />
         </div>
         <span className="text-[12px] ml-2.5 whitespace-nowrap truncate">
-          {child.label}
+          {tx(child.label)}
         </span>
       </Link>
     );
@@ -88,19 +92,19 @@ function NavChildLink({
       aria-current={childActive ? "page" : undefined}
       className={`flex items-center gap-2.5 px-3 py-2 text-[13px] transition-colors duration-150 ${
         childActive
-          ? "text-[#253C7D] dark:text-[#29ABE2] font-semibold bg-[#253C7D]/8 dark:bg-[#29ABE2]/15"
-          : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+          ? "text-primary dark:text-primary font-semibold bg-primary/8 dark:bg-primary/15"
+          : "text-foreground hover:bg-accent"
       }`}
     >
-      <i
+      <AppIcon
         aria-hidden="true"
         className={`${child.icon} text-base shrink-0 ${
           childActive
-            ? "text-[#253C7D] dark:text-[#29ABE2]"
-            : "text-gray-400 dark:text-slate-400"
+            ? "text-primary dark:text-primary"
+            : "text-muted-foreground"
         }`}
       />
-      <span>{child.label}</span>
+      <span>{tx(child.label)}</span>
     </Link>
   );
 }
@@ -117,6 +121,8 @@ function NavItemWithChildren({
   inactiveClass,
   tooltipClass,
 }: NavItemWithChildrenProps) {
+  const $ui = useAppUiText();
+  const tx = useUiText();
   const children = childItems;
   const [isOpen, setIsOpen] = useState(isChildActive);
   const [hovered, setHovered] = useState(false);
@@ -140,16 +146,16 @@ function NavItemWithChildren({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={showSubmenu}
-        aria-label={isExpanded ? undefined : item.label}
-        className={`flex items-center rounded-lg transition-colors duration-150 px-3 py-2 mx-2 select-none cursor-pointer relative text-left ${
+        aria-label={isExpanded ? undefined : tx(item.label)}
+        className={`flex w-[calc(100%-1rem)] items-center rounded-lg transition-colors duration-150 px-3 py-2.5 mx-2 select-none cursor-pointer relative text-left ${
           navActive ? activeClass : inactiveClass
         }`}
       >
         {navActive && !isExpanded && (
-          <span aria-hidden="true" className="absolute -left-2 top-1.5 bottom-1.5 w-1 bg-[#253C7D] dark:bg-[#29ABE2] rounded-r" />
+          <span aria-hidden="true" className="absolute -left-2 top-1.5 bottom-1.5 w-1 bg-primary dark:bg-primary rounded-r" />
         )}
         <span className="relative w-5 h-5 flex items-center justify-center shrink-0">
-          <i
+          <AppIcon
             aria-hidden="true"
             className={`${item.icon} text-lg w-5 h-5 flex items-center justify-center`}
           />
@@ -157,9 +163,9 @@ function NavItemWithChildren({
         {isExpanded && (
           <>
             <span className="text-[13px] ml-3 whitespace-nowrap truncate flex-1">
-              {item.label}
+              {tx(item.label)}
             </span>
-            <i
+            <AppIcon
               aria-hidden="true"
               className={`ri-arrow-right-s-line text-sm transition-transform duration-200 ${
                 isOpen ? "rotate-90" : ""
@@ -167,7 +173,7 @@ function NavItemWithChildren({
             />
           </>
         )}
-        {!isExpanded && <span className={tooltipClass}>{item.label}</span>}
+        {!isExpanded && <span className={tooltipClass}>{tx(item.label)}</span>}
       </button>
 
       {showSubmenu &&
@@ -186,10 +192,10 @@ function NavItemWithChildren({
             ))}
           </div>
         ) : (
-          <div className="absolute left-full top-0 ml-2 w-56 bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-700 rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[85vh] overflow-y-auto">
-            <div className="px-3 pb-1.5 mb-1 border-b border-gray-100 dark:border-slate-800">
-              <span className="text-[14px] font-medium text-[#253C7D] dark:text-[#29ABE2] tracking-wide">
-                {item.label}
+          <div className="absolute left-full top-0 ml-2 w-56 bg-white border border-border rounded-xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[85vh] overflow-y-auto">
+            <div className="px-3 pb-1.5 mb-1 border-b border-border">
+              <span className="text-[14px] font-medium text-primary dark:text-primary tracking-wide">
+                {tx(item.label)}
               </span>
             </div>
             {children.map((child) => (
@@ -219,6 +225,7 @@ export function NavItem({
   tooltipClass,
   unreadCount,
 }: NavItemProps) {
+  const tx = useUiText();
   const effectiveItem =
     item.children?.length === 1
       ? {
@@ -264,15 +271,15 @@ export function NavItem({
     <Link
       to={effectiveItem.path}
       aria-current={isActive ? "page" : undefined}
-      className={`flex items-center rounded-lg transition-colors duration-150 group relative px-3 py-2 mx-2 select-none ${
+      className={`flex items-center rounded-lg transition-colors duration-150 group relative px-3 py-2.5 mx-2 select-none ${
         isActive ? activeClass : inactiveClass
       }`}
     >
       {isActive && !isExpanded && (
-        <span aria-hidden="true" className="absolute -left-2 top-1.5 bottom-1.5 w-1 bg-[#253C7D] dark:bg-[#29ABE2] rounded-r" />
+        <span aria-hidden="true" className="absolute -left-2 top-1.5 bottom-1.5 w-1 bg-primary dark:bg-primary rounded-r" />
       )}
       <span className="relative w-5 h-5 flex items-center justify-center shrink-0">
-        <i
+        <AppIcon
           aria-hidden="true"
           className={`${effectiveItem.icon} text-lg w-5 h-5 flex items-center justify-center`}
         />
@@ -284,11 +291,11 @@ export function NavItem({
       </span>
       {isExpanded && (
         <span className="text-[13px] ml-3 whitespace-nowrap truncate">
-          {effectiveItem.label}
+          {tx(effectiveItem.label)}
         </span>
       )}
       {!isExpanded && (
-        <span className={tooltipClass}>{effectiveItem.label}</span>
+        <span className={tooltipClass}>{tx(effectiveItem.label)}</span>
       )}
     </Link>
   );

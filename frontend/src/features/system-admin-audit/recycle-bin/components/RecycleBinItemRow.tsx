@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BinItem } from "../types";
 import { getModuleConfig } from "../recycleBinUtils";
@@ -23,8 +25,9 @@ export const RecycleBinItemRow = memo(function RecycleBinItemRow({
   onRestore,
   onConfirmDelete,
 }: RecycleBinItemRowProps) {
+  const $ui = useAppUiText();
   const cfg = getModuleConfig(item.table);
-  const deletedDate = new Date(item.deleted_at).toLocaleString("en-US", {
+  const deletedDate = new Date(item.deleted_at).toLocaleString(getUiLocale("en-US"), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -34,7 +37,7 @@ export const RecycleBinItemRow = memo(function RecycleBinItemRow({
   });
 
   return (
-    <tr className={`transition-colors text-xs ${selected ? "bg-blue-50/50" : "hover:bg-slate-50/80"}`}>
+    <tr className={`transition-colors text-xs ${selected ? "bg-blue-50/50" : "hover:bg-accent"}`}>
       {/* Checkbox */}
       <td className="py-3 px-4 text-center w-10">
         <input
@@ -42,34 +45,33 @@ export const RecycleBinItemRow = memo(function RecycleBinItemRow({
           checked={selected}
           onChange={() => onToggleSelect(item)}
           disabled={working}
-          className="w-3.5 h-3.5 rounded border-slate-300 text-[#0088cc] cursor-pointer"
-          aria-label={`Select ${item.label}`}
+          className="w-3.5 h-3.5 rounded border-input text-[#0088cc] cursor-pointer"
+          aria-label={$ui("Select {{value0}}", { value0: (item.label) })}
         />
       </td>
 
       {/* Record Title & Detail */}
       <td className="py-3 px-4">
         <div className="flex flex-col gap-0.5">
-          <span className="font-semibold text-slate-900 text-[13px]">{item.label}</span>
-          {item.detail && <span className="text-slate-500 text-xs">{item.detail}</span>}
+          <span className="font-semibold text-foreground text-[13px]">{$ui(item.label)}</span>
+          {item.detail && <span className="text-muted-foreground text-xs">{item.detail}</span>}
         </div>
       </td>
 
       {/* Module */}
       <td className="py-3 px-4">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-          <i className={`${cfg?.icon || "ri-folder-line"} text-xs text-slate-500`} />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-muted text-foreground border border-border">
+          <i className={`${cfg?.icon || "ri-folder-line"} text-xs text-muted-foreground`} />
           <span>{cfg?.name || item.table}</span>
         </span>
       </td>
 
       {/* Deleted When & By */}
-      <td className="py-3 px-4 text-slate-600">
+      <td className="py-3 px-4 text-foreground">
         <div className="flex flex-col">
-          <span className="font-medium text-slate-800">{deletedDate}</span>
+          <span className="font-medium text-foreground">{deletedDate}</span>
           {item.deleted_by && (
-            <span className="text-[11px] text-slate-400 truncate max-w-[180px]">
-              by {isPhoneSyntheticEmail(item.deleted_by) ? syntheticEmailToPhone(item.deleted_by) : item.deleted_by}
+            <span className="text-[11px] text-muted-foreground truncate max-w-[180px]">{$ui("by")}{isPhoneSyntheticEmail(item.deleted_by) ? syntheticEmailToPhone(item.deleted_by) : item.deleted_by}
             </span>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import { useState, useMemo, useEffect } from "react";
 import type { Course, Enrollment, TrainingTab } from "../types";
 
@@ -33,7 +34,7 @@ export function useTrainingFilters({ courses, enrollments }: UseTrainingFiltersP
     return Array.from(set).sort().reverse().map((ym) => {
       const [y, m] = ym.split("-");
       const d = new Date(parseInt(y), parseInt(m) - 1, 1);
-      const label = d.toLocaleString("en-US", { month: "long", year: "numeric" });
+      const label = d.toLocaleString(getUiLocale("en-US"), { month: "long", year: "numeric" });
       return { value: ym, label };
     });
   }, [courses, enrollments]);

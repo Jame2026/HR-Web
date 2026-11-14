@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import type { TerminalEmployee } from "../types";
 import { useDeviceIdentities } from "./device-identities/useDeviceIdentities";
@@ -15,6 +16,7 @@ export function DeviceIdentificationsTab({
   employees = [],
   onRefresh,
 }: DeviceIdentificationsTabProps) {
+  const $ui = useAppUiText();
   const {
     loading: hookLoading,
     deviceList,
@@ -37,12 +39,10 @@ export function DeviceIdentificationsTab({
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
   return (
-    <div className="space-y-3 font-sans text-slate-700 dark:text-slate-200">
+    <div className="space-y-3 font-sans text-foreground">
       {/* 1. Tab title bar matching Screenshot 1 */}
-      <div className="flex items-center justify-between border-b border-gray-200 dark:border-slate-800 pb-0">
-        <div className="inline-block border-b-2 border-[#1976D2] pb-2 text-sm sm:text-[15px] font-semibold text-slate-800 dark:text-slate-100 select-none">
-          Device Identifications
-        </div>
+      <div className="flex items-center justify-between border-b border-border pb-0">
+        <div className="inline-block border-b-2 border-[#1976D2] pb-2 text-sm sm:text-[15px] font-semibold text-foreground select-none">{$ui("Device Identifications")}</div>
 
         {/* Top right quick add device button */}
         <button
@@ -51,7 +51,7 @@ export function DeviceIdentificationsTab({
           className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1976D2] hover:bg-[#1565C0] text-white text-xs font-semibold rounded shadow-2xs cursor-pointer transition-colors mb-1.5"
         >
           <i className="ri-add-line text-sm font-bold" />
-          <span>Register Device</span>
+          <span>{$ui("Register Device")}</span>
         </button>
       </div>
 
@@ -78,27 +78,27 @@ export function DeviceIdentificationsTab({
       />
 
       {/* 4. Footer info */}
-      <div className="flex items-center justify-between text-[11px] text-gray-400 dark:text-slate-500 pt-2 border-t border-gray-100 dark:border-slate-800 select-none">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border select-none">
         <span>
           {hookLoading ? (
-            <span className="inline-flex items-center gap-2 align-middle" aria-label="Loading device identity counts">
+            <span className="inline-flex items-center gap-2 align-middle" aria-label={$ui("Loading device identity counts")}>
               <span className="h-3 w-8 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
-              <span>of</span>
+              <span>{$ui("of")}</span>
               <span className="h-3 w-8 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
-              <span>device identities</span>
+              <span>{$ui("device identities")}</span>
             </span>
           ) : (
-            <>Showing <strong className="text-gray-700 dark:text-slate-300">{filteredDevices.length}</strong> of{" "}
-              <strong className="text-gray-700 dark:text-slate-300">{deviceList.length}</strong> device identities</>
+            <>{$ui("Showing")}{" "}<strong className="text-foreground">{filteredDevices.length}</strong>{" "}{$ui("of")}{" "}
+              <strong className="text-foreground">{deviceList.length}</strong>{" "}{$ui("device identities")}</>
           )}
         </span>
         <div className="flex items-center gap-3">
           {hookLoading ? (
-            <span className="h-3 w-44 animate-pulse rounded bg-slate-200 dark:bg-slate-700" aria-label="Loading device identity status counts" />
+            <span className="h-3 w-44 animate-pulse rounded bg-slate-200 dark:bg-slate-700" aria-label={$ui("Loading device identity status counts")} />
           ) : <>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#26C6DA]" />Approved: {deviceList.filter((d) => d.status === "Approved").length}</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#42A5F5]" />Pending: {deviceList.filter((d) => d.status === "Pending").length}</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#EF5350]" />Rejected: {deviceList.filter((d) => d.status === "Rejected").length}</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#26C6DA]" />{$ui("Approved:")}{" "}{deviceList.filter((d) => d.status === "Approved").length}</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#42A5F5]" />{$ui("Pending:")}{" "}{deviceList.filter((d) => d.status === "Pending").length}</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#EF5350]" />{$ui("Rejected:")}{" "}{deviceList.filter((d) => d.status === "Rejected").length}</span>
           </>}
         </div>
       </div>

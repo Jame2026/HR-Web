@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo, useCallback } from "react";
 import type { CourseFormState, MeetingRoomOption, Branch } from "../../types";
 import type { LocationType } from "./courseModalUtils";
@@ -21,6 +22,7 @@ export const CourseLocationPicker = memo(function CourseLocationPicker({
   meetingRooms,
   branches,
 }: CourseLocationPickerProps) {
+  const $ui = useAppUiText();
   // Available meeting rooms filtered by course branch scope
   const availableRooms = useMemo(() => {
     if (form.is_admin_course || !form.branch_id) {
@@ -60,8 +62,7 @@ export const CourseLocationPicker = memo(function CourseLocationPicker({
     <div className="space-y-3">
       {/* Switcher Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <label className="block font-bold text-gray-800 text-xs">
-          Training Location &amp; Venue <span className="text-rose-500">*</span>
+        <label className="block font-bold text-foreground text-xs">{$ui("Training Location & Venue")}<span className="text-rose-500">*</span>
         </label>
 
         <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-blue-100/90 shadow-2xs self-start sm:self-auto">
@@ -75,34 +76,31 @@ export const CourseLocationPicker = memo(function CourseLocationPicker({
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
               locType === "room"
-                ? "bg-[#253C7D] text-white shadow-xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-foreground hover:text-foreground hover:bg-accent"
             }`}
           >
-            <i className="ri-door-open-line text-sm" /> Meeting Room
-          </button>
+            <i className="ri-door-open-line text-sm" />{$ui("Meeting Room")}</button>
           <button
             type="button"
             onClick={() => setLocType("online")}
             className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
               locType === "online"
-                ? "bg-[#253C7D] text-white shadow-xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-foreground hover:text-foreground hover:bg-accent"
             }`}
           >
-            <i className="ri-video-chat-line text-sm" /> Online Link
-          </button>
+            <i className="ri-video-chat-line text-sm" />{$ui("Online Link")}</button>
           <button
             type="button"
             onClick={() => setLocType("custom")}
             className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
               locType === "custom"
-                ? "bg-[#253C7D] text-white shadow-xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-foreground hover:text-foreground hover:bg-accent"
             }`}
           >
-            <i className="ri-map-pin-line text-sm" /> Custom
-          </button>
+            <i className="ri-map-pin-line text-sm" />{$ui("Custom")}</button>
         </div>
       </div>
 
@@ -122,31 +120,29 @@ export const CourseLocationPicker = memo(function CourseLocationPicker({
         />
       ) : locType === "online" ? (
         <div>
-          <label className="block font-bold text-gray-700 text-xs mb-1.5 flex items-center gap-1.5">
-            <i className="ri-video-chat-line text-blue-600 text-sm" /> Online Meeting URL / Link
-          </label>
+          <label className="block font-bold text-foreground text-xs mb-1.5 flex items-center gap-1.5">
+            <i className="ri-video-chat-line text-blue-600 text-sm" />{$ui("Online Meeting URL / Link")}</label>
           <div className="relative">
             <input
               type="url"
               value={form.location}
               onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))}
-              placeholder="e.g. https://meet.google.com/xyz-abcd-efg or Zoom link"
-              className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-[#253C7D] font-medium"
+              placeholder={$ui("e.g. https://meet.google.com/xyz-abcd-efg or Zoom link")}
+              className="w-full pl-9 pr-4 py-2.5 bg-white border border-border rounded-xl text-xs sm:text-sm focus:outline-none focus:border-primary font-medium"
             />
-            <i className="ri-link text-gray-400 absolute left-3 top-3 text-sm" />
+            <i className="ri-link text-muted-foreground absolute left-3 top-3 text-sm" />
           </div>
         </div>
       ) : (
         <div>
-          <label className="block font-bold text-gray-700 text-xs mb-1.5 flex items-center gap-1.5">
-            <i className="ri-map-pin-line text-rose-500 text-sm" /> Custom Venue / Off-Site Address
-          </label>
+          <label className="block font-bold text-foreground text-xs mb-1.5 flex items-center gap-1.5">
+            <i className="ri-map-pin-line text-rose-500 text-sm" />{$ui("Custom Venue / Off-Site Address")}</label>
           <input
             type="text"
             value={form.location}
             onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))}
-            placeholder="e.g. Building B Training Hall 4, or Grand Hotel Ballroom"
-            className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-[#253C7D] font-medium"
+            placeholder={$ui("e.g. Building B Training Hall 4, or Grand Hotel Ballroom")}
+            className="w-full px-4 py-2.5 bg-white border border-border rounded-xl text-xs sm:text-sm focus:outline-none focus:border-primary font-medium"
           />
         </div>
       )}

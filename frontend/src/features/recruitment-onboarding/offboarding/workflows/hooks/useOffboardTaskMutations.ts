@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { AddTaskForm } from "../types";
@@ -27,10 +28,10 @@ export function useOffboardTaskMutations({ loadData }: UseOffboardTaskMutationsP
       const next = currentStatus === "completed" ? "pending" : "completed";
       const { error } = await recordTable("offboarding_tasks").update({ status: next }).eq("id", taskId);
       if (error) {
-        toast("Error", "Failed to update task", "error");
+        toast(appUiText("Error"), appUiText("Failed to update task"), "error");
         return;
       }
-      toast(next === "completed" ? "Task Completed" : "Task Reopened", "", "success");
+      toast(next === "completed" ? appUiText("Task Completed") : appUiText("Task Reopened"), "", "success");
       loadData();
     },
     [loadData]
@@ -55,10 +56,10 @@ export function useOffboardTaskMutations({ loadData }: UseOffboardTaskMutationsP
 
       setSubmittingTask(false);
       if (error) {
-        toast("Error", "Failed to add task", "error");
+        toast(appUiText("Error"), appUiText("Failed to add task"), "error");
         return;
       }
-      toast("Task Added", "Exit checklist task added successfully.", "success");
+      toast(appUiText("Task Added"), appUiText("Exit checklist task added successfully."), "success");
       setTaskModal({ open: false, offboardingId: null });
       setNewTaskForm({ title: "", type: "IT", assignee: "IT Team", due_date: "" });
       loadData();

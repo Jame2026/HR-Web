@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { DocumentFolder } from "../types";
 
@@ -28,6 +29,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
   onOpenEditFolder,
   onDeleteFolder,
 }: FolderTreeItemProps) {
+  const $ui = useAppUiText();
   const isSelected = activeCategory === rf.id;
   const subfolders = folders.filter((f) => f.parent_id === rf.id);
   const isExpanded = expandedFolderIds.has(rf.id);
@@ -39,8 +41,8 @@ export const FolderTreeItem = memo(function FolderTreeItem({
       <div
         className={`group relative flex items-center justify-between px-3 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
           isSelected
-            ? "bg-[#253C7D] text-white shadow-xs"
-            : "text-gray-700 hover:text-gray-900 hover:bg-slate-50"
+            ? "bg-primary text-primary-foreground shadow-xs"
+            : "text-foreground hover:text-foreground hover:bg-accent"
         }`}
         onClick={() => {
           onSelectCategory(rf.id);
@@ -56,7 +58,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
               onClick={(e) => onToggleExpanded(rf.id, e)}
               className={`w-4 h-4 rounded flex items-center justify-center transition-transform cursor-pointer ${
                 isExpanded ? "rotate-90" : ""
-              } ${isSelected ? "text-white/80" : "text-gray-400"}`}
+              } ${isSelected ? "text-white/80" : "text-muted-foreground"}`}
             >
               <i className="ri-arrow-right-s-line text-sm" />
             </button>
@@ -71,7 +73,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
           >
             <i className={rf.icon || "ri-folder-line"} />
           </div>
-          <span className="truncate">{rf.label}</span>
+          <span className="truncate">{$ui(rf.label)}</span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -81,9 +83,9 @@ export const FolderTreeItem = memo(function FolderTreeItem({
                 type="button"
                 onClick={() => onOpenNewFolder(rf.id)}
                 className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  isSelected ? "hover:bg-white/20 text-white" : "hover:bg-gray-200 text-[#253C7D]"
+                  isSelected ? "hover:bg-white/20 text-white" : "hover:bg-accent text-primary"
                 }`}
-                title={`Add Subfolder inside ${rf.label}`}
+                title={$ui("Add Subfolder inside {{value0}}", { value0: (rf.label) })}
               >
                 <i className="ri-folder-add-line text-xs" />
               </button>
@@ -91,9 +93,9 @@ export const FolderTreeItem = memo(function FolderTreeItem({
                 type="button"
                 onClick={() => onOpenEditFolder(rf)}
                 className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  isSelected ? "hover:bg-white/20 text-white" : "hover:bg-gray-200 text-gray-500 hover:text-gray-800"
+                  isSelected ? "hover:bg-white/20 text-white" : "hover:bg-accent text-muted-foreground hover:text-foreground"
                 }`}
-                title="Edit Folder"
+                title={$ui("Edit Folder")}
               >
                 <i className="ri-edit-line text-xs" />
               </button>
@@ -103,7 +105,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
                 className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
                   isSelected ? "hover:bg-white/20 text-white" : "hover:bg-rose-100 text-rose-500"
                 }`}
-                title="Delete Folder"
+                title={$ui("Delete Folder")}
               >
                 <i className="ri-delete-bin-line text-xs" />
               </button>
@@ -112,7 +114,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
 
           <span
             className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ml-1 ${
-              isSelected ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
+              isSelected ? "bg-white/20 text-white" : "bg-muted text-foreground"
             }`}
           >
             {count}
@@ -122,7 +124,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
 
       {/* Subfolder list */}
       {isExpanded && subfolders.length > 0 && (
-        <div className="pl-6 space-y-1 border-l-2 border-gray-100 ml-4">
+        <div className="pl-6 space-y-1 border-l-2 border-border ml-4">
           {subfolders.map((sf) => {
             const isSubSelected = activeCategory === sf.id;
             const subCount = categoryCounts[sf.id] || 0;
@@ -131,7 +133,7 @@ export const FolderTreeItem = memo(function FolderTreeItem({
                 key={sf.id}
                 onClick={() => onSelectCategory(sf.id)}
                 className={`group flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                  isSubSelected ? "bg-[#253C7D] text-white" : "text-gray-600 hover:text-gray-900 hover:bg-slate-50"
+                  isSubSelected ? "bg-primary text-primary-foreground" : "text-foreground hover:text-foreground hover:bg-accent"
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -140,10 +142,10 @@ export const FolderTreeItem = memo(function FolderTreeItem({
                   }`}>
                     <i className={sf.icon || "ri-folder-2-line"} />
                   </div>
-                  <span className="truncate">{sf.label}</span>
+                  <span className="truncate">{$ui(sf.label)}</span>
                 </div>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  isSubSelected ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"
+                  isSubSelected ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
                 }`}>
                   {subCount}
                 </span>

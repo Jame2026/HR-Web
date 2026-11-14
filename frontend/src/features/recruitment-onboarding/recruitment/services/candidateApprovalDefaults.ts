@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { Candidate, Interview, CandidateApproval, CandidateApprovalPanel } from "../types";
 import {
   parseInterviewPanelFromNotes,
@@ -83,7 +84,7 @@ export function initCandidateApproval(
           {
             name: reqDetails.hiringManager,
             date_time:
-              new Date().toLocaleDateString("en-US", {
+              new Date().toLocaleDateString(getUiLocale("en-US"), {
                 day: "2-digit",
                 month: "short",
                 year: "numeric",

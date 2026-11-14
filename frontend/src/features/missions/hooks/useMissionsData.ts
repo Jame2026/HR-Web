@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
@@ -236,19 +237,17 @@ export function useMissionsData() {
   const handleVoidMission = useCallback(
     async (mission: MissionRecord) => {
       const confirmed = window.confirm(
-        `Are you sure you want to void this mission for ${
-          (mission.employees as any)?.first_name || "this employee"
-        }?`
+        appUiText("Are you sure you want to void this mission for {{value0}}?", { value0: ((mission.employees as any)?.first_name || "this employee") })
       );
       if (!confirmed) return;
 
       try {
         await updateMissionStatus(mission.id, "cancelled");
-        toast.success("Mission has been voided successfully");
+        toast.success(appUiText("Mission has been voided successfully"));
         loadData();
       } catch (err: any) {
         console.error("Failed to void mission:", err);
-        toast.error(err?.message || "Failed to void mission");
+        toast.error(err?.message || appUiText("Failed to void mission"));
       }
     },
     [loadData]
@@ -258,17 +257,17 @@ export function useMissionsData() {
     async (mission: MissionRecord) => {
       const empName = (mission.employees as any)?.first_name || "this employee";
       const confirmed = window.confirm(
-        `Are you sure you want to delete this mission for ${empName}? This action cannot be undone.`
+        appUiText("Are you sure you want to delete this mission for {{value0}}? This action cannot be undone.", { value0: (empName) })
       );
       if (!confirmed) return;
 
       try {
         await deleteMission(mission.id);
-        toast.success("Mission has been deleted successfully");
+        toast.success(appUiText("Mission has been deleted successfully"));
         loadData();
       } catch (err: any) {
         console.error("Failed to delete mission:", err);
-        toast.error(err?.message || "Failed to delete mission");
+        toast.error(err?.message || appUiText("Failed to delete mission"));
       }
     },
     [loadData]
@@ -276,7 +275,7 @@ export function useMissionsData() {
 
   const handleExportExcel = useCallback(() => {
     if (filteredMissions.length === 0) {
-      toast.info("No records to export");
+      toast.info(appUiText("No records to export"));
       return;
     }
 
@@ -328,7 +327,7 @@ export function useMissionsData() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast.success("Missions list exported successfully");
+    toast.success(appUiText("Missions list exported successfully"));
   }, [filteredMissions]);
 
   return {

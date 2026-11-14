@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY } from "../utils/formatters";
@@ -12,6 +13,7 @@ interface WarningDetailEmployeeCardProps {
 export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard({
   record,
 }: WarningDetailEmployeeCardProps) {
+  const $ui = useAppUiText();
   const [profile, setProfile] = useState<any>(null);
   const [showSalary, setShowSalary] = useState(false);
 
@@ -57,95 +59,93 @@ export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard
       : "Employed";
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col sm:flex-row items-start gap-6">
+    <div className="bg-white border border-border rounded-lg p-5 flex flex-col sm:flex-row items-start gap-6">
       {/* Avatar & Status Badge */}
       <div className="w-16 flex flex-col items-center shrink-0 pt-0.5">
         {avatarUrl ? (
           <img
             src={avatarUrl}
             alt=""
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0 border border-slate-200"
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0 border border-border"
             style={{ width: 64, height: 64 }}
           />
         ) : (
           <div
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#253C7D] text-white font-bold text-sm flex items-center justify-center shrink-0"
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center shrink-0"
             style={{ width: 64, height: 64 }}
           >
-            {emp ? (emp.last_name?.[0] || emp.first_name?.[0] || "E") : "EM"}
+            {emp ? (emp.last_name?.[0] || emp.first_name?.[0] || "E") : $ui("EM")}
           </div>
         )}
         <span className="mt-2 px-2.5 py-0.5 text-[10px] font-bold text-white bg-[#14b8a6] rounded shadow-2xs text-center whitespace-nowrap">
-          {statusLabel}
+          {$ui(statusLabel)}
         </span>
       </div>
 
       {/* Details Grid */}
       <div className="flex-1 w-full">
-        <h4 className="text-sm font-bold text-slate-800 mb-3">{empName}</h4>
+        <h4 className="text-sm font-bold text-foreground mb-3">{empName}</h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-3.5 gap-x-8 text-xs">
           {/* Col 1 */}
           <div className="space-y-3">
             <div>
-              <p className="font-normal text-slate-700">{empCode}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Employee Code</p>
+              <p className="font-normal text-foreground">{empCode}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Employee Code")}</p>
             </div>
             <div>
-              <p className="font-normal text-slate-700">{designation}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Position</p>
+              <p className="font-normal text-foreground">{designation}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Position")}</p>
             </div>
             <div>
-              <p className="font-normal text-slate-700 uppercase">{department}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Department</p>
+              <p className="font-normal text-foreground uppercase">{department}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Department")}</p>
             </div>
           </div>
 
           {/* Col 2 */}
           <div className="space-y-3">
             <div>
-              <p className="font-normal text-slate-700">{supervisor}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Supervisor</p>
+              <p className="font-normal text-foreground">{supervisor}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Supervisor")}</p>
             </div>
             <div>
-              <p className="font-normal text-slate-700">{empType}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Employee Type</p>
+              <p className="font-normal text-foreground">{empType}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Employee Type")}</p>
             </div>
             <div>
-              <p className="font-normal text-slate-700">{contractType}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Contract Type</p>
+              <p className="font-normal text-foreground">{contractType}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Contract Type")}</p>
             </div>
           </div>
 
           {/* Col 3 */}
           <div className="space-y-3">
             <div>
-              <p className="font-normal text-slate-700">{site}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Site</p>
+              <p className="font-normal text-foreground">{site}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Site")}</p>
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-normal text-slate-700">{currency} {salaryText}</span>
+                <span className="font-normal text-foreground">{currency} {$ui(salaryText)}</span>
                 <span className="px-1.5 py-0.2 text-[9px] font-bold bg-[#3b82f6] text-white rounded">
                   {frequency}
                 </span>
-                <span className="px-1.5 py-0.2 text-[9px] font-bold bg-[#60a5fa] text-white rounded">
-                  Gross
-                </span>
+                <span className="px-1.5 py-0.2 text-[9px] font-bold bg-[#60a5fa] text-white rounded">{$ui("Gross")}</span>
                 <button
                   type="button"
                   onClick={() => setShowSalary(!showSalary)}
-                  title={showSalary ? "Hide salary" : "Show salary"}
-                  className="cursor-pointer text-slate-400 hover:text-slate-600 ml-0.5"
+                  title={showSalary ? $ui("Hide salary") : $ui("Show salary")}
+                  className="cursor-pointer text-muted-foreground hover:text-foreground ml-0.5"
                 >
                   <i className={showSalary ? "ri-eye-off-line text-xs" : "ri-eye-line text-xs"} />
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400 font-normal mt-0.5">Rate</p>
+              <p className="text-[11px] text-muted-foreground font-normal mt-0.5">{$ui("Rate")}</p>
             </div>
             <div>
-              <p className="font-normal text-slate-700">{joiningDate}</p>
-              <p className="text-[11px] text-slate-400 font-normal">Joining Date</p>
+              <p className="font-normal text-foreground">{joiningDate}</p>
+              <p className="text-[11px] text-muted-foreground font-normal">{$ui("Joining Date")}</p>
             </div>
           </div>
         </div>

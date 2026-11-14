@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { ComplaintSuggestion } from "../types";
@@ -23,6 +24,7 @@ export const ComplaintRowMenu = memo(function ComplaintRowMenu({
   onDelete,
   onPreview,
 }: ComplaintRowMenuProps) {
+  const $ui = useAppUiText();
   const [coords, setCoords] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
 
   useEffect(() => {
@@ -56,7 +58,7 @@ export const ComplaintRowMenu = memo(function ComplaintRowMenu({
           bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
           right: `${coords.right}px`,
         }}
-        className="w-60 bg-white border border-slate-200/95 rounded-md shadow-2xl py-1.5 z-[9999] animate-in fade-in zoom-in-95 duration-100 text-left text-neutral-700 font-sans select-none text-xs"
+        className="w-60 bg-white border border-border rounded-md shadow-2xl py-1.5 z-[9999] animate-in fade-in zoom-in-95 duration-100 text-left text-neutral-700 font-sans select-none text-xs"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -65,10 +67,10 @@ export const ComplaintRowMenu = memo(function ComplaintRowMenu({
             onClose();
             onView(record);
           }}
-          className="w-full px-3.5 py-2 text-xs text-neutral-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-normal transition-colors"
+          className="w-full px-3.5 py-2 text-xs text-neutral-700 hover:bg-accent flex items-center gap-2.5 cursor-pointer font-normal transition-colors"
         >
           <i className="ri-eye-line text-sm text-neutral-500 shrink-0" />
-          <span>View this complaint/suggestion</span>
+          <span>{$ui("View this complaint/suggestion")}</span>
         </button>
 
         <button
@@ -77,10 +79,10 @@ export const ComplaintRowMenu = memo(function ComplaintRowMenu({
             onClose();
             onEdit(record);
           }}
-          className="w-full px-3.5 py-2 text-xs text-neutral-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-normal transition-colors"
+          className="w-full px-3.5 py-2 text-xs text-neutral-700 hover:bg-accent flex items-center gap-2.5 cursor-pointer font-normal transition-colors"
         >
           <i className="ri-edit-box-line text-sm text-neutral-500 shrink-0" />
-          <span>Edit this complaint/suggestion</span>
+          <span>{$ui("Edit this complaint/suggestion")}</span>
         </button>
 
         {record.attachment_url && (
@@ -90,10 +92,10 @@ export const ComplaintRowMenu = memo(function ComplaintRowMenu({
               onClose();
               onPreview(record.attachment_url!, record.attachment_name || "Attachment");
             }}
-            className="w-full px-3.5 py-2 text-xs text-neutral-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-normal transition-colors"
+            className="w-full px-3.5 py-2 text-xs text-neutral-700 hover:bg-accent flex items-center gap-2.5 cursor-pointer font-normal transition-colors"
           >
             <i className="ri-attachment-line text-sm text-neutral-500 shrink-0" />
-            <span>Preview Attachment</span>
+            <span>{$ui("Preview Attachment")}</span>
           </button>
         )}
 
@@ -103,10 +105,10 @@ export const ComplaintRowMenu = memo(function ComplaintRowMenu({
             onClose();
             onDelete(record.id);
           }}
-          className="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer font-normal transition-colors border-t border-slate-100"
+          className="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer font-normal transition-colors border-t border-border"
         >
           <i className="ri-delete-bin-line text-sm text-rose-500 shrink-0" />
-          <span>Delete this complaint/suggestion</span>
+          <span>{$ui("Delete this complaint/suggestion")}</span>
         </button>
       </div>
     </>,

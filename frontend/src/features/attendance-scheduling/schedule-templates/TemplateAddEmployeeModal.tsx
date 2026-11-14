@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, useCallback, memo } from "react";
 import type { Employee } from "../attendance-logs/types";
 import { useBranchScope } from "@/context/BranchContext";
@@ -20,6 +21,7 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
   onConfirm,
   siteName,
 }: Props) {
+  const $ui = useAppUiText();
   const { visibleBranches } = useBranchScope();
   const [modalSearch, setModalSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -62,43 +64,39 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-gray-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
-        <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+      <div className="bg-white rounded-2xl max-w-xl w-full border border-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
+        <div className="p-4 border-b border-border flex items-center justify-between">
           <div>
-            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-sm">
-              Add Employees to Schedule
-            </h3>
-            <p className="text-xs text-gray-400">
-              Select staff members from the active Business Unit to assign.
-            </p>
+            <h3 className="font-bold text-foreground text-sm">{$ui("Add Employees to Schedule")}</h3>
+            <p className="text-xs text-muted-foreground">{$ui("Select staff members from the active Business Unit to assign.")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center text-gray-500 cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
-        <div className="p-3 border-b border-gray-100 dark:border-slate-800 flex items-center gap-2">
+        <div className="p-3 border-b border-border flex items-center gap-2">
           <input
             type="text"
-            placeholder="Search by name, department, or code..."
+            placeholder={$ui("Search by name, department, or code...")}
             value={modalSearch}
             onChange={(e) => setModalSearch(e.target.value)}
             autoFocus
-            className="flex-1 px-3 py-2 text-xs bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:bg-white focus:outline-none focus:border-[#253C7D] text-gray-800 dark:text-slate-100"
+            className="flex-1 px-3 py-2 text-xs bg-muted border border-border rounded-xl focus:bg-white focus:outline-none focus:border-primary text-foreground"
           />
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="px-2.5 py-2 text-xs bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-700 dark:text-slate-200 focus:outline-none"
+            className="px-2.5 py-2 text-xs bg-muted border border-border rounded-xl text-foreground focus:outline-none"
           >
-            <option value="all">All BUs & Sites</option>
+            <option value="all">{$ui("All BUs & Sites")}</option>
             {visibleBranches.map((b) => (
               <option key={b.id} value={b.name}>
-                {b.is_site ? `↳ ${b.name} (Site)` : b.name}
+                {b.is_site ? $ui("↳ {{value0}} (Site)", { value0: (b.name) }) : b.name}
               </option>
             ))}
           </select>
@@ -118,9 +116,9 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
                   setSelectedIds((p) => p.includes(emp.id) ? p.filter((id) => id !== emp.id) : [...p, emp.id]);
                 }}
                 className={`p-2.5 rounded-xl flex items-center justify-between cursor-pointer text-xs transition-colors ${
-                  isAssigned ? "opacity-50 cursor-not-allowed bg-gray-50 dark:bg-slate-800/40"
-                  : isSelected ? "bg-indigo-50 dark:bg-indigo-950/60 text-[#253C7D] font-bold"
-                  : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-800 dark:text-slate-200"
+                  isAssigned ? "opacity-50 cursor-not-allowed bg-muted"
+                  : isSelected ? "bg-indigo-50 dark:bg-indigo-950/60 text-primary font-bold"
+                  : "hover:bg-accent text-foreground"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -129,9 +127,9 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
                     checked={isAssigned || isSelected}
                     disabled={isAssigned}
                     onChange={() => {}}
-                    className="rounded border-gray-300 text-[#253C7D] cursor-pointer"
+                    className="rounded border-input text-primary cursor-pointer"
                   />
-                  <div className="w-7 h-7 rounded-full bg-[#253C7D] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                  <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                     {emp.avatar_url ? (
                       <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -141,47 +139,42 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
                   <div>
                     <div className="font-bold">
                       {formatKhmerFullName(emp)}
-                      {emp.employee_code && <span className="ml-1.5 text-[10px] font-mono text-gray-400">({emp.employee_code})</span>}
+                      {emp.employee_code && <span className="ml-1.5 text-[10px] font-mono text-muted-foreground">({emp.employee_code})</span>}
                     </div>
-                    <div className="text-[10px] text-gray-400">
-                      {emp.role || "Staff"} &middot; {emp.department || "General"}
+                    <div className="text-[10px] text-muted-foreground">
+                      {emp.role || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department || $ui("General")}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   {empBU && (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 border border-gray-200/60 dark:border-slate-700">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-muted text-foreground border border-border">
                       {empBU}
                     </span>
                   )}
-                  {isAssigned && <span className="text-[10px] text-gray-400 font-bold">Already Added</span>}
+                  {isAssigned && <span className="text-[10px] text-muted-foreground font-bold">{$ui("Already Added")}</span>}
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="p-3 bg-gray-50 dark:bg-slate-800/60 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
-          <span className="text-xs text-gray-500 font-bold">
-            {selectedIds.length} employee(s) selected
-          </span>
+        <div className="p-3 bg-muted border-t border-border flex items-center justify-between">
+          <span className="text-xs text-muted-foreground font-bold">
+            {selectedIds.length}{$ui("employee(s) selected")}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl text-xs font-bold text-gray-700 dark:text-slate-200 cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-3.5 py-1.5 bg-white border border-border rounded-xl text-xs font-bold text-foreground cursor-pointer"
+            >{$ui("Cancel")}</button>
             <button
               type="button"
               onClick={handleConfirm}
               disabled={selectedIds.length === 0}
-              className="px-4 py-1.5 bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
-            >
-              Add Selected
-            </button>
+              className="px-4 py-1.5 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+            >{$ui("Add Selected")}</button>
           </div>
         </div>
       </div>

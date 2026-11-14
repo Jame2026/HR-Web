@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useCallback } from "react";
 import type { Candidate, Interview, OfferLetter } from "../../types";
 import { STAGE_TIMELINE_ORDER } from "../../constants";
@@ -32,6 +33,7 @@ export const CandidateEvidenceCard = memo(function CandidateEvidenceCard({
   activeOffer,
   onExportPdf,
 }: CandidateEvidenceCardProps) {
+  const $ui = useAppUiText();
   const [filterMode, setFilterMode] = useState<"all" | "active" | "missing">("all");
   const [activeUploadStage, setActiveUploadStage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -87,28 +89,27 @@ export const CandidateEvidenceCard = memo(function CandidateEvidenceCard({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs">
+    <div className="bg-white rounded-sm border border-border p-6 shadow-2xs">
       <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
               <i className="ri-shield-check-line text-purple-600" />
-              {totalStages}-Stage Audit Matrix
-            </span>
-            <span className="text-xs text-gray-400 font-medium">Stage Evidence & Compliance</span>
+              {totalStages}{$ui("-Stage Audit Matrix")}</span>
+            <span className="text-xs text-muted-foreground font-medium">{$ui("Stage Evidence & Compliance")}</span>
           </div>
-          <h3 className="text-base sm:text-lg font-black text-gray-900 tracking-tight">Funnel Evidence Checklist</h3>
-          <p className="text-xs text-gray-500 mt-0.5">Verified artifacts and documentary proof across each stage of the candidate lifecycle.</p>
+          <h3 className="text-base sm:text-lg font-black text-foreground tracking-tight">{$ui("Funnel Evidence Checklist")}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Verified artifacts and documentary proof across each stage of the candidate lifecycle.")}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="text-xs font-black text-gray-900">{verifiedCount} of {totalStages} Verified</p>
-            <p className="text-[10px] text-gray-400 font-medium">{progressPercent}% Completed</p>
+            <p className="text-xs font-black text-foreground">{verifiedCount}{" "}{$ui("of")}{" "}{totalStages}{" "}{$ui("Verified")}</p>
+            <p className="text-[10px] text-muted-foreground font-medium">{progressPercent}{$ui("% Completed")}</p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-[#253C7D] text-white flex items-center justify-center text-xs font-black shadow-xs">
+          <div className="w-12 h-12 rounded-sm bg-primary text-primary-foreground flex items-center justify-center text-xs font-black shadow-xs">
             {progressPercent}%
           </div>
         </div>
@@ -116,8 +117,8 @@ export const CandidateEvidenceCard = memo(function CandidateEvidenceCard({
 
       {/* Progress Bar */}
       <div className="pt-4 pb-2">
-        <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-[#253C7D] via-purple-600 to-emerald-500 rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+        <div className="w-full h-2 bg-muted rounded-sm overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-primary via-purple-600 to-emerald-500 rounded-sm transition-all duration-500" style={{ width: `${progressPercent}%` }} />
         </div>
       </div>
 
@@ -125,15 +126,15 @@ export const CandidateEvidenceCard = memo(function CandidateEvidenceCard({
       <div className="flex items-center gap-2 py-3 flex-wrap">
         {(["all", "active", "missing"] as const).map((mode) => (
           <button key={mode} type="button" onClick={() => setFilterMode(mode)}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 py-1 rounded-sm text-xs font-bold transition-all cursor-pointer ${
               filterMode === mode
-                ? mode === "all" ? "bg-gray-900 text-white shadow-2xs" : mode === "active" ? "bg-[#253C7D] text-white shadow-2xs" : "bg-amber-600 text-white shadow-2xs"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                ? mode === "all" ? "bg-gray-900 text-primary-foreground shadow-2xs" : mode === "active" ? "bg-primary text-primary-foreground shadow-2xs" : "bg-amber-600 text-primary-foreground shadow-2xs"
+                : "bg-muted text-foreground hover:bg-accent"
             }`}
           >
-            {mode === "all" && `All Stages (${totalStages})`}
-            {mode === "active" && `Current & Passed (${stageResults.filter((r) => r.isPastOrCurrent).length})`}
-            {mode === "missing" && `Pending Evidence (${pendingCount})`}
+            {mode === "all" && $ui("All Stages ({{value0}})", { value0: (totalStages) })}
+            {mode === "active" && $ui("Current & Passed ({{value0}})", { value0: (stageResults.filter((r) => r.isPastOrCurrent).length) })}
+            {mode === "missing" && $ui("Pending Evidence ({{value0}})", { value0: (pendingCount) })}
           </button>
         ))}
       </div>

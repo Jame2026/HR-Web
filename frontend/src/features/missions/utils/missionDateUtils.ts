@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 export function formatDateToInput(d: Date | string | null | undefined): string {
   if (!d) return "";
   const dateObj = typeof d === "string" ? new Date(d) : d;
@@ -73,7 +74,7 @@ export function formatDateTime(dt?: string | null): string {
   if (!dt) return "—";
   try {
     const d = new Date(dt);
-    return d.toLocaleString("en-GB", {
+    return d.toLocaleString(getUiLocale("en-GB"), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",

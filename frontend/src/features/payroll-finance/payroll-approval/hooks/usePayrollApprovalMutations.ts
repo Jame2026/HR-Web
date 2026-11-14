@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { logActivity } from "@/lib/audit";
 import { notify } from "@/lib/notify";
@@ -58,7 +59,7 @@ export function usePayrollApprovalMutations({
 
       if (approvalError) {
         setActing(false);
-        toast("Error", "Failed to record approval", "error");
+        toast(appUiText("Error"), appUiText("Failed to record approval"), "error");
         return;
       }
     }
@@ -70,7 +71,7 @@ export function usePayrollApprovalMutations({
       const { error: runError } = await recordTable("payroll_runs").update({ status: finalStatus }).eq("id", run.id);
       if (runError) {
         setActing(false);
-        toast("Error", "Failed to update payroll run status", "error");
+        toast(appUiText("Error"), appUiText("Failed to update payroll run status"), "error");
         return;
       }
     }
@@ -80,8 +81,8 @@ export function usePayrollApprovalMutations({
     setActionNote("");
 
     toast(
-      finalStatus ? `Payroll Run ${finalStatus === "approved" ? "Approved" : "Rejected"}` : "Approval Recorded",
-      finalStatus ? `The ${run.period} run for ${run.department} is ${finalStatus}.` : "Waiting on remaining approver in chain.",
+      finalStatus ? appUiText("Payroll Run {{value0}}", { value0: (finalStatus === "approved" ? "Approved" : "Rejected") }) : appUiText("Approval Recorded"),
+      finalStatus ? appUiText("The {{value0}} run for {{value1}} is {{value2}}.", { value0: (run.period), value1: (run.department), value2: (finalStatus) }) : appUiText("Waiting on remaining approver in chain."),
       "success"
     );
 
@@ -115,11 +116,11 @@ export function usePayrollApprovalMutations({
       setProcessingId(null);
 
       if (error) {
-        toast("Error", "Failed to mark run as processed", "error");
+        toast(appUiText("Error"), appUiText("Failed to mark run as processed"), "error");
         return;
       }
 
-      toast("Payroll Processed", `Disbursement finalized for ${run.department} (${run.period})`, "success");
+      toast(appUiText("Payroll Processed"), appUiText("Disbursement finalized for {{value0}} ({{value1}})", { value0: (run.department), value1: (run.period) }), "success");
       logActivity({
         module: "payroll",
         action: "processed",

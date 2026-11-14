@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AdminTab } from "../types";
 
@@ -12,6 +13,7 @@ export const AdminNavTabs = memo(function AdminNavTabs({
   setActiveTab,
   pendingResetCount,
 }: AdminNavTabsProps) {
+  const $ui = useAppUiText();
   const tabs = [
     { id: "roles", label: "Roles & Permissions", icon: "ri-shield-user-line" },
     { id: "users", label: "User Management", icon: "ri-team-line" },
@@ -24,7 +26,7 @@ export const AdminNavTabs = memo(function AdminNavTabs({
   ];
 
   return (
-    <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl p-1 mb-6 w-fit max-w-full overflow-x-auto shadow-2xs">
+    <div className="flex items-center gap-1 bg-white border border-border rounded-xl p-1 mb-6 w-fit max-w-full overflow-x-auto shadow-2xs">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -32,16 +34,16 @@ export const AdminNavTabs = memo(function AdminNavTabs({
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
             activeTab === t.id
               ? "bg-gray-900 dark:bg-slate-800 text-white shadow-xs font-semibold"
-              : "text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60"
+              : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent"
           }`}
         >
           <i className={t.icon} />
-          {t.label}
+          {$ui(t.label)}
           {"count" in t && (t.count ?? 0) > 0 && (
             <span
               className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                 activeTab === t.id
-                  ? "bg-white dark:bg-slate-700 text-gray-900 dark:text-white"
+                  ? "bg-white text-foreground"
                   : "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300"
               }`}
             >

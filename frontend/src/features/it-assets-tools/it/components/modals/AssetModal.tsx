@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useEffect, useCallback, memo } from "react";
 import { createPortal } from "react-dom";
 import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
@@ -35,6 +37,7 @@ export const AssetModal = memo(function AssetModal({
   onSubmit,
   onRefreshSites,
 }: AssetModalProps) {
+  const $ui = useAppUiText();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [refreshingSites, setRefreshingSites] = useState(false);
   const [workSites, setWorkSites] = useState<Array<{ id: string; name: string; branch_id: string | null }>>([]);
@@ -100,10 +103,10 @@ export const AssetModal = memo(function AssetModal({
           },
         ],
       }));
-      toast("Photo Uploaded", "Asset photo saved to AWS S3.", "success");
+      toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved to AWS S3."), "success");
     } catch (err) {
       console.error("Asset photo upload failed:", err);
-      toast("Upload Failed", err instanceof Error ? err.message : "Failed to upload photo to AWS S3", "error");
+      toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo to AWS S3"), "error");
     } finally {
       setUploadingPhoto(false);
       e.target.value = "";
@@ -123,7 +126,7 @@ export const AssetModal = memo(function AssetModal({
       setRefreshingSites(true);
       try {
         await onRefreshSites();
-        toast("Sites Refreshed", "Work site list synchronized.", "info");
+        toast(appUiText("Sites Refreshed"), appUiText("Work site list synchronized."), "info");
       } finally {
         setTimeout(() => setRefreshingSites(false), 500);
       }
@@ -134,19 +137,17 @@ export const AssetModal = memo(function AssetModal({
 
   const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-3xl bg-white rounded-md shadow-2xl border border-gray-200 overflow-hidden animate-cover-down">
+      <div className="relative w-full max-w-3xl bg-white rounded-md shadow-2xl border border-border overflow-hidden animate-cover-down">
         {/* Form Header matching Screenshot */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-white">
           <h2 className="text-xs font-bold text-[#3498db] uppercase tracking-wider">
-            {editingAsset ? "EDIT ASSET INVENTORY" : "CREATE ASSET INVENTORY"}
+            {editingAsset ? $ui("EDIT ASSET INVENTORY") : $ui("CREATE ASSET INVENTORY")}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
-          >
-            &times;
-          </button>
+            className="w-7 h-7 rounded hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
+          >{$ui("&times;")}</button>
         </div>
 
         {/* Form Body */}
@@ -170,7 +171,7 @@ export const AssetModal = memo(function AssetModal({
           />
 
           {/* Footer Buttons matching Screenshot */}
-          <div className="pt-4 mt-6 border-t border-gray-100 flex items-center justify-end gap-2.5">
+          <div className="pt-4 mt-6 border-t border-border flex items-center justify-end gap-2.5">
             <button
               type="submit"
               disabled={saving}
@@ -181,16 +182,16 @@ export const AssetModal = memo(function AssetModal({
               ) : (
                 <i className="ri-checkbox-circle-fill text-xs" />
               )}
-              <span>Save</span>
+              <span>{$ui("Save")}</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
+              className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
             >
-              <i className="ri-close-fill text-xs text-gray-800" />
-              <span>Cancel</span>
+              <i className="ri-close-fill text-xs text-foreground" />
+              <span>{$ui("Cancel")}</span>
             </button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { Candidate } from "../../types";
 import { getOfficialFormLogo, getOfficialCompanyNameEnglish } from "@/services/formLogoService";
 
@@ -6,7 +7,7 @@ const v = (val?: string | number | null) => (val !== undefined && val !== null &
 export function buildHiringInfoPdfHtml(candidate: Candidate): string {
   const logo = getOfficialFormLogo();
   const compName = getOfficialCompanyNameEnglish();
-  const dateStr = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const dateStr = new Date().toLocaleDateString(getUiLocale("en-US"), { year: "numeric", month: "short", day: "numeric" });
 
   return `<!DOCTYPE html>
 <html>

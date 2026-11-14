@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useRef, useMemo } from "react";
 
 export interface SelectOption {
@@ -39,6 +40,7 @@ export function ModernSearchSelect({
   headerTitle,
   className = "",
 }: Props) {
+  const $ui = useAppUiText();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -121,21 +123,21 @@ export function ModernSearchSelect({
             setTimeout(() => inputRef.current?.focus(), 50);
           }
         }}
-        className={`w-full pl-8 pr-7 py-1.5 bg-slate-50/70 border rounded-xl text-xs transition-all flex items-center justify-between select-none shadow-2xs ${
+        className={`w-full pl-8 pr-7 py-1.5 bg-muted border rounded-xl text-xs transition-all flex items-center justify-between select-none shadow-2xs ${
           disabled
-            ? "opacity-60 cursor-not-allowed border-slate-200"
+            ? "opacity-60 cursor-not-allowed border-border"
             : open
             ? "border-blue-500 ring-2 ring-blue-500/20 bg-white cursor-pointer"
-            : "border-slate-200 hover:bg-white cursor-pointer"
+            : "border-border hover:bg-white cursor-pointer"
         }`}
       >
-        <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs">
+        <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted-foreground text-xs">
           <i className={icon} />
         </div>
 
         <span
           className={`truncate ${
-            displayLabel ? "text-slate-800 font-semibold" : "text-slate-400 font-normal"
+            displayLabel ? "text-foreground font-semibold" : "text-muted-foreground font-normal"
           }`}
         >
           {displayLabel || placeholder}
@@ -146,14 +148,14 @@ export function ModernSearchSelect({
             <button
               type="button"
               onClick={handleClear}
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer transition-colors"
-              title="Clear selection"
+              className="text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer transition-colors"
+              title={$ui("Clear selection")}
             >
               <i className="ri-close-circle-fill text-xs" />
             </button>
           )}
           <i
-            className={`ri-arrow-down-s-line text-slate-400 text-xs transition-transform duration-200 ${
+            className={`ri-arrow-down-s-line text-muted-foreground text-xs transition-transform duration-200 ${
               open ? "rotate-180 text-blue-600" : ""
             }`}
           />
@@ -174,12 +176,12 @@ export function ModernSearchSelect({
 
       {/* Floating Dropdown Popover */}
       {open && !disabled && (
-        <div className="absolute z-50 mt-1.5 w-full bg-white border border-slate-200/90 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute z-50 mt-1.5 w-full bg-white border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Inner Search Box */}
           {showSearch && (
-            <div className="p-2.5 border-b border-slate-100 bg-slate-50/60">
+            <div className="p-2.5 border-b border-border bg-muted">
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground text-xs">
                   <i className="ri-search-line" />
                 </div>
                 <input
@@ -208,25 +210,25 @@ export function ModernSearchSelect({
                       setOpen(false);
                     }
                   }}
-                  placeholder="Type to search..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all font-medium"
+                  placeholder={$ui("Type to search...")}
+                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all font-medium"
                 />
               </div>
             </div>
           )}
 
           {/* List Header */}
-          <div className="px-3 py-1.5 bg-slate-50/40 border-b border-slate-100 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            <span>{headerTitle || "Options"}</span>
-            <span>{filtered.length} available</span>
+          <div className="px-3 py-1.5 bg-muted border-b border-border flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span>{headerTitle || $ui("Options")}</span>
+            <span>{filtered.length}{" "}{$ui("available")}</span>
           </div>
 
           {/* Options Scroll List */}
           <div className="max-h-56 overflow-y-auto py-1 divide-y divide-slate-50">
             {filtered.length === 0 ? (
               <div className="p-4 text-center">
-                <p className="text-xs text-slate-500 font-medium">
-                  {query ? `No matching options for "${query}".` : "No options available."}
+                <p className="text-xs text-muted-foreground font-medium">
+                  {query ? $ui("No matching options for \"{{value0}}\".", { value0: (query) }) : $ui("No options available.")}
                 </p>
                 {allowCustom && query.trim() && (
                   <button
@@ -235,7 +237,7 @@ export function ModernSearchSelect({
                     className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg text-xs font-bold transition-colors cursor-pointer"
                   >
                     <i className="ri-add-line" />
-                    <span>Use "{query.trim()}"</span>
+                    <span>{$ui("Use \"")}{$ui(query.trim())}"</span>
                   </button>
                 )}
               </div>
@@ -256,8 +258,8 @@ export function ModernSearchSelect({
                       isSelected
                         ? "bg-blue-50/80 text-blue-700 font-bold"
                         : i === highlight
-                        ? "bg-slate-50 text-slate-900 font-semibold"
-                        : "text-slate-700 hover:bg-slate-50/60 font-medium"
+                        ? "bg-muted text-foreground font-semibold"
+                        : "text-foreground hover:bg-accent font-medium"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -265,7 +267,7 @@ export function ModernSearchSelect({
                         className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 ${
                           isSelected
                             ? "bg-blue-600 text-white shadow-2xs"
-                            : "bg-slate-100 text-slate-500"
+                            : "bg-muted text-muted-foreground"
                         }`}
                       >
                         <i className={opt.icon || icon} />
@@ -273,14 +275,14 @@ export function ModernSearchSelect({
                       <div className="flex flex-col min-w-0">
                         <span className="text-xs truncate">{opt.name}</span>
                         {opt.description && (
-                          <span className="text-[10px] text-slate-400 truncate">{opt.description}</span>
+                          <span className="text-[10px] text-muted-foreground truncate">{opt.description}</span>
                         )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {opt.code && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 font-semibold">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-muted text-foreground font-semibold">
                           {opt.code}
                         </span>
                       )}

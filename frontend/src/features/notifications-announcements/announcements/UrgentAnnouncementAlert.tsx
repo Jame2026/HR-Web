@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
@@ -33,6 +35,7 @@ function isWithinUrgentAlertWindow(announcement: UrgentAnnouncement): boolean {
 }
 
 export default function UrgentAnnouncementAlert() {
+  const $ui = useAppUiText();
   const { user } = useAuth();
   const { role, isAdmin, isBranchAdmin, loading: permissionsLoading } = usePermissions();
   const canManage = isAdmin || isBranchAdmin || (!!role && !["Employee", "Staff"].includes(role.name));
@@ -87,7 +90,7 @@ export default function UrgentAnnouncementAlert() {
     try {
       await api.post(`/announcements/${active.id}/acknowledge`);
       setAcceptedIds((prev) => new Set([...prev, active.id]));
-      toast("Acknowledged", `You acknowledged "${active.title}"`, "success");
+      toast(appUiText("Acknowledged"), appUiText("You acknowledged \"{{value0}}\"", { value0: (active.title) }), "success");
     } catch (err: any) {
       setAcceptError(err.message || "Failed to accept announcement.");
     } finally {
@@ -106,19 +109,19 @@ export default function UrgentAnnouncementAlert() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="inline-block w-2 h-2 rounded-full bg-white animate-ping" />
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/90">Urgent announcement — Action required</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/90">{$ui("Urgent announcement — Action required")}</p>
               </div>
               <div className="flex items-baseline gap-2 min-w-0 mt-0.5">
                 <h3 className="text-[14px] font-bold leading-tight truncate">{active.title}</h3>
-                {active.content && <p className="hidden sm:block text-[12px] text-white/80 truncate max-w-xs">{active.content.replace(/<[^>]*>?/gm, "")}</p>}
+                {active.content && <p className="hidden sm:block text-[12px] text-white/80 truncate max-w-xs">{$ui(active.content.replace(/<[^>]*>?/gm, ""))}</p>}
               </div>
               {acceptError && <p className="text-[11px] text-white font-semibold mt-0.5">{acceptError}</p>}
             </div>
             <div className="flex gap-2 shrink-0">
               <button type="button" onClick={accept} disabled={accepting} className="px-4 py-2 rounded-lg bg-white text-red-700 text-[13px] font-extrabold hover:bg-red-50 active:scale-95 disabled:opacity-70 transition-transform cursor-pointer shadow">
-                {accepting ? "Accepting..." : "Accept Now"}
+                {accepting ? $ui("Accepting...") : $ui("Accept Now")}
               </button>
-              <Link to={`/announcements?highlight=${active.id}`} className="px-3 py-2 rounded-lg bg-white/15 text-white text-[12px] font-semibold hover:bg-white/25 transition-colors">View</Link>
+              <Link to={`/announcements?highlight=${active.id}`} className="px-3 py-2 rounded-lg bg-white/15 text-white text-[12px] font-semibold hover:bg-white/25 transition-colors">{$ui("View")}</Link>
             </div>
           </div>
         </div>

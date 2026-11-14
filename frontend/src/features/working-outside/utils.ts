@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { MissionRecord, DateSegments, MediaItemNormalized } from "./types";
 
 export function formatDateDDMMYYYY(dateStr?: string | null): { date: string; weekday: string } {
@@ -7,7 +8,7 @@ export function formatDateDDMMYYYY(dateStr?: string | null): { date: string; wee
   const day = String(d.getDate()).padStart(2, "0");
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const year = d.getFullYear();
-  const weekday = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+  const weekday = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" }).toUpperCase();
   return { date: `${day}/${month}/${year}`, weekday };
 }
 
@@ -16,9 +17,9 @@ export function parseDateSegments(dateStr?: string | null): DateSegments {
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return { weekday: "-", day: "--", monthYear: "" };
   return {
-    weekday: d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase(),
+    weekday: d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" }).toUpperCase(),
     day: String(d.getDate()),
-    monthYear: d.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
+    monthYear: d.toLocaleDateString(getUiLocale("en-US"), { month: "short", year: "numeric" }),
   };
 }
 
@@ -26,7 +27,7 @@ export function formatTime(dateStr?: string | null): string {
   if (!dateStr) return "--";
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return "--";
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+  return d.toLocaleTimeString(getUiLocale("en-US"), { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 export function formatDuration(inStr?: string | null, outStr?: string | null): string {

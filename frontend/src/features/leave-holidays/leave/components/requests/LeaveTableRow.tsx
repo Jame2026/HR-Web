@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import {
@@ -42,6 +43,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   onCancel,
   onDelete,
 }: LeaveTableRowProps) {
+  const $ui = useAppUiText();
   const typeInfo = getLeaveTypeDisplay(r.leave_type);
   const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
   const empName = getLeaveEmployeeName(r.employees);
@@ -60,7 +62,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
 
   return (
     <tr
-      className={`border-b border-gray-100 hover:bg-slate-50/70 transition-colors ${
+      className={`border-b border-border hover:bg-accent transition-colors ${
         isSelected ? "bg-blue-50/40" : ""
       }`}
     >
@@ -69,24 +71,24 @@ export const LeaveTableRow = memo(function LeaveTableRow({
           type="checkbox"
           checked={isSelected}
           onChange={() => onToggleSelect(r.id)}
-          className="w-4 h-4 rounded border-gray-300 text-[#253C7D] focus:ring-0 cursor-pointer"
+          className="w-4 h-4 rounded border-input text-primary focus:ring-0 cursor-pointer"
         />
       </td>
 
-      <td className="px-3 py-3 text-xs text-gray-500 font-medium">
+      <td className="px-3 py-3 text-xs text-muted-foreground font-medium">
         {index + 1}
       </td>
 
       <td className="px-4 py-3 min-w-[220px]">
-        <div className="font-semibold text-gray-800 text-[13px] leading-snug">
+        <div className="font-semibold text-foreground text-[13px] leading-snug">
           {typeInfo.fullName}
         </div>
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
           <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-medium rounded">
-            {periodLabel}
+            {$ui(periodLabel)}
           </span>
-          <span className="px-1.5 py-0.5 bg-white border border-gray-300 text-gray-600 text-[10px] font-medium rounded">
-            {r.days} {r.days === 1 ? "day" : "days"}
+          <span className="px-1.5 py-0.5 bg-white border border-input text-foreground text-[10px] font-medium rounded">
+            {r.days} {r.days === 1 ? $ui("day") : $ui("days")}
           </span>
         </div>
       </td>
@@ -97,27 +99,27 @@ export const LeaveTableRow = memo(function LeaveTableRow({
             <img
               src={r.employees.avatar_url}
               alt={empName}
-              className="w-8 h-8 rounded-full object-cover border border-gray-200"
+              className="w-8 h-8 rounded-full object-cover border border-border"
             />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-600 font-semibold text-xs flex items-center justify-center shrink-0">
-              {getLeaveEmployeeInitials(r.employees)}
+            <div className="w-8 h-8 rounded-full bg-slate-200 text-foreground font-semibold text-xs flex items-center justify-center shrink-0">
+              {$ui(getLeaveEmployeeInitials(r.employees))}
             </div>
           )}
           <div className="min-w-0">
-            <div className="font-bold text-gray-800 text-[13px]">{empName}</div>
+            <div className="font-bold text-foreground text-[13px]">{empName}</div>
             {bioId ? (
               <div className="mt-0.5">
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 border border-slate-200/90 text-slate-600 shrink-0"
-                  title={`Biometric ID: ${bioId}`}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted border border-border text-foreground shrink-0"
+                  title={$ui("Biometric ID: {{value0}}", { value0: (bioId) })}
                 >
-                  <i className="ri-fingerprint-line text-[10.5px] text-[#253C7D]" />
+                  <i className="ri-fingerprint-line text-[10.5px] text-primary" />
                   <span>{bioId}</span>
                 </span>
               </div>
             ) : (
-              <span className="inline-block mt-0.5 px-1 py-0.1 border border-gray-300 rounded text-[10px] text-gray-500 font-mono">
+              <span className="inline-block mt-0.5 px-1 py-0.1 border border-input rounded text-[10px] text-muted-foreground font-mono">
                 {empCode}
               </span>
             )}
@@ -126,50 +128,40 @@ export const LeaveTableRow = memo(function LeaveTableRow({
       </td>
 
       <td className="px-4 py-3 whitespace-nowrap min-w-[190px]">
-        <div className="text-xs font-semibold text-gray-800">{dateRangeStr}</div>
+        <div className="text-xs font-semibold text-foreground">{dateRangeStr}</div>
         <div className="flex items-center gap-1 mt-1.5 flex-wrap">
           <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-semibold rounded">
-            {r.days} {r.days === 1 ? "Days" : "Days"}
+            {r.days} {r.days === 1 ? $ui("Days") : $ui("Days")}
           </span>
           <span className="px-1.5 py-0.5 bg-[#7e22ce] text-white text-[10px] font-semibold rounded">
-            {typeInfo.code} : - {r.days} Days
-          </span>
+            {typeInfo.code} : - {r.days}{$ui("Days")}</span>
         </div>
       </td>
 
       <td className="px-4 py-3 min-w-[200px]">
-        <div className="text-xs text-gray-700 font-medium line-clamp-1">{cleanReason}</div>
-        <div className="text-[11px] text-gray-500 mt-1">
-          Requested by <span className="font-medium text-gray-700">{empName}</span> on{" "}
-          <span>{formatDateTime(r.created_at)}</span>
+        <div className="text-xs text-foreground font-medium line-clamp-1">{cleanReason}</div>
+        <div className="text-[11px] text-muted-foreground mt-1">{$ui("Requested by")}<span className="font-medium text-foreground">{empName}</span>{" "}{$ui("on")}{" "}
+          <span>{$ui(formatDateTime(r.created_at))}</span>
         </div>
       </td>
 
       <td className="px-4 py-3 min-w-[150px]">
         {cleanRemark !== "—" ? (
-          <div className="text-xs text-gray-700 font-medium line-clamp-2">{cleanRemark}</div>
+          <div className="text-xs text-foreground font-medium line-clamp-2">{cleanRemark}</div>
         ) : (
-          <span className="text-gray-400 text-xs font-normal">—</span>
+          <span className="text-muted-foreground text-xs font-normal">—</span>
         )}
       </td>
 
       <td className="px-4 py-3 text-center whitespace-nowrap">
         {r.status === "approved" ? (
-          <span className="inline-block px-3 py-1 bg-[#14b8a6] text-white text-[11px] font-semibold rounded-md shadow-2xs">
-            Approved
-          </span>
+          <span className="inline-block px-3 py-1 bg-[#14b8a6] text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Approved")}</span>
         ) : r.status === "rejected" ? (
-          <span className="inline-block px-3 py-1 bg-rose-500 text-white text-[11px] font-semibold rounded-md shadow-2xs">
-            Rejected
-          </span>
+          <span className="inline-block px-3 py-1 bg-rose-500 text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Rejected")}</span>
         ) : r.status === "cancelled" ? (
-          <span className="inline-block px-3 py-1 bg-slate-400 text-white text-[11px] font-semibold rounded-md shadow-2xs">
-            Cancelled
-          </span>
+          <span className="inline-block px-3 py-1 bg-slate-400 text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Cancelled")}</span>
         ) : (
-          <span className="inline-block px-3 py-1 bg-[#38bdf8] text-white text-[11px] font-semibold rounded-md shadow-2xs">
-            Pending
-          </span>
+          <span className="inline-block px-3 py-1 bg-[#38bdf8] text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Pending")}</span>
         )}
       </td>
 

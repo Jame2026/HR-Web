@@ -3,7 +3,7 @@ export const STATUS_STYLES: Record<string, { label: string; className: string; i
   on_leave: { label: "On Leave", className: "text-amber-700 bg-amber-50/80 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60", icon: "ri-calendar-event-line" },
   onboarding: { label: "Onboarding", className: "text-blue-700 bg-blue-50/80 border-blue-200/80 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/80", icon: "ri-user-follow-line" },
   suspended: { label: "Suspended", className: "text-rose-700 bg-rose-50/80 border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60", icon: "ri-error-warning-line" },
-  inactive: { label: "Inactive", className: "text-slate-600 bg-slate-50 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700", icon: "ri-close-circle-line" },
+  inactive: { label: "Inactive", className: "text-foreground bg-muted border-border dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700", icon: "ri-close-circle-line" },
 };
 
 export const SELF_SERVICE_TABS = [

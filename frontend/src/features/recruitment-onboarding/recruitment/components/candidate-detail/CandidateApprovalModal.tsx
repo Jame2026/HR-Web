@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate, Interview } from "../../types";
 import { useCandidateApprovalModal } from "../../hooks/useCandidateApprovalModal";
@@ -24,6 +25,7 @@ export const CandidateApprovalModal = memo(function CandidateApprovalModal({
   onClose,
   onAdvanceStage,
 }: CandidateApprovalModalProps) {
+  const $ui = useAppUiText();
   const {
     activeTab,
     setActiveTab,
@@ -55,7 +57,7 @@ export const CandidateApprovalModal = memo(function CandidateApprovalModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
       <div
-        className="bg-white rounded-3xl shadow-2xl border border-gray-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white rounded-3xl shadow-2xl border border-border w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         <CandidateApprovalModalHeader
@@ -68,51 +70,46 @@ export const CandidateApprovalModal = memo(function CandidateApprovalModal({
         />
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 px-6 pt-3 border-b border-gray-100 bg-white">
+        <div className="flex items-center gap-2 px-6 pt-3 border-b border-border bg-white">
           <button
             type="button"
             onClick={() => setActiveTab("approvals")}
             className={`pb-3 px-3 text-xs font-bold transition-all relative cursor-pointer ${
               activeTab === "approvals"
-                ? "text-[#253C7D] border-b-2 border-[#253C7D]"
-                : "text-gray-500 hover:text-gray-800"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <i className="ri-user-follow-line mr-1.5" />
-            III. Final Approvals ({approvedCount}/4)
+            <i className="ri-user-follow-line mr-1.5" />{$ui("III. Final Approvals (")}{approvedCount}/4)
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
             className={`pb-3 px-3 text-xs font-bold transition-all relative cursor-pointer ${
               activeTab === "overview"
-                ? "text-[#253C7D] border-b-2 border-[#253C7D]"
-                : "text-gray-500 hover:text-gray-800"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <i className="ri-user-line mr-1.5" />
-            I. Candidate & Role Overview
-          </button>
+            <i className="ri-user-line mr-1.5" />{$ui("I. Candidate & Role Overview")}</button>
           <button
             type="button"
             onClick={() => setActiveTab("evaluation")}
             className={`pb-3 px-3 text-xs font-bold transition-all relative cursor-pointer ${
               activeTab === "evaluation"
-                ? "text-[#253C7D] border-b-2 border-[#253C7D]"
-                : "text-gray-500 hover:text-gray-800"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <i className="ri-file-list-3-line mr-1.5" />
-            II. Evaluation Summary & Panels
-          </button>
+            <i className="ri-file-list-3-line mr-1.5" />{$ui("II. Evaluation Summary & Panels")}</button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-gray-50/40">
+        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted">
           {loading || !data ? (
-            <div className="py-20 text-center text-gray-400 space-y-2">
-              <i className="ri-loader-4-line text-3xl animate-spin text-[#253C7D] inline-block" />
-              <p className="text-xs font-bold">Loading Candidate Approval Data...</p>
+            <div className="py-20 text-center text-muted-foreground space-y-2">
+              <i className="ri-loader-4-line text-3xl animate-spin text-primary inline-block" />
+              <p className="text-xs font-bold">{$ui("Loading Candidate Approval Data...")}</p>
             </div>
           ) : (
             <>

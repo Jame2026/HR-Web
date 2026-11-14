@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { OnboardingHire, ChecklistTask } from "../types";
@@ -37,7 +38,7 @@ export function useChecklistBatchActions({
     );
 
     if (toInsert.length === 0) {
-      toast("Up to Date", "All standard checklist tasks already exist for this candidate", "info");
+      toast(appUiText("Up to Date"), appUiText("All standard checklist tasks already exist for this candidate"), "info");
       setPopulatingDefaults(false);
       return;
     }
@@ -46,9 +47,9 @@ export function useChecklistBatchActions({
     setPopulatingDefaults(false);
 
     if (error) {
-      toast("Error", "Failed to load default checklist tasks", "error");
+      toast(appUiText("Error"), appUiText("Failed to load default checklist tasks"), "error");
     } else {
-      toast("Checklist Loaded", `Added ${toInsert.length} standard tasks`, "success");
+      toast(appUiText("Checklist Loaded"), appUiText("Added {{value0}} standard tasks", { value0: (toInsert.length) }), "success");
       loadData();
     }
   }, [selectedHire, hireTasks, loadData]);
@@ -58,11 +59,11 @@ export function useChecklistBatchActions({
       if (!selectedHire) return;
       const targetTasks = hireTasks.filter((t) => (!categoryKey || t.category === categoryKey) && !t.completed);
       if (targetTasks.length === 0) {
-        toast("Info", "No pending tasks to mark complete", "info");
+        toast(appUiText("Info"), appUiText("No pending tasks to mark complete"), "info");
         return;
       }
 
-      if (!confirm(`Mark all ${targetTasks.length} pending task(s) as completed?`)) return;
+      if (!confirm(appUiText("Mark all {{value0}} pending task(s) as completed?", { value0: (targetTasks.length) }))) return;
       const ids = targetTasks.map((t) => t.id);
       const now = new Date().toISOString();
 
@@ -71,9 +72,9 @@ export function useChecklistBatchActions({
         .in("id", ids);
 
       if (error) {
-        toast("Error", "Failed to complete tasks", "error");
+        toast(appUiText("Error"), appUiText("Failed to complete tasks"), "error");
       } else {
-        toast("Completed", `Marked ${targetTasks.length} tasks as completed`, "success");
+        toast(appUiText("Completed"), appUiText("Marked {{value0}} tasks as completed", { value0: (targetTasks.length) }), "success");
         loadData();
       }
     },

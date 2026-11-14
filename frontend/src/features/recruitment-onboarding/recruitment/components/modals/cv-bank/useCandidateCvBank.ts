@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { api } from "@/shared/lib/apiClient";
@@ -59,20 +60,20 @@ export function useCandidateCvBank(
 
   const handleReuploadCv = async (candidateId: string, file: File) => {
     try {
-      toast("Uploading", `Uploading ${file.name} to AWS S3 storage...`, "info");
+      toast(appUiText("Uploading"), appUiText("Uploading {{value0}} to AWS S3 storage...", { value0: (file.name) }), "info");
       const uploaded = await uploadFileToS3(file, `resumes/${candidateId}`);
       const publicUrl = uploaded.url;
       await api.put(`/recruitment/candidates/${candidateId}/resume`, { resume_url: publicUrl, resume_name: file.name });
 
-      toast("CV Updated", `Updated resume for candidate.`, "success");
+      toast(appUiText("CV Updated"), appUiText("Updated resume for candidate."), "success");
       if (onRefresh) await onRefresh();
     } catch (err: any) {
-      toast("Upload Failed", err.message || "Could not upload file", "error");
+      toast(appUiText("Upload Failed"), err.message || appUiText("Could not upload file"), "error");
     }
   };
 
   const handleSaveSettings = () => {
-    toast("Settings Saved", "CV ingestion settings updated for this session.", "success");
+    toast(appUiText("Settings Saved"), appUiText("CV ingestion settings updated for this session."), "success");
   };
 
   return {

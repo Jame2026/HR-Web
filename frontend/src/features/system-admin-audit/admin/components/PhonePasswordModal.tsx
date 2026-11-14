@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import type { UserAssignment } from "../types";
 import { syntheticEmailToPhone } from "@/lib/phoneUtils";
@@ -10,6 +11,7 @@ interface PhonePasswordModalProps {
 }
 
 export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
+  const $ui = useAppUiText();
   const [newPhonePassword, setNewPhonePassword] = useState("");
   const [showModalPassword, setShowModalPassword] = useState(false);
   const [modalSubmitting, setModalSubmitting] = useState(false);
@@ -74,17 +76,17 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden">
-        <div className="px-6 py-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-[#253C7D]/5 to-indigo-50/30 dark:from-slate-900 dark:to-indigo-950/30">
+      <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-border overflow-hidden">
+        <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-gradient-to-r from-primary/5 to-indigo-50/30 dark:from-slate-900 dark:to-indigo-950/30">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#253C7D] text-white flex items-center justify-center shadow-md shadow-[#253C7D]/20">
+            <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-md shadow-[#253C7D]/20">
               <i className="ri-key-2-line text-lg" />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base leading-tight">
-                {modalSuccess ? "Password Updated!" : "Phone User Password"}
+              <h3 className="font-bold text-foreground text-base leading-tight">
+                {modalSuccess ? $ui("Password Updated!") : $ui("Phone User Password")}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {user.display_name || phone}
               </p>
             </div>
@@ -92,7 +94,7 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
@@ -109,16 +111,16 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
           />
         ) : (
           <form onSubmit={handleSavePhonePassword} className="p-6 space-y-4">
-            <div className="p-3 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 text-xs flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-muted border border-border text-xs flex items-center justify-between">
               <div>
-                <p className="font-bold text-gray-900 dark:text-slate-100">{user.display_name || "Staff Member"}</p>
-                <p className="text-gray-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                  <i className="ri-phone-line text-gray-400 dark:text-slate-500" />
-                  <span className="font-semibold text-gray-700 dark:text-slate-200">{phone}</span>
+                <p className="font-bold text-foreground">{user.display_name || $ui("Staff Member")}</p>
+                <p className="text-muted-foreground flex items-center gap-1 mt-0.5">
+                  <i className="ri-phone-line text-muted-foreground" />
+                  <span className="font-semibold text-foreground">{phone}</span>
                 </p>
               </div>
-              <span className="text-[10px] font-semibold text-[#253C7D] dark:text-sky-300 bg-blue-50 dark:bg-sky-950/60 border border-blue-100 dark:border-sky-800/60 px-2 py-0.5 rounded-md">
-                {user.branch_name || "Headquarters"}
+              <span className="text-[10px] font-semibold text-primary dark:text-sky-300 bg-blue-50 dark:bg-sky-950/60 border border-blue-100 dark:border-sky-800/60 px-2 py-0.5 rounded-md">
+                {user.branch_name || $ui("Headquarters")}
               </span>
             </div>
 
@@ -131,14 +133,14 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300">Set New Password *</label>
+                <label className="block text-xs font-bold text-foreground">{$ui("Set New Password *")}</label>
                 <button
                   type="button"
                   onClick={handleGenerateModalPassword}
-                  className="text-[11px] font-bold text-[#253C7D] dark:text-sky-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-primary dark:text-sky-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <i className="ri-magic-line text-xs" />
-                  <span>Auto-Generate</span>
+                  <span>{$ui("Auto-Generate")}</span>
                 </button>
               </div>
               <div className="relative">
@@ -146,15 +148,15 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
                   type={showModalPassword ? "text" : "password"}
                   value={newPhonePassword}
                   onChange={(e) => setNewPhonePassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
+                  placeholder={$ui("Minimum 6 characters")}
                   required
                   minLength={6}
-                  className="w-full px-3.5 py-2.5 pr-10 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#253C7D] dark:focus:ring-sky-500"
+                  className="w-full px-3.5 py-2.5 pr-10 border border-border rounded-xl text-xs font-semibold bg-white text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-sky-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowModalPassword(!showModalPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
                 >
                   <i className={showModalPassword ? "ri-eye-off-line text-sm" : "ri-eye-line text-sm"} />
                 </button>
@@ -166,24 +168,22 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
                 type="button"
                 onClick={onClose}
                 disabled={modalSubmitting}
-                className="px-4 py-2 text-xs font-bold text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-4 py-2 text-xs font-bold text-foreground hover:bg-accent rounded-xl transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="submit"
                 disabled={modalSubmitting || newPhonePassword.length < 6}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-[#253C7D] hover:bg-[#1d3066] rounded-xl transition-colors flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                className="px-5 py-2.5 text-xs font-bold text-primary-foreground bg-primary hover:bg-[#1d3066] rounded-xl transition-colors flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 {modalSubmitting ? (
                   <>
                     <i className="ri-loader-4-line animate-spin text-sm" />
-                    <span>Updating...</span>
+                    <span>{$ui("Updating...")}</span>
                   </>
                 ) : (
                   <>
                     <i className="ri-shield-keyhole-line text-sm" />
-                    <span>Save Password</span>
+                    <span>{$ui("Save Password")}</span>
                   </>
                 )}
               </button>

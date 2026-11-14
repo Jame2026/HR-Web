@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -50,7 +51,7 @@ export function useCreateOffboarding({
 
       if (error || !data) {
         setSubmitting(false);
-        toast("Error", "Failed to start offboarding", "error");
+        toast(appUiText("Error"), appUiText("Failed to start offboarding"), "error");
         return;
       }
 
@@ -77,7 +78,7 @@ export function useCreateOffboarding({
         includeDefaultTasks: true,
       });
 
-      toast("Offboarding Started", "Employee exit workflow initiated.", "success");
+      toast(appUiText("Offboarding Started"), appUiText("Employee exit workflow initiated."), "success");
       logActivity({
         module: "offboard",
         action: "created",

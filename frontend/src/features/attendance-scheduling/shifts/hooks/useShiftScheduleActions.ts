@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -29,7 +30,7 @@ export function useShiftScheduleActions({
 
   const handleCopyWeekSchedule = useCallback(async () => {
     if (weekShifts.length === 0) {
-      toast("Notice", "No shifts scheduled in the current week to copy", "info");
+      toast(appUiText("Notice"), appUiText("No shifts scheduled in the current week to copy"), "info");
       return;
     }
     setSubmitting(true);
@@ -48,13 +49,13 @@ export function useShiftScheduleActions({
         }));
       await api.post("/reference/managed-shifts/copy-week", { shifts: newShiftsPayload, assignments: copyIncludeStaff ? assignments.map((a) => ({ shift_id: a.shift_id, employee_id: a.employee_id })) : [] });
 
-      toast("Success", `Copied ${weekShifts.length} shift(s) to next week!`, "success");
+      toast(appUiText("Success"), appUiText("Copied {{value0}} shift(s) to next week!", { value0: (weekShifts.length) }), "success");
       setShowCopyWeekModal(false);
       navigateNext();
       await loadData();
     } catch (err: any) {
       console.error(err);
-      toast("Error", "Failed to copy week schedule: " + err.message, "error");
+      toast(appUiText("Error"), "Failed to copy week schedule: " + err.message, "error");
     } finally {
       setSubmitting(false);
     }
@@ -62,7 +63,7 @@ export function useShiftScheduleActions({
 
   const handleExportCSV = useCallback(() => {
     if (filteredShifts.length === 0) {
-      toast("Warning", "No shifts to export in current filter", "info");
+      toast(appUiText("Warning"), appUiText("No shifts to export in current filter"), "info");
       return;
     }
 
@@ -97,7 +98,7 @@ export function useShiftScheduleActions({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast("Success", "Schedule exported to CSV", "success");
+    toast(appUiText("Success"), appUiText("Schedule exported to CSV"), "success");
   }, [filteredShifts, assignments, currentDate]);
 
   return {

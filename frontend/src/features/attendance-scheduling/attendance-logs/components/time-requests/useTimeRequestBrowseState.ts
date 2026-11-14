@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useMemo, useRef, useState } from "react";
 import { toYMD, todayYMD } from "@/lib/date";
 import { toast } from "@/components/Toast";
@@ -64,7 +65,7 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
 
   const handleOpenBrowse = () => {
                   if (!selectedEmployeeId) {
-                    toast("Select Employee", "Please select an employee first before browsing logs.", "warning");
+                    toast(appUiText("Select Employee"), appUiText("Please select an employee first before browsing logs."), "warning");
                     return;
                   }
                   const today = todayYMD();

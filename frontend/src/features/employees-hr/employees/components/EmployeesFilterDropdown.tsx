@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect, useMemo, useCallback } from "react";
 import type { Branch } from "../types";
 import { EmployeesFilterFlyoutPanel, type FilterOptionItem } from "./filter/EmployeesFilterFlyoutPanel";
@@ -56,6 +58,8 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
   employeeTypes = [],
   employeeLevels = [],
 }: EmployeesFilterDropdownProps) {
+  const $ui = useAppUiText();
+  const tx = useUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<ActiveCategory>("bu");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -248,20 +252,20 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+        className={`h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
           isOpen || hasActiveFilter
-            ? "border-[#253C7D] bg-[#253C7D] text-white shadow-xs"
-            : "border-[#253C7D]/40 text-[#253C7D] bg-white hover:bg-[#253C7D]/5"
+            ? "border-primary bg-primary text-primary-foreground shadow-xs"
+            : "border-primary/40 text-primary bg-white hover:bg-primary/5"
         }`}
       >
-        <span>Filter</span>
+        <span>{tx("Filter")}</span>
         <i className="ri-arrow-down-s-line text-xs opacity-90" />
       </button>
 
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-8 flex bg-white border border-slate-200 rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+          className="absolute right-0 top-8 flex bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
         >
           <EmployeesFilterFlyoutPanel
             items={currentCategoryItems}
@@ -270,7 +274,7 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
             onToggleAll={handleToggleAll}
             onApply={handleApply}
             onReset={handleReset}
-            categoryLabel={categories.find((c) => c.id === activeCategory)?.label}
+            categoryLabel={categories.find((c) => c.id === activeCategory)?.label ? tx(categories.find((c) => c.id === activeCategory)!.label) : undefined}
           />
 
           <div className="w-36 py-1 bg-white">
@@ -283,18 +287,18 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
                   onMouseEnter={() => setActiveCategory(cat.id)}
                   onClick={() => setActiveCategory(cat.id)}
                   className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors cursor-pointer ${
-                    isActive ? "bg-slate-100 text-slate-900 font-semibold" : "text-slate-700 hover:bg-slate-50"
+                    isActive ? "bg-muted text-foreground font-semibold" : "text-foreground hover:bg-accent"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="truncate">{cat.label}</span>
+                    <span className="truncate">{tx(cat.label)}</span>
                     {cat.active && (
-                      <span className="px-1.5 py-0.2 bg-[#253C7D] text-white text-[10px] font-bold rounded-full leading-none shrink-0">
+                      <span className="px-1.5 py-0.2 bg-primary text-primary-foreground text-[10px] font-bold rounded-full leading-none shrink-0">
                         {cat.count}
                       </span>
                     )}
                   </div>
-                  <i className={`ri-arrow-left-s-fill text-xs transition-colors ${isActive ? "text-slate-500" : "text-slate-300"}`} />
+                  <i className={`ri-arrow-left-s-fill text-xs transition-colors ${isActive ? "text-muted-foreground" : "text-slate-300"}`} />
                 </button>
               );
             })}

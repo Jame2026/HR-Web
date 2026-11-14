@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -49,7 +50,7 @@ export function useJobStatuses(branchId?: string) {
 
   const handleSaveJobStatus = async (form: JobStatusFormState) => {
     if (!form.name.trim()) {
-      toast("Error", "Job status name is required", "error");
+      toast(appUiText("Error"), appUiText("Job status name is required"), "error");
       return;
     }
 
@@ -62,7 +63,7 @@ export function useJobStatuses(branchId?: string) {
           color: form.color || "#3b82f6",
           status: form.status,
         });
-        toast("Success", "Job status updated successfully", "success");
+        toast(appUiText("Success"), appUiText("Job status updated successfully"), "success");
       } else {
         await api.post("/reference/job-statuses", {
           name: form.name.trim(),
@@ -71,13 +72,13 @@ export function useJobStatuses(branchId?: string) {
           status: form.status,
           sort_order: jobStatuses.length + 1,
         });
-        toast("Success", "Job status created successfully", "success");
+        toast(appUiText("Success"), appUiText("Job status created successfully"), "success");
       }
 
       await fetchJobStatuses();
       closeForm();
     } catch (err: any) {
-      toast("Error", err instanceof Error ? err.message : "Failed to save job status", "error");
+      toast(appUiText("Error"), err instanceof Error ? err.message : appUiText("Failed to save job status"), "error");
     } finally {
       setSaving(false);
     }
@@ -90,18 +91,18 @@ export function useJobStatuses(branchId?: string) {
       setJobStatuses((prev) =>
         prev.map((j) => (j.id === item.id ? { ...j, status: nextStatus } : j))
       );
-      toast("Success", `Status updated to ${nextStatus}`, "success");
+      toast(appUiText("Success"), appUiText("Status updated to {{value0}}", { value0: (nextStatus) }), "success");
     } catch (err) {
       console.error(err);
     }
   };
 
   const handleDeleteJobStatus = async (item: JobStatus) => {
-    if (!confirm(`Are you sure you want to delete job status "${item.name}"?`)) return;
+    if (!confirm(appUiText("Are you sure you want to delete job status \"{{value0}}\"?", { value0: (item.name) }))) return;
     try {
       await api.delete(`/reference/job-statuses/${encodeURIComponent(item.id)}`);
       setJobStatuses((prev) => prev.filter((j) => j.id !== item.id));
-      toast("Success", "Job status deleted", "success");
+      toast(appUiText("Success"), appUiText("Job status deleted"), "success");
     } catch (err) {
       console.error(err);
     }

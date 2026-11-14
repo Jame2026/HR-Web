@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { AuditLog } from "../../types";
 
@@ -22,6 +23,7 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
   selectedCount,
   isDeleting,
 }) => {
+  const $ui = useAppUiText();
   return (
     <>
       {/* Single Item Delete Confirmation Modal */}
@@ -31,16 +33,13 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4">
               <i className="ri-delete-bin-line text-2xl" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-1">Delete Audit Entry</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Are you sure you want to delete this audit record? This action will permanently remove it from the audit log.
-            </p>
+            <h3 className="text-lg font-bold text-foreground mb-1">{$ui("Delete Audit Entry")}</h3>
+            <p className="text-sm text-muted-foreground mb-4">{$ui("Are you sure you want to delete this audit record? This action will permanently remove it from the audit log.")}</p>
 
-            <div className="p-3 bg-gray-50 rounded-xl mb-5 text-xs text-gray-700 space-y-1 border border-gray-100">
-              <div className="font-semibold text-gray-900">{logToDelete.description}</div>
-              <div className="text-gray-400">
-                Actor: {logToDelete.actor_name} &bull; BU:{" "}
-                {logToDelete.branches?.name || (logToDelete.metadata?.business_unit as string) || "General"}
+            <div className="p-3 bg-muted rounded-xl mb-5 text-xs text-foreground space-y-1 border border-border">
+              <div className="font-semibold text-foreground">{logToDelete.description}</div>
+              <div className="text-muted-foreground">{$ui("Actor:")}{logToDelete.actor_name}{" "}{$ui("&bull; BU:")}{" "}
+                {logToDelete.branches?.name || (logToDelete.metadata?.business_unit as string) || $ui("General")}
               </div>
             </div>
 
@@ -49,10 +48,8 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setLogToDelete(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-4 py-2 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="button"
                 disabled={isDeleting}
@@ -61,14 +58,10 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
               >
                 {isDeleting ? (
                   <>
-                    <i className="ri-loader-4-line animate-spin" />
-                    Deleting...
-                  </>
+                    <i className="ri-loader-4-line animate-spin" />{$ui("Deleting...")}</>
                 ) : (
                   <>
-                    <i className="ri-delete-bin-line" />
-                    Delete Permanently
-                  </>
+                    <i className="ri-delete-bin-line" />{$ui("Delete Permanently")}</>
                 )}
               </button>
             </div>
@@ -83,24 +76,18 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4">
               <i className="ri-delete-bin-2-line text-2xl" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-1">
-              Delete {selectedCount} Audit {selectedCount > 1 ? "Entries" : "Entry"}
+            <h3 className="text-lg font-bold text-foreground mb-1">{$ui("Delete")}{selectedCount}{" "}{$ui("Audit")}{" "}{selectedCount > 1 ? $ui("Entries") : $ui("Entry")}
             </h3>
-            <p className="text-sm text-gray-500 mb-5">
-              Are you sure you want to permanently delete the{" "}
-              <span className="font-semibold text-gray-900">{selectedCount}</span> selected audit records? This action
-              cannot be undone.
-            </p>
+            <p className="text-sm text-muted-foreground mb-5">{$ui("Are you sure you want to permanently delete the")}{" "}
+              <span className="font-semibold text-foreground">{selectedCount}</span>{$ui("selected audit records? This action cannot be undone.")}</p>
 
             <div className="flex items-center justify-end gap-3">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
+                className="px-4 py-2 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
               <button
                 type="button"
                 disabled={isDeleting}
@@ -109,14 +96,10 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
               >
                 {isDeleting ? (
                   <>
-                    <i className="ri-loader-4-line animate-spin" />
-                    Deleting...
-                  </>
+                    <i className="ri-loader-4-line animate-spin" />{$ui("Deleting...")}</>
                 ) : (
                   <>
-                    <i className="ri-delete-bin-line" />
-                    Delete {selectedCount} Selected
-                  </>
+                    <i className="ri-delete-bin-line" />{$ui("Delete")}{selectedCount}{$ui("Selected")}</>
                 )}
               </button>
             </div>

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { Employee, EmployeeNssfInfo } from "../../types";
 import { NssfEditModal } from "./NssfEditModal";
@@ -9,6 +10,7 @@ interface NssfInfoCardProps {
 }
 
 export const NssfInfoCard: React.FC<NssfInfoCardProps> = ({ employee }) => {
+  const $ui = useAppUiText();
   const [showEditModal, setShowEditModal] = useState(false);
 
   const initialNssf: EmployeeNssfInfo =
@@ -39,25 +41,21 @@ export const NssfInfoCard: React.FC<NssfInfoCardProps> = ({ employee }) => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-2xs space-y-6 max-w-5xl">
+    <div className="bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-2xs space-y-6 max-w-5xl">
       {/* Header bar with Action */}
-      <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+      <div className="flex items-center justify-between border-b border-border pb-4">
         <div>
-          <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide">
-            National Social Security Fund (NSSF)
-          </h2>
-          <p className="text-xs text-slate-500 font-medium">
-            Cambodian Ministry of Labour and Vocational Training (MLVT)
-          </p>
+          <h2 className="text-sm font-black text-foreground uppercase tracking-wide">{$ui("National Social Security Fund (NSSF)")}</h2>
+          <p className="text-xs text-muted-foreground font-medium">{$ui("Cambodian Ministry of Labour and Vocational Training (MLVT)")}</p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowEditModal(true)}
-          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#253C7D] text-white hover:bg-[#1d3066] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-[#1d3066] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
         >
           <i className="ri-edit-line text-xs" />
-          <span>Edit NSSF Info</span>
+          <span>{$ui("Edit NSSF Info")}</span>
         </button>
       </div>
 

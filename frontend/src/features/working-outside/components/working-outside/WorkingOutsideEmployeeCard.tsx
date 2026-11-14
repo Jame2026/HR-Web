@@ -16,7 +16,7 @@ export const WorkingOutsideEmployeeCard: React.FC<WorkingOutsideEmployeeCardProp
   if (!selectedEmployee) return null;
 
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs">
+    <div className="border border-border rounded-xl overflow-hidden shadow-2xs">
       <LeaveEmployeeDetailsCard
         selectedEmployee={selectedEmployee as any}
         supervisorName={supervisorName}

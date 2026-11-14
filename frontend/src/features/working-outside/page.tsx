@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/Toast";
@@ -13,6 +15,7 @@ import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-ser
 import { RecordsTableSkeleton } from "@/features/missions";
 
 export default function WorkingOutsidePage() {
+  const $ui = useAppUiText();
   const navigate = useNavigate();
   const {
     loading,
@@ -59,11 +62,11 @@ export default function WorkingOutsidePage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
+    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
       <MissionsHeader
-        title="Working Outside"
+        title={$ui("Working Outside")}
         onCreateNewMission={undefined}
         onCreateMissionRequest={undefined}
         onCreateMissionRequestFor={undefined}
@@ -119,7 +122,7 @@ export default function WorkingOutsidePage() {
           mode={checkInOutData.mode}
           onClose={() => setCheckInOutTask(null)}
           onDone={handleCheckInOutComplete}
-          showToast={(type, message) => toast(type === "error" ? "Error" : "Success", message, type as any)}
+          showToast={(type, message) => toast(type === "error" ? appUiText("Error") : appUiText("Success"), message, type as any)}
         />
       )}
 

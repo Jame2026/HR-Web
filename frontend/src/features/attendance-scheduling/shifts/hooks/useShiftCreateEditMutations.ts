@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -53,7 +54,7 @@ export function useShiftCreateEditMutations({
       color: tpl.color,
       capacity: tpl.capacity,
     }));
-    toast("Preset Applied", `Loaded "${tpl.name}" template`, "info");
+    toast(appUiText("Preset Applied"), appUiText("Loaded \"{{value0}}\" template", { value0: (tpl.name) }), "info");
   }, []);
 
   const openCreateModal = useCallback(
@@ -79,7 +80,7 @@ export function useShiftCreateEditMutations({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!shiftForm.name.trim() || !shiftForm.shift_date) {
-        toast("Validation", "Please fill in all required shift fields", "error");
+        toast(appUiText("Validation"), appUiText("Please fill in all required shift fields"), "error");
         return;
       }
       setSubmitting(true);
@@ -98,11 +99,11 @@ export function useShiftCreateEditMutations({
         });
 
       setSubmitting(false);
-      toast("Success", `Shift "${shiftForm.name}" created!`, "success");
+      toast(appUiText("Success"), appUiText("Shift \"{{value0}}\" created!", { value0: (shiftForm.name) }), "success");
       setShowCreateModal(false);
       await loadData();
       if (data) setSelectedShift({ ...data, assignmentCount: 0 });
-      } catch (error: any) { setSubmitting(false); toast("Error", "Failed to create shift: " + error.message, "error"); }
+      } catch (error: any) { setSubmitting(false); toast(appUiText("Error"), "Failed to create shift: " + error.message, "error"); }
     },
     [shiftForm, isSuperAdmin, userBranchId, effectiveBranchId, setSubmitting, loadData, setSelectedShift]
   );
@@ -140,10 +141,10 @@ export function useShiftCreateEditMutations({
         });
 
       setSubmitting(false);
-      toast("Success", "Shift updated", "success");
+      toast(appUiText("Success"), appUiText("Shift updated"), "success");
       setShowEditModal(false);
       loadData();
-      } catch (error: any) { setSubmitting(false); toast("Error", "Failed to update shift: " + error.message, "error"); }
+      } catch (error: any) { setSubmitting(false); toast(appUiText("Error"), "Failed to update shift: " + error.message, "error"); }
     },
     [selectedShift, shiftForm, setSubmitting, loadData]
   );

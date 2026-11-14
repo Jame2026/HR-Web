@@ -79,8 +79,8 @@ export const ScheduleMatrixCell = memo(function ScheduleMatrixCell({
         });
       }}
       onMouseLeave={() => onHover(null)}
-      className={`w-[66px] min-w-[66px] max-w-[66px] p-1 text-center border-b border-r border-gray-100 relative group cursor-pointer transition-all ${
-        isHoliday ? "bg-orange-50/20" : isWeekend ? "bg-slate-50/50" : ""
+      className={`w-[66px] min-w-[66px] max-w-[66px] p-1 text-center border-b border-r border-border relative group cursor-pointer transition-all ${
+        isHoliday ? "bg-orange-50/20" : isWeekend ? "bg-muted" : ""
       } hover:ring-2 hover:ring-blue-400 hover:z-10`}
     >
       <div className="flex flex-col items-center justify-center py-0.5">

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 
 interface AssetBulkActionMenuProps {
@@ -13,6 +14,7 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
   onClearSelection,
   onBulkDelete,
 }: AssetBulkActionMenuProps) {
+  const $ui = useAppUiText();
   const [showBulkMenu, setShowBulkMenu] = useState(false);
   const bulkRef = useRef<HTMLDivElement>(null);
 
@@ -31,25 +33,23 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
       <button
         type="button"
         onClick={() => setShowBulkMenu((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#253C7D]/30 bg-white hover:bg-[#253C7D]/5 text-[#253C7D] text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
       >
-        <span>Bulk Action</span>
+        <span>{$ui("Bulk Action")}</span>
         <i className="ri-arrow-down-s-line text-xs" />
       </button>
 
       {showBulkMenu && (
-        <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+        <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
           <button
             type="button"
             onClick={() => {
               onSelectAll?.();
               setShowBulkMenu(false);
             }}
-            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
+            className="w-full px-3.5 py-2 text-left text-foreground hover:bg-accent flex items-center gap-2 font-medium"
           >
-            <i className="ri-checkbox-multiple-line text-slate-400" />
-            Select All
-          </button>
+            <i className="ri-checkbox-multiple-line text-muted-foreground" />{$ui("Select All")}</button>
           {selectedAssetIds.length > 0 && (
             <>
               <button
@@ -58,10 +58,9 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
                   onClearSelection?.();
                   setShowBulkMenu(false);
                 }}
-                className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
+                className="w-full px-3.5 py-2 text-left text-foreground hover:bg-accent flex items-center gap-2 font-medium"
               >
-                <i className="ri-checkbox-blank-line text-slate-400" />
-                Clear Selection ({selectedAssetIds.length})
+                <i className="ri-checkbox-blank-line text-muted-foreground" />{$ui("Clear Selection (")}{selectedAssetIds.length})
               </button>
               <button
                 type="button"
@@ -71,8 +70,7 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
                 }}
                 className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium"
               >
-                <i className="ri-delete-bin-line text-rose-500" />
-                Delete Selected ({selectedAssetIds.length})
+                <i className="ri-delete-bin-line text-rose-500" />{$ui("Delete Selected (")}{selectedAssetIds.length})
               </button>
             </>
           )}

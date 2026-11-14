@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -56,7 +57,7 @@ export function useHiringRequests({
 
   const openCreateRequest = useCallback((defaultBranchId?: string) => {
     if (!canRequest) {
-      toast("Access Restricted", "Only Business Unit Managers and Authorized Leadership can submit hiring requisitions.", "warning");
+      toast(appUiText("Access Restricted"), appUiText("Only Business Unit Managers and Authorized Leadership can submit hiring requisitions."), "warning");
       return;
     }
 
@@ -117,11 +118,11 @@ export function useHiringRequests({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!canRequest && !editingRequest) {
-        toast("Access Restricted", "Only Business Unit Managers and Authorized Leadership can submit hiring requisitions.", "warning");
+        toast(appUiText("Access Restricted"), appUiText("Only Business Unit Managers and Authorized Leadership can submit hiring requisitions."), "warning");
         return;
       }
       if (!requestForm.title.trim() || !requestForm.department.trim()) {
-        toast("Validation", "Please provide a job title and department.", "error");
+        toast(appUiText("Validation"), appUiText("Please provide a job title and department."), "error");
         return;
       }
 
@@ -162,12 +163,12 @@ export function useHiringRequests({
               assigned_recruiter_id: requestForm.assigned_recruiter_id || null,
           });
 
-          toast("Requisition Updated", `Hiring requisition ${editingRequest.requisition_id || ""} updated successfully.`, "success");
+          toast(appUiText("Requisition Updated"), appUiText("Hiring requisition {{value0}} updated successfully.", { value0: (editingRequest.requisition_id || "") }), "success");
           setShowRequestModal(false);
           setEditingRequest(null);
           await loadData();
         } catch (err: any) {
-          toast("Error", err.message || "Failed to update hiring request", "error");
+          toast(appUiText("Error"), err.message || appUiText("Failed to update hiring request"), "error");
         } finally {
           setSubmittingRequest(false);
         }
@@ -188,11 +189,11 @@ export function useHiringRequests({
         const msg = isBuCeoAdmin
           ? `Requisition ${reqCode} endorsed by BU CEO and forwarded to HR Division.`
           : `Requisition ${reqCode} submitted for ${branchName} leadership review.`;
-        toast("Request Submitted", msg, "success");
+        toast(appUiText("Request Submitted"), msg, "success");
         setShowRequestModal(false);
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to submit hiring request", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to submit hiring request"), "error");
       } finally {
         setSubmittingRequest(false);
       }
@@ -212,18 +213,18 @@ export function useHiringRequests({
       const canDelete = isOwner || isSuperAdmin;
 
       if (!canDelete) {
-        toast("Permission Denied", "Only the requester (or Super Admin) can delete this hiring requisition. Other reviewers can only reject it.", "error");
+        toast(appUiText("Permission Denied"), appUiText("Only the requester (or Super Admin) can delete this hiring requisition. Other reviewers can only reject it."), "error");
         return;
       }
 
       const reqTitle = target?.requisition_id ? `${target.requisition_id} (${target.title || "Requisition"})` : target?.title || "this hiring requisition";
-      if (!confirm(`Are you sure you want to move ${reqTitle} to the recycle bin?`)) return;
+      if (!confirm(appUiText("Are you sure you want to move {{value0}} to the recycle bin?", { value0: (reqTitle) }))) return;
 
       try {
         await api.delete(`/recruitment/hiring-requests/${encodeURIComponent(id)}`);
 
         setHiringRequests((prev) => prev.filter((r) => r.id !== id));
-        toast("Moved to Recycle Bin", "Hiring requisition moved to the recycle bin.", "info");
+        toast(appUiText("Moved to Recycle Bin"), appUiText("Hiring requisition moved to the recycle bin."), "info");
 
         logActivity({
           module: "hire",
@@ -237,7 +238,7 @@ export function useHiringRequests({
 
         await loadData();
       } catch (err: any) {
-        toast("Error", err.message || "Failed to delete request", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to delete request"), "error");
       }
     },
     [hiringRequests, myEmployeeId, actorEmail, actorName, actorRole, isSuperAdmin, loadData, setHiringRequests]

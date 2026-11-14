@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import type { LeaveEntitlementRule } from "../../services/leaveEntitlementRuleService";
 import {
@@ -19,6 +21,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
   employees = [],
   availableLeaveCodes = ["AL", "SL", "SP", "ML", "CL", "UP", "PL"],
 }) => {
+  const $ui = useAppUiText();
   const [rules, setRules] = useState<LeaveEntitlementRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -211,7 +214,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
   };
 
   const handleDeleteRule = async (id: string, name: string) => {
-    if (confirm(`Are you sure you want to delete the "${name}" rule?`)) {
+    if (confirm(appUiText("Are you sure you want to delete the \"{{value0}}\" rule?", { value0: (name) }))) {
       await deleteLeaveEntitlementRule(id);
       await loadRules();
     }
@@ -223,19 +226,19 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative w-full sm:w-72">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
           <input
             type="text"
-            placeholder="Search code, leave type, remark..."
+            placeholder={$ui("Search code, leave type, remark...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:border-[#253C7D] focus:ring-2 focus:ring-[#253C7D]/10 shadow-2xs transition-all"
+            className="w-full pl-8 pr-8 py-2 bg-white border border-input rounded-xl text-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 shadow-2xs transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-4 h-4 rounded-full flex items-center justify-center cursor-pointer text-xs"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground w-4 h-4 rounded-full flex items-center justify-center cursor-pointer text-xs"
             >
               <i className="ri-close-line" />
             </button>
@@ -255,19 +258,18 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
               }}
               className={`filter-dropdown-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer ${
                 filterCode !== "all"
-                  ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs"
-                  : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400"
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                  : "bg-white border-input text-foreground hover:border-slate-400"
               }`}
             >
               <i
                 className={`ri-equalizer-line text-xs ${
                   filterCode !== "all"
                     ? "text-white"
-                    : "text-[#253C7D] dark:text-blue-400"
+                    : "text-primary dark:text-blue-400"
                 }`}
               />
-              <span>
-                Filter{filterCode !== "all" ? `: ${filterCode}` : ""}
+              <span>{$ui("Filter")}{filterCode !== "all" ? $ui(": {{value0}}", { value0: (filterCode) }) : ""}
               </span>
               <i
                 className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
@@ -280,12 +282,12 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
             {showFilterDropdown && (
               <div
                 id="filter-dropdown-menu"
-                className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 mt-2 w-64 bg-white border border-border rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
               >
-                <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                <div className="px-3 py-1.5 border-b border-border flex items-center justify-between text-[11px] text-muted-foreground font-bold uppercase tracking-wider">
                   <span className="flex items-center gap-1.5">
-                    <i className="ri-equalizer-line text-xs text-[#253C7D] dark:text-blue-400" />
-                    <span>Filter by Profile</span>
+                    <i className="ri-equalizer-line text-xs text-primary dark:text-blue-400" />
+                    <span>{$ui("Filter by Profile")}</span>
                   </span>
                   {filterCode !== "all" && (
                     <button
@@ -294,10 +296,8 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                         setFilterCode("all");
                         setShowFilterDropdown(false);
                       }}
-                      className="text-xs text-[#253C7D] hover:underline cursor-pointer font-bold lowercase"
-                    >
-                      Reset
-                    </button>
+                      className="text-xs text-primary hover:underline cursor-pointer font-bold lowercase"
+                    >{$ui("Reset")}</button>
                   )}
                 </div>
 
@@ -310,15 +310,15 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                     }}
                     className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
                       filterCode === "all"
-                        ? "bg-blue-50 dark:bg-blue-950/60 text-[#253C7D] dark:text-blue-300 font-bold"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                        ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
+                        : "hover:bg-accent text-foreground"
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <i className="ri-apps-line text-slate-400" />
-                      <span>All Profiles</span>
+                      <i className="ri-apps-line text-muted-foreground" />
+                      <span>{$ui("All Profiles")}</span>
                     </div>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-mono">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted font-mono">
                       {rules.length}
                     </span>
                   </button>
@@ -333,19 +333,19 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                       }}
                       className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
                         filterCode === r.code
-                          ? "bg-blue-50 dark:bg-blue-950/60 text-[#253C7D] dark:text-blue-300 font-bold"
-                          : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                          ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
+                          : "hover:bg-accent text-foreground"
                       }`}
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-bold">{r.code}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-muted-foreground font-mono">
                           ({r.leave_type_codes.slice(0, 3).join(",")}
                           {r.leave_type_codes.length > 3 ? "..." : ""})
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-mono">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted font-mono">
                           {r.total_employee ?? 0}
                         </span>
                         {filterCode === r.code && (
@@ -370,13 +370,12 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
               }}
               className={`status-dropdown-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer ${
                 statusFilter !== "all"
-                  ? "bg-[#253C7D] text-white border-[#253C7D] shadow-xs"
-                  : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400"
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                  : "bg-white border-input text-foreground hover:border-slate-400"
               }`}
             >
               <i className="ri-shield-check-line text-xs" />
-              <span>
-                Status{statusFilter !== "all" ? `: ${statusFilter}` : ""}
+              <span>{$ui("Status")}{statusFilter !== "all" ? $ui(": {{value0}}", { value0: (statusFilter) }) : ""}
               </span>
               <i
                 className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
@@ -389,10 +388,10 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
             {showStatusDropdown && (
               <div
                 id="status-dropdown-menu"
-                className="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
               >
-                <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 font-bold uppercase tracking-wider flex items-center justify-between">
-                  <span>Filter by Status</span>
+                <div className="px-3 py-1.5 border-b border-border text-[11px] text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
+                  <span>{$ui("Filter by Status")}</span>
                   {statusFilter !== "all" && (
                     <button
                       type="button"
@@ -400,10 +399,8 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                         setStatusFilter("all");
                         setShowStatusDropdown(false);
                       }}
-                      className="text-xs text-[#253C7D] hover:underline cursor-pointer font-bold lowercase"
-                    >
-                      Reset
-                    </button>
+                      className="text-xs text-primary hover:underline cursor-pointer font-bold lowercase"
+                    >{$ui("Reset")}</button>
                   )}
                 </div>
 
@@ -416,11 +413,11 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                     }}
                     className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
                       statusFilter === "all"
-                        ? "bg-blue-50 dark:bg-blue-950/60 text-[#253C7D] dark:text-blue-300 font-bold"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                        ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
+                        : "hover:bg-accent text-foreground"
                     }`}
                   >
-                    <span>All Status</span>
+                    <span>{$ui("All Status")}</span>
                     {statusFilter === "all" && (
                       <i className="ri-check-line text-emerald-600 font-bold" />
                     )}
@@ -434,13 +431,13 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                     }}
                     className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
                       statusFilter === "Active"
-                        ? "bg-blue-50 dark:bg-blue-950/60 text-[#253C7D] dark:text-blue-300 font-bold"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                        ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
+                        : "hover:bg-accent text-foreground"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      <span>Active</span>
+                      <span>{$ui("Active")}</span>
                     </div>
                     {statusFilter === "Active" && (
                       <i className="ri-check-line text-emerald-600 font-bold" />
@@ -455,13 +452,13 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                     }}
                     className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
                       statusFilter === "Disabled"
-                        ? "bg-blue-50 dark:bg-blue-950/60 text-[#253C7D] dark:text-blue-300 font-bold"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                        ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
+                        : "hover:bg-accent text-foreground"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-slate-400" />
-                      <span>Disabled</span>
+                      <span>{$ui("Disabled")}</span>
                     </div>
                     {statusFilter === "Disabled" && (
                       <i className="ri-check-line text-emerald-600 font-bold" />
@@ -482,25 +479,23 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                 rule: null,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ml-1"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ml-1"
           >
             <i className="ri-add-line text-sm" />
-            <span>Add Entitlement Rule</span>
+            <span>{$ui("Add Entitlement Rule")}</span>
           </button>
         </div>
       </div>
 
       {/* Entitlement Rules Table Container */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs min-h-[220px]">
+      <div className="bg-white rounded-2xl border border-border shadow-2xs min-h-[220px]">
         {loading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">
-            <i className="ri-loader-4-line animate-spin text-base inline-block mr-1" />
-            Loading leave entitlement rules...
-          </div>
+          <div className="p-12 text-center text-muted-foreground text-xs">
+            <i className="ri-loader-4-line animate-spin text-base inline-block mr-1" />{$ui("Loading leave entitlement rules...")}</div>
         ) : filteredRules.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs space-y-2">
+          <div className="p-12 text-center text-muted-foreground text-xs space-y-2">
             <i className="ri-inbox-line text-2xl text-slate-300 block" />
-            <p className="font-semibold text-slate-600">No leave entitlement rules match your criteria.</p>
+            <p className="font-semibold text-foreground">{$ui("No leave entitlement rules match your criteria.")}</p>
             {(searchQuery || filterCode !== "all" || statusFilter !== "all") && (
               <button
                 type="button"
@@ -509,58 +504,56 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                   setFilterCode("all");
                   setStatusFilter("all");
                 }}
-                className="text-xs text-[#253C7D] hover:underline font-bold cursor-pointer"
-              >
-                Clear all filters
-              </button>
+                className="text-xs text-primary hover:underline font-bold cursor-pointer"
+              >{$ui("Clear all filters")}</button>
             )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold">
+              <thead className="bg-muted border-b border-border text-foreground font-bold">
                 <tr>
-                  <th className="py-3 px-4 text-center w-12">No.</th>
-                  <th className="py-3 px-4">Code</th>
-                  <th className="py-3 px-4">Leave Type Code</th>
-                  <th className="py-3 px-4 text-center">Total Employee</th>
-                  <th className="py-3 px-4">Remark</th>
-                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-center w-12">{$ui("No.")}</th>
+                  <th className="py-3 px-4">{$ui("Code")}</th>
+                  <th className="py-3 px-4">{$ui("Leave Type Code")}</th>
+                  <th className="py-3 px-4 text-center">{$ui("Total Employee")}</th>
+                  <th className="py-3 px-4">{$ui("Remark")}</th>
+                  <th className="py-3 px-4 text-center">{$ui("Status")}</th>
                   <th className="py-3 px-4 text-center w-20">
-                    <span className="inline-flex items-center justify-center" title="Settings">
-                      <i className="ri-equalizer-line text-sm text-slate-400" />
+                    <span className="inline-flex items-center justify-center" title={$ui("Settings")}>
+                      <i className="ri-equalizer-line text-sm text-muted-foreground" />
                     </span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border">
                 {filteredRules.map((item, idx) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-accent transition-colors"
                   >
                     {/* No. */}
-                    <td className="py-3 px-4 text-center text-slate-500 font-semibold">
+                    <td className="py-3 px-4 text-center text-muted-foreground font-semibold">
                       {idx + 1}
                     </td>
 
                     {/* Code */}
-                    <td className="py-3 px-4 font-extrabold text-slate-900 dark:text-white">
+                    <td className="py-3 px-4 font-extrabold text-foreground">
                       {item.code}
                     </td>
 
                     {/* Leave Type Code (e.g. AL, SL, SP, ML, CL) */}
-                    <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                    <td className="py-3 px-4 font-mono text-[11px] text-foreground">
                       {item.leave_type_codes.join(", ")}
                     </td>
 
                     {/* Total Employee */}
-                    <td className="py-3 px-4 text-center font-bold text-slate-900 dark:text-white font-mono">
+                    <td className="py-3 px-4 text-center font-bold text-foreground font-mono">
                       {item.total_employee ?? 0}
                     </td>
 
                     {/* Remark */}
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                    <td className="py-3 px-4 text-foreground">
                       {item.remark}
                     </td>
 
@@ -570,7 +563,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-bold ${
                           item.status === "Active"
                             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80"
-                            : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                            : "bg-muted text-muted-foreground dark:bg-slate-800 dark:text-muted-foreground border border-border"
                         }`}
                       >
                         <span
@@ -591,16 +584,16 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                         onClick={(e) => handleOpenSettingsMenu(e, item)}
                         className={`settings-action-btn px-2.5 py-1.5 text-xs font-bold rounded-xl border transition-all shadow-2xs inline-flex items-center gap-1 cursor-pointer ${
                           openMenuRule?.id === item.id
-                            ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
-                            : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#253C7D] hover:text-[#253C7D]"
+                            ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-foreground"
+                            : "bg-white border-border text-foreground hover:border-primary hover:text-primary"
                         }`}
-                        title="Settings"
+                        title={$ui("Settings")}
                       >
                         <i
                           className={`ri-equalizer-line text-sm ${
                             openMenuRule?.id === item.id
-                              ? "text-white dark:text-slate-900"
-                              : "text-[#253C7D] dark:text-blue-400"
+                              ? "text-white dark:text-foreground"
+                              : "text-primary dark:text-blue-400"
                           }`}
                         />
                         <i
@@ -631,27 +624,25 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
             left: `${menuCoords.left}px`,
             width: "280px",
           }}
-          className="z-[9999] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 text-left select-none ring-1 ring-black/10 dark:ring-white/10"
+          className="z-[9999] bg-white border border-border rounded-2xl shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 text-left select-none ring-1 ring-black/10 dark:ring-white/10"
         >
           {/* Header indicator with profile name & status badge */}
-          <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="px-3 py-2 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-xs text-slate-900 dark:text-white">
+              <span className="font-extrabold text-xs text-foreground">
                 {openMenuRule.code}
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                   openMenuRule.status === "Active"
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-                    : "bg-slate-100 text-slate-500 border border-slate-200"
+                    : "bg-muted text-muted-foreground border border-border"
                 }`}
               >
                 {openMenuRule.status}
               </span>
             </div>
-            <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
-              Rule Actions
-            </span>
+            <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">{$ui("Rule Actions")}</span>
           </div>
 
           <div className="p-1 space-y-0.5">
@@ -667,14 +658,12 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                 setOpenMenuRule(null);
                 setMenuCoords(null);
               }}
-              className="w-full px-2.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
+              className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
             >
               <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <i className="ri-eye-line text-sm" />
               </div>
-              <span className="whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">
-                view this leave entitlement rule
-              </span>
+              <span className="whitespace-nowrap font-medium text-foreground">{$ui("view this leave entitlement rule")}</span>
             </button>
 
             {/* Action 2: Edit */}
@@ -689,14 +678,12 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                 setOpenMenuRule(null);
                 setMenuCoords(null);
               }}
-              className="w-full px-2.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
+              className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
             >
               <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <i className="ri-edit-line text-sm" />
               </div>
-              <span className="whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">
-                edit this leave entitlement rule
-              </span>
+              <span className="whitespace-nowrap font-medium text-foreground">{$ui("edit this leave entitlement rule")}</span>
             </button>
 
             {/* Action 3: Inactive / Active */}
@@ -707,7 +694,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                 setOpenMenuRule(null);
                 setMenuCoords(null);
               }}
-              className="w-full px-2.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
+              className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
             >
               <div
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
@@ -724,12 +711,11 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                   }
                 />
               </div>
-              <span className="whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">
-                {openMenuRule.status === "Active" ? "inactive" : "active"} this leave entitlement rule
-              </span>
+              <span className="whitespace-nowrap font-medium text-foreground">
+                {openMenuRule.status === "Active" ? $ui("inactive") : $ui("active")}{$ui("this leave entitlement rule")}</span>
             </button>
 
-            <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+            <div className="my-1 border-t border-border" />
 
             {/* Action 4: Delete */}
             <button
@@ -745,9 +731,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
               <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <i className="ri-delete-bin-line text-sm" />
               </div>
-              <span className="whitespace-nowrap font-semibold text-rose-600 dark:text-rose-400">
-                delete this leave entitlement rule
-              </span>
+              <span className="whitespace-nowrap font-semibold text-rose-600 dark:text-rose-400">{$ui("delete this leave entitlement rule")}</span>
             </button>
           </div>
         </div>

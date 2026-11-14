@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import type { BranchPayrollPolicy } from "../types";
@@ -22,7 +23,7 @@ export function useBranchPolicyMutations({
   const handleSavePolicy = useCallback(
     async (policyUpdates: Partial<BranchPayrollPolicy>) => {
       if (!targetBranch) {
-        toast("Error", "Please select a branch to configure its payroll policy.", "error");
+        toast(appUiText("Error"), appUiText("Please select a branch to configure its payroll policy."), "error");
         return;
       }
 
@@ -40,11 +41,11 @@ export function useBranchPolicyMutations({
       setSavingPolicy(false);
 
       if (error) {
-        toast("Error", "Failed to update branch payroll policy: " + error.message, "error");
+        toast(appUiText("Error"), "Failed to update branch payroll policy: " + error.message, "error");
         return;
       }
 
-      toast("Policy Saved", "Branch payroll policy updated successfully.", "success");
+      toast(appUiText("Policy Saved"), appUiText("Branch payroll policy updated successfully."), "success");
       setBranchPolicy((prev) => (prev ? { ...prev, ...payload } : (payload as BranchPayrollPolicy)));
       setPolicyModalOpen(false);
       loadData();

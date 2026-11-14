@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -80,10 +81,10 @@ export function useOtpRateLimit(actorName: string) {
       if (error) throw error;
 
       toast(
-        enabled ? "Telegram OTP Enabled" : "Telegram OTP Disabled",
+        enabled ? appUiText("Telegram OTP Enabled") : appUiText("Telegram OTP Disabled"),
         enabled
-          ? "Employees signing in with a phone number will receive a 6-digit code via Telegram bot."
-          : "Phone number OTP is now OFF. Employees signing in with a phone number will log in directly without OTP.",
+          ? appUiText("Employees signing in with a phone number will receive a 6-digit code via Telegram bot.")
+          : appUiText("Phone number OTP is now OFF. Employees signing in with a phone number will log in directly without OTP."),
         "success"
       );
 
@@ -98,7 +99,7 @@ export function useOtpRateLimit(actorName: string) {
       });
     } catch (err: any) {
       setConfig((prev) => ({ ...prev, telegram_otp_enabled: enabled ? "false" : "true" }));
-      toast("Error", err?.message || "Failed to update Telegram OTP setting.", "error");
+      toast(appUiText("Error"), err?.message || appUiText("Failed to update Telegram OTP setting."), "error");
     } finally {
       setTogglingTelegramOtp(false);
     }
@@ -119,7 +120,7 @@ export function useOtpRateLimit(actorName: string) {
 
       setLastSaved(new Date().toISOString());
       setDirty(false);
-      toast("Saved", "OTP rate limit settings updated.", "success");
+      toast(appUiText("Saved"), appUiText("OTP rate limit settings updated."), "success");
       logActivity({
         module: "settings",
         action: "updated",
@@ -130,7 +131,7 @@ export function useOtpRateLimit(actorName: string) {
         description: "OTP rate limit configuration updated",
       });
     } catch (err: any) {
-      toast("Error", err?.message || "Failed to save OTP settings.", "error");
+      toast(appUiText("Error"), err?.message || appUiText("Failed to save OTP settings."), "error");
     } finally {
       setSaving(false);
     }

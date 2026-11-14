@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -28,7 +29,7 @@ export function usePerformanceGoalMutations({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!goalForm.employee_id || !goalForm.title.trim()) {
-        toast("Missing info", "Select an employee and enter a goal title.", "error");
+        toast(appUiText("Missing info"), appUiText("Select an employee and enter a goal title."), "error");
         return;
       }
       setSubmittingGoal(true);
@@ -39,10 +40,10 @@ export function usePerformanceGoalMutations({
 
       setSubmittingGoal(false);
       if (error) {
-        toast("Error", "Failed to add goal", "error");
+        toast(appUiText("Error"), appUiText("Failed to add goal"), "error");
         return;
       }
-      toast("Success", "Goal created successfully.", "success");
+      toast(appUiText("Success"), appUiText("Goal created successfully."), "success");
       logActivity({
         module: "performance",
         action: "created",
@@ -73,7 +74,7 @@ export function usePerformanceGoalMutations({
         .eq("id", goalId);
 
       if (error) {
-        toast("Error", "Failed to update goal progress", "error");
+        toast(appUiText("Error"), appUiText("Failed to update goal progress"), "error");
         return;
       }
       logActivity({

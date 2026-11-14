@@ -31,7 +31,7 @@ export function getStaffStatusMeta(status?: string) {
   }
   return {
     dot: "bg-slate-400",
-    pill: "bg-slate-100 text-slate-600 border-slate-200",
+    pill: "bg-muted text-foreground border-border",
     label: s.charAt(0).toUpperCase() + s.slice(1),
   };
 }

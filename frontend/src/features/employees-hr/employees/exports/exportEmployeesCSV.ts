@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import type { Employee, AccountStatus } from '../types';
 import { toast } from '@/components/Toast';
 import type { EmployeeDirectoryExportOptions } from '../employeeDirectoryDisplay';
@@ -24,6 +25,6 @@ export async function exportEmployeesCSV(
   link.download = `employees_${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(url);
-  toast('Export complete', `${employees.length} employee(s) exported to CSV`, 'success');
+  toast(appUiText("Export complete"), appUiText("{{value0}} employee(s) exported to CSV", { value0: (employees.length) }), 'success');
   return true;
 }

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
@@ -173,7 +174,7 @@ export function useHire() {
     });
 
     if (!canFeedback) {
-      toast("Access Restricted", "You can only feedback candidates that the recruiter invited you to interview.", "error");
+      toast(appUiText("Access Restricted"), appUiText("You can only feedback candidates that the recruiter invited you to interview."), "error");
       return;
     }
 

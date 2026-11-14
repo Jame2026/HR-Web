@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Tool, ToolAssignment, ToolUsage } from "../../types";
@@ -26,6 +27,7 @@ export const ToolDetailDrawer = memo(function ToolDetailDrawer({
   onToggleStatus,
   onRevokeAccess,
 }: ToolDetailDrawerProps) {
+  const $ui = useAppUiText();
   const [drawerTab, setDrawerTab] = useState<"members" | "activity">("members");
 
   if (!tool) return null;
@@ -44,19 +46,19 @@ export const ToolDetailDrawer = memo(function ToolDetailDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 border-b border-gray-100 flex items-start justify-between gap-3">
+        <div className="p-5 border-b border-border flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-xl shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl shrink-0">
               <i className={tool.icon || "ri-tools-line"} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-gray-900 leading-tight">{tool.name}</h2>
+                <h2 className="text-base font-bold text-foreground leading-tight">{tool.name}</h2>
                 <span
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
                     tool.status === "active"
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                      : "bg-gray-100 text-gray-600 border border-gray-200/60"
+                      : "bg-muted text-foreground border border-border"
                   }`}
                 >
                   {tool.status}
@@ -66,43 +68,41 @@ export const ToolDetailDrawer = memo(function ToolDetailDrawer({
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold mt-1 ${catStyle.bg} ${catStyle.color}`}
               >
                 <i className={catStyle.icon} />
-                {catStyle.label}
+                {$ui(catStyle.label)}
               </span>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 cursor-pointer"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
           >
             <i className="ri-close-line text-lg" />
           </button>
         </div>
 
         {/* Description & Action Bar */}
-        <div className="p-5 border-b border-gray-100 bg-gray-50/50 space-y-3">
-          <p className="text-xs text-gray-600 leading-relaxed">{tool.description}</p>
+        <div className="p-5 border-b border-border bg-muted space-y-3">
+          <p className="text-xs text-foreground leading-relaxed">{tool.description}</p>
           <div className="flex items-center gap-2">
             <Link
               to={route}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#253C7D] text-white rounded-xl text-xs font-semibold hover:bg-[#1F336A] transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-semibold hover:bg-[#1F336A] transition-colors"
             >
-              <span>Launch Tool</span>
+              <span>{$ui("Launch Tool")}</span>
               <i className="ri-arrow-right-line text-xs" />
             </Link>
             {canManage && (
               <>
                 <button
                   onClick={() => onOpenAssign(tool)}
-                  className="px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl text-xs font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
-                >
-                  + Grant Access
-                </button>
+                  className="px-3 py-2 bg-white border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-accent transition-colors cursor-pointer"
+                >{$ui("+ Grant Access")}</button>
                 <button
                   onClick={() => onToggleStatus(tool)}
-                  className="px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl text-xs font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="px-3 py-2 bg-white border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-accent transition-colors cursor-pointer"
                 >
-                  {tool.status === "active" ? "Deactivate" : "Activate"}
+                  {tool.status === "active" ? $ui("Deactivate") : $ui("Activate")}
                 </button>
               </>
             )}
@@ -110,27 +110,24 @@ export const ToolDetailDrawer = memo(function ToolDetailDrawer({
         </div>
 
         {/* Tab switcher */}
-        <div className="flex items-center border-b border-gray-100 px-5">
+        <div className="flex items-center border-b border-border px-5">
           <button
             onClick={() => setDrawerTab("members")}
             className={`py-3 px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
               drawerTab === "members"
-                ? "border-[#253C7D] text-[#253C7D]"
-                : "border-transparent text-gray-400 hover:text-gray-700"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
-          >
-            Assigned Staff ({assignedCount})
+          >{$ui("Assigned Staff (")}{assignedCount})
           </button>
           <button
             onClick={() => setDrawerTab("activity")}
             className={`py-3 px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
               drawerTab === "activity"
-                ? "border-[#253C7D] text-[#253C7D]"
-                : "border-transparent text-gray-400 hover:text-gray-700"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
-          >
-            Usage History
-          </button>
+          >{$ui("Usage History")}</button>
         </div>
 
         {/* Tab content */}

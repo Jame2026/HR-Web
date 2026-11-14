@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AppUsageLog } from "../types";
 import { actionLabels } from "../constants";
@@ -10,31 +11,32 @@ interface UnityActivityFeedProps {
 export const UnityActivityFeed = memo(function UnityActivityFeed({
   usageLogs,
 }: UnityActivityFeedProps) {
+  const $ui = useAppUiText();
   return (
     <div className="max-w-2xl">
-      <p className="text-[13px] font-semibold text-gray-900 mb-4">{usageLogs.length} total events recorded</p>
+      <p className="text-[13px] font-semibold text-foreground mb-4">{usageLogs.length}{" "}{$ui("total events recorded")}</p>
       <div className="space-y-1">
         {usageLogs.map((log) => {
           const emp = log.employees;
           const app = log.unity_apps;
           return (
-            <div key={log.id} className="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
+            <div key={log.id} className="flex items-start gap-3 p-3 rounded-xl hover:bg-accent transition-colors">
               {emp?.avatar_url ? (
                 <img src={emp.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0 mt-0.5" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-xs font-bold flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground text-xs font-bold flex-shrink-0 mt-0.5">
                   {emp?.last_name?.[0]}{emp?.first_name?.[0]}
                 </div>
               )}
               <div className="flex-1">
-                <p className="text-[12px] text-gray-900">
+                <p className="text-[12px] text-foreground">
                   <span className="font-semibold">{emp?.last_name} {emp?.first_name}</span>
                   {" "}{actionLabels[log.action] || log.action}{" "}
-                  <span className="font-medium text-[#253C7D]">in {app?.name}</span>
+                  <span className="font-medium text-primary">{$ui("in")}{" "}{app?.name}</span>
                 </p>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-[10px] text-gray-400">{timeAgo(log.logged_at)}</span>
-                  {log.duration_minutes > 0 && <span className="text-[10px] text-gray-400">&middot; {log.duration_minutes}min</span>}
+                  <span className="text-[10px] text-muted-foreground">{timeAgo(log.logged_at)}</span>
+                  {log.duration_minutes > 0 && <span className="text-[10px] text-muted-foreground">{$ui("&middot;")}{" "}{log.duration_minutes}{$ui("min")}</span>}
                 </div>
               </div>
               {app && (

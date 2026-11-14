@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { bulkApproveLeaveRequests, bulkDeleteLeaveRequests, deleteLeaveRequest } from "../services/leaveRequestService";
 import type { LeaveRequest } from "../types";
@@ -35,7 +36,7 @@ export function useLeaveDeletion({
         setToast({ type: "error", message: "Only Super Admin can delete approved leave requests." });
         return;
       }
-      if (!window.confirm(`Are you sure you want to delete this ${req.leave_type} leave request?`)) return;
+      if (!window.confirm(appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }))) return;
       try {
         await deleteLeaveRequest(req.id);
 
@@ -68,7 +69,7 @@ export function useLeaveDeletion({
           return;
         }
       }
-      if (!window.confirm(`Are you sure you want to delete ${ids.length} selected leave request(s)?`)) return;
+      if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected leave request(s)?", { value0: (ids.length) }))) return;
       try {
         await bulkDeleteLeaveRequests(ids);
 
@@ -84,7 +85,7 @@ export function useLeaveDeletion({
   const handleBulkApprove = useCallback(
     async (ids: string[]) => {
       if (!ids.length) return;
-      if (!window.confirm(`Are you sure you want to approve ${ids.length} selected leave request(s)?`)) return;
+      if (!window.confirm(appUiText("Are you sure you want to approve {{value0}} selected leave request(s)?", { value0: (ids.length) }))) return;
       try {
         await bulkApproveLeaveRequests(ids);
 

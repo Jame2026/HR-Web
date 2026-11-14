@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createJdTemplate, listJdTemplates } from "../services/jdTemplateService";
 import { toast } from "@/components/Toast";
@@ -89,13 +90,13 @@ export function useJobDescriptionHeader(
     try {
       const extracted = await extractJdFromFile(file);
       if (!extracted.rawText?.trim()) {
-        toast("Unreadable File", "Could not extract text. Please ensure it is a readable document or use 'Paste Text'.", "warning");
+        toast(appUiText("Unreadable File"), appUiText("Could not extract text. Please ensure it is a readable document or use 'Paste Text'."), "warning");
         return;
       }
       applyExtracted(extracted);
-      toast(extracted.isOcr ? "OCR Document Scanned" : "JD Auto-filled", `Extracted details from "${file.name}"`, "success");
+      toast(extracted.isOcr ? appUiText("OCR Document Scanned") : appUiText("JD Auto-filled"), appUiText("Extracted details from \"{{value0}}\"", { value0: (file.name) }), "success");
     } catch (err: any) {
-      toast("Extraction Error", err.message || "Failed to parse file", "error");
+      toast(appUiText("Extraction Error"), err.message || appUiText("Failed to parse file"), "error");
     } finally {
       setParsing(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -120,12 +121,12 @@ export function useJobDescriptionHeader(
       jd_template_id: tpl.id,
       job_description: `${tpl.job_summary}\n\nResponsibilities:\n${resp}\n\nRequirements:\n${req}\n\nQualifications:\n${qual}`,
     }));
-    toast("Template Applied", `Loaded "${tpl.title}" from JD Library`, "success");
+    toast(appUiText("Template Applied"), appUiText("Loaded \"{{value0}}\" from JD Library", { value0: (tpl.title) }), "success");
   };
 
   const handleSaveAsTemplate = async () => {
     if (!form.title.trim() || !form.jd_summary?.trim()) {
-      toast("Validation", "Please provide a Position Title and Job Summary first.", "error");
+      toast(appUiText("Validation"), appUiText("Please provide a Position Title and Job Summary first."), "error");
       return;
     }
     setSaving(true);
@@ -140,11 +141,11 @@ export function useJobDescriptionHeader(
         qualifications: form.jd_qualifications || "",
         reporting_line: form.jd_reporting_line || null,
       });
-      toast("Saved to Library", `"${form.title}" is now available in your JD Library!`, "success");
+      toast(appUiText("Saved to Library"), appUiText("\"{{value0}}\" is now available in your JD Library!", { value0: (form.title) }), "success");
       await loadTemplates();
       if (data?.id) setSelectedTplId(data.id);
     } catch (err: any) {
-      toast("Error", err.message || "Failed to save template", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to save template"), "error");
     } finally {
       setSaving(false);
     }

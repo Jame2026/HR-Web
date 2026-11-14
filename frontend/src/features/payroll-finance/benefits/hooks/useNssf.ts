@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
@@ -79,17 +80,17 @@ export function useNssf() {
       updates: Partial<Pick<NssfEmployee, "nssf_number" | "kh_name" | "nationality" | "gender" | "date_of_birth" | "basic_salary">>
     ) => {
       if (migrationNeeded) {
-        toast("Migration Required", "Please run the NSSF migration against the application PostgreSQL database first.", "error");
+        toast(appUiText("Migration Required"), appUiText("Please run the NSSF migration against the application PostgreSQL database first."), "error");
         return false;
       }
       setSaving(true);
       const { error } = await updateEmployee(id, updates);
       setSaving(false);
       if (error) {
-        toast("Save Failed", error.message || "Could not update NSSF data.", "error");
+        toast(appUiText("Save Failed"), error.message || appUiText("Could not update NSSF data."), "error");
         return false;
       }
-      toast("Saved", "NSSF data updated successfully.", "success");
+      toast(appUiText("Saved"), appUiText("NSSF data updated successfully."), "success");
       await loadData();
       return true;
     },

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo } from "react";
 import type { ToolAssignment } from "../../types";
 import { initials, formatDate } from "../../toolsUtils";
@@ -17,6 +18,7 @@ export const ToolMembersTab = memo(function ToolMembersTab({
   canManage,
   onRevokeAccess,
 }: ToolMembersTabProps) {
+  const $ui = useAppUiText();
   const [search, setSearch] = useState("");
 
   const toolAssignments = useMemo(() => {
@@ -34,22 +36,20 @@ export const ToolMembersTab = memo(function ToolMembersTab({
   return (
     <div className="space-y-3">
       <div className="relative">
-        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+        <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter assigned members..."
-          className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#253C7D]"
+          placeholder={$ui("Filter assigned members...")}
+          className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-lg text-xs focus:outline-none focus:border-primary"
         />
       </div>
 
       {toolAssignments.length === 0 ? (
-        <div className="text-center py-8 text-gray-400 text-xs">
-          No members assigned to this tool yet.
-        </div>
+        <div className="text-center py-8 text-muted-foreground text-xs">{$ui("No members assigned to this tool yet.")}</div>
       ) : (
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-border">
           {toolAssignments.map((a) => {
             const emp = a.employees;
             const empName = emp ? `${emp.last_name} ${emp.first_name}` : "Unknown";
@@ -67,14 +67,14 @@ export const ToolMembersTab = memo(function ToolMembersTab({
                       className="w-7 h-7 rounded-full object-cover shrink-0"
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded-full bg-[#253C7D] text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground text-[9px] font-bold flex items-center justify-center shrink-0">
                       {initials(emp?.first_name, emp?.last_name)}
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 truncate">{empName}</p>
-                    <p className="text-[10px] text-gray-400 truncate">
-                      {emp?.department || "No Dept"} &middot; Granted {formatDate(a.assigned_at)}
+                    <p className="font-semibold text-foreground truncate">{empName}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">
+                      {emp?.department || $ui("No Dept")}{" "}{$ui("&middot; Granted")}{" "}{formatDate(a.assigned_at)}
                     </p>
                   </div>
                 </div>
@@ -83,9 +83,7 @@ export const ToolMembersTab = memo(function ToolMembersTab({
                   <button
                     onClick={() => onRevokeAccess(a.id, empName, toolName)}
                     className="px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
-                  >
-                    Revoke
-                  </button>
+                  >{$ui("Revoke")}</button>
                 )}
               </div>
             );

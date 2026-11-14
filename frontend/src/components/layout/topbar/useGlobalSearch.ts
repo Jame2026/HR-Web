@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
@@ -86,7 +87,7 @@ export function useGlobalSearch(can: (module: string) => boolean) {
           .filter(
             (module) =>
               can(module.module || pathToModule(module.path)) &&
-              (module.label.toLowerCase().includes(query) || module.sublabel.toLowerCase().includes(query))
+              ((module.label.toLowerCase().includes(query) || appUiText(module.label).toLowerCase().includes(query)) || (module.sublabel.toLowerCase().includes(query) || appUiText(module.sublabel).toLowerCase().includes(query)))
           )
           .slice(0, 4);
         results.push(...matchedModules);

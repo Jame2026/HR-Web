@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { ProfileSkillsField } from "./ProfileSkillsField";
 import { ProfileLanguagesField } from "./ProfileLanguagesField";
@@ -15,11 +16,12 @@ export function ProfileSkillsAndLanguages({
   languages,
   setLanguages,
 }: ProfileSkillsAndLanguagesProps) {
+  const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-2xs space-y-6">
-      <h4 className="text-[13px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
-        <i className="ri-medal-line text-[#253C7D] text-[15px]"></i>
-        <span>Skills & Languages</span>
+    <div className="bg-white rounded-3xl border border-border p-6 shadow-2xs space-y-6">
+      <h4 className="text-[13px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+        <i className="ri-medal-line text-primary text-[15px]"></i>
+        <span>{$ui("Skills & Languages")}</span>
       </h4>
 
       <ProfileSkillsField skills={skills} setSkills={setSkills} />

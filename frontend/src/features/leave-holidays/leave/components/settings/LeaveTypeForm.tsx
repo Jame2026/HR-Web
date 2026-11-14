@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
@@ -17,6 +18,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   onBack,
   saving,
 }) => {
+  const $ui = useAppUiText();
   const [periodType, setPeriodType] = useState<"daily" | "hourly">(
     initialData?.period_type || "daily"
   );
@@ -61,23 +63,19 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
 
   return (
     <div className="w-full space-y-6 font-sans">
-      <div className="flex items-center justify-between gap-4 pb-2 border-b border-gray-100">
+      <div className="flex items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-            {initialData ? "Edit Leave Type" : "Create Leave Type"}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+            {initialData ? $ui("Edit Leave Type") : $ui("Create Leave Type")}
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Configure rules, eligible contracts, and entitlement balance policies.
-          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Configure rules, eligible contracts, and entitlement balance policies.")}</p>
         </div>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-gray-700 text-xs font-bold shadow-2xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-accent border border-border rounded-xl text-foreground text-xs font-bold shadow-2xs transition-all cursor-pointer"
         >
-          <i className="ri-arrow-left-line text-sm text-[#253C7D]" />
-          Back
-        </button>
+          <i className="ri-arrow-left-line text-sm text-primary" />{$ui("Back")}</button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -114,19 +112,17 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
           >
             {saving ? <i className="ri-loader-4-line animate-spin" /> : <i className="ri-save-3-line" />}
-            <span>Save</span>
+            <span>{$ui("Save")}</span>
           </button>
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2.5 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl transition-colors cursor-pointer"
           >
-            <i className="ri-close-line mr-1" />
-            Discard
-          </button>
+            <i className="ri-close-line mr-1" />{$ui("Discard")}</button>
         </div>
       </form>
     </div>

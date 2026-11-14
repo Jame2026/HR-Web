@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { HrKpiState, AttendanceBucket, HiringTrendItem } from "./types";
 
 export function computeHrKpis(
@@ -47,7 +48,7 @@ export function computeHrKpis(
     } else if (presentCount > 0 && totalActive > 0) {
       rate = Math.min(100, Math.round((presentCount / totalActive) * 100));
     }
-    return { day: d.toLocaleDateString("en-US", { weekday: "short" }), rate };
+    return { day: d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" }), rate };
   });
 
   // Calculate overall attendance rate across work dates with attendance
@@ -164,7 +165,7 @@ export function computeAttendanceBreakdown(
     const dayBuckets: Record<string, { present: number; absent: number; late: number }> = {};
     dayStats.forEach((stat) => {
       const d = new Date(stat.dateStr + "T00:00:00Z");
-      const label = d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+      const label = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short", timeZone: "UTC" });
       if (!dayBuckets[label]) dayBuckets[label] = { present: 0, absent: 0, late: 0 };
       dayBuckets[label].present += stat.present;
       dayBuckets[label].absent += stat.absent;
@@ -190,14 +191,14 @@ export function computeAttendanceBreakdown(
     let sortKey: number;
 
     if (daysDiff <= 31) {
-      label = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      label = d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", timeZone: "UTC" });
       sortKey = d.getTime();
     } else {
       const weekStart = new Date(d);
       const dayOfWeek = weekStart.getUTCDay();
       const diff = (dayOfWeek + 6) % 7;
       weekStart.setUTCDate(weekStart.getUTCDate() - diff);
-      label = weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      label = weekStart.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", timeZone: "UTC" });
       sortKey = weekStart.getTime();
     }
 
@@ -222,7 +223,7 @@ export function computeHiringTrend(employees: any[], offList: any[]): HiringTren
     return {
       year: d.getFullYear(),
       month: d.getMonth(),
-      label: d.toLocaleDateString("en-US", { month: "short" }),
+      label: d.toLocaleDateString(getUiLocale("en-US"), { month: "short" }),
     };
   });
 

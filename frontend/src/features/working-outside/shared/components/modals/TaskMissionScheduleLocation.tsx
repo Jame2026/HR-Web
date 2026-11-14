@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo } from "react";
 import type { LocationData } from "./TaskOutsideWorkMissionForm";
 
@@ -22,6 +23,7 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
   location,
   setLocation,
 }: TaskMissionScheduleLocationProps) {
+  const $ui = useAppUiText();
   const [locating, setLocating] = useState(false);
 
   const captureLocation = () => {
@@ -51,8 +53,7 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-          From Date <span className="text-rose-500">*</span>
+        <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("From Date")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-9">
           <input
@@ -60,14 +61,13 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
             required
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
+            className="w-full px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-          To Date <span className="text-rose-500">*</span>
+        <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("To Date")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-9">
           <input
@@ -75,30 +75,29 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
             required
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
+            className="w-full px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500 cursor-pointer"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300">
-          Total Days <span className="text-rose-500">*</span>
+        <label className="sm:col-span-3 text-right font-medium text-foreground">{$ui("Total Days")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-9 flex items-center">
           <button
             type="button"
             onClick={() => setTotalDays((d) => Math.max(1, d - 1))}
-            className="w-8 h-8 flex items-center justify-center border border-gray-200 dark:border-slate-700 rounded-l-md hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center border border-border rounded-l-md hover:bg-accent text-foreground cursor-pointer"
           >
             ‹
           </button>
-          <div className="w-16 h-8 flex items-center justify-center border-t border-b border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-gray-900 dark:text-slate-100">
+          <div className="w-16 h-8 flex items-center justify-center border-t border-b border-border bg-white font-bold text-foreground">
             {totalDays}
           </div>
           <button
             type="button"
             onClick={() => setTotalDays((d) => d + 1)}
-            className="w-8 h-8 flex items-center justify-center border border-gray-200 dark:border-slate-700 rounded-r-md hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center border border-border rounded-r-md hover:bg-accent text-foreground cursor-pointer"
           >
             ›
           </button>
@@ -106,14 +105,12 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-3 text-right font-medium text-gray-700 dark:text-slate-300 pt-2">
-          Work Location
-        </label>
+        <label className="sm:col-span-3 text-right font-medium text-foreground pt-2">{$ui("Work Location")}</label>
         <div className="sm:col-span-9 space-y-2">
           <div className="flex items-center gap-2">
             <input
               type="text"
-              placeholder="Enter destination address or click Capture GPS"
+              placeholder={$ui("Enter destination address or click Capture GPS")}
               value={location?.address || ""}
               onChange={(e) => {
                 const val = e.target.value;
@@ -128,7 +125,7 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
                   });
                 }
               }}
-              className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-md text-xs focus:outline-none focus:border-sky-500"
+              className="flex-1 px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500"
             />
             <button
               type="button"
@@ -137,12 +134,11 @@ export const TaskMissionScheduleLocation = memo(function TaskMissionScheduleLoca
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             >
               <i className={locating ? "ri-loader-4-line animate-spin" : "ri-crosshair-2-line"} />
-              <span>{locating ? "Locating..." : "Capture GPS"}</span>
+              <span>{locating ? $ui("Locating...") : $ui("Capture GPS")}</span>
             </button>
           </div>
           {location && location.lat !== 0 && (
-            <p className="text-[10px] text-gray-400 font-mono">
-              GPS: {location.lat.toFixed(5)}, {location.lng.toFixed(5)} {location.accuracy ? `(±${location.accuracy}m)` : ""}
+            <p className="text-[10px] text-muted-foreground font-mono">{$ui("GPS:")}{$ui(location.lat.toFixed(5))}, {$ui(location.lng.toFixed(5))} {location.accuracy ? $ui("(±{{value0}}m)", { value0: (location.accuracy) }) : ""}
             </p>
           )}
         </div>

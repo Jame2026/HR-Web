@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -96,7 +97,7 @@ export function useChangeStatusTypes() {
       return true;
     } catch (err: unknown) {
       setItems(previous);
-      toast("Error", err instanceof Error ? err.message : "Failed to save change status types", "error");
+      toast(appUiText("Error"), err instanceof Error ? err.message : appUiText("Failed to save change status types"), "error");
       return false;
     }
   }, [items]);
@@ -110,7 +111,7 @@ export function useChangeStatusTypes() {
             i.id === item.id ? { ...i, ...item } : i
           );
           if (!(await persist(next))) return false;
-          toast("Success", "Change status type updated", "success");
+          toast(appUiText("Success"), appUiText("Change status type updated"), "success");
         } else {
           const newItem: ChangeStatusTypeItem = {
             id: `cst-${Date.now()}`,
@@ -120,12 +121,12 @@ export function useChangeStatusTypes() {
             display_order: items.length + 1,
           };
           if (!(await persist([...items, newItem]))) return false;
-          toast("Success", "Change status type added", "success");
+          toast(appUiText("Success"), appUiText("Change status type added"), "success");
         }
         return true;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to save";
-        toast("Error", msg, "error");
+        toast(appUiText("Error"), msg, "error");
         return false;
       } finally {
         setSaving(false);
@@ -139,16 +140,16 @@ export function useChangeStatusTypes() {
       const next = items.map((i) =>
         i.id === id ? { ...i, change_contract: !i.change_contract } : i
       );
-      if (await persist(next)) toast("Updated", "Contract flag toggled", "success");
+      if (await persist(next)) toast(appUiText("Updated"), appUiText("Contract flag toggled"), "success");
     },
     [items, persist]
   );
 
   const deleteItem = useCallback(
     async (id: string, name: string) => {
-      if (!window.confirm(`Delete "${name}"?`)) return;
+      if (!window.confirm(appUiText("Delete \"{{value0}}\"?", { value0: (name) }))) return;
       const next = items.filter((i) => i.id !== id);
-      if (await persist(next)) toast("Deleted", "Change status type removed", "success");
+      if (await persist(next)) toast(appUiText("Deleted"), appUiText("Change status type removed"), "success");
     },
     [items, persist]
   );

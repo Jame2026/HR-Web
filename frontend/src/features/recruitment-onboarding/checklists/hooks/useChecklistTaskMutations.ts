@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -44,13 +45,13 @@ export function useChecklistTaskMutations({
   const toggleTask = useCallback(
     async (task: ChecklistTask) => {
       if (selectedHire?.status === "pending") {
-        toast("Pending Approval", "Please click 'Approve Journey' before completing checklist tasks.", "info");
+        toast(appUiText("Pending Approval"), appUiText("Please click 'Approve Journey' before completing checklist tasks."), "info");
         return;
       }
       if (task.assigned_to !== completerName) {
         toast(
-          "Unassigned or Assigned to Other Staff",
-          task.assigned_to ? `Only ${task.assigned_to} can check this task.` : "Please edit and assign this task to a staff member first.",
+          appUiText("Unassigned or Assigned to Other Staff"),
+          task.assigned_to ? appUiText("Only {{value0}} can check this task.", { value0: (task.assigned_to) }) : appUiText("Please edit and assign this task to a staff member first."),
           "warning"
         );
         return;
@@ -84,12 +85,12 @@ export function useChecklistTaskMutations({
       setToggling(null);
 
       if (error) {
-        toast("Error", "Failed to update task status", "error");
+        toast(appUiText("Error"), appUiText("Failed to update task status"), "error");
         loadData();
         return;
       }
 
-      toast(newCompleted ? "Task Completed" : "Marked Pending", `"${task.task_name}" updated`, newCompleted ? "success" : "info");
+      toast(newCompleted ? appUiText("Task Completed") : appUiText("Marked Pending"), appUiText("\"{{value0}}\" updated", { value0: (task.task_name) }), newCompleted ? "success" : "info");
       await syncTaskWithOnboardingDocuments(task.onboarding_request_id, task.task_name, newCompleted);
 
       if (newCompleted && selectedHire) {
@@ -114,14 +115,14 @@ export function useChecklistTaskMutations({
         .eq("id", task.id);
 
       if (error) {
-        toast("Error", "Failed to assign task", "error");
+        toast(appUiText("Error"), appUiText("Failed to assign task"), "error");
         return;
       }
 
       setTasks((prev) =>
         prev.map((t) => (t.id === task.id ? { ...t, assigned_to: completerName, assigned_to_role: "HR" } : t))
       );
-      toast("Assigned", `Assigned to ${completerName}`, "success");
+      toast(appUiText("Assigned"), appUiText("Assigned to {{value0}}", { value0: (completerName) }), "success");
 
       notifyAssigneeOfChecklistTask({
         taskName: task.task_name,
@@ -137,15 +138,15 @@ export function useChecklistTaskMutations({
 
   const handleDeleteTask = useCallback(
     async (taskId: string) => {
-      if (!confirm("Are you sure you want to remove this checklist item?")) return;
+      if (!confirm(appUiText("Are you sure you want to remove this checklist item?"))) return;
       const { error } = await recordTable("onboarding_checklist_tasks")
         .update({ deleted_at: new Date().toISOString(), deleted_by: completerName })
         .eq("id", taskId);
 
       if (error) {
-        toast("Error", "Failed to delete task", "error");
+        toast(appUiText("Error"), appUiText("Failed to delete task"), "error");
       } else {
-        toast("Deleted", "Checklist item moved to Recycle Bin", "success");
+        toast(appUiText("Deleted"), appUiText("Checklist item moved to Recycle Bin"), "success");
         loadData();
       }
     },

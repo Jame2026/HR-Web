@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { NewCandidateFormState } from "../types";
@@ -37,10 +38,10 @@ export async function executeMergeCandidate(
         notes: candidateForm.notes || null,
       });
     }
-    toast("Merged", "Candidate record updated.", "success");
+    toast(appUiText("Merged"), appUiText("Candidate record updated."), "success");
     return true;
   } catch (err: any) {
-    toast("Error", err.message || "Failed to merge candidate.", "error");
+    toast(appUiText("Error"), err.message || appUiText("Failed to merge candidate."), "error");
     return false;
   }
 }

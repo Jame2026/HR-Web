@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Course } from "../../../types";
 import type { CalendarEvent } from "./CalendarDayModal";
 
@@ -27,6 +28,7 @@ export function CalendarDayCell({
   onNewCourse,
   onOpenMore,
 }: CalendarDayCellProps) {
+  const $ui = useAppUiText();
   return (
     <div
       key={`${day.dateStr}-${idx}`}
@@ -36,21 +38,21 @@ export function CalendarDayCell({
         }
       }}
       className={`min-h-[115px] p-2 flex flex-col justify-between transition-colors group/day ${
-        canManage ? "cursor-pointer hover:bg-slate-50/70" : ""
-      } ${day.isCurrentMonth ? "bg-white" : "bg-gray-50/40 opacity-60"} ${
+        canManage ? "cursor-pointer hover:bg-accent" : ""
+      } ${day.isCurrentMonth ? "bg-white" : "bg-muted opacity-60"} ${
         day.isToday ? "bg-blue-50/30" : ""
       }`}
-      title={canManage ? `Click to schedule a training on ${day.dateStr}` : undefined}
+      title={canManage ? $ui("Click to schedule a training on {{value0}}", { value0: (day.dateStr) }) : undefined}
     >
       {/* Day Number Header & Add Button */}
       <div className="flex items-center justify-between mb-1.5 pointer-events-auto">
         <span
           className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full ${
             day.isToday
-              ? "bg-[#253C7D] text-white shadow-2xs font-extrabold"
+              ? "bg-primary text-primary-foreground shadow-2xs font-extrabold"
               : day.isCurrentMonth
-              ? "text-gray-800"
-              : "text-gray-400"
+              ? "text-foreground"
+              : "text-muted-foreground"
           }`}
         >
           {day.dayNum}
@@ -58,8 +60,8 @@ export function CalendarDayCell({
 
         <div className="flex items-center gap-1">
           {day.events.length > 0 && (
-            <span className="text-[10px] font-bold text-gray-400">
-              {day.events.length} {day.events.length === 1 ? "item" : "items"}
+            <span className="text-[10px] font-bold text-muted-foreground">
+              {day.events.length} {day.events.length === 1 ? $ui("item") : $ui("items")}
             </span>
           )}
           {canManage && onNewCourse && (
@@ -69,8 +71,8 @@ export function CalendarDayCell({
                 e.stopPropagation();
                 onNewCourse(day.dateStr);
               }}
-              title={`Schedule training on ${day.dateStr}`}
-              className="opacity-0 group-hover/day:opacity-100 p-0.5 text-[#253C7D] hover:bg-blue-100/70 rounded transition-all cursor-pointer"
+              title={$ui("Schedule training on {{value0}}", { value0: (day.dateStr) })}
+              className="opacity-0 group-hover/day:opacity-100 p-0.5 text-primary hover:bg-blue-100/70 rounded transition-all cursor-pointer"
             >
               <i className="ri-add-line font-bold text-xs" />
             </button>
@@ -105,7 +107,7 @@ export function CalendarDayCell({
                 }
               }}
               className={`p-1 rounded-md text-[10px] border leading-tight truncate cursor-pointer hover:opacity-90 transition-opacity ${pillClass}`}
-              title={`${ev.title} — ${ev.subtitle}`}
+              title={$ui("{{value0}} — {{value1}}", { value0: (ev.title), value1: (ev.subtitle) })}
             >
               <p className="font-bold truncate">{ev.title}</p>
               <p className="text-[9px] opacity-75 truncate">{ev.subtitle}</p>
@@ -119,10 +121,9 @@ export function CalendarDayCell({
               e.stopPropagation();
               onOpenMore(day.dateStr, day.events);
             }}
-            className="w-full text-center text-[10px] font-bold text-[#253C7D] hover:bg-blue-50 py-0.5 rounded cursor-pointer transition-colors"
+            className="w-full text-center text-[10px] font-bold text-primary hover:bg-blue-50 py-0.5 rounded cursor-pointer transition-colors"
           >
-            +{day.events.length - 2} more
-          </button>
+            +{day.events.length - 2}{$ui("more")}</button>
         )}
       </div>
     </div>

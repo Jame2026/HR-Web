@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface LeaveFormActionsProps {
@@ -14,6 +15,7 @@ export function LeaveFormActions({
   formMode = "self",
   onBack,
 }: LeaveFormActionsProps) {
+  const $ui = useAppUiText();
   const isDirectCreate = formMode === "direct_create";
 
   return (
@@ -26,12 +28,12 @@ export function LeaveFormActions({
         {submitting ? (
           <>
             <i className="ri-loader-4-line animate-spin text-sm" />
-            <span>Saving...</span>
+            <span>{$ui("Saving...")}</span>
           </>
         ) : (
           <>
             <i className="ri-send-plane-fill text-sm" />
-            <span>{isDirectCreate ? "Save Leave" : "Submit Leave Request"}</span>
+            <span>{isDirectCreate ? $ui("Save Leave") : $ui("Submit Leave Request")}</span>
           </>
         )}
       </button>
@@ -41,10 +43,10 @@ export function LeaveFormActions({
           type="button"
           onClick={onBack}
           disabled={submitting}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.99] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.99] text-foreground border border-border font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
         >
           <i className="ri-close-line text-sm" />
-          <span>Discard</span>
+          <span>{$ui("Discard")}</span>
         </button>
       )}
     </div>

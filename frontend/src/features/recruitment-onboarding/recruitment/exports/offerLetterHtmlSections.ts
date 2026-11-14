@@ -1,3 +1,4 @@
+import { getUiLocale } from "@/i18n/locale";
 import type { OfferLetter } from "../types";
 import { escapeHtml, formatCurrency } from "./offerLetterHtmlHelpers";
 
@@ -103,7 +104,7 @@ export function renderOfferSignatures(params: {
         ✓ Digitally Signed &amp; Accepted by Candidate
       </div>
       <div class="sig-date" style="margin-top: 4px;">Accepted on: ${escapeHtml(
-        new Date(offer.decision_at || offer.updated_at || Date.now()).toLocaleDateString("en-GB", {
+        new Date(offer.decision_at || offer.updated_at || Date.now()).toLocaleDateString(getUiLocale("en-GB"), {
           day: "numeric", month: "long", year: "numeric",
         })
       )}</div>

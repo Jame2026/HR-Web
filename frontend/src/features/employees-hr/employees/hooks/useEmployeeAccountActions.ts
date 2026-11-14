@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback, useState } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -9,7 +10,7 @@ export function useEmployeeAccountActions({ roles, actorName, roleName, loadEmpl
   const inviteUser = useCallback(
     async (email: string, firstName: string, lastName: string, empRole: string, empDisplayName?: string) => {
       if (!email) {
-        toast("Missing email", "Cannot invite employee without an email address.", "error");
+        toast(appUiText("Missing email"), appUiText("Cannot invite employee without an email address."), "error");
         return false;
       }
       setInvitingId(email);
@@ -26,11 +27,11 @@ export function useEmployeeAccountActions({ roles, actorName, roleName, loadEmpl
 
         if (!res.ok || result.error) {
           const detailMsg = [result.error, result.detail].filter(Boolean).join(" ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ");
-          toast("Invitation Failed", detailMsg || "Could not send invite.", "error");
+          toast(appUiText("Invitation Failed"), detailMsg || appUiText("Could not send invite."), "error");
           return false;
         }
 
-        toast("Invite Sent", `Sent invitation to ${email}`, "success");
+        toast(appUiText("Invite Sent"), appUiText("Sent invitation to {{value0}}", { value0: (email) }), "success");
         await logActivity({
           module: "employees",
           action: "invited",
@@ -42,7 +43,7 @@ export function useEmployeeAccountActions({ roles, actorName, roleName, loadEmpl
         loadEmployees();
         return true;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to invite user.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to invite user."), "error");
         return false;
       } finally {
         setInvitingId(null);
@@ -72,15 +73,15 @@ export function useEmployeeAccountActions({ roles, actorName, roleName, loadEmpl
 
         if (!res.ok || result.error) {
           const detailMsg = [result.error, result.detail].filter(Boolean).join(" ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ");
-          toast("Setup Failed", detailMsg || "Could not set up phone account.", "error");
+          toast(appUiText("Setup Failed"), detailMsg || appUiText("Could not set up phone account."), "error");
           return false;
         }
 
         toast(
-          data.sendInvite ? "Invite Ready" : "Account Created",
+          data.sendInvite ? appUiText("Invite Ready") : appUiText("Account Created"),
           data.sendInvite
-            ? `Telegram invite link generated for ${data.displayName}`
-            : `Account successfully created for ${data.displayName}`,
+            ? appUiText("Telegram invite link generated for {{value0}}", { value0: (data.displayName) })
+            : appUiText("Account successfully created for {{value0}}", { value0: (data.displayName) }),
           "success"
         );
         await logActivity({
@@ -97,7 +98,7 @@ export function useEmployeeAccountActions({ roles, actorName, roleName, loadEmpl
         loadEmployees();
         return result.invite_link ? (result.invite_link as string) : true;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to set up account.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to set up account."), "error");
         return false;
       }
     },

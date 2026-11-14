@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { PersonalSectionProps } from "./types";
 import type { EmployeeNssfInfo } from "../../../types";
@@ -7,6 +8,7 @@ export const PersonalNssfSection = memo(function PersonalNssfSection({
   form,
   onChange,
 }: PersonalSectionProps) {
+  const $ui = useAppUiText();
   const isEnrolled = Boolean(form.register_nssf);
 
   const khParts = (form.kh_name || (form as any).khmer_name || "").trim().split(/\s+/).filter(Boolean);
@@ -67,18 +69,16 @@ export const PersonalNssfSection = memo(function PersonalNssfSection({
   };
 
   return (
-    <div className="pt-6 border-t border-slate-200/80 w-full space-y-6">
+    <div className="pt-6 border-t border-border w-full space-y-6">
       {/* Register Nssf Toggle */}
       <label className="inline-flex items-center gap-2.5 cursor-pointer select-none group">
         <input
           type="checkbox"
           checked={isEnrolled}
           onChange={(e) => toggleRegister(e.target.checked)}
-          className="w-4 h-4 rounded border-slate-300 text-[#253C7D] focus:ring-[#253C7D] cursor-pointer"
+          className="w-4 h-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
         />
-        <span className="text-xs font-bold text-slate-700 group-hover:text-slate-900 transition-colors">
-          Register Nssf
-        </span>
+        <span className="text-xs font-bold text-foreground group-hover:text-foreground transition-colors">{$ui("Register Nssf")}</span>
       </label>
 
       {isEnrolled && (

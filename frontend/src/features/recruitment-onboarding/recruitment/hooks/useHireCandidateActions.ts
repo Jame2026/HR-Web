@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
@@ -42,7 +43,7 @@ export function useHireCandidateActions({
         const item = await uploadFileToS3(file, "candidates/resumes");
         return item.url;
       } catch (err: any) {
-        toast("AWS S3 Upload Error", err.message || "Failed to upload resume to AWS S3.", "error");
+        toast(appUiText("AWS S3 Upload Error"), err.message || appUiText("Failed to upload resume to AWS S3."), "error");
         return null;
       } finally {
         setUploadingResume(false);
@@ -54,7 +55,7 @@ export function useHireCandidateActions({
   const handleSaveCandidate = useCallback(
     async (candidateForm: any, editingCandidate: Candidate | null, filesToUpload?: File[] | File | null) => {
       if (!editingCandidate && !isAdminOrRecruiter) {
-        toast("Access Restricted", "Only HR personnel and Recruiters can register candidates.", "error");
+        toast(appUiText("Access Restricted"), appUiText("Only HR personnel and Recruiters can register candidates."), "error");
         return false;
       }
       setUploadingResume(true);
@@ -63,7 +64,7 @@ export function useHireCandidateActions({
         if (ok) await loadData();
         return ok;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save candidate.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save candidate."), "error");
         return false;
       } finally {
         setUploadingResume(false);
@@ -80,7 +81,7 @@ export function useHireCandidateActions({
         if (ok) await loadData();
         return ok;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to schedule interview.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to schedule interview."), "error");
         return false;
       } finally {
         setSchedulingInterview(false);
@@ -97,7 +98,7 @@ export function useHireCandidateActions({
         if (ok) await loadData();
         return ok;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to move candidate to onboarding.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to move candidate to onboarding."), "error");
         return false;
       } finally {
         setMovingToOnboarding(false);
@@ -123,7 +124,7 @@ export function useHireCandidateActions({
         if (ok) await loadData();
         return ok;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save feedback.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save feedback."), "error");
         return false;
       } finally {
         setSavingFeedback(false);
@@ -148,7 +149,7 @@ export function useHireCandidateActions({
         if (ok) await loadData();
         return ok;
       } catch (err: any) {
-        toast("Error", err.message || "Failed to save evaluation.", "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to save evaluation."), "error");
         return false;
       } finally {
         setSavingFeedback(false);

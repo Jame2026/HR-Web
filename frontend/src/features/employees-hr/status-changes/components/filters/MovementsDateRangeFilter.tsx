@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import { MovementsCalendarView } from "./MovementsCalendarView";
 import { PRESETS, formatDisplayDate, getPresetDates } from "./dateRangeUtils";
@@ -11,6 +12,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
   selectedOption = "all",
   onApplyDateFilter,
 }: MovementsDateRangeFilterProps) {
+  const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
   const [activePreset, setActivePreset] = useState("all");
   const [startDate, setStartDate] = useState("2024-01-01");
@@ -91,23 +93,23 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
         onClick={() => setIsOpen(!isOpen)}
         className={`px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
           isOpen || selectedOption !== "all"
-            ? "border-[#253C7D] bg-[#253C7D] text-white shadow-2xs"
-            : "border-[#253C7D]/40 text-[#253C7D] bg-white hover:bg-[#253C7D]/5"
+            ? "border-primary bg-primary text-primary-foreground shadow-2xs"
+            : "border-primary/40 text-primary bg-white hover:bg-primary/5"
         }`}
       >
         <i className="ri-calendar-line text-xs" />
-        <span>{getButtonLabel()}</span>
+        <span>{$ui(getButtonLabel())}</span>
         <i className="ri-arrow-down-s-line text-xs opacity-80" />
       </button>
 
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 sm:left-0 top-8 w-[640px] max-w-[95vw] rounded-md bg-white border border-slate-300 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs"
+          className="absolute right-0 sm:left-0 top-8 w-[640px] max-w-[95vw] rounded-md bg-white border border-input shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs"
         >
           <div className="grid grid-cols-2 gap-3 mb-4">
-            <div className="flex items-center gap-2 border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-              <i className="ri-calendar-event-line text-slate-500" />
+            <div className="flex items-center gap-2 border border-input rounded px-2.5 py-1.5 bg-white">
+              <i className="ri-calendar-event-line text-muted-foreground" />
               <input
                 type="tel"
                 inputMode="numeric"
@@ -115,11 +117,11 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
                 value={formatDisplayDate(startDate)}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="DD/MM/YYYY"
-                className="w-full text-xs text-slate-800 focus:outline-none"
+                className="w-full text-xs text-foreground focus:outline-none"
               />
             </div>
-            <div className="flex items-center gap-2 border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-              <i className="ri-calendar-event-line text-slate-500" />
+            <div className="flex items-center gap-2 border border-input rounded px-2.5 py-1.5 bg-white">
+              <i className="ri-calendar-event-line text-muted-foreground" />
               <input
                 type="tel"
                 inputMode="numeric"
@@ -127,7 +129,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
                 value={formatDisplayDate(endDate)}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="DD/MM/YYYY"
-                className="w-full text-xs text-slate-800 focus:outline-none"
+                className="w-full text-xs text-foreground focus:outline-none"
               />
             </div>
           </div>
@@ -141,7 +143,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
               />
             </div>
 
-            <div className="w-28 space-y-1 pl-3 border-l border-slate-200 shrink-0">
+            <div className="w-28 space-y-1 pl-3 border-l border-border shrink-0">
               {PRESETS.map((p) => (
                 <button
                   key={p.id}
@@ -149,31 +151,27 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
                   onClick={() => handleSelectPreset(p.id)}
                   className={`w-full text-left px-2.5 py-1 rounded text-xs transition-colors cursor-pointer block ${
                     activePreset === p.id
-                      ? "bg-[#253C7D] text-white font-medium"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "bg-primary text-primary-foreground font-medium"
+                      : "text-foreground hover:bg-accent"
                   }`}
                 >
-                  {p.label}
+                  {$ui(p.label)}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <div className="pt-3 mt-3 border-t border-border flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={handleApply}
-              className="px-4 py-1.5 rounded bg-[#253C7D] hover:bg-[#1E3066] text-white text-xs font-semibold cursor-pointer shadow-2xs"
-            >
-              Apply
-            </button>
+              className="px-4 py-1.5 rounded bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-semibold cursor-pointer shadow-2xs"
+            >{$ui("Apply")}</button>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="px-4 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium cursor-pointer"
+            >{$ui("Cancel")}</button>
           </div>
         </div>
       )}

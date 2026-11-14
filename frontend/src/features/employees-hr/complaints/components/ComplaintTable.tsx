@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { ComplaintSuggestion, ComplaintStatus } from "../types";
 import { ComplaintTableRow } from "./ComplaintTableRow";
@@ -21,6 +22,7 @@ export const ComplaintTable = memo(function ComplaintTable({
   onUpdateStatus,
   onPreviewAttachment,
 }: ComplaintTableProps) {
+  const $ui = useAppUiText();
   const [sortField, setSortField] = useState<"entry_date" | "target_to" | null>("entry_date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
@@ -43,52 +45,48 @@ export const ComplaintTable = memo(function ComplaintTable({
   });
 
   return (
-    <div className="bg-white border-t border-slate-100 mt-2 min-h-[180px]">
+    <div className="bg-white border-t border-border mt-2 min-h-[180px]">
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-left">
-          <thead className="bg-white border-b border-slate-200 text-slate-700 font-semibold text-[11.5px]">
+          <thead className="bg-white border-b border-border text-foreground font-semibold text-[11.5px]">
             <tr>
-              <th className="py-2.5 px-3 w-12 font-semibold">No.</th>
+              <th className="py-2.5 px-3 w-12 font-semibold">{$ui("No.")}</th>
               <th
                 onClick={() => handleSort("entry_date")}
-                className="py-2.5 px-3 min-w-[110px] font-semibold cursor-pointer hover:text-[#253C7D] select-none"
+                className="py-2.5 px-3 min-w-[110px] font-semibold cursor-pointer hover:text-primary select-none"
               >
                 <div className="flex items-center gap-1">
-                  <span>Filing Date</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
+                  <span>{$ui("Filing Date")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-xs" />
                 </div>
               </th>
-              <th className="py-2.5 px-3 min-w-[140px] font-semibold">Filed by</th>
-              <th className="py-2.5 px-3 min-w-[180px] font-semibold">Subject</th>
+              <th className="py-2.5 px-3 min-w-[140px] font-semibold">{$ui("Filed by")}</th>
+              <th className="py-2.5 px-3 min-w-[180px] font-semibold">{$ui("Subject")}</th>
               <th
                 onClick={() => handleSort("target_to")}
-                className="py-2.5 px-3 min-w-[180px] font-semibold cursor-pointer hover:text-[#253C7D] select-none"
+                className="py-2.5 px-3 min-w-[180px] font-semibold cursor-pointer hover:text-primary select-none"
               >
                 <div className="flex items-center gap-1">
-                  <span>Complaint/Suggestion To</span>
-                  <i className="ri-arrow-up-down-line text-slate-400 text-xs" />
+                  <span>{$ui("Complaint/Suggestion To")}</span>
+                  <i className="ri-arrow-up-down-line text-muted-foreground text-xs" />
                 </div>
               </th>
-              <th className="py-2.5 px-3 min-w-[100px] font-semibold">Status</th>
-              <th className="py-2.5 px-3 min-w-[150px] font-semibold">Comment</th>
+              <th className="py-2.5 px-3 min-w-[100px] font-semibold">{$ui("Status")}</th>
+              <th className="py-2.5 px-3 min-w-[150px] font-semibold">{$ui("Comment")}</th>
               <th className="py-2.5 px-3 w-12 text-center select-none">
-                <i className="ri-settings-3-line text-slate-400 text-sm" />
+                <i className="ri-settings-3-line text-muted-foreground text-sm" />
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-border bg-white">
             {loading ? (
               <tr>
-                <td colSpan={8} className="py-16 text-center text-xs text-slate-400">
-                  <div className="w-6 h-6 border-2 border-[#253C7D] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                  Loading records...
-                </td>
+                <td colSpan={8} className="py-16 text-center text-xs text-muted-foreground">
+                  <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />{$ui("Loading records...")}</td>
               </tr>
             ) : sortedRecords.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-14 text-center text-sm font-bold text-slate-800">
-                  No records found
-                </td>
+                <td colSpan={8} className="py-14 text-center text-sm font-bold text-foreground">{$ui("No records found")}</td>
               </tr>
             ) : (
               sortedRecords.map((r, idx) => (

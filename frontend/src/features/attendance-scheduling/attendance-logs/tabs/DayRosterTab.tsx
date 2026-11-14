@@ -1,3 +1,5 @@
+import { getUiLocale } from "@/i18n/locale";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { EmployeeSummaryItem } from "../types";
@@ -22,15 +24,16 @@ export const DayRosterTab = memo(function DayRosterTab({
   onChangeRosterDate,
   onLogTimeForEmployee,
 }: DayRosterTabProps) {
+  const $ui = useAppUiText();
   return (
     <div>
       {/* Historical Date Selector Toolbar */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-border p-4 shadow-2xs mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             onClick={() => onChangeRosterDate(-1)}
-            className="w-8 h-8 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center justify-center text-gray-600 transition-colors cursor-pointer"
-            title="Previous Day"
+            className="w-8 h-8 rounded-xl border border-border hover:bg-accent flex items-center justify-center text-foreground transition-colors cursor-pointer"
+            title={$ui("Previous Day")}
           >
             <i className="ri-arrow-left-s-line text-base font-bold" />
           </button>
@@ -40,37 +43,34 @@ export const DayRosterTab = memo(function DayRosterTab({
               type="date"
               value={rosterDate}
               onChange={(e) => setRosterDate(e.target.value)}
-              className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#253C7D] cursor-pointer"
+              className="px-3 py-1.5 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
             />
             {rosterDate !== todayYMD && (
               <button
                 onClick={() => setRosterDate(todayYMD)}
-                className="px-3 py-1.5 bg-[#253C7D]/10 text-[#253C7D] hover:bg-[#253C7D]/20 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-              >
-                Jump to Today
-              </button>
+                className="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              >{$ui("Jump to Today")}</button>
             )}
           </div>
 
           <button
             onClick={() => onChangeRosterDate(1)}
             disabled={rosterDate >= todayYMD}
-            className="w-8 h-8 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center justify-center text-gray-600 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            title="Next Day"
+            className="w-8 h-8 rounded-xl border border-border hover:bg-accent flex items-center justify-center text-foreground transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            title={$ui("Next Day")}
           >
             <i className="ri-arrow-right-s-line text-base font-bold" />
           </button>
         </div>
 
-        <div className="text-xs text-gray-500 font-semibold">
-          Viewing Roster for:{" "}
-          <span className="font-extrabold text-gray-900">
-            {new Date(rosterDate + "T00:00:00").toLocaleDateString("en-US", {
+        <div className="text-xs text-muted-foreground font-semibold">{$ui("Viewing Roster for:")}{" "}
+          <span className="font-extrabold text-foreground">
+            {$ui(new Date(rosterDate + "T00:00:00").toLocaleDateString(getUiLocale("en-US"), {
               weekday: "long",
               month: "long",
               day: "numeric",
               year: "numeric",
-            })}
+            }))}
           </span>
         </div>
       </div>
@@ -92,15 +92,15 @@ export const DayRosterTab = memo(function DayRosterTab({
                   : isLate
                   ? "border-amber-300"
                   : isDone
-                  ? "border-gray-200/80"
-                  : "border-gray-200/60 bg-gray-50/40"
+                  ? "border-border"
+                  : "border-border bg-muted"
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3.5">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="relative">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#253C7D] to-[#17254E] text-white flex items-center justify-center font-bold text-sm overflow-hidden shadow-xs">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-[#17254E] text-white flex items-center justify-center font-bold text-sm overflow-hidden shadow-xs">
                         {emp.avatar_url ? (
                           <img src={emp.avatar_url} alt={getAttendanceEmployeeName(emp)} className="w-full h-full object-cover" />
                         ) : (
@@ -123,23 +123,23 @@ export const DayRosterTab = memo(function DayRosterTab({
                     <div className="min-w-0 flex flex-col justify-center">
                       <Link
                         to={`/employees/${emp.id}`}
-                        className="font-extrabold text-gray-900 hover:text-[#253C7D] transition-colors truncate text-sm leading-tight block hover:underline"
+                        className="font-extrabold text-foreground hover:text-primary transition-colors truncate text-sm leading-tight block hover:underline"
                       >
                         {getAttendanceEmployeeName(emp)}
                       </Link>
                       {emp.biometric_user_id && (
                         <div className="mt-1">
                           <span
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0"
-                            title={`BU Biometric ID: ${emp.biometric_user_id}`}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-foreground dark:bg-slate-800 dark:text-slate-300 border border-border shrink-0"
+                            title={$ui("BU Biometric ID: {{value0}}", { value0: (emp.biometric_user_id) })}
                           >
-                            <i className="ri-fingerprint-line text-[10.5px] text-[#253C7D] dark:text-sky-400" />
+                            <i className="ri-fingerprint-line text-[10.5px] text-primary dark:text-sky-400" />
                             <span>{formatBiometricId(emp.biometric_user_id, emp.branches?.name)}</span>
                           </span>
                         </div>
                       )}
-                      <p className="text-[11px] text-gray-400 truncate mt-0.5">{emp.role}</p>
-                      <span className="text-[10px] font-bold text-gray-500 bg-gray-100 dark:bg-slate-800 px-2 py-0.5 rounded-md inline-block mt-0.5 w-fit">
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">{emp.role}</p>
+                      <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-md inline-block mt-0.5 w-fit">
                         {emp.department}
                       </span>
                     </div>
@@ -147,60 +147,54 @@ export const DayRosterTab = memo(function DayRosterTab({
                 </div>
 
                 {/* Status Banner */}
-                <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100 text-xs mb-2">
+                <div className="p-3 rounded-2xl bg-muted border border-border text-xs mb-2">
                   {rRecord ? (
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-gray-500 text-[11px]">Check In:</span>
-                        <span className="font-bold text-gray-900">{formatTime(rRecord.clock_in)}</span>
+                        <span className="text-muted-foreground text-[11px]">{$ui("Check In:")}</span>
+                        <span className="font-bold text-foreground">{formatTime(rRecord.clock_in)}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-gray-500 text-[11px]">Check Out:</span>
-                        <span className="font-bold text-gray-900">
+                        <span className="text-muted-foreground text-[11px]">{$ui("Check Out:")}</span>
+                        <span className="font-bold text-foreground">
                           {isWorking ? (
                             <span className="text-emerald-600 font-bold flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              Working Now
-                            </span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{$ui("Working Now")}</span>
                           ) : (
                             formatTime(rRecord.clock_out)
                           )}
                         </span>
                       </div>
                       {(rRecord.hours_worked || (rRecord.clock_in && rRecord.clock_out)) && (
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-200/60">
-                          <span className="text-gray-500 text-[11px]">Worked:</span>
-                          <span className="font-bold text-[#253C7D]">
+                        <div className="flex items-center justify-between pt-1 border-t border-border">
+                          <span className="text-muted-foreground text-[11px]">{$ui("Worked:")}</span>
+                          <span className="font-bold text-primary">
                             {rRecord.hours_worked && rRecord.hours_worked > 0
-                              ? `${rRecord.hours_worked}h`
+                              ? $ui("{{value0}}h", { value0: (rRecord.hours_worked) })
                               : calcHours(rRecord.clock_in, rRecord.clock_out)}
                           </span>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <p className="text-gray-400 text-center text-[11px] font-medium py-1">
-                      No record on this date
-                    </p>
+                    <p className="text-muted-foreground text-center text-[11px] font-medium py-1">{$ui("No record on this date")}</p>
                   )}
                 </div>
               </div>
 
               {/* Bottom Stats & Quick Log Time */}
-              <div className="flex items-center justify-between text-[11px] pt-3 border-t border-gray-100 text-gray-400">
-                <span>Attendance: {emp.attendanceRate}%</span>
+              <div className="flex items-center justify-between text-[11px] pt-3 border-t border-border text-muted-foreground">
+                <span>{$ui("Attendance:")}{" "}{emp.attendanceRate}%</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#253C7D] font-bold">{emp.totalHours}h logged</span>
+                  <span className="text-primary font-bold">{emp.totalHours}{$ui("h logged")}</span>
                   {onLogTimeForEmployee && (
                     <button
                       type="button"
                       onClick={() => onLogTimeForEmployee(emp.id)}
                       className="inline-flex items-center gap-1 text-sky-600 hover:text-sky-800 font-bold hover:underline cursor-pointer"
-                      title={`Create Time Log for ${getAttendanceEmployeeName(emp)}`}
+                      title={$ui("Create Time Log for {{value0}}", { value0: (getAttendanceEmployeeName(emp)) })}
                     >
-                      <i className="ri-time-line text-xs" />
-                      Log Time
-                    </button>
+                      <i className="ri-time-line text-xs" />{$ui("Log Time")}</button>
                   )}
                 </div>
               </div>

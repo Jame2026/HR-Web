@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OfferLetter } from "../../../types";
 import type { WorkflowModalType } from "../../../hooks/useOfferLetters";
@@ -20,6 +21,7 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
   onExportPdf,
   onDeleteOffer,
 }: OfferTableRowActionsProps) {
+  const $ui = useAppUiText();
   return (
     <div className="flex items-center justify-end gap-1.5 flex-wrap">
       {/* Step 2: BU CEO Approval */}
@@ -29,10 +31,9 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
           type="button"
           onClick={() => onOpenWorkflowModal(offer, "bu_ceo_approval")}
           className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
-          title={`Approve proposal as CEO of ${offer.business_unit || "BU"}`}
+          title={$ui("Approve proposal as CEO of {{value0}}", { value0: (offer.business_unit || "BU") })}
         >
-          <i className="ri-user-star-line" /> BU CEO Approve
-        </button>
+          <i className="ri-user-star-line" />{$ui("BU CEO Approve")}</button>
       )}
 
       {/* Step 3: HR Manager Review */}
@@ -43,15 +44,13 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
             onClick={() => onOpenWorkflowModal(offer, "hr_manager_approval")}
             className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
           >
-            <i className="ri-shield-check-line" /> HR Manager Review
-          </button>
+            <i className="ri-shield-check-line" />{$ui("HR Manager Review")}</button>
         ) : (
           <span
             className="px-2.5 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold flex items-center gap-1"
-            title="This offer letter is under review by the HR Division"
+            title={$ui("This offer letter is under review by the HR Division")}
           >
-            <i className="ri-send-plane-2-line text-indigo-600" /> Sent to HR Division
-          </span>
+            <i className="ri-send-plane-2-line text-indigo-600" />{$ui("Sent to HR Division")}</span>
         ))}
 
       {/* Step 4: HR Admin Director Authorization */}
@@ -62,15 +61,13 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
             onClick={() => onOpenWorkflowModal(offer, "hr_director_approval")}
             className="px-3 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
           >
-            <i className="ri-shield-user-line" /> HR Director Authorize
-          </button>
+            <i className="ri-shield-user-line" />{$ui("HR Director Authorize")}</button>
         ) : (
           <span
-            className="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold flex items-center gap-1"
-            title="Under HR Admin Director Authorization in HR Division"
+            className="px-2.5 py-1 bg-muted text-foreground border border-border rounded-lg text-[11px] font-bold flex items-center gap-1"
+            title={$ui("Under HR Admin Director Authorization in HR Division")}
           >
-            <i className="ri-time-line text-slate-600" /> In HR Director Approval
-          </span>
+            <i className="ri-time-line text-foreground" />{$ui("In HR Director Approval")}</span>
         ))}
 
       {/* Step 5: Chairwoman Supreme Authorization */}
@@ -81,15 +78,13 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
             onClick={() => onOpenWorkflowModal(offer, "chairwoman_approval")}
             className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
           >
-            <i className="ri-vip-crown-line" /> Chairwoman Sign-off
-          </button>
+            <i className="ri-vip-crown-line" />{$ui("Chairwoman Sign-off")}</button>
         ) : (
           <span
             className="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold flex items-center gap-1"
-            title="Under Chairwoman Supreme Authorization in HR Division"
+            title={$ui("Under Chairwoman Supreme Authorization in HR Division")}
           >
-            <i className="ri-vip-crown-line text-amber-600" /> In Chairwoman Approval
-          </span>
+            <i className="ri-vip-crown-line text-amber-600" />{$ui("In Chairwoman Approval")}</span>
         ))}
 
       {/* Step 6: Approved -> Ready to Issue */}
@@ -100,15 +95,13 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
             onClick={() => onOpenWorkflowModal(offer, "issue_offer")}
             className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
           >
-            <i className="ri-mail-send-line" /> Issue Offer
-          </button>
+            <i className="ri-mail-send-line" />{$ui("Issue Offer")}</button>
         ) : (
           <span
             className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold flex items-center gap-1"
-            title="Fully authorized by Chairwoman, awaiting issuance by HR"
+            title={$ui("Fully authorized by Chairwoman, awaiting issuance by HR")}
           >
-            <i className="ri-checkbox-circle-line text-emerald-600" /> Authorized by Chairwoman
-          </span>
+            <i className="ri-checkbox-circle-line text-emerald-600" />{$ui("Authorized by Chairwoman")}</span>
         ))}
 
       {/* Step 7: Issued -> Record Decision */}
@@ -117,9 +110,7 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
           type="button"
           onClick={() => onOpenWorkflowModal(offer, "decision")}
           className="px-3 py-1 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs"
-        >
-          Record Decision
-        </button>
+        >{$ui("Record Decision")}</button>
       )}
 
       {/* Export Word & PDF Buttons */}
@@ -129,8 +120,8 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
             <button
               type="button"
               onClick={() => onExportWord(offer)}
-              title="Export Official Offer Letter as Word (.docx)"
-              className="p-1.5 text-slate-600 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition-colors cursor-pointer"
+              title={$ui("Export Official Offer Letter as Word (.docx)")}
+              className="p-1.5 text-foreground hover:text-sky-700 hover:bg-sky-50 rounded-lg transition-colors cursor-pointer"
             >
               <i className="ri-file-word-line text-base text-sky-700" />
             </button>
@@ -138,8 +129,8 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
           <button
             type="button"
             onClick={() => onExportPdf(offer)}
-            title="Preview / Print Official Offer Letter PDF"
-            className="p-1.5 text-slate-600 hover:text-[#253C7D] hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            title={$ui("Preview / Print Official Offer Letter PDF")}
+            className="p-1.5 text-foreground hover:text-primary hover:bg-accent rounded-lg transition-colors cursor-pointer"
           >
             <i className="ri-file-pdf-line text-base text-rose-600" />
           </button>
@@ -150,8 +141,8 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
       <button
         type="button"
         onClick={() => onDeleteOffer(offer)}
-        title="Delete / Cancel Offer"
-        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+        title={$ui("Delete / Cancel Offer")}
+        className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
       >
         <i className="ri-delete-bin-line text-base" />
       </button>

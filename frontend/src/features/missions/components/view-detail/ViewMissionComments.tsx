@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { MissionComment } from "../../types";
 import { addMissionComment } from "../../services/missionService";
@@ -14,6 +15,7 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
   initialComments = [],
   currentUserAvatar,
 }) => {
+  const $ui = useAppUiText();
   const [comments, setComments] = useState<MissionComment[]>(initialComments);
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -37,9 +39,7 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
 
   return (
     <div className="space-y-4 pt-4 pb-12">
-      <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
-        COMMENTS
-      </h3>
+      <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("COMMENTS")}</h3>
 
       {/* Input row matching screenshot */}
       <div className="flex items-center gap-3">
@@ -47,31 +47,31 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
         <div className="w-1 h-9 bg-[#0284c7] rounded-full shrink-0" />
 
         {/* User avatar */}
-        <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+        <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0 border border-border">
           {currentUserAvatar ? (
-            <img src={currentUserAvatar} alt="User" className="w-full h-full object-cover" />
+            <img src={currentUserAvatar} alt={$ui("User")} className="w-full h-full object-cover" />
           ) : (
-            <i className="ri-user-fill text-slate-400 text-sm" />
+            <i className="ri-user-fill text-muted-foreground text-sm" />
           )}
         </div>
 
         {/* Form with input & comments button */}
         <form onSubmit={handleSubmit} className="flex-1 flex items-center">
-          <div className="relative w-full flex items-center border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900 focus-within:border-[#0284c7] overflow-hidden">
+          <div className="relative w-full flex items-center border border-input rounded-sm bg-white focus-within:border-[#0284c7] overflow-hidden">
             <input
               type="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder=""
               disabled={submitting}
-              className="w-full py-2 px-3 text-xs text-slate-800 dark:text-slate-100 bg-transparent focus:outline-hidden"
+              className="w-full py-2 px-3 text-xs text-foreground bg-transparent focus:outline-hidden"
             />
             <button
               type="submit"
               disabled={submitting || !text.trim()}
-              className="px-4 py-2 text-xs font-normal text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-l border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-normal text-foreground hover:text-foreground dark:hover:text-white border-l border-border bg-muted hover:bg-accent transition-colors disabled:opacity-50 cursor-pointer"
             >
-              {submitting ? "Posting..." : "Comments"}
+              {submitting ? $ui("Posting...") : $ui("Comments")}
             </button>
           </div>
         </form>
@@ -79,28 +79,28 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
 
       {/* List of comments */}
       {comments.length > 0 && (
-        <div className="space-y-3 pt-3 pl-4 border-l-2 border-slate-100 dark:border-slate-800">
+        <div className="space-y-3 pt-3 pl-4 border-l-2 border-border">
           {comments.map((c) => (
             <div key={c.id} className="flex items-start gap-3 text-xs">
               <div className="w-7 h-7 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
                 {c.user_avatar ? (
                   <img src={c.user_avatar} alt={c.user_name} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-[10px] font-bold text-slate-500">
+                  <span className="text-[10px] font-bold text-muted-foreground">
                     {c.user_name ? c.user_name.slice(0, 2).toUpperCase() : "U"}
                   </span>
                 )}
               </div>
               <div className="flex-1 space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-semibold text-foreground">
                     {c.user_name}
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[10px] text-muted-foreground">
                     {formatRequestedOn(c.created_at)}
                   </span>
                 </div>
-                <p className="text-slate-700 dark:text-slate-300 text-xs whitespace-pre-wrap">
+                <p className="text-foreground text-xs whitespace-pre-wrap">
                   {c.content}
                 </p>
               </div>

@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
@@ -52,7 +53,7 @@ export function useStationeryItemMutations({
   const handleSaveItem = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemForm.name.trim() || !itemForm.sku.trim()) {
-      toast("Error", "Item name and SKU code are required.", "error");
+      toast(appUiText("Error"), appUiText("Item name and SKU code are required."), "error");
       return;
     }
 
@@ -71,7 +72,7 @@ export function useStationeryItemMutations({
         updated_at: new Date().toISOString(),
       };
       setItems((prev) => prev.map((i) => (i.id === editingItem.id ? updated : i)));
-      toast("Item Updated", `${updated.name} has been updated.`, "success");
+      toast(appUiText("Item Updated"), appUiText("{{value0}} has been updated.", { value0: (updated.name) }), "success");
       logActivity({
         module: "it",
         action: "updated",
@@ -97,7 +98,7 @@ export function useStationeryItemMutations({
         created_at: new Date().toISOString(),
       };
       setItems((prev) => [newItem, ...prev]);
-      toast("Item Created", `${newItem.name} added to supplies catalog.`, "success");
+      toast(appUiText("Item Created"), appUiText("{{value0}} added to supplies catalog.", { value0: (newItem.name) }), "success");
       logActivity({
         module: "it",
         action: "created",
@@ -114,9 +115,9 @@ export function useStationeryItemMutations({
   }, [itemForm, editingItem, targetBranch, actorName, actorRole, setItems]);
 
   const handleDeleteItem = useCallback(async (item: StationeryItem) => {
-    if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
+    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}}?", { value0: (item.name) }))) return;
     setItems((prev) => prev.filter((i) => i.id !== item.id));
-    toast("Item Deleted", `${item.name} has been removed.`, "info");
+    toast(appUiText("Item Deleted"), appUiText("{{value0}} has been removed.", { value0: (item.name) }), "info");
     logActivity({
       module: "it",
       action: "deleted",
@@ -144,7 +145,7 @@ export function useStationeryItemMutations({
       prev.map((i) => (i.id === restockTargetItem.id ? { ...i, stock_quantity: newQty, updated_at: new Date().toISOString() } : i))
     );
 
-    toast("Stock Updated", `Added +${restockQuantity} ${restockTargetItem.unit} to ${restockTargetItem.name}. New Total: ${newQty}`, "success");
+    toast(appUiText("Stock Updated"), appUiText("Added +{{value0}} {{value1}} to {{value2}}. New Total: {{value3}}", { value0: (restockQuantity), value1: (restockTargetItem.unit), value2: (restockTargetItem.name), value3: (newQty) }), "success");
     logActivity({
       module: "it",
       action: "updated",

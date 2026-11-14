@@ -1,8 +1,11 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useEntranceAnimation } from "@/hooks/useEntranceAnimation";
 import type { Candidate } from "../../types";
-import { STAGE_CONFIG, PIPELINE_STAGES } from "../../constants";
-import { initials, formatRelative } from "../../hireUtils";
+import { normalizeStage, formatRelative } from "../../hireUtils";
+import { CandidateAvatar, RatingStars, StageSelect, EmptyState } from "../ui";
 import { CandidateCard } from "./CandidateCard";
 import { EditHiringInfoModal } from "../candidate-detail/EditHiringInfoModal";
 import { CandidateCvPreviewModal } from "../modals/CandidateCvPreviewModal";
@@ -37,8 +40,14 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
   onOpenInterview,
   onOpenImport,
 }: CandidatesTabContentProps) {
+  const $ui = useAppUiText();
   const [hiringInfoCandidate, setHiringInfoCandidate] = useState<Candidate | null>(null);
   const [previewCandidate, setPreviewCandidate] = useState<Candidate | null>(null);
+  const { t } = useTranslation();
+  const entranceRef = useEntranceAnimation(
+    `${viewMode}:${candidates.map((candidate) => candidate.id).join(',')}`,
+    viewMode === 'cards' ? ':scope > article' : 'tbody > tr',
+  );
 
   const handleHiringInfoSaved = (updated: Partial<Candidate>) => {
     if (hiringInfoCandidate) {
@@ -48,162 +57,134 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
 
   if (candidates.length === 0) {
     return (
-      <div className="text-center py-20 bg-white rounded-3xl border border-gray-200/80 shadow-2xs">
-        <div className="w-14 h-14 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
-          <i className="ri-user-search-line" />
-        </div>
-        <h3 className="text-base font-bold text-gray-900">No Candidates Found</h3>
-        <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
-          No applicants match your search query or selected stage filters.
-        </p>
+      <EmptyState
+        icon="ri-user-search-line"
+        title={t("recruitment.candidates.empty.title")}
+        description={t("recruitment.candidates.empty.description")}
+      >
         {canManage && (
-          <div className="flex items-center justify-center gap-2.5 mt-4">
+          <>
             <button
               type="button"
               onClick={onOpenCreate}
-              className="px-4 py-2 bg-[#253C7D] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#1E3064] transition-all cursor-pointer"
+              className="px-3.5 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-sm shadow-sm hover:bg-primary transition-colors cursor-pointer"
             >
-              + Add Candidate
+              {t("recruitment.addCandidate")}
             </button>
             {onOpenImport && (
               <button
                 type="button"
                 onClick={onOpenImport}
-                className="px-4 py-2 bg-white border border-gray-300 text-gray-700 text-xs font-bold rounded-xl shadow-2xs hover:bg-slate-50 transition-all cursor-pointer flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-white border border-input text-foreground text-xs font-semibold rounded-sm shadow-sm hover:bg-accent transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 <i className="ri-upload-cloud-2-line text-sm" />
-                <span>Import Hiring Info</span>
+                {t("recruitment.candidates.empty.import")}
               </button>
             )}
-          </div>
+          </>
         )}
-      </div>
+      </EmptyState>
     );
   }
 
   if (viewMode === "list") {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200/80 overflow-hidden shadow-2xs">
+      <div ref={entranceRef} className="bg-white rounded-sm border border-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-gray-600">
-            <thead className="bg-slate-50/80 text-[10px] font-black text-slate-400 uppercase tracking-wider border-b border-gray-100">
+          <table className="w-full text-left text-[13px] text-foreground">
+            <thead className="bg-muted text-[11px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
               <tr>
-                <th className="px-5 py-3.5">Candidate</th>
-                <th className="px-5 py-3.5">Job Opening</th>
-                <th className="px-5 py-3.5">Recruiter</th>
-                <th className="px-5 py-3.5">Pipeline Stage</th>
-                <th className="px-5 py-3.5">Rating</th>
-                <th className="px-5 py-3.5">Applied</th>
-                <th className="px-5 py-3.5">Resume</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.candidate")}</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.jobOpening")}</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.recruiter")}</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.stage")}</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.rating")}</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.applied")}</th>
+                <th scope="col" className="px-5 py-3">{t("recruitment.table.resume")}</th>
+                <th scope="col" className="px-5 py-3 text-right">{t("recruitment.table.actions")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-              {candidates.map((c) => {
-                const normStage =
-                  c.stage === "applied" ? "cv_received" : c.stage === "interview" ? "hr_interview" : c.stage;
-                const cfg = STAGE_CONFIG[normStage] || STAGE_CONFIG.cv_received;
-                return (
-                  <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      <Link to={`/hire/candidates/${c.id}`} className="flex items-center gap-2.5 group">
-                        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#253C7D] to-[#3B5998] flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs">
-                          {initials(c.full_name)}
+            <tbody className="divide-y divide-border">
+              {candidates.map((c) => (
+                <tr key={c.id} className="hover:bg-accent transition-colors">
+                  <td className="px-5 py-3 whitespace-nowrap">
+                    <Link to={`/hire/candidates/${c.id}`} className="flex items-center gap-3 group">
+                      <CandidateAvatar name={c.full_name} size="sm" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {c.candidate_code && (
+                            <span className="text-[10px] font-mono font-medium text-foreground bg-muted px-1.5 py-px rounded border border-border">
+                              {c.candidate_code}
+                            </span>
+                          )}
+                          <p className="font-semibold text-foreground group-hover:text-primary transition-colors">{c.full_name}</p>
                         </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            {c.candidate_code && (
-                              <span className="text-[9px] font-mono font-bold text-blue-700 bg-blue-50 px-1 py-0.2 rounded border border-blue-200">
-                                {c.candidate_code}
-                              </span>
-                            )}
-                            <p className="font-extrabold text-gray-900 group-hover:text-[#253C7D] transition-colors">{c.full_name}</p>
-                          </div>
-                          <p className="text-[10px] text-gray-400 font-medium">
-                            {c.email} {c.location ? `• ${c.location}` : ""}
-                          </p>
-                        </div>
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap font-bold text-gray-700">{c.job_postings?.title || "Direct"}</td>
-                    <td className="px-5 py-3.5 whitespace-nowrap text-[11px] text-gray-600 font-medium">
-                      {c.assigned_recruiter ? `${c.assigned_recruiter.last_name} ${c.assigned_recruiter.first_name}` : "—"}
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      <select
-                        value={normStage}
-                        onChange={(e) => onUpdateStage(c.id, e.target.value)}
-                        className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase border cursor-pointer focus:outline-none ${cfg.bg} ${cfg.text} ${cfg.border}`}
+                        <p className="text-[11px] text-muted-foreground">
+                          {c.email} {c.location ? $ui("• {{value0}}", { value0: (c.location) }) : ""}
+                        </p>
+                      </div>
+                    </Link>
+                  </td>
+                  <td className="px-5 py-3 whitespace-nowrap font-medium text-foreground">{c.job_postings?.title || $ui("Direct")}</td>
+                  <td className="px-5 py-3 whitespace-nowrap text-xs text-foreground">
+                    {c.assigned_recruiter ? $ui("{{value0}} {{value1}}", { value0: (c.assigned_recruiter.last_name), value1: (c.assigned_recruiter.first_name) }) : "—"}
+                  </td>
+                  <td className="px-5 py-3 whitespace-nowrap">
+                    <StageSelect
+                      value={normalizeStage(c.stage)}
+                      onChange={(next) => onUpdateStage(c.id, next)}
+                      ariaLabel={`Change stage for ${c.full_name}`}
+                    />
+                  </td>
+                  <td className="px-5 py-3 whitespace-nowrap">
+                    <RatingStars value={c.rating || 0} onRate={(r) => onRate(c.id, r)} ariaLabel={`Rate ${c.full_name}`} />
+                  </td>
+                  <td className="px-5 py-3 whitespace-nowrap text-xs text-muted-foreground tabular-nums">{formatRelative(c.applied_at)}</td>
+                  <td className="px-5 py-3 whitespace-nowrap">
+                    {c.resume_url ? (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewCandidate(c)}
+                        className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
-                        {PIPELINE_STAGES.map((st) => (
-                          <option key={st} value={st}>
-                            {STAGE_CONFIG[st]?.label || st}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="flex items-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => onRate(c.id, star)}
-                            className={`text-xs cursor-pointer transition-colors ${
-                              star <= (c.rating || 0) ? "text-amber-400" : "text-gray-200 hover:text-amber-300"
-                            }`}
-                          >
-                            <i className={star <= (c.rating || 0) ? "ri-star-fill" : "ri-star-line"} />
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap text-gray-500 font-semibold text-[11px]">{formatRelative(c.applied_at)}</td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      {c.resume_url ? (
+                        <i className="ri-file-text-line" /> {t("recruitment.table.viewCv")}
+                      </button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3 text-right whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setHiringInfoCandidate(c)}
+                        className="px-2.5 py-1 text-[11px] font-semibold text-primary bg-white hover:bg-accent rounded-sm transition-colors cursor-pointer inline-flex items-center gap-1 border border-border"
+                        title={$ui("Add or Edit 33 Standard Hiring Information Fields")}
+                      >
+                        <i className="ri-file-user-line text-xs" />
+                        {t("recruitment.table.hiringInfo")}
+                      </button>
+                      {c.stage === "hired" && (
                         <button
                           type="button"
-                          onClick={() => setPreviewCandidate(c)}
-                          className="text-xs font-bold text-[#253C7D] hover:underline flex items-center gap-1 cursor-pointer"
+                          onClick={() => onMoveToOnboarding(c)}
+                          className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-sm transition-colors cursor-pointer"
                         >
-                          <i className="ri-file-text-line" /> View CV
+                          {t("recruitment.table.onboarding")}
                         </button>
-                      ) : (
-                        <span className="text-xs text-gray-400">—</span>
                       )}
-                    </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setHiringInfoCandidate(c)}
-                          className="px-2.5 py-1 text-xs font-bold text-[#253C7D] bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer flex items-center gap-1 border border-blue-200/70"
-                          title="Add or Edit 33 Standard Hiring Information Fields"
-                        >
-                          <i className="ri-file-user-line text-xs" />
-                          <span>Hiring Info</span>
-                        </button>
-                        {c.stage === "hired" && (
-                          <button
-                            type="button"
-                            onClick={() => onMoveToOnboarding(c)}
-                            className="px-2.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors cursor-pointer"
-                          >
-                            Onboarding
-                          </button>
-                        )}
-                        <Link
-                          to={`/hire/candidates/${c.id}`}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                          title="View Profile"
-                        >
-                          <i className="ri-arrow-right-line" />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                      <Link
+                        to={`/hire/candidates/${c.id}`}
+                        className="p-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                        title={$ui("View Profile")}
+                        aria-label={$ui("View profile of {{value0}}", { value0: (c.full_name) })}
+                      >
+                        <i className="ri-arrow-right-line" />
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -232,7 +213,7 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div ref={entranceRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {candidates.map((c) => (
           <CandidateCard
             key={c.id}

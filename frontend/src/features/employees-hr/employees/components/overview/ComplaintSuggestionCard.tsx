@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../types";
@@ -23,6 +24,7 @@ export const ComplaintSuggestionCard: React.FC<ComplaintSuggestionCardProps> = (
   employee,
   onCountLoaded,
 }) => {
+  const $ui = useAppUiText();
   const [items, setItems] = useState<FeedbackItem[]>([]);
   const [, setLoading] = useState(true);
 
@@ -70,28 +72,24 @@ export const ComplaintSuggestionCard: React.FC<ComplaintSuggestionCardProps> = (
   const issuingItems = items.filter((i) => i.direction === "issuing");
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-6">
+    <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs space-y-6">
       {/* 1. Receiving Complaints/Suggestions */}
       <div>
-        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-3">
-          RECEIVING COMPLAINTS/SUGGESTIONS
-        </h3>
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("RECEIVING COMPLAINTS/SUGGESTIONS")}</h3>
         {receivingItems.length === 0 ? (
-          <div className="py-2.5 px-4 bg-gray-50/70 dark:bg-slate-800/40 border border-gray-200/80 dark:border-slate-700/80 rounded text-center text-[13px] text-gray-500 dark:text-slate-400">
-            No records found
-          </div>
+          <div className="py-2.5 px-4 bg-muted border border-border rounded text-center text-[13px] text-muted-foreground">{$ui("No records found")}</div>
         ) : (
           <div className="space-y-2">
             {receivingItems.map((item) => (
               <div
                 key={item.id}
-                className="p-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 rounded text-[13px] flex justify-between"
+                className="p-3 bg-muted border border-border rounded text-[13px] flex justify-between"
               >
                 <div>
-                  <span className="font-semibold text-gray-800 dark:text-slate-200">{item.subject}</span>
-                  <p className="text-gray-500 dark:text-slate-400 text-xs mt-0.5">{item.details}</p>
+                  <span className="font-semibold text-foreground">{item.subject}</span>
+                  <p className="text-muted-foreground text-xs mt-0.5">{item.details}</p>
                 </div>
-                <span className="text-xs text-gray-400">{item.date}</span>
+                <span className="text-xs text-muted-foreground">{item.date}</span>
               </div>
             ))}
           </div>
@@ -100,25 +98,21 @@ export const ComplaintSuggestionCard: React.FC<ComplaintSuggestionCardProps> = (
 
       {/* 2. Issuing Complaints/Suggestions */}
       <div>
-        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-3">
-          ISSUING COMPLAINTS/SUGGESTIONS
-        </h3>
+        <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("ISSUING COMPLAINTS/SUGGESTIONS")}</h3>
         {issuingItems.length === 0 ? (
-          <div className="py-2.5 px-4 bg-gray-50/70 dark:bg-slate-800/40 border border-gray-200/80 dark:border-slate-700/80 rounded text-center text-[13px] text-gray-500 dark:text-slate-400">
-            No records found
-          </div>
+          <div className="py-2.5 px-4 bg-muted border border-border rounded text-center text-[13px] text-muted-foreground">{$ui("No records found")}</div>
         ) : (
           <div className="space-y-2">
             {issuingItems.map((item) => (
               <div
                 key={item.id}
-                className="p-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 rounded text-[13px] flex justify-between"
+                className="p-3 bg-muted border border-border rounded text-[13px] flex justify-between"
               >
                 <div>
-                  <span className="font-semibold text-gray-800 dark:text-slate-200">{item.subject}</span>
-                  <p className="text-gray-500 dark:text-slate-400 text-[11px] mt-0.5">{item.details}</p>
+                  <span className="font-semibold text-foreground">{item.subject}</span>
+                  <p className="text-muted-foreground text-[11px] mt-0.5">{item.details}</p>
                 </div>
-                <span className="text-[11px] text-gray-400">{item.date}</span>
+                <span className="text-[11px] text-muted-foreground">{item.date}</span>
               </div>
             ))}
           </div>

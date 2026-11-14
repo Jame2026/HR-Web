@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback } from "react";
 import type { LeaveRequest } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
@@ -46,6 +47,7 @@ export const LeaveTableView = memo(function LeaveTableView({
   onInspectRequest,
   onDeleteRequest,
 }: LeaveTableViewProps) {
+  const $ui = useAppUiText();
 
   const allSelected = requests.length > 0 && selectedIds.size === requests.length;
 
@@ -56,7 +58,7 @@ export const LeaveTableView = memo(function LeaveTableView({
           allSelected={allSelected}
           onSelectAll={onSelectAll}
         />
-        <tbody className="divide-y divide-gray-100 bg-white">
+        <tbody className="divide-y divide-border bg-white">
           {requests.map((r, idx) => {
             const isOwn = r.employee_id === myEmployeeId;
             const canCancel = canUserCancelLeaveRequest({

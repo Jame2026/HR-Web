@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { MissionTypeOption } from "../../types";
@@ -22,6 +23,7 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
   onToggleStatus,
   onDelete,
 }) => {
+  const $ui = useAppUiText();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [coords, setCoords] = React.useState<{ top: number; left: number } | null>(null);
 
@@ -65,7 +67,7 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
           onToggle();
         }}
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-medium shadow-2xs transition-colors cursor-pointer"
-        aria-label="Actions"
+        aria-label={$ui("Actions")}
       >
         <i className="ri-settings-3-line text-xs" />
         <i className="ri-arrow-down-s-fill text-[10px]" />
@@ -81,7 +83,7 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
               top: `${coords.top}px`,
               left: `${coords.left}px`,
             }}
-            className="w-36 rounded-md shadow-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 py-1 z-50 animate-in fade-in-50 text-xs"
+            className="w-36 rounded-md shadow-lg bg-white border border-border py-1 z-50 animate-in fade-in-50 text-xs"
           >
             <button
               type="button"
@@ -89,10 +91,10 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
                 onClose();
                 onEdit(typeItem);
               }}
-              className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer transition-colors"
+              className="w-full text-left px-3.5 py-2 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <i className="ri-edit-line text-slate-400" />
-              <span>Edit</span>
+              <i className="ri-edit-line text-muted-foreground" />
+              <span>{$ui("Edit")}</span>
             </button>
             <button
               type="button"
@@ -100,10 +102,10 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
                 onClose();
                 onToggleStatus(typeItem);
               }}
-              className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer transition-colors"
+              className="w-full text-left px-3.5 py-2 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer transition-colors"
             >
               <i className={isCurrentActive ? "ri-forbid-line text-amber-500" : "ri-checkbox-circle-line text-emerald-500"} />
-              <span>{isCurrentActive ? "Disable" : "Enable"}</span>
+              <span>{isCurrentActive ? $ui("Disable") : $ui("Enable")}</span>
             </button>
             <button
               type="button"
@@ -114,7 +116,7 @@ export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
               className="w-full text-left px-3.5 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
             >
               <i className="ri-delete-bin-line text-rose-500" />
-              <span>Delete</span>
+              <span>{$ui("Delete")}</span>
             </button>
           </div>,
           document.body

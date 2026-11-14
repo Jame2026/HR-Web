@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
@@ -17,8 +18,9 @@ export const OffboardingTab = memo(function OffboardingTab({
   offboardingByReason,
   offboardingByStatus,
 }: OffboardingTabProps) {
+  const $ui = useAppUiText();
   const stats = [
-    { label: "Total Offboarded", value: offboarding.length, color: "bg-gray-50" },
+    { label: "Total Offboarded", value: offboarding.length, color: "bg-muted" },
     { label: "In Progress", value: offboarding.filter((o) => o.status !== "completed").length, color: "bg-amber-50" },
     { label: "Completed", value: offboarding.filter((o) => o.status === "completed").length, color: "bg-green-50" },
     { label: "This Month", value: offboarding.filter((o) => new Date(o.last_day).getMonth() === new Date().getMonth()).length, color: "bg-sky-50" },
@@ -29,14 +31,14 @@ export const OffboardingTab = memo(function OffboardingTab({
       <div className="grid grid-cols-2 gap-4 lg:col-span-2">
         {stats.map((s) => (
           <div key={s.label} className={`${s.color} rounded-xl p-4`}>
-            <p className="text-2xl font-bold text-gray-900">{s.value}</p>
-            <p className="text-[12px] text-gray-500 mt-1">{s.label}</p>
+            <p className="text-2xl font-bold text-foreground">{s.value}</p>
+            <p className="text-[12px] text-muted-foreground mt-1">{$ui(s.label)}</p>
           </div>
         ))}
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Departure Reasons</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Departure Reasons")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -52,8 +54,8 @@ export const OffboardingTab = memo(function OffboardingTab({
         </div>
       </div>
 
-      <div className="border border-gray-100 rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-gray-900 mb-4">Status Breakdown</h3>
+      <div className="border border-border rounded-xl p-5">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Status Breakdown")}</h3>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={offboardingByStatus} layout="vertical">

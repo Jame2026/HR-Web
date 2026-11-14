@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
 interface BranchOption {
@@ -34,18 +35,18 @@ export const TransferFields: React.FC<Props> = ({
   workLocations,
   defaultDepartment,
 }) => {
+  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Target Branch / BU <span className="text-rose-500">*</span>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Target Branch / BU")}<span className="text-rose-500">*</span>
         </label>
         <select
           value={targetBranchId}
           onChange={(e) => onTargetBranchIdChange(e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         >
-          <option value="">Select Destination Branch</option>
+          <option value="">{$ui("Select Destination Branch")}</option>
           {branches.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
@@ -54,15 +55,13 @@ export const TransferFields: React.FC<Props> = ({
         </select>
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Target Work Site / Location
-        </label>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Target Work Site / Location")}</label>
         <select
           value={targetWorkLocationId}
           onChange={(e) => onTargetWorkLocationIdChange(e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         >
-          <option value="">Standard Main Facility</option>
+          <option value="">{$ui("Standard Main Facility")}</option>
           {workLocations
             .filter((loc) => !targetBranchId || loc.branch_id === targetBranchId)
             .map((loc) => (
@@ -73,15 +72,13 @@ export const TransferFields: React.FC<Props> = ({
         </select>
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
-          Target Department
-        </label>
+        <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Target Department")}</label>
         <input
           type="text"
           value={targetDepartment}
-          placeholder={defaultDepartment || "e.g. Operations"}
+          placeholder={defaultDepartment || $ui("e.g. Operations")}
           onChange={(e) => onTargetDepartmentChange(e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-200"
+          className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-white text-foreground"
         />
       </div>
     </div>

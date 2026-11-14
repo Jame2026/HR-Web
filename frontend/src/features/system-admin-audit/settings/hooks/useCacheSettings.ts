@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { settingsAuthHeader } from "../services/authHeader";
 import { toast } from "@/components/Toast";
@@ -80,8 +81,8 @@ export function useCacheSettings(actorName: string) {
 
         setStatus((prev) => ({ ...prev, enabled: nextEnabled }));
         toast(
-          "Cache Updated",
-          `Global Redis caching has been ${nextEnabled ? "enabled" : "disabled"} across all servers.`,
+          appUiText("Cache Updated"),
+          appUiText("Global Redis caching has been {{value0}} across all servers.", { value0: (nextEnabled ? "enabled" : "disabled") }),
           "success"
         );
 
@@ -95,7 +96,7 @@ export function useCacheSettings(actorName: string) {
           description: `Global Redis caching ${nextEnabled ? "enabled" : "disabled"}`,
         });
       } catch (err: any) {
-        toast("Error", err?.message || "Failed to toggle cache.", "error");
+        toast(appUiText("Error"), err?.message || appUiText("Failed to toggle cache."), "error");
       } finally {
         setToggling(false);
       }
@@ -111,8 +112,8 @@ export function useCacheSettings(actorName: string) {
 
       setStatus((prev) => ({ ...prev, l1CachedItems: 0 }));
       toast(
-        "Cache Purged",
-        "Global Redis & In-Memory caches purged successfully across all cluster nodes.",
+        appUiText("Cache Purged"),
+        appUiText("Global Redis & In-Memory caches purged successfully across all cluster nodes."),
         "success"
       );
 
@@ -126,7 +127,7 @@ export function useCacheSettings(actorName: string) {
         description: "Global Redis & Node cache purged by administrator",
       });
     } catch (err: any) {
-      toast("Error", err?.message || "Failed to clear cache.", "error");
+      toast(appUiText("Error"), err?.message || appUiText("Failed to clear cache."), "error");
     } finally {
       setClearing(false);
     }
@@ -140,12 +141,12 @@ export function useCacheSettings(actorName: string) {
 
       setStatus((prev) => ({ ...prev, latencyMs: json.latencyMs }));
       toast(
-        "Benchmark Complete",
-        `Live roundtrip to Cloud Redis: ${json.latencyMs}ms`,
+        appUiText("Benchmark Complete"),
+        appUiText("Live roundtrip to Cloud Redis: {{value0}}ms", { value0: (json.latencyMs) }),
         "success"
       );
     } catch (err: any) {
-      toast("Benchmark Failed", err?.message || "Could not ping Redis.", "error");
+      toast(appUiText("Benchmark Failed"), err?.message || appUiText("Could not ping Redis."), "error");
     } finally {
       setBenchmarking(false);
     }
@@ -159,13 +160,13 @@ export function useCacheSettings(actorName: string) {
         const json = await postTestConnection(authHeader, targetUrl, isTls);
 
         toast(
-          "Connection Verified",
-          `Success! Ping latency: ${json.latencyMs}ms. Ready to save.`,
+          appUiText("Connection Verified"),
+          appUiText("Success! Ping latency: {{value0}}ms. Ready to save.", { value0: (json.latencyMs) }),
           "success"
         );
         return { ok: true, latencyMs: json.latencyMs };
       } catch (err: any) {
-        toast("Connection Failed", err?.message || "Could not connect to Redis.", "error");
+        toast(appUiText("Connection Failed"), err?.message || appUiText("Could not connect to Redis."), "error");
         return { ok: false, error: err?.message };
       } finally {
         setTestingConnection(false);
@@ -182,7 +183,7 @@ export function useCacheSettings(actorName: string) {
         const json = await postUpdateConfig(authHeader, newUrl, isTls);
 
         setConfig({ redisUrl: newUrl, isTls, isCustom: true });
-        toast("Redis Reconnected", json.message || "Configuration saved and active.", "success");
+        toast(appUiText("Redis Reconnected"), json.message || appUiText("Configuration saved and active."), "success");
 
         logActivity({
           module: "settings",
@@ -197,7 +198,7 @@ export function useCacheSettings(actorName: string) {
         await loadStatus();
         return { ok: true };
       } catch (err: any) {
-        toast("Update Failed", err?.message || "Could not save Redis settings.", "error");
+        toast(appUiText("Update Failed"), err?.message || appUiText("Could not save Redis settings."), "error");
         return { ok: false, error: err?.message };
       } finally {
         setSavingConfig(false);

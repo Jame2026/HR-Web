@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -22,7 +23,7 @@ export function useExitReasonTypesMutations(
             display_order: Number(form.display_order) || 0,
           };
           await api.put(`/hr/exit-reason-types/${id}`, updatePayload);
-          toast("Reason Type Updated", "Reason type updated in database", "success");
+          toast(appUiText("Reason Type Updated"), appUiText("Reason type updated in database"), "success");
         } else {
           const insertPayload = {
             name: form.name.trim(),
@@ -33,12 +34,12 @@ export function useExitReasonTypesMutations(
           };
 
           await api.post("/hr/exit-reason-types", insertPayload);
-          toast("Reason Type Added", "New reason type saved to database", "success");
+          toast(appUiText("Reason Type Added"), appUiText("New reason type saved to database"), "success");
         }
         await loadData();
         return true;
       } catch (error: any) {
-        toast("Error", error?.message || "Could not save reason type", "error");
+        toast(appUiText("Error"), error?.message || appUiText("Could not save reason type"), "error");
         await loadData();
         return false;
       } finally {
@@ -54,8 +55,8 @@ export function useExitReasonTypesMutations(
       try {
         await api.put(`/hr/exit-reason-types/${item.id}`, { status: nextStatus });
         await loadData();
-        toast("Status Updated", `Reason type is now ${nextStatus}`, "success");
-      } catch (error: any) { toast("Error", error?.message || "Could not update reason type", "error"); }
+        toast(appUiText("Status Updated"), appUiText("Reason type is now {{value0}}", { value0: (nextStatus) }), "success");
+      } catch (error: any) { toast(appUiText("Error"), error?.message || appUiText("Could not update reason type"), "error"); }
     },
     [loadData]
   );
@@ -65,8 +66,8 @@ export function useExitReasonTypesMutations(
       try {
         await api.delete(`/hr/exit-reason-types/${id}`);
         await loadData();
-        toast("Reason Type Deleted", "Reason type deleted from database", "success");
-      } catch (error: any) { toast("Error", error?.message || "Could not delete reason type", "error"); }
+        toast(appUiText("Reason Type Deleted"), appUiText("Reason type deleted from database"), "success");
+      } catch (error: any) { toast(appUiText("Error"), error?.message || appUiText("Could not delete reason type"), "error"); }
     },
     [loadData]
   );

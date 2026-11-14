@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -14,7 +15,7 @@ export function useEmployeeFields() {
       setFields(data);
     } catch (err: any) {
       console.error("Failed to load employee fields:", err);
-      toast("Error", "Could not load employee fields", "error");
+      toast(appUiText("Error"), appUiText("Could not load employee fields"), "error");
     } finally {
       setLoading(false);
     }
@@ -31,9 +32,9 @@ export function useEmployeeFields() {
       setFields((prev) =>
         prev.map((f) => (f.id === id ? { ...f, is_required: next } : f))
       );
-      toast("Updated", `Field requirement updated`, "success");
+      toast(appUiText("Updated"), appUiText("Field requirement updated"), "success");
     } catch (err: any) {
-      toast("Error", err.message || "Failed to update field", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to update field"), "error");
     }
   }, []);
 
@@ -44,9 +45,9 @@ export function useEmployeeFields() {
       setFields((prev) =>
         prev.map((f) => (f.id === id ? { ...f, is_enabled: next } : f))
       );
-      toast("Updated", `Field visibility updated`, "success");
+      toast(appUiText("Updated"), appUiText("Field visibility updated"), "success");
     } catch (err: any) {
-      toast("Error", err.message || "Failed to update field", "error");
+      toast(appUiText("Error"), err.message || appUiText("Failed to update field"), "error");
     }
   }, []);
 

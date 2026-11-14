@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CourseFormState, MeetingRoomOption, Branch } from "../../types";
 import type { LocationType } from "./courseModalUtils";
@@ -20,42 +21,43 @@ export const CourseScheduleSection = memo(function CourseScheduleSection({
   meetingRooms,
   branches,
 }: CourseScheduleSectionProps) {
+  const $ui = useAppUiText();
   return (
     <div className="p-4 sm:p-5 bg-gradient-to-br from-blue-50/70 to-indigo-50/40 rounded-2xl border border-blue-100/90 space-y-4 shadow-2xs">
-      <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#253C7D]">
-        <div className="w-7 h-7 rounded-lg bg-[#253C7D] text-white flex items-center justify-center text-sm shadow-xs">
+      <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-primary">
+        <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm shadow-xs">
           <i className="ri-calendar-event-line" />
         </div>
-        <span>Specific Date, Time &amp; Room Location</span>
+        <span>{$ui("Specific Date, Time & Room Location")}</span>
       </div>
 
       {/* Date and Time Pickers */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label className="block font-bold text-gray-700 text-xs mb-1">Session Date</label>
+          <label className="block font-bold text-foreground text-xs mb-1">{$ui("Session Date")}</label>
           <input
             type="date"
             value={form.scheduled_date}
             onChange={(e) => setForm((prev) => ({ ...prev, scheduled_date: e.target.value }))}
-            className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#253C7D] shadow-2xs"
+            className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:border-primary shadow-2xs"
           />
         </div>
         <div>
-          <label className="block font-bold text-gray-700 text-xs mb-1">Start Time</label>
+          <label className="block font-bold text-foreground text-xs mb-1">{$ui("Start Time")}</label>
           <input
             type="time"
             value={form.start_time}
             onChange={(e) => setForm((prev) => ({ ...prev, start_time: e.target.value }))}
-            className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#253C7D] shadow-2xs"
+            className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:border-primary shadow-2xs"
           />
         </div>
         <div>
-          <label className="block font-bold text-gray-700 text-xs mb-1">End Time</label>
+          <label className="block font-bold text-foreground text-xs mb-1">{$ui("End Time")}</label>
           <input
             type="time"
             value={form.end_time}
             onChange={(e) => setForm((prev) => ({ ...prev, end_time: e.target.value }))}
-            className="w-full px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#253C7D] shadow-2xs"
+            className="w-full px-3.5 py-2 bg-white border border-border rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:border-primary shadow-2xs"
           />
         </div>
       </div>

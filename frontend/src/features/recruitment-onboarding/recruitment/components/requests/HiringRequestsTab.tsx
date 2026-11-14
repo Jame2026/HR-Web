@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { HiringRequest } from "../../types";
@@ -53,6 +54,7 @@ export const HiringRequestsTab = memo(function HiringRequestsTab({
   onDeleteRequest,
   onAssignHrOfficer,
 }: HiringRequestsTabProps) {
+  const $ui = useAppUiText();
   const [searchParams] = useSearchParams();
   const highlightId = searchParams.get("highlight");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -180,10 +182,10 @@ export const HiringRequestsTab = memo(function HiringRequestsTab({
           ))}
 
           {filtered.length === 0 && (
-            <div className="bg-white rounded-3xl border border-gray-200/80 p-12 text-center text-gray-400">
+            <div className="bg-white rounded-sm border border-border p-12 text-center text-muted-foreground">
               <i className="ri-file-list-3-line text-4xl mb-2 block text-gray-300" />
-              <p className="text-sm font-bold text-gray-700">No hiring requisitions found</p>
-              <p className="text-xs text-gray-400 mt-1">There are no employee requests matching your filter criteria.</p>
+              <p className="text-sm font-bold text-foreground">{$ui("No hiring requisitions found")}</p>
+              <p className="text-xs text-muted-foreground mt-1">{$ui("There are no employee requests matching your filter criteria.")}</p>
             </div>
           )}
         </div>

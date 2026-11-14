@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { Employee, TreeNode } from "../types";
 import { buildTree, subtreeMatchesFilters } from "../orgChartUtils";
@@ -67,29 +68,29 @@ export function useOrgChartTree(
 
     if (parentIds.size === 0) {
       toast(
-        "Hierarchy Info",
-        "All employee cards are already shown at top level. Assign managers in Directory List to build reporting teams.",
+        appUiText("Hierarchy Info"),
+        appUiText("All employee cards are already shown at top level. Assign managers in Directory List to build reporting teams."),
         "info"
       );
       return;
     }
 
     setExpandedIds(parentIds);
-    toast("Organization Chart", `Expanded all ${parentIds.size} team${parentIds.size > 1 ? "s" : ""}.`, "success");
+    toast(appUiText("Organization Chart"), appUiText("Expanded all {{value0}} team{{value1}}.", { value0: (parentIds.size), value1: (parentIds.size > 1 ? "s" : "") }), "success");
   }, [employees]);
 
   const collapseAll = useCallback(() => {
     if (!hasExpandableNodes) {
       toast(
-        "Hierarchy Info",
-        "No subordinate reporting branches to collapse. All employees are already at top level.",
+        appUiText("Hierarchy Info"),
+        appUiText("No subordinate reporting branches to collapse. All employees are already at top level."),
         "info"
       );
       return;
     }
 
     setExpandedIds(new Set());
-    toast("Organization Chart", "Collapsed all subordinate branches.", "success");
+    toast(appUiText("Organization Chart"), appUiText("Collapsed all subordinate branches."), "success");
   }, [hasExpandableNodes]);
 
   return {

@@ -1,3 +1,5 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useRef, useState } from "react";
 import type { Employee, EmployeeNssfInfo } from "../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
@@ -15,6 +17,7 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
   nssf,
   onUpdateAttachments,
 }) => {
+  const $ui = useAppUiText();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -43,9 +46,9 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
       await updateEmployee(employee.id, { hiring_info: hiringInfo });
 
       onUpdateAttachments(updated);
-      toast("Stored to AWS S3", `Uploaded ${files.length} document(s).`, "success");
+      toast(appUiText("Stored to AWS S3"), appUiText("Uploaded {{value0}} document(s).", { value0: (files.length) }), "success");
     } catch (err: any) {
-      toast("Upload Failed", err.message || "Failed to upload document", "error");
+      toast(appUiText("Upload Failed"), err.message || appUiText("Failed to upload document"), "error");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -63,7 +66,7 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
     await updateEmployee(employee.id, { hiring_info: hiringInfo });
 
     onUpdateAttachments(updated);
-    toast("Attachment Removed", "Document removed from NSSF records.", "info");
+    toast(appUiText("Attachment Removed"), appUiText("Document removed from NSSF records."), "info");
   };
 
   const formatSize = (bytes?: number) => {
@@ -74,21 +77,17 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
   };
 
   return (
-    <div className="pt-5 border-t border-slate-100 space-y-3">
-      <h3 className="text-xs font-black text-[#253C7D] uppercase tracking-wider">
-        ATTACHMENT INFO
-      </h3>
+    <div className="pt-5 border-t border-border space-y-3">
+      <h3 className="text-xs font-black text-primary uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h3>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-y-3 text-xs items-start">
-        <div className="md:col-span-3 text-slate-500 font-medium pt-1">
-          Attachment
-        </div>
+        <div className="md:col-span-3 text-muted-foreground font-medium pt-1">{$ui("Attachment")}</div>
 
         <div className="md:col-span-9 space-y-3">
           {/* Dropzone with AWS S3 integration */}
           <div
             onClick={() => !uploading && fileInputRef.current?.click()}
-            className="border border-dashed border-slate-300 hover:border-[#253C7D] rounded-lg p-3 text-center cursor-pointer bg-slate-50/50 hover:bg-slate-50 transition-colors"
+            className="border border-dashed border-input hover:border-primary rounded-lg p-3 text-center cursor-pointer bg-muted hover:bg-accent transition-colors"
           >
             <input
               ref={fileInputRef}
@@ -97,16 +96,13 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
               className="hidden"
               onChange={(e) => handleFiles(e.target.files)}
             />
-            <span className="text-xs text-slate-600">
+            <span className="text-xs text-foreground">
               {uploading ? (
-                <span className="text-[#253C7D] font-bold animate-pulse">
-                  Uploading to AWS S3...
-                </span>
+                <span className="text-primary font-bold animate-pulse">{$ui("Uploading to AWS S3...")}</span>
               ) : (
                 <>
-                  <i className="ri-upload-cloud-line text-slate-400 mr-1.5" />
-                  Drop file here or{" "}
-                  <span className="text-blue-600 underline font-semibold">Browse</span>
+                  <i className="ri-upload-cloud-line text-muted-foreground mr-1.5" />{$ui("Drop file here or")}{" "}
+                  <span className="text-blue-600 underline font-semibold">{$ui("Browse")}</span>
                 </>
               )}
             </span>
@@ -119,31 +115,31 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
                 <div key={idx} className="space-y-1 group">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 min-w-0">
-                      <i className="ri-file-text-line text-slate-700 text-sm shrink-0" />
+                      <i className="ri-file-text-line text-foreground text-sm shrink-0" />
                       {file.url ? (
                         <a
                           href={file.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="truncate font-medium text-slate-800 hover:text-blue-600 hover:underline"
+                          className="truncate font-medium text-foreground hover:text-blue-600 hover:underline"
                         >
                           {file.name}
                         </a>
                       ) : (
-                        <span className="truncate font-medium text-slate-800">
+                        <span className="truncate font-medium text-foreground">
                           {file.name}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-slate-500 text-[11px]">
+                      <span className="text-muted-foreground text-[11px]">
                         {formatSize(file.size)}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleRemove(idx)}
-                        className="text-slate-400 hover:text-rose-600 font-bold transition-colors cursor-pointer text-xs"
-                        title="Remove file"
+                        className="text-muted-foreground hover:text-rose-600 font-bold transition-colors cursor-pointer text-xs"
+                        title={$ui("Remove file")}
                       >
                         ✕
                       </button>

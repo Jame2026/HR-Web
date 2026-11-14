@@ -1,3 +1,4 @@
+import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { asResult } from "@/shared/api/recordLookups";
@@ -63,7 +64,7 @@ export function useAuditLogs() {
 
   /** Audit entries are permanent; the server offers no delete, so this intentionally does nothing. */
   const deleteLogs = useCallback(async (ids: string[]) => {
-    if (ids.length) toast("Not Allowed", "Audit log entries are permanent and cannot be deleted.", "info");
+    if (ids.length) toast(appUiText("Not Allowed"), appUiText("Audit log entries are permanent and cannot be deleted."), "info");
   }, []);
 
   return {

@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Tool, ToolAssignment, ToolUsage } from "../../types";
@@ -22,27 +23,28 @@ export const ToolsTableView = memo(function ToolsTableView({
   onOpenAssign,
   onToggleStatus,
 }: ToolsTableViewProps) {
+  const $ui = useAppUiText();
   if (tools.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-2xs">
+      <div className="bg-white rounded-2xl border border-border p-12 text-center shadow-2xs">
         <i className="ri-tools-line text-4xl text-gray-300 mb-2" />
-        <p className="text-sm font-semibold text-gray-700">No tools match your filter</p>
+        <p className="text-sm font-semibold text-foreground">{$ui("No tools match your filter")}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-2xs">
+    <div className="bg-white rounded-2xl border border-border overflow-hidden shadow-2xs">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-              <th className="px-4 py-3">Tool</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Assigned Staff</th>
-              <th className="px-4 py-3">Usage Events</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+            <tr className="bg-muted border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
+              <th className="px-4 py-3">{$ui("Tool")}</th>
+              <th className="px-4 py-3">{$ui("Category")}</th>
+              <th className="px-4 py-3">{$ui("Status")}</th>
+              <th className="px-4 py-3">{$ui("Assigned Staff")}</th>
+              <th className="px-4 py-3">{$ui("Usage Events")}</th>
+              <th className="px-4 py-3 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -53,15 +55,15 @@ export const ToolsTableView = memo(function ToolsTableView({
               const route = TOOL_ROUTES[tool.name] || "/";
 
               return (
-                <tr key={tool.id} className="hover:bg-slate-50/80 transition-colors">
+                <tr key={tool.id} className="hover:bg-accent transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#253C7D]/10 text-[#253C7D] flex items-center justify-center text-base shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-base shrink-0">
                         <i className={tool.icon || "ri-tools-line"} />
                       </div>
                       <div>
-                        <p className="font-bold text-gray-900">{tool.name}</p>
-                        <p className="text-[11px] text-gray-400 truncate max-w-xs">{tool.description}</p>
+                        <p className="font-bold text-foreground">{tool.name}</p>
+                        <p className="text-[11px] text-muted-foreground truncate max-w-xs">{tool.description}</p>
                       </div>
                     </div>
                   </td>
@@ -71,7 +73,7 @@ export const ToolsTableView = memo(function ToolsTableView({
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${catStyle.bg} ${catStyle.color} border ${catStyle.border}`}
                     >
                       <i className={catStyle.icon} />
-                      {catStyle.label}
+                      {$ui(catStyle.label)}
                     </span>
                   </td>
 
@@ -80,7 +82,7 @@ export const ToolsTableView = memo(function ToolsTableView({
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
                         tool.status === "active"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                          : "bg-gray-100 text-gray-600 border border-gray-200/60"
+                          : "bg-muted text-foreground border border-border"
                       }`}
                     >
                       <span
@@ -95,37 +97,33 @@ export const ToolsTableView = memo(function ToolsTableView({
                   <td className="px-4 py-3 whitespace-nowrap">
                     <button
                       onClick={() => onSelect(tool)}
-                      className="font-medium text-gray-700 hover:text-[#253C7D] cursor-pointer"
+                      className="font-medium text-foreground hover:text-primary cursor-pointer"
                     >
-                      {assignedCount} members
-                    </button>
+                      {assignedCount}{$ui("members")}</button>
                   </td>
 
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-500">
-                    {usageCount} invocations
-                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                    {usageCount}{$ui("invocations")}</td>
 
                   <td className="px-4 py-3 whitespace-nowrap text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <Link
                         to={route}
-                        className="px-2.5 py-1 bg-[#253C7D] text-white rounded-lg font-semibold hover:bg-[#1F336A] transition-colors"
-                      >
-                        Launch
-                      </Link>
+                        className="px-2.5 py-1 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-[#1F336A] transition-colors"
+                      >{$ui("Launch")}</Link>
                       {canManage && (
                         <button
                           onClick={() => onOpenAssign(tool)}
-                          title="Grant access"
-                          className="p-1 text-gray-400 hover:text-[#253C7D] hover:bg-gray-100 rounded-lg cursor-pointer"
+                          title={$ui("Grant access")}
+                          className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded-lg cursor-pointer"
                         >
                           <i className="ri-user-add-line text-sm" />
                         </button>
                       )}
                       <button
                         onClick={() => onSelect(tool)}
-                        title="Details"
-                        className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg cursor-pointer"
+                        title={$ui("Details")}
+                        className="p-1 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg cursor-pointer"
                       >
                         <i className="ri-information-line text-sm" />
                       </button>

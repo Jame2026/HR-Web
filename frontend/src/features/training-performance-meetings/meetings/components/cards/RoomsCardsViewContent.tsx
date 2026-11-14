@@ -1,3 +1,4 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { MeetingRoom, Booking } from "../../types";
 import { RoomCard } from "./RoomCard";
@@ -34,18 +35,19 @@ export const RoomsCardsViewContent = memo(function RoomsCardsViewContent({
   onResetFilters,
   totalRoomsCount = 0,
 }: RoomsCardsViewContentProps) {
+  const $ui = useAppUiText();
   if (rooms.length === 0) {
     const isFilteredOut = totalRoomsCount > 0;
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 text-center shadow-2xs">
-        <div className="w-14 h-14 bg-sky-50 dark:bg-sky-950/50 text-[#253C7D] dark:text-sky-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3 shadow-2xs">
+      <div className="bg-white rounded-3xl border border-border p-8 sm:p-12 text-center shadow-2xs">
+        <div className="w-14 h-14 bg-sky-50 dark:bg-sky-950/50 text-primary dark:text-sky-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3 shadow-2xs">
           <i className="ri-door-open-line" />
         </div>
-        <h3 className="font-bold text-base text-slate-900 dark:text-white">No Meeting Rooms Found</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+        <h3 className="font-bold text-base text-foreground">{$ui("No Meeting Rooms Found")}</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
           {isFilteredOut
-            ? "No rooms match your current filter criteria. Try resetting your search or floor filters."
-            : "No meeting rooms registered yet. Create your first conference room to get started."}
+            ? $ui("No rooms match your current filter criteria. Try resetting your search or floor filters.")
+            : $ui("No meeting rooms registered yet. Create your first conference room to get started.")}
         </p>
 
         <div className="flex items-center justify-center gap-3 mt-5">
@@ -53,20 +55,18 @@ export const RoomsCardsViewContent = memo(function RoomsCardsViewContent({
             <button
               type="button"
               onClick={onResetFilters}
-              className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all cursor-pointer"
-            >
-              Reset Filters
-            </button>
+              className="px-4 py-2 bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground text-xs font-bold rounded-xl transition-all cursor-pointer"
+            >{$ui("Reset Filters")}</button>
           )}
 
           {canManageRooms && onCreateRoom && (
             <button
               type="button"
               onClick={onCreateRoom}
-              className="px-4 py-2 bg-[#253C7D] hover:bg-[#1E3064] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
               <i className="ri-add-circle-line text-sm" />
-              <span>Create New Room</span>
+              <span>{$ui("Create New Room")}</span>
             </button>
           )}
         </div>
