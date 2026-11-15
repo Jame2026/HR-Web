@@ -46,7 +46,7 @@ function LayoutContent() {
     return <NotInDirectoryScreen />;
   }
 
-  const sidebarWidth = collapsed ? 64 : 260;
+  const sidebarWidth = collapsed ? 72 : 280;
 
   return (
     <div className="flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">

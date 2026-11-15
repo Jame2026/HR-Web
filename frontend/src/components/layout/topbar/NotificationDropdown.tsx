@@ -55,12 +55,13 @@ const NotificationDropdown = memo(function NotificationDropdown({
     <div className="relative" ref={containerRef}>
       <button
         id="topbar-notif-btn"
+        type="button"
         onClick={handleButtonClick}
-        className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors relative cursor-pointer text-foreground"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition-[background-color,transform] duration-200 hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
         aria-label={tx("Notifications")}
         aria-expanded={open}
       >
-        <AppIcon className="ri-notification-3-line text-lg" />
+        <AppIcon aria-hidden="true" className="ri-notification-3-line text-[22px]" />
         {unreadCount > 0 && (
           <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-2xs">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -69,7 +70,7 @@ const NotificationDropdown = memo(function NotificationDropdown({
       </button>
 
       {open && (
-        <div data-motion="popover" className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-border overflow-hidden z-50">
+        <div data-motion="popover" className="absolute right-0 top-full mt-2 w-80 bg-popover text-popover-foreground rounded-2xl shadow-2xl border border-border overflow-hidden z-50">
           {/* Header */}
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
             <span className="text-[13px] font-bold text-foreground">{tx("Notifications")}</span>

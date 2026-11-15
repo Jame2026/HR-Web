@@ -1,4 +1,5 @@
 export const loadAdminPage = () => import("./admin/page");
+export const loadPreferencesPage = () => import("./settings/PreferencesPage");
 export const loadSettingsPage = () => import("./settings/page");
 export const loadRecycleBinPage = () => import("./recycle-bin/page");
 export const loadAuditPage = () => import("./audit/page");

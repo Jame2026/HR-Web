@@ -6,7 +6,7 @@ export const PERMISSION_COLUMNS = [
 ];
 
 export const SETTINGS_SECTIONS = [
-  { key: "appearance", label: "Appearance", icon: "ri-palette-line" },
+  { key: "appearance", label: "Appearance & Language", icon: "ri-palette-line" },
   { key: "notifications", label: "Notifications", icon: "ri-notification-3-line" },
   { key: "otp_rate_limit", label: "OTP Limits", icon: "ri-shield-keyhole-line" },
   { key: "password_reset_limit", label: "Reset Password", icon: "ri-key-2-line" },

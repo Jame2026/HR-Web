@@ -1,4 +1,9 @@
 export default {
+  "ui.Language": "Language",
+  "ui.Search now": "Search now",
+  "ui.Choose your language and display mode for this browser.": "Choose your language and display mode for this browser.",
+  "ui.Appearance & Language": "Appearance & Language",
+  "ui.Manage browser preferences and system configuration.": "Manage browser preferences and system configuration.",
   "ui.More": "More",
   "ui.Branch / BU": "Branch / BU",
   "ui.Checked In": "Checked In",

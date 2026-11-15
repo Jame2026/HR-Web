@@ -40,7 +40,7 @@ export default function Settings() {
     <div className="p-6 lg:p-10 min-h-screen bg-white transition-colors">
       <div className="mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-[#1A1A1A] dark:text-slate-100">{$ui("System Settings")}</h1>
-        <p className="text-[13px] text-muted-foreground mt-1">{$ui("Configure HR platform preferences — all changes are saved to the database")}</p>
+        <p className="text-[13px] text-muted-foreground mt-1">{$ui("Manage browser preferences and system configuration.")}</p>
       </div>
 
       <SettingsNav active={section} onChange={setSection} />

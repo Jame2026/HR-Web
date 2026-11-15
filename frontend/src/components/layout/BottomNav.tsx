@@ -1,12 +1,14 @@
 import type { CSSProperties } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useMobileNavGesture } from "./useMobileNavGesture";
 import { usePermissions } from "@/features/auth";
 
 export default function BottomNav() {
   const tx = useUiText();
   const location = useLocation();
+  const navigate = useNavigate();
   const { can } = usePermissions();
   const currentTab = new URLSearchParams(location.search).get("tab");
 
@@ -52,23 +54,31 @@ export default function BottomNav() {
       active: location.pathname.startsWith("/payroll") || (location.pathname === "/self-service" && currentTab === "payslips"),
     },
   ].filter((item) => item.visible);
-  const activeIndex = items.findIndex((item) => item.active);
+  const openMore = () => window.dispatchEvent(new CustomEvent("toggle-mobile-drawer"));
+  const { preview, position, handlers } = useMobileNavGesture(items.length + 1, (index) => {
+    const item = items[index];
+    if (item) navigate(item.path);
+    else openMore();
+  });
 
   return (
     <div className="mobile-bottom-nav mobile-glass-dock">
       <nav
         className="mobile-glass-nav"
         aria-label={tx("Mobile Navigation")}
-        style={{ "--glass-count": items.length + 1, "--glass-active": Math.max(0, activeIndex) } as CSSProperties}
+        data-interacting={preview !== null}
+        {...handlers}
+        style={{ "--glass-count": items.length + 1, "--glass-active": position } as CSSProperties}
       >
-        <span aria-hidden="true" className="mobile-glass-selection" data-visible={activeIndex >= 0} />
-        {items.map((item) => (
+        <span aria-hidden="true" className="mobile-glass-selection" data-visible={preview !== null} />
+        {items.map((item, index) => (
           <Link
             key={item.id}
             to={item.path}
             aria-label={tx(item.label)}
             title={tx(item.label)}
             aria-current={item.active ? "page" : undefined}
+            data-preview={preview?.index === index}
             className="mobile-glass-item"
           >
             <AppIcon aria-hidden="true" className={`${item.active ? item.activeIcon : item.icon} mobile-glass-icon`} />
@@ -79,9 +89,10 @@ export default function BottomNav() {
           type="button"
           id="mobile-menu-trigger"
           aria-haspopup="dialog"
-          onClick={() => window.dispatchEvent(new CustomEvent("toggle-mobile-drawer"))}
+          onClick={openMore}
           aria-label={tx("More Apps & Modules")}
           title={tx("More Apps & Modules")}
+          data-preview={preview?.index === items.length}
           className="mobile-glass-item"
         >
           <AppIcon aria-hidden="true" className="ri-apps-2-line mobile-glass-icon" />

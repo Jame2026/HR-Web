@@ -1,29 +1,35 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
-import { Link, useLocation } from "react-router-dom";
-import { useState, useCallback } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useSidebar } from "./SidebarContext";
 import { useAuth, isBootstrapAdminEmail, usePermissions } from "@/features/auth";
 import { useUnreadNotifications } from "@/features/notifications-announcements";
 import { DRAWER_GROUPS as navGroups } from "./topbar/constants";
 import { NavItem } from "./sidebar/NavItem";
+import { SidebarFooter } from "./sidebar/SidebarFooter";
+import { useMyEmployee } from "@/hooks/useMyEmployee";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { useSidebarHover } from "./sidebar/useSidebarHover";
 
 export default function Sidebar() {
-  const $ui = useAppUiText();
   const tx = useUiText();
   const location = useLocation();
-  const { collapsed } = useSidebar();
-  const { user } = useAuth();
+  const { collapsed, toggle } = useSidebar();
+  const { user, logout } = useAuth();
+  const { employee } = useMyEmployee();
+  const navigate = useNavigate();
   const { can, isAdmin, isBranchAdmin } = usePermissions();
   const canOpenRecycleBin = isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email);
-  const [hovered, setHovered] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const { hovered, ...hoverHandlers } = useSidebarHover();
   const { unreadCount } = useUnreadNotifications();
 
   const visibleGroups = navGroups
     .map((g) => ({
       ...g,
       items: g.items
+        .filter((item) => item.module !== "notifications")
         .map((i) => {
           if (i.children) {
             const allowed = i.children.filter((c) => can(c.module || i.module));
@@ -55,80 +61,47 @@ export default function Sidebar() {
     .filter((g) => g.items.length > 0);
 
   const isExpanded = !collapsed || hovered;
-  const handleMouseEnter = useCallback(() => setHovered(true), []);
-  const handleMouseLeave = useCallback(() => setHovered(false), []);
-
-  const activeClass = "bg-accent text-accent-foreground ring-1 ring-primary/10 font-semibold";
-  const inactiveClass = "text-muted-foreground hover:bg-accent hover:text-foreground";
-  const tooltipClass = "absolute left-full ml-3 px-2.5 py-1 bg-gray-800 text-white text-[11px] rounded-sm opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity shadow-lg border border-gray-700";
-  const borderClass = "border-border";
+  const displayName = employee?.display_name?.trim() || employee?.full_name?.trim() ||
+    (employee ? formatKhmerFullName(employee) : "") || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   return (
     <aside
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className={`desktop-sidebar flex flex-col h-screen fixed left-0 top-0 z-50 transition-all duration-300 ease-in-out bg-card border-r shadow-[1px_0_12px_-8px_hsl(var(--foreground)/0.15)] ${borderClass} ${isExpanded ? "w-[260px]" : "w-[64px]"}`}
+      id="workspace-sidebar"
+      className="desktop-sidebar workspace-sidebar"
+      data-expanded={isExpanded}
+      aria-label={tx("Workspace")}
+      {...hoverHandlers}
     >
-      {/* Logo */}
-      <div className={`flex items-center shrink-0 transition-all duration-300 ${isExpanded ? "justify-start px-5 pt-6 pb-4" : "justify-center pt-5 pb-3"}`}>
-        <Link to="/self-service" className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-lg p-0.5 flex items-center justify-center shadow-xs border border-border shrink-0 bg-card">
-            <img src="/logo-mark.png" alt="HRM_OPS Logo" className="w-full h-full object-contain" />
-          </div>
-          {isExpanded && (
-            <span className="text-[13px] font-semibold tracking-wide whitespace-nowrap text-card-foreground">
-              HRM<span className="ml-1 font-normal text-muted-foreground">{tx("Workspace")}</span>
-            </span>
-          )}
+      <button type="button" className="sidebar-edge-toggle" onClick={toggle} aria-expanded={isExpanded} aria-controls="sidebar-navigation" aria-label={tx(collapsed ? "Expand sidebar" : "Collapse sidebar")} title={tx(collapsed ? "Expand sidebar" : "Collapse sidebar")}>
+        <AppIcon aria-hidden="true" className={`${collapsed ? "ri-arrow-right-s-line" : "ri-arrow-left-s-line"} text-lg`} />
+      </button>
+      <div className="sidebar-brand">
+        <Link to="/self-service" aria-label={tx("Self-Service")} className="sidebar-brand-link">
+          <img src="/logo-mark.png" alt="HRM_OPS" />
+          {isExpanded && <span>HRM <span className="font-normal text-muted-foreground">{tx("Workspace")}</span></span>}
         </Link>
       </div>
-
-      {/* Nav */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden py-2 space-y-5 min-h-0">
+      <nav id="sidebar-navigation" className="sidebar-navigation" aria-label={tx("Workspace")}>
         {visibleGroups.map((group) => (
-          <div key={tx(group.label)}>
-            {isExpanded && (
-              <span className="text-xs font-medium uppercase tracking-wider px-4 mb-1.5 block text-muted-foreground">
-                {tx(group.label)}
-              </span>
-            )}
-            <div className="space-y-0.5">
-              {group.items.map((item) => (
-                <NavItem
-                  key={item.path}
-                  item={item}
-                  location={location}
-                  isExpanded={isExpanded}
-                  activeClass={activeClass}
-                  inactiveClass={inactiveClass}
-                  tooltipClass={tooltipClass}
-                  unreadCount={unreadCount}
-                />
-              ))}
+          <div className="sidebar-nav-group" key={group.label}>
+            {isExpanded && <p className="sidebar-group-label">{tx(group.label)}</p>}
+            <div className="sidebar-nav-rows">
+              {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded={isExpanded} unreadCount={unreadCount} />)}
             </div>
           </div>
         ))}
-
-        {/* Recycle Bin */}
-        {canOpenRecycleBin && (
-          <div className="mx-2">
-            <Link
-              to="/recycle-bin"
-              className={`flex items-center rounded-sm transition-colors duration-150 group relative px-3 py-2 select-none ${
-                location.pathname === "/recycle-bin" ? activeClass : inactiveClass
-              }`}
-            >
-              <div className="w-5 h-5 flex items-center justify-center shrink-0">
-                <AppIcon className="ri-delete-bin-6-line text-lg w-5 h-5 flex items-center justify-center" />
-              </div>
-              {isExpanded && <span className="text-[13px] ml-3 whitespace-nowrap truncate">{tx("Recycle Bin")}</span>}
-              {!isExpanded && <span className={tooltipClass}>{tx("Recycle Bin")}</span>}
-            </Link>
-          </div>
-        )}
-      </div>
-
-
+        {canOpenRecycleBin && <NavItem item={{ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" }} location={location} isExpanded={isExpanded} unreadCount={0} />}
+      </nav>
+      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={employee?.avatar_url} userEmail={user?.email} canNotifications={can("notifications")} unreadCount={unreadCount} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
     </aside>
   );
 }

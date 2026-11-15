@@ -53,6 +53,7 @@ const ComplaintsPage = lazy(() => import("@/features/employees-hr/complaints/pag
 const OrgChart = lazy(() => import("@/features/organization/orgchart/page"));
 const Tools = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ToolsPage })));
 const Benefits = lazy(() => import("@/features/payroll-finance/benefits/page"));
+const Preferences = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadPreferencesPage()));
 const Settings = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadSettingsPage()));
 const UnityApps = lazy(() => import("@/features/organization/unity/page"));
 const Branches = lazy(() => import("@/features/organization/branches/page"));
@@ -127,6 +128,7 @@ const routes: RouteObject[] = [
       { path: "tools", element: mod("tools", <Tools />) },
       { path: "benefits", element: mod("benefits", <Benefits />) },
       { path: "settings", element: mod("settings", <Settings />) },
+      { path: "settings/preferences", element: <Suspense fallback={fallback}><PageTransition><Preferences /></PageTransition></Suspense> },
       { path: "unity-apps", element: mod("unity-apps", <UnityApps />) },
       { path: "branches", element: mod("branches", <Branches />) },
       { path: "notifications", element: mod("notifications", <Notifications />) },

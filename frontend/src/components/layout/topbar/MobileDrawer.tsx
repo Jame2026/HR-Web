@@ -1,14 +1,13 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import React, { memo, useRef, useState, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/shared/components/ui/button";
-import { Link, useLocation } from "react-router-dom";
-import { useTheme } from "@/app/providers/ThemeContext";
+import { useLocation } from "react-router-dom";
 import { useBranchScope } from "@/context/BranchContext";
+import { NavItem } from "../sidebar/NavItem";
+import { SidebarFooter } from "../sidebar/SidebarFooter";
 import { DRAWER_GROUPS } from "./constants";
-import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -20,12 +19,14 @@ interface MobileDrawerProps {
   can: (module: string) => boolean;
   isBranchAdmin?: boolean;
   canOpenRecycleBin: boolean;
+  unreadCount: number;
 }
 
 function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: boolean) {
   const groups = DRAWER_GROUPS.map((group) => ({
     ...group,
     items: group.items
+      .filter((item) => item.module !== "notifications")
       .map((item) => item.children
         ? { ...item, children: item.children.filter((child) => can(child.module || item.module)) }
         : item)
@@ -36,25 +37,23 @@ function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: bool
     const systemGroup = groups.find((group) => group.label === "System");
     if (systemGroup && !systemGroup.items.some((item) => item.path === "/recycle-bin")) {
       systemGroup.items.push({ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" });
+    } else if (!systemGroup) {
+      groups.push({ label: "System", items: [{ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" }] });
     }
   }
   return groups;
 }
 
 const MobileDrawer = memo(function MobileDrawer({
-  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin,
+  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin, unreadCount,
 }: MobileDrawerProps) {
-  const $ui = useAppUiText();
   const tx = useUiText();
   const location = useLocation();
-  const { isDark, toggleTheme } = useTheme();
   const { visibleBranches, selectedBranchId, setSelectedBranchId, userBranchName, isSuperAdmin, isHrDivision } = useBranchScope();
   const touchStartX = useRef(0), touchCurrentX = useRef(0), isDragging = useRef(false);
   const [dragX, setDragX] = useState(0);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
-  const initials = displayName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
-  const displayContact = isPhoneSyntheticEmail(userEmail) ? formatDisplayPhone(syntheticEmailToPhone(userEmail)) : userEmail;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
@@ -97,38 +96,33 @@ const MobileDrawer = memo(function MobileDrawer({
   return (
     <Dialog.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) handleDrawerClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm" />
+        <Dialog.Overlay data-motion="none" className="mobile-menu-overlay fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm" />
         <Dialog.Content
           aria-describedby={undefined}
+          data-motion="none"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             document.getElementById("mobile-menu-trigger")?.focus();
           }}
-          className="fixed inset-y-0 right-0 z-[71] flex w-[min(22rem,calc(100vw-2rem))] flex-col border-l border-border bg-card text-card-foreground shadow-xl focus:outline-none"
+          className="mobile-menu-panel"
           style={{
             ...(dragX > 0 ? { transform: `translateX(${dragX}px)` } : {}),
-            paddingTop: "env(safe-area-inset-top, 0px)",
-            paddingBottom: "env(safe-area-inset-bottom, 0px)",
           }}
           onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}
+          onTouchCancel={() => { isDragging.current = false; setDragX(0); }}
         >
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <img src="/logo-mark.png" alt="" className="h-9 w-9 rounded-lg border border-border object-contain p-1" />
-              <Dialog.Title className="text-base font-semibold">{tx("Workspace")}</Dialog.Title>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? tx("Switch to Light Mode") : tx("Switch to Dark Mode")}>
-                <AppIcon aria-hidden="true" className={isDark ? "ri-sun-line text-lg" : "ri-moon-line text-lg"} />
-              </Button>
-              <Button variant="ghost" size="icon" onClick={handleDrawerClose} aria-label={tx("Close menu")}>
-                <AppIcon aria-hidden="true" className="ri-close-line text-xl" />
-              </Button>
+          <button type="button" className="sidebar-edge-toggle" onClick={handleDrawerClose} aria-label={tx("Close menu")}>
+            <AppIcon aria-hidden="true" className="ri-arrow-right-s-line text-xl" />
+          </button>
+          <div className="sidebar-brand">
+            <div className="sidebar-brand-link">
+              <img src="/logo-mark.png" alt="" />
+              <Dialog.Title>{tx("Workspace")}</Dialog.Title>
             </div>
           </div>
 
           {(canSwitchBranch || userBranchName) && (
-            <div className="border-b border-border bg-muted/40 px-4 py-3">
+            <div className="mx-4 mb-4 rounded-xl border border-border bg-muted/30 px-3 py-3">
               {canSwitchBranch ? (
                 <label className="block">
                   <span className="mb-2 block text-xs font-medium text-muted-foreground">{tx("Branch / BU")}</span>
@@ -141,56 +135,28 @@ const MobileDrawer = memo(function MobileDrawer({
             </div>
           )}
 
-          <nav aria-label={tx("More Apps & Modules")} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
+          <nav aria-label={tx("More Apps & Modules")} className="sidebar-navigation">
             {visibleGroups.map((group) => (
-              <div key={group.label}>
-                <h2 className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{tx(group.label)}</h2>
-                <div className="space-y-1">
-                  {group.items.map((raw) => {
-                    const item = raw.children?.length === 1 ? { ...raw.children[0], module: raw.children[0].module || raw.module } : raw;
-                    const links = item.children?.length ? item.children : [item];
-                    return (
-                      <div key={item.path}>
-                        {item.children && <p className="px-3 py-2 text-sm font-medium text-muted-foreground">{tx(item.label)}</p>}
-                        {links.map((link) => {
-                          const [path, query] = link.path.split("?");
-                          const workingOutside = path === "/missions" && query === "tab=working-outside" && ["/working-outside/create", "/working-outside/request"].includes(location.pathname);
-                          const active = workingOutside || (location.pathname === path && (query ? location.search === `?${query}` : !location.search));
-                          return (
-                            <Link key={link.path} to={link.path} onClick={handleDrawerClose} aria-current={active ? "page" : undefined}
-                              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${item.children ? "ml-3" : ""} ${active ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-muted"}`}>
-                              <AppIcon aria-hidden="true" className={`${link.icon || item.icon} shrink-0 text-lg ${active ? "text-primary" : "text-muted-foreground"}`} />
-                              <span className="min-w-0 leading-relaxed">{tx(link.label)}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
+              <div key={group.label} className="sidebar-nav-group">
+                <h2 className="sidebar-group-label">{tx(group.label)}</h2>
+                <div className="sidebar-nav-rows">
+                  {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded unreadCount={0} onNavigate={handleDrawerClose} />)}
                 </div>
               </div>
             ))}
           </nav>
 
-          <div className="shrink-0 border-t border-border bg-muted/30 p-4">
-            {confirmLogout ? (
-              <div className="space-y-3">
-                <p className="text-sm font-semibold">{tx("Sign Out?")}</p>
-                <div className="flex gap-2">
-                  <Button className="flex-1" variant="outline" onClick={() => setConfirmLogout(false)}>{tx("Cancel")}</Button>
-                  <Button className="flex-1" variant="destructive" onClick={() => { handleDrawerClose(); handleLogout(); }}>{tx("Log Out")}</Button>
-                </div>
+          {confirmLogout ? (
+            <div className="shrink-0 space-y-3 border-t border-border p-4">
+              <p className="text-sm font-semibold">{tx("Sign Out?")}</p>
+              <div className="flex gap-2">
+                <Button className="flex-1" variant="outline" onClick={() => setConfirmLogout(false)}>{tx("Cancel")}</Button>
+                <Button className="flex-1" variant="destructive" onClick={() => { handleDrawerClose(); handleLogout(); }}>{tx("Log Out")}</Button>
               </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <Link to="/profile" onClick={handleDrawerClose} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  {avatarUrl ? <img src={avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-primary">{initials}</span>}
-                  <span className="min-w-0"><span className="block truncate text-sm font-semibold">{displayName}</span><span className="block truncate text-xs text-muted-foreground">{displayContact}</span></span>
-                </Link>
-                <Button variant="ghost" size="icon" onClick={() => setConfirmLogout(true)} aria-label={tx("Sign out")}><AppIcon aria-hidden="true" className="ri-logout-box-r-line text-lg" /></Button>
-              </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <SidebarFooter isExpanded avatarUrl={avatarUrl} displayName={displayName} userEmail={userEmail} canNotifications={can("notifications")} unreadCount={unreadCount} signingOut={false} onNavigate={handleDrawerClose} onSignOut={() => setConfirmLogout(true)} />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

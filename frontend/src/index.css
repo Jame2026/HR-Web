@@ -6,6 +6,7 @@
 @import "./styles/dark-components.css";
 @import "./styles/dark-employee-modal.css";
 @import "./styles/mobile-navigation.css";
+@import "./styles/sidebar-navigation.css";
 
 /* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
 :root {
@@ -76,9 +77,6 @@
   .mobile-bottom-nav {
     display: none !important;
   }
-  .topbar-mobile-brand {
-    display: none !important;
-  }
   .topbar-desktop-nav {
     display: flex !important;
   }
@@ -97,13 +95,10 @@
   .mobile-bottom-nav {
     display: flex !important;
   }
-  .topbar-mobile-brand {
-    display: flex !important;
-  }
   .topbar-desktop-nav {
     display: none !important;
   }
   .topbar-global-search {
-    display: none !important;
+    display: block;
   }
 }

@@ -54,23 +54,25 @@ const GlobalSearch = memo(function GlobalSearch({
   const CATEGORIES = ["Employee", "Candidate", "Module"] as const;
 
   return (
-    <div className="flex-1 min-w-0 max-w-xs lg:max-w-md mx-1 sm:mx-3 md:mx-4" ref={containerRef}>
+    <div className="min-w-0 w-full max-w-2xl" ref={containerRef}>
       <div className="relative">
         {/* Search icon */}
-        <AppIcon className={`ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-sm ${
-          searchQuery ? "text-primary dark:text-sky-400" : "text-muted-foreground"
-        } pointer-events-none`} />
+        <AppIcon className={`ri-search-line absolute left-4 top-1/2 -translate-y-1/2 text-xl ${
+          searchQuery ? "text-primary" : "text-foreground"
+        } ${searchLoading ? "opacity-0" : ""} pointer-events-none`} />
 
         <Input
           ref={inputRef}
           id="topbar-search"
           type="search"
+          aria-busy={searchLoading}
           aria-label={tx("Search employees, modules…")}
-          placeholder={tx("Search employees, modules…")}
+          placeholder={tx("Search now")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          onFocus={() => { if (searchResults.length > 0) setSearchOpen(true); }}
-          className="h-10 pl-9 pr-9 rounded-md text-sm bg-muted/50 border-border shadow-none focus-visible:bg-card"
+          onFocus={() => { if (searchQuery.trim()) setSearchOpen(true); }}
+          onKeyDown={(event) => { if (event.key === "Escape") setSearchOpen(false); }}
+          className="h-12 rounded-full border-border/80 bg-card pl-11 pr-10 text-base shadow-none placeholder:text-muted-foreground/80 focus-visible:border-primary/40 [&::-webkit-search-cancel-button]:appearance-none"
         />
 
         {/* Clear button */}
@@ -78,7 +80,7 @@ const GlobalSearch = memo(function GlobalSearch({
           <button
             type="button"
             onClick={() => { onClear(); inputRef.current?.focus(); }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 w-4 h-4 flex items-center justify-center cursor-pointer"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 w-9 h-9 rounded-full hover:bg-muted flex items-center justify-center cursor-pointer"
             aria-label={tx("Clear search")}
           >
             <AppIcon className="ri-close-line text-sm" />
@@ -87,14 +89,14 @@ const GlobalSearch = memo(function GlobalSearch({
 
         {/* Loading spinner */}
         {searchLoading && (
-          <span className="absolute right-8 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-primary/40 dark:border-sky-400/40 border-t-primary dark:border-t-sky-400 rounded-full animate-spin" />
+          <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 border-2 border-primary/40 dark:border-sky-400/40 border-t-primary dark:border-t-sky-400 rounded-full animate-spin" />
         )}
 
         {/* Results dropdown */}
         {searchOpen && searchResults.length > 0 && (
           <div
             data-motion="popover"
-            className="absolute top-full left-0 right-0 mt-2 bg-popover text-popover-foreground rounded-xl border border-border overflow-hidden z-50 max-h-[380px] overflow-y-auto shadow-xl"
+            className="fixed left-4 right-4 top-[calc(5rem+env(safe-area-inset-top,0px))] md:absolute md:inset-x-0 md:top-full md:mt-2 bg-popover text-popover-foreground rounded-xl border border-border overflow-hidden z-50 max-h-[min(380px,calc(100dvh-7rem))] overflow-y-auto shadow-xl"
           >
             {CATEGORIES.map((category) => {
               const catResults = searchResults.filter((r) => r.category === category);
@@ -137,7 +139,7 @@ const GlobalSearch = memo(function GlobalSearch({
         {searchOpen && searchResults.length === 0 && searchQuery.trim().length >= 1 && !searchLoading && (
           <div
             data-motion="popover"
-            className="absolute top-full left-0 right-0 mt-2 bg-popover text-popover-foreground rounded-xl border border-border p-5 text-center z-50 shadow-xl"
+            className="fixed left-4 right-4 top-[calc(5rem+env(safe-area-inset-top,0px))] md:absolute md:inset-x-0 md:top-full md:mt-2 bg-popover text-popover-foreground rounded-xl border border-border p-5 text-center z-50 shadow-xl"
           >
             <AppIcon className="ri-search-line text-2xl text-gray-300 dark:text-foreground mb-2 block" />
             <p className="text-[12px] text-muted-foreground">{tx('No results for “{{query}}”', { query: searchQuery })}</p>

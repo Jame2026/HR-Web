@@ -1,4 +1,9 @@
 export default {
+  "ui.Language": "ភាសា",
+  "ui.Search now": "ស្វែងរកឥឡូវនេះ",
+  "ui.Choose your language and display mode for this browser.": "ជ្រើសរើសភាសា និងរបៀបបង្ហាញសម្រាប់កម្មវិធីរុករកនេះ។",
+  "ui.Appearance & Language": "រូបរាង និងភាសា",
+  "ui.Manage browser preferences and system configuration.": "គ្រប់គ្រងចំណូលចិត្តកម្មវិធីរុករក និងការកំណត់រចនាសម្ព័ន្ធប្រព័ន្ធ។",
   "ui.More": "បន្ថែម",
   "ui.Branch / BU": "សាខា / អង្គភាពអាជីវកម្ម",
   "ui.Checked In": "បានចូលធ្វើការ",
