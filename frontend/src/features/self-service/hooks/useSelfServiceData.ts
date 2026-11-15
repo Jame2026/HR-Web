@@ -55,8 +55,8 @@ export function useSelfServiceData() {
   const [activeOutsideWork] = useState<{ title: string; work_checked_in_at: string } | null>(null);
 
   useEffect(() => {
-    const t = searchParams.get("tab");
-    if (t && t !== activeTab) setActiveTabState(t);
+    const t = searchParams.get("tab") || "checkin";
+    if (t !== activeTab) setActiveTabState(t);
   }, [searchParams, activeTab]);
 
   useEffect(() => {

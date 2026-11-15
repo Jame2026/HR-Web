@@ -3,7 +3,6 @@ import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Employee } from "../types";
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
-import { usePermissions } from "@/features/auth";
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
 import { CheckoutReasonModal } from "./checkin/CheckoutReasonModal";
 import { MobileQuickShortcutsCard } from "./MobileQuickShortcutsCard";
@@ -42,7 +41,6 @@ function MobilePresenceAttendanceContent({
 }: MobilePresenceAttendanceProps & { d: CheckInDataReturn }) {
   const $ui = useAppUiText();
   const navigate = useNavigate();
-  const { can } = usePermissions();
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
 
   const handleMobileClockOut = async () => {
@@ -62,13 +60,15 @@ function MobilePresenceAttendanceContent({
   };
 
   return (
-    <div className="space-y-4 pb-28 font-sans text-foreground antialiased selection:bg-blue-100">
-      {/* 1. Curved Primary Logo Header */}
+    <div className="space-y-4 font-sans text-foreground antialiased">
+      {/* Primary attendance action */}
       <MobileAttendanceHeader
         isCheckedIn={d.isCheckedIn}
         isCheckedOut={d.isCheckedOut}
         clockInTime={d.todayRecord?.clock_in}
+        clockOutTime={d.todayRecord?.clock_out}
         isOnTimeToCheckout={d.isCheckedIn && !d.isCheckedOut && !!d.isShiftEnded}
+        loading={d.loading || d.branchLoading}
         processing={d.processing}
         checkInStep={d.checkInStep}
         onClockOut={handleMobileClockOut}
@@ -76,8 +76,8 @@ function MobilePresenceAttendanceContent({
       />
 
       {!d.isCheckedIn && (
-        <div className="mx-4 space-y-1">
-          <label htmlFor="mobile-check-in-note" className="text-xs font-semibold text-foreground">{$ui("Check-in note / late arrival reason")}</label>
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+          <label htmlFor="mobile-check-in-note" className="text-sm font-medium text-foreground">{$ui("Check-in note / late arrival reason")}</label>
           <textarea
             id="mobile-check-in-note"
             value={d.notes}
@@ -87,7 +87,7 @@ function MobilePresenceAttendanceContent({
             rows={2}
             required={d.notesInvalid}
             aria-invalid={d.notesInvalid}
-            className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-foreground ${
+            className={`w-full rounded-xl border bg-card px-3 py-2 text-sm text-foreground ${
               d.notesInvalid
                 ? "border-rose-500 ring-2 ring-rose-500/20 focus:outline-none"
                 : "border-input"
@@ -99,16 +99,17 @@ function MobilePresenceAttendanceContent({
 
       {/* Geofence warning */}
       {(d.checkInStep === "denied" || d.checkInStep === "error") && (
-        <div className="mx-4 rounded-2xl border-2 border-rose-200 bg-rose-50/40 dark:bg-rose-950/30 dark:border-rose-800/70 p-4 shadow-[0_8px_24px_rgba(225,29,72,0.10)]">
+        <div role="alert" className="rounded-xl border-2 border-rose-200 bg-rose-50/40 dark:bg-rose-950/30 dark:border-rose-800/70 p-4 shadow-[0_8px_24px_rgba(225,29,72,0.10)]">
           <div className="flex items-start gap-3">
             <div className="w-11 h-11 rounded-full bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
               <i className="ri-map-pin-range-fill text-2xl" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
-                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">{$ui("Outside Check-In Area")}</h4>
+                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">{d.checkInStep === "denied" ? $ui("Outside Check-In Area") : $ui("Error")}</h4>
                 <button
                   type="button"
+                  aria-label={$ui("Close")}
                   onClick={d.resetCheckInFlow}
                   className="text-rose-300 hover:text-rose-500 dark:text-rose-400 dark:hover:text-rose-200 cursor-pointer"
                 >
@@ -165,9 +166,10 @@ function MobilePresenceAttendanceContent({
       />
 
       {/* Main Content Area */}
-      <div className="px-4 space-y-3.5">
+      <div className="space-y-4">
         {/* 2. Date & Weekly Status Card */}
         <MobileWeeklyStatusCard
+          timeZone={d.scheduleSettings.timezone}
           records={d.records}
           isCheckedIn={d.isCheckedIn}
           onViewCalendar={() => setActiveTab("attendance")}
@@ -177,9 +179,6 @@ function MobilePresenceAttendanceContent({
         <MobileQuickShortcutsCard
           onNavigateTab={setActiveTab}
           onNavigatePath={navigate}
-          canAnnouncements={can("announcements")}
-          canPerformance={can("performance")}
-          canEmployees={can("employees")}
         />
       </div>
     </div>

@@ -72,7 +72,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className={`flex items-center shrink-0 transition-all duration-300 ${isExpanded ? "justify-start px-5 pt-6 pb-4" : "justify-center pt-5 pb-3"}`}>
         <Link to="/self-service" className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-sm p-0.5 flex items-center justify-center shadow-xs border border-border shrink-0 bg-card">
+          <div className="w-9 h-9 rounded-lg p-0.5 flex items-center justify-center shadow-xs border border-border shrink-0 bg-card">
             <img src="/logo-mark.png" alt="HRM_OPS Logo" className="w-full h-full object-contain" />
           </div>
           {isExpanded && (
@@ -88,7 +88,7 @@ export default function Sidebar() {
         {visibleGroups.map((group) => (
           <div key={tx(group.label)}>
             {isExpanded && (
-              <span className="text-[10px] font-medium uppercase tracking-wider px-4 mb-1.5 block text-muted-foreground">
+              <span className="text-xs font-medium uppercase tracking-wider px-4 mb-1.5 block text-muted-foreground">
                 {tx(group.label)}
               </span>
             )}

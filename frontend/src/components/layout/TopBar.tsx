@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
 import GlobalSearch from "./topbar/GlobalSearch";
@@ -9,7 +9,6 @@ import LanguageSwitcher from "./topbar/LanguageSwitcher";
 import WorkspaceNavigation from "./topbar/WorkspaceNavigation";
 
 export default function TopBar() {
-  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const {
     user,
@@ -39,7 +38,7 @@ export default function TopBar() {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        (searchContainerRef.current as any)?.__focusSearch?.();
+        document.getElementById("topbar-search")?.focus();
       }
     };
     document.addEventListener("keydown", handler);
@@ -75,16 +74,15 @@ export default function TopBar() {
         <div className="flex min-h-16 items-center justify-between gap-2 px-3 sm:px-5 lg:px-7 py-2.5">
 
           {/* Left — Mobile Brand & Desktop Nav Links */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {/* Mobile Brand */}
             <div className="topbar-mobile-brand items-center gap-2">
               <div
-                className="w-8 h-8 rounded-sm p-0.5 flex items-center justify-center shadow-xs border border-border shrink-0"
-                style={{ backgroundColor: "#ffffff" }}
+                className="w-8 h-8 rounded-lg bg-card p-0.5 flex items-center justify-center border border-border shrink-0"
               >
                 <img src="/logo-mark.png" alt="HRM_OPS" className="w-full h-full object-contain" />
               </div>
-              <span className="text-sm font-semibold tracking-tight text-foreground">
+              <span className="hidden min-[360px]:inline text-sm font-semibold tracking-tight text-foreground">
                 HRM_OPS
               </span>
             </div>
@@ -94,7 +92,7 @@ export default function TopBar() {
           </div>
 
           {/* Centre — global search (Desktop only) */}
-          <div ref={searchContainerRef} className="topbar-global-search flex-1 min-w-0">
+          <div className="topbar-global-search flex-1 min-w-0">
             <GlobalSearch
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}

@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee, AttendanceRecord } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
+import { useNavigate } from "react-router-dom";
+import { MobileQuickShortcutsCard } from "./MobileQuickShortcutsCard";
 import { ProfileBanner } from "./ProfileBanner";
 import { TabsNav } from "./TabsNav";
 import { TabContent } from "./TabContent";
@@ -30,18 +32,19 @@ export function DesktopSelfServiceView({
   checkInData,
 }: DesktopSelfServiceViewProps) {
   const $ui = useAppUiText();
+  const navigate = useNavigate();
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-5">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
         <div>
-          <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-widest">
             <span>{$ui("WORKSPACE")}</span>
             <span className="text-slate-300 dark:text-foreground">/</span>
             <span className="text-foreground">{$ui("SELF-SERVICE")}</span>
           </div>
-          <h1 className="text-lg sm:text-2xl font-bold text-foreground tracking-tight mt-0.5">{$ui("Employee Self-Service")}</h1>
-          <p className="text-xs sm:text-[13px] text-muted-foreground mt-0.5">{$ui("Personal hub for payslips, leave requests, attendance logs, and benefits")}</p>
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight mt-2">{$ui("Employee Self-Service")}</h1>
+          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{$ui("Personal hub for payslips, leave requests, attendance logs, and benefits")}</p>
         </div>
 
         {/* Export Action */}
@@ -58,32 +61,34 @@ export function DesktopSelfServiceView({
           todayAttendance={checkInData.todayRecord || todayAttendance}
           onClockIn={checkInData.handleRequestClockIn}
           onClockOut={checkInData.handleClockOut}
+          loading={checkInData.loading || checkInData.branchLoading}
           processing={checkInData.processing || checkInData.checkInStep === "locating"}
         />
       )}
 
-      {/* Desktop 100m Geofence Warning Banner if Outside */}
+      {/* Geofence and attendance errors */}
       {(checkInData.checkInStep === "denied" || checkInData.checkInStep === "error") && (
-        <div className="bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700/60 rounded-xl p-3.5 text-xs flex items-start gap-3 shadow-sm">
+        <div role="alert" className="bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700/60 rounded-xl p-3.5 text-xs flex items-start gap-3 shadow-sm">
           <div className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
             <i className="ri-map-pin-range-line text-lg" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between">
-              <p className="font-bold text-rose-900 dark:text-rose-200 text-xs uppercase tracking-wide">{$ui("Outside 100m Building Area")}</p>
+              <p className="font-bold text-rose-900 dark:text-rose-200 text-xs uppercase tracking-wide">{checkInData.checkInStep === "denied" ? $ui("Outside Check-In Area") : $ui("Error")}</p>
               <button
                 type="button"
+                aria-label={$ui("Close")}
                 onClick={checkInData.resetCheckInFlow}
                 className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
               >
                 <i className="ri-close-line text-sm" />
               </button>
             </div>
-            <p className="text-[12px] text-rose-700 dark:text-rose-300 leading-snug mt-1">
+            <p className="text-sm text-rose-700 dark:text-rose-300 leading-snug mt-1">
               {checkInData.checkInMessage}
             </p>
             {checkInData.checkInDistance != null && (
-              <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-rose-100/80 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 text-[11px] font-semibold">
+              <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-rose-100/80 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 text-xs font-semibold">
                 <i className="ri-compass-3-line text-xs" />
                 <span>{$ui("Current:")}{" "}{checkInData.checkInDistance}{$ui("m (Allowed: max")}{" "}{checkInData.branch?.geofence_radius_m || 100}m)</span>
               </div>
@@ -92,11 +97,15 @@ export function DesktopSelfServiceView({
         </div>
       )}
 
+      {activeTab === "checkin" && (
+        <MobileQuickShortcutsCard onNavigateTab={setActiveTab} onNavigatePath={navigate} />
+      )}
+
       {/* Tab Navigation Strip */}
       <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Tab Content Container */}
-      <div className="bg-white border border-border rounded-xl shadow-2xs p-4 sm:p-6">
+      <div id="self-service-content" className="bg-card border border-border rounded-xl shadow-sm p-4 sm:p-6">
         {selectedEmployee && (
           <TabContent
             activeTab={activeTab}

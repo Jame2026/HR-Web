@@ -28,8 +28,8 @@ export default function WorkspaceNavigation() {
         aria-expanded={!collapsed}>
         <AppIcon aria-hidden="true" className="ri-side-bar-line text-lg" />
       </Button>
-      <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
-      <nav aria-label={t('nav.breadcrumb')} className="min-w-0">
+      <span aria-hidden="true" className="hidden lg:block h-5 w-px shrink-0 bg-border" />
+      <nav aria-label={t('nav.breadcrumb')} className="hidden lg:block min-w-0">
         <ol className="flex min-w-0 items-center gap-2 text-sm">
           {current && current.group !== current.label && <>
             <li className="hidden max-w-32 truncate text-muted-foreground xl:block">{tx(current.group)}</li>

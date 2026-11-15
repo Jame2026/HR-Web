@@ -63,8 +63,8 @@ export default function SelfServicePage() {
 
   if (noOwnRecord) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6">
-        <div className="text-center max-w-sm bg-white p-6 rounded-xl border border-border shadow-2xs">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-6">
+        <div className="text-center max-w-sm bg-card p-6 rounded-xl border border-border shadow-2xs">
           <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-3 text-muted-foreground">
             <i className="ri-user-search-line text-2xl" />
           </div>
@@ -79,7 +79,7 @@ export default function SelfServicePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] dark:bg-slate-950 px-0 md:px-6 lg:px-8 pt-0 md:pt-8 pb-24 font-sans">
+    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8 font-sans">
       {/* Attendance status notification */}
       {checkInData.toast && (
         <AttendanceToast toast={checkInData.toast} onClose={checkInData.clearToast} />
@@ -87,7 +87,11 @@ export default function SelfServicePage() {
 
       {/* Mobile View: Presence Structure (< md) */}
       {isMobile && (
-        <div className="block md:hidden max-w-md mx-auto">
+        <div className="block md:hidden max-w-xl mx-auto space-y-5">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">{$ui("Employee Self-Service")}</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{employeeName}</p>
+          </div>
           {selectedEmployee && mobileViewMode === "presence" ? (
             <MobilePresenceAttendance
               employee={selectedEmployee}
@@ -107,7 +111,7 @@ export default function SelfServicePage() {
               <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
               {/* Tab Content Container */}
-              <div className="bg-white border border-border rounded-2xl shadow-2xs p-4">
+              <div id="self-service-content" className="bg-card border border-border rounded-xl shadow-sm p-4">
                 {selectedEmployee && (
                   <TabContent
                     activeTab={activeTab}

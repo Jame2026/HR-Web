@@ -1,49 +1,45 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { usePermissions } from "@/features/auth";
 
 interface MobileQuickShortcutsCardProps {
   onNavigateTab: (tab: string) => void;
   onNavigatePath: (path: string) => void;
-  canAnnouncements: boolean;
-  canPerformance: boolean;
-  canEmployees: boolean;
 }
 
 export const MobileQuickShortcutsCard = memo(function MobileQuickShortcutsCard({
-  onNavigateTab,
-  onNavigatePath,
+  onNavigateTab, onNavigatePath,
 }: MobileQuickShortcutsCardProps) {
-  const $ui = useAppUiText();
-  const quickShortcuts = [
-    { id: "leave", label: "Ask Leave", icon: "ri-calendar-event-line", action: () => onNavigatePath("/leave"), hasDot: false },
-    { id: "attendance", label: "Attendance", icon: "ri-fingerprint-line", action: () => onNavigateTab("attendance"), hasDot: false },
-    { id: "announcements", label: "Announcement", icon: "ri-megaphone-line", action: () => onNavigatePath("/announcements"), hasDot: false },
-    { id: "meeting-rooms", label: "Booking Room", icon: "ri-door-open-line", action: () => onNavigatePath("/meeting-rooms"), hasDot: false },
-    { id: "training", label: "Training", icon: "ri-graduation-cap-line", action: () => onNavigatePath("/training"), hasDot: false },
-    { id: "assignments", label: "Assignments", icon: "ri-edit-box-line", action: () => onNavigateTab("daily-report"), hasDot: false },
-  ];
+  const tx = useUiText();
+  const { can } = usePermissions();
+  const shortcuts = [
+    { id: "leave", label: "Ask Leave", icon: "ri-calendar-event-line", action: () => onNavigatePath("/leave"), visible: can("leave") },
+    { id: "attendance", label: "My Attendance", icon: "ri-fingerprint-line", action: () => onNavigateTab("attendance"), visible: true },
+    { id: "payslips", label: "My Payslips", icon: "ri-wallet-3-line", action: () => onNavigateTab("payslips"), visible: true },
+    { id: "announcements", label: "Announcement", icon: "ri-megaphone-line", action: () => onNavigatePath("/announcements"), visible: can("announcements") },
+    { id: "meeting-rooms", label: "Booking Room", icon: "ri-door-open-line", action: () => onNavigatePath("/meeting-rooms"), visible: can("meeting-rooms") },
+    { id: "training", label: "Training", icon: "ri-graduation-cap-line", action: () => onNavigatePath("/training"), visible: can("training") },
+    { id: "assignments", label: "Daily Report", icon: "ri-edit-box-line", action: () => onNavigateTab("daily-report"), visible: true },
+  ].filter((item) => item.visible);
 
   return (
-    <div className="bg-white rounded-[24px] border border-[#E7ECF5] dark:border-white/10 shadow-[0_4px_20px_rgba(37,60,125,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] grid grid-cols-3 divide-x divide-y divide-[#EDF2FA] dark:divide-white/10 overflow-hidden">
-      {quickShortcuts.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={item.action}
-          className="flex flex-col items-center justify-center py-4 px-2 hover:bg-[#F5F8FD] dark:hover:bg-white/5 transition-colors text-center cursor-pointer group active:scale-95"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-[#EEF3FA] dark:bg-white/10 flex items-center justify-center text-xl text-primary dark:text-sky-300 mb-2 transition-transform group-hover:scale-105 relative">
-            <i className={item.icon} />
-            {item.hasDot && (
-              <span className="absolute top-1 right-1 w-2 h-2 bg-[#FF5C77] rounded-full ring-1 ring-white dark:ring-slate-900" />
-            )}
-          </div>
-          <span className="text-[11.5px] font-semibold text-[#14234B] dark:text-slate-200 group-hover:text-primary dark:group-hover:text-white transition-colors flex items-center gap-1">
-            {$ui(item.label)}
-            {item.hasDot && <span className="w-1 h-1 rounded-full bg-[#FF5C77]" />}
-          </span>
-        </button>
-      ))}
-    </div>
+    <section aria-label={tx("Quick Actions")} className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+      <h2 className="mb-4 text-sm font-semibold text-foreground">{tx("Quick Actions")}</h2>
+      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 lg:grid-cols-4 gap-2">
+        {shortcuts.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={item.action}
+            className="group flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg px-2 py-3 text-center hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary group-hover:bg-primary/15">
+              <i aria-hidden="true" className={`${item.icon} text-xl`} />
+            </span>
+            <span className="text-sm font-medium leading-relaxed text-foreground">{tx(item.label)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 });

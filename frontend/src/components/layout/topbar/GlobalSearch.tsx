@@ -23,7 +23,7 @@ interface GlobalSearchProps {
  * React.memo'd — re-renders only when search state changes, not on notification
  * badge updates, profile open/close, etc.
  *
- * Also exports `focusSearch` imperative handle so TopBar can wire up Cmd+K.
+ * TopBar focuses the labelled input for Cmd+K.
  */
 const GlobalSearch = memo(function GlobalSearch({
   searchQuery,
@@ -39,12 +39,6 @@ const GlobalSearch = memo(function GlobalSearch({
   const tx = useUiText();
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Expose focus method via a data attribute so TopBar can call it via ref
-  useEffect(() => {
-    if (!containerRef.current) return;
-    (containerRef.current as any).__focusSearch = () => inputRef.current?.focus();
-  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -70,12 +64,13 @@ const GlobalSearch = memo(function GlobalSearch({
         <Input
           ref={inputRef}
           id="topbar-search"
-          type="text"
+          type="search"
+          aria-label={tx("Search employees, modules…")}
           placeholder={tx("Search employees, modules…")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onFocus={() => { if (searchResults.length > 0) setSearchOpen(true); }}
-          className="h-10 pl-9 pr-9 rounded-md text-xs bg-muted/50 border-border shadow-none focus-visible:bg-card"
+          className="h-10 pl-9 pr-9 rounded-md text-sm bg-muted/50 border-border shadow-none focus-visible:bg-card"
         />
 
         {/* Clear button */}
@@ -99,7 +94,7 @@ const GlobalSearch = memo(function GlobalSearch({
         {searchOpen && searchResults.length > 0 && (
           <div
             data-motion="popover"
-            className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl border border-border overflow-hidden z-50 max-h-[380px] overflow-y-auto shadow-xl"
+            className="absolute top-full left-0 right-0 mt-2 bg-popover text-popover-foreground rounded-xl border border-border overflow-hidden z-50 max-h-[380px] overflow-y-auto shadow-xl"
           >
             {CATEGORIES.map((category) => {
               const catResults = searchResults.filter((r) => r.category === category);
@@ -142,7 +137,7 @@ const GlobalSearch = memo(function GlobalSearch({
         {searchOpen && searchResults.length === 0 && searchQuery.trim().length >= 1 && !searchLoading && (
           <div
             data-motion="popover"
-            className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl border border-border p-5 text-center z-50 shadow-xl"
+            className="absolute top-full left-0 right-0 mt-2 bg-popover text-popover-foreground rounded-xl border border-border p-5 text-center z-50 shadow-xl"
           >
             <AppIcon className="ri-search-line text-2xl text-gray-300 dark:text-foreground mb-2 block" />
             <p className="text-[12px] text-muted-foreground">{tx('No results for “{{query}}”', { query: searchQuery })}</p>

@@ -1,4 +1,7 @@
 export default {
+  "ui.More": "More",
+  "ui.Branch / BU": "Branch / BU",
+  "ui.Checked In": "Checked In",
   "ui.Apply": "Apply",
   "ui.Cancel": "Cancel",
   "ui.Reset": "Reset",

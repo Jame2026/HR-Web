@@ -1,16 +1,31 @@
-FROM node:24.22.3-bookworm-slim AS dependencies
+FROM node:24.22.3-bookworm-slim AS npm-base
+
+# Keep registry traffic low and tolerate slow or interrupted downloads in CI.
+ENV NPM_CONFIG_FETCH_RETRIES=5 \
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=10000 \
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=60000 \
+    NPM_CONFIG_FETCH_TIMEOUT=300000 \
+    NPM_CONFIG_MAXSOCKETS=5 \
+    NPM_CONFIG_PREFER_OFFLINE=true \
+    NPM_CONFIG_AUDIT=false \
+    NPM_CONFIG_FUND=false
+
+COPY scripts/docker-npm-ci.sh /usr/local/bin/docker-npm-ci.sh
+
+FROM npm-base AS dependencies
 
 WORKDIR /app
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl \
-    && rm -rf /lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
 COPY backend/package.json backend/package.json
 
-RUN npm ci --include=optional --ignore-scripts \
+RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
+    sh /usr/local/bin/docker-npm-ci.sh --include=optional --ignore-scripts \
     && npm rebuild @rollup/rollup-linux-arm64-gnu rollup esbuild
 
 FROM dependencies AS checks
@@ -55,7 +70,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
 RUN npm run build --workspace=frontend \
     && npm run build --workspace=backend
 
-FROM node:24.22.3-bookworm-slim AS production-dependencies
+FROM npm-base AS production-dependencies
 
 WORKDIR /app
 
@@ -63,7 +78,8 @@ COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
 COPY backend/package.json backend/package.json
 
-RUN npm ci --include=optional --ignore-scripts --omit=dev --workspace=backend --include-workspace-root --legacy-peer-deps \
+RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
+    sh /usr/local/bin/docker-npm-ci.sh --include=optional --ignore-scripts --omit=dev --workspace=backend --include-workspace-root --legacy-peer-deps \
     && mkdir -p /runtime \
     && cp package.json /runtime/package.json \
     && cp -a node_modules /runtime/node_modules

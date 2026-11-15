@@ -1,7 +1,7 @@
+import type { CSSProperties } from "react";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Outlet, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import BottomNav from "./BottomNav";
@@ -35,17 +35,10 @@ function NotInDirectoryScreen() {
 
 function LayoutContent() {
   const location = useLocation();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 480);
   const { collapsed } = useSidebar();
   const { user } = useAuth();
   const { role, loading: permsLoading } = usePermissions();
 
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 480);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   useFCM();
 
@@ -59,13 +52,13 @@ function LayoutContent() {
     <div className="flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">
       <Sidebar />
       <div
-        className="flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden transition-all duration-300 ease-in-out"
-        style={{ marginLeft: isMobile ? 0 : sidebarWidth }}
+        className="app-content flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden transition-[margin] duration-300 ease-in-out motion-reduce:transition-none"
+        style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       >
         <TopBar />
         <main
-          className="app-main-body flex-1 min-w-0 w-full max-w-full overflow-x-hidden pb-20 xs:pb-0"
-          style={{ paddingBottom: isMobile ? "calc(4.5rem + env(safe-area-inset-bottom, 0px))" : undefined }}
+          id="main-content"
+          className="app-main-body flex-1 min-w-0 w-full max-w-full overflow-x-hidden"
         >
           <div
             key={location.pathname}

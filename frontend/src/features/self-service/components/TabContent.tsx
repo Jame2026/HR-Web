@@ -35,7 +35,7 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
         />
       )}
       {activeTab === "work-outside" && (
-        <div className="p-8 text-center bg-white rounded-2xl border border-border space-y-3">
+        <div className="p-8 text-center bg-card rounded-2xl border border-border space-y-3">
           <i className="ri-flight-takeoff-line text-3xl text-primary dark:text-sky-400" />
           <h3 className="text-sm font-bold text-foreground">{$ui("Working Outside & Missions has moved")}</h3>
           <p className="text-xs text-muted-foreground">{$ui("Working Outside is now unified under the dedicated Missions module.")}</p>

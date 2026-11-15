@@ -1,4 +1,7 @@
 export default {
+  "ui.More": "បន្ថែម",
+  "ui.Branch / BU": "សាខា / អង្គភាពអាជីវកម្ម",
+  "ui.Checked In": "បានចូលធ្វើការ",
   "ui.Apply": "អនុវត្ត",
   "ui.Cancel": "បោះបង់",
   "ui.Reset": "កំណត់ឡើងវិញ",
