@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useAuth } from "../context/AuthContext";
 import type { UserRole, UsePermissionsReturn, RoleCategoryKey } from "./permissions/types";
 import { isBootstrapAdminEmail, bootstrapAdminRole } from "./permissions/bootstrapUtils";
@@ -42,8 +42,8 @@ const listeners = new Set<RoleListener>();
 let activeRolePollUid: string | null = null;
 let rolePollTimer: ReturnType<typeof setInterval> | null = null;
 
-async function fetchUserRole(currentUser: { id: string; email?: string | null }): Promise<UserRole | null> {
-  if (cachedUid === currentUser.id && hasResolvedRole) {
+async function fetchUserRole(currentUser: { id: string; email?: string | null }, force = false): Promise<UserRole | null> {
+  if (!force && cachedUid === currentUser.id && hasResolvedRole) {
     return cachedRole;
   }
   if (pendingRolePromise) {
@@ -93,6 +93,9 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null })
       return cachedRole;
     } catch (err) {
       console.error("Failed to resolve user permissions:", err);
+      if (cachedUid === currentUser.id && hasResolvedRole) {
+        return cachedRole;
+      }
       cachedRole = null;
       cachedUid = currentUser.id;
       hasResolvedRole = true;
@@ -120,12 +123,7 @@ function ensureRolePolling(currentUser: { id: string; email?: string | null }) {
   if (rolePollTimer) clearInterval(rolePollTimer);
   activeRolePollUid = currentUser.id;
   rolePollTimer = setInterval(async () => {
-    if (cachedUid === currentUser.id) {
-      cachedRole = null;
-      cachedUid = null;
-      hasResolvedRole = false;
-    }
-    const refreshed = await fetchUserRole(currentUser);
+    const refreshed = await fetchUserRole(currentUser, true);
     notifyListeners(refreshed);
   }, 30_000);
 }

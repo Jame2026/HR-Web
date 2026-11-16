@@ -24,27 +24,27 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
 }) => {
   const $ui = useAppUiText();
   return (
-    <td className="py-2.5 px-3 text-center relative" ref={isOpen ? actionRef : null}>
+    <td className="py-3.5 px-4 text-center relative" ref={isOpen ? actionRef : null}>
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onToggle(m.id);
         }}
-        className={`h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
+        className={`h-8 w-12 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
           isOpen
             ? "bg-[#2990ea] text-white border border-[#2990ea]"
             : "bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50"
         }`}
       >
-        <i className="ri-settings-3-fill text-xs" />
-        <i className="ri-arrow-down-s-line text-[11px]" />
+        <i className="ri-settings-3-fill text-sm" />
+        <i className="ri-arrow-down-s-line text-xs" />
       </button>
 
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-[34px] w-56 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-[13px] animate-in fade-in zoom-in-95 duration-100 text-left"
+          className="absolute right-2 top-[44px] w-56 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-sm animate-in fade-in zoom-in-95 duration-100 text-left"
         >
           <button
             type="button"

@@ -59,7 +59,7 @@ export const EmployeesGridView = memo(function EmployeesGridView({
           >
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center shadow-xs overflow-hidden border border-border">
+                <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center shadow-xs overflow-hidden border border-border">
                   {e.avatar_url ? (
                     <img src={e.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (

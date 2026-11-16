@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from '@/shared/components/ui/dropdown-menu';
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ showLabel = false }: { showLabel?: boolean }) {
   const $ui = useAppUiText();
   const [pending, setPending] = useState(false);
   const { t, i18n } = useTranslation();
@@ -28,9 +28,13 @@ export default function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label={$ui(label)} title={$ui(label)} aria-busy={pending} disabled={pending}
-          className="size-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground">
-          <FluentIcon name="language" className="size-6" />
+        <Button type="button" variant="ghost" size={showLabel ? "default" : "icon"} aria-label={$ui(label)} title={$ui(label)} aria-busy={pending} disabled={pending}
+          className={showLabel
+            ? "h-12 shrink-0 gap-3 rounded-full border border-slate-200 bg-white/90 px-5 text-sm font-medium text-slate-700 shadow-sm backdrop-blur hover:bg-white hover:text-slate-900"
+            : "size-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground"}>
+          <FluentIcon name="language" className={showLabel ? "size-5" : "size-6"} />
+          {showLabel && <span>{currentName}</span>}
+          {showLabel && <i className="ri-arrow-down-s-line text-lg" aria-hidden="true" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-48 rounded-lg p-1.5">

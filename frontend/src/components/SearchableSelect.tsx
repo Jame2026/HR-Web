@@ -52,8 +52,9 @@ export function SearchableSelect({
   const [searchQuery, setSearchQuery] = useState("");
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const selectRef = useRef<HTMLSelectElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const normalizedOptions = useMemo<SearchableSelectOption[]>(() => {
     return options.map((opt) => typeof opt === "string" ? { value: opt, label: opt } : opt);
@@ -96,6 +97,15 @@ export function SearchableSelect({
     setIsOpen(false);
   };
 
+  const focusOption = (direction: 1 | -1) => {
+    if (filteredOptions.length === 0) return;
+    const currentIndex = optionRefs.current.findIndex((option) => option === document.activeElement);
+    const nextIndex = currentIndex < 0
+      ? direction === 1 ? 0 : filteredOptions.length - 1
+      : (currentIndex + direction + filteredOptions.length) % filteredOptions.length;
+    optionRefs.current[nextIndex]?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
 
@@ -109,8 +119,9 @@ export function SearchableSelect({
 
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      selectRef.current?.focus();
+      focusOption(e.key === "ArrowDown" ? 1 : -1);
     } else if (e.key === "Enter") {
+      if ((e.currentTarget as HTMLElement).dataset.optionIndex !== undefined) return;
       e.preventDefault();
       const target = filteredOptions[0];
       if (target) {
@@ -119,6 +130,7 @@ export function SearchableSelect({
     } else if (e.key === "Escape") {
       e.preventDefault();
       setIsOpen(false);
+      triggerRef.current?.focus();
     }
   };
 
@@ -141,6 +153,7 @@ export function SearchableSelect({
       )}
 
       <button
+        ref={triggerRef}
         id={required ? undefined : id}
         type="button"
         disabled={disabled}
@@ -199,24 +212,23 @@ export function SearchableSelect({
           {filteredOptions.length === 0 ? (
             <p className="px-3 py-4 text-center text-muted-foreground">{$ui("No matching options found")}</p>
           ) : (
-            <select
-              ref={selectRef}
-              aria-label={$ui(placeholder)}
-              size={Math.min(8, Math.max(2, filteredOptions.length))}
-              value=""
-              onChange={(event) => {
-                const option = filteredOptions[Number(event.target.value)];
-                if (option) handleSelect(option.value);
-              }}
-              className="w-full max-h-56 overflow-y-auto bg-white text-foreground"
-            >
-              <option value="" disabled hidden>{$ui("Select an option")}</option>
+            <div role="listbox" aria-label={$ui(placeholder)} className="max-h-56 overflow-y-auto py-1">
               {filteredOptions.map((option, index) => (
-                <option key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`} value={index}>
+                <button
+                  key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`}
+                  ref={(element) => { optionRefs.current[index] = element; }}
+                  type="button"
+                  role="option"
+                  aria-selected={option.value === value}
+                  data-option-index={index}
+                  onClick={() => handleSelect(option.value)}
+                  onKeyDown={handleKeyDown}
+                  className="flex w-full cursor-pointer items-center px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus:bg-accent focus:outline-none"
+                >
                   {[option.label, option.badge, option.sublabel].filter(Boolean).join(" · ")}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           )}
         </div>
       )}

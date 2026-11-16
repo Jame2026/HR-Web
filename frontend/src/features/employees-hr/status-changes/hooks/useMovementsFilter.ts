@@ -61,13 +61,7 @@ export function useMovementsFilter({
             if (end && effDate > end) return false;
           } else {
             const now = new Date();
-            if (filterDateOption === "today") {
-              if (effDate.toDateString() !== now.toDateString()) return false;
-            } else if (filterDateOption === "this_week") {
-              const startOfWeek = new Date(now);
-              startOfWeek.setDate(now.getDate() - now.getDay());
-              if (effDate < startOfWeek) return false;
-            } else if (filterDateOption === "this_month") {
+            if (filterDateOption === "this_month") {
               if (effDate.getMonth() !== now.getMonth() || effDate.getFullYear() !== now.getFullYear()) return false;
             } else if (filterDateOption === "last_month") {
               const lastM = new Date(now.getFullYear(), now.getMonth() - 1, 1);

@@ -57,7 +57,7 @@ export function ProfileBanner({
       <div className="self-service-profile-layout">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted shadow-xs">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted shadow-xs">
               {avatarSrc && !imgError ? (
                 <img src={avatarSrc} alt={fullName} onError={() => setImgError(true)} className="h-full w-full object-cover" />
               ) : (

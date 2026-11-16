@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+import { AppIcon } from "./app-icon";
+import { Input } from "./input";
+
+interface FilterToolbarProps {
+  searchValue: string;
+  onSearchChange: (value: string) => void;
+  searchPlaceholder: string;
+  searchAriaLabel?: string;
+  actions: ReactNode;
+  quickFilters?: ReactNode;
+  advancedFilters?: ReactNode;
+  advancedOpen?: boolean;
+  advancedId?: string;
+}
+
+export function FilterToolbar({
+  searchValue,
+  onSearchChange,
+  searchPlaceholder,
+  searchAriaLabel = searchPlaceholder,
+  actions,
+  quickFilters,
+  advancedFilters,
+  advancedOpen = false,
+  advancedId,
+}: FilterToolbarProps) {
+  return (
+    <div data-ui="filter-toolbar" className="space-y-4 border-b border-border p-4 sm:p-5">
+      <div data-ui="filter-toolbar-primary" className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:max-w-sm">
+          <AppIcon aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={searchValue}
+            onChange={(event) => onSearchChange(event.target.value)}
+            aria-label={searchAriaLabel}
+            placeholder={searchPlaceholder}
+            className="bg-muted/30 pl-9 shadow-none"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      </div>
+
+      {quickFilters && <div data-ui="filter-toolbar-quick" className="flex flex-wrap items-center gap-2 text-xs">{quickFilters}</div>}
+
+      {advancedOpen && advancedFilters && (
+        <div id={advancedId} data-ui="filter-toolbar-advanced" data-motion="panel" className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          {advancedFilters}
+        </div>
+      )}
+    </div>
+  );
+}

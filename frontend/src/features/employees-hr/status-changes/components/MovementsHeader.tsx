@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "@/shared/components/ui/button";
 import type { EmployeeMovement } from "../types";
 
 interface MovementsHeaderProps {
@@ -41,19 +42,20 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
       {/* Top Right Actions */}
       <div className="flex items-center gap-2">
         <div className="relative" ref={dropdownRef}>
-          <button
+          <Button
             type="button"
+            size="lg"
             onClick={() => setShowDropdown(!showDropdown)}
-            className="px-4 py-1.5 rounded-sm bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
+            className="min-w-[12.5rem] justify-between px-6 text-sm font-semibold shadow-sm"
           >
             <span>{$ui("Change Statuses")}</span>
-            <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
-          </button>
+            <i className={`ri-arrow-down-s-line text-sm transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
+          </Button>
 
           {showDropdown && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-8 w-56 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 font-sans"
+              className="absolute right-0 top-full mt-2 w-56 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 font-sans"
             >
               <button
                 type="button"

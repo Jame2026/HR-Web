@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+const [toolbar, employeeFilters, movementFilters, movementExport, movementDate] = await Promise.all([
+  read('../src/shared/components/ui/filter-toolbar.tsx'),
+  read('../src/features/employees-hr/employees/components/EmployeesFilterBar.tsx'),
+  read('../src/features/employees-hr/status-changes/components/MovementsFilterBar.tsx'),
+  read('../src/features/employees-hr/status-changes/components/MovementsExportMenu.tsx'),
+  read('../src/features/employees-hr/status-changes/components/filters/MovementsDateRangeFilter.tsx'),
+]);
+
+test('employee and change-status pages use the shared global filter layout', () => {
+  assert.match(employeeFilters, /<FilterToolbar/);
+  assert.match(movementFilters, /<FilterToolbar/);
+  assert.match(toolbar, /data-ui="filter-toolbar"/);
+  assert.match(toolbar, /space-y-4 border-b border-border p-4 sm:p-5/);
+  assert.match(toolbar, /lg:flex-row lg:items-center lg:justify-between/);
+  assert.match(toolbar, /border-t border-border pt-4/);
+});
+
+test('change-status quick and advanced filters follow the employee structure', () => {
+  assert.match(movementFilters, /quickFilters=\{<>[\s\S]*aria-label=\{\$ui\("Status"\)\}[\s\S]*Show Salary/);
+  assert.match(movementFilters, /advancedOpen=\{showFilters\}/);
+  assert.match(movementFilters, /advancedFilters=\{<>[\s\S]*EmployeesFilterDropdown[\s\S]*MovementsDateRangeFilter[\s\S]*EmployeesContractTypeFilter[\s\S]*EmployeesJobStatusFilter/);
+  assert.match(movementFilters, /Clear Filters/);
+});
+
+test('change-status toolbar controls use the global 36px rounded-md shape', () => {
+  assert.match(movementExport, /h-9[^\n]*rounded-md/);
+  assert.match(movementDate, /h-9[^\n]*rounded-md/);
+  assert.doesNotMatch(movementExport, /rounded-full/);
+  assert.doesNotMatch(movementDate, /px-3 py-1 rounded-full/);
+});
+
+test('change-status date filter omits day and week presets', async () => {
+  const source = await read('../src/features/employees-hr/status-changes/components/filters/dateRangeUtils.ts');
+  assert.doesNotMatch(source, /id: "(?:today|this_week|last_week)"/);
+  assert.match(source, /id: "all"/);
+  assert.match(source, /id: "this_month"/);
+  assert.match(source, /id: "custom"/);
+});

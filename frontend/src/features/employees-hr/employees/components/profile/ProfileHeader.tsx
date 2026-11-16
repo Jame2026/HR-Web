@@ -57,10 +57,10 @@ export const ProfileHeader = memo(function ProfileHeader({
                 <img
                   src={employee.avatar_url}
                   alt={fullName}
-                  className="w-28 h-28 rounded-2xl object-cover border-2 border-white shadow-md ring-1 ring-gray-200"
+                  className="w-28 h-28 rounded-full object-cover border-2 border-white shadow-md ring-1 ring-gray-200"
                 />
               ) : (
-                <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-white shadow-md ring-1 ring-gray-200 flex items-center justify-center">
+                <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white shadow-md ring-1 ring-gray-200 flex items-center justify-center">
                   <DefaultAvatarSvg />
                 </div>
               )}
@@ -82,7 +82,7 @@ export const ProfileHeader = memo(function ProfileHeader({
                 </label>
               )}
               {uploadingAvatar && (
-                <div className="absolute inset-0 bg-black/40 rounded-2xl flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
                   <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 </div>
               )}

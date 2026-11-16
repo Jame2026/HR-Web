@@ -1,5 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useState } from "react";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
 import { MovementsExportMenu } from "./MovementsExportMenu";
 import { MovementsDateRangeFilter } from "./filters/MovementsDateRangeFilter";
 import { EmployeesContractTypeFilter } from "@/features/employees-hr/employees/components/EmployeesContractTypeFilter";
@@ -39,9 +42,6 @@ interface MovementsFilterBarProps {
   onEmployeeTypeChange?: (val: string) => void;
   filterEmployeeLevel?: string;
   onEmployeeLevelChange?: (val: string) => void;
-  selectedCount?: number;
-  onBulkDelete?: () => void;
-  isDeleting?: boolean;
   branches?: Branch[];
   workSites?: { id: string; name: string; branch_id: string }[];
   divisions?: string[];
@@ -53,6 +53,7 @@ interface MovementsFilterBarProps {
 
 export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => {
   const $ui = useAppUiText();
+  const [showFilters, setShowFilters] = useState(false);
   const {
     search, onSearchChange, selectedStatus = "", onStatusChange,
     showSalary = false, onToggleSalary, onOpenImport, movements = [],
@@ -67,77 +68,83 @@ export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => 
     onEmployeeTypeChange = () => {}, filterEmployeeLevel = "",
     onEmployeeLevelChange = () => {}, branches = [], workSites = [],
     divisions = [], depts = [], positions = [], employeeTypes = [], employeeLevels = [],
-    selectedCount = 0, onBulkDelete, isDeleting = false,
   } = props;
 
+  const filterCount = [
+    selectedStatus,
+    filterDateOption !== "all" && filterDateOption,
+    filterContractType.length > 0,
+    filterJobStatus.length > 0,
+    filterBranch,
+    filterWorkLocation !== "all" && filterWorkLocation,
+    filterDivision,
+    filterDept,
+    filterRole,
+    filterEmployeeType,
+    filterEmployeeLevel,
+  ].filter(Boolean).length;
+
+  const clearFilters = () => {
+    onSearchChange("");
+    onStatusChange?.("");
+    onDateOptionChange("all");
+    onContractTypeChange([]);
+    onJobStatusChange([]);
+    onBranchChange("");
+    onWorkLocationChange("all");
+    onDivisionChange("");
+    onDeptChange("");
+    onRoleChange("");
+    onEmployeeTypeChange("");
+    onEmployeeLevelChange("");
+  };
+
   return (
-    <div className="bg-white border-b border-border pb-3 pt-1">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex rounded-sm overflow-hidden border border-input bg-white w-64 md:w-80 shadow-2xs focus-within:border-primary h-8">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={$ui("Search...")}
-            className="flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-white"
-          />
-          <button type="button" className="px-3 bg-primary hover:bg-[#1E3066] text-primary-foreground flex items-center justify-center cursor-pointer">
-            <i className="ri-search-line text-xs" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {selectedCount > 0 && onBulkDelete && (
-            <button
-              type="button"
-              onClick={onBulkDelete}
-              disabled={isDeleting}
-              className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-              title={$ui("Delete selected records")}
-            >
-              <i className="ri-delete-bin-line text-xs" />
-              <span>{isDeleting ? $ui("Deleting...") : $ui("Delete ({{value0}})", { value0: (selectedCount) })}</span>
-            </button>
-          )}
-
-          <button type="button" onClick={onOpenImport} className="w-7 h-7 rounded border border-input bg-white text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center text-sm cursor-pointer" title={$ui("Import Data")}>
-            <i className="ri-download-2-line text-xs text-primary" />
-          </button>
-
+    <FilterToolbar
+      searchValue={search}
+      onSearchChange={onSearchChange}
+      searchPlaceholder={$ui("Search...")}
+      searchAriaLabel={$ui("Search...")}
+      actions={<>
+          <Button type="button" variant={showFilters ? "secondary" : "outline"} size="sm" onClick={() => setShowFilters((open) => !open)} aria-expanded={showFilters} aria-controls="movement-filters">
+            <AppIcon className="ri-filter-3-line size-4" />
+            {$ui("Filters")}
+            {filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
+          </Button>
+          {onOpenImport && <Button type="button" variant="outline" size="sm" onClick={onOpenImport}><AppIcon className="ri-upload-line size-4" />{$ui("Import")}</Button>}
           <MovementsExportMenu movements={movements} />
-          <MovementsDateRangeFilter selectedOption={filterDateOption} onApplyDateFilter={onDateOptionChange} />
-          <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={onContractTypeChange} />
-          <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={onJobStatusChange} />
-
+        </>}
+      quickFilters={<>
+          <select
+            aria-label={$ui("Status")}
+            value={selectedStatus}
+            onChange={(event) => onStatusChange?.(event.target.value)}
+            className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{$ui("Status")}</option>
+            <option value="active">{$ui("Active")}</option>
+            <option value="recorded">{$ui("Recorded")}</option>
+            <option value="onboarding">{$ui("Onboarding")}</option>
+            <option value="on_leave">{$ui("On Leave")}</option>
+            <option value="suspended">{$ui("Suspended")}</option>
+            <option value="inactive">{$ui("Inactive")}</option>
+          </select>
           {onToggleSalary && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={showSalary}
               onClick={onToggleSalary}
-              className={`px-3 py-1 rounded-full border text-xs font-medium cursor-pointer ${
-                showSalary ? "border-primary bg-primary text-primary-foreground" : "border-primary/40 text-primary bg-white hover:bg-primary/5"
-              }`}
             >
               <span>{showSalary ? $ui("Hide Salary") : $ui("Show Salary")}</span>
-            </button>
+            </Button>
           )}
-
-          <div className="relative">
-            <select
-              value={selectedStatus}
-              onChange={(e) => onStatusChange?.(e.target.value)}
-              className="appearance-none px-3 py-1 pr-6 rounded-full border border-primary/40 text-xs text-primary bg-white hover:bg-primary/5 focus:outline-none cursor-pointer"
-            >
-              <option value="">{$ui("Status")}</option>
-              <option value="active">{$ui("Active")}</option>
-              <option value="recorded">{$ui("Recorded")}</option>
-              <option value="onboarding">{$ui("Onboarding")}</option>
-              <option value="on_leave">{$ui("On Leave")}</option>
-              <option value="suspended">{$ui("Suspended")}</option>
-              <option value="inactive">{$ui("Inactive")}</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-primary/50 text-xs absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-
+          {(filterCount > 0 || search) && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{$ui("Clear Filters")}</Button>}
+        </>}
+      advancedOpen={showFilters}
+      advancedId="movement-filters"
+      advancedFilters={<>
           <EmployeesFilterDropdown
             filterBranch={filterBranch}
             setFilterBranch={onBranchChange}
@@ -161,8 +168,10 @@ export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => 
             employeeTypes={employeeTypes}
             employeeLevels={employeeLevels}
           />
-        </div>
-      </div>
-    </div>
+          <MovementsDateRangeFilter selectedOption={filterDateOption} onApplyDateFilter={onDateOptionChange} />
+          <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={onContractTypeChange} />
+          <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={onJobStatusChange} />
+        </>}
+    />
   );
 };

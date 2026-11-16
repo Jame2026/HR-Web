@@ -11,7 +11,6 @@ import { ViewMissionBasicInfo } from "../components/view-detail/ViewMissionBasic
 import { ViewMissionTabs } from "../components/view-detail/ViewMissionTabs";
 import { ViewMissionAttachmentInfo } from "../components/view-detail/ViewMissionAttachmentInfo";
 import { ViewMissionComments } from "../components/view-detail/ViewMissionComments";
-import { ViewMissionScrollTop } from "../components/view-detail/ViewMissionScrollTop";
 
 export interface ViewMissionDetailPageProps {
   missionId?: string;
@@ -141,8 +140,6 @@ export default function ViewMissionDetailPage({
         currentUserAvatar={user?.user_metadata?.avatar_url}
       />
 
-      {/* 7. Scroll To Top Button */}
-      <ViewMissionScrollTop />
     </div>
   );
 }

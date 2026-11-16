@@ -531,6 +531,51 @@ Resume conditions:
 
 ## Current Repository State
 
+### 2026-11-16: one global raised-square scroll-to-top control
+
+- Replaced the circular progress-ring design in `frontend/src/components/ScrollToTopButton.tsx` with the user's raised silver rounded-square reference: 56px mobile/64px desktop size, dark double-edge treatment, inset highlight, layered shadow, and a thick white SVG arrow. It still appears only after 180px of scrolling, scrolls smoothly, stays above the mobile bottom navigation, and has a visible keyboard focus ring.
+- `frontend/src/components/layout/AppLayout.tsx` remains the single mount point, so the control applies across authenticated application pages. Removed the duplicate Mission detail button from `frontend/src/features/missions/pages/ViewMissionDetailPage.tsx` and deleted `frontend/src/features/missions/components/view-detail/ViewMissionScrollTop.tsx`.
+- Added `frontend/tests/scroll-to-top-button.test.mjs` to enforce one global mount, the new design, accessible focus styling, and absence of the Mission duplicate.
+- Verification passed: frontend type-check, focused ESLint, focused Node tests (2/2), source scan confirming only the shared component and AppLayout mount, and `git diff --check` (only pre-existing line-ending warnings). Live browser preview was unavailable because no computer-use browser surface was connected.
+
+### 2026-11-16: Change Statuses selection checkboxes removed
+
+- Removed the header select-all checkbox and every row checkbox from the Change Statuses table in `frontend/src/features/employees-hr/status-changes/components/MovementsTableView.tsx` and `MovementsTableRow.tsx`.
+- Removed the related selection state, bulk-delete action bar, bulk-delete filter action, and unused bulk-deletion imports/wiring from `frontend/src/features/employees-hr/status-changes/page.tsx` and `MovementsFilterBar.tsx`. Individual row view, edit, and delete actions remain available.
+- Updated the loading skeleton from 21 to 20 columns so its cells remain aligned with the checkbox-free table.
+- Added `frontend/tests/change-status-table-selection.test.mjs` to prevent the selection UI and dead bulk-action wiring from returning while confirming the row action menu remains.
+- The user then requested a more readable table scale. `MovementsTableView.tsx`, `MovementsTableRow.tsx`, and `MovementsTableRowMenu.tsx` now use a 2000px scrollable minimum width, 14px header/row text, larger horizontal and vertical cell padding, 32px employee avatars, larger status badges, and a 32px-high row-action trigger. The loading skeleton matches the larger dimensions.
+- Verification passed after the sizing update: focused ESLint (3 table TSX files), `npm run type-check`, and `node --test tests/change-status-table-selection.test.mjs` (3/3). Live browser preview was unavailable because no browser or native computer-use surface was connected.
+
+### 2026-11-16: Change Statuses header action enlarged
+
+- At the user's request, promoted the top-right `Change Statuses` dropdown trigger in `frontend/src/features/employees-hr/status-changes/components/MovementsHeader.tsx` to the shared large primary-button size: 44px high, at least 12.5rem/200px wide, 24px horizontal padding, and 14px semibold text. Filter-toolbar controls remain at their standard 36px size, preserving clear action hierarchy.
+- Re-anchored the dropdown from the obsolete fixed `top-8` offset to `top-full mt-2`, so it follows the enlarged button's actual height without overlap. Added `frontend/tests/movements-header.test.mjs`. Verification passed: frontend type-check, focused ESLint, 2/2 regression tests, and targeted `git diff --check`.
+
+### 2026-11-16: Employee Directory filter layout promoted to shared global pattern
+
+- Added `frontend/src/shared/components/ui/filter-toolbar.tsx` as the reusable global filter layout. It owns the responsive search/action row, quick-filter row, and optional bordered advanced-filter row, with stable `data-ui` markers. Refactored `frontend/src/features/employees-hr/employees/components/EmployeesFilterBar.tsx` to consume it without changing employee filter behavior.
+- Migrated `frontend/src/features/employees-hr/status-changes/components/MovementsFilterBar.tsx` to the same structure: search plus Filter/Import/Export actions, Status/Show Salary/Clear Filters quick controls, and a collapsible advanced area for organization, date, contract type, and job status filters. Existing filter callbacks, bulk delete, import, export, salary visibility, and movement-specific date picker behavior remain connected.
+- Standardized the Change Statuses export and date-filter triggers to the Employee Directory's 36px `rounded-md` control shape in `MovementsExportMenu.tsx` and `filters/MovementsDateRangeFilter.tsx`. Added `frontend/tests/global-filter-toolbar.test.mjs`; the current suite passed 4/4. Frontend type-check, focused ESLint, and targeted `git diff --check` passed. A temporary Edge preview confirmed a horizontal desktop row, stacked mobile layout, functional advanced toggle, and no horizontal overflow; preview files/server were removed.
+
+### 2026-11-16: transient role-refresh failures no longer restrict access
+
+- Investigated the reported `/change-statuses` edit-form mouse-exit failure. The form has no mouse-leave authorization logic. `ProtectedRoute.tsx` shows Access Restricted when `usePermissions()` returns a null role, and the 30-second background role refresh previously cleared the cached role before fetching and converted any `/reference/my-role` or current-employee lookup exception into a confirmed null role. This made a transient refresh failure capable of replacing the page independently of mouse movement; the exact browser incident was not live-reproduced.
+- Updated `frontend/src/features/auth/hooks/usePermissions.ts`: background polling now calls `fetchUserRole(user, true)` without first discarding the last confirmed role. Refresh errors retain that cached role only when it belongs to the current user and has already resolved. Successful responses still replace or revoke the role, including inactive/terminated employee and invalid-branch checks. Initial unresolved failures retain the existing restricted behavior.
+- Added `frontend/tests/permissions-refresh.test.mjs`, exercising the real hook with controlled API responses and timers. Verification passed: 2/2 tests for transient-error retention and confirmed-role revocation; full frontend lint; frontend type-check; production build (2982 modules); and targeted `git diff --check`. An initial test-harness assertion ran before async setup and left a real interval active; that harness was corrected and the stopped process was replaced by the passing run. No new browser-based reproduction was performed.
+
+### 2026-11-16: employee profile photos standardized to 50% radius
+
+- At the user's request, standardized employee profile photos to circular `rounded-full` (50% radius) in `frontend/src/features/self-service/components/ProfileBanner.tsx`, `frontend/src/features/employees-hr/employees/components/EmployeesGridView.tsx`, and `frontend/src/features/employees-hr/employees/components/profile/ProfileHeader.tsx`. The detailed profile fallback avatar and upload-loading overlay use the same circle.
+- This is a targeted avatar-shape preference only; surrounding cards, controls, badges, and the application's restored mixed corner styles remain unchanged. Employee table/detail-sidebar and `GoldFramedAvatar` photos were already circular.
+- Added `frontend/tests/employee-avatar-radius.test.mjs`. Verification passed: frontend type-check, focused ESLint, 7/7 avatar/profile tests, and targeted `git diff --check`.
+
+### 2026-11-16: searchable select options made reliably clickable
+
+- Fixed `frontend/src/components/SearchableSelect.tsx`, which previously rendered filtered results as a controlled native `<select value="">`. Single filtered results such as Contract Type `PROBATION` could appear but fail to select reliably. Results now render as explicit `type="button"` options in an accessible listbox and call `handleSelect(option.value)` directly.
+- Preserved search, outside-click close, selected-value state, empty results, and keyboard behavior. Arrow Up/Down moves between option buttons, Enter activates the focused option, and Escape closes the list and restores focus to the trigger. Because `SearchableSelect` is shared, the fix applies to Contract Type, Salary Type, and all other forms using it.
+- Added `frontend/tests/searchable-select.test.mjs`. Verification passed: frontend type-check, focused ESLint, 2/2 regression tests, targeted `git diff --check`, and a temporary Microsoft Edge interaction preview that searched `pro`, clicked `PROBATION`, confirmed the value changed, and confirmed the dropdown closed. Temporary preview files and server were removed.
+
 ### 2026-11-16: self-service company text aligned with employee cards
 
 - At the user's request, aligned the shared text roles between the self-service profile and employee grid reference. `frontend/src/features/self-service/components/ProfileBanner.tsx` now renders the company/branch row with `ui-text-emphasis`, matching `frontend/src/features/employees-hr/employees/components/EmployeesGridView.tsx`; name, email, position, department, captions, and badges already used their matching shared roles.

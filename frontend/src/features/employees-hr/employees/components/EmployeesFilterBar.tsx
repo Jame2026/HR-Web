@@ -3,8 +3,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
 import { AppIcon } from '@/shared/components/ui/app-icon';
+import { FilterToolbar } from '@/shared/components/ui/filter-toolbar';
 import type { EmployeesFilterBarProps } from './filter/filterBarTypes';
 import { EmployeesExportMenu } from './EmployeesExportMenu';
 import { EmployeesAllDateFilter } from './EmployeesAllDateFilter';
@@ -33,14 +33,12 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
     setFilterEmployeeType(''); setFilterEmployeeLevel(''); setFilterBranch(''); setFilterWorkLocation('all');
     setFilterAccount(''); setFilterContractType?.([]); setFilterJobStatus?.([]); setFilterDateOption?.('all');
   };
-  return <div className="space-y-4 border-b border-border p-4 sm:p-5">
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="relative w-full lg:max-w-sm">
-        <AppIcon className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-        <Input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('employees.search')}
-          placeholder={t('employees.search')} className="pl-9 bg-muted/30 shadow-none" />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+  return <FilterToolbar
+    searchValue={search}
+    onSearchChange={setSearch}
+    searchAriaLabel={t('employees.search')}
+    searchPlaceholder={t('employees.search')}
+    actions={<>
         <Button type="button" variant={showFilters ? 'secondary' : 'outline'} size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="employee-directory-filters">
           <AppIcon className="ri-filter-3-line size-4" />{t('employees.filters')}{filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
         </Button>
@@ -52,17 +50,18 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
             <AppIcon className={`${mode === 'table' ? 'ri-table-line' : 'ri-dashboard-line'} size-4`} />
           </Button>)}
         </div>
-      </div>
-    </div>
-    <div className="flex flex-wrap items-center gap-2 text-xs">
+      </>}
+    quickFilters={<>
       <select aria-label={t('employees.status')} value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <option value="">{t('employees.allStatuses')}</option>
         {['active','onboarding','on_leave','suspended','inactive'].map(status => <option key={arrayUiText(status)} value={arrayUiText(status)}>{t(`employees.status.${status}`)}</option>)}
       </select>
       {setShowSalary && <Button type="button" variant="ghost" size="sm" aria-pressed={showSalary} onClick={() => setShowSalary(!showSalary)}>{t(showSalary ? 'employees.hideSalary' : 'employees.showSalary')}</Button>}
       {(filterCount > 0 || search) && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{t('employees.clearFilters')}</Button>}
-    </div>
-    {showFilters && <div id="employee-directory-filters" data-motion="panel" className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+    </>}
+    advancedOpen={showFilters}
+    advancedId="employee-directory-filters"
+    advancedFilters={<>
           <EmployeesFilterDropdown
             filterBranch={filterBranch} setFilterBranch={setFilterBranch}
             filterWorkLocation={filterWorkLocation} setFilterWorkLocation={setFilterWorkLocation}
@@ -80,6 +79,6 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
       <select aria-label={t('employees.accountStatus')} value={filterAccount} onChange={e => setFilterAccount(e.target.value)} className="h-9 rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <option value="">{t('employees.allAccounts')}</option><option value="has_account">{t('employees.hasAccount')}</option><option value="invited">{t('employees.invited')}</option><option value="no_account">{t('employees.noAccount')}</option>
       </select>
-    </div>}
-  </div>;
+    </>}
+  />;
 });

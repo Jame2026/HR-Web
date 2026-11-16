@@ -9386,5 +9386,13 @@ export default {
   "ui.e.g. employee@company.com": "e.g. employee@company.com",
   "ui.https://... or upload": "https://... or upload",
   "ui.https://... (live website, system, app URL, or upload file)": "https://... (live website, system, app URL, or upload file)",
-  "ui.e.g. https://meet.google.com/xyz-abcd-efg or Zoom link": "e.g. https://meet.google.com/xyz-abcd-efg or Zoom link"
+  "ui.e.g. https://meet.google.com/xyz-abcd-efg or Zoom link": "e.g. https://meet.google.com/xyz-abcd-efg or Zoom link",
+  "ui.Welcome back! Sign in to continue.": "Welcome back! Sign in to continue.",
+  "ui.Enter your email or phone number": "Enter your email or phone number",
+  "ui.Secure employee access": "Secure employee access",
+  "ui.© {{year}} OPS Solutions. All rights reserved.": "© {{year}} OPS Solutions. All rights reserved.",
+  "ui.HRM-OPS": "HRM-OPS",
+  "ui.HRM-OPS logo": "HRM-OPS logo",
+  "ui.OTP Verification": "OTP Verification",
+  "ui.Welcome back": "Welcome back"
 };

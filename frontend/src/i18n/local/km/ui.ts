@@ -9386,5 +9386,13 @@ export default {
   "ui.e.g. employee@company.com": "ឧ. employee@company.com",
   "ui.https://... or upload": "https://... ឬផ្ទុកឡើង",
   "ui.https://... (live website, system, app URL, or upload file)": "https://... (តំណគេហទំព័រ ប្រព័ន្ធ កម្មវិធី ឬផ្ទុកឡើងឯកសារ)",
-  "ui.e.g. https://meet.google.com/xyz-abcd-efg or Zoom link": "ឧ. https://meet.google.com/xyz-abcd-efg ឬតំណ Zoom"
+  "ui.e.g. https://meet.google.com/xyz-abcd-efg or Zoom link": "ឧ. https://meet.google.com/xyz-abcd-efg ឬតំណ Zoom",
+  "ui.Welcome back! Sign in to continue.": "សូមស្វាគមន៍ការត្រឡប់មកវិញ! សូមចូលដើម្បីបន្ត។",
+  "ui.Enter your email or phone number": "បញ្ចូលអ៊ីមែល ឬលេខទូរសព្ទរបស់អ្នក",
+  "ui.Secure employee access": "ការចូលប្រើប្រាស់ដោយសុវត្ថិភាពសម្រាប់បុគ្គលិក",
+  "ui.© {{year}} OPS Solutions. All rights reserved.": "© {{year}} OPS Solutions។ រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+  "ui.HRM-OPS": "HRM-OPS",
+  "ui.HRM-OPS logo": "ឡូហ្គូ HRM-OPS",
+  "ui.OTP Verification": "ការផ្ទៀងផ្ទាត់ OTP",
+  "ui.Welcome back": "សូមស្វាគមន៍ការត្រឡប់មកវិញ"
 };

@@ -91,7 +91,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+        className={`h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
           isOpen || selectedOption !== "all"
             ? "border-primary bg-primary text-primary-foreground shadow-2xs"
             : "border-primary/40 text-primary bg-white hover:bg-primary/5"

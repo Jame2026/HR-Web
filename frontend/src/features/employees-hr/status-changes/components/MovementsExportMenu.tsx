@@ -52,7 +52,7 @@ export const MovementsExportMenu = memo(function MovementsExportMenu({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled}
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           open
             ? "border-primary dark:border-blue-400 text-primary dark:text-blue-300 bg-primary/5 dark:bg-slate-800"
             : "border-input text-foreground bg-white hover:bg-accent"
