@@ -14,6 +14,10 @@ import { fetchEmployeeById } from "@/features/employees-hr";
 
 const managerCache = new Map<string, string>();
 
+function resolveSelfServiceTab(tab: string | null) {
+  return !tab || tab === "checkin" ? "attendance" : tab;
+}
+
 export function useSelfServiceData() {
   const { user } = useAuth();
   const { loading: permsLoading, can } = usePermissions();
@@ -25,18 +29,15 @@ export function useSelfServiceData() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
     () => (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null) || null
   );
-  const [activeTab, setActiveTabState] = useState(searchParams.get("tab") || "checkin");
+  const [activeTab, setActiveTabState] = useState(() => resolveSelfServiceTab(searchParams.get("tab")));
 
   const setActiveTab = useCallback(
     (tab: string) => {
-      setActiveTabState(tab);
+      const nextTab = resolveSelfServiceTab(tab);
+      setActiveTabState(nextTab);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (tab === "checkin") {
-          next.delete("tab");
-        } else {
-          next.set("tab", tab);
-        }
+        next.set("tab", nextTab);
         return next;
       });
     },
@@ -55,7 +56,7 @@ export function useSelfServiceData() {
   const [activeOutsideWork] = useState<{ title: string; work_checked_in_at: string } | null>(null);
 
   useEffect(() => {
-    const t = searchParams.get("tab") || "checkin";
+    const t = resolveSelfServiceTab(searchParams.get("tab"));
     if (t !== activeTab) setActiveTabState(t);
   }, [searchParams, activeTab]);
 

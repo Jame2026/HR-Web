@@ -40,6 +40,5 @@ export const ATTENDANCE_STATUS_LABEL: Record<string, string> = {
 
 export const EXPORT_FORMAT_LABEL: Record<string, string> = {
   pdf: "PDF",
-  csv: "CSV",
   xlsx: "Excel",
 };

@@ -24,17 +24,45 @@ export default function DisciplinaryPage() {
   const canViewComplaints = can("complaints") || can("feedback") || can("employees");
 
   const {
-    canManage, isSuperAdmin, userBranchName, activeBranchId, isPartnerBranchBlocked,
-    employees, branches, loading, selectedRecord, setSelectedRecord,
-    showModal, setShowModal, saving, newRecord, setNewRecord,
-    filterType, setFilterType, filterStatus, setFilterStatus,
-    searchQuery, setSearchQuery,
-    filterDateOption, setFilterDateOption, startDate, setStartDate, endDate, setEndDate,
-    pageSize, setPageSize,
-    page, setPage, filteredRecords, totalPages,
-    pagedRecords, handleCreateRecord, handleEditRecord,
-    handleVoidRecord, handleDeleteRecord, openCreateModal,
-    handleExportCSV,
+    canManage,
+    isSuperAdmin,
+    userBranchName,
+    activeBranchId,
+    isPartnerBranchBlocked,
+    employees,
+    branches,
+    loading,
+    selectedRecord,
+    setSelectedRecord,
+    showModal,
+    setShowModal,
+    saving,
+    newRecord,
+    setNewRecord,
+    filterType,
+    setFilterType,
+    filterStatus,
+    setFilterStatus,
+    searchQuery,
+    setSearchQuery,
+    filterDateOption,
+    setFilterDateOption,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    filteredRecords,
+    totalPages,
+    pagedRecords,
+    handleCreateRecord,
+    handleEditRecord,
+    handleVoidRecord,
+    handleDeleteRecord,
+    openCreateModal,
   } = useDisciplinary();
 
   useEffect(() => {
@@ -129,7 +157,7 @@ export default function DisciplinaryPage() {
           setStartDate={setStartDate}
           endDate={endDate}
           setEndDate={setEndDate}
-          onExportCSV={handleExportCSV}
+
         />
 
         {/* Warning Records Table */}

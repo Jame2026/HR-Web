@@ -33,7 +33,7 @@ export default function Announcements() {
   if (data.isPartnerBranchBlocked) {
     return (
       <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
-        <AnnouncementHeader publishedCount={0} canManage={false} onExportCSV={() => {}} onOpenCreateModal={() => {}} />
+        <AnnouncementHeader publishedCount={0} canManage={false}  onOpenCreateModal={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Announcements & Bulletins" userBranchName={userBranchName} hasNoBranch={!userBranchId} />
       </div>
     );

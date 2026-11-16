@@ -19,7 +19,7 @@ interface RecordItem {
 
 interface Props {
   record: RecordItem;
-  isToday?: boolean;
+  isLast?: boolean;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; border: string; icon: string }> = {
@@ -40,7 +40,7 @@ function formatTime(t: string | null) {
   return `${hour % 12 || 12}:${m} ${ampm}`;
 }
 
-export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r, isToday }: Props) {
+export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r, isLast = false }: Props) {
   const $ui = useAppUiText();
   const isOutside = r.notes?.toLowerCase().includes("outside work");
   const meta = isOutside
@@ -50,25 +50,20 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   const d = new Date(r.date + "T00:00:00");
   const monthDay = d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
   const weekday = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
-  const isActive = !r.clock_out && Boolean(r.clock_in) && Boolean(isToday);
-
   const cleanNote = r.notes ? r.notes.replace(/^Early checkout reason:\s*/i, "").trim() : null;
   const isEarlyCheckoutNote = r.notes?.toLowerCase().includes("early checkout");
 
   return (
     <div>
       {/* Desktop / Tablet: Professional Table Row */}
-      <div className={`hidden sm:grid grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] gap-3 px-4 py-3 items-center border-b border-border hover:bg-accent transition-colors text-xs ${
-        isToday ? "bg-blue-50/20 dark:bg-blue-950/10" : ""
+      <div className={`hidden min-h-[58px] grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] items-center gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-accent sm:grid ${
+        isLast ? "" : "border-b border-border"
       }`}>
         {/* Date */}
         <div>
           <div className="flex items-center gap-1.5">
             <span className="font-bold text-foreground">{monthDay}</span>
-            <span className="text-muted-foreground font-medium">{weekday}</span>
-            {isToday && (
-              <span className="text-[9.5px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.2 rounded border border-blue-200/60 dark:border-blue-800/60">{$ui("Today")}</span>
-            )}
+            <span className="font-normal text-muted-foreground">{weekday}</span>
           </div>
         </div>
 
@@ -78,27 +73,20 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
             {$ui(formatTime(r.clock_in))}
           </span>
           {r.late_minutes > 0 ? (
-            <span className="block text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">
+            <span className="mt-0.5 block text-[10.5px] font-medium text-amber-600 dark:text-amber-400">
               +{r.late_minutes}{$ui("m late")}</span>
           ) : r.clock_in ? (
-            <span className="block text-[11px] text-muted-foreground mt-0.5">{$ui("On time")}</span>
+            <span className="mt-0.5 block text-[10.5px] text-muted-foreground">{$ui("On time")}</span>
           ) : null}
         </div>
 
         {/* Check Out */}
         <div>
-          {isActive ? (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />{$ui("Working")}</span>
-          ) : (
-            <>
-              <span className="font-semibold text-foreground tabular-nums">
-                {$ui(formatTime(r.clock_out))}
-              </span>
-              {r.clock_out && (r.early_leave_minutes || 0) > 0 && !cleanNote && (
-                <span className="block text-[11px] text-muted-foreground mt-0.5">{$ui("Early check out")}</span>
-              )}
-            </>
+          <span className="font-semibold text-foreground tabular-nums">
+            {$ui(formatTime(r.clock_out))}
+          </span>
+          {r.clock_out && (r.early_leave_minutes || 0) > 0 && !cleanNote && (
+            <span className="mt-0.5 block text-[10.5px] text-muted-foreground">{$ui("Early check out")}</span>
           )}
         </div>
 
@@ -107,17 +95,17 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
           <span className="font-bold text-foreground tabular-nums">
             {$ui(calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked))}
           </span>
-          <span className="block text-[10.5px] text-muted-foreground">{$ui("logged")}</span>
+          <span className="mt-0.5 block text-[10.5px] text-muted-foreground">{$ui("logged")}</span>
         </div>
 
         {/* Status & Reason */}
         <div className="min-w-0">
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-bold border ${meta.bg} ${meta.text} ${meta.border}`}>
+          <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10.5px] font-bold ${meta.bg} ${meta.text} ${meta.border}`}>
             <i className={`${meta.icon} text-[11px]`} />
             <span className="capitalize">{$ui(meta.label)}</span>
           </span>
           {cleanNote && (
-            <p className="text-[11px] text-foreground truncate mt-1" title={cleanNote}>
+            <p className="mt-1 truncate text-[11px] text-foreground" title={cleanNote}>
               <span className="text-muted-foreground font-normal">{isEarlyCheckoutNote ? $ui("Early leave:") : $ui("Note:")}</span>
               <span className="font-medium text-foreground">{cleanNote}</span>
             </p>
@@ -126,16 +114,11 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
       </div>
 
       {/* Mobile Card Layout */}
-      <div className={`sm:hidden p-3.5 border-b border-border ${
-        isToday ? "bg-blue-50/20 dark:bg-blue-950/10" : ""
-      }`}>
+      <div className={`p-3.5 sm:hidden ${isLast ? "" : "border-b border-border"}`}>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-bold text-foreground">{monthDay}</span>
             <span className="text-xs text-muted-foreground font-medium">({weekday})</span>
-            {isToday && (
-              <span className="text-[9.5px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.2 rounded border border-blue-200/60">{$ui("Today")}</span>
-            )}
           </div>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-bold border ${meta.bg} ${meta.text} ${meta.border}`}>
             <i className={`${meta.icon} text-[11px]`} />
@@ -154,11 +137,7 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
           <div className="text-slate-300 dark:text-foreground text-sm">→</div>
           <div>
             <span className="text-[10px] text-muted-foreground uppercase font-semibold block">{$ui("Out")}</span>
-            {isActive ? (
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs">{$ui("Active")}</span>
-            ) : (
-              <span className="font-semibold text-foreground tabular-nums">{$ui(formatTime(r.clock_out))}</span>
-            )}
+            <span className="font-semibold text-foreground tabular-nums">{$ui(formatTime(r.clock_out))}</span>
           </div>
           <div className="text-slate-300 dark:text-foreground text-sm">|</div>
           <div className="text-right">

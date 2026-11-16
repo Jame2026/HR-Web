@@ -4,10 +4,8 @@ import type { AttendanceRecord, EmployeeSummaryItem, AttendanceTabKey } from "..
 import {
   exportAttendanceRecordsPDF,
   exportAttendanceRecordsXLSX,
-  exportAttendanceRecordsCSV,
   exportAttendanceSummaryPDF,
   exportAttendanceSummaryXLSX,
-  exportAttendanceSummaryCSV,
 } from "../exportUtils";
 
 import type { ManagedShift } from "./shifts-manager/types";
@@ -21,7 +19,7 @@ interface AttendanceExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const AttendanceExportMenu = memo(function AttendanceExportMenu({
   activeTab,
@@ -54,12 +52,10 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
         if (activeTab === "summary" || activeTab === "live") {
           if (fmt === "pdf") exportAttendanceSummaryPDF(summaries);
           else if (fmt === "xlsx") await exportAttendanceSummaryXLSX(summaries);
-          else if (fmt === "csv") exportAttendanceSummaryCSV(summaries);
         } else {
           // Default: records / matrix
           if (fmt === "pdf") exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, shifts);
           else if (fmt === "xlsx") await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
-          else if (fmt === "csv") exportAttendanceRecordsCSV(records, isFourPunchMode, shifts);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -96,14 +92,6 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
       desc: isFourPunchMode ? "Detailed multi-session 4-punch workbook" : "Detailed timesheet and check-in spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${getScopeLabel()}`,
-      ext: ".csv",
-      desc: isFourPunchMode ? "Raw 4-punch session attendance CSV dataset" : "Raw comma-separated attendance log file",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

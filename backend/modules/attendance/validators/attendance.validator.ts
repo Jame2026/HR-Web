@@ -3,9 +3,9 @@ import { z } from 'zod';
 export const CheckInSchema = z.object({
   latitude: z.number().optional(),
   longitude: z.number().optional(),
-  /** Required as the arrival reason when checking in late beyond the grace period. */
+  /** Optional note stored with the attendance record. */
   notes: z.string().max(2000).optional(),
-  /** Required when checking out early beyond the grace period. */
+  /** Optional reason appended to the attendance note for early checkout. */
   earlyReason: z.string().max(1000).optional(),
 });
 

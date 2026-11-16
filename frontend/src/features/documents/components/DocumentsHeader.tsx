@@ -4,7 +4,6 @@ import { memo } from "react";
 interface DocumentsHeaderProps {
   totalFiles: number;
   canManageDocs: boolean;
-  onExportCSV: () => void;
   onOpenNewFolder: () => void;
   onOpenUploadModal: () => void;
 }
@@ -12,7 +11,6 @@ interface DocumentsHeaderProps {
 export const DocumentsHeader = memo(function DocumentsHeader({
   totalFiles,
   canManageDocs,
-  onExportCSV,
   onOpenNewFolder,
   onOpenUploadModal,
 }: DocumentsHeaderProps) {
@@ -33,11 +31,6 @@ export const DocumentsHeader = memo(function DocumentsHeader({
 
       {/* Header Action Buttons */}
       <div className="flex items-center gap-2.5 flex-wrap">
-        <button
-          onClick={onExportCSV}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-border hover:bg-accent text-foreground text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-        >
-          <i className="ri-file-excel-2-line text-emerald-600 text-sm" />{$ui("Export Catalog")}</button>
 
         {canManageDocs && (
           <>

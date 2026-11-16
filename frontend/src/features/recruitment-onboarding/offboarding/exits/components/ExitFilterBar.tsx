@@ -11,7 +11,6 @@ interface ExitFilterBarProps {
   setFilterReasonType?: (v: string) => void;
   showSalary: boolean;
   onToggleSalary: () => void;
-  onExportCSV?: () => void;
   onExportXLSX?: () => void;
   exitTypeOptions?: Array<{ id: string; name: string }>;
 }
@@ -25,7 +24,6 @@ export const ExitFilterBar = memo(function ExitFilterBar({
   setFilterReasonType,
   showSalary,
   onToggleSalary,
-  onExportCSV,
   onExportXLSX,
   exitTypeOptions = [],
 }: ExitFilterBarProps) {
@@ -79,16 +77,7 @@ export const ExitFilterBar = memo(function ExitFilterBar({
                   <span>{$ui("Excel (.xlsx)")}</span>
                 </button>
               )}
-              {onExportCSV && (
-                <button
-                  type="button"
-                  onClick={() => { setShowExport(false); onExportCSV(); }}
-                  className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer border-t border-border"
-                >
-                  <i className="ri-file-text-line text-sky-600 text-sm" />
-                  <span>{$ui("CSV (.csv)")}</span>
-                </button>
-              )}
+
             </div>
           )}
         </div>

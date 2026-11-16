@@ -90,36 +90,6 @@ export function ClockLocationsTab({
     toast(appUiText("Push Locations"), appUiText("Clock location zones dispatched to Cloud attendance service"), "success");
   };
 
-  const handleExportLocations = () => {
-    if (locations.length === 0) {
-      toast(appUiText("Info"), appUiText("No locations to export"), "info");
-      return;
-    }
-    const csvRows = [
-      ["Site Name", "Location Name", "Total Employee", "Status", "Address", "City", "Latitude", "Longitude"],
-      ...locations.map((loc) => [
-        `"${loc.branches?.name || ""}"`,
-        `"${loc.name || ""}"`,
-        loc.employee_count ?? 0,
-        `"${loc.status || "active"}"`,
-        `"${loc.address || ""}"`,
-        `"${loc.city || ""}"`,
-        loc.latitude ?? "",
-        loc.longitude ?? "",
-      ]),
-    ];
-    const blob = new Blob([csvRows.map((r) => r.join(",")).join("\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `clock_locations_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast(appUiText("Exported"), appUiText("Clock locations exported as CSV"), "success");
-  };
-
   // Filtered and Sorted locations
   const filteredLocations = useMemo(() => {
     return locations
@@ -233,17 +203,7 @@ export function ClockLocationsTab({
                   <i className="ri-add-line text-sm text-[#1976D2]" />
                   <span>{$ui("Add Location")}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTopActionMenuOpen(false);
-                    handleExportLocations();
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-                >
-                  <i className="ri-file-download-line text-sm text-emerald-600" />
-                  <span>{$ui("Export Locations")}</span>
-                </button>
+
                 {onRefresh && (
                   <button
                     type="button"

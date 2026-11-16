@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { type DisciplinaryRecord, type DisciplinaryTabKey, type ViewMode, isOverdueRecord } from "../types";
-import { exportDisciplinaryCSV } from "../exportUtils";
 
 function parseToDate(dStr?: string | null): Date | null {
   if (!dStr || dStr === "-" || dStr === "—") return null;
@@ -166,24 +165,33 @@ export function useDisciplinaryFilters(records: DisciplinaryRecord[]) {
     setPage(1);
   }, [searchQuery, filterType, filterStatus, filterSeverity, filterScope, activeTab, filterDateOption, startDate, endDate]);
 
-  const handleExportCSV = useCallback(() => {
-    exportDisciplinaryCSV(filteredRecords);
-  }, [filteredRecords]);
-
   return {
-    activeTab, setActiveTab, handleSelectTab,
+    activeTab,
+    setActiveTab,
+    handleSelectTab,
     totalCount: activeScopeRecords.length,
-    filterType, setFilterType,
-    filterStatus, setFilterStatus,
-    filterSeverity, setFilterSeverity,
-    filterScope, setFilterScope,
-    searchQuery, setSearchQuery,
-    filterDateOption, setFilterDateOption,
-    startDate, setStartDate,
-    endDate, setEndDate,
-    viewMode, setViewMode,
-    pageSize, setPageSize,
-    page, setPage,
+    filterType,
+    setFilterType,
+    filterStatus,
+    setFilterStatus,
+    filterSeverity,
+    setFilterSeverity,
+    filterScope,
+    setFilterScope,
+    searchQuery,
+    setSearchQuery,
+    filterDateOption,
+    setFilterDateOption,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
     warningCount: records.length,
     openCount: records.filter((r) => r.status === "open" || r.status === "in_progress").length,
     pipCount: records.filter((r) => r.type === "pip").length,
@@ -193,6 +201,5 @@ export function useDisciplinaryFilters(records: DisciplinaryRecord[]) {
     filteredRecords,
     totalPages,
     pagedRecords,
-    handleExportCSV,
   };
 }

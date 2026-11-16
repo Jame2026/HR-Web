@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Employee, AccountStatus, VisibleColumns, SortField, SortDirection, ViewMode, EmployeeStats } from "../types";
 import { INITIAL_VISIBLE_COLUMNS, COLUMN_WIDTHS, getJobStatusBadge } from "../constants";
-import { exportEmployeesCSV } from "../exportUtils";
 import { matchEmployeeSearch, compareEmployees } from "../searchUtils";
 import { filterSubordinateEmployees } from "@/lib/subordinateUtils";
 
@@ -526,10 +525,6 @@ export function useEmployeesFilters({
     });
   }, []);
 
-  const handleExportCSV = useCallback(() => {
-    exportEmployeesCSV(filtered);
-  }, [filtered]);
-
   useEffect(() => {
     if (isInitialMountRef.current) {
       isInitialMountRef.current = false;
@@ -540,30 +535,58 @@ export function useEmployeesFilters({
 
   return {
     scopedEmployees,
-    search, setSearch,
-    filterDivision, setFilterDivision,
-    filterDept, setFilterDept,
-    filterStatus, setFilterStatus,
-    filterJobStatus, setFilterJobStatus,
-    filterRole, setFilterRole,
-    filterEmployeeType, setFilterEmployeeType,
-    filterEmployeeLevel, setFilterEmployeeLevel,
-    filterDateOption, setFilterDateOption,
-    filterContractType, setFilterContractType,
-    filterBranch, setFilterBranch,
-    filterWorkLocation, setFilterWorkLocation,
+    search,
+    setSearch,
+    filterDivision,
+    setFilterDivision,
+    filterDept,
+    setFilterDept,
+    filterStatus,
+    setFilterStatus,
+    filterJobStatus,
+    setFilterJobStatus,
+    filterRole,
+    setFilterRole,
+    filterEmployeeType,
+    setFilterEmployeeType,
+    filterEmployeeLevel,
+    setFilterEmployeeLevel,
+    filterDateOption,
+    setFilterDateOption,
+    filterContractType,
+    setFilterContractType,
+    filterBranch,
+    setFilterBranch,
+    filterWorkLocation,
+    setFilterWorkLocation,
     employeeLocations,
-    filterAccount, setFilterAccount,
-    sortField, sortDirection,
-    pageSize, setPageSize,
-    page, setPage,
-    showFilters, setShowFilters,
-    showColumnMenu, setShowColumnMenu,
-    visibleColumns, setVisibleColumns,
-    viewMode, setViewMode,
-    depts, divisions, branchCount, managers, stats,
-    filtered, empTotalPages, empPageStart, empPageEnd,
-    pagedEmployees, tableGridStyle,
-    handleSort, handleExportCSV,
+    filterAccount,
+    setFilterAccount,
+    sortField,
+    sortDirection,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    showFilters,
+    setShowFilters,
+    showColumnMenu,
+    setShowColumnMenu,
+    visibleColumns,
+    setVisibleColumns,
+    viewMode,
+    setViewMode,
+    depts,
+    divisions,
+    branchCount,
+    managers,
+    stats,
+    filtered,
+    empTotalPages,
+    empPageStart,
+    empPageEnd,
+    pagedEmployees,
+    tableGridStyle,
+    handleSort,
   };
 }

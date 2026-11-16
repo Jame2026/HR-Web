@@ -61,46 +61,6 @@ export function useShiftScheduleActions({
     }
   }, [weekShifts, copyIncludeStaff, assignments, navigateNext, setSubmitting, loadData]);
 
-  const handleExportCSV = useCallback(() => {
-    if (filteredShifts.length === 0) {
-      toast(appUiText("Warning"), appUiText("No shifts to export in current filter"), "info");
-      return;
-    }
-
-    const headers = ["Shift Date", "Shift Name", "Start Time", "End Time", "Duration (Hours)", "Department", "Branch", "Capacity", "Assigned Count", "Assigned Employees", "Notes"];
-    const rows = filteredShifts.map((s) => {
-      const shiftStaff = assignments
-        .filter((a) => a.shift_id === s.id)
-        .map((a) => getShiftEmployeeName(a.employee))
-        .join("; ");
-      const hours = calculateHours(s.start_time, s.end_time);
-
-      return [
-        `"${s.shift_date}"`,
-        `"${s.name.replace(/"/g, '""')}"`,
-        `"${s.start_time}"`,
-        `"${s.end_time}"`,
-        hours,
-        `"${(s.department || "").replace(/"/g, '""')}"`,
-        `"${(s.branches?.name || "").replace(/"/g, '""')}"`,
-        s.capacity,
-        s.assignmentCount || 0,
-        `"${shiftStaff.replace(/"/g, '""')}"`,
-        `"${(s.notes || "").replace(/"/g, '""')}"`,
-      ].join(",");
-    });
-
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `shift_schedule_${formatDate(currentDate)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast(appUiText("Success"), appUiText("Schedule exported to CSV"), "success");
-  }, [filteredShifts, assignments, currentDate]);
-
   return {
     showCopyWeekModal,
     setShowCopyWeekModal,
@@ -109,6 +69,5 @@ export function useShiftScheduleActions({
     copyIncludeStaff,
     setCopyIncludeStaff,
     handleCopyWeekSchedule,
-    handleExportCSV,
   };
 }

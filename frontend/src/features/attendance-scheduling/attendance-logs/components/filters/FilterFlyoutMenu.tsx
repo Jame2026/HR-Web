@@ -169,7 +169,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
           setIsOpen(next);
           onOpenChange?.(next);
         }}
-        className={`px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+        className={`h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
           isOpen || hasActiveFilter
             ? "border-primary bg-primary text-primary-foreground shadow-xs"
             : "border-primary/40 text-primary bg-white hover:bg-primary/5"
@@ -181,7 +181,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
 
       {isOpen && (
         <div
-          className="absolute right-0 top-8 flex bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-2 flex max-w-[calc(100vw-2rem)] bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
         >
           <AttendanceFilterFlyoutPanel
             items={currentCategoryItems}

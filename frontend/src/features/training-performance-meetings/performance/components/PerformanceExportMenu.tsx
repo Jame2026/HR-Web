@@ -4,10 +4,8 @@ import type { Review, Goal, Employee, PerformanceTab } from "../types";
 import {
   exportReviewsPDF,
   exportReviewsXLSX,
-  exportReviewsCSV,
   exportGoalsPDF,
   exportGoalsXLSX,
-  exportGoalsCSV,
 } from "../exportUtils";
 
 interface PerformanceExportMenuProps {
@@ -18,7 +16,7 @@ interface PerformanceExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const PerformanceExportMenu = memo(function PerformanceExportMenu({
   activeTab,
@@ -50,12 +48,10 @@ export const PerformanceExportMenu = memo(function PerformanceExportMenu({
         if (activeTab === "goals") {
           if (fmt === "pdf") exportGoalsPDF(goals, employees);
           else if (fmt === "xlsx") await exportGoalsXLSX(goals, employees);
-          else if (fmt === "csv") exportGoalsCSV(goals, employees);
         } else {
           // Reviews (or Submit tab fallback)
           if (fmt === "pdf") exportReviewsPDF(reviews);
           else if (fmt === "xlsx") await exportReviewsXLSX(reviews);
-          else if (fmt === "csv") exportReviewsCSV(reviews);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -92,14 +88,6 @@ export const PerformanceExportMenu = memo(function PerformanceExportMenu({
       desc: "Detailed ratings and multi-category spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${getScopeLabel()} Data`,
-      ext: ".csv",
-      desc: "Raw comma-separated performance data file",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

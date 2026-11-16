@@ -22,7 +22,7 @@ export default function DocumentsPage() {
         <DocumentsHeader
           totalFiles={0}
           canManageDocs={false}
-          onExportCSV={() => {}}
+
           onOpenUploadModal={() => {}}
           onOpenNewFolder={() => {}}
         />
@@ -40,7 +40,7 @@ export default function DocumentsPage() {
       <DocumentsHeader
         totalFiles={d.documents.length}
         canManageDocs={d.canManageDocs}
-        onExportCSV={d.handleExportCSV}
+
         onOpenNewFolder={() => d.openNewFolderModal()}
         onOpenUploadModal={d.openUploadModal}
       />

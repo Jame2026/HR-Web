@@ -135,7 +135,7 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
                   <i className="ri-file-excel-2-line text-2xl" />
                 </div>
                 <h3 className="font-semibold text-foreground text-sm">{isScanning ? $ui("Scanning file...") : $ui("Click or drag spreadsheet here")}</h3>
-                <p className="text-xs text-muted-foreground mt-1">{$ui("Supports .xlsx, .xls, or .csv exported from the Change Statuses list")}</p>
+              <p className="text-xs text-muted-foreground mt-1">{$ui("Supports .csv, .xlsx, .xls")}</p>
               </div>
 
               <div className="flex items-center justify-between p-3.5 bg-sky-50/60 border border-sky-200/80 rounded">

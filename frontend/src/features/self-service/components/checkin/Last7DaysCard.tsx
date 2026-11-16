@@ -36,7 +36,7 @@ export function Last7DaysCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-2 p-2 sm:p-2.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.5rem),1fr))] gap-2 p-2 sm:p-2.5">
         {last7Days.map((d) => {
           const rec = records.find((r) => r.date === d);
           const dt = new Date(d);

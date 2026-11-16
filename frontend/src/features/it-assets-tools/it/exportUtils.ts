@@ -1,13 +1,10 @@
 export {
   exportITAssetsPDF,
   exportITAssetsXLSX,
-  exportITAssetsCSV,
   exportITTicketsPDF,
   exportITTicketsXLSX,
-  exportITTicketsCSV,
 } from "./exports";
 
-export { exportITAssetsCSV as exportAssetsToCSV } from "./exports/exportITAssetsCSV";
 export { exportITAssetsXLSX as exportAssetsToExcel } from "./exports/exportITAssetsXLSX";
 
 export const exportToJSON = (data: unknown, filename = "export") => {

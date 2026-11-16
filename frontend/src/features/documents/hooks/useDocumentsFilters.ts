@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import type { Document, DocumentFolder, StatusFilter, ViewMode } from "../types";
-import { exportDocumentsCSV } from "../exportUtils";
 
 interface UseDocumentsFiltersProps {
   documents: Document[];
@@ -62,10 +61,6 @@ export function useDocumentsFilters({ documents, folders }: UseDocumentsFiltersP
     setPage(1);
   }, [search, activeCategory, statusFilter, visibilityFilter, filterTemplate]);
 
-  const handleExportCSV = useCallback(() => {
-    exportDocumentsCSV(filtered, folders);
-  }, [filtered, folders]);
-
   return {
     activeCategory,
     setActiveCategory,
@@ -90,6 +85,5 @@ export function useDocumentsFilters({ documents, folders }: UseDocumentsFiltersP
     filtered,
     docTotalPages,
     pagedDocs,
-    handleExportCSV,
   };
 }

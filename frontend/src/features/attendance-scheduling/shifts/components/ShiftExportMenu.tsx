@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import type { Shift, ShiftAssignment } from "../types";
-import { exportShiftsPDF, exportShiftsXLSX, exportShiftsCSV } from "../exportUtils";
+import { exportShiftsPDF, exportShiftsXLSX } from "../exportUtils";
 
 interface ShiftExportMenuProps {
   filteredShifts: Shift[];
@@ -10,7 +10,7 @@ interface ShiftExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const ShiftExportMenu = memo(function ShiftExportMenu({
   filteredShifts,
@@ -42,8 +42,6 @@ export const ShiftExportMenu = memo(function ShiftExportMenu({
           exportShiftsPDF(filteredShifts, assignments);
         } else if (fmt === "xlsx") {
           await exportShiftsXLSX(filteredShifts, assignments, currentDate);
-        } else if (fmt === "csv") {
-          exportShiftsCSV(filteredShifts, assignments, currentDate);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -68,14 +66,6 @@ export const ShiftExportMenu = memo(function ShiftExportMenu({
       desc: "Structured shift planning workbook",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Schedule",
-      ext: ".csv",
-      desc: "Raw comma-separated shifts data",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

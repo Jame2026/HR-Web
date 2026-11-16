@@ -17,7 +17,7 @@ import { ITModalsContainer } from "./components/modals/ITModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useITManagement } from "./hooks/useITManagement";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
-import { exportAssetsToCSV, exportAssetsToExcel, exportToJSON } from "./exportUtils";
+import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
 import type { ITTabType } from "./types";
 
@@ -94,16 +94,13 @@ export default function ITManagement() {
     toast(appUiText("Bulk Delete Completed"), appUiText("Successfully removed selected assets."), "success");
   };
 
-  const handleExportAssets = (format: "csv" | "excel" | "json") => {
+  const handleExportAssets = (format: "excel" | "json") => {
     const dataToExport =
       selectedAssetIds.length > 0
         ? it.assets.filter((a) => selectedAssetIds.includes(a.id))
         : it.filteredAssets;
 
-    if (format === "csv") {
-      exportAssetsToCSV(dataToExport);
-      toast(appUiText("Export Started"), appUiText("Downloading assets CSV file..."), "info");
-    } else if (format === "excel") {
+    if (format === "excel") {
       exportAssetsToExcel(dataToExport);
       toast(appUiText("Export Started"), appUiText("Downloading assets Excel spreadsheet..."), "info");
     } else {

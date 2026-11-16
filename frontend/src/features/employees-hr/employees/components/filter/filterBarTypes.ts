@@ -46,7 +46,6 @@ export interface EmployeesFilterBarProps {
   setViewMode: (mode: ViewMode) => void;
   employees?: Employee[];
   accountStatus?: Record<string, AccountStatus>;
-  onExportCSV?: () => void;
   onOpenImport?: () => void;
   showSalary?: boolean;
   setShowSalary?: (show: boolean) => void;

@@ -1,13 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { memo } from "react";
 import type { Employee } from "../types";
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
-import { CheckoutReasonModal } from "./checkin/CheckoutReasonModal";
-import { MobileQuickShortcutsCard } from "./MobileQuickShortcutsCard";
 import { MobileWeeklyStatusCard } from "./MobileWeeklyStatusCard";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { AttendanceReasonForm } from "./checkin/AttendanceReasonForm";
 
 interface MobilePresenceAttendanceProps {
   employee: Employee;
@@ -40,24 +38,8 @@ function MobilePresenceAttendanceContent({
   d,
 }: MobilePresenceAttendanceProps & { d: CheckInDataReturn }) {
   const $ui = useAppUiText();
-  const navigate = useNavigate();
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
 
-  const handleMobileClockOut = async () => {
-    const res = await d.verifyLocation("check out");
-    if (!res.allowed) return;
-
-    if (d.isEarlyCheckoutNow) {
-      setShowCheckoutModal(true);
-    } else {
-      await d.handleClockOut({ skipLocationCheck: true });
-    }
-  };
-
-  const handleConfirmModalClockOut = async () => {
-    await d.handleClockOut({ skipLocationCheck: true });
-    setShowCheckoutModal(false);
-  };
+  const handleMobileClockOut = () => d.handleClockOut();
 
   return (
     <div className="space-y-4 font-sans text-foreground antialiased">
@@ -74,27 +56,14 @@ function MobilePresenceAttendanceContent({
         onClockOut={handleMobileClockOut}
         onClockIn={d.handleRequestClockIn}
       />
-
-      {!d.isCheckedIn && (
-        <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-          <label htmlFor="mobile-check-in-note" className="text-sm font-medium text-foreground">{$ui("Check-in note / late arrival reason")}</label>
-          <textarea
-            id="mobile-check-in-note"
-            value={d.notes}
-            onChange={(event) => d.setNotes(event.target.value)}
-            placeholder={$ui("Enter a reason if checking in late...")}
-            maxLength={2000}
-            rows={2}
-            required={d.notesInvalid}
-            aria-invalid={d.notesInvalid}
-            className={`w-full rounded-xl border bg-card px-3 py-2 text-sm text-foreground ${
-              d.notesInvalid
-                ? "border-rose-500 ring-2 ring-rose-500/20 focus:outline-none"
-                : "border-input"
-            }`}
-          />
-          <p className="text-xs text-muted-foreground">{$ui("A reason is required after the allowed grace period.")}</p>
-        </div>
+      {d.reasonAction && (
+        <AttendanceReasonForm
+          key={d.reasonAction}
+          action={d.reasonAction}
+          processing={d.processing || d.checkInStep === "locating"}
+          onSubmit={d.submitAttendanceReason}
+          onCancel={d.cancelAttendanceReason}
+        />
       )}
 
       {/* Geofence warning */}
@@ -153,34 +122,12 @@ function MobilePresenceAttendanceContent({
         </div>
       )}
 
-      {/* Early Check Out Reason Modal */}
-      <CheckoutReasonModal
-        isOpen={showCheckoutModal}
-        onClose={() => setShowCheckoutModal(false)}
-        reason={d.earlyCheckoutReason}
-        onReasonChange={d.setEarlyCheckoutReason}
-        onConfirm={handleConfirmModalClockOut}
-        processing={d.processing}
-        earlyMinutes={d.earlyCheckoutMinutesNow}
-        isEarly={d.isEarlyCheckoutNow}
+      <MobileWeeklyStatusCard
+        timeZone={d.scheduleSettings.timezone}
+        records={d.records}
+        isCheckedIn={d.isCheckedIn}
+        onViewCalendar={() => setActiveTab("attendance")}
       />
-
-      {/* Main Content Area */}
-      <div className="space-y-4">
-        {/* 2. Date & Weekly Status Card */}
-        <MobileWeeklyStatusCard
-          timeZone={d.scheduleSettings.timezone}
-          records={d.records}
-          isCheckedIn={d.isCheckedIn}
-          onViewCalendar={() => setActiveTab("attendance")}
-        />
-
-        {/* 3. 3x2 Grid Shortcuts Card */}
-        <MobileQuickShortcutsCard
-          onNavigateTab={setActiveTab}
-          onNavigatePath={navigate}
-        />
-      </div>
     </div>
   );
 }

@@ -31,7 +31,6 @@ export const AuditHeader = memo(function AuditHeader({
 
   const exportOptions = [
     { fmt: "pdf" as const, label: "PDF Document", hint: ".pdf", icon: "ri-file-pdf-line", color: "text-red-500" },
-    { fmt: "csv" as const, label: "CSV Spreadsheet", hint: ".csv", icon: "ri-file-text-line", color: "text-emerald-600" },
     { fmt: "xlsx" as const, label: "Excel Workbook", hint: ".xlsx", icon: "ri-file-excel-line", color: "text-green-600" },
   ];
 

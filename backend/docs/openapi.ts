@@ -51,6 +51,14 @@ const baseOpenApiDocument = {
   paths: {
     '/health': { get: { tags: ['Health'], summary: 'Health check', responses: { '200': { description: 'Service is running' } } } },
     '/health/ready': { get: { tags: ['Health'], summary: 'Readiness check', responses: { '200': { description: 'Database is ready' }, '503': { description: 'Dependency is unavailable' } } } },
+    '/system/exports/business-data': { get: {
+      tags: ['Settings'], security: [{ bearerAuth: [] }], summary: 'Export all HRMS business data',
+      description: 'Streams a JSON download containing all public business tables, including soft-deleted rows. Authentication sessions, tokens, one-time passwords, WebAuthn data, and rate-limit records are excluded. Secret system-setting values are redacted. Restricted to super administrators.',
+      responses: {
+        '200': { description: 'JSON business-data export', content: { 'application/json': { schema: { type: 'object', properties: { metadata: { type: 'object' }, data: { type: 'object' } } } } } },
+        '401': { description: 'Authentication required' }, '403': { description: 'Super administrator access required' },
+      },
+    } },
     '/auth/login': { post: { tags: ['Authentication'], summary: 'Sign in', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', description: 'Email address or phone number' }, password: { type: 'string', minLength: 6, format: 'password' } } } } } }, responses: { '200': { description: 'Signed in' }, '401': { description: 'Invalid credentials' } } } },
     '/auth/refresh': { post: { tags: ['Authentication'], summary: 'Refresh a session', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['refreshToken'], properties: { refreshToken: { type: 'string' } } } } } }, responses: { '200': { description: 'Session refreshed' }, '401': { description: 'Invalid refresh token' } } } },
     '/employees': { get: { tags: ['Employees'], security: [{ bearerAuth: [] }], summary: 'List employees', responses: { '200': { description: 'Employees returned' }, '401': { description: 'Authentication required' } } } },

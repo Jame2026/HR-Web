@@ -9,9 +9,6 @@ interface Props {
   activeOutsideWork: OutsideWorkTask | null; todayOutsideWork?: OutsideWorkTask | null;
   isCheckedIn: boolean; isCheckedOut: boolean; checkInStep: CheckInStep;
   checkInMessage: string; checkInDistance?: number | null; processing: boolean;
-  notes: string; setNotes: (v: string) => void;
-  earlyCheckoutReason: string; setEarlyCheckoutReason: (v: string) => void;
-  earlyCheckoutMinutesNow: number; isEarlyCheckoutNow: boolean;
   isShiftEnded?: boolean; isWithinEndGrace?: boolean; rawEarlyMinutes?: number; workEndTime?: string | null;
   branch: BranchGeofence | null; branchLoading: boolean;
   todayRecord: AttendanceRecord | null;
@@ -23,8 +20,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
   const $ui = useAppUiText();
   const {
     activeOutsideWork, todayOutsideWork, isCheckedIn, isCheckedOut, checkInStep,
-    checkInMessage, checkInDistance, processing, notes, setNotes, earlyCheckoutReason,
-    setEarlyCheckoutReason, earlyCheckoutMinutesNow, isEarlyCheckoutNow,
+    checkInMessage, checkInDistance, processing,
     isShiftEnded = false, isWithinEndGrace = false, rawEarlyMinutes = 0, workEndTime,
     branch, branchLoading, todayRecord, onRequestClockIn,
     onClockOut, onResetCheckInFlow,
@@ -57,22 +53,6 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
 
       {!hasOutsideToday && !isCheckedIn && (
         <div className="space-y-2">
-          {!isDeniedOrError && (
-            <div className="space-y-1">
-            <label htmlFor="attendance-check-in-note" className="text-xs font-medium text-foreground">{$ui("Check-in note / late arrival reason")}</label>
-            <input
-              id="attendance-check-in-note"
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={$ui("Enter a reason if checking in late...")}
-              maxLength={2000}
-              className="w-full px-3 py-2 bg-muted border border-input rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:bg-white focus:border-primary transition-all shadow-2xs"
-            />
-            <p className="text-[11px] text-muted-foreground">{$ui("A reason is required after the allowed grace period.")}</p>
-            </div>
-          )}
-
           {isDeniedOrError && (
             <ClockGeofenceBanner
               checkInMessage={checkInMessage}
@@ -117,28 +97,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
             />
           )}
 
-          {isEarlyCheckoutNow ? (
-            <div className="space-y-1.5">
-              <div className="bg-amber-50 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/30 rounded-lg px-2.5 py-1.5">
-                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1">
-                  <i className="ri-alarm-warning-line text-xs text-amber-600 dark:text-amber-300 shrink-0" />
-                  <span>{$ui("Early Checkout (")}{earlyCheckoutMinutesNow}{$ui("m early)")}</span>
-                </p>
-              </div>
-              <div className="flex items-center justify-between text-[10.5px]">
-                <span className="text-muted-foreground font-medium">{$ui("Reason for Early Departure *")}</span>
-                <span className="text-muted-foreground text-[10.5px] font-medium">{earlyCheckoutReason.length}/300</span>
-              </div>
-              <textarea
-                value={earlyCheckoutReason}
-                onChange={(e) => setEarlyCheckoutReason(e.target.value)}
-                rows={2}
-                maxLength={300}
-                placeholder={$ui("Reason for early departure...")}
-                className="w-full px-2.5 py-1.5 bg-muted border border-input rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
-              />
-            </div>
-          ) : isShiftEnded ? (
+          {isShiftEnded ? (
             <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
               <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
                 <i className="ri-checkbox-circle-fill text-xs text-emerald-600 dark:text-emerald-400" />
@@ -160,7 +119,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
           <button
             type="button"
             onClick={onClockOut}
-            disabled={processing || checkInStep === "locating" || (isEarlyCheckoutNow && !earlyCheckoutReason.trim())}
+            disabled={processing || checkInStep === "locating"}
             className={`w-full flex items-center justify-center gap-2 text-primary-foreground font-bold py-2.5 px-4 rounded-lg text-xs transition-all disabled:opacity-60 cursor-pointer active:scale-98 shadow-sm ${
               isShiftEnded
                 ? "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 ring-2 ring-emerald-500/30"

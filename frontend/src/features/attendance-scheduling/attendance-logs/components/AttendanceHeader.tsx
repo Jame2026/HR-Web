@@ -11,7 +11,6 @@ interface AttendanceHeaderProps {
   dateRangeBounds: { start: string; end: string } | null;
   canViewAll: boolean;
   hasEmployee: boolean;
-  onExportCSV?: () => void;
   onOpenLogModal?: () => void;
   activeMainTab?: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
   setActiveMainTab?: (tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours") => void;
@@ -37,7 +36,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   dateRangeBounds,
   canViewAll,
   hasEmployee,
-  onExportCSV,
   onOpenLogModal,
   activeMainTab = "attendance",
   setActiveMainTab,

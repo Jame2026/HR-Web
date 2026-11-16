@@ -14,8 +14,10 @@ const { tokenService } = await import('../../auth/services/token.service.js');
 const branchId = randomUUID();
 const staffId = randomUUID();
 const adminId = randomUUID();
+const superAdminId = randomUUID();
 let staffToken;
 let adminToken;
+let superAdminToken;
 
 afterAll(() => cacheService.clear());
 beforeEach(async () => {
@@ -24,25 +26,50 @@ beforeEach(async () => {
   cacheService.clear();
   const staffEmail = 'system-staff@example.invalid';
   const adminEmail = 'system-admin@example.invalid';
+  const superAdminEmail = 'system-super-admin@example.invalid';
   store.tables.employees.push(
     { id: staffId, email: staffEmail, branch_id: branchId, role: 'STAFF', status: 'active', deleted_at: null },
     { id: adminId, email: adminEmail, branch_id: null, role: 'ADMIN', status: 'active', deleted_at: null },
+    { id: superAdminId, email: superAdminEmail, branch_id: null, role: 'SUPER_ADMIN', status: 'active', deleted_at: null },
   );
   store.tables.user_role_assignments.push(
     { user_id: staffId, email: staffEmail, deleted_at: null, app_roles: { name: 'Staff', branch_id: branchId, is_admin: false, allowed_modules: ['announcements'] } },
     { user_id: adminId, email: adminEmail, deleted_at: null, app_roles: { name: 'Global Admin', branch_id: null, is_admin: true, allowed_modules: ['settings', 'audit-log'] } },
+    { user_id: superAdminId, email: superAdminEmail, deleted_at: null, app_roles: { name: 'Super Admin', branch_id: null, is_admin: true, allowed_modules: ['*'] } },
   );
   staffToken = (await tokenService.createSession({ id: staffId, email: staffEmail })).accessToken;
   adminToken = (await tokenService.createSession({ id: adminId, email: adminEmail })).accessToken;
+  superAdminToken = (await tokenService.createSession({ id: superAdminId, email: superAdminEmail })).accessToken;
 });
 
 describe.each(['/api', '/api/v1'])('%s system routes', prefix => {
   test.each([
     ['GET', '/settings/system'], ['PUT', '/settings/system'], ['GET', '/settings/cache/status'],
     ['GET', '/audit-logs'], ['POST', '/audit-logs'], ['GET', '/recycle-bin'],
+    ['GET', '/system/exports/business-data'],
     ['POST', `/recycle-bin/announcements/${randomUUID()}/restore`], ['DELETE', `/recycle-bin/announcements/${randomUUID()}`],
   ])('%s %s requires authentication', async (method, path) => {
     await request(app)[method.toLowerCase()](`${prefix}${path}`).expect(401);
+  });
+
+  test('business-data export is restricted to super administrators', async () => {
+    const { BusinessDataExportService } = await import('../data-export/services/business-data-export.service.js');
+    const streamJson = jest.spyOn(BusinessDataExportService.prototype, 'streamJson').mockImplementation(async function* () {
+      yield '{"metadata":{"tableCount":1},"data":{"employees":[]}}';
+    });
+
+    await request(app).get(`${prefix}/system/exports/business-data`).auth(staffToken, { type: 'bearer' }).expect(403);
+    await request(app).get(`${prefix}/system/exports/business-data`).auth(adminToken, { type: 'bearer' }).expect(403);
+    const response = await request(app).get(`${prefix}/system/exports/business-data`).auth(superAdminToken, { type: 'bearer' }).expect(200);
+
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.headers['content-disposition']).toMatch(/^attachment; filename="hrmsystem-business-data-.*\.json"$/);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.body.data).toEqual({ employees: [] });
+    expect(streamJson).toHaveBeenCalledTimes(1);
+    expect(store.tables.audit_logs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ module: 'system', action: 'exported', entity_type: 'business_data_export', actor_role: 'Super Admin' }),
+    ]));
   });
 
   test('public information and contact remain unauthenticated', async () => {

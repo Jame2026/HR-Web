@@ -41,23 +41,6 @@ export const getExportRows = (logs: AuditLog[]) =>
 
 export const getExportFilename = () => `audit-log-${new Date().toISOString().substring(0, 10)}`;
 
-export const downloadCSV = (logs: AuditLog[], setExporting: (f: ExportFormat | null) => void) => {
-  setExporting("csv");
-  const cols = getExportCols();
-  const rows = getExportRows(logs).map((r) =>
-    r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
-  );
-  const csv = [cols.join(","), ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${getExportFilename()}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  setTimeout(() => setExporting(null), 800);
-};
-
 export const exportExcel = async (logs: AuditLog[], setExporting: (f: ExportFormat | null) => void) => {
   setExporting("xlsx");
   const XLSX = await import("xlsx");

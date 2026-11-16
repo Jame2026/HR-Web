@@ -4,7 +4,6 @@ import type { Employee } from "../types";
 import {
   exportOrgChartPDF,
   exportOrgChartXLSX,
-  exportOrgChartCSV,
 } from "../exportUtils";
 
 interface OrgChartExportMenuProps {
@@ -13,7 +12,7 @@ interface OrgChartExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const OrgChartExportMenu = memo(function OrgChartExportMenu({
   employees,
@@ -44,8 +43,6 @@ export const OrgChartExportMenu = memo(function OrgChartExportMenu({
           exportOrgChartPDF(employees, branchName);
         } else if (fmt === "xlsx") {
           await exportOrgChartXLSX(employees, branchName);
-        } else if (fmt === "csv") {
-          exportOrgChartCSV(employees, branchName);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -70,14 +67,6 @@ export const OrgChartExportMenu = memo(function OrgChartExportMenu({
       desc: "Multi-column employee hierarchy spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Directory Data",
-      ext: ".csv",
-      desc: "Raw comma-separated reporting data",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

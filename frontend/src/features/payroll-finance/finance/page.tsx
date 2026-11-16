@@ -55,7 +55,7 @@ export default function FinancePage() {
       <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
         <FinanceHeader
           canManage={false}
-          onExportCSV={() => {}}
+
           onOpenNewExpense={() => {}}
         />
         <PartnerBranchPrivacyShield

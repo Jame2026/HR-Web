@@ -4,7 +4,7 @@ import { ReportsSidebarFilters } from "./components/filters/ReportsSidebarFilter
 import ReportViewer from "./components/ReportViewer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useReportsData } from "./hooks/useReportsData";
-import { exportToCSV, exportToExcel, exportToPDF } from "./exportUtils";
+import { exportToExcel, exportToPDF } from "./exportUtils";
 
 export default function ReportsPage() {
   const {
@@ -36,13 +36,7 @@ export default function ReportsPage() {
     handleDataReady,
   } = useReportsData();
 
-  const [exporting, setExporting] = useState<"pdf" | "csv" | "xlsx" | null>(null);
-
-  const handleExportCSV = () => {
-    setExporting("csv");
-    exportToCSV(activeModule, reportColumns, reportData);
-    setTimeout(() => setExporting(null), 800);
-  };
+  const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
 
   const handleExportExcel = () => {
     setExporting("xlsx");
@@ -63,7 +57,7 @@ export default function ReportsPage() {
           reportDataLength={0}
           exporting={null}
           onExportPDF={() => {}}
-          onExportCSV={() => {}}
+
           onExportExcel={() => {}}
         />
         <PartnerBranchPrivacyShield
@@ -82,7 +76,7 @@ export default function ReportsPage() {
         reportDataLength={reportData.length}
         exporting={exporting}
         onExportPDF={handleExportPDF}
-        onExportCSV={handleExportCSV}
+
         onExportExcel={handleExportExcel}
       />
 

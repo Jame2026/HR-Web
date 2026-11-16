@@ -2,7 +2,6 @@ import { useState, useCallback } from "react";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import type { Expense } from "../types";
-import { exportExpensesCSV } from "../exportUtils";
 import { useFinanceData } from "./useFinanceData";
 import { useFinanceFilters } from "./useFinanceFilters";
 import { useFinanceMutations } from "./useFinanceMutations";
@@ -48,10 +47,6 @@ export function useFinance() {
     setBranchPolicy,
   });
 
-  const handleExportCSV = useCallback(() => {
-    exportExpensesCSV(filters.filtered);
-  }, [filters.filtered]);
-
   return {
     canManage: canManage && !isPartnerBranchBlocked,
     isSuperAdmin,
@@ -68,6 +63,5 @@ export function useFinance() {
     setSelectedExpense,
     ...filters,
     ...mutations,
-    handleExportCSV,
   };
 }

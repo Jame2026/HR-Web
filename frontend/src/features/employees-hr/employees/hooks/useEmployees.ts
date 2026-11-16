@@ -174,7 +174,6 @@ export function useEmployees() {
     handleSelectOne: selection.handleSelectOne,
     bulkInvite: selection.bulkInvite,
     bulkDelete: selection.bulkDelete,
-    handleExportCSV: filters.handleExportCSV,
     handleAddEmployee: mutations.handleAddEmployee,
     inviteUser: mutations.inviteUser,
     phoneAccountEmployee: mutations.phoneAccountEmployee,

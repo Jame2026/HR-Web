@@ -34,17 +34,18 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     loading: data.loading,
     branch: data.branch,
     branchLoading: data.branchLoading,
-    scheduleSettings: data.scheduleSettings,
-    daySchedule: data.daySchedule,
-    workStartTime: data.workStartTime,
-    workEndTime: data.workEndTime,
-    defaultWorkLocationId: data.defaultWorkLocationId,
     todayOutsideWork: data.todayOutsideWork,
-    currentTime: data.currentTime,
     isCheckedIn: calcs.isCheckedIn,
     isCheckedOut: calcs.isCheckedOut,
-    isEarlyCheckoutNow: calcs.isEarlyCheckoutNow,
     loadRecords: data.loadRecords,
+    reasonSchedule: {
+      timezone: data.scheduleSettings.timezone,
+      workStartTime: data.workStartTime,
+      workEndTime: data.workEndTime,
+      lateGraceMinutes: !data.dynamicSchedule.isOff
+        ? data.dynamicSchedule.lateGraceMinutes ?? data.scheduleSettings.lateGraceMinutes
+        : data.scheduleSettings.lateGraceMinutes,
+    },
   });
 
   return {
@@ -68,11 +69,6 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     processing: mutations.processing,
     toast: mutations.toast,
     clearToast: mutations.clearToast,
-    notes: mutations.notes,
-    notesInvalid: mutations.notesInvalid,
-    setNotes: mutations.setNotes,
-    earlyCheckoutReason: mutations.earlyCheckoutReason,
-    setEarlyCheckoutReason: mutations.setEarlyCheckoutReason,
     checkInStep: mutations.checkInStep,
     checkInMessage: mutations.checkInMessage,
     checkInDistance: mutations.checkInDistance,
@@ -83,11 +79,12 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     handleClockIn: mutations.handleClockIn,
     handleClockOut: mutations.handleClockOut,
     resetCheckInFlow: mutations.resetCheckInFlow,
+    reasonAction: mutations.reasonAction,
+    submitAttendanceReason: mutations.submitAttendanceReason,
+    cancelAttendanceReason: mutations.cancelAttendanceReason,
 
     isCheckedIn: calcs.isCheckedIn,
     isCheckedOut: calcs.isCheckedOut,
-    earlyCheckoutMinutesNow: calcs.earlyCheckoutMinutesNow,
-    isEarlyCheckoutNow: calcs.isEarlyCheckoutNow,
     isShiftEnded: calcs.isShiftEnded,
     isWithinEndGrace: calcs.isWithinEndGrace,
     rawEarlyMinutes: calcs.rawEarlyMinutes,

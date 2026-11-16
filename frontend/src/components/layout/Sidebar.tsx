@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useSidebar } from "./SidebarContext";
 import { useAuth, isBootstrapAdminEmail, usePermissions } from "@/features/auth";
-import { useUnreadNotifications } from "@/features/notifications-announcements";
 import { DRAWER_GROUPS as navGroups } from "./topbar/constants";
 import { NavItem } from "./sidebar/NavItem";
 import { SidebarFooter } from "./sidebar/SidebarFooter";
@@ -23,7 +22,6 @@ export default function Sidebar() {
   const canOpenRecycleBin = isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email);
   const [signingOut, setSigningOut] = useState(false);
   const { hovered, ...hoverHandlers } = useSidebarHover();
-  const { unreadCount } = useUnreadNotifications();
 
   const visibleGroups = navGroups
     .map((g) => ({
@@ -32,7 +30,9 @@ export default function Sidebar() {
         .filter((item) => item.module !== "notifications")
         .map((i) => {
           if (i.children) {
-            const allowed = i.children.filter((c) => can(c.module || i.module));
+            const allowed = i.children.filter((c) => c.path === "/recycle-bin"
+              ? canOpenRecycleBin
+              : can(c.module || i.module));
             // If only 1 child has permission, do not display dropdown — flatten to that single item
             if (allowed.length === 1) {
               const onlyChild = allowed[0];
@@ -95,13 +95,13 @@ export default function Sidebar() {
           <div className="sidebar-nav-group" key={group.label}>
             {isExpanded && <p className="sidebar-group-label">{tx(group.label)}</p>}
             <div className="sidebar-nav-rows">
-              {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded={isExpanded} unreadCount={unreadCount} />)}
+              {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded={isExpanded} unreadCount={0} />)}
             </div>
           </div>
         ))}
-        {canOpenRecycleBin && <NavItem item={{ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" }} location={location} isExpanded={isExpanded} unreadCount={0} />}
+        {can("settings") && <NavItem item={{ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" }} location={location} isExpanded={isExpanded} unreadCount={0} />}
       </nav>
-      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={employee?.avatar_url} userEmail={user?.email} canNotifications={can("notifications")} unreadCount={unreadCount} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
+      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={employee?.avatar_url} userEmail={user?.email} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
     </aside>
   );
 }

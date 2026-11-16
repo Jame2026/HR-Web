@@ -189,7 +189,6 @@ export function useDisciplinary() {
     handleEditRecord,
     handleVoidRecord: mutations.handleVoidRecord,
     handleDeleteRecord: mutations.handleDeleteRecord,
-    handleExportCSV: filters.handleExportCSV,
     openCreateModal,
   };
 }

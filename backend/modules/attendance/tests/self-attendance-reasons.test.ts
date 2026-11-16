@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { prisma } from '../../../config/database.js';
 import { checkIn, checkOut } from '../services/self-attendance.service.js';
 
-test('web attendance accepts every calendar day and time while enforcing late and early reasons', async () => {
+test('web attendance accepts every calendar day and time without requiring late-arrival notes', async () => {
   const restores: (() => void)[] = [];
   const stub = (target: any, key: string, implementation: any) => {
     const original = target[key];
@@ -43,14 +43,19 @@ test('web attendance accepts every calendar day and time while enforcing late an
     const grace = await checkIn('employee', {}, at('08:15'));
     assert.equal(grace.record.status, 'ontime');
     assert.equal(grace.record.notes, null);
-    for (const notes of [undefined, '', '   ']) {
-      await assert.rejects(checkIn('employee', { notes }, at('08:16')), /reason for late check-in/);
-    }
-    assert.equal(writes, 1, 'rejected late arrivals must not write attendance');
+    const lateWithoutNotes = await checkIn('employee', {}, at('08:16'));
+    assert.equal(lateWithoutNotes.record.status, 'late');
+    assert.equal(lateWithoutNotes.record.notes, null);
     const late = await checkIn('employee', { notes: ' X ' }, at('08:16'));
     assert.equal(late.record.status, 'late');
     assert.equal(late.rawLateMinutes, 16);
-    assert.equal(saved[1].notes, 'X', 'one-character reasons are accepted and trimmed');
+    assert.equal(writes, 3);
+    assert.equal(saved[2].notes, 'X', 'optional notes are accepted and trimmed');
+    existingForCheckout = { ...late.record, id: 'attendance', notes: 'Late check-in reason: Traffic' };
+    const earlyWithReason = await checkOut('employee', { earlyReason: ' Medical appointment ' }, at('16:59'));
+    assert.equal(earlyWithReason.record.notes, 'Late check-in reason: Traffic\nEarly checkout reason: Medical appointment');
+    assert.equal(earlyWithReason.earlyMinutes, 1, 'a reason is retained even one minute before shift end');
+    existingForCheckout = null;
     // The holiday calendar and configured working days must not restrict scan eligibility.
     stub(prisma.holidays, 'findMany', async () => [{ date: new Date('2026-11-09T00:00:00Z'), name: 'Holiday', is_active: true }]);
     for (let day = 9; day <= 15; day++) {
@@ -59,7 +64,7 @@ test('web attendance accepts every calendar day and time while enforcing late an
         const arrival = await checkIn('employee', { notes: 'Extra work' }, new Date(`${date}T${hour}:00:00+07:00`));
         assert.equal(arrival.date, date, 'Monday through Sunday use the correct attendance date');
         existingForCheckout = { ...arrival.record, id: 'attendance' };
-        await checkOut('employee', { earlyReason: 'Personal' }, new Date(`${date}T${hour}:01:00+07:00`));
+        await checkOut('employee', {}, new Date(`${date}T${hour}:01:00+07:00`));
         existingForCheckout = null;
       }
     }

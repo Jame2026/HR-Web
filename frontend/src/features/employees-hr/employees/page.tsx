@@ -1,10 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { EmployeesStatsRow } from "./components/EmployeesStatsRow";
-import { useNavigate } from "react-router-dom";
 import { EmployeesHeader } from "./components/EmployeesHeader";
 import { EmployeesFilterBar } from "./components/EmployeesFilterBar";
-import { SelectedActionsBar } from "./components/SelectedActionsBar";
 import { EmployeesTableSkeleton, EmployeesTableView } from "./components/EmployeesTableView";
 import { EmployeesGridView } from "./components/EmployeesGridView";
 import { Pagination } from "./components/Pagination";
@@ -19,7 +17,6 @@ export default function EmployeesPage() {
   const emp = useEmployees();
   const { t } = useTranslation();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const { canManageEmployeeSettings } = useEmployeePermission();
 
   const pageState = useEmployeesPageState({
@@ -36,7 +33,7 @@ export default function EmployeesPage() {
   if (emp.isPartnerBranchBlocked) {
     return (
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
-        <EmployeesHeader branchCount={emp.branchCount} canManage={false} onOpenAddModal={() => {}} canManageSettings={canManageEmployeeSettings} onOpenSettings={() => navigate("/employees/settings")} />
+        <EmployeesHeader branchCount={emp.branchCount} canManage={false} onOpenAddModal={() => {}} canManageSettings={canManageEmployeeSettings} />
         <PartnerBranchPrivacyShield moduleName="Employee Directory" userBranchName={emp.userBranchName} hasNoBranch={!emp.userBranchId} />
       </div>
     );
@@ -48,9 +45,7 @@ export default function EmployeesPage() {
         branchCount={emp.branchCount}
         canManage={emp.canManage}
         onOpenAddModal={pageState.handleOpenAddModal}
-        onOpenChangeStatus={pageState.handleOpenChangeStatus}
         canManageSettings={canManageEmployeeSettings}
-        onOpenSettings={() => navigate("/employees/settings")}
       />
 
       <EmployeesStatsRow stats={emp.stats} branchCount={emp.branchCount} loading={emp.loading} />
@@ -87,14 +82,6 @@ export default function EmployeesPage() {
         showSalary={pageState.showSalary} setShowSalary={pageState.handleToggleSalary}
       />
 
-      <SelectedActionsBar
-        selectedCount={emp.selectedIds.size}
-        canManage={emp.canManage}
-        onBulkInvite={emp.bulkInvite}
-        onBulkDelete={emp.bulkDelete}
-        onClearSelection={emp.handleSelectAll}
-      />
-
       <div className="overflow-hidden rounded-b-xl bg-card">
         {emp.loading ? <EmployeesTableSkeleton /> : emp.viewMode === "table" ? (
           <EmployeesTableView
@@ -102,8 +89,6 @@ export default function EmployeesPage() {
             rowOffset={Math.max(0, emp.empPageStart - 1)}
             accountStatus={emp.accountStatus}
             biometricDevices={emp.biometricDevices}
-            selectedIds={emp.selectedIds}
-            selectAll={emp.selectAll}
             visibleColumns={emp.visibleColumns}
             sortField={emp.sortField}
             sortDirection={emp.sortDirection}
@@ -112,8 +97,6 @@ export default function EmployeesPage() {
             deletingId={emp.deletingId}
             tableGridStyle={emp.tableGridStyle}
             showSalary={pageState.showSalary}
-            onSelectAll={emp.handleSelectAll}
-            onSelectOne={emp.handleSelectOne}
             onSort={emp.handleSort}
             onInvite={pageState.handleInviteEmployee}
             onSetUpPhoneAccount={emp.setPhoneAccountEmployee}
@@ -128,12 +111,10 @@ export default function EmployeesPage() {
             employees={emp.pagedEmployees}
             accountStatus={emp.accountStatus}
             biometricDevices={emp.biometricDevices}
-            selectedIds={emp.selectedIds}
             visibleColumns={emp.visibleColumns}
             canManage={emp.canManage}
             invitingId={emp.invitingId}
             deletingId={emp.deletingId}
-            onSelectOne={emp.handleSelectOne}
             onInvite={pageState.handleInviteEmployee}
             onSetUpPhoneAccount={emp.setPhoneAccountEmployee}
             onDelete={emp.deleteEmployee}

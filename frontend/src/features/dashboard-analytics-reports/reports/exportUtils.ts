@@ -3,31 +3,6 @@ import { cellValue, reportFileName } from "./reportsUtils";
 import { MODULES } from "./constants";
 import type { ReportRow } from "./types";
 
-export const exportToCSV = (
-  activeModule: string,
-  reportColumns: string[],
-  reportData: ReportRow[]
-) => {
-  const module = MODULES.find((m) => m.id === activeModule);
-  const header = reportColumns.join(",");
-  const rows = reportData.map((row) =>
-    reportColumns
-      .map((col) => {
-        const v = String(cellValue(row, col) ?? "");
-        return v.includes(",") || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v;
-      })
-      .join(",")
-  );
-  const csv = [header, ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${reportFileName(module?.label || "report")}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
 export const exportToExcel = (
   activeModule: string,
   reportColumns: string[],

@@ -1,9 +1,8 @@
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
-import { LiveClockPanel } from "./checkin/LiveClockPanel";
 import { MonthStatsCard } from "./checkin/MonthStatsCard";
 import { Last7DaysCard } from "./checkin/Last7DaysCard";
 import { AttendanceHistoryCard } from "./checkin/AttendanceHistoryCard";
-import { fmtHM, getStatusColor } from "../selfServiceUtils";
+import { fmtHM } from "../selfServiceUtils";
 
 interface Props {
   employeeId: string;
@@ -34,47 +33,11 @@ function CheckInTabContent({ d }: { d: CheckInDataReturn }) {
     );
   }
 
+  const today = d.past7Days[0] || new Date().toISOString().slice(0, 10);
+
   return (
     <div className="space-y-6">
-      {/* Live Clock + Shift Snapshot + Check In/Out Actions */}
-      <LiveClockPanel
-        currentTime={d.currentTime}
-        timezone={d.scheduleSettings.timezone}
-        workStartTime={d.workStartTime}
-        workEndTime={d.workEndTime}
-        shiftTitle={d.shiftTitle}
-        shiftCode={d.shiftCode}
-        shiftProgress={d.shiftProgress}
-        activeOutsideWork={d.activeOutsideWork}
-        todayOutsideWork={d.todayOutsideWork}
-        todayRecord={d.todayRecord}
-        elapsedHours={d.elapsedHours}
-        isCheckedIn={d.isCheckedIn}
-        isCheckedOut={d.isCheckedOut}
-        branch={d.branch}
-        branchLoading={d.branchLoading}
-        checkInStep={d.checkInStep}
-        checkInMessage={d.checkInMessage}
-        checkInDistance={d.checkInDistance}
-        processing={d.processing}
-        notes={d.notes}
-        setNotes={d.setNotes}
-        earlyCheckoutReason={d.earlyCheckoutReason}
-        setEarlyCheckoutReason={d.setEarlyCheckoutReason}
-        earlyCheckoutMinutesNow={d.earlyCheckoutMinutesNow}
-        isEarlyCheckoutNow={d.isEarlyCheckoutNow}
-        isShiftEnded={d.isShiftEnded}
-        isWithinEndGrace={d.isWithinEndGrace}
-        rawEarlyMinutes={d.rawEarlyMinutes}
-        scheduleSettings={d.scheduleSettings}
-        daySchedule={d.daySchedule}
-        onRequestClockIn={d.handleRequestClockIn}
-        onConfirmClockIn={d.handleConfirmClockIn}
-        onClockOut={d.handleClockOut}
-        onResetCheckInFlow={d.resetCheckInFlow}
-      />
-
-      {/* Month Statistics */}
+      {/* Rolling 30-day statistics */}
       <MonthStatsCard
         recordsCount={d.records.length}
         presentCount={d.presentCount}
@@ -94,19 +57,17 @@ function CheckInTabContent({ d }: { d: CheckInDataReturn }) {
       <Last7DaysCard
         last7Days={d.past7Days}
         records={d.records}
-        today={d.todayRecord?.date || new Date().toISOString().slice(0, 10)}
+        today={today}
         scheduleSettings={d.scheduleSettings}
         fmtHM={fmtHM}
       />
 
-      {/* Full Attendance History */}
+      {/* Daily records use the same rolling 30-day dataset as the summaries. */}
       <AttendanceHistoryCard
         records={d.records}
-        today={d.todayRecord?.date || new Date().toISOString().slice(0, 10)}
         totalHours={d.totalHours}
         totalHoursFormatted={d.totalHoursFormatted}
         scheduleSettings={d.scheduleSettings}
-        getStatusColor={getStatusColor}
       />
     </div>
   );

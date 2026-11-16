@@ -4,9 +4,8 @@ import { EXPORT_FORMAT_LABEL } from "../constants";
 
 interface ReportsHeaderProps {
   reportDataLength: number;
-  exporting: "pdf" | "csv" | "xlsx" | null;
+  exporting: "pdf" | "xlsx" | null;
   onExportPDF: () => void;
-  onExportCSV: () => void;
   onExportExcel: () => void;
 }
 
@@ -14,7 +13,6 @@ export const ReportsHeader = memo(function ReportsHeader({
   reportDataLength,
   exporting,
   onExportPDF,
-  onExportCSV,
   onExportExcel,
 }: ReportsHeaderProps) {
   const $ui = useAppUiText();
@@ -76,15 +74,6 @@ export const ReportsHeader = memo(function ReportsHeader({
                 desc: "Print-ready report",
                 color: "text-red-500",
                 action: onExportPDF,
-              },
-              {
-                fmt: "csv" as const,
-                label: "CSV Spreadsheet",
-                hint: ".csv",
-                icon: "ri-file-text-line",
-                desc: "Comma-separated values",
-                color: "text-emerald-600",
-                action: onExportCSV,
               },
               {
                 fmt: "xlsx" as const,

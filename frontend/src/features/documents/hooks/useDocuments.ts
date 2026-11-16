@@ -143,6 +143,5 @@ export function useDocuments() {
     handleSaveFolder: folderMutations.handleSaveFolder,
     handleDeleteFolder: folderMutations.handleDeleteFolder,
     toggleFolderExpanded: hierarchy.toggleFolderExpanded,
-    handleExportCSV: filters.handleExportCSV,
   };
 }

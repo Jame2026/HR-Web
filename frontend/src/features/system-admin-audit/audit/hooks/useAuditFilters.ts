@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import type { AuditLog, CrossBuScopeFilter, ExportFormat } from "../types";
 import { MODULES } from "../constants";
-import { downloadCSV, exportExcel, exportPDF } from "../exportUtils";
+import { exportExcel, exportPDF } from "../exportUtils";
 
 export function useAuditFilters(logs: AuditLog[], branches: { id: string; name: string; is_site?: boolean }[] = []) {
   const [moduleFilter, setModuleFilter] = useState("all");
@@ -116,7 +116,6 @@ export function useAuditFilters(logs: AuditLog[], branches: { id: string; name: 
 
   const handleExport = useCallback((format: ExportFormat) => {
     if (format === "pdf") exportPDF(filtered, setExporting);
-    else if (format === "csv") downloadCSV(filtered, setExporting);
     else exportExcel(filtered, setExporting);
   }, [filtered]);
 

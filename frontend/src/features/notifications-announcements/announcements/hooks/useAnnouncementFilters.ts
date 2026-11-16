@@ -47,30 +47,6 @@ export function useAnnouncementFilters(announcements: Announcement[]) {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
-  const handleExportCSV = useCallback(() => {
-    const headers = ["Title", "Category", "Priority", "Target Audience", "Author", "Views", "Pinned", "Published Date", "Content"];
-    const rows = filtered.map((a) => [
-      `"${a.title.replace(/"/g, '""')}"`,
-      `"${a.category}"`,
-      `"${a.priority}"`,
-      `"${a.visible_to}"`,
-      `"${a.author_name}"`,
-      a.view_count || 0,
-      a.pinned ? "Yes" : "No",
-      `"${a.published_at}"`,
-      `"${(a.content || "").replace(/"/g, '""')}"`,
-    ]);
-    const csv = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const uri = encodeURI(csv);
-    const link = document.createElement("a");
-    link.setAttribute("href", uri);
-    link.setAttribute("download", `announcements_export_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast(appUiText("Export Complete"), appUiText("Exported {{value0}} announcements.", { value0: (filtered.length) }), "success");
-  }, [filtered]);
-
   const timeAgo = useCallback((dateStr: string) => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const d = Math.floor(diff / 86400000);
@@ -91,18 +67,25 @@ export function useAnnouncementFilters(announcements: Announcement[]) {
   }, []);
 
   return {
-    mainTab, setMainTab,
-    filterCat, setFilterCat,
-    filterPriority, setFilterPriority,
-    filterAudience, setFilterAudience,
-    searchTerm, setSearchTerm,
-    viewMode, setViewMode,
-    pageSize, setPageSize,
-    page, setPage,
+    mainTab,
+    setMainTab,
+    filterCat,
+    setFilterCat,
+    filterPriority,
+    setFilterPriority,
+    filterAudience,
+    setFilterAudience,
+    searchTerm,
+    setSearchTerm,
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
     filtered,
     totalPages,
     pagedAnnouncements,
-    handleExportCSV,
     timeAgo,
     handleCopyLink,
   };

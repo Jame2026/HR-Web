@@ -6,6 +6,7 @@
   z-index: 50;
   width: 280px;
   flex-direction: column;
+  overflow: hidden;
   border: 0;
   border-right: 1px solid hsl(var(--border) / 0.4);
   border-radius: 0;
@@ -17,6 +18,9 @@
 }
 
 .workspace-sidebar[data-expanded="false"] { width: 72px; }
+/* Lay out labels at their final width while the outer rail animates. */
+.workspace-sidebar > :is(.sidebar-brand, .sidebar-navigation, .sidebar-footer) { width: 280px; }
+.workspace-sidebar[data-expanded="false"] > :is(.sidebar-brand, .sidebar-navigation, .sidebar-footer) { width: 72px; }
 .dark .workspace-sidebar, .dark .mobile-menu-panel { --sidebar-accent: 215 90% 78%; --sidebar-active: hsl(215 35% 19%); }
 
 .sidebar-edge-toggle {
@@ -100,7 +104,7 @@
 .workspace-sidebar[data-expanded="false"] .sidebar-account-profile { justify-content: center; margin-inline: 0; }
 .workspace-sidebar[data-expanded="false"] .sidebar-account-avatar { height: 28px; width: 28px; }
 .workspace-sidebar[data-expanded="false"] .sidebar-footer-badge { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; font-size: 9px; }
-.workspace-sidebar:hover .sidebar-edge-toggle, .workspace-sidebar:focus-within .sidebar-edge-toggle, .mobile-menu-panel .sidebar-edge-toggle { opacity: 1; }
+.workspace-sidebar:hover .sidebar-edge-toggle, .sidebar-edge-toggle:focus-visible, .mobile-menu-panel .sidebar-edge-toggle { opacity: 1; }
 .sidebar-nav-item:focus-visible, .sidebar-child-link:focus-visible, .sidebar-edge-toggle:focus-visible, .sidebar-account-profile:focus-visible, .sidebar-brand-link:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
 
 @media (prefers-reduced-motion: reduce) {

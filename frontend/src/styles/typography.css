@@ -1,0 +1,31 @@
+/* Shared text roles: use these when composing employee and summary cards. */
+@layer components {
+  .ui-text-title {
+    @apply font-sans text-base font-semibold leading-6 tracking-normal text-foreground;
+  }
+
+  .ui-text-body {
+    @apply font-sans text-sm font-normal leading-5 text-foreground;
+  }
+
+  .ui-text-secondary {
+    @apply font-sans text-sm font-normal leading-5 text-muted-foreground;
+  }
+
+  .ui-text-emphasis {
+    @apply font-sans text-sm font-semibold leading-5 text-foreground;
+  }
+
+  .ui-text-caption {
+    @apply font-sans text-xs font-normal leading-4 text-muted-foreground;
+  }
+
+  .ui-text-badge {
+    @apply font-sans text-xs font-medium leading-4;
+  }
+
+  html[lang^="km"] :is(.ui-text-title, .ui-text-body, .ui-text-secondary, .ui-text-emphasis, .ui-text-caption, .ui-text-badge) {
+    font-family: "Noto Sans Khmer", "Inter", sans-serif;
+    letter-spacing: normal;
+  }
+}

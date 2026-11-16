@@ -105,4 +105,4 @@ export type AnalyticsTabKey =
   | "finance"
   | "benefits";
 
-export type ExportFormat = "csv" | "xlsx" | "pdf";
+export type ExportFormat = "xlsx" | "pdf";

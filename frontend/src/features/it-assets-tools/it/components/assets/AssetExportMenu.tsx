@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 
 interface AssetExportMenuProps {
-  onExport?: (format: "csv" | "excel" | "json") => void;
+  onExport?: (format: "excel" | "json") => void;
 }
 
 export const AssetExportMenu = memo(function AssetExportMenu({
@@ -36,15 +36,6 @@ export const AssetExportMenu = memo(function AssetExportMenu({
       {showExportMenu && (
         <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
           <div className="px-3 py-1 font-bold text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Export Data")}</div>
-          <button
-            type="button"
-            onClick={() => {
-              onExport?.("csv");
-              setShowExportMenu(false);
-            }}
-            className="w-full px-3 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2"
-          >
-            <i className="ri-file-text-line text-emerald-600" />{$ui("Export as CSV")}</button>
           <button
             type="button"
             onClick={() => {

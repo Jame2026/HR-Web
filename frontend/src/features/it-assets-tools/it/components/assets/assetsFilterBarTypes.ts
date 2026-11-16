@@ -20,7 +20,7 @@ export interface AssetsFilterBarProps {
   onSelectAll?: () => void;
   onClearSelection?: () => void;
   onBulkDelete?: () => void;
-  onExport?: (format: "csv" | "excel" | "json") => void;
+  onExport?: (format: "excel" | "json") => void;
   onImport?: () => void;
   assets?: ITAsset[];
   onSelectTab?: (tab: ITTabType) => void;

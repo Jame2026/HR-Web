@@ -14,7 +14,6 @@ interface ComplaintFilterBarProps {
   setStartDate: (v: string) => void;
   endDate: string;
   setEndDate: (v: string) => void;
-  onExportCSV?: () => void;
   onExportXLSX?: () => void;
 }
 
@@ -29,7 +28,6 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
   setStartDate,
   endDate,
   setEndDate,
-  onExportCSV,
   onExportXLSX,
 }: ComplaintFilterBarProps) {
   const $ui = useAppUiText();
@@ -60,7 +58,7 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
       {/* Right: Pill Filters matching Exit, Warning & Employee filter bars */}
       <div className="flex items-center gap-1.5 flex-wrap justify-end">
         {/* Export Dropdown Pill */}
-        {(onExportCSV || onExportXLSX) && (
+        {(onExportXLSX) && (
           <div className="relative">
             <button
               type="button"
@@ -86,19 +84,7 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
                     <span>{$ui("Excel (.xlsx)")}</span>
                   </button>
                 )}
-                {onExportCSV && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowExport(false);
-                      onExportCSV();
-                    }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer border-t border-border"
-                  >
-                    <i className="ri-file-text-line text-primary text-sm" />
-                    <span>{$ui("CSV (.csv)")}</span>
-                  </button>
-                )}
+
               </div>
             )}
           </div>

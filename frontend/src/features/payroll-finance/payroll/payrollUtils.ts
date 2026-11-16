@@ -80,38 +80,3 @@ export const printPayslip = (p: PayrollRecord): void => {
     };
   }
 };
-
-export const exportToCSV = (
-  filteredRecords: PayrollRecord[],
-  periodMode: "month" | "all",
-  selectedMonth: string
-): void => {
-  if (filteredRecords.length === 0) {
-    toast(appUiText("Export"), appUiText("No records found to export"), "warning");
-    return;
-  }
-
-  const headers = ["Employee", "Department", "Role", "Month", "Base Salary", "Bonus", "Deductions", "Net Pay", "Status", "Notes"];
-  const rows = filteredRecords.map((r) => [
-    `"${formatKhmerFullName(r.employees)}"`,
-    `"${r.employees?.department || ""}"`,
-    `"${r.employees?.role || ""}"`,
-    r.month,
-    r.base_salary,
-    r.bonus,
-    r.deductions,
-    r.net_pay,
-    r.status,
-    `"${(r.notes || "").replace(/"/g, '""')}"`,
-  ]);
-
-  const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-  const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", `payroll_export_${periodMode === "month" ? selectedMonth : "all"}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  toast(appUiText("Export Complete"), appUiText("Exported {{value0}} records to CSV", { value0: (filteredRecords.length) }), "success");
-};

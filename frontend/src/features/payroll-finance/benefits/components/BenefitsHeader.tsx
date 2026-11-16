@@ -5,7 +5,6 @@ import { BenefitsExportMenu } from "./BenefitsExportMenu";
 
 interface BenefitsHeaderProps {
   canManage: boolean;
-  onExportCSV?: () => void;
   onOpenNewPlanModal: () => void;
   onOpenEnrollModal: () => void;
   tab?: BenefitTabKey;

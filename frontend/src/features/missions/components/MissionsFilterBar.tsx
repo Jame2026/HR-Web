@@ -91,7 +91,7 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
           <i className="ri-upload-cloud-2-line text-sm text-[#0284c7]" />
         </button>
 
-        {/* Export Excel/CSV Button */}
+        {/* Export Excel Button */}
         <button
           type="button"
           onClick={onExportExcel}

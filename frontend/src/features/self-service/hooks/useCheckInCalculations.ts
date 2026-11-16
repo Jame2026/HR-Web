@@ -51,8 +51,6 @@ export function useCheckInCalculations({
   const isShiftEnded = currentMinutes >= endMinutes;
   const grace = scheduleSettings.earlyLeaveGraceMinutes ?? 15;
   const isWithinEndGrace = !isShiftEnded && rawEarlyMinutes > 0 && rawEarlyMinutes <= grace;
-  const earlyCheckoutMinutesNow = (!isCheckedIn || isCheckedOut || isShiftEnded || isWithinEndGrace) ? 0 : rawEarlyMinutes;
-  const isEarlyCheckoutNow = earlyCheckoutMinutesNow > 0;
 
   const presentCount = records.filter(
     (r) => r.status === "ontime" || r.status === "present" || r.status === "late"
@@ -111,8 +109,6 @@ export function useCheckInCalculations({
   return {
     isCheckedIn,
     isCheckedOut,
-    earlyCheckoutMinutesNow,
-    isEarlyCheckoutNow,
     isShiftEnded,
     isWithinEndGrace,
     rawEarlyMinutes,

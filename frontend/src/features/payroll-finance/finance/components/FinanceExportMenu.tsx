@@ -4,7 +4,6 @@ import type { Expense } from "../types";
 import {
   exportExpensesPDF,
   exportExpensesXLSX,
-  exportExpensesCSV,
 } from "../exportUtils";
 
 interface FinanceExportMenuProps {
@@ -12,7 +11,7 @@ interface FinanceExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const FinanceExportMenu = memo(function FinanceExportMenu({
   expenses,
@@ -40,7 +39,6 @@ export const FinanceExportMenu = memo(function FinanceExportMenu({
       try {
         if (fmt === "pdf") exportExpensesPDF(expenses);
         else if (fmt === "xlsx") await exportExpensesXLSX(expenses);
-        else if (fmt === "csv") exportExpensesCSV(expenses);
       } finally {
         setTimeout(() => setExporting(null), 700);
       }
@@ -64,14 +62,6 @@ export const FinanceExportMenu = memo(function FinanceExportMenu({
       desc: "Multi-column structured financial spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Transactions File",
-      ext: ".csv",
-      desc: "Raw comma-separated financial expense records",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

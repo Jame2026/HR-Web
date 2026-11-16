@@ -10,8 +10,6 @@ interface EmployeesTableViewProps {
   rowOffset?: number;
   accountStatus: Record<string, AccountStatus>;
   biometricDevices?: BiometricDeviceRef[];
-  selectedIds: Set<string>;
-  selectAll: boolean;
   visibleColumns: VisibleColumns;
   sortField: SortField;
   sortDirection: SortDirection;
@@ -20,8 +18,6 @@ interface EmployeesTableViewProps {
   deletingId: string | null;
   tableGridStyle?: React.CSSProperties;
   showSalary?: boolean;
-  onSelectAll: () => void;
-  onSelectOne: (id: string) => void;
   onSort: (field: SortField) => void;
   onInvite: (e: Employee) => void;
   onSetUpPhoneAccount?: (e: Employee) => void;
@@ -42,19 +38,19 @@ export const EmployeesTableSkeleton = () => { const $ui = useAppUiText(); return
     <table className="w-full min-w-[1280px] text-left text-xs border-collapse">
       <thead className="bg-white border-b border-border">
         <tr>
-          {Array.from({ length: 11 }, (_, index) => (
-            <th key={index} className="px-3 py-2.5"><SkeletonBlock className={index < 2 ? "mx-auto h-4 w-5" : "h-4 w-20"} /></th>
+          {Array.from({ length: 10 }, (_, index) => (
+            <th key={index} className="px-3 py-2.5"><SkeletonBlock className={index === 0 ? "mx-auto h-4 w-5" : "h-4 w-20"} /></th>
           ))}
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
         {Array.from({ length: 10 }, (_, row) => (
           <tr key={row}>
-            {Array.from({ length: 11 }, (_, column) => (
+            {Array.from({ length: 10 }, (_, column) => (
               <td key={column} className="px-3 py-3.5">
-                {column === 0 ? <SkeletonBlock className="mx-auto h-4 w-4" /> : column === 2 ? (
+                {column === 0 ? <SkeletonBlock className="mx-auto h-4 w-4" /> : column === 1 ? (
                   <div className="flex items-center gap-3"><SkeletonBlock className="h-10 w-10 shrink-0 rounded-full" /><div className="space-y-2"><SkeletonBlock className="h-4 w-28" /><SkeletonBlock className="h-3 w-12" /></div></div>
-                ) : column === 3 ? <div className="space-y-2"><SkeletonBlock className="h-4 w-28" /><SkeletonBlock className="h-4 w-16" /></div> : <SkeletonBlock className="h-4 w-20" />}
+                ) : column === 2 ? <div className="space-y-2"><SkeletonBlock className="h-4 w-28" /><SkeletonBlock className="h-4 w-16" /></div> : <SkeletonBlock className="h-4 w-20" />}
               </td>
             ))}
           </tr>
@@ -70,12 +66,8 @@ export const EmployeesTableView = memo(function EmployeesTableView({
   rowOffset = 0,
   sortField,
   sortDirection,
-  selectedIds,
-  selectAll,
   canManage,
   showSalary = false,
-  onSelectAll,
-  onSelectOne,
   onSort,
   onInvite,
   onSetUpPhoneAccount,
@@ -97,10 +89,7 @@ export const EmployeesTableView = memo(function EmployeesTableView({
       <table className="w-full min-w-[1100px] text-left text-[13px] border-separate border-spacing-0">
         <thead className="sticky top-0 z-10 bg-muted text-xs font-medium text-muted-foreground shadow-sm">
           <tr>
-            <th scope="col" className="w-10 border-b border-border px-3 py-3 text-center">
-              <input aria-label={t('employees.selectAll')} type="checkbox" checked={selectAll} onChange={onSelectAll} className="size-4 accent-primary cursor-pointer" />
-            </th>
-            <th scope="col" className="w-10 border-b border-border px-2 py-3 text-center">#</th>
+            <th scope="col" className="w-10 border-b border-border px-2 py-3 text-center">NO</th>
             {headers.map(header => <th key={header.key} scope="col" aria-sort={header.sort ? (sortField === header.sort ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
               className="whitespace-nowrap border-b border-border px-3 py-3">
               {header.sort ? <button type="button" onClick={() => onSort(header.sort!)} className="flex items-center gap-2 rounded py-1 text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -117,10 +106,8 @@ export const EmployeesTableView = memo(function EmployeesTableView({
               key={e.id}
               employee={e}
               index={rowOffset + idx}
-              isSelected={selectedIds.has(e.id)}
               canManage={canManage}
               showSalary={showSalary}
-              onSelectOne={onSelectOne}
               onInvite={onInvite}
               onSetUpPhoneAccount={onSetUpPhoneAccount}
               onDelete={onDelete}

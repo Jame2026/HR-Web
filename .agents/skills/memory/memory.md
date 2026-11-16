@@ -9,6 +9,8 @@
 - Preserve unrelated user and agent changes. Do not revert or overwrite work merely to simplify a task.
 - Never store passwords, tokens, credentials, private keys, or sensitive employee or HR data.
 - Historical entries are evidence of earlier work, not proof of the current repository state. Verify files and git state before continuing.
+- CSV exports are removed across all modules at the user's request (2026-11-16). Preserve supported PDF, XLSX, Word and JSON exports. CSV imports remain supported; do not reintroduce CSV download options.
+- Current corner-radius preference (2026-11-16): restore the application's original mixed corner styles; do not reintroduce a global employee/self-service/sidebar radius. `frontend/src/styles/employee-radius.css` and its import were removed, scoping attributes were removed, sidebar radius values were restored from source, and self-service uses semantic `rounded`, `rounded-lg`, `rounded-xl`, and `rounded-full` utilities. The sidebar hover-width fix remains intact.
 
 ## Project Identity and Architecture
 
@@ -447,6 +449,24 @@ Scope: five files under `backend/services/`.
 - `GET /api/v1/health/ready` returned 200 with database and Redis connected. An authenticated attendance write was not performed during verification, so no attendance record was created by these checks.
 - The local Vite server on port 3000 is running as background task `bash-8g8vn86s`. Unrelated attendance time-log/time-request worktree changes were preserved.
 
+### Self-service payroll tab rename
+
+- At the user's request, changed the visible self-service tab label from `My Payslips` to `My Payroll` in `frontend/src/features/self-service/constants.ts`. The existing `ui.My Payroll` English and Khmer translations are reused; payslip routes, tab ID, and export filenames remain unchanged.
+- The same file already contained an unrelated removal of the `Check In/Out` tab; that concurrent change was preserved and is not part of this rename.
+- Verification passed: `npm --prefix frontend run type-check` and focused ESLint for `frontend/src/features/self-service/constants.ts`.
+- `npm --prefix frontend run check:i18n` remained blocked by an unrelated untranslated JSX text `NO` at `frontend/src/features/employees-hr/employees/components/EmployeesTableView.tsx:92`; that file was not changed for this task.
+
+### Time-log heading removal
+
+- At the user's request, removed the `Create New Time Log` page heading from `frontend/src/features/attendance-scheduling/attendance-logs/components/CreateTimeLogForm.tsx`. The nested `Manual Entry` badge was removed with the heading; breadcrumbs, description, form, and actions remain intact.
+- Verification passed: frontend `npm run type-check` and focused ESLint for the changed component.
+
+### Self-service profile badge and work-site placement
+
+- At the user's request, updated `frontend/src/features/self-service/components/ProfileBanner.tsx` to hide the status badge only when `employee.status` is `onboarding`; other employment status badges remain available.
+- Moved the work-site badge, including the `Main Office` fallback, from the branch row to the employee-name row so it appears beside the profile summary. Existing concurrent profile-banner changes were preserved.
+- Verification passed: frontend `npm run type-check`, focused ESLint for `ProfileBanner.tsx`, and `git diff --check` for that file. No browser-based visual verification was performed.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration
@@ -510,6 +530,80 @@ Resume conditions:
 3. Rerun `/skill:setup-matt-pocock-skills` and continue with domain-documentation layout and the choice of `AGENTS.md` or `CLAUDE.md`.
 
 ## Current Repository State
+
+### 2026-11-16: self-service company text aligned with employee cards
+
+- At the user's request, aligned the shared text roles between the self-service profile and employee grid reference. `frontend/src/features/self-service/components/ProfileBanner.tsx` now renders the company/branch row with `ui-text-emphasis`, matching `frontend/src/features/employees-hr/employees/components/EmployeesGridView.tsx`; name, email, position, department, captions, and badges already used their matching shared roles.
+- Preserved the self-service-only phone, supervisor, work-site, and joined-date fields and did not restore the previously removed branch divider line. Extended `frontend/tests/profile-banner.test.mjs` to require all six shared text roles in both cards, emphasized company text, and no emphasized-row top border.
+- Verification passed: frontend type-check, focused ESLint, 5/5 profile tests, and targeted `git diff --check`.
+
+### 2026-11-16: employee header action menu simplified and Settings glitch fixed
+
+- At the user's request, `frontend/src/features/employees-hr/employees/components/EmployeesHeader.tsx` no longer renders `Recruit a new hire` or `Change employment status` in the three-dot header menu. Those workflows were removed only from this shortcut menu; their routes and employee-row status actions remain available elsewhere.
+- The menu now appears only when the user can manage employee settings and contains only `Employee settings`. Replaced the dropdown `onSelect` programmatic navigation with a semantic `<Link to="/employees/settings">`, allowing Radix DropdownMenu to close normally during route navigation and removing the reported click glitch. Removed the obsolete callback props and `useNavigate` wiring from `frontend/src/features/employees-hr/employees/page.tsx` while preserving unrelated checkbox/bulk-action worktree changes.
+- Added `frontend/tests/employee-header-actions.test.mjs` to enforce the settings-only menu and direct routed link. Verification passed: frontend type-check, focused ESLint, 2/2 regression tests, and targeted `git diff --check`.
+
+### 2026-11-16: duplicate footer Settings link removed
+
+- At the user's request, removed the `/settings/preferences` Settings link below Notifications from `frontend/src/components/layout/sidebar/SidebarFooter.tsx`. The standalone `/settings` navigation item in `frontend/src/components/layout/Sidebar.tsx` remains unchanged, and the shared footer change applies to both desktop and mobile navigation.
+- Verification passed: `npm --prefix frontend run type-check`, `npm --prefix frontend run lint`, `npm --prefix frontend run build` (2981 modules), and `git diff --check -- frontend/src/components/layout/sidebar/SidebarFooter.tsx`. The build retained nonblocking PostCSS `from` and large-chunk warnings. No browser-based visual verification was performed.
+- The footer file and navigation tests already contained unrelated worktree changes; those were preserved. The build updated the existing ignored `out/` output, with no new source files created.
+
+### 2026-11-16: Administration Settings and Recycle Bin sidebar placement swapped
+
+- At the user's request, `frontend/src/components/layout/topbar/constants.ts` now places `Recycle Bin` as the third Administration child after `Admin Portal` and `Organization`. The Administration system-settings destination (`/settings`) moved to the standalone navigation position previously occupied by Recycle Bin. The system-settings destination is separate from the personal-preferences route (`/settings/preferences`); the current `SidebarFooter.tsx` does not render the personal-preferences link.
+- Updated both desktop and mobile filtering in `frontend/src/components/layout/Sidebar.tsx` and `frontend/src/components/layout/topbar/MobileDrawer.tsx`. Recycle Bin retains the existing `canOpenRecycleBin` access rule for admins, branch admins, and the bootstrap admin; the standalone system Settings entry retains the `settings` module permission.
+- Updated the Task 18 navigation matrix in `tests/frontend/task18-cross-module-integration.spec.ts` to assert the Administration child order and account for standalone Settings while preserving 44 unique destinations.
+- Verification passed: frontend type-check; focused ESLint on the three navigation source files; Task 18 navigation-matrix Playwright test (1/1); and focused sidebar/navigation Node tests (12/12). A separate installed-Edge mobile-drawer run reached the application but its existing harness assertion failed because the drawer's `Core` heading remained hidden after the test clicked `More Apps & Modules`; this did not produce evidence of a route, permission, or duplicate-destination regression. The temporary Edge config was removed.
+
+### 2026-11-16: duplicate sidebar Notifications control removed
+
+- Removed the Notifications link and unread badge from `frontend/src/components/layout/sidebar/SidebarFooter.tsx`, which removes it from both the desktop sidebar and mobile drawer. The top-bar `NotificationDropdown` and unread-count badge remain unchanged and are now the only navigation control for notifications.
+- Removed the redundant notification hook from `frontend/src/components/layout/Sidebar.tsx` and the now-unused notification props from `SidebarFooter.tsx`, `frontend/src/components/layout/topbar/MobileDrawer.tsx`, and `frontend/src/components/layout/TopBar.tsx`. Existing unrelated changes in those files were preserved.
+- Added a regression assertion to `frontend/tests/sidebar-navigation.test.mjs` requiring no `/notifications` footer link while preserving `NotificationDropdown` with `unreadCount` in the top bar. Verification passed: frontend type-check, focused ESLint, and 13/13 focused sidebar/navigation tests.
+
+### 2026-11-16: custom radius work fully reverted
+
+- At the user's request, removed every radius-specific customization introduced during this conversation while preserving unrelated UI and behavior changes. Deleted `frontend/src/styles/employee-radius.css` and removed its `index.css` import. Removed `data-employee-ui` from `AppLayout.tsx`, `CreateChangeStatusModal.tsx`, and `EditMovementInfoModal.tsx`; removed the now-unneeded `data-self-service-seam` attributes.
+- Restored `frontend/src/styles/sidebar-navigation.css` radius values to the original source: rail 0, edge toggle/child/profile/mobile panel 10px, brand 8px, nav items 9px, and circular unread/avatar/footer badges. Restored sidebar flyout utilities in `NavItem.tsx` to `rounded-xl`/`rounded-lg`. The previously verified `overflow: hidden` and fixed inner-width rules remain, so the hover glitch fix is preserved.
+- Restored self-service components from explicit `rounded-[12px]` to their original semantic styles: card shells `rounded-xl`, controls/day cells `rounded-lg` or component defaults, status tags `rounded`, and site/count badges `rounded-full`. New attendance-reason UI follows the same established styles. No explicit conversation-wide 4px, 8px, or 12px utility remains in self-service.
+- Added `frontend/tests/radius-restoration.test.mjs`. Verification passed: frontend type-check, focused ESLint, 18/18 focused tests, and targeted diff checks. Headless Edge confirmed the restored computed mix: sidebar 0px, nav 9px, circular avatars/badges, standard action 10px, status tag 4px, and theme-defined card shells. Temporary preview assets were removed.
+
+### 2026-11-16: reference-style My Attendance layout
+
+- Updated My Attendance to match the user's first reference image in this sequence: Last 30 Days Summary, Last 7 Days, then Daily Attendance Records. `frontend/src/features/self-service/components/CheckInTab.tsx` now renders `AttendanceHistoryCard` directly after the seven-day strip using the same rolling 30-day `d.records`, `d.totalHours`, and `d.totalHoursFormatted` as the summaries. `TabContent.tsx` no longer mounts a second attendance view, so counts, totals, and rows stay synchronized and the duplicate request is gone.
+- Removed the extra Attendance Log heading/month selector/four KPI-card section and its dedicated monthly fetch by deleting `components/AttendanceTab.tsx`, `components/attendance/AttendanceStatsSummary.tsx`, and `hooks/useAttendanceTabRecords.ts`. `AttendanceHistoryCard.tsx` retains total hours plus record count in its header and responsive desktop/mobile record rows. The user later requested a more compact table: it now uses a 40px title bar, 36px column header, 58px minimum desktop rows (about 62–63px with two-line values), smaller secondary text and tighter badges. Incomplete rows show neutral dashes without separate Today/Working styling; mobile cards use reduced padding.
+- Internal summary/table elements have naturally straight seams without radius-scoping attributes; outer shells, count badges, status tags, and day cards use their original semantic radius classes. Added `frontend/tests/self-service-attendance-layout.test.mjs` to protect the section order, shared dataset, removed duplicate view, compact sizing, semantic corner classes, and neutral incomplete-record presentation.
+- Verification passed: frontend type-check; focused ESLint on all changed TSX components; the latest focused suite including radius restoration passed 18/18; and targeted `git diff --check` passed. Earlier headless Edge checks at 1440px and responsive 375px confirmed 40px/36px/62–63px compact desktop title/column/row measurements, reduced mobile padding, and no horizontal overflow. Temporary preview assets were removed.
+
+### 2026-11-16: compact self-service profile reference applied
+
+- User supplied a compact two-column profile/attendance reference to replace the stretched self-service header. Updated `frontend/src/features/self-service/components/ProfileBanner.tsx`: avatar beside name and site badge, email/phone with icons, job details with supervisor still beneath position, and a softly tinted attendance panel. The user later removed both the horizontal line below contact details and the vertical line before attendance; whitespace now separates those areas. Completed shifts use a green status panel instead of a grey disabled action; idle/working buttons and inline reason forms remain connected. Active employee badge remains removed and shared typography plus the restored semantic corner styles remain.
+- Added `frontend/src/styles/self-service-profile.css`, imported by `frontend/src/index.css`. The profile card fills its actual parent width and uses `container-type: inline-size`, so it responds to the current self-service content area rather than a fixed viewport breakpoint. At 30rem and above, the layout now uses `repeat(2, minmax(0, 1fr))`: employee details and Attendance each occupy half the available content width after the user requested that Attendance extend to the center. Narrower containers retain the single-column stacked layout. The CSS no longer creates horizontal or vertical pseudo-element separators, and desktop attendance no longer has divider padding.
+- Added a responsive CSS regression assertion to `frontend/tests/profile-banner.test.mjs`, updated for the equal-column layout. Latest half-width verification passed: `node --test --test-isolation=none frontend/tests/profile-banner.test.mjs` (4/4), frontend type-check, and frontend production build (2981 modules). The build retained nonblocking PostCSS `from` and large-chunk warnings. Earlier headless Edge checks confirmed responsive stacking and no horizontal overflow before these width adjustments; no new browser-based visual verification was performed for the latest equal-column change.
+- At the user's request, reduced excessive Attendance padding without changing the equal-column layout: `ProfileBanner.tsx` now uses `p-3` at all sizes instead of `p-3 sm:p-4` (16px to 12px on desktop), and `components/checkin/AttendanceReasonForm.tsx` now uses `p-2` instead of `p-3` (12px to 8px). Verification passed: combined profile-banner and attendance-reason tests (11/11), focused ESLint on both components, frontend type-check, and frontend production build (2981 modules). No new browser-based visual verification was performed.
+
+### 2026-11-16: CSV exports removed across all modules
+
+- User requested removal of every CSV export, including the self-service export menu. Removed CSV format entries, branches, imports, callback props and handlers across attendance/shifts, analytics/reports, documents, employee directory/status changes/complaints/warnings, IT/assets/tools, leave/calendar, announcements, org chart, payroll/finance/benefits/NSSF/payroll approval, recruitment/offboarding, self-service, audit, meetings/performance/training and clock locations. Deleted 45 dedicated CSV implementation files and their barrel re-exports. Other worktree edits existed before this task and were preserved.
+- Main affected file families: module `components/*ExportMenu.tsx`, `exports/index.ts`, `exportUtils.ts`, legacy header/filter/export callbacks. Removed CSV-only clock-location and overtime download actions from `frontend/src/features/biometric-devices/terminal/components/ClockLocationsTab.tsx`, `frontend/src/features/attendance-scheduling/attendance-logs/hooks/useAttendanceOvertime.ts`, `tabs/OvertimeTab.tsx` and `components/overtime/OvertimeFilterBar.tsx`.
+- `frontend/src/features/missions/hooks/useMissionsData.ts` and `frontend/src/features/working-outside/hooks/useWorkingOutsideData.ts` had Excel-labelled actions that actually wrote CSV. Converted them to actual XLSX using the existing `xlsx` wrapper, preserving raw cell values and adding failure handling. CSV import components/parsers and document type support remain. Updated status-change import guidance so it no longer promises a CSV export from the list. No backend CSV endpoint was found or changed for this task.
+- Added `frontend/tests/export-formats.test.mjs`: 32 passing checks cover absence of CSV writers/handler names across modules, rendered menus from 28 export menu/header components retaining PDF/Excel/Word/JSON as appropriate, retained employee/recruitment/NSSF CSV imports, and two valid ZIP-based XLSX workbook exports with comma/quote-containing cells.
+- Verification passed: `npm --prefix frontend run type-check`, `npm run build:client` (2983 modules, production build succeeded), `npm --prefix frontend run lint`, `node --test --test-isolation=none frontend/tests/export-formats.test.mjs` (32/32), and `git diff --check`. Build printed a nonblocking PostCSS `from` warning and large-chunk warnings. Temporary codemods, source snapshots and test output were removed; no real data was exported and no commit/push was requested.
+
+### 2026-11-16: shared employee summary typography
+
+- User requested consistent summary text and reusable global text styles. Added `frontend/src/styles/typography.css`, imported by `frontend/src/index.css`: `ui-text-title` (16px/24px, weight 600), `ui-text-body` and `ui-text-secondary` (14px/20px, weight 400), `ui-text-emphasis` (14px/20px, weight 600), `ui-text-caption` (12px/16px, weight 400), and `ui-text-badge` (12px/16px, weight 500). Roles share the existing sans font stack and include an explicit Khmer font rule. They are opt-in classes, not a global text-size override.
+- Applied to `frontend/src/features/self-service/components/ProfileBanner.tsx` and `frontend/src/features/employees-hr/employees/components/EmployeesGridView.tsx`. Self-service position, phone, supervisor and department now use the same body style; supervisor remains below position, and the removed Active badge stays removed.
+- Verification: frontend type-check and targeted diff checks passed. Headless Edge verified identical title/body font families, sizes, weights and line heights for both roles at 375px and 1280px in English and Khmer, with no horizontal overflow. Temporary preview files were removed.
+
+### 2026-11-16: inline attendance reason forms restored
+
+- User requested that the profile attendance button reveal a text form for late check-in and early checkout. `frontend/src/features/self-service/components/checkin/AttendanceReasonForm.tsx` supplies a required textarea, Submit and Cancel using the restored semantic component corners. `ProfileBanner.tsx` accepts the inline form, wired by `DesktopSelfServiceView.tsx`; `MobilePresenceAttendance.tsx` renders the same component.
+- `frontend/src/features/self-service/attendanceReason.ts` evaluates the employee timezone and schedule: arrival after late grace prompts; any checkout before shift end prompts, including within early-leave grace. `hooks/useCheckInData.ts` passes the resolved schedule into `useCheckInMutations.ts`. No attendance write happens until a nonblank reason is submitted; cancellation writes nothing. GPS is verified on submission and late status is checked again after GPS. In-flight actions reject duplicate submissions, and failures preserve the form for retry.
+- `hooks/useClockInOutActions.ts` sends check-in notes prefixed `Late check-in reason:` and checkout `earlyReason`; both successful actions force attendance reload. `backend/modules/attendance/services/self-attendance.service.ts` appends supplied early reasons whenever early minutes are positive, preserving previous notes even within grace. API reasons remain optional for other clients; no server eligibility rule changed.
+- Verification: frontend and backend `npm --prefix <workspace> run type-check` passed. `node --test --test-isolation=none frontend/tests/attendance-reason-flow.test.mjs` passed 7 tests. `node --import tsx --test --test-isolation=none backend/modules/attendance/tests/self-attendance-reasons.test.ts` passed 1 test including preservation of late plus early notes one minute before shift end. Headless Edge with mocked attendance writes verified both forms at 375px and 1280px, correct payloads, successful close, and no horizontal overflow. Actual employee punches were not submitted. Temporary browser fixtures were removed.
+- Other worktree changes predated this task and must be preserved. Employee/self-service UI uses the original mixed corner styles with no scoped global override; the self-service manual Time Log form remains removed.
 
 Latest observed `git status --short` snapshot after the self-service/favicon work:
 

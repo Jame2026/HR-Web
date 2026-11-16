@@ -15,7 +15,6 @@ import { ExitFilterBar } from "./components/ExitFilterBar";
 import { ExitTable } from "./components/ExitTable";
 import { ExitFormModal } from "./components/ExitFormModal";
 import { ExitInterviewModal } from "./components/ExitInterviewModal";
-import { exportExitCSV } from "./exports/exportExitCSV";
 import { exportExitXLSX } from "./exports/exportExitXLSX";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
@@ -108,7 +107,6 @@ export default function ExitPage() {
     [editingExit, form, updateExit, createExit]
   );
 
-  const handleExportCSV = useCallback(() => exportExitCSV(filtered), [filtered]);
   const handleExportXLSX = useCallback(() => exportExitXLSX(filtered), [filtered]);
 
   const displayedExits = filterReasonType === "all"
@@ -153,7 +151,7 @@ export default function ExitPage() {
         setFilterReasonType={setFilterReasonType}
         showSalary={showSalary}
         onToggleSalary={() => setShowSalary(!showSalary)}
-        onExportCSV={handleExportCSV}
+
         onExportXLSX={handleExportXLSX}
         exitTypeOptions={exitTypes}
       />
@@ -201,5 +199,4 @@ export default function ExitPage() {
     </div>
   );
 }
-
 

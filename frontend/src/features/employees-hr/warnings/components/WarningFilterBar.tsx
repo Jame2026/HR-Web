@@ -17,7 +17,6 @@ interface WarningFilterBarProps {
   setStartDate: (v: string) => void;
   endDate: string;
   setEndDate: (v: string) => void;
-  onExportCSV?: () => void;
 }
 
 export const WarningFilterBar = memo(function WarningFilterBar({
@@ -33,7 +32,6 @@ export const WarningFilterBar = memo(function WarningFilterBar({
   setStartDate,
   endDate,
   setEndDate,
-  onExportCSV,
 }: WarningFilterBarProps) {
   const $ui = useAppUiText();
   const navigate = useNavigate();
@@ -65,34 +63,6 @@ export const WarningFilterBar = memo(function WarningFilterBar({
       {/* Right: Pill Filters matching Warnings ERP Screenshot */}
       <div className="flex items-center gap-1.5 flex-wrap justify-end">
         {/* Export Dropdown Pill */}
-        {onExportCSV && (
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowExport(!showExport)}
-              className="px-2.5 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-            >
-              <i className="ri-download-2-line text-xs" />
-              <span>{$ui("Export")}</span>
-              <i className="ri-arrow-down-s-line text-[10px] text-muted-foreground" />
-            </button>
-            {showExport && (
-              <div className="absolute right-0 top-7 w-36 bg-white border border-border rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowExport(false);
-                    onExportCSV();
-                  }}
-                  className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer"
-                >
-                  <i className="ri-file-text-line text-primary text-sm" />
-                  <span>{$ui("CSV (.csv)")}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Warning Type Dropdown from Database */}
         <select

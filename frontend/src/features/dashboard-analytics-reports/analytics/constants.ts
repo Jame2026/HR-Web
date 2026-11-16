@@ -31,6 +31,5 @@ export const EXPORT_OPTIONS: {
   color: string;
 }[] = [
   { fmt: "pdf", label: "PDF Document", hint: ".pdf", icon: "ri-file-pdf-line", desc: "Print-ready report", color: "text-red-500" },
-  { fmt: "csv", label: "CSV Spreadsheet", hint: ".csv", icon: "ri-file-text-line", desc: "Comma-separated values", color: "text-emerald-600" },
   { fmt: "xlsx", label: "Excel Workbook", hint: ".xlsx", icon: "ri-file-excel-2-line", desc: "Microsoft Excel format", color: "text-green-600" },
 ];

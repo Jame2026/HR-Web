@@ -27,4 +27,4 @@ export interface AuditLog {
 
 export type CrossBuScopeFilter = "all" | "local" | "cross_bu";
 
-export type ExportFormat = "csv" | "xlsx" | "pdf";
+export type ExportFormat = "xlsx" | "pdf";

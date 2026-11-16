@@ -18,7 +18,6 @@ interface AttendanceRecord {
 
 interface AttendanceHistoryCardProps {
   records: AttendanceRecord[];
-  today: string;
   totalHours: number;
   totalHoursFormatted?: string;
   scheduleSettings: WorkScheduleSettings;
@@ -27,7 +26,6 @@ interface AttendanceHistoryCardProps {
 
 export function AttendanceHistoryCard({
   records,
-  today,
   totalHours,
   totalHoursFormatted,
 }: AttendanceHistoryCardProps) {
@@ -35,13 +33,13 @@ export function AttendanceHistoryCard({
   const displayTotal = totalHoursFormatted || `${totalHours.toFixed(1)}h`;
 
   return (
-    <div className="bg-white border border-border rounded-xl shadow-2xs overflow-hidden">
-      <div className="bg-muted px-4 py-2.5 border-b border-border flex items-center justify-between">
-        <span className="text-xs font-bold text-foreground uppercase tracking-wider">{$ui("Daily Attendance Records")}</span>
-        <div className="flex items-center gap-2">
+    <div className="overflow-hidden rounded-xl border border-border bg-white shadow-2xs">
+      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border bg-muted px-4 py-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-foreground sm:text-sm">{$ui("Daily Attendance Records")}</span>
+        <div className="flex shrink-0 items-center gap-2">
           <span className="text-xs font-semibold text-muted-foreground">
             {displayTotal}{$ui("total")}</span>
-          <span className="text-xs font-bold text-foreground bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-full">
+          <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-foreground dark:bg-slate-700">
             {records.length}
           </span>
         </div>
@@ -56,7 +54,7 @@ export function AttendanceHistoryCard({
       ) : (
         <>
           {/* Table Column Headers (Desktop/Tablet) */}
-          <div className="hidden sm:grid grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] gap-3 px-4 py-2.5 bg-muted border-b border-border text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider">
+          <div className="hidden min-h-9 grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] items-center gap-3 border-b border-border bg-muted px-4 py-2 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground sm:grid">
             <span>{$ui("Date")}</span>
             <span>{$ui("Check In")}</span>
             <span>{$ui("Check Out")}</span>
@@ -64,9 +62,9 @@ export function AttendanceHistoryCard({
             <span>{$ui("Status & Reason")}</span>
           </div>
 
-          <div className="divide-y divide-border">
-            {records.map((r) => (
-              <AttendanceRecordRow key={r.id} record={r} isToday={r.date === today} />
+          <div>
+            {records.map((r, index) => (
+              <AttendanceRecordRow key={r.id} record={r} isLast={index === records.length - 1} />
             ))}
           </div>
         </>

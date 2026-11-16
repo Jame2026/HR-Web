@@ -14,7 +14,6 @@ import { ComplaintTable } from "./components/ComplaintTable";
 import { ComplaintDetailModal } from "./components/ComplaintDetailModal";
 import { CreateComplaintForm } from "./components/CreateComplaintForm";
 import { EMPTY_COMPLAINT_FORM, type ComplaintSuggestion, type ComplaintFormState } from "./types";
-import { exportComplaintCSV } from "./exports/exportComplaintCSV";
 import { exportComplaintXLSX } from "./exports/exportComplaintXLSX";
 
 export default function ComplaintsPage() {
@@ -151,7 +150,7 @@ export default function ComplaintsPage() {
         setStartDate={setStartDate}
         endDate={endDate}
         setEndDate={setEndDate}
-        onExportCSV={() => exportComplaintCSV(filtered)}
+
         onExportXLSX={() => exportComplaintXLSX(filtered)}
       />
 

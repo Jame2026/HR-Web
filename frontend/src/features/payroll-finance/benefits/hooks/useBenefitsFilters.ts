@@ -1,6 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
 import type { BenefitPlan, Enrollment, BenefitTabKey, ViewMode } from "../types";
-import { exportPlansCSV, exportEnrollmentsCSV } from "../exportUtils";
 
 export function useBenefitsFilters(plans: BenefitPlan[], enrollments: Enrollment[], tab: BenefitTabKey) {
   // Filters for Plans Tab
@@ -46,22 +45,24 @@ export function useBenefitsFilters(plans: BenefitPlan[], enrollments: Enrollment
     });
   }, [enrollments, enrollPlanFilter, enrollStatusFilter, enrollDeptFilter, enrollSearchQuery]);
 
-  const handleExportCSV = useCallback(() => {
-    if (tab === "plans") exportPlansCSV(filteredPlans, enrollments);
-    else exportEnrollmentsCSV(filteredEnrollments);
-  }, [tab, filteredPlans, filteredEnrollments, enrollments]);
-
   return {
-    planSearchQuery, setPlanSearchQuery,
-    planTypeFilter, setPlanTypeFilter,
-    planStatusFilter, setPlanStatusFilter,
-    viewMode, setViewMode,
-    enrollSearchQuery, setEnrollSearchQuery,
-    enrollPlanFilter, setEnrollPlanFilter,
-    enrollStatusFilter, setEnrollStatusFilter,
-    enrollDeptFilter, setEnrollDeptFilter,
+    planSearchQuery,
+    setPlanSearchQuery,
+    planTypeFilter,
+    setPlanTypeFilter,
+    planStatusFilter,
+    setPlanStatusFilter,
+    viewMode,
+    setViewMode,
+    enrollSearchQuery,
+    setEnrollSearchQuery,
+    enrollPlanFilter,
+    setEnrollPlanFilter,
+    enrollStatusFilter,
+    setEnrollStatusFilter,
+    enrollDeptFilter,
+    setEnrollDeptFilter,
     filteredPlans,
     filteredEnrollments,
-    handleExportCSV,
   };
 }

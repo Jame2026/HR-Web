@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import type { LeaveRequest } from "../types";
-import { exportLeavePDF, exportLeaveXLSX, exportLeaveCSV } from "../exportUtils";
+import { exportLeavePDF, exportLeaveXLSX } from "../exportUtils";
 
 interface LeaveExportMenuProps {
   filteredRequests: LeaveRequest[];
@@ -12,7 +12,7 @@ interface LeaveExportMenuProps {
   className?: string;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const LeaveExportMenu = memo(function LeaveExportMenu({
   filteredRequests,
@@ -57,8 +57,6 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
           success = exportLeavePDF(targets);
         } else if (fmt === "xlsx") {
           success = await exportLeaveXLSX(targets);
-        } else if (fmt === "csv") {
-          success = exportLeaveCSV(targets);
         }
 
         if (onToast) {
@@ -94,14 +92,6 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
       desc: "Detailed leave workbook with employee & unit info",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV File",
-      ext: ".csv",
-      desc: "Raw comma-separated data for systems import",
-      icon: "ri-file-text-line",
-      color: "text-sky-600 bg-sky-50 group-hover:bg-sky-100",
     },
   ];
 

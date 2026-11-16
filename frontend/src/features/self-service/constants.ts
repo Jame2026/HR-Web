@@ -7,9 +7,8 @@ export const STATUS_STYLES: Record<string, { label: string; className: string; i
 };
 
 export const SELF_SERVICE_TABS = [
-  { id: "checkin", label: "Check In/Out", icon: "ri-fingerprint-line" },
   { id: "attendance", label: "My Attendance", icon: "ri-calendar-check-line" },
-  { id: "payslips", label: "My Payslips", icon: "ri-file-list-3-line" },
+  { id: "payslips", label: "My Payroll", icon: "ri-file-list-3-line" },
   { id: "daily-report", label: "Daily Report", icon: "ri-file-chart-line" },
   { id: "benefits", label: "My Benefits", icon: "ri-shield-star-line" },
 ];

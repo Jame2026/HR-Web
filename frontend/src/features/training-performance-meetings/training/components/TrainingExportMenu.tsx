@@ -4,13 +4,10 @@ import type { Course, Enrollment, TrainingTab } from "../types";
 import {
   exportCoursesPDF,
   exportCoursesXLSX,
-  exportCoursesCSV,
   exportEnrollmentsPDF,
   exportEnrollmentsXLSX,
-  exportEnrollmentsCSV,
   exportCertificatesPDF,
   exportCertificatesXLSX,
-  exportCertificatesCSV,
 } from "../exportUtils";
 
 interface TrainingExportMenuProps {
@@ -21,7 +18,7 @@ interface TrainingExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const TrainingExportMenu = memo(function TrainingExportMenu({
   activeTab,
@@ -53,16 +50,13 @@ export const TrainingExportMenu = memo(function TrainingExportMenu({
         if (activeTab === "certificates") {
           if (fmt === "pdf") exportCertificatesPDF(certificates);
           else if (fmt === "xlsx") await exportCertificatesXLSX(certificates);
-          else if (fmt === "csv") exportCertificatesCSV(certificates);
         } else if (activeTab === "enrollments") {
           if (fmt === "pdf") exportEnrollmentsPDF(enrollments);
           else if (fmt === "xlsx") await exportEnrollmentsXLSX(enrollments);
-          else if (fmt === "csv") exportEnrollmentsCSV(enrollments);
         } else {
           // Courses catalog
           if (fmt === "pdf") exportCoursesPDF(courses);
           else if (fmt === "xlsx") await exportCoursesXLSX(courses);
-          else if (fmt === "csv") exportCoursesCSV(courses);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -103,14 +97,6 @@ export const TrainingExportMenu = memo(function TrainingExportMenu({
       desc: "Multi-column structured training spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${getScopeLabel()}`,
-      ext: ".csv",
-      desc: "Raw comma-separated training records file",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

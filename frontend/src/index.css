@@ -1,4 +1,6 @@
 @import "./styles/base.css";
+@import "./styles/typography.css";
+@import "./styles/self-service-profile.css";
 @import "./styles/animations.css";
 @import "./styles/motion.css";
 @import "./styles/dark-surfaces.css";

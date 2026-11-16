@@ -205,3 +205,10 @@ test('sidebar touch input does not open hover mode, and blur or unmount clears t
   h.unmount();
   assert.equal(h.timers.size, 0);
 });
+
+test('sidebar edge toggle appears on hover or direct keyboard focus only', async () => {
+  const css = await readFile(new URL('../src/styles/sidebar-navigation.css', import.meta.url), 'utf8');
+  assert.match(css, /\.sidebar-edge-toggle\s*\{[^}]*opacity:\s*0;/s);
+  assert.match(css, /\.workspace-sidebar:hover \.sidebar-edge-toggle,\s*\.sidebar-edge-toggle:focus-visible,\s*\.mobile-menu-panel \.sidebar-edge-toggle\s*\{\s*opacity:\s*1;\s*\}/);
+  assert.doesNotMatch(css, /\.workspace-sidebar:focus-within \.sidebar-edge-toggle/);
+});

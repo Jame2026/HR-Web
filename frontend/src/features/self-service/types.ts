@@ -14,6 +14,7 @@ export interface Employee {
   reports_to: string | null;
   branch_id?: string | null;
   branches: { name: string } | null;
+  work_locations?: { name: string } | null;
 }
 
 export interface AttendanceRecord {

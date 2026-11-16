@@ -6,8 +6,7 @@ interface NssfToolbarProps {
   setStatusFilter: (s: "all" | "registered" | "unregistered") => void;
   onOpenImport: () => void;
   onExportXLSX: () => void;
-  onExportCSV: () => void;
-  exportLoading: "xlsx" | "csv" | null;
+  exportLoading: "xlsx" | null;
 }
 
 export function NssfToolbar({
@@ -17,7 +16,6 @@ export function NssfToolbar({
   setStatusFilter,
   onOpenImport,
   onExportXLSX,
-  onExportCSV,
   exportLoading,
 }: NssfToolbarProps) {
   const $ui = useAppUiText();
@@ -76,19 +74,6 @@ export function NssfToolbar({
           Excel
         </button>
 
-        <button
-          type="button"
-          onClick={onExportCSV}
-          disabled={exportLoading === "csv"}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border text-xs font-semibold text-foreground rounded-xl hover:bg-accent transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-        >
-          {exportLoading === "csv" ? (
-            <span className="w-3 h-3 border border-gray-500 border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <i className="ri-file-text-line text-blue-500" />
-          )}
-          CSV
-        </button>
       </div>
     </div>
   );

@@ -5,22 +5,16 @@ import type { Employee } from "../types";
 import {
   exportSelfPayslipsPDF,
   exportSelfPayslipsXLSX,
-  exportSelfPayslipsCSV,
   exportSelfLeavePDF,
   exportSelfLeaveXLSX,
-  exportSelfLeaveCSV,
   exportSelfAttendancePDF,
   exportSelfAttendanceXLSX,
-  exportSelfAttendanceCSV,
   exportSelfWorkOutsidePDF,
   exportSelfWorkOutsideXLSX,
-  exportSelfWorkOutsideCSV,
   exportSelfDailyReportsPDF,
   exportSelfDailyReportsXLSX,
-  exportSelfDailyReportsCSV,
   exportSelfBenefitsPDF,
   exportSelfBenefitsXLSX,
-  exportSelfBenefitsCSV,
 } from "../exportUtils";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
@@ -33,7 +27,7 @@ interface SelfServiceExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
   activeTab,
@@ -91,25 +85,21 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfPayslipsPDF(list, employee);
           else if (fmt === "xlsx") await exportSelfPayslipsXLSX(list, employee);
-          else if (fmt === "csv") exportSelfPayslipsCSV(list, employee);
         } else if (activeTab === "leave") {
           const { data } = await asResult(leavesFor([employee.id]));
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfLeavePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfLeaveXLSX(list, employee);
-          else if (fmt === "csv") exportSelfLeaveCSV(list, employee);
         } else if (activeTab === "attendance" || activeTab === "checkin") {
           const { data } = await asResult(ownAttendance());
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfAttendancePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfAttendanceXLSX(list, employee);
-          else if (fmt === "csv") exportSelfAttendanceCSV(list, employee);
         } else if (activeTab === "work-outside") {
           const records = await api.get<any[]>(`/working-outside?employeeId=${encodeURIComponent(employee.id)}`);
           const list = records.map((record) => ({ ...record, due_date: record.work_date }));
           if (fmt === "pdf") exportSelfWorkOutsidePDF(list, employee);
           else if (fmt === "xlsx") await exportSelfWorkOutsideXLSX(list, employee);
-          else if (fmt === "csv") exportSelfWorkOutsideCSV(list, employee);
         } else if (activeTab === "daily-report") {
           const { data } = await recordTable("work_logs")
             .select("id, log_date, start_time, end_time, activity, notes")
@@ -118,7 +108,6 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfDailyReportsPDF(list, employee);
           else if (fmt === "xlsx") await exportSelfDailyReportsXLSX(list, employee);
-          else if (fmt === "csv") exportSelfDailyReportsCSV(list, employee);
         } else if (activeTab === "benefits") {
           const { data } = await recordTable("benefit_enrollments")
             .select("id, status, created_at, plan_id, benefit_plans(name, type, provider, description, coverage_amount, employee_contribution)")
@@ -127,7 +116,6 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfBenefitsPDF(list, employee);
           else if (fmt === "xlsx") await exportSelfBenefitsXLSX(list, employee);
-          else if (fmt === "csv") exportSelfBenefitsCSV(list, employee);
         }
       } catch (error) {
         console.error("Failed to export self-service records", error);
@@ -155,14 +143,6 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-900/50",
     },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${scopeLabel} Data`,
-      ext: ".csv",
-      desc: "Raw comma-separated table export",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/50",
-    },
   ];
 
   return (
@@ -179,10 +159,7 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           <i className="ri-download-2-line text-sm text-foreground" />
         )}
         <span>
-          {exporting ? $ui("Exporting...") : (
-            <>{$ui("Export")}<span className="hidden sm:inline">{$ui(scopeLabel)}</span>
-            </>
-          )}
+          {exporting ? $ui("Exporting...") : $ui("Export")}
         </span>
         <i className={`ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>

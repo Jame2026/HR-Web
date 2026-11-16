@@ -76,7 +76,7 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
           dateRangeBounds={dateRangeBounds}
           canViewAll={false}
           hasEmployee={false}
-          onExportCSV={() => {}}
+
           onOpenLogModal={() => {}}
         />
         <PartnerBranchPrivacyShield

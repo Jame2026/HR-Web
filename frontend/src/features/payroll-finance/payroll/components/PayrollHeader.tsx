@@ -10,7 +10,6 @@ interface PayrollHeaderProps {
   canViewAll: boolean;
   branchName?: string;
   isSuperAdmin: boolean;
-  onExportCSV?: () => void;
   onOpenAddModal: () => void;
   onOpenPolicyModal?: () => void;
   records?: PayrollRecord[];

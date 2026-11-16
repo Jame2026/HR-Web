@@ -1,0 +1,25 @@
+.self-service-profile {
+  container-type: inline-size;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+
+.self-service-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.self-service-profile-attendance {
+  min-width: 0;
+}
+
+@container (min-width: 30rem) {
+  .self-service-profile-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .self-service-profile-attendance {
+    padding-top: 0.75rem;
+  }
+}

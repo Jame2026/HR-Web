@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { exportToCSV, exportToExcel, exportToPDF } from "../exportUtils";
+import { exportToExcel, exportToPDF } from "../exportUtils";
 import { EXPORT_FORMAT_LABEL } from "../constants";
 import type { ReportRow } from "../types";
 
@@ -13,7 +13,7 @@ interface ExportMenuProps {
   isDateScoped: boolean;
 }
 
-type Format = "pdf" | "csv" | "xlsx";
+type Format = "pdf" | "xlsx";
 
 export function ExportMenu({ activeModule, reportColumns, reportData, dateFrom, dateTo, isDateScoped }: ExportMenuProps) {
   const $ui = useAppUiText();
@@ -33,7 +33,6 @@ export function ExportMenu({ activeModule, reportColumns, reportData, dateFrom, 
     (fmt: Format) => {
       setExporting(fmt);
       if (fmt === "pdf") exportToPDF(activeModule, reportColumns, reportData, dateFrom, dateTo, isDateScoped);
-      else if (fmt === "csv") exportToCSV(activeModule, reportColumns, reportData);
       else exportToExcel(activeModule, reportColumns, reportData);
       setTimeout(() => setExporting(null), 800);
     },
@@ -57,7 +56,6 @@ export function ExportMenu({ activeModule, reportColumns, reportData, dateFrom, 
           <p className="px-4 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Export as")}</p>
           {[
             { fmt: "pdf" as Format, label: "PDF Document", hint: ".pdf", icon: "ri-file-pdf-line", desc: "Print-ready report", color: "text-red-500" },
-            { fmt: "csv" as Format, label: "CSV Spreadsheet", hint: ".csv", icon: "ri-file-text-line", desc: "Comma-separated values", color: "text-emerald-600" },
             { fmt: "xlsx" as Format, label: "Excel Workbook", hint: ".xlsx", icon: "ri-file-excel-2-line", desc: "Microsoft Excel format", color: "text-green-600" },
           ].map((opt) => (
             <button

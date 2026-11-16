@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { zonedParts } from "@/lib/date";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask } from "../types";
 import { useGeofenceCheckIn } from "./useGeofenceCheckIn";
 import { useClockInOutActions } from "./useClockInOutActions";
+import { needsAttendanceReason, type AttendanceReasonAction, type AttendanceReasonSchedule } from "../attendanceReason";
 
 interface UseCheckInMutationsProps {
   employeeId: string;
@@ -14,23 +14,11 @@ interface UseCheckInMutationsProps {
   loading: boolean;
   branch: BranchGeofence | null;
   branchLoading: boolean;
-  scheduleSettings: {
-    timezone: string;
-    lateGraceMinutes: number;
-    earlyLeaveGraceMinutes: number;
-    breakStartTime: string;
-    breakEndTime: string;
-  };
-  daySchedule: { startTime: string; endTime: string } | null;
-  workStartTime: string;
-  workEndTime: string | null;
-  defaultWorkLocationId: string | null;
   todayOutsideWork: OutsideWorkTask | null;
-  currentTime: Date;
   isCheckedIn: boolean;
   isCheckedOut: boolean;
-  isEarlyCheckoutNow: boolean;
   loadRecords: () => Promise<void>;
+  reasonSchedule: AttendanceReasonSchedule;
 }
 
 export function useCheckInMutations({
@@ -43,21 +31,15 @@ export function useCheckInMutations({
   loading,
   branch,
   branchLoading,
-  scheduleSettings,
-  daySchedule,
-  workStartTime,
-  workEndTime,
-  defaultWorkLocationId,
   todayOutsideWork,
   isCheckedIn,
   isCheckedOut,
-  isEarlyCheckoutNow,
   loadRecords,
+  reasonSchedule,
 }: UseCheckInMutationsProps) {
   const [toast, setToast] = useState<{ type: string; message: string } | null>(null);
-  const [notes, setNotes] = useState("");
-  const [notesInvalid, setNotesInvalid] = useState(false);
-  const [earlyCheckoutReason, setEarlyCheckoutReason] = useState("");
+  const [reasonAction, setReasonAction] = useState<AttendanceReasonAction | null>(null);
+  const actionInFlight = useRef(false);
 
   const showToast = useCallback((type: string, message: string) => {
     setToast({ type, message });
@@ -68,27 +50,13 @@ export function useCheckInMutations({
     setToast(null);
   }, []);
 
-  const updateNotes = useCallback((value: string) => {
-    setNotes(value);
-    setNotesInvalid(false);
-  }, []);
-
   const clockActions = useClockInOutActions({
     employeeId,
     employeeName,
     today,
     todayRecord,
     branch,
-    scheduleSettings,
-    daySchedule,
-    workStartTime,
-    workEndTime,
-    defaultWorkLocationId,
     todayOutsideWork,
-    notes,
-    setNotes: updateNotes,
-    earlyCheckoutReason,
-    setEarlyCheckoutReason,
     resetCheckInFlow: () => geofence.resetCheckInFlow(),
     showToast,
     loadRecords,
@@ -97,75 +65,58 @@ export function useCheckInMutations({
   const geofence = useGeofenceCheckIn({
     branch,
     branchLoading,
-    onWithinRange: (dist) => clockActions.handleClockIn(dist),
+    onWithinRange: async (dist) => { await clockActions.handleClockIn(dist); },
     showToast,
   });
 
-  const validateLateReason = useCallback(() => {
-    const [startHour = 8, startMinute = 0] = workStartTime.split(":").map(Number);
-    const nowZ = zonedParts(new Date(), scheduleSettings.timezone);
-    const lateMinutes = nowZ.minutesOfDay - (startHour * 60 + startMinute);
-    if (lateMinutes <= scheduleSettings.lateGraceMinutes || notes.trim()) {
-      setNotesInvalid(false);
-      return true;
-    }
-
-    setNotesInvalid(true);
-    clockActions.setProcessing(false);
-    geofence.resetCheckInFlow();
-    const field = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-      "#mobile-check-in-note, #attendance-check-in-note"
-    );
-    if (field) {
-      field.required = true;
-      field.focus();
-      field.reportValidity();
-    }
-    return false;
-  }, [workStartTime, scheduleSettings, notes, clockActions, geofence]);
-
-  const handleRequestClockIn = useCallback(async () => {
-    const hasOutsideWork = Boolean(todayOutsideWork && todayOutsideWork.work_status !== "checked_out");
-    if (!hasOutsideWork && !validateLateReason()) return;
-    clockActions.setProcessing(true);
-    try {
-      await geofence.requestGeofenceVerification(hasOutsideWork);
-    } finally {
-      clockActions.setProcessing(false);
-    }
-  }, [geofence, todayOutsideWork, clockActions, validateLateReason]);
-
-  const handleConfirmClockIn = useCallback(async () => {
-    if (!validateLateReason()) return;
-    clockActions.setProcessing(true);
-    await clockActions.handleClockIn();
-  }, [clockActions, validateLateReason]);
-
-  const handleClockOut = useCallback(async (opts?: { skipLocationCheck?: boolean }) => {
+  const performAttendance = useCallback(async (action: "in" | "out", reason?: string) => {
+    if (actionInFlight.current || loading || branchLoading) return;
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
-      showToast("error", "You have an outside work assignment today. Please check out via Task Management.");
+      showToast("error", "You have an outside work assignment today. Please use Task Management to check in or out.");
       return;
     }
-    if (!todayRecord) return;
-
-    let distance: number | null = null;
-    if (!opts?.skipLocationCheck) {
-      clockActions.setProcessing(true);
-      const res = await geofence.verifyLocation("check out");
-      clockActions.setProcessing(false);
-      if (!res.allowed) {
-        return;
-      }
-      distance = res.distance;
+    if (action === "in" ? isCheckedIn || isCheckedOut : !todayRecord || isCheckedOut) return;
+    if (needsAttendanceReason(action, reasonSchedule) && !reason?.trim()) {
+      setReasonAction(action === "in" ? "late-in" : "early-out");
+      return;
     }
 
+    actionInFlight.current = true;
     clockActions.setProcessing(true);
     try {
-      await clockActions.handleClockOut({ distance });
+      const location = await geofence.verifyLocation(action === "in" ? "check in" : "check out");
+      if (!location.allowed) return;
+      // Recheck after GPS lookup in case it crossed the late-arrival boundary.
+      if (needsAttendanceReason(action, reasonSchedule) && !reason?.trim()) {
+        setReasonAction(action === "in" ? "late-in" : "early-out");
+        return;
+      }
+      const saved = action === "in"
+        ? await clockActions.handleClockIn(location.distance, reason)
+        : await clockActions.handleClockOut({ distance: location.distance, reason });
+      if (saved) setReasonAction(null);
+    } catch {
+      showToast("error", "Could not complete attendance. Please try again.");
     } finally {
+      actionInFlight.current = false;
       clockActions.setProcessing(false);
     }
-  }, [todayOutsideWork, todayRecord, showToast, geofence, clockActions]);
+  }, [loading, branchLoading, todayOutsideWork, todayRecord, isCheckedIn, isCheckedOut, reasonSchedule, showToast, geofence, clockActions]);
+
+  const handleRequestClockIn = useCallback(() => performAttendance("in"), [performAttendance]);
+  const handleConfirmClockIn = handleRequestClockIn;
+  // Keep the legacy options argument compatible; every submission verifies its current location.
+  const handleClockOut = useCallback((_opts?: { skipLocationCheck?: boolean }) => performAttendance("out"), [performAttendance]);
+  const submitAttendanceReason = useCallback(async (reason: string) => {
+    if (!reasonAction || actionInFlight.current) return;
+    if (!reason.trim()) { showToast("error", "Please enter a reason."); return; }
+    await performAttendance(reasonAction === "late-in" ? "in" : "out", reason.trim());
+  }, [reasonAction, performAttendance, showToast]);
+  const cancelAttendanceReason = useCallback(() => {
+    if (!actionInFlight.current) setReasonAction(null);
+  }, []);
+
+  useEffect(() => { setReasonAction(null); }, [employeeId, today]);
 
   // Auto check-in handler when query param triggers
   const autoStartHandled = useRef(false);
@@ -180,20 +131,15 @@ export function useCheckInMutations({
   useEffect(() => {
     if (!autoCheckOut || autoOutHandled.current || loading || !isCheckedIn || isCheckedOut) return;
     autoOutHandled.current = true;
-    if (isEarlyCheckoutNow) {
-      setEarlyCheckoutReason("Auto check-out triggered via quick action");
-    }
     handleClockOut();
-  }, [autoCheckOut, loading, isCheckedIn, isCheckedOut, isEarlyCheckoutNow, handleClockOut]);
+  }, [autoCheckOut, loading, isCheckedIn, isCheckedOut, handleClockOut]);
 
   return {
     toast,
     clearToast,
-    notes,
-    notesInvalid,
-    setNotes: updateNotes,
-    earlyCheckoutReason,
-    setEarlyCheckoutReason,
+    reasonAction,
+    submitAttendanceReason,
+    cancelAttendanceReason,
     processing: clockActions.processing,
     checkInStep: geofence.checkInStep,
     checkInMessage: geofence.checkInMessage,
@@ -202,7 +148,7 @@ export function useCheckInMutations({
     verifyLocation: geofence.verifyLocation,
     handleRequestClockIn,
     handleConfirmClockIn,
-    handleClockIn: clockActions.handleClockIn,
+    handleClockIn: handleRequestClockIn,
     handleClockOut,
     resetCheckInFlow: geofence.resetCheckInFlow,
   };

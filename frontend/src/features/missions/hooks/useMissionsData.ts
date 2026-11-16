@@ -273,7 +273,7 @@ export function useMissionsData() {
     [loadData]
   );
 
-  const handleExportExcel = useCallback(() => {
+  const handleExportExcel = useCallback(async () => {
     if (filteredMissions.length === 0) {
       toast.info(appUiText("No records to export"));
       return;
@@ -305,29 +305,20 @@ export function useMissionsData() {
 
       return [
         idx + 1,
-        `"${(m.mission_type || "Official Mission").replace(/"/g, '""')}"`,
-        `"${empName.replace(/"/g, '""')}"`,
-        `"${empCode.replace(/"/g, '""')}"`,
-        `"${dept.replace(/"/g, '""')}"`,
-        `"${from}"`,
-        `"${to}"`,
-        `"${dur}"`,
-        `"${subject.replace(/"/g, '""')}"`,
-        `"${status}"`,
-      ].join(",");
+        m.mission_type || "Official Mission",
+        empName, empCode, dept, from, to, dur, subject, status,
+      ];
     });
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `missions_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast.success(appUiText("Missions list exported successfully"));
+    try {
+      const XLSX = await import("xlsx");
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([headers, ...rows]), "Missions");
+      await XLSX.writeFile(workbook, `missions_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast.success(appUiText("Missions list exported successfully"));
+    } catch {
+      toast.error(appUiText("Failed to export records"));
+    }
   }, [filteredMissions]);
 
   return {

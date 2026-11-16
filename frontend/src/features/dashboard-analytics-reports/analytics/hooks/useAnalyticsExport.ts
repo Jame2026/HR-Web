@@ -30,23 +30,6 @@ export function useAnalyticsExport({
     return { data: [], filename: "analytics-export", title: "Analytics Export" };
   }, [activeTab, deptDistribution, expenseByCategory, itAssetsByType]);
 
-  const exportCSV = useCallback(() => {
-    setExporting("csv");
-    const { data, filename } = getExportData();
-    if (data.length > 0) {
-      const headers = Object.keys(data[0]);
-      const rows = [headers.join(","), ...data.map((r) => headers.map((h) => `"${r[h]}"`).join(","))];
-      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${filename}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-    setTimeout(() => setExporting(null), 800);
-  }, [getExportData]);
-
   const exportExcel = useCallback(async () => {
     setExporting("xlsx");
     const { data, filename, title } = getExportData();
@@ -98,9 +81,8 @@ export function useAnalyticsExport({
 
   const handleExport = useCallback((fmt: ExportFormat) => {
     if (fmt === "pdf") exportPDF();
-    else if (fmt === "csv") exportCSV();
     else exportExcel();
-  }, [exportPDF, exportCSV, exportExcel]);
+  }, [exportPDF, exportExcel]);
 
   return {
     exporting,

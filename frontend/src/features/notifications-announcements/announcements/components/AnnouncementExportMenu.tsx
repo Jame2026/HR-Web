@@ -4,7 +4,6 @@ import type { Announcement } from "../types";
 import {
   exportAnnouncementsPDF,
   exportAnnouncementsXLSX,
-  exportAnnouncementsCSV,
 } from "../exportUtils";
 
 interface AnnouncementExportMenuProps {
@@ -12,7 +11,7 @@ interface AnnouncementExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const AnnouncementExportMenu = memo(function AnnouncementExportMenu({
   announcements,
@@ -40,7 +39,6 @@ export const AnnouncementExportMenu = memo(function AnnouncementExportMenu({
       try {
         if (fmt === "pdf") exportAnnouncementsPDF(announcements);
         else if (fmt === "xlsx") await exportAnnouncementsXLSX(announcements);
-        else if (fmt === "csv") exportAnnouncementsCSV(announcements);
       } finally {
         setTimeout(() => setExporting(null), 700);
       }
@@ -64,14 +62,6 @@ export const AnnouncementExportMenu = memo(function AnnouncementExportMenu({
       desc: "Multi-column structured news and bulletin workbook",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Feed Data",
-      ext: ".csv",
-      desc: "Raw comma-separated broadcasts and audience data",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

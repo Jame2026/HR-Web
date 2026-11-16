@@ -3,7 +3,6 @@ import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
 import type { OvertimeRecord } from "../types/overtimeTypes";
 import { fetchOvertimeRecords, updateOvertimeStatus, deleteOvertimeRecord } from "../services/overtimeService";
-import { exportOvertimeCSV } from "../exports/exportOvertimeCSV";
 
 interface UseAttendanceOvertimeProps {
   targetBranch?: string | null;
@@ -92,10 +91,6 @@ export function useAttendanceOvertime({
     }
   }, [fetchOvertime]);
 
-  const handleExport = useCallback(() => {
-    exportOvertimeCSV(overtimeRecords);
-  }, [overtimeRecords]);
-
   const handleCreateNew = useCallback(() => {
     if (!canAccessOvertime) return;
     setFormMode("direct");
@@ -123,7 +118,7 @@ export function useAttendanceOvertime({
     showOvertimeForm, setShowOvertimeForm, formMode, setFormMode,
     showOvertimeSettings, setShowOvertimeSettings,
     activeMainTab, setActiveMainTab, overtimeRecords, otLoading, fetchOvertime,
-    handleApprove, handleReject, handleDelete, handleExport,
+    handleApprove, handleReject, handleDelete,
     handleCreateNew, handleCreateRequest, handleCreateRequestFor, handleOpenSettings,
   };
 }

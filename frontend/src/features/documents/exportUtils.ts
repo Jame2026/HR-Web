@@ -1,5 +1,4 @@
 import type { Document } from "./types";
-import { exportDocumentsCSV } from "./exports";
 
 export function formatSize(kb: number | null): string {
   if (!kb) return "—";
@@ -15,5 +14,4 @@ export function cleanFileName(name: string | null): string {
 export {
   exportDocumentsPDF,
   exportDocumentsXLSX,
-  exportDocumentsCSV,
 } from "./exports";

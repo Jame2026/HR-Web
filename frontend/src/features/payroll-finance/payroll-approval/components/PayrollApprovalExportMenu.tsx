@@ -4,10 +4,8 @@ import type { PayrollRun, EmployeeItemRecord } from "../types";
 import {
   exportPayrollRunsPDF,
   exportPayrollRunsXLSX,
-  exportPayrollRunsCSV,
   exportItemizedRecordsPDF,
   exportItemizedRecordsXLSX,
-  exportItemizedRecordsCSV,
 } from "../exportUtils";
 
 interface PayrollApprovalExportMenuProps {
@@ -17,7 +15,7 @@ interface PayrollApprovalExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const PayrollApprovalExportMenu = memo(function PayrollApprovalExportMenu({
   tab,
@@ -60,11 +58,9 @@ export const PayrollApprovalExportMenu = memo(function PayrollApprovalExportMenu
         if (isItemizedTab) {
           if (fmt === "pdf") exportItemizedRecordsPDF(itemizedRecords);
           else if (fmt === "xlsx") await exportItemizedRecordsXLSX(itemizedRecords);
-          else if (fmt === "csv") exportItemizedRecordsCSV(itemizedRecords);
         } else {
           if (fmt === "pdf") exportPayrollRunsPDF(runs, scopeLabel);
           else if (fmt === "xlsx") await exportPayrollRunsXLSX(runs);
-          else if (fmt === "csv") exportPayrollRunsCSV(runs);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -89,14 +85,6 @@ export const PayrollApprovalExportMenu = memo(function PayrollApprovalExportMenu
       desc: "Multi-column structured batch and line-item workbook",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${scopeLabel}`,
-      ext: ".csv",
-      desc: "Raw comma-separated approval & payroll batch dataset",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

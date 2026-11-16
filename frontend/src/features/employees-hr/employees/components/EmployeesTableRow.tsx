@@ -10,10 +10,8 @@ import { employeeDirectoryDisplay } from "../employeeDirectoryDisplay";
 interface EmployeesTableRowProps {
   employee: Employee;
   index: number;
-  isSelected: boolean;
   canManage: boolean;
   showSalary?: boolean;
-  onSelectOne: (id: string) => void;
   onInvite?: (e: Employee) => void;
   onSetUpPhoneAccount?: (e: Employee) => void;
   onDelete: (e: Employee) => void;
@@ -26,10 +24,8 @@ interface EmployeesTableRowProps {
 export const EmployeesTableRow = memo(function EmployeesTableRow({
   employee: e,
   index,
-  isSelected,
   canManage,
   showSalary = false,
-  onSelectOne,
   onSetUpPhoneAccount,
   onDelete,
   onEdit,
@@ -46,20 +42,8 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
 
   return (
     <tr
-      className={`hover:bg-muted/50 transition-colors text-[13px] text-foreground ${
-        isSelected ? "bg-accent/60" : ""
-      }`}
+      className="hover:bg-muted/50 transition-colors text-[13px] text-foreground"
     >
-      <td className="border-b border-border/70 py-4 px-3 text-center">
-        <input
-          aria-label={t("employees.selectEmployee", { name: fullName })}
-          type="checkbox"
-          checked={isSelected}
-          onChange={() => onSelectOne(e.id)}
-          className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
-        />
-      </td>
-
       <td className="border-b border-border/70 py-4 px-2 text-center text-muted-foreground font-medium">
         {index + 1}
       </td>

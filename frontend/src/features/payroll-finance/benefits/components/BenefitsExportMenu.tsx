@@ -4,10 +4,8 @@ import type { BenefitPlan, Enrollment, BenefitTabKey } from "../types";
 import {
   exportBenefitPlansPDF,
   exportBenefitPlansXLSX,
-  exportBenefitPlansCSV,
   exportBenefitEnrollmentsPDF,
   exportBenefitEnrollmentsXLSX,
-  exportBenefitEnrollmentsCSV,
 } from "../exportUtils";
 
 interface BenefitsExportMenuProps {
@@ -17,7 +15,7 @@ interface BenefitsExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const BenefitsExportMenu = memo(function BenefitsExportMenu({
   tab,
@@ -52,11 +50,9 @@ export const BenefitsExportMenu = memo(function BenefitsExportMenu({
         if (isEnrollmentTab) {
           if (fmt === "pdf") exportBenefitEnrollmentsPDF(enrollments);
           else if (fmt === "xlsx") await exportBenefitEnrollmentsXLSX(enrollments);
-          else if (fmt === "csv") exportBenefitEnrollmentsCSV(enrollments);
         } else {
           if (fmt === "pdf") exportBenefitPlansPDF(plans, enrollments);
           else if (fmt === "xlsx") await exportBenefitPlansXLSX(plans, enrollments);
-          else if (fmt === "csv") exportBenefitPlansCSV(plans, enrollments);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -81,14 +77,6 @@ export const BenefitsExportMenu = memo(function BenefitsExportMenu({
       desc: "Multi-column structured program & employee spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${scopeLabel} File`,
-      ext: ".csv",
-      desc: "Raw comma-separated insurance plan/enrollment dataset",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

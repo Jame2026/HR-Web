@@ -142,7 +142,7 @@ export function useWorkingOutsideData() {
     []
   );
 
-  const handleExportExcel = useCallback(() => {
+  const handleExportExcel = useCallback(async () => {
     if (filteredRecords.length === 0) {
       toast.info(appUiText("No records to export"));
       return;
@@ -177,31 +177,20 @@ export function useWorkingOutsideData() {
 
       return [
         idx + 1,
-        `"${dateStr}"`,
-        `"${empName.replace(/"/g, '""')}"`,
-        `"${empCode.replace(/"/g, '""')}"`,
-        `"${pos.replace(/"/g, '""')}"`,
-        `"${div.replace(/"/g, '""')}"`,
-        `"${dept.replace(/"/g, '""')}"`,
-        `"${(r.work_type || "Outside Work").replace(/"/g, '""')}"`,
-        `"${checkIn}"`,
-        `"${checkOut}"`,
-        `""`,
-        `"${status}"`,
-      ].join(",");
+        dateStr, empName, empCode, pos, div, dept,
+        r.work_type || "Outside Work", checkIn, checkOut, "", status,
+      ];
     });
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `working_outside_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast.success(appUiText("Working outside records exported successfully"));
+    try {
+      const XLSX = await import("xlsx");
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([headers, ...rows]), "Working Outside");
+      await XLSX.writeFile(workbook, `working_outside_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast.success(appUiText("Working outside records exported successfully"));
+    } catch {
+      toast.error(appUiText("Failed to export records"));
+    }
   }, [filteredRecords]);
 
   const handleDelete = async (m: MissionRecord) => {

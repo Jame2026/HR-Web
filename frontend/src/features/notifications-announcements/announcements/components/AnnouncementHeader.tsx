@@ -6,7 +6,6 @@ import { AnnouncementExportMenu } from "./AnnouncementExportMenu";
 interface AnnouncementHeaderProps {
   publishedCount: number;
   canManage: boolean;
-  onExportCSV?: () => void;
   onOpenCreateModal: () => void;
   announcements?: Announcement[];
 }

@@ -1,12 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee, AttendanceRecord } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
-import { useNavigate } from "react-router-dom";
-import { MobileQuickShortcutsCard } from "./MobileQuickShortcutsCard";
 import { ProfileBanner } from "./ProfileBanner";
 import { TabsNav } from "./TabsNav";
 import { TabContent } from "./TabContent";
 import { SelfServiceExportMenu } from "./SelfServiceExportMenu";
+import { AttendanceReasonForm } from "./checkin/AttendanceReasonForm";
 
 interface DesktopSelfServiceViewProps {
   selectedEmployee: Employee | null;
@@ -32,19 +31,17 @@ export function DesktopSelfServiceView({
   checkInData,
 }: DesktopSelfServiceViewProps) {
   const $ui = useAppUiText();
-  const navigate = useNavigate();
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-5">
+    <div className="w-full min-w-0 space-y-4 sm:space-y-5">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-widest">
             <span>{$ui("WORKSPACE")}</span>
             <span className="text-slate-300 dark:text-foreground">/</span>
             <span className="text-foreground">{$ui("SELF-SERVICE")}</span>
           </div>
           <h1 className="text-2xl font-semibold text-foreground tracking-tight mt-2">{$ui("Employee Self-Service")}</h1>
-          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{$ui("Personal hub for payslips, leave requests, attendance logs, and benefits")}</p>
         </div>
 
         {/* Export Action */}
@@ -63,6 +60,15 @@ export function DesktopSelfServiceView({
           onClockOut={checkInData.handleClockOut}
           loading={checkInData.loading || checkInData.branchLoading}
           processing={checkInData.processing || checkInData.checkInStep === "locating"}
+          reasonForm={checkInData.reasonAction && (
+            <AttendanceReasonForm
+              key={checkInData.reasonAction}
+              action={checkInData.reasonAction}
+              processing={checkInData.processing || checkInData.checkInStep === "locating"}
+              onSubmit={checkInData.submitAttendanceReason}
+              onCancel={checkInData.cancelAttendanceReason}
+            />
+          )}
         />
       )}
 
@@ -97,15 +103,11 @@ export function DesktopSelfServiceView({
         </div>
       )}
 
-      {activeTab === "checkin" && (
-        <MobileQuickShortcutsCard onNavigateTab={setActiveTab} onNavigatePath={navigate} />
-      )}
-
       {/* Tab Navigation Strip */}
       <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Tab Content Container */}
-      <div id="self-service-content" className="bg-card border border-border rounded-xl shadow-sm p-4 sm:p-6">
+      <div id="self-service-content" className="min-w-0 bg-card border border-border rounded-xl shadow-sm p-4 sm:p-6">
         {selectedEmployee && (
           <TabContent
             activeTab={activeTab}

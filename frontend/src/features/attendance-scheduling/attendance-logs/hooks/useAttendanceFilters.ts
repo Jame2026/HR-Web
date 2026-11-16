@@ -4,7 +4,6 @@ import { toYMD } from "@/lib/date";
 import type { AttendanceRecord, AttendanceTabKey, DatePreset, Employee, ViewMode } from "../types";
 import { computeDateRangeBounds } from "./attendanceDateRangeUtils";
 import { matchAttendanceRecord } from "./attendanceFilterMatcher";
-import { exportAttendanceToCSV } from "./attendanceExportCSV";
 import { expandRecordsToCalendarDays } from "./attendanceCalendarExpansion";
 import type { Holiday } from "@/features/leave-holidays";
 
@@ -355,10 +354,6 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     setRosterDate(toYMD(d));
   }, [rosterDate]);
 
-  const handleExportCSV = useCallback(() => {
-    exportAttendanceToCSV(filteredRecords, dateRangeBounds);
-  }, [filteredRecords, dateRangeBounds]);
-
   const isFiltered = Boolean(
     searchQuery ||
     (filterBranch && filterBranch !== "all") ||
@@ -400,19 +395,60 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
   );
 
   return {
-    activeTab, setActiveTab, viewMode: viewModeState, setViewMode, searchQuery, setSearchQuery,
-    filterBranch, setFilterBranch,
-    filterDivision, setFilterDivision, divisions,
-    filterDepartment, setFilterDepartment, filterRole, setFilterRole, roles,
-    filterEmploymentType, setFilterEmploymentType, employmentTypes,
-    filterEmployeeLevel, setFilterEmployeeLevel,
-    filterEmployeeId, setFilterEmployeeId,
-    filterStatus, setFilterStatus, filterWorkLocation, setFilterWorkLocation,
-    pageSize, setPageSize, page, setPage, filterDatePreset, setFilterDatePreset,
-    fromDate, setFromDate, toDate, setToDate, singleDate, setSingleDate,
-    rosterDate, setRosterDate, matrixMonth, setMatrixMonth, departments,
-    dateRangeBounds, activeScopeRecords, filteredRecords, pagedRecords,
-    totalPages, changeRosterDate, handleExportCSV, isFiltered, handleResetFilters,
-    sortField, sortOrder, toggleSort,
+    activeTab,
+    setActiveTab,
+    viewMode: viewModeState,
+    setViewMode,
+    searchQuery,
+    setSearchQuery,
+    filterBranch,
+    setFilterBranch,
+    filterDivision,
+    setFilterDivision,
+    divisions,
+    filterDepartment,
+    setFilterDepartment,
+    filterRole,
+    setFilterRole,
+    roles,
+    filterEmploymentType,
+    setFilterEmploymentType,
+    employmentTypes,
+    filterEmployeeLevel,
+    setFilterEmployeeLevel,
+    filterEmployeeId,
+    setFilterEmployeeId,
+    filterStatus,
+    setFilterStatus,
+    filterWorkLocation,
+    setFilterWorkLocation,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    filterDatePreset,
+    setFilterDatePreset,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    singleDate,
+    setSingleDate,
+    rosterDate,
+    setRosterDate,
+    matrixMonth,
+    setMatrixMonth,
+    departments,
+    dateRangeBounds,
+    activeScopeRecords,
+    filteredRecords,
+    pagedRecords,
+    totalPages,
+    changeRosterDate,
+    isFiltered,
+    handleResetFilters,
+    sortField,
+    sortOrder,
+    toggleSort,
   };
 }

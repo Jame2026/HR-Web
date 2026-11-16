@@ -27,7 +27,7 @@ export default function Payroll() {
           selectedMonth={p.selectedMonth}
           canViewAll={false}
           isSuperAdmin={p.isSuperAdmin}
-          onExportCSV={() => {}}
+
           onOpenAddModal={() => {}}
         />
         <PartnerBranchPrivacyShield

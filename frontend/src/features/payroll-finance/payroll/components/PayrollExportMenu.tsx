@@ -5,7 +5,6 @@ import { formatMonthLabel } from "../payrollUtils";
 import {
   exportPayrollPDF,
   exportPayrollXLSX,
-  exportPayrollCSV,
 } from "../exportUtils";
 
 interface PayrollExportMenuProps {
@@ -15,7 +14,7 @@ interface PayrollExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const PayrollExportMenu = memo(function PayrollExportMenu({
   records,
@@ -47,7 +46,6 @@ export const PayrollExportMenu = memo(function PayrollExportMenu({
       try {
         if (fmt === "pdf") exportPayrollPDF(records, periodLabel);
         else if (fmt === "xlsx") await exportPayrollXLSX(records, periodMode, selectedMonth);
-        else if (fmt === "csv") exportPayrollCSV(records, periodMode, selectedMonth);
       } finally {
         setTimeout(() => setExporting(null), 700);
       }
@@ -71,14 +69,6 @@ export const PayrollExportMenu = memo(function PayrollExportMenu({
       desc: "Multi-column structured financial workbook",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Payroll Data",
-      ext: ".csv",
-      desc: "Raw comma-separated financial records file",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

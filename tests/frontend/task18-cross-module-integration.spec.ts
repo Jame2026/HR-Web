@@ -13,6 +13,10 @@ function navigationDestinations() {
 test("navigation matrix preserves six groups and exactly 44 unique destinations", async () => {
   const groups = navigationDestinations();
   expect(groups.map((group) => group.name)).toEqual(expectedGroupNames);
+  const administration = DRAWER_GROUPS
+    .flatMap((group) => group.items)
+    .find((item) => item.label === "Administration");
+  expect(administration?.children?.map((item) => item.label)).toEqual(["Admin Portal", "Organization", "Recycle Bin"]);
   const counts = groups.map((group) => group.items.length + (group.name === "System" ? 1 : 0));
   expect(counts).toEqual([8, 19, 8, 2, 2, 5]);
 
@@ -23,7 +27,7 @@ test("navigation matrix preserves six groups and exactly 44 unique destinations"
     icon: item.icon,
     module: item.module ?? "",
   })));
-  destinations.push({ group: "System", label: "Recycle Bin", path: "/recycle-bin", icon: "ri-delete-bin-6-line", module: "admin" });
+  destinations.push({ group: "System", label: "Settings", path: "/settings", icon: "ri-settings-3-line", module: "settings" });
 
   expect(destinations).toHaveLength(44);
   const keys = destinations.map(({ path }) => path);
@@ -126,7 +130,7 @@ for (const viewport of [
     await prepareSuperAdmin(page);
 
     const destinations = navigationDestinations().flatMap((group) => group.items.map((item) => item.path));
-    destinations.push("/recycle-bin");
+    destinations.push("/settings");
     expect(destinations).toHaveLength(44);
     const failures: string[] = [];
 
@@ -165,7 +169,7 @@ for (const viewport of [
     await prepareSuperAdmin(page, 500);
 
     const destinations = navigationDestinations().flatMap((group) => group.items.map((item) => item.path));
-    destinations.push("/recycle-bin");
+    destinations.push("/settings");
     const routeFailures: string[] = [];
     for (const path of destinations) {
       currentPath = path;

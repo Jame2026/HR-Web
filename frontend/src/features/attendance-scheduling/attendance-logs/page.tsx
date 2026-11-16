@@ -271,7 +271,7 @@ export default function AttendancePage() {
           dateRangeBounds={filters.dateRangeBounds}
           canViewAll={canViewAll}
           hasEmployee={!!data.myEmployee}
-          onExportCSV={filters.handleExportCSV}
+
           onOpenLogModal={() => handleOpenTimeLog()}
           activeMainTab={activeMainTab}
           setActiveMainTab={handleTabChange}

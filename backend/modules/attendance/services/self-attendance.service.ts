@@ -83,9 +83,6 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
   if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have an outside work task today. Please check in via Task Management.');
   const lateness = clockInLateness(ctx, clock.minutesOfDay);
   const notes = input.notes?.trim() || '';
-  if (lateness.status === 'late' && !notes) {
-    throw new ValidationError('Please enter a reason for late check-in.', { lateMinutes: lateness.lateMinutes });
-  }
 
   const record = await prisma.$transaction(async (tx) => {
     // One check-in at a time per employee and day.
@@ -114,9 +111,6 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
   if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have an outside work assignment today. Please check out via Task Management.');
   const early = clockOutEarly(ctx, clock.minutesOfDay);
   const reason = input.earlyReason?.trim() || '';
-  if (early.needsReason && !reason) {
-    throw new ValidationError('Please enter a reason for early check-out.', { earlyMinutes: early.earlyMinutes });
-  }
 
   const record = await prisma.$transaction(async (tx) => {
     const lockKey = `check-in:${employeeId}:${ctx.date}`;
@@ -127,7 +121,7 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
     const inTime = hhmm(today.clock_in)!;
     const inSeconds = today.clock_in instanceof Date ? secondsOf(today.clock_in.toISOString().slice(11, 19)) : toMin(inTime) * 60;
     const hours = hoursWorked(inSeconds, secondsOf(clock.time), early.times.breakStart, early.times.breakEnd);
-    const notes = early.needsReason ? [today.notes, `Early checkout reason: ${reason}`].filter(Boolean).join('\n') : today.notes;
+    const notes = early.earlyMinutes > 0 && reason ? [today.notes, `Early checkout reason: ${reason}`].filter(Boolean).join('\n') : today.notes;
     return tx.attendance_records.update({
       where: { id: today.id },
       data: {

@@ -265,7 +265,7 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-8 flex bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-2 flex max-w-[calc(100vw-2rem)] bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
         >
           <EmployeesFilterFlyoutPanel
             items={currentCategoryItems}

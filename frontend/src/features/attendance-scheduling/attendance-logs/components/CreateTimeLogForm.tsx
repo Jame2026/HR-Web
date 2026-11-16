@@ -59,8 +59,6 @@ export const CreateTimeLogForm = memo(function CreateTimeLogForm({
               <i className="ri-arrow-right-s-line text-xs" />
               <span className="text-primary dark:text-sky-400 font-bold">{$ui("New Punch")}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2.5">{$ui("Create New Time Log")}<span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-sky-950/60 dark:text-sky-300">{$ui("Manual Entry")}</span>
-            </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">{$ui("Record a single time-in or time-out punch for the employee's work location.")}</p>
           </div>
 

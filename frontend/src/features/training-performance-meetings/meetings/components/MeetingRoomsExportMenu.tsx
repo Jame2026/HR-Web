@@ -4,7 +4,6 @@ import type { Booking, MeetingRoom } from "../types";
 import {
   exportMeetingRoomsPDF,
   exportMeetingRoomsXLSX,
-  exportMeetingRoomsCSV,
 } from "../exportUtils";
 
 interface MeetingRoomsExportMenuProps {
@@ -14,7 +13,7 @@ interface MeetingRoomsExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 type Scope = "day" | "month" | "all";
 
 export const MeetingRoomsExportMenu = memo(function MeetingRoomsExportMenu({
@@ -74,8 +73,6 @@ export const MeetingRoomsExportMenu = memo(function MeetingRoomsExportMenu({
           exportMeetingRoomsPDF(scopedBookings, rooms, fileTag, `Meeting Schedule (${scopeLabel})`);
         } else if (fmt === "xlsx") {
           exportMeetingRoomsXLSX(scopedBookings, rooms, fileTag);
-        } else if (fmt === "csv") {
-          exportMeetingRoomsCSV(scopedBookings, rooms, fileTag);
         }
       } catch (err) {
         console.error("Export failed:", err);
@@ -102,14 +99,6 @@ export const MeetingRoomsExportMenu = memo(function MeetingRoomsExportMenu({
       desc: "Structured OpenXML spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-900/40",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Records",
-      ext: ".csv",
-      desc: "Comma-separated raw data",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 dark:bg-blue-950/40 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/40",
     },
   ];
 

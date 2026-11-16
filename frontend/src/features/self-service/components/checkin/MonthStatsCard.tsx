@@ -41,19 +41,19 @@ export function MonthStatsCard({
 
   return (
     <div className="bg-white border border-border rounded-xl shadow-2xs overflow-hidden">
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-border bg-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-border bg-muted">
         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Last 30 Days Summary")}</p>
         <p className="text-[10px] text-muted-foreground font-mono">{recordsCount}{" "}{$ui("records")}</p>
       </div>
-      <div className="grid grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-border text-center">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-px bg-border text-center">
         {stats.map((s) => (
-          <div key={s.label} className="p-2.5 sm:p-3 flex flex-col items-center justify-center">
+          <div key={s.label} className="min-w-0 bg-card p-2.5 sm:p-3 flex flex-col items-center justify-center">
             <div className="flex items-center justify-center gap-1 mb-1 text-muted-foreground">
               <i className={`${s.icon} text-xs text-muted-foreground`} />
-              <p className="text-[9.5px] font-bold uppercase tracking-wider truncate max-w-[75px] sm:max-w-none text-muted-foreground">{$ui(s.label)}</p>
+              <p className="text-[9.5px] font-bold uppercase tracking-wider break-words text-muted-foreground">{$ui(s.label)}</p>
             </div>
-            <p className="text-sm sm:text-base font-bold text-foreground leading-tight tabular-nums">{s.value}</p>
-            <p className="text-[9.5px] text-muted-foreground mt-0.5 truncate max-w-[85px] sm:max-w-none">{s.sub}</p>
+            <p className="max-w-full break-words text-sm sm:text-base font-bold text-foreground leading-tight tabular-nums">{s.value}</p>
+            <p className="text-[9.5px] text-muted-foreground mt-0.5 break-words">{s.sub}</p>
           </div>
         ))}
       </div>

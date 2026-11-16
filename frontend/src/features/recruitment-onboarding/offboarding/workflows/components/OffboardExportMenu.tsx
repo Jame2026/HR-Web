@@ -4,10 +4,8 @@ import type { Offboarding, EnrichedOffboardingTask } from "../types";
 import {
   exportOffboardingsPDF,
   exportOffboardingsXLSX,
-  exportOffboardingsCSV,
   exportOffboardTasksPDF,
   exportOffboardTasksXLSX,
-  exportOffboardTasksCSV,
 } from "../exportUtils";
 
 interface OffboardExportMenuProps {
@@ -17,7 +15,7 @@ interface OffboardExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const OffboardExportMenu = memo(function OffboardExportMenu({
   tab,
@@ -48,12 +46,10 @@ export const OffboardExportMenu = memo(function OffboardExportMenu({
         if (tab === "tasks") {
           if (fmt === "pdf") exportOffboardTasksPDF(tasks);
           else if (fmt === "xlsx") await exportOffboardTasksXLSX(tasks);
-          else if (fmt === "csv") exportOffboardTasksCSV(tasks);
         } else {
           // Departures (active, completed, analytics)
           if (fmt === "pdf") exportOffboardingsPDF(offboardings);
           else if (fmt === "xlsx") await exportOffboardingsXLSX(offboardings);
-          else if (fmt === "csv") exportOffboardingsCSV(offboardings);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -92,14 +88,6 @@ export const OffboardExportMenu = memo(function OffboardExportMenu({
       desc: "Detailed multi-column departure spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${getScopeLabel()} Data`,
-      ext: ".csv",
-      desc: "Raw comma-separated departure data file",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

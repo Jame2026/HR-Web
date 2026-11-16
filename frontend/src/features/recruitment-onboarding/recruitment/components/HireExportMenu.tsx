@@ -4,16 +4,12 @@ import type { Candidate, Job, Interview, HiringRequest, HireTab } from "../types
 import {
   exportCandidatesPDF,
   exportCandidatesXLSX,
-  exportCandidatesCSV,
   exportJobsPDF,
   exportJobsXLSX,
-  exportJobsCSV,
   exportInterviewsPDF,
   exportInterviewsXLSX,
-  exportInterviewsCSV,
   exportRequestsPDF,
   exportRequestsXLSX,
-  exportRequestsCSV,
 } from "../exportUtils";
 
 interface HireExportMenuProps {
@@ -25,7 +21,7 @@ interface HireExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const HireExportMenu = memo(function HireExportMenu({
   activeTab,
@@ -58,20 +54,16 @@ export const HireExportMenu = memo(function HireExportMenu({
         if (activeTab === "jobs") {
           if (fmt === "pdf") exportJobsPDF(jobs);
           else if (fmt === "xlsx") await exportJobsXLSX(jobs);
-          else if (fmt === "csv") exportJobsCSV(jobs);
         } else if (activeTab === "interviews") {
           if (fmt === "pdf") exportInterviewsPDF(interviews);
           else if (fmt === "xlsx") await exportInterviewsXLSX(interviews);
-          else if (fmt === "csv") exportInterviewsCSV(interviews);
         } else if (activeTab === "requests") {
           if (fmt === "pdf") exportRequestsPDF(requests);
           else if (fmt === "xlsx") await exportRequestsXLSX(requests);
-          else if (fmt === "csv") exportRequestsCSV(requests);
         } else {
           // Default candidates & pipeline
           if (fmt === "pdf") exportCandidatesPDF(candidates);
           else if (fmt === "xlsx") await exportCandidatesXLSX(candidates);
-          else if (fmt === "csv") exportCandidatesCSV(candidates);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -122,14 +114,6 @@ export const HireExportMenu = memo(function HireExportMenu({
       desc: "Structured spreadsheet data workbook",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${getTabLabel()} Data`,
-      ext: ".csv",
-      desc: `Export current ${getTabLabel().toLowerCase()} records as comma-separated values`,
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

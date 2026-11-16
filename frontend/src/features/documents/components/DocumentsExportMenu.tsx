@@ -4,7 +4,6 @@ import type { Document } from "../types";
 import {
   exportDocumentsPDF,
   exportDocumentsXLSX,
-  exportDocumentsCSV,
 } from "../exportUtils";
 
 interface DocumentsExportMenuProps {
@@ -12,7 +11,7 @@ interface DocumentsExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const DocumentsExportMenu = memo(function DocumentsExportMenu({
   documents,
@@ -40,7 +39,6 @@ export const DocumentsExportMenu = memo(function DocumentsExportMenu({
       try {
         if (fmt === "pdf") exportDocumentsPDF(documents);
         else if (fmt === "xlsx") await exportDocumentsXLSX(documents);
-        else if (fmt === "csv") exportDocumentsCSV(documents);
       } finally {
         setTimeout(() => setExporting(null), 700);
       }
@@ -64,14 +62,6 @@ export const DocumentsExportMenu = memo(function DocumentsExportMenu({
       desc: "Multi-column structured files and versions spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Files Data",
-      ext: ".csv",
-      desc: "Raw comma-separated document repository dataset",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

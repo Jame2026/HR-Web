@@ -4,10 +4,8 @@ import type { ITAsset, ITTicket, ITTabType } from "../types";
 import {
   exportITAssetsPDF,
   exportITAssetsXLSX,
-  exportITAssetsCSV,
   exportITTicketsPDF,
   exportITTicketsXLSX,
-  exportITTicketsCSV,
 } from "../exportUtils";
 
 interface ITExportMenuProps {
@@ -17,7 +15,7 @@ interface ITExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const ITExportMenu = memo(function ITExportMenu({
   tab,
@@ -52,11 +50,9 @@ export const ITExportMenu = memo(function ITExportMenu({
         if (isTicketsTab) {
           if (fmt === "pdf") exportITTicketsPDF(tickets);
           else if (fmt === "xlsx") await exportITTicketsXLSX(tickets);
-          else if (fmt === "csv") exportITTicketsCSV(tickets);
         } else {
           if (fmt === "pdf") exportITAssetsPDF(assets);
           else if (fmt === "xlsx") await exportITAssetsXLSX(assets);
-          else if (fmt === "csv") exportITAssetsCSV(assets);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -81,14 +77,6 @@ export const ITExportMenu = memo(function ITExportMenu({
       desc: "Multi-column structured hardware/ticket spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${scopeLabel} Data`,
-      ext: ".csv",
-      desc: "Raw comma-separated inventory and support log file",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

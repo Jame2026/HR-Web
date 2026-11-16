@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import type { LeaveRequest } from "../types";
-import { exportCalendarPDF, exportCalendarXLSX, exportCalendarCSV } from "../exportUtils";
+import { exportCalendarPDF, exportCalendarXLSX } from "../exportUtils";
 
 interface CalendarExportMenuProps {
   filteredLeaves: LeaveRequest[];
@@ -10,7 +10,7 @@ interface CalendarExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const CalendarExportMenu = memo(function CalendarExportMenu({
   filteredLeaves,
@@ -42,8 +42,6 @@ export const CalendarExportMenu = memo(function CalendarExportMenu({
           exportCalendarPDF(filteredLeaves, month, year);
         } else if (fmt === "xlsx") {
           await exportCalendarXLSX(filteredLeaves, month, year);
-        } else if (fmt === "csv") {
-          exportCalendarCSV(filteredLeaves, month, year);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -68,14 +66,6 @@ export const CalendarExportMenu = memo(function CalendarExportMenu({
       desc: "Structured monthly absence workbook",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: "CSV Schedule",
-      ext: ".csv",
-      desc: "Raw comma-separated schedule data",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

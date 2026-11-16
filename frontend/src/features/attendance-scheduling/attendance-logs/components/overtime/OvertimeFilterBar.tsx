@@ -11,7 +11,6 @@ interface OvertimeFilterBarProps {
   filterStatus: string;
   setFilterStatus: (v: string) => void;
   recordsCount: number;
-  onExport: () => void;
   onOpenCreate: () => void;
   onCreateNew?: () => void;
   onCreateRequest?: () => void;
@@ -29,7 +28,6 @@ export const OvertimeFilterBar = memo(function OvertimeFilterBar({
   filterStatus,
   setFilterStatus,
   recordsCount,
-  onExport,
   onOpenCreate,
   onCreateNew,
   onCreateRequest,
@@ -96,15 +94,6 @@ export const OvertimeFilterBar = memo(function OvertimeFilterBar({
           <option value="rejected">{$ui("Rejected")}</option>
         </select>
 
-        <button
-          type="button"
-          onClick={onExport}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-accent border border-border rounded-xl text-xs font-bold text-foreground shadow-2xs transition-all cursor-pointer"
-          title={$ui("Export to CSV")}
-        >
-          <i className="ri-download-2-line text-xs text-primary dark:text-sky-400" />
-          <span>{$ui("Export")}</span>
-        </button>
       </div>
     </div>
   );

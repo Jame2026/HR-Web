@@ -9,12 +9,10 @@ interface EmployeesHeaderProps {
   branchCount: number;
   canManage: boolean;
   onOpenAddModal: () => void;
-  onOpenChangeStatus?: () => void;
   canManageSettings?: boolean;
-  onOpenSettings?: () => void;
 }
 
-export const EmployeesHeader = memo(function EmployeesHeader({ canManage, onOpenAddModal, onOpenChangeStatus, canManageSettings, onOpenSettings }: EmployeesHeaderProps) {
+export const EmployeesHeader = memo(function EmployeesHeader({ canManage, onOpenAddModal, canManageSettings }: EmployeesHeaderProps) {
   const { t } = useTranslation();
   return (
     <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -25,12 +23,10 @@ export const EmployeesHeader = memo(function EmployeesHeader({ canManage, onOpen
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {canManage && <Button type="button" onClick={onOpenAddModal}><AppIcon className="ri-user-add-line size-4" />{t('employees.add')}</Button>}
-        {(canManage || canManageSettings) && <DropdownMenu><DropdownMenuTrigger asChild>
+        {canManageSettings && <DropdownMenu><DropdownMenuTrigger asChild>
           <Button type="button" variant="outline" size="icon" aria-label={t('employees.moreActions')}><AppIcon className="ri-more-line" /></Button>
         </DropdownMenuTrigger><DropdownMenuContent align="end" className="w-56 rounded-lg">
-          {canManage && <DropdownMenuItem asChild><Link to="/hire"><AppIcon className="ri-briefcase-line size-4" />{t('employees.recruit')}</Link></DropdownMenuItem>}
-          {canManage && onOpenChangeStatus && <DropdownMenuItem onSelect={onOpenChangeStatus}><AppIcon className="ri-route-line size-4" />{t('employees.changeStatus')}</DropdownMenuItem>}
-          {canManageSettings && <DropdownMenuItem onSelect={onOpenSettings}><AppIcon className="ri-settings-3-line size-4" />{t('employees.settings')}</DropdownMenuItem>}
+          <DropdownMenuItem asChild><Link to="/employees/settings"><AppIcon className="ri-settings-3-line size-4" />{t('employees.settings')}</Link></DropdownMenuItem>
         </DropdownMenuContent></DropdownMenu>}
       </div>
     </header>

@@ -19,7 +19,6 @@ interface MobileDrawerProps {
   can: (module: string) => boolean;
   isBranchAdmin?: boolean;
   canOpenRecycleBin: boolean;
-  unreadCount: number;
 }
 
 function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: boolean) {
@@ -28,24 +27,29 @@ function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: bool
     items: group.items
       .filter((item) => item.module !== "notifications")
       .map((item) => item.children
-        ? { ...item, children: item.children.filter((child) => can(child.module || item.module)) }
+        ? {
+            ...item,
+            children: item.children.filter((child) => child.path === "/recycle-bin"
+              ? canOpenRecycleBin
+              : can(child.module || item.module)),
+          }
         : item)
       .filter((item) => item.children ? item.children.length > 0 : can(item.module)),
   })).filter((group) => group.items.length > 0);
 
-  if (canOpenRecycleBin) {
+  if (can("settings")) {
     const systemGroup = groups.find((group) => group.label === "System");
-    if (systemGroup && !systemGroup.items.some((item) => item.path === "/recycle-bin")) {
-      systemGroup.items.push({ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" });
+    if (systemGroup && !systemGroup.items.some((item) => item.path === "/settings" && !item.children)) {
+      systemGroup.items.push({ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" });
     } else if (!systemGroup) {
-      groups.push({ label: "System", items: [{ path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" }] });
+      groups.push({ label: "System", items: [{ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" }] });
     }
   }
   return groups;
 }
 
 const MobileDrawer = memo(function MobileDrawer({
-  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin, unreadCount,
+  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin,
 }: MobileDrawerProps) {
   const tx = useUiText();
   const location = useLocation();
@@ -155,7 +159,7 @@ const MobileDrawer = memo(function MobileDrawer({
               </div>
             </div>
           ) : (
-            <SidebarFooter isExpanded avatarUrl={avatarUrl} displayName={displayName} userEmail={userEmail} canNotifications={can("notifications")} unreadCount={unreadCount} signingOut={false} onNavigate={handleDrawerClose} onSignOut={() => setConfirmLogout(true)} />
+            <SidebarFooter isExpanded avatarUrl={avatarUrl} displayName={displayName} userEmail={userEmail} signingOut={false} onNavigate={handleDrawerClose} onSignOut={() => setConfirmLogout(true)} />
           )}
         </Dialog.Content>
       </Dialog.Portal>

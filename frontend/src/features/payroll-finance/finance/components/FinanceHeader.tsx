@@ -6,7 +6,6 @@ import { FinanceExportMenu } from "./FinanceExportMenu";
 interface FinanceHeaderProps {
   canManage: boolean;
   branchName?: string;
-  onExportCSV?: () => void;
   onOpenNewExpense: () => void;
   onOpenPolicyModal?: () => void;
   expenses?: Expense[];

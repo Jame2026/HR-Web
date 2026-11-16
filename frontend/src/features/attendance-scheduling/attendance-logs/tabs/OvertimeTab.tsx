@@ -16,7 +16,6 @@ interface OvertimeTabProps {
   onCreateRequest?: () => void;
   onCreateRequestFor?: () => void;
   onOpenSettings?: () => void;
-  onExport: () => void;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
   onDelete: (id: string) => void;
@@ -31,7 +30,6 @@ export const OvertimeTab = memo(function OvertimeTab({
   onCreateRequest,
   onCreateRequestFor,
   onOpenSettings,
-  onExport,
   onApprove,
   onReject,
   onDelete,
@@ -68,7 +66,6 @@ export const OvertimeTab = memo(function OvertimeTab({
         filterStatus={filterStatus}
         setFilterStatus={setFilterStatus}
         recordsCount={filtered.length}
-        onExport={onExport}
         onOpenCreate={onOpenCreate}
         onCreateNew={onCreateNew}
         onCreateRequest={onCreateRequest}

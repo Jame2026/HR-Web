@@ -4,13 +4,10 @@ import type { Tool, ToolAssignment, ToolUsage, ToolsTab } from "../types";
 import {
   exportToolsPDF,
   exportToolsXLSX,
-  exportToolsCSV,
   exportToolAssignmentsPDF,
   exportToolAssignmentsXLSX,
-  exportToolAssignmentsCSV,
   exportToolUsagesPDF,
   exportToolUsagesXLSX,
-  exportToolUsagesCSV,
 } from "../exportUtils";
 
 interface ToolsExportMenuProps {
@@ -21,7 +18,7 @@ interface ToolsExportMenuProps {
   disabled?: boolean;
 }
 
-type Format = "pdf" | "xlsx" | "csv";
+type Format = "pdf" | "xlsx";
 
 export const ToolsExportMenu = memo(function ToolsExportMenu({
   tab,
@@ -67,15 +64,12 @@ export const ToolsExportMenu = memo(function ToolsExportMenu({
         if (tab === "tools") {
           if (fmt === "pdf") exportToolsPDF(tools, assignments, usages);
           else if (fmt === "xlsx") await exportToolsXLSX(tools, assignments, usages);
-          else if (fmt === "csv") exportToolsCSV(tools, assignments, usages);
         } else if (tab === "access") {
           if (fmt === "pdf") exportToolAssignmentsPDF(assignments, tools);
           else if (fmt === "xlsx") await exportToolAssignmentsXLSX(assignments, tools);
-          else if (fmt === "csv") exportToolAssignmentsCSV(assignments, tools);
         } else {
           if (fmt === "pdf") exportToolUsagesPDF(usages, tools);
           else if (fmt === "xlsx") await exportToolUsagesXLSX(usages, tools);
-          else if (fmt === "csv") exportToolUsagesCSV(usages, tools);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -100,14 +94,6 @@ export const ToolsExportMenu = memo(function ToolsExportMenu({
       desc: "Multi-column structured data spreadsheet",
       icon: "ri-file-excel-2-line",
       color: "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100",
-    },
-    {
-      fmt: "csv" as Format,
-      label: `CSV ${scopeLabel} Data`,
-      ext: ".csv",
-      desc: "Raw comma-separated dataset",
-      icon: "ri-file-text-line",
-      color: "text-blue-600 bg-blue-50 group-hover:bg-blue-100",
     },
   ];
 

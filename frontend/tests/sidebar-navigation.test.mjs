@@ -4,6 +4,8 @@ import test from 'node:test';
 import ts from 'typescript';
 
 const source = await readFile(new URL('../src/components/layout/sidebar/navigation.ts', import.meta.url), 'utf8');
+const footerSource = await readFile(new URL('../src/components/layout/sidebar/SidebarFooter.tsx', import.meta.url), 'utf8');
+const topBarSource = await readFile(new URL('../src/components/layout/TopBar.tsx', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
 const { isNavRouteActive } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const route = (pathname, search = '') => ({ pathname, search });
@@ -31,4 +33,10 @@ test('legacy outside-work links stay active on their create and request flows', 
     assert.equal(isNavRouteActive('/missions?tab=working-outside', route(pathname), true), true);
   }
   assert.equal(isNavRouteActive('/missions?tab=working-outside', route('/missions', '?tab=other'), true), false);
+});
+
+test('notifications remain in the top bar and are not duplicated in the sidebar', () => {
+  assert.doesNotMatch(footerSource, /to=["']\/notifications["']/);
+  assert.match(topBarSource, /<NotificationDropdown/);
+  assert.match(topBarSource, /unreadCount=\{unreadCount\}/);
 });

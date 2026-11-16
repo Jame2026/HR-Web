@@ -30,18 +30,6 @@ export default function TopBar() {
     clearSearch,
   } = useTopBar();
 
-  // ── Cmd+K / Ctrl+K → focus search ─────────────────────────────────────────
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        document.getElementById("topbar-search")?.focus();
-      }
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, []);
-
   useEffect(() => {
     const handleToggle = () => setMenuOpen((prev) => !prev);
     window.addEventListener("toggle-mobile-drawer", handleToggle);
@@ -62,7 +50,6 @@ export default function TopBar() {
         can={can}
         isBranchAdmin={isBranchAdmin}
         canOpenRecycleBin={canOpenRecycleBin}
-        unreadCount={unreadCount}
       />
 
       <header
@@ -70,8 +57,11 @@ export default function TopBar() {
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="flex min-h-20 items-center gap-3 px-4 py-4 sm:gap-5 md:px-6 lg:px-8">
-          {/* Search stays available on phones, tablets, and desktop. */}
-          <div className="topbar-global-search flex-1 min-w-0">
+          {/* Spacer to push controls to the right */}
+          <div className="flex-1 min-w-0" />
+
+          {/* Search, notification, and profile controls grouped together on the right */}
+          <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
             <GlobalSearch
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}
@@ -82,10 +72,7 @@ export default function TopBar() {
               onSelectResult={handleSelectResult}
               onClear={clearSearch}
             />
-          </div>
 
-          {/* Notification and profile controls match the circular search field. */}
-          <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
             <NotificationDropdown
               open={notifOpen}
               onOpenChange={setNotifOpen}

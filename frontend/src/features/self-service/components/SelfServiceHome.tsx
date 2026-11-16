@@ -18,11 +18,6 @@ interface MyEmployee {
   branches: { name: string } | null;
 }
 
-const QUICK_ACTIONS = [
-  { label: "Log Attendance", icon: "ri-fingerprint-line", note: "Check in / out", color: "bg-emerald-500", path: "/self-service?tab=checkin" },
-  { label: "Submit Leave", icon: "ri-calendar-event-line", note: "Request time off", color: "bg-amber-500", path: "/self-service?tab=leave" },
-];
-
 export default function SelfServiceHome() {
   const $ui = useAppUiText();
   const { user } = useAuth();
@@ -79,27 +74,6 @@ export default function SelfServiceHome() {
           {me && (
             <p className="text-white/80 text-sm mt-3">{me.role}{" "}{$ui("&middot;")}{" "}{me.department}{" "}{$ui("&middot;")}{" "}{me.branches?.name || $ui("HQ")}</p>
           )}
-        </div>
-      </section>
-
-      {/* Quick Actions */}
-      <section className="px-6 lg:px-10 pt-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {QUICK_ACTIONS.map((action) => (
-            <Link
-              key={action.label}
-              to={action.path}
-              className="bg-white rounded-2xl p-5 border border-border hover:border-primary/20 hover:shadow-sm transition-all flex items-center gap-4"
-            >
-              <div className={`w-11 h-11 rounded-xl ${action.color} flex items-center justify-center shrink-0`}>
-                <i className={`${action.icon} text-white text-lg`} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-foreground">{$ui(action.label)}</p>
-                <p className="text-[11px] text-muted-foreground">{action.note}</p>
-              </div>
-            </Link>
-          ))}
         </div>
       </section>
 

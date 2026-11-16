@@ -3,7 +3,6 @@ import type { Employee } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
 import { SelfServiceBenefitsTab, SelfServicePayslipTab } from "@/features/payroll-finance";
 import CheckInTab from "./CheckInTab";
-import AttendanceTab from "./AttendanceTab";
 import DailyReportTab from "./DailyReportTab";
 
 interface Props {
@@ -23,16 +22,15 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
         <SelfServicePayslipTab employeeId={employee.id} employeeName={employeeName} />
       )}
       {activeTab === "attendance" && (
-        <AttendanceTab employeeId={employee.id} employee={employee} />
-      )}
-      {activeTab === "checkin" && (
-        <CheckInTab
-          employeeId={employee.id}
-          employeeName={employeeName}
-          autoStart={quickCheckIn}
-          autoCheckOut={quickCheckOut}
-          checkInData={checkInData}
-        />
+        <div className="space-y-6">
+          <CheckInTab
+            employeeId={employee.id}
+            employeeName={employeeName}
+            autoStart={quickCheckIn}
+            autoCheckOut={quickCheckOut}
+            checkInData={checkInData}
+          />
+        </div>
       )}
       {activeTab === "work-outside" && (
         <div className="p-8 text-center bg-card rounded-2xl border border-border space-y-3">
