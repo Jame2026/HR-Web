@@ -3,7 +3,7 @@ import React, { useId, type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { HeadOfDivisionDepartmentSelect } from "../../HeadOfDivisionDepartmentSelect";
+import { HeadOfDivisionDepartmentSelect } from "../HeadOfDivisionDepartmentSelect";
 
 interface Props {
   supervisor: string;
