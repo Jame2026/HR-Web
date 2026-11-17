@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useRef, memo } from "react";
+import { getCurrentDmyDatePlaceholder } from "./datePlaceholders";
 
 interface DatePickerDMYProps {
   value?: string | null; // ISO YYYY-MM-DD or empty
@@ -19,7 +20,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   onChange,
   required = false,
   disabled = false,
-  placeholder = "DD/MM/YYYY",
+  placeholder = getCurrentDmyDatePlaceholder(),
   className = "",
   min,
   max,
@@ -54,10 +55,73 @@ export const DatePickerDMY = memo(function DatePickerDMY({
 
   const [text, setText] = useState(() => isoToDmy(value));
   const hiddenInputRef = useRef<HTMLInputElement>(null);
+  const usingCurrentDateTemplateRef = useRef(false);
 
   useEffect(() => {
     setText(isoToDmy(value));
+    if (value) usingCurrentDateTemplateRef.current = false;
   }, [value]);
+
+  const selectDatePart = (input: HTMLInputElement) => {
+    const caret = input.selectionStart ?? 0;
+    const firstSlash = input.value.indexOf("/");
+    const secondSlash = input.value.indexOf("/", firstSlash + 1);
+
+    if (firstSlash < 0 || secondSlash < 0) return;
+    if (caret <= firstSlash) {
+      input.setSelectionRange(0, firstSlash);
+    } else if (caret <= secondSlash) {
+      input.setSelectionRange(firstSlash + 1, secondSlash);
+    } else {
+      input.setSelectionRange(secondSlash + 1, input.value.length);
+    }
+  };
+
+  const handleTextFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (text) return;
+
+    const input = e.currentTarget;
+    const editableDate = /^\d{2}\/\d{2}\/\d{4}$/.test(placeholder)
+      ? placeholder
+      : getCurrentDmyDatePlaceholder();
+    usingCurrentDateTemplateRef.current = true;
+    setText(editableDate);
+
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input.setSelectionRange(0, 2);
+    });
+  };
+
+  const handleTextClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    selectDatePart(e.currentTarget);
+  };
+
+  const handleTextKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!/^\d$/.test(e.key) || e.currentTarget.selectionStart !== e.currentTarget.selectionEnd) {
+      return;
+    }
+
+    const input = e.currentTarget;
+    const caret = input.selectionStart ?? 0;
+    if (input.value[caret] !== "/") return;
+
+    const previousSlash = input.value.lastIndexOf("/", caret - 1);
+    if (caret - (previousSlash + 1) < 2) return;
+
+    const nextStart = caret + 1;
+    const nextSlash = input.value.indexOf("/", nextStart);
+    input.setSelectionRange(nextStart, nextSlash < 0 ? input.value.length : nextSlash);
+  };
+
+  const handleTextBlur = () => {
+    if (usingCurrentDateTemplateRef.current && !value) {
+      usingCurrentDateTemplateRef.current = false;
+      setText("");
+      return;
+    }
+
+    if (text && !dmyToIso(text)) setText(isoToDmy(value));
+  };
 
   const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let raw = e.target.value.replace(/[^0-9/]/g, "");
@@ -73,9 +137,11 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     if (raw.length <= 10) {
       setText(raw);
       const iso = dmyToIso(raw);
-      if (iso) {
+      if (iso && raw.length === 10) {
+        usingCurrentDateTemplateRef.current = false;
         onChange(iso);
       } else if (raw === "") {
+        usingCurrentDateTemplateRef.current = false;
         onChange("");
       }
     }
@@ -115,6 +181,10 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         placeholder={$ui(placeholder)}
         value={text}
         onChange={handleTextChange}
+        onFocus={handleTextFocus}
+        onClick={handleTextClick}
+        onKeyDown={handleTextKeyDown}
+        onBlur={handleTextBlur}
         maxLength={10}
         className={
           className ||

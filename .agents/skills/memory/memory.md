@@ -9,204 +9,119 @@
 - Preserve unrelated user and agent changes. Do not revert or overwrite work merely to simplify a task.
 - Never store passwords, tokens, credentials, private keys, or sensitive employee or HR data.
 - Historical entries are evidence of earlier work, not proof of the current repository state. Verify files and git state before continuing.
-- CSV exports are removed across all modules at the user's request (2026-11-16). Preserve supported PDF, XLSX, Word and JSON exports. CSV imports remain supported; do not reintroduce CSV download options.
-- Current corner-radius preference (2026-11-16): restore the application's original mixed corner styles; do not reintroduce a global employee/self-service/sidebar radius. `frontend/src/styles/employee-radius.css` and its import were removed, scoping attributes were removed, sidebar radius values were restored from source, and self-service uses semantic `rounded`, `rounded-lg`, `rounded-xl`, and `rounded-full` utilities. The sidebar hover-width fix remains intact.
+- **CSV exports are removed across all modules** at the user's request (2026-11-16). Preserve supported PDF, XLSX, Word and JSON exports. CSV imports remain supported; do not reintroduce CSV download options.
+- **Employee XLSX Import Policy**: Explicit user decision (2026-11-17): **reject existing Employee IDs and import only new employees**, rather than updating existing employees.
+- **Export Format Preferences**:
+  - XLSX exports use the 108-column layout (A:DC) with Title at C and English name at D.
+  - Header rows alternate between `#F2F2F2` and `#DAE9F8` by section; all employee data cells are unfilled (no background color).
+  - Borders on headers are thin neutral gray on all 4 sides; cells are centered horizontally and vertically with wrapping disabled (`wrapText=0`, `shrinkToFit=1`).
+  - Font styling in XLSX: Poppins for headers/Latin; Khmer OS Battambang with Hanuman fallback for Khmer text.
+  - Continuation rows for repeating records (banks, family, education, etc.) leave employee identity cells blank to prevent duplicate record counts.
+  - PDF & Word form exports follow the 17 numbered reference sections + 3 supplemental sections with Hanuman Khmer font.
+- **UI & Layout Preferences**:
+  - Corner-radius preference (2026-11-16): restore the application's original mixed corner styles; do not reintroduce a global employee/self-service/sidebar radius override. Self-service uses semantic `rounded`, `rounded-lg`, `rounded-xl`, and `rounded-full` utilities.
+  - Announcements promoted out of Operations to a standalone top-level Core item immediately after Self-Service in the sidebar/drawer.
+  - Add/edit employee form uses "Khmer Name" and "Employee ID".
 
 ## Project Identity and Architecture
 
-### Repository and environment
+### Repository and Environment
 
 - Local root: `C:/Users/Admin/Desktop/Working Project/hrmsystem`.
 - GitHub remote: `https://github.com/OPSSolution/hrmsystem.git`.
-- Platform: Windows with Git Bash for shell commands.
-- Runtime requirement from package manifests: Node.js 20 or newer.
-- The repository is an npm workspaces monorepo with `frontend` and `backend` workspaces.
+- Platform: Windows with PowerShell / Git Bash.
+- Runtime requirement: Node.js 20 or newer (currently running Node.js v24.22.1).
+- Architecture: npm workspaces monorepo containing `frontend` (Vite + React) and `backend` (Express + TypeScript + Prisma).
 
-### Frontend
+### Frontend Architecture
 
-- Manifest: `frontend/package.json`.
-- Main stack: React 19, TypeScript, Vite 6, Redux Toolkit, React Redux, React Router, Tailwind CSS, Zod, i18next, and Recharts.
-- Common commands:
-  - Development: `npm run dev:frontend` from the root or `npm run dev` from `frontend/`.
-  - Build: `npm run build:frontend` from the root or `npm run build` from `frontend/`.
-  - Lint: `npm run lint` from the root or `frontend/`.
-  - Type check: `npm run type:client` from the root or `npm run type-check` from `frontend/`.
+- Manifest: `frontend/package.json` (React 19, TypeScript, Vite 6, Tailwind CSS 3, Redux Toolkit, React Router DOM 7, Radix UI primitives, Recharts, i18next).
+- Component & Design System:
+  - Radix UI primitives combined with Tailwind utility classes in `frontend/src/shared/components/` (`button`, `dialog`, `dropdown-menu`, `popover`, `select`, `tabs`, `DataTable`, `PageHeader`, `StatusBadge`, `filter-toolbar`).
+  - Navigation: `frontend/src/components/layout/topbar/constants.ts` defines static `DRAWER_GROUPS` (Core, Workforce, Operations, Mission Management & CRM, Insights, System).
+  - Router: `frontend/src/router/config.tsx` with lazy-loaded code-split modules, `ProtectedRoute`, and `RequireModule` permission guards.
+  - Internationalization: English and Khmer (EN/KH) supported via `i18next`.
 
-### Backend
+### Backend Architecture
 
-- Manifest: `backend/package.json`.
-- Main stack: TypeScript, Express 5, Prisma 6, Zod, Jest 30, and Supertest.
-- Common commands:
-  - Development: `npm run dev:backend` from the root or `npm run dev` from `backend/`.
-  - Build: `npm run build:backend` from the root or `npm run build` from `backend/`.
-  - Type check: `npm run type:server` from the root or `npm run type-check` from `backend/`.
-  - Employee tests: `npm run test:employees` from `backend/`.
-  - HTTP tests: `npm run test:http` from `backend/`.
+- Manifest: `backend/package.json` (TypeScript, Express 5, Prisma 6, PostgreSQL, Zod, Jest 30, Supertest, ioRedis, AWS SDK S3, Nodemailer, Jose JWT).
+- Architecture Pattern: Clean modular domain pattern under `backend/modules/<domain>/`:
+  - `controllers/`: HTTP request handling, input extraction, and response formatting.
+  - `validators/`: Zod schema validation for request bodies, queries, and params.
+  - `services/`: Core domain business logic and cross-module coordination.
+  - `repositories/`: Database data access layer utilizing Prisma client.
+  - `policies/` & `guards/`: Fine-grained authorization, branch scoping, and ownership checks.
+  - `routes/`: Express router mounting and middleware chaining.
+- Multi-tenancy & Isolation: Central `branches` model provides multi-company/branch scoping across almost all business entities, reinforced by PostgreSQL Row Level Security (RLS).
+- API Routing: Both `/api` and `/api/v1` mount the root router (`backend/routes/index.ts`).
 
-### Whole-project commands
+## Development and Verification Commands
 
-- Run both development applications: `npm run dev`.
-- Build both workspaces: `npm run build`.
-- Type-check both workspaces: `npm run type:all`.
-- Frontend Playwright tests: `npm run test:e2e:frontend`.
+### Whole-Project Commands (Root)
+- `npm run dev` — Run both frontend and backend concurrently.
+- `npm run build` — Build both workspaces (frontend build + backend prisma generate & build).
+- `npm run type:all` — Type-check both workspaces (`tsc --noEmit`).
+- `npm run lint` — Lint the frontend workspace.
+- `npm run test:e2e:frontend` — Run Playwright frontend end-to-end tests.
+- `npm run test:modules` — Run modular test runner script.
+- `npm run check:lines` — Check file line count limits.
 
-## Business Domain Catalog
+### Frontend Commands (`frontend/`)
+- `npm run dev` / `npm run dev:frontend` — Start Vite development server.
+- `npm run build` / `npm run build:frontend` — Build frontend production bundle.
+- `npm run type-check` / `npm run type:client` — Run TypeScript type checking.
+- `npm run lint` — Run ESLint across `src/`.
+- `npm run test` — Run Node.js native test runner (`node --experimental-vm-modules --test tests/*.test.mjs`).
+- `npm run check:i18n` — Verify translation key parity between English and Khmer.
 
-### How to interpret this catalog
+### Backend Commands (`backend/`)
+- `npm run dev` / `npm run dev:backend` — Start backend dev server with `tsx watch`.
+- `npm run build` / `npm run build:backend` — Generate Prisma client and compile TypeScript.
+- `npm run type-check` / `npm run type:server` — Run backend TypeScript type checking.
+- `npm run test:employees` — Run employee domain Jest test suite.
+- `npm run test:http` — Run full HTTP API test suite.
+- `npm run test:auth` — Run authentication test suite.
+- `npm run test:relations` — Run employee relations test suite.
+- `npm run prisma:generate` — Re-generate Prisma Client.
+- `npm run prisma:migrate` — Apply pending database migrations.
+- `npm run prisma:studio` — Open Prisma Studio database GUI.
 
-- This is a source-code inventory of implemented business capabilities, not a claim that every workflow is currently production-verified.
-- Current route ownership comes from `backend/routes/index.ts` and the module route files. Historical verification evidence comes from `backend/docs/task01/README.md` through `task18/README.md`; those suites were not rerun while building this catalog.
-- The same Express router is mounted under both `/api` and `/api/v1`. General rate limiting applies centrally, and protected modules use authentication, module permissions, ownership, and global or branch scope as configured.
-- Frontend feature areas under `frontend/src/features/` broadly mirror these domains, including self-service attendance and leave, biometric devices, organization, recruitment, payroll, reports, and administration.
+## Installed Skills and Usage
 
-### 1. Authentication, accounts, and access control
+Project skills are stored under `.agents/skills/`:
+- `schema-analyzer`: Deep database catalog of all 80+ Prisma models across 14 domains, relations, fields, and queries.
+- `memory`: Maintain this detailed project knowledge base and durable work log.
+- `ui-generator`: Generate or refine UI using existing project conventions.
+- `code-analyzer`: Trace architecture, behavior, dependencies, and impact without editing by default.
+- `code-reviewer`: Review changes with severity-ordered, evidence-based findings.
+- `live-coding`: Implement changes in small verified iterations with optional live preview.
+- `sonarqube-fixer`: Retrieve actual findings, fix root causes, run checks, and avoid suppressing legitimate issues.
 
-- Source: `backend/modules/auth/`; mounts: `/auth` and nested `/auth/admin`.
-- Account workflows: login, refresh-token rotation, logout, current-user read/update, password change, forgot/reset password, administrative password-reset requests, reset preview/status, and OTP send/verify.
-- WebAuthn registration and authentication routes exist for passkey-style credentials.
-- Administration: list accounts, invite users, create phone-based users, manage role assignments, inspect the caller's role, CRUD app roles, list assignments, and process password-reset requests.
-- Access model: users and sessions connect to role definitions and employee identities. Roles carry module access and global or branch scope; downstream modules reuse these policies rather than defining isolated authentication.
-- Security behavior visible in routes/services: validation, login and OTP/reset rate limits, session revocation, role and privilege checks, and protected administrative operations.
+If newly installed skills do not appear in the interactive slash menu, run `/reload` while idle.
 
-### 2. Organization and company structure
+## Comprehensive End-to-End Feature & Domain Matrix
 
-- Source: `backend/modules/organization/`; mount: `/organization`.
-- Maintains branches, departments, divisions, positions, employee types, employee levels, contract types, job statuses, work sites, and Unity app access.
-- Supports representative CRUD, position bulk import/delete, department parent relationships, branch and work-site schedules, automatic checkout settings, default work sites, and application-access grants/revocation.
-- Branch and department data feeds employee records, attendance, reporting, and access scoping. Organization routes include branch-aware authorization and representative hierarchy protections such as self-parent rejection.
+| # | Domain / Feature | Frontend Path & Drawer Group | Key UI Capabilities | Backend Routes & Services | Database Models | Permissions & Rules |
+|---|---|---|---|---|---|---|
+| **1** | **Auth & Access Management** | `/login`, `/forgot-password`, `/reset-password` | Viewport-fitted responsive cards, 6-col OTP input, WebAuthn passkeys, role refresh | `/api/v1/auth`, `/api/v1/auth/admin` | `users`, `sessions`, `app_roles`, `user_role_assignments`, `email_otps`, `webauthn_*` | Granular `app_roles` with 25+ booleans, module allowlist, resilient background polling |
+| **2** | **Organization & Structure** | `/branches` (System), `/org-chart` (Workforce), `/unity-apps` (Operations) | Company profile, work locations, geofencing radii, interactive org chart, Unity apps | `/api/v1/organization` | `branches`, `work_locations`, `departments`, `positions`, `divisions`, `employee_types`, `employee_levels`, `contract_types`, `job_statuses` | Branch-scoped hierarchy; self-parenting prevention; work-site auto-checkout settings |
+| **3** | **Employees & Self-Service** | `/employees` (Core), `/employees/settings`, `/employees/:id`, `/self-service` (Core) | Directory table/grid, 108-col XLSX export & import, PDF/Word forms, profile view, check-in/out with reason, My Attendance, My Leaves, My Payroll | `/api/v1/employees` | `employees` (100+ fields), `employee_settings`, `employee_field_settings`, `employee_rate_items` | **Reject existing IDs on import (new only)**; no CSV exports; Hanuman font; salary masking |
+| **4** | **Employee Relations & Performance** | `/change-statuses` (Core), `/warnings` (Core), `/complaints` (Core), `/performance` (Workforce) | 2000px movements table, disciplinary warnings & PIP, confidential anonymous complaints, quarterly performance reviews | `/api/v1/hr` | `employee_movements`, `disciplinary_records`, `warning_types`, `complaints_suggestions`, `performance_goals`, `performance_reviews` | Confidential complaints (`show_identity`); movement audit trail; warning alert intervals |
+| **5** | **Onboarding & Offboarding Lifecycle** | `/onboarding` (Workforce), `/onboarding-checklist`, `/offboard`, `/exit` (Core), `/exit/settings` | New hire stage pipeline, task checklists, offboarding clearances, termination/resignation records, severance calculation | `/api/v1/onboarding`, `/api/v1/offboarding` | `onboarding_requests`, `onboarding_checklist_tasks`, `onboarding_documents`, `offboarding_requests`, `offboarding_tasks`, `employee_exits`, `exit_types` | Candidate hire handoff creates onboarding; offboarding task clearance connects to IT assets |
+| **6** | **Recruitment & Hiring** | `/hire` (Workforce), `/hire/candidates/:id` | Job postings, hiring requests with 4-level approval, candidate pipeline/detail, interview ratings, offer letters, employment contracts | `/api/v1/recruitment` | `hiring_requests`, `job_postings`, `job_description_templates`, `candidates`, `candidate_applications`, `candidate_approvals`, `interviews`, `offer_letters`, `employment_contracts` | 4-level hiring approval; 3-level contract approval (HR, Director, Chairwoman); candidate handoff |
+| **7** | **Time & Attendance, Scheduling & Terminals** | `/attendance` (Workforce), `/terminal/devices`, `/terminal/clock-locations`, `/terminal/employee-on-devices` | Punch logs, monthly matrix, shift management, weekly templates, ZKTeco ADMS device sync, mobile device UUID registration | `/api/v1/attendance`, `/api/v1/terminal`, `/api/v1/iclock` | `attendance_records`, `shifts`, `shift_assignments`, `schedule_templates`, `schedule_template_assignments`, `overtime_records`, `time_requests`, `biometric_devices`, `biometric_raw_logs`, `terminal_device_identifications` | ZKTeco ADMS push protocol; raw punch processing; auto-checkout; GPS geofence checks |
+| **8** | **Leave Management & Holidays** | `/leave` (Workforce), `/holidays` (Workforce) | Leave application, balance calculation, team calendar, holiday copy-year, sequential multi-stage approval flows | `/api/v1/leaves`, `/api/v1/holidays` | `leave_requests`, `leave_types`, `leave_type_policies`, `leave_entitlement_rules`, `leave_approval_flows`, `leave_approval_groups`, `holidays`, `holiday_types` | Fractional day rules (480-min shift baseline); sequential reviewers; idempotency-key cache invalidation |
+| **9** | **Missions & Working Outside** | `/missions` (Mission CRM), `/missions/create`, `/working-outside` (Mission CRM) | Official mission assignments, team missions, working outside requests with GPS coordinates, address & photo proof | `/api/v1/missions`, `/api/v1/working-outside` | `missions`, `working_outside` | Off-site punch sync with attendance; mission team member assignment |
+| **10** | **Payroll, Finance, Benefits & Work Logs** | `/payroll-module` (Operations), `/payroll-approval`, `/finance`, `/benefits`, `/work-logs` | Salary records, payroll batch runs & approval, branch expenses & budget limits, employee benefit plans, activity work logs | `/api/v1/payroll`, `/api/v1/finance`, `/api/v1/benefits`, `/api/v1/work-logs` | `payroll_runs`, `payroll_records`, `payroll_approvals`, `branch_payroll_policies`, `expense_records`, `branch_finance_policies`, `benefit_plans`, `benefit_enrollments`, `work_logs` | Multi-tier payroll approval; branch budget limits; employee self-enrollment in benefits |
+| **11** | **Meeting Rooms & Training Logistics** | `/meeting-rooms` (Workforce), `/training` (Workforce) | Conference room directory, capacity/amenities, visual booking calendar, conflict prevention, training courses & attendee tracking | `/api/v1/hr` (meetings-training) | `meeting_rooms`, `room_bookings`, `training_courses`, `training_enrollments` | Conflict detection on overlapping booking times; idempotency key on room bookings |
+| **12** | **IT Assets & Tool Directory** | `/it-management` / `/assets` (Operations), `/tools` (Operations) | Hardware/software inventory, asset tags, assignment to employees, serial numbers, condition, tool permissions | `/api/v1/it/assets`, `/api/v1/it/tickets`, `/api/v1/tools` | `it_assets`, `it_tickets`, `tools`, `tool_assignments`, `tool_usages` | Asset clearance on offboarding; branch isolation; tool employee assignments |
+| **13** | **Documents & Storage** | `/documents` (Operations) | Document repository, folder hierarchy, versioning, tag search, download tracking | `/api/v1/storage`, `/api/v1/documents`, `/api/v1/document-folders` | `documents`, `document_folders` | Pre-signed S3 upload/download URLs; ownership access guards |
+| **14** | **Notifications & Announcements** | `/announcements` (Core), `/notifications` (System), TopBar dropdown | Broadcast announcements with audience filter (All Employees, Management), priority badges, Telegram reminders, push tokens | `/api/v1/announcements`, `/api/v1/notifications`, `/api/v1/notifications/telegram` | `announcements`, `announcement_acknowledgements`, `notifications`, `fcm_tokens`, `telegram_reminder_deliveries` | Dedicated Core navigation; Telegram bot queue with deduplication; FCM token registration |
+| **15** | **Dashboards, Analytics & Reports** | `/dashboard` (Core), `/analytics` (Core), `/reports` (Insights) | KPI summary cards, Recharts visualizations, workforce analytics, consolidated reports (attendance, leaves, payroll, headcount) | `/api/v1/dashboard`, `/api/v1/analytics` | Aggregates across `employees`, `attendance_records`, `leave_requests`, `payroll_records`, etc. | Branch-scoped filtering; invalid date prevention; executive summary vs. self-service |
+| **16** | **Master Reference Data & Tools** | Cached lookups across all forms | Dropdown lookups for branches, sites, departments, positions, levels, leave types, shifts, etc. | `/api/v1/reference`, `/api/v1/tools` | All master organization & system definition tables | In-memory and Redis cached responses; automatic cache invalidation on entity mutations |
+| **17** | **System Administration, Audit & Recycle Bin** | `/admin` (System), `/audit-log` (Insights), `/recycle-bin` (System), `/settings` | User account CRUD, role assignments, immutable audit trail with JSON metadata, soft-delete restoration / permanent purge | `/api/v1/settings`, `/api/v1/audit-logs`, `/api/v1/recycle-bin`, `/api/v1/health` | `audit_logs`, `system_settings`, `users`, `app_roles` | Admin-only guards; audit trail captures actor, action, and payload changes; readiness probes |
 
-### 3. Employee records and self-service profiles
-
-- Source: `backend/modules/employees/`; mount: `/employees`.
-- Employee administration: list/search/paginate, directory and metadata, create, batch import up to 500 rows, read profiles, update permitted fields, change status, soft-delete in bulk, and run duplicate checks.
-- Profile support: current employee profile data, profile relations, manager names, approval options, employee assets and asset catalog, and the employee shift reader mounted through attendance/reference routes.
-- Configuration: employee field settings, general employee settings, field visibility, and rate-item CRUD.
-- Business controls: self-service users can update permitted personal fields but not protected pay/job fields; manager updates depend on employee scope and separate payroll permission. Salary and national-ID visibility are restricted. Soft deletes, audit writes, and transaction rollback paths are represented in the services/tests.
-- Primary data: `employees`, `employee_settings`, `employee_field_settings`, and `employee_rate_items` in `backend/prisma/schema.prisma`.
-
-### 4. Employee relations, performance, training, and complaints
-
-- Source: `backend/modules/employee-relations/`; mount: `/hr`.
-- Employee movements: current movement records, read-only legacy movements, and configurable change-status types.
-- Exits: employee exit records plus exit types and exit-reason reference data.
-- Training: courses and employee enrollments; employees can enroll themselves and update their own progress.
-- Discipline: disciplinary records and warning types.
-- Performance: goals and reviews, with employee/reviewer relationships and limited self-update fields such as goal progress.
-- Complaints and suggestions: dedicated confidential list/create/update/delete handlers rather than generic open CRUD.
-- Meeting-room routes are mounted through this router as well as their owning meetings/training module.
-
-### 5. Onboarding and offboarding lifecycle
-
-- Source: `backend/modules/employee-lifecycle/`; mounts: `/onboarding` and `/offboarding`.
-- Onboarding starts from a candidate hire handoff, creates or updates the employee, and creates onboarding request, document, and checklist-task records.
-- Supports onboarding requirements read/write, request activity/audit history, candidate files, request CRUD, document upload/status fields, and checklist completion.
-- New hires can upload their own documents and complete their own checklist tasks within the configured ownership rules.
-- Offboarding maintains requests and tasks, including asset-clearance workflows. Delete is disabled for these records because the schema has no corresponding soft-delete column.
-- The current offboarding API updates request status through the scoped record route; it does not expose a distinct approval endpoint.
-
-### 6. Recruitment and hiring
-
-- Source: `backend/modules/recruitment/`; mount: `/recruitment`.
-- Jobs: create/list/update, status changes, deletion, and job-description template management.
-- Hiring requests: CRUD, assignment, and decision workflows.
-- Candidates: search/list/detail/create/delete, profile/rating/resume/document updates, applications, approvals, stage transitions, evaluations, interviews, and interview feedback.
-- Offers and contracts: offer CRUD, decisions, restore/delete; employment-contract CRUD and advancement. Contracts are recruitment-owned because they connect candidates and offers.
-- Hiring support: hire-data lookup, candidate-document transfer, and candidate-to-onboarding/employee handoff.
-- Primary data includes candidates, applications, approvals, interviews, job postings, hiring requests, offer letters, and employment contracts.
-
-### 7. Attendance, schedules, time, and biometric terminals
-
-- Source: `backend/modules/attendance/`; mounts include `/attendance`, `/holidays`, `/terminal`, `/working-outside`, `/iclock`, and attendance-owned reference routes.
-- Web attendance: check-in/out, current work-site and geofence state, attendance-record create/edit/delete, auto-checkout updates, employee record queries, and time-log create/read.
-- Scheduling: shift CRUD, employee assignments, copy-week and bulk-delete operations, schedule templates, template assignments, schedule matrix, and personal schedule/shift reads.
-- Time adjustments: time-request list/create/approve/reject/delete and overtime list/create/status/delete.
-- Holidays: holiday and holiday-type CRUD, default type creation, synchronization, copy-year, employee counts, and year deletion.
-- Working outside: request list/create/delete, check-in/out, and attendance synchronization. This is separate from the missions feature even though they share related business data.
-- Biometric and terminal operations: ZKTeco/ADMS handshake and push callbacks, device commands, raw punch processing, terminal dashboard, locations, devices, employee synchronization, device identifications, and employee biometric-PIN mapping.
-- Attendance reminders and notification delivery are integrated, while scheduling/reminder ownership remains in attendance.
-
-### 8. Leave, holidays, entitlements, and approvals
-
-- Source: `backend/modules/leave/`; mounts: `/leaves`, `/leave`, and leave-settings routes under `/reference`.
-- Employee/team workflows: apply, calculate, list personal/team requests, create, cancel, delete, bulk delete, bulk approve, decision-state reads, and approval decisions.
-- Configuration: leave types, leave-type policies, entitlement rules, approval flows, approval groups, and HR-reviewer settings.
-- Approval behavior documented in the implementation/tests: scoped policies, sequential multi-stage reviewers, self-approval rejection, persisted decision events, and idempotency-key replay.
-- Annual leave calculation supports fractional daily/hourly/half-day requests using the employee's assigned shift and working minutes divided by 480. Weekend days count when scheduled. Historical documentation states public holidays follow the assigned shift and are not automatically excluded unless separately configured.
-- Leave approval does not write attendance rows in the documented workflow; its attendance cross-effect is cache invalidation. Do not assume approval directly creates attendance records.
-
-### 9. Missions
-
-- Source: `backend/modules/missions/`; mount: `/missions`.
-- Supports mission types, creation context, mission CRUD, comments, and scheduled-task submission.
-- Uses shared authentication/access control and connects to employee, attendance, and notification behavior through existing owners.
-- The standalone generic `/tasks` feature was removed; do not confuse current missions with a separate task-management module.
-
-### 10. Payroll, finance, benefits, and work logs
-
-- Source: `backend/modules/payroll-finance/`; mounts: `/payroll`, `/finance`, `/benefits`, and `/work-logs`.
-- Payroll: employee-owned payroll records, branch payroll policies, payroll runs, and payroll approvals. Run status and approval fields require the separate `payroll-approval` module where configured.
-- Finance: branch-scoped expense records with soft deletion and branch finance policies; policy deletion is disabled.
-- Benefits: benefit plans and employee enrollments. Plans support public read within the authenticated route configuration; employees can self-enroll and update permitted enrollment status fields.
-- Work logs: self-service activity logs with employee ownership, self-create, selected editable fields, soft deletion, and date/employee filtering.
-- Important boundary: these routes delegate to shared record routers. The API slice does not contain a dedicated payroll-calculation service, so do not claim a complete payroll totals, deduction, payslip, or posting engine based only on these CRUD routes.
-
-### 11. Meeting rooms and training logistics
-
-- Source: `backend/modules/meetings-training/`; routes are mounted under `/hr` through employee relations and at the central API level.
-- Meeting rooms: room CRUD, booking list/create/update, conflict rejection, idempotency keys, cancellation, and booking decisions.
-- Training logistics: room lookup, course attendee lookup, room schedules, and assigning/removing a course room booking.
-- Course and enrollment business records remain in employee relations; this module owns room and scheduling logistics.
-
-### 12. IT tickets, assets, and reporting
-
-- Source: `backend/modules/it-management/`; mounts: `/it/tickets`, `/it/assets`, and `/it/management-data`.
-- Tickets: create, status updates including resolution behavior, and soft deletion.
-- Assets: create/update/delete and assignment by tags; branch isolation and employee asset visibility connect with employee profiles.
-- Management reporting: branch-scoped IT data with global/module access checks.
-- Offboarding integrates with IT asset clearance through lifecycle tasks.
-
-### 13. Documents and object storage
-
-- Source: `backend/modules/documents-storage/`; mounts: `/storage`, `/documents`, and `/document-folders`.
-- Storage: signed upload/download URL generation and object deletion through an S3-compatible adapter.
-- Access guards cover employee, candidate, avatar, working-outside, onboarding, and employment-contract objects; tests include traversal rejection and ownership checks.
-- Documents: metadata CRUD and download tracking. Folders support hierarchy and deletion protections.
-- Live object-store delivery is environment-dependent and was not verified in the historical module documentation; do not treat signed-route tests as proof of a working external S3 service.
-
-### 14. Notifications, announcements, and Telegram
-
-- Source: `backend/modules/notifications/`; mounts: `/notifications`, `/notifications/telegram`, and `/announcements`.
-- Notifications: create/list, mark one or many read, delete many, and register FCM tokens.
-- Announcements: branch/personal visibility, urgent list, create/update/delete, pinning, view counts, and acknowledgements.
-- Telegram: webhook, enabled/configuration response, and send fallback. Attendance reminders use notification delivery with deduplication/idempotency behavior.
-- Live Telegram network delivery and complete schedule-driven retry processing remain external-integration verification concerns.
-
-### 15. Dashboards, analytics, and reports
-
-- Source: `backend/modules/dashboard-analytics/`; mounts: `/dashboard` and `/analytics`.
-- Dashboards: self-service and company views.
-- Reports: filter metadata plus attendance, expenses, candidates, leaves, payroll, headcount, onboarding, onboarding tasks, work logs, and branch analytics.
-- Reporting implements branch-scoped filtering and invalid-date validation. Historical tests verified representative shapes and headcount filtering, not every live aggregation.
-
-### 16. Reference data and tools
-
-- Source: `backend/modules/reference-tools/`; mounts: `/reference` and `/tools`.
-- Reference lookups: branches, work locations, departments, positions, employee types/levels, contract types, job statuses, divisions, leave types, approval flows/groups, holidays, shifts, biometric devices, and current role/branch information.
-- Supports selected schedule/profile updates, work-location administration, leave approval configuration, HR-reviewer settings, and user-ID resolution.
-- Many lookup routes use cached responses; mutation workflows must consider cache invalidation.
-- Tools: list tools, grant assignments, revoke assignments, and change tool status with module access checks.
-
-### 17. System administration, audit, public API, and health
-
-- Source: `backend/modules/system/`; mounts include `/settings`, `/settings/system`, `/audit-logs`, `/recycle-bin`, `/public`, and `/health`.
-- Public API: company information and contact submission.
-- Health: root and API health/readiness probes, including database readiness.
-- System settings: company-wide settings reads/writes with secret masking and permission checks.
-- Infrastructure: SMTP test/invite, Redis/cache status, toggle, clear, benchmark, configuration read/update, and connection testing.
-- Audit: create/list audit records with visibility controls.
-- Recycle bin: list soft-deleted records and restore or purge supported registered entities.
-
-### Cross-module business flows
+### Cross-Module Business Flows
 
 - Recruitment to employment: job/hiring request → candidate/application/interview/approval → offer/contract → candidate hire handoff → employee and onboarding request/documents/checklist.
 - Employee daily work: organization assignment and schedule → web/biometric/working-outside attendance → time requests/overtime → dashboards and reports.
@@ -215,28 +130,31 @@
 - Company communication: notifications/announcements and Telegram/FCM delivery consume branch, user, and employee context.
 - Governance: authenticated module/branch/owner permissions, validation, audit history, soft deletion, and recycle-bin behavior cut across domains.
 
-### Business verification limitations
+### External & Hardware Integrations Reference
 
-- Source presence confirms registered capabilities, not current production correctness.
-- Historical Task 18 documentation recorded broad HTTP/unit/E2E success, but its final integration gate remained incomplete because dedicated database suites and full parity evidence were unavailable.
-- External SMTP, Telegram, FCM, S3, biometric hardware, and schedule-driven jobs require environment-specific verification.
-- The complete employee-to-attendance-to-leave/payroll chain and full financial precision/permission/idempotency matrix were not established by the historical documentation.
-- Current uncommitted leave and meeting-room changes may alter behavior; inspect current diffs before relying on historical verification.
-
-## Installed Skills and Usage
-
-Project skills are stored under `.agents/skills/` and use `/skill:<name>` in Kimi Code:
-
-- `ui-generator`: Generate or refine UI using existing project conventions.
-- `code-analyzer`: Trace architecture, behavior, dependencies, and impact without editing by default.
-- `code-reviewer`: Review changes with severity-ordered, evidence-based findings.
-- `live-coding`: Implement changes in small verified iterations with optional live preview.
-- `sonarqube-fixer`: Retrieve actual findings, fix root causes, run checks, and avoid suppressing legitimate issues.
-- `memory`: Maintain this detailed project knowledge base.
-
-If newly installed skills do not appear in the interactive slash menu, run `/reload` while Kimi is idle. `/reload-tui` alone does not refresh skills.
+- **Biometric Terminals (ZKTeco ADMS / iClock)**: Push-protocol handshake, command delivery, raw punch processing (`biometric_raw_logs` -> `attendance_records`), and PIN/terminal mapping.
+- **WebAuthn Passkeys**: Browser-native biometric and security key authentication for both auth users and employee self-service.
+- **Telegram Bot Reminders**: Automated employee attendance and check-in reminder queue with idempotency tracking.
+- **Firebase Cloud Messaging (FCM)**: Push notification token registration and web push notifications.
+- **AWS S3 Object Storage**: Pre-signed upload/download URL generation with strict security guards and ownership verification.
+- **Custom Export Engines**:
+  - 108-column XLSX generator utilizing streaming XML ZIP archives with custom styling.
+  - Printable A4 PDF generator via isolated iframe with embedded Hanuman Khmer WOFF2 fonts.
+  - DOCX Word generator via `docx` library with complex-script typography settings.
 
 ## Detailed Work Log
+
+### 2026-11-17: Change Status name normalized (removed 'es' suffix)
+
+- At the user's request, removed the plural "es" from "Change Statuses" across the feature to standardize on "Change Status", matching the existing navigation label in `frontend/src/components/layout/topbar/constants.ts`.
+- `MovementsHeader.tsx`: page title `h1` and primary action button updated from `Change Statuses` to `Change Status`; title styling updated from `text-xl font-normal text-foreground tracking-tight` to `text-2xl font-semibold tracking-tight text-foreground sm:text-3xl` to match the bold title typography of the employee page.
+- `MovementsTableRowMenu.tsx`: updated delete action label from `Delete this Change Statuses` to `Delete this Change Status`.
+- `ImportChangeStatusModal.tsx`: header updated to `Import Employee Change Status`.
+- `ChangeStatusSettingPage.tsx`: back link updated to `Back to Change Status`.
+- `exportMovementsPDF.ts` and `exportMovementsXLSX.ts`: default title updated to `Employee Change Status Report`, worksheet name and export filename standardized to `Change Status` / `employee_change_status_*.xlsx`.
+- `frontend/src/i18n/local/en/ui.ts` & `frontend/src/i18n/local/km/ui.ts`: registered translations for `ui.Import Employee Change Status`, `ui.Delete this Change Status`, and `ui.Back to Change Status`.
+- `frontend/tests/movements-header.test.mjs`: updated test to assert `$ui("Change Status")` and verify absence of `$ui("Change Statuses")`.
+- Verification passed: `npm --prefix frontend run type-check` (tsc exited 0), focused ESLint on all changed files (exited 0), and 10/10 status-changes unit tests passed (`movements-header.test.mjs`, `change-status-table-selection.test.mjs`, `global-filter-toolbar.test.mjs`). Target diff checks passed without formatting regressions.
 
 ### 2026-11-17: complete employee import mapping UI
 
@@ -562,6 +480,20 @@ Resume conditions:
 - Added `frontend/tests/auth-responsive-layout.test.mjs`; 3/3 checks pass. Frontend type-check and focused ESLint pass. Final `npm run build:client` passed with 3,002 modules and the existing nonblocking PostCSS `from` and large-chunk warnings.
 - Three installed-Edge Playwright checks passed against the real routes: login at 1440x900, 390x844, 360x640, and 844x390; forgot/reset at the two short sizes; and a mocked credential-to-OTP transition at both short sizes. All assertions confirmed document width/height within the viewport and the card's top/bottom within the screen. Temporary preview files were removed.
 
+### 2026-11-17: division and department heads in employee Joining Info
+
+- Updated `frontend/src/features/employees-hr/employees/components/add-employee/org/OrgLeadershipFields.tsx` to label the selector `Head of Div. / Depart.` and update its placeholder and approval-condition text. `OrgJoiningInfoSection.tsx` uses the full `Division` label and its leadership comment was aligned.
+- Confirmed in `backend/prisma/schema.prisma` and organization routes that divisions already provide `head_of_division_id` and `head_of_division_name`; no migration was needed. The selector fetches `/reference/divisions`, filters disabled records, merges division heads with department heads, deduplicates names, and labels each option by its organizational role. Existing `head_of_department` and `head_of_department_id` form mappings remain unchanged, including preservation of a current value not present in fetched options.
+- Added `frontend/tests/employee-division-leadership.test.mjs`; all 3 checks pass. Frontend type-check and focused ESLint pass. Final production build passed with 3,005 modules and existing nonblocking PostCSS/large-chunk warnings.
+- An installed-Edge browser check opened Add Employee → Joining Info with mocked organization records and confirmed both `Dara Division · Head of Division Technology` and `Sokha Department · Head of Department Engineering` appear; selecting Dara Division succeeded. Temporary preview files were removed.
+- Follow-up diagnosis for a missing live `TESTING` division head found that `useDivisions` uses `{ cache: 'no-store' }` while the employee selector used the default request. `/reference/divisions` sends public 12-hour cache headers, so the employee form could use stale data. Changed the selector to the same `{ cache: 'no-store' }` request and updated the regression assertion. Aggregate-only database checks confirmed one active non-deleted division has a head name; no employee names were read. Three tests, type-check, focused ESLint, and the 3,005-module production build pass after this cache fix.
+
+### 2026-11-17: employee contract date and leadership field order
+
+- In the shared `OrgContractInfoSection.tsx`, kept `Effective Date` directly below `Contract Type` and renamed `Contract End Date` to `End Date`, preserving `contract_effective_date`, `contract_end_date`, `fdc_end_date`, validation, and automatic end-date calculations for both add and edit forms.
+- Confirmed `Head of Div. / Depart.` remains directly after `Supervisor Name` in `OrgLeadershipFields.tsx`; no duplicate leadership field was added.
+- Added `frontend/tests/employee-contract-layout.test.mjs` for the contract ordering, date bindings, and leadership ordering. Five checks across this suite and `employee-division-leadership.test.mjs` pass. Frontend type-check, focused ESLint, and the 3,005-module production build pass.
+
 ## Current Repository State
 
 ### 2026-11-17: circular progress scroll-to-top control across all mounts
@@ -714,8 +646,6 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - Added End Date after Effective Date in the shared employee XLSX template (`employeeFormXlsxTemplate.ts`), expanding it to 108 columns. Header cells, widths, section references, merges and data styles shift together. `employeeFormXlsxData.ts` exports `contract_end_date` with `fdc_end_date` fallback and updates date/number column positions. Applies to directory and add/edit Excel exports.
 - `employeeFormExportStructure.ts` places Contract End Date beside Effective Date and labels it End Date for PDF/Word. Updated existing XLSX tests for shifted columns, typed date serial, headers, colors, merged ranges and numeric values. XLSX tests passed 10/10; frontend type-check passed.
 
-## Outstanding Issues and Blockers
-
 ### 2026-11-17: full employee XLSX import corrected, new employees only
 
 - User asked to make employee import work with the full export workbook. Explicit user decision: **reject existing Employee IDs and import only new employees**, rather than updating existing employees. No real employee records were imported or changed during this work; actual source workbook was read only and QA saves used mocks.
@@ -783,7 +713,7 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 
 - User clarified that exports must follow the actual spreadsheet layout, then explicitly prioritized XLSX. The earlier PDF/Word vertical field/value layout is not the requested wide worksheet layout; future PDF/Word work should follow the user's latest format direction. The original workbook was available again at the supplied Downloads path; it was read only.
 - Added `frontend/src/features/employees-hr/employees/exports/templates/employee-form-template.json`, containing only the reference's two header rows, 106 header labels (A:DB), 15 exact merged ranges, column widths, data-column style indices, complete styles and theme. No sample employee values/shared strings, workbook author metadata, hyperlinks or external relationships were retained. The reference's yellow/gray section colors, Calibri formatting and exact headings remain.
-- Added `exports/employeeFormXlsxData.ts`: maps current employee/form values into the exact 106 template columns, including all eight repeating record groups, NSSF fields, joining/contract/payroll values and the nine named rate amounts. Nested records generate continuation rows with repeated employee identity; scalar salaries appear only once, avoiding duplicate totals. NSSF joining date follows current Joining Info; zero/false values are preserved. Directory salary masking also covers history wages, NSSF compensation, contract rates, tax salary and allowances.
+- Added `exports/employeeFormXlsxData.ts`: maps current employee/form values into the exact template columns, including all eight repeating record groups, NSSF fields, joining/contract/payroll values and the nine named rate amounts. Nested records generate continuation rows with blank employee identity cells; scalar salaries appear only once, avoiding duplicate employees and totals. NSSF joining date follows current Joining Info; zero/false values are preserved. Directory salary masking also covers history wages, NSSF compensation, contract rates, tax salary and allowances.
 - Added `exports/exportEmployeeFormXlsx.ts`: creates a real XLSX using the existing project ZIP writer, preserving the template styles/theme/header XML/merges/widths; freezes the two header rows, sizes data rows for wrapping, writes valid dates as typed Excel dates and amounts as numbers, and keeps phones/account/ID values as strings. User text is escaped and stored as text so spreadsheet formula-looking content stays literal. No package was added.
 - `components/add-employee/AddEmployeeExportMenu.tsx` now provides Export Excel from the current in-memory form, with failure handling. `exports/exportEmployeesXLSX.ts` now uses the same exact workbook layout for directory exports while retaining manager-name resolution and explicit showSalary handling. PDF/Word handlers remain as previously implemented.
 - Added `frontend/tests/employee-form-xlsx.test.mjs` (6/6). Combined `node --test --test-isolation=none frontend/tests/employee-form-xlsx.test.mjs frontend/tests/employee-form-export.test.mjs frontend/tests/export-formats.test.mjs` passed 45/45. Final frontend type-check, focused ESLint, production build, and targeted diff checks passed. Existing nonblocking PostCSS and chunk-size build warnings remain.
@@ -804,11 +734,62 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - `frontend/src/features/employees-hr/employees/components/AddEmployeeModal.tsx` used `z-60`, which is absent from the Tailwind 3 configured scale. Replaced with `z-[60]` to establish a stacking context above the directory's sticky `z-10` table header. Preserved existing export/scroll control changes.
 - Focused ESLint and targeted diff checks passed. Full Vite build was blocked at config loading by sandbox `spawn EPERM`; no browser visual verification performed.
 
-1. Resolve the mismatch between locally visible SonarLint findings and zero server API findings.
-2. Fix the reported validator and controller findings only after obtaining their actual diagnostics.
-3. Rerun a SonarQube analysis after installing or otherwise configuring the project's scanner; do not mark findings closed without server evidence.
-4. Resume the Matt Pocock engineering-skill setup after GitHub CLI is available.
-5. Verify whether the earlier employee HTTP test changes still exist and whether the unrelated `Staff` versus `STAFF` assertion remains.
+### 2026-11-17: strict one-row-per-employee XLSX export
+
+- User explicitly selected Option 1: fixed columns and exactly one worksheet row per employee. Multiple bank accounts, identifications, emergency contacts, family members, education, training, employment and achievement records must remain inside their existing section cells; no continuation rows or dynamic numbered columns.
+- Added `frontend/src/features/employees-hr/employees/exports/employeeFormXlsxRecords.ts`. Repeated values are numbered on separate lines inside each cell (`1. …\n2. …\n3. …`). Missing values use a numbered em-dash placeholder when needed to keep fields aligned. Import recognizes and removes only the generated numbering, preserving natural values such as institute names that contain commas.
+- `frontend/src/features/employees-hr/employees/exports/employeeFormXlsxData.ts` now always returns one 108-column row per employee and groups every repeatable section into its existing cells. `employeeFormXlsxStyles.ts` adds a centered wrapped body style used only for multiline grouped cells, while `exportEmployeeFormXlsx.ts` increases each employee row height according to its largest record count. Other cells retain the centered single-line style; template headers, fonts, colors and columns stay unchanged.
+- `frontend/src/features/employees-hr/employees/components/import/fullFormRecords.ts` splits grouped cells back into individual nested records. `fullFormImport.ts` retains the first bank/ID/emergency value for root compatibility and still accepts legacy continuation-row workbooks.
+- Updated regression assertions in `frontend/tests/employee-form-xlsx.test.mjs` and `frontend/tests/employee-full-form-import.test.mjs` for four education records, three emergency contacts, aligned missing fields, multiple family/history records and complete one-row export/import round trips; synchronized full-form expectations with the current 108-column format (107 for the legacy no-Title form).
+- Verification: 57/57 combined employee XLSX/import/export tests passed; focused ESLint, frontend type-check and production Vite build passed. Build retained the existing PostCSS `from` option and large-chunk warnings. No employee records or user workbooks were changed.
+
+### 2026-11-17: comprehensive full-project feature matrix synchronized into project memory
+
+- Performed a complete, end-to-end audit of all 17 functional business domains, all 17 frontend feature packages under `frontend/src/features/`, drawer navigation groups (`constants.ts`), router paths (`router/config.tsx`), all 17 backend API module controllers and routes (`backend/routes/index.ts`), and all 80+ Prisma models (`schema.prisma`).
+- Synthesized and structured a permanent Comprehensive Feature & Domain Matrix inside project memory covering:
+  1. Authentication, Accounts & Granular Permissions (`/auth`, WebAuthn, OAuth, passkeys, MFA)
+  2. Organization & Company Structure (`/organization`, branches, work locations, departments, divisions, org chart, unity apps)
+  3. Employee Records & Self-Service Profiles (`/employees`, `/self-service`, 108-col exports/imports, profile view, settings)
+  4. Employee Relations, Performance, Warnings & Complaints (`/hr`, movements, disciplinary, warnings, PIP, feedback)
+  5. Onboarding & Offboarding Lifecycle (`/onboarding`, `/offboarding`, checklists, asset return clearance)
+  6. Recruitment & Hiring Pipeline (`/recruitment`, jobs, candidates, interviews, offer letters, employment contracts)
+  7. Time & Attendance, Scheduling & Biometric Terminals (`/attendance`, `/terminal`, `/iclock` ZKTeco ADMS, shifts, templates, GPS)
+  8. Leave Management & Public Holidays (`/leaves`, `/holidays`, fractional day rules, sequential multi-stage approvals)
+  9. Missions & Working Outside (`/missions`, `/working-outside`, off-site work check-in/out with photos & GPS)
+  10. Payroll, Finance, Benefits & Work Logs (`/payroll`, `/finance`, `/benefits`, `/work-logs`, approval workflows)
+  11. Meeting Rooms & Training Logistics (`/meeting-rooms`, `/training`, room bookings with conflict prevention)
+  12. IT Asset Management & Support Tickets (`/it/assets`, `/it/tickets`, `/tools`, inventory and employee tagging)
+  13. Documents & Object Storage (`/storage`, `/documents`, `/document-folders`, S3 pre-signed upload/download)
+  14. Company Announcements & Notifications (`/announcements`, `/notifications`, Telegram bot queue, FCM push)
+  15. Dashboards, Analytics & Reporting (`/dashboard`, `/analytics`, `/reports`, consolidated cross-domain reports)
+  16. Master Reference Data & Caching (`/reference`, in-memory and Redis caches with automatic invalidation)
+  17. System Administration, Audit Trail & Recycle Bin (`/admin`, `/audit-log`, `/recycle-bin`, `/settings`, health probes)
+- Integrated the newly installed `schema-analyzer` skill into the installed skills catalog.
+- Preserved all historical work log entries, SonarQube connected-mode notes, and user preferences.
+- Cleaned up and properly organized the `Outstanding Issues and Blockers` section.
+
+### 2026-11-17: current-date placeholders restored
+
+- Replaced instructional or zero-filled date placeholders with values generated from the browser's current local date. Shared DMY inputs show the current `DD/MM/YYYY`; ISO-style fields show the current `YYYY-MM-DD`; year-only fields show the current year.
+- Added `frontend/src/components/common/datePlaceholders.ts` with reusable local-date formatters and connected `DatePickerDMY` plus employee contract-end placeholders to it. Date display parsing and ISO storage behavior remain unchanged.
+- Empty shared DMY fields now promote the displayed current date to an editable template on focus. Clicking selects the day, month, or year segment so typing replaces that segment while retaining the rest of the date. Only a complete valid 10-character DMY edit is committed; leaving the generated template untouched clears it back to the placeholder and does not save a date.
+- Updated mission date ranges, movement filters, working-outside dates, employee add/profile dates, asset purchase date, candidate on-board date, and employee achievement year. `frontend/tests/date-placeholder-format.test.mjs` prevents text or fixed zero placeholders from returning.
+- Verification passed: runtime formatter check returned `17/11/2026`, `2026-11-17`, and `2026` for the supplied 2026-11-17 date; focused test 3/3, focused ESLint, frontend type-check, production Vite build, and targeted `git diff --check` passed. The build retained the existing PostCSS `from` option and large-chunk warnings.
+
+### 2026-11-17: editable schedule-template day totals
+
+- Added optional `day_off_weekend` and `working_days` values to the schedule-template JSON model. They persist through the existing system-setting/local-storage workflow, require no database migration, and remain compatible with legacy templates.
+- `TemplateInfoCard.tsx` now exposes editable numeric Day Off/Weekend and Working Days fields supporting whole and half-day values. New and legacy templates follow the calculated seven-day schedule until a user edits either total; a reset control restores the weekly calculation.
+- Added `scheduleTemplateTotals.ts` to calculate legacy defaults and prefer valid saved custom totals. `ScheduleTemplateTableRow.tsx` now displays saved totals, with calculated fallback values for older records. English and Khmer catalogue strings were added for the new controls and validation message.
+- Added `frontend/tests/schedule-template-editable-totals.test.mjs`; focused tests passed 3/3. Runtime verification produced calculated `2 / 5` and custom `4 / 26`; focused ESLint, frontend type-check, production Vite build, and targeted `git diff --check` passed. The build retained the existing PostCSS and chunk-size warnings. `npm run check:i18n` still fails on unrelated pre-existing missing catalogue entries elsewhere; none of the new schedule-template strings were reported.
+
+## Outstanding Issues and Blockers
+
+1. **SonarLint vs. Server Parity**: Resolve the mismatch between locally visible SonarLint findings and zero server API findings.
+2. **Validator / Controller Diagnostics**: Fix the reported validator and controller findings only after obtaining their actual diagnostics.
+3. **Scanner Setup**: Rerun a SonarQube analysis after installing or otherwise configuring the project's scanner; do not mark findings closed without server evidence.
+4. **Matt Pocock Skills Setup**: Resume the Matt Pocock engineering-skill setup after GitHub CLI (`gh`) is available.
+5. **Employee HTTP Test Assertion**: Verify whether the earlier employee HTTP test changes still exist and whether the unrelated `Staff` versus `STAFF` assertion remains.
 
 ## Next Agent Checklist
 

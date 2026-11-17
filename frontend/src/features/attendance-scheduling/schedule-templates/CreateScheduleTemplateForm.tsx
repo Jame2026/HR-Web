@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useMemo, memo } from "react";
+import { useState, useMemo, useEffect, memo } from "react";
 import type { ScheduleTemplate, ScheduleTemplateDayAssignment } from "./types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import { useShiftsManager } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/useShiftsManager";
@@ -9,6 +9,10 @@ import type { Employee, WorkLocation } from "../attendance-logs/types";
 import { TemplateInfoCard } from "./TemplateInfoCard";
 import { TemplateEmployeeTable } from "./TemplateEmployeeTable";
 import { TemplateAddEmployeeModal } from "./TemplateAddEmployeeModal";
+import {
+  calculateScheduleTemplateTotals,
+  resolveScheduleTemplateTotals,
+} from "./scheduleTemplateTotals";
 
 interface Props {
   initialData?: ScheduleTemplate | null;
@@ -42,11 +46,27 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
   const [siteId, setSiteId] = useState(initialData?.site_id || effectiveBranchId || "");
   const [siteName, setSiteName] = useState(initialData?.site_name || effectiveBranchName || "All");
   const [days, setDays] = useState<ScheduleTemplateDayAssignment>(initialData?.days || DEFAULT_DAYS);
+  const initialTotals = initialData
+    ? resolveScheduleTemplateTotals(initialData)
+    : calculateScheduleTemplateTotals(DEFAULT_DAYS);
+  const [dayOffWeekend, setDayOffWeekend] = useState<number | "">(initialTotals.dayOffWeekend);
+  const [workingDays, setWorkingDays] = useState<number | "">(initialTotals.workingDays);
+  const [totalsAreManual, setTotalsAreManual] = useState(
+    initialData?.day_off_weekend !== undefined || initialData?.working_days !== undefined
+  );
   const [remark, setRemark] = useState(initialData?.remark || "");
   const [assignedIds, setAssignedIds] = useState<string[]>(initialData?.assigned_employee_ids || []);
   const [selectedInTable, setSelectedInTable] = useState<string[]>([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+
+  const calculatedTotals = useMemo(() => calculateScheduleTemplateTotals(days), [days]);
+
+  useEffect(() => {
+    if (totalsAreManual) return;
+    setDayOffWeekend(calculatedTotals.dayOffWeekend);
+    setWorkingDays(calculatedTotals.workingDays);
+  }, [calculatedTotals, totalsAreManual]);
 
   const handleCopyMonToWeekdays = () => {
     if (days.mon) setDays((p) => ({ ...p, tue: p.mon, wed: p.mon, thu: p.mon, fri: p.mon }));
@@ -71,15 +91,26 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
     setSelectedInTable((prev) => prev.filter((id) => id !== empId));
   };
 
+  const handleResetTotals = () => {
+    setTotalsAreManual(false);
+    setDayOffWeekend(calculatedTotals.dayOffWeekend);
+    setWorkingDays(calculatedTotals.workingDays);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return alert(appUiText("Please enter a title for this schedule template."));
+    if (dayOffWeekend === "" || workingDays === "" || dayOffWeekend < 0 || workingDays < 0) {
+      return alert(appUiText("Please enter valid Day Off/Weekend and Working Days totals."));
+    }
     onSave({
       id: initialData?.id || `st-${Date.now()}`,
       title: title.trim(),
       site_id: siteId || undefined,
       site_name: siteName,
       days: { mon: days.mon || "OFF", tue: days.tue || "OFF", wed: days.wed || "OFF", thu: days.thu || "OFF", fri: days.fri || "OFF", sat: days.sat || "OFF", sun: days.sun || "OFF" },
+      day_off_weekend: dayOffWeekend,
+      working_days: workingDays,
       total_employee: assignedIds.length,
       assigned_employee_ids: assignedIds,
       remark: remark.trim(),
@@ -121,6 +152,17 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
           setSiteId={setSiteId}
           days={days}
           setDays={setDays}
+          dayOffWeekend={dayOffWeekend}
+          setDayOffWeekend={(value) => {
+            setTotalsAreManual(true);
+            setDayOffWeekend(value);
+          }}
+          workingDays={workingDays}
+          setWorkingDays={(value) => {
+            setTotalsAreManual(true);
+            setWorkingDays(value);
+          }}
+          onResetTotals={handleResetTotals}
           remark={remark}
           setRemark={setRemark}
           availableShifts={availableShifts}

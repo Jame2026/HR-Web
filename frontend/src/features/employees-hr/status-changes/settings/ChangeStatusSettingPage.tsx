@@ -54,7 +54,7 @@ export default function ChangeStatusSettingPage() {
           <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
           <h3 className="text-base font-bold text-foreground">{$ui("Permission Denied")}</h3>
           <p className="text-xs text-muted-foreground">{$ui("Only Administrators have permission to view or modify change status settings.")}</p>
-          <Link to="/change-statuses" className="inline-block px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded cursor-pointer">{$ui("Back to Change Statuses")}</Link>
+          <Link to="/change-statuses" className="inline-block px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded cursor-pointer">{$ui("Back to Change Status")}</Link>
         </div>
       </div>
     );

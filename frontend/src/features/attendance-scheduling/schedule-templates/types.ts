@@ -14,6 +14,8 @@ export interface ScheduleTemplate {
   site_id?: string;
   site_name?: string;
   days: ScheduleTemplateDayAssignment;
+  day_off_weekend?: number;
+  working_days?: number;
   total_employee: number;
   assigned_employee_ids: string[];
   remark?: string;

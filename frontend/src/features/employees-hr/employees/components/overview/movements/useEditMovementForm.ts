@@ -36,6 +36,8 @@ export function useEditMovementForm({
     setEmployeeType,
     setEmployeeLevel,
     setSupervisor,
+    setHeadOfDepartment,
+    setHeadOfDepartmentId,
     setSalaryType,
     setSalary,
     setContractType,
@@ -104,6 +106,8 @@ export function useEditMovementForm({
     setEmployeeType(newV.employment_type || newV.employee_type || employee.employment_type || "FULL-TIME");
     setEmployeeLevel(newV.employee_level || newV.level || (employee as any).employee_level || (employee as any).level || "");
     setSupervisor(newV.supervisor || newV.line_manager || employee.line_manager || "");
+    setHeadOfDepartment(newV.head_of_department || employee.head_of_department || "");
+    setHeadOfDepartmentId(newV.head_of_department_id || employee.head_of_department_id || "");
     setSalaryType(newV.salary_type || (employee as any).contract_rate_type || "Gross");
 
     const rawSal =
@@ -116,7 +120,7 @@ export function useEditMovementForm({
     const salaryAfter = newV.salary_after_probation ?? newV.salary_after_contract ?? employee.contract_rate_after;
     setSalaryAfterProbation(salaryAfter != null ? String(salaryAfter) : "");
     setRemark(movement?.remarks || employee.contract_remark || "");
-  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setSalaryType, setSalary, setRemark, setContractType, setSalaryAfterProbation]);
+  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setRemark, setContractType, setSalaryAfterProbation]);
 
   const supervisorOptions = useMemo(() => {
     return allEmployees.filter((e) => e.id !== employee.id);
@@ -141,6 +145,8 @@ export function useEditMovementForm({
         employeeType: fields.employeeType,
         employeeLevel: fields.employeeLevel,
         supervisor: fields.supervisor,
+        headOfDepartment: fields.headOfDepartment,
+        headOfDepartmentId: fields.headOfDepartmentId,
         salaryType: fields.salaryType,
         salary: fields.salary ? Number(fields.salary) : null,
         salaryFreq: "Monthly",

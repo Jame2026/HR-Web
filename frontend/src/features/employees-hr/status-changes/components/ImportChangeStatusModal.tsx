@@ -117,7 +117,7 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
               <i className="ri-upload-cloud-2-line text-lg" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-foreground">{$ui("Import Employee Change Statuses")}</h2>
+              <h2 className="text-sm font-semibold text-foreground">{$ui("Import Employee Change Status")}</h2>
               <p className="text-[11px] text-muted-foreground">{$ui("Upload spreadsheet (.xlsx, .csv). Existing records are automatically skipped.")}</p>
             </div>
           </div>

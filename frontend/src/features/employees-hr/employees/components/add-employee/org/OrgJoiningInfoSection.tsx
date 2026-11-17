@@ -197,7 +197,7 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
           </div>
         </div>
 
-        {/* 9 & 10. Supervisor & Head of Department */}
+        {/* 9 & 10. Supervisor & Head of Div. / Depart. */}
         <OrgLeadershipFields
           form={form}
           onChange={onChange}

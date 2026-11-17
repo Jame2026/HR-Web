@@ -87,7 +87,12 @@ router.get('/job-statuses', referenceController.getJobStatuses);
 router.post('/job-statuses', referenceController.createJobStatus);
 router.put('/job-statuses/:id', referenceController.updateJobStatus);
 router.delete('/job-statuses/:id', referenceController.deleteJobStatus);
-router.get('/divisions', cacheResponse({ ttlSeconds: 43200, isPrivate: false }), referenceController.getDivisions);
+router.get('/divisions', cacheResponse({
+  ttlSeconds: 43200,
+  cdnTtlSeconds: 0,
+  staleWhileRevalidateSeconds: 0,
+  isPrivate: true,
+}), referenceController.getDivisions);
 
 // 3. Holidays & Leave Types (Cached 24h)
 router.get('/leave-types', cacheResponse({ ttlSeconds: 86400, isPrivate: false }), referenceController.getLeaveTypes);

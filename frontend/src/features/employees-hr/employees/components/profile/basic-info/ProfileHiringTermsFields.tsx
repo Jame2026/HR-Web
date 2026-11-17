@@ -3,6 +3,7 @@ import { memo, useMemo } from "react";
 import type { BasicInfoSectionProps } from "./types";
 import { formatDMY } from "../../../dateUtils";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { getCurrentDmyDatePlaceholder } from "@/components/common/datePlaceholders";
 import {
   getContractPeriodMonths,
   calculateContractEndDate,
@@ -38,12 +39,12 @@ export const ProfileHiringTermsFields = memo(function ProfileHiringTermsFields({
     if (form.contract_type) {
       const lower = form.contract_type.toLowerCase().trim();
       if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
-        return "Continuous (UDC)";
+        return getCurrentDmyDatePlaceholder();
       }
     }
     if (predictedEndDmy) return predictedEndDmy;
     if (effectiveStartDate) return formatIsoToDmy(effectiveStartDate);
-    return "31/12/2026";
+    return getCurrentDmyDatePlaceholder();
   }, [form.contract_type, predictedEndDmy, effectiveStartDate]);
 
   const handleContractTypeChange = (val: string) => {

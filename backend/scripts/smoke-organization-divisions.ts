@@ -72,6 +72,7 @@ try {
     check('branch role cannot update a division', (await call('PUT', `/${id}`, tokens.branch, { status: 'disabled' })).status === 403);
     check('company-wide role can update a division', (await call('PUT', `/${id}`, tokens.global, { status: 'disabled' })).body.data?.status === 'disabled');
     check('company-wide role can soft-delete a division', (await call('DELETE', `/${id}`, tokens.global)).status === 200 && Boolean((await prisma.divisions.findUnique({ where: { id } }))?.deleted_at));
+    check('repeated division deletion is idempotent', (await call('DELETE', `/${id}`, tokens.global)).status === 200);
     check('deleted divisions cannot be updated', (await call('PUT', `/${id}`, tokens.global, { status: 'active' })).status === 404);
     check('writes are audited', await prisma.audit_logs.count({ where: { entity_type: 'division', entity_id: id } }) === 3);
   }

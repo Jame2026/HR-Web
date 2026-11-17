@@ -3,30 +3,39 @@ import React, { useId, type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { HeadOfDivisionDepartmentSelect } from "../../HeadOfDivisionDepartmentSelect";
 
 interface Props {
   supervisor: string;
-  setSupervisor: (v: string) => void;
+  setSupervisor: (value: string) => void;
+  headOfDepartment: string;
+  headOfDepartmentId: string;
+  setHeadOfDepartment: (value: string) => void;
+  setHeadOfDepartmentId: (value: string) => void;
   isSupervisorDropdownOpen: boolean;
-  setIsSupervisorDropdownOpen: (v: boolean) => void;
+  setIsSupervisorDropdownOpen: (value: boolean) => void;
   supervisorDropdownRef: RefObject<HTMLDivElement | null>;
   supervisorOptions: any[];
   salaryType: string;
-  setSalaryType: (v: string) => void;
+  setSalaryType: (value: string) => void;
   salary: string;
-  setSalary: (v: string) => void;
+  setSalary: (value: string) => void;
   contractType: string;
-  setContractType: (v: string) => void;
+  setContractType: (value: string) => void;
   contractTypes: string[];
   salaryAfterProbation: string;
-  setSalaryAfterProbation: (v: string) => void;
+  setSalaryAfterProbation: (value: string) => void;
   remark: string;
-  setRemark: (v: string) => void;
+  setRemark: (value: string) => void;
 }
 
 export const ChangeStatusCompFields: React.FC<Props> = ({
   supervisor,
   setSupervisor,
+  headOfDepartment,
+  headOfDepartmentId,
+  setHeadOfDepartment,
+  setHeadOfDepartmentId,
   isSupervisorDropdownOpen,
   setIsSupervisorDropdownOpen,
   supervisorDropdownRef,
@@ -44,7 +53,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   const fieldId = useId();
   return (
     <>
-      {/* Supervisor Name */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Supervisor Name")}</label>
         <div className="md:col-span-9 relative" ref={supervisorDropdownRef}>
@@ -52,8 +60,8 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             <input
               type="text"
               value={supervisor}
-              onChange={(e) => {
-                setSupervisor(e.target.value);
+              onChange={(event) => {
+                setSupervisor(event.target.value);
                 setIsSupervisorDropdownOpen(true);
               }}
               onFocus={() => setIsSupervisorDropdownOpen(true)}
@@ -78,16 +86,16 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
           {isSupervisorDropdownOpen && (
             <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-border rounded-md shadow-xl max-h-48 overflow-y-auto z-30 py-1">
               {supervisorOptions
-                .filter((s) => {
-                  const q = supervisor.trim().toLowerCase();
-                  if (!q) return true;
-                  return formatKhmerFullName(s).toLowerCase().includes(q);
+                .filter((option) => {
+                  const query = supervisor.trim().toLowerCase();
+                  if (!query) return true;
+                  return formatKhmerFullName(option).toLowerCase().includes(query);
                 })
-                .map((s) => {
-                  const fullName = formatKhmerFullName(s);
+                .map((option) => {
+                  const fullName = formatKhmerFullName(option);
                   return (
                     <button
-                      key={s.id}
+                      key={option.id}
                       type="button"
                       onClick={() => {
                         setSupervisor(fullName);
@@ -96,12 +104,27 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
                       className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-accent cursor-pointer flex items-center justify-between"
                     >
                       <span>{fullName}</span>
-                      <span className="text-[10px] text-muted-foreground">{s.role || s.department || ""}</span>
+                      <span className="text-[10px] text-muted-foreground">{option.role || option.department || ""}</span>
                     </button>
                   );
                 })}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+        <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Head of Div. / Depart.")}</label>
+        <div className="md:col-span-9">
+          <HeadOfDivisionDepartmentSelect
+            name={headOfDepartment}
+            headId={headOfDepartmentId}
+            managers={supervisorOptions}
+            onChange={(name, headId) => {
+              setHeadOfDepartment(name);
+              setHeadOfDepartmentId(headId);
+            }}
+          />
         </div>
       </div>
 
@@ -119,7 +142,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Salary Type & Rate */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Salary Type")}<span className="text-rose-500">*</span>
         </label>
@@ -135,7 +157,7 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             step="any"
             min="0"
             value={salary}
-            onChange={(e) => setSalary(e.target.value)}
+            onChange={(event) => setSalary(event.target.value)}
             placeholder={$ui("Salary Rate ($)")}
             className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />
@@ -151,21 +173,20 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             min="0"
             step="0.01"
             value={salaryAfterProbation}
-            onChange={(e) => setSalaryAfterProbation(e.target.value)}
+            onChange={(event) => setSalaryAfterProbation(event.target.value)}
             placeholder={$ui("Salary After Probation ($)")}
             className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />
         </div>
       </div>
 
-      {/* Remark */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2 pt-1.5">{$ui("Remark")}</label>
         <div className="md:col-span-9">
           <textarea
             rows={2}
             value={remark}
-            onChange={(e) => setRemark(e.target.value)}
+            onChange={(event) => setRemark(event.target.value)}
             placeholder={$ui("Remark")}
             className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />

@@ -3,6 +3,7 @@ import { memo, useEffect, useMemo, useCallback } from "react";
 import type { EmployeeFormState } from "../../../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { getCurrentDmyDatePlaceholder } from "@/components/common/datePlaceholders";
 import {
   getContractPeriodMonths,
   calculateContractEndDate,
@@ -54,7 +55,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
     if (form.contract_type) {
       const lower = form.contract_type.toLowerCase().trim();
       if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
-        return "Continuous (UDC)";
+        return getCurrentDmyDatePlaceholder();
       }
     }
     if (predictedEndDmy) {
@@ -63,7 +64,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
     if (effectiveStartDate) {
       return formatIsoToDmy(effectiveStartDate);
     }
-    return "31/12/2026";
+    return getCurrentDmyDatePlaceholder();
   }, [form.contract_type, predictedEndDmy, effectiveStartDate]);
 
   // Auto-populate contract_end_date if contract_type has period and effectiveStartDate exists but end date is empty
@@ -177,9 +178,9 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
           </div>
         </div>
 
-        {/* 3. Contract End Date */}
+        {/* 3. End Date */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Contract End Date")}<span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("End Date")}<span className="text-rose-500">*</span>
           </label>
           <div className="sm:col-span-2">
             <DatePickerDMY

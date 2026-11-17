@@ -11,6 +11,8 @@ export function useChangeStatusFields() {
   const [employeeType, setEmployeeType] = useState<string>("FULL-TIME");
   const [employeeLevel, setEmployeeLevel] = useState<string>("");
   const [supervisor, setSupervisor] = useState<string>("");
+  const [headOfDepartment, setHeadOfDepartment] = useState<string>("");
+  const [headOfDepartmentId, setHeadOfDepartmentId] = useState<string>("");
   const [isSupervisorDropdownOpen, setIsSupervisorDropdownOpen] = useState<boolean>(false);
   const [salaryType, setSalaryType] = useState<string>("Gross");
   const [salary, setSalary] = useState<string>("");
@@ -42,6 +44,8 @@ export function useChangeStatusFields() {
     setEmployeeType("FULL-TIME");
     setEmployeeLevel("");
     setSupervisor("");
+    setHeadOfDepartment("");
+    setHeadOfDepartmentId("");
     setSalaryType("Gross");
     setSalary("");
     setContractType("");
@@ -61,6 +65,8 @@ export function useChangeStatusFields() {
     employeeType, setEmployeeType,
     employeeLevel, setEmployeeLevel,
     supervisor, setSupervisor,
+    headOfDepartment, setHeadOfDepartment,
+    headOfDepartmentId, setHeadOfDepartmentId,
     isSupervisorDropdownOpen, setIsSupervisorDropdownOpen,
     supervisorDropdownRef,
     salaryType, setSalaryType,

@@ -1,14 +1,17 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
 import { EXIT_TYPE_CONFIG, EXIT_TYPE_ORDER, REASON_TYPE_CONFIG, REASON_TYPE_ORDER } from "../constants";
 
 interface ExitFilterBarProps {
   searchQuery: string;
-  setSearchQuery: (v: string) => void;
+  setSearchQuery: (value: string) => void;
   filterExitType: string;
-  setFilterExitType: (v: string) => void;
+  setFilterExitType: (value: string) => void;
   filterReasonType?: string;
-  setFilterReasonType?: (v: string) => void;
+  setFilterReasonType?: (value: string) => void;
   showSalary: boolean;
   onToggleSalary: () => void;
   onExportXLSX?: () => void;
@@ -29,100 +32,70 @@ export const ExitFilterBar = memo(function ExitFilterBar({
 }: ExitFilterBarProps) {
   const $ui = useAppUiText();
   const [showExport, setShowExport] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
+  const hasFilters = Boolean(searchQuery || filterReasonType !== "all" || filterExitType !== "all");
+
+  useEffect(() => {
+    if (!showExport) return;
+    const closeMenu = (event: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(event.target as Node)) setShowExport(false);
+    };
+    document.addEventListener("mousedown", closeMenu);
+    return () => document.removeEventListener("mousedown", closeMenu);
+  }, [showExport]);
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setFilterExitType("all");
+    setFilterReasonType?.("all");
+  };
 
   return (
-    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 mb-3">
-      {/* Left: Search input with Blue Search button */}
-      <div className="flex items-center w-full md:w-72">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            placeholder={$ui("Search...")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white border border-r-0 border-input rounded-l focus:outline-none focus:border-primary dark:text-slate-100"
-          />
-        </div>
-        <button
-          type="button"
-          title={$ui("Search")}
-          className="px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground border border-primary rounded-r flex items-center justify-center cursor-pointer transition-colors"
-        >
-          <i className="ri-search-line text-xs" />
-        </button>
-      </div>
-
-      {/* Right: Pill Filters matching screenshot */}
-      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-        {/* Export / Import Button */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowExport(!showExport)}
-            className="px-2.5 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-          >
-            <i className="ri-download-2-line text-xs" />
-            <span>{$ui("Export")}</span>
-            <i className="ri-arrow-down-s-line text-[10px] text-muted-foreground" />
-          </button>
+    <FilterToolbar
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchAriaLabel={$ui("Search exits")}
+      searchPlaceholder={$ui("Search exits...")}
+      actions={onExportXLSX ? (
+        <div className="relative" ref={exportRef}>
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowExport((open) => !open)} aria-expanded={showExport} aria-controls="exit-export-menu">
+            <AppIcon className="ri-download-2-line size-4" />
+            {$ui("Export")}
+            <i className={`ri-arrow-down-s-line text-xs transition-transform ${showExport ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
           {showExport && (
-            <div className="absolute right-0 top-7 w-36 bg-white border border-border rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-              {onExportXLSX && (
-                <button
-                  type="button"
-                  onClick={() => { setShowExport(false); onExportXLSX(); }}
-                  className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer"
-                >
-                  <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-                  <span>{$ui("Excel (.xlsx)")}</span>
-                </button>
-              )}
-
+            <div id="exit-export-menu" className="absolute right-0 top-full z-50 mt-2 w-40 rounded-md border border-border bg-popover p-1 shadow-lg animate-in fade-in zoom-in-95 duration-100">
+              <button
+                type="button"
+                onClick={() => { setShowExport(false); onExportXLSX(); }}
+                className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
+                <span>{$ui("Excel (.xlsx)")}</span>
+              </button>
             </div>
           )}
         </div>
-
-        {/* Reason Type Filter */}
+      ) : null}
+      quickFilters={<>
         {setFilterReasonType && (
-          <select
-            value={filterReasonType}
-            onChange={(e) => setFilterReasonType(e.target.value)}
-            className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
-          >
+          <select aria-label={$ui("Reason Type")} value={filterReasonType} onChange={(event) => setFilterReasonType(event.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <option value="all">{$ui("Reason Type")}</option>
-            {REASON_TYPE_ORDER.map((r) => (
-              <option key={r} value={r}>{REASON_TYPE_CONFIG[r]?.label || r}</option>
-            ))}
+            {REASON_TYPE_ORDER.map((reason) => <option key={reason} value={reason}>{REASON_TYPE_CONFIG[reason]?.label || reason}</option>)}
           </select>
         )}
-
-        {/* Exit Type Filter */}
-        <select
-          value={filterExitType}
-          onChange={(e) => setFilterExitType(e.target.value)}
-          className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
-        >
+        <select aria-label={$ui("Exit Type")} value={filterExitType} onChange={(event) => setFilterExitType(event.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <option value="all">{$ui("Exit Type")}</option>
           {exitTypeOptions.length > 0
-            ? exitTypeOptions.map((t) => <option key={t.id || t.name} value={t.name}>{t.name}</option>)
-            : EXIT_TYPE_ORDER.map((t) => <option key={t} value={t}>{EXIT_TYPE_CONFIG[t]?.label || t}</option>)}
+            ? exitTypeOptions.map((type) => <option key={type.id || type.name} value={type.name}>{type.name}</option>)
+            : EXIT_TYPE_ORDER.map((type) => <option key={type} value={type}>{EXIT_TYPE_CONFIG[type]?.label || type}</option>)}
         </select>
-
-        {/* Show Salary Toggle Pill */}
-        <button
-          type="button"
-          onClick={onToggleSalary}
-          className={`px-3 py-1 text-xs border rounded-full transition-colors cursor-pointer shadow-2xs flex items-center gap-1.5 ${
-            showSalary
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-white border-input text-foreground hover:bg-accent"
-          }`}
-        >
-          <i className={showSalary ? "ri-eye-line text-xs" : "ri-eye-off-line text-xs"} />
-          <span>{$ui("Show Salary")}</span>
-        </button>
-      </div>
-    </div>
+        <Button type="button" variant="ghost" size="sm" onClick={onToggleSalary} aria-pressed={showSalary}>
+          <i className={showSalary ? "ri-eye-line text-sm" : "ri-eye-off-line text-sm"} aria-hidden="true" />
+          {$ui(showSalary ? "Hide Salary" : "Show Salary")}
+        </Button>
+        {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{$ui("Clear Filters")}</Button>}
+      </>}
+    />
   );
 });
-

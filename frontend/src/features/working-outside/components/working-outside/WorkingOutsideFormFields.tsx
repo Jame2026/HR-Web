@@ -118,13 +118,13 @@ export const WorkingOutsideFormFields: React.FC<WorkingOutsideFormFieldsProps> =
         <div className={row}>
           <label className={label}>{$ui("Start Date")}</label>
           <div className={control}>
-            <DatePickerDMY value={startDate} onChange={setStartDate} placeholder={$ui("Select Start Date")} />
+            <DatePickerDMY value={startDate} onChange={setStartDate} />
           </div>
         </div>
         <div className={row}>
           <label className={label}>{$ui("Due Date")}</label>
           <div className={control}>
-            <DatePickerDMY value={dueDate} onChange={setDueDate} placeholder={$ui("Select Due Date")} />
+            <DatePickerDMY value={dueDate} onChange={setDueDate} />
           </div>
         </div>
 

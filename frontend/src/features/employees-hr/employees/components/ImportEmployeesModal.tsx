@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import type { ImportEmployeesModalProps, ParsedEmployeeRow, ColumnMappingState } from "./import/types";
 import { downloadEmployeeTemplate, scanSpreadsheetFile, transformRowsWithMapping } from "./import/excelUtils";
@@ -121,9 +122,9 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
 
   const validCount = parsedRows.filter((r) => r.isValid).length;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div role="dialog" aria-modal="true" aria-label={$ui("Import Employees")} className="bg-white rounded-2xl max-w-7xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-border overflow-hidden text-xs">
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-xs animate-in fade-in duration-150 sm:p-4">
+      <div role="dialog" aria-modal="true" aria-label={$ui("Import Employees")} className="bg-white rounded-2xl max-w-7xl w-full max-h-[94dvh] flex flex-col shadow-2xl border border-border overflow-hidden text-xs">
         {/* Header */}
         <div className="px-6 py-5 border-b border-border flex flex-wrap gap-3 items-center justify-between bg-white">
           <div className="flex items-center gap-2.5">
@@ -269,6 +270,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
         onClose={() => setEditingRow(null)}
         onSaveRow={handleSaveEditedRow}
       />
-    </div>
+    </div>,
+    document.body
   );
 });

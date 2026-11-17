@@ -122,7 +122,13 @@ router.delete('/divisions/:id', async (req, res, next) => {
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
-    await organizationDataService.softDeleteWithAudit('divisions', id, 'Division not found', organizationAudit(req, 'division', 'Deleted division'));
+    await organizationDataService.softDeleteWithAudit(
+      'divisions',
+      id,
+      'Division not found',
+      organizationAudit(req, 'division', 'Deleted division'),
+      { idempotent: true },
+    );
     invalidate();
     return res.json({ success: true, data: { id } });
   } catch (error) { next(error); }

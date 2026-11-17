@@ -2,6 +2,7 @@ import { cleanKey, parseExcelDate, parseSalary } from "./fieldNormalizer";
 import type { ImportColumn } from "./spreadsheetScanner";
 import { fullFormFieldKey } from "./fullFormColumns";
 import type { ColumnMappingState } from "./types";
+import { splitGroupedRecordValue } from "../../exports/employeeFormXlsxRecords";
 
 export function importCellText(value: unknown): string {
   const text = String(value ?? "").trim();
@@ -17,6 +18,18 @@ export function fullFormValue(row: Record<string, unknown>, section: string, lab
 
 export const importBoolean = (value: string) => /^(true|yes|1|tick|✓|resident)$/i.test(value.trim());
 
+function convertRecordValue(key: string, rawValue: string, section: string, errors: string[]): unknown {
+  const value = importCellText(rawValue);
+  if (/^(date_of_birth|expiration_date|start_date|end_date)$/.test(key)) {
+    const date = parseExcelDate(value);
+    if (value && !date) errors.push(`Invalid date in ${section}: ${key}`);
+    return date || "";
+  }
+  if (key === "tax_filing") return importBoolean(value);
+  if (key === "rate") return value ? parseSalary(value) : "";
+  return value;
+}
+
 const records = [
   { key: "bank_accounts", section: "Employee Bank Account", fields: { payment_method: "Disbursement Bank", account_number: "Bank Account Number" } },
   { key: "identifications", section: "Identification Info", fields: { identification_type: "Identification Type", identification_number: "National ID / Passport", expiration_date: "Expiration Date" } },
@@ -30,17 +43,11 @@ const records = [
 
 export function fullFormRecords(rows: Record<string, unknown>[], errors: string[], mapping?: ColumnMappingState): Record<string, unknown> {
   return Object.fromEntries(records.map(definition => [definition.key, rows.flatMap(row => {
-    const entries = Object.entries(definition.fields).map(([key, label]) => [key, fullFormValue(row, definition.section, label, mapping)]);
-    if (!entries.some(([, value]) => value !== "")) return [];
-    return [Object.fromEntries(entries.map(([key, value]) => {
-      if (/^(date_of_birth|expiration_date|start_date|end_date)$/.test(key)) {
-        const date = parseExcelDate(value);
-        if (value && !date) errors.push(`Invalid date in ${definition.section}: ${key}`);
-        return [key, date || ""];
-      }
-      if (key === "tax_filing") return [key, importBoolean(value)];
-      if (key === "rate") return [key, value ? parseSalary(value) : ""];
-      return [key, value];
-    }))];
+    const entries = Object.entries(definition.fields).map(([key, label]) => [key, splitGroupedRecordValue(fullFormValue(row, definition.section, label, mapping))] as const);
+    const count = Math.max(1, ...entries.map(([, values]) => values.length));
+    return Array.from({ length: count }, (_, index) => index).flatMap(index => {
+      if (!entries.some(([, values]) => importCellText(values[index] || "") !== "")) return [];
+      return [Object.fromEntries(entries.map(([key, values]) => [key, convertRecordValue(key, values[index] || "", definition.section, errors)]))];
+    });
   })]));
 }

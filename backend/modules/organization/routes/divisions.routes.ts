@@ -83,7 +83,11 @@ router.delete('/divisions/:id', asyncHandler(async (req, res) => {
         updated_at: new Date(),
       },
     });
-    if (!result.count) throw new NotFoundError('Division not found');
+    if (!result.count) {
+      const alreadyExists = await tx.divisions.findUnique({ where: { id }, select: { id: true } });
+      if (alreadyExists) return;
+      throw new NotFoundError('Division not found');
+    }
     await writeOrganizationAudit(tx, req, {
       action: 'deleted',
       entityType: 'division',

@@ -84,7 +84,7 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
               className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
             >
               <i className="ri-delete-bin-line text-sm text-muted-foreground shrink-0" />
-              <span>{$ui("Delete this Change Statuses")}</span>
+              <span>{$ui("Delete this Change Status")}</span>
             </button>
           )}
         </div>

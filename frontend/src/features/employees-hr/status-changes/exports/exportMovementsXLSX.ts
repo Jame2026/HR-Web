@@ -106,7 +106,7 @@ export async function exportMovementsXLSX(movements: EmployeeMovement[]): Promis
   const XLSX = await getXLSX();
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Change Statuses");
-  XLSX.writeFile(wb, `employee_change_statuses_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, "Change Status");
+  XLSX.writeFile(wb, `employee_change_status_${new Date().toISOString().slice(0, 10)}.xlsx`);
   return true;
 }

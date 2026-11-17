@@ -39,7 +39,7 @@ export function useDivisions(branchId?: string) {
   const fetchDivisions = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.get<Division[]>("/reference/divisions");
+      const data = await api.get<Division[]>("/reference/divisions", { cache: "no-store" });
       setDivisions(data);
     } catch (err) {
       console.error("Error fetching divisions:", err);

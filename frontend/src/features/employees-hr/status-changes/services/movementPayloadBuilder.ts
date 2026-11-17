@@ -146,6 +146,8 @@ export function buildMovementChanges(
   if (form.employee_type) { next.employment_type = form.employee_type; employeeUpdates.employment_type = form.employee_type; }
   if (form.employee_level) { next.employee_level = form.employee_level; employeeUpdates.employee_level = form.employee_level; }
   if (form.supervisor) { next.supervisor = form.supervisor; employeeUpdates.line_manager = form.supervisor; }
+  if (form.head_of_department) { next.head_of_department = form.head_of_department; employeeUpdates.head_of_department = form.head_of_department; }
+  if (form.head_of_department_id) { next.head_of_department_id = form.head_of_department_id; employeeUpdates.head_of_department_id = form.head_of_department_id; }
   if (form.salary != null) {
     next.new_salary = form.salary;
     next.salary = form.salary;

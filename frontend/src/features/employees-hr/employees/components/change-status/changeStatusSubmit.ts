@@ -16,6 +16,8 @@ interface SubmitParams {
   employeeType: string;
   employeeLevel: string;
   supervisor: string;
+  headOfDepartment?: string;
+  headOfDepartmentId?: string;
   salaryType: string;
   salary: string;
   contractType: string;
@@ -40,6 +42,8 @@ export async function submitChangeStatus({
   employeeType,
   employeeLevel,
   supervisor,
+  headOfDepartment,
+  headOfDepartmentId,
   salaryType,
   salary,
   contractType,
@@ -91,6 +95,8 @@ export async function submitChangeStatus({
     employee_type: employeeType,
     employee_level: employeeLevel || undefined,
     supervisor: supervisor || undefined,
+    head_of_department: headOfDepartment || undefined,
+    head_of_department_id: headOfDepartmentId || undefined,
     salary: salary ? parseFloat(salary) : undefined,
     new_salary: salary ? parseFloat(salary) : undefined,
     salary_type: salaryType,

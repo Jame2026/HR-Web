@@ -152,7 +152,6 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                   <DatePickerDMY
                     value={customFrom}
                     onChange={setCustomFrom}
-                    placeholder="DD/MM/YYYY"
                   />
                 </div>
                 <div>
@@ -160,7 +159,6 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                   <DatePickerDMY
                     value={customTo}
                     onChange={setCustomTo}
-                    placeholder="DD/MM/YYYY"
                   />
                 </div>
               </div>

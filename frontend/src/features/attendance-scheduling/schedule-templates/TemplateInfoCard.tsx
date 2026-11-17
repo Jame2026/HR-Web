@@ -4,6 +4,8 @@ import { useBranchScope } from "@/context/BranchContext";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import type { ScheduleTemplateDayAssignment } from "./types";
 
+type EditableScheduleTotal = number | "";
+
 interface TemplateInfoCardProps {
   title: string;
   setTitle: (v: string) => void;
@@ -12,6 +14,11 @@ interface TemplateInfoCardProps {
   setSiteId: (id: string) => void;
   days: ScheduleTemplateDayAssignment;
   setDays: React.Dispatch<React.SetStateAction<ScheduleTemplateDayAssignment>>;
+  dayOffWeekend: EditableScheduleTotal;
+  setDayOffWeekend: (value: EditableScheduleTotal) => void;
+  workingDays: EditableScheduleTotal;
+  setWorkingDays: (value: EditableScheduleTotal) => void;
+  onResetTotals: () => void;
   remark: string;
   setRemark: (v: string) => void;
   availableShifts: ManagedShift[];
@@ -37,6 +44,11 @@ export const TemplateInfoCard = memo(function TemplateInfoCard({
   setSiteId,
   days,
   setDays,
+  dayOffWeekend,
+  setDayOffWeekend,
+  workingDays,
+  setWorkingDays,
+  onResetTotals,
   remark,
   setRemark,
   availableShifts,
@@ -138,6 +150,53 @@ export const TemplateInfoCard = memo(function TemplateInfoCard({
               </div>
             );
           })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-3.5">
+          <div>
+            <label htmlFor="schedule-day-off-weekend" className="block text-xs font-bold text-foreground mb-1.5">
+              {$ui("Day Off/Weekend")} <span className="text-rose-500">*</span>
+            </label>
+            <input
+              id="schedule-day-off-weekend"
+              type="number"
+              min="0"
+              step="0.5"
+              required
+              value={dayOffWeekend}
+              onChange={(e) => setDayOffWeekend(e.target.value === "" ? "" : Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-bold text-center text-foreground focus:outline-none focus:border-primary shadow-2xs"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="schedule-working-days" className="block text-xs font-bold text-foreground mb-1.5">
+              {$ui("Working Days")} <span className="text-rose-500">*</span>
+            </label>
+            <input
+              id="schedule-working-days"
+              type="number"
+              min="0"
+              step="0.5"
+              required
+              value={workingDays}
+              onChange={(e) => setWorkingDays(e.target.value === "" ? "" : Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-bold text-center text-foreground focus:outline-none focus:border-primary shadow-2xs"
+            />
+          </div>
+
+          <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-border pt-3">
+            <p className="text-[11px] text-muted-foreground">
+              {$ui("Enter custom totals for this template. Half days such as 5.5 are supported.")}
+            </p>
+            <button
+              type="button"
+              onClick={onResetTotals}
+              className="text-[11px] font-bold text-primary hover:underline cursor-pointer self-start sm:self-auto"
+            >
+              {$ui("Reset from weekly schedule")}
+            </button>
+          </div>
         </div>
 
         <div>

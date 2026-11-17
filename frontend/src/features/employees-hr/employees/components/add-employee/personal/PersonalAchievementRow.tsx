@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo, useRef } from "react";
+import { getCurrentYearPlaceholder } from "@/components/common/datePlaceholders";
 import type { EmployeeAchievementItem } from "../../../types";
 
 interface Props {
@@ -49,7 +50,7 @@ export const PersonalAchievementRow = memo(function PersonalAchievementRow({
           type="number"
           value={ach.year_awarded}
           onChange={(e) => onUpdateField(idx, "year_awarded", e.target.value)}
-          placeholder={$ui("YYYY")}
+          placeholder={getCurrentYearPlaceholder()}
           className="w-full px-2 py-1 rounded-lg border border-border bg-white text-xs font-mono focus:outline-none focus:border-primary"
         />
       </HistoryField>

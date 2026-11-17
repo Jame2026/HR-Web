@@ -36,11 +36,11 @@ async function parse(bytes) {
   return { ...scan, mapping, rows: parser.transformRowsWithMapping(scan.rawRows, mapping) };
 }
 
-test("actual exported XLSX reads Khmer, inline strings, duplicate labels and continuation records without data loss", async () => {
+test("actual one-row XLSX reads Khmer, grouped records and duplicate labels without data loss", async () => {
   const result = await parse(exporter.buildEmployeeFormXlsx([source]));
-  assert.equal(result.headers.length, 107);
-  assert.equal(new Set(result.headers).size, 107);
-  assert.equal(result.rawRows.length, 2);
+  assert.equal(result.headers.length, 108);
+  assert.equal(new Set(result.headers).size, 108);
+  assert.equal(result.rawRows.length, 1);
   assert.equal(result.rows.length, 1);
   const row = result.rows[0];
   assert.equal(row.isValid, true, row.errors.join(", "));
@@ -65,6 +65,38 @@ test("actual exported XLSX reads Khmer, inline strings, duplicate labels and con
   assert.equal(row.employeeData.achievement_history[0].title, "Award title");
   assert.equal(row.employeeData.nssf_info.first_name_latin, "NSSF First");
   assert.equal(row.employeeData.bank_accounts[1].account_number, "000456");
+  assert.equal(row.bankName, "Test Bank");
+  assert.equal(row.bankAccountNumber, "000123");
+});
+
+test("grouped repeatable sections remain one employee through export and import", async () => {
+  const multi = {
+    ...source,
+    bank_accounts: [{ payment_method: "Bank 1", account_number: "001" }, { payment_method: "Bank 2", account_number: "002" }],
+    emergency_contacts: [
+      { contact_person: "Emergency 1", relationship: "Parent", phone_number: "201" },
+      { contact_person: "Emergency 2", relationship: "Sibling", phone_number: "202" },
+      { contact_person: "Emergency 3", relationship: "Friend", phone_number: "203" },
+    ],
+    family_members: [{ name: "Family 1" }, { name: "Family 2", relationship: "Mother" }],
+    education_history: [{ institue: "University, Phnom Penh" }, { institue: "School 2" }, { institue: "School 3" }, { institue: "School 4" }],
+    training_history: [{ institue: "Training 1" }, { institue: "Training 2" }],
+    employment_history: [{ company_name: "Company 1" }, { company_name: "Company 2" }],
+    achievement_history: [{ title: "Award 1" }, { title: "Award 2" }, { title: "Award 3" }],
+  };
+  const result = await parse(exporter.buildEmployeeFormXlsx([multi]));
+  assert.equal(result.rawRows.length, 1);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].employeeData.bank_accounts.length, 2);
+  assert.equal(result.rows[0].employeeData.emergency_contacts.length, 3);
+  assert.equal(result.rows[0].employeeData.family_members.length, 2);
+  assert.equal(result.rows[0].employeeData.family_members[0].relationship, "");
+  assert.equal(result.rows[0].employeeData.family_members[1].relationship, "Mother");
+  assert.equal(result.rows[0].employeeData.education_history.length, 4);
+  assert.equal(result.rows[0].employeeData.education_history[0].institue, "University, Phnom Penh");
+  assert.equal(result.rows[0].employeeData.training_history.length, 2);
+  assert.equal(result.rows[0].employeeData.employment_history.length, 2);
+  assert.equal(result.rows[0].employeeData.achievement_history.length, 3);
 });
 
 test("save payload preserves nested employee fields and payroll zeroes, with NSSF in hiring_info", async () => {
@@ -152,13 +184,13 @@ test("XML reader accepts shared rich text, empty cells, reordered attributes and
   assert.deepEqual(workbook.Sheets.Sheet1.data[0], ["Shared សាកល្បង", "", "ក & Latin", "0"]);
 });
 
-test("legacy 106-column full exports stay section-aware without a personal Title column", async () => {
+test("legacy 107-column full exports stay section-aware without a personal Title column", async () => {
   const workbook = await load("frontend/src/lib/xlsx-read.ts").read(exporter.buildEmployeeFormXlsx([source]));
   const grid = workbook.Sheets.Sheet1.data.map(row => [...row.slice(0, 2), ...row.slice(3)]);
   const book = utils.book_new();
   utils.book_append_sheet(book, utils.aoa_to_sheet(grid), "Legacy");
   const parsed = await parse(write(book));
-  assert.equal(parsed.headers.length, 106);
+  assert.equal(parsed.headers.length, 107);
   assert.equal(parsed.rows.length, 1);
   assert.equal(parsed.rows[0].isValid, true);
   assert.equal(parsed.rows[0].title, "");
@@ -177,11 +209,11 @@ test("masked pay and invalid calendar dates are not accepted as valid new employ
 });
 
 
-test("all 107 workbook columns have unique section-aware mapping controls", async () => {
+test("all 108 workbook columns have unique section-aware mapping controls", async () => {
   const result = await parse(exporter.buildEmployeeFormXlsx([source]));
   const { FULL_FORM_FIELDS } = load(base + "components/import/fullFormColumns.ts");
-  assert.equal(FULL_FORM_FIELDS.length, 107);
-  assert.equal(new Set(FULL_FORM_FIELDS.map(field => field.key)).size, 107);
+  assert.equal(FULL_FORM_FIELDS.length, 108);
+  assert.equal(new Set(FULL_FORM_FIELDS.map(field => field.key)).size, 108);
   assert.equal(new Set(FULL_FORM_FIELDS.map(field => field.category)).size, 17);
   assert.equal(FULL_FORM_FIELDS.filter(field => field.reference).length, 1);
   assert.deepEqual(new Set(Object.values(result.mapping)), new Set(result.headers));
@@ -189,7 +221,7 @@ test("all 107 workbook columns have unique section-aware mapping controls", asyn
   assert.equal(result.mapping.firstName, "EMPLOYEE INFO / First Name");
 });
 
-test("nested mapping changes and skips control all continuation rows and saved payload", async () => {
+test("nested mapping changes and skips control grouped records and saved payload", async () => {
   const result = await parse(exporter.buildEmployeeFormXlsx([source]));
   const { fullFormFieldKey: key } = load(base + "components/import/fullFormColumns.ts");
   const mapping = { ...result.mapping,

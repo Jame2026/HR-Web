@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { getCurrentIsoDatePlaceholder } from "@/components/common/datePlaceholders";
 
 interface EvaluationCandidateOfferDetailsProps {
   offerDepartment: string;
@@ -77,7 +78,7 @@ export const EvaluationCandidateOfferDetails = memo(function EvaluationCandidate
             value={onBoardDate}
             onChange={(e) => setOnBoardDate(e.target.value)}
             className="w-full px-3 py-1.5 bg-white border border-border rounded-sm text-xs font-semibold text-foreground"
-            placeholder={$ui("e.g. YYYY-MM-DD")}
+            placeholder={getCurrentIsoDatePlaceholder()}
           />
         </div>
         <div>

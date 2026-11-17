@@ -2,11 +2,13 @@ import type { EmployeeFormState } from "../../types";
 import type { ColumnMappingState, ParsedEmployeeRow } from "./types";
 import { normalizeGender, normalizeStatus, parseExcelDate, parseSalary } from "./fieldNormalizer";
 import { fullFormValue, fullFormRecords, importBoolean, importCellText } from "./fullFormRecords";
+import { splitGroupedRecordValue } from "../../exports/employeeFormXlsxRecords";
 
 function parseEmployee(rows: Record<string, unknown>[], mapping: ColumnMappingState): ParsedEmployeeRow {
   const row = rows[0];
   const errors: string[] = [];
   const get = (key: string) => importCellText(row[mapping[key]]);
+  const first = (key: string) => importCellText(splitGroupedRecordValue(get(key))[0]);
   const read = (section: string, label: string) => fullFormValue(row, section, label, mapping);
   const date = (value: string, label: string) => {
     const parsed = parseExcelDate(value);
@@ -58,11 +60,11 @@ function parseEmployee(rows: Record<string, unknown>[], mapping: ColumnMappingSt
   const basicSalary = amount(get("basicSalary"), "Salary");
   return {
     rowNumber: Number(row.__rowNumber), fullName, firstName, lastName, khName: get("khName"), employeeCode: get("employeeCode"), title: get("title"),
-    gender: normalizeGender(get("gender")), dob, maritalStatus: get("maritalStatus") || "Single", nationality: get("nationality"), nationalId: get("nationalId"), taxNumber: get("taxNumber"),
+    gender: normalizeGender(get("gender")), dob, maritalStatus: get("maritalStatus") || "Single", nationality: get("nationality"), nationalId: first("nationalId"), taxNumber: get("taxNumber"),
     buName: get("buName"), siteName: get("siteName"), department: get("department"), division: get("division"), position: get("position"), role: get("position"), reportsTo: get("reportsTo"),
     employmentType: get("employmentType"), employeeLevel: get("employeeLevel"), joinDate, contractType: get("contractType"), contractEndDate: date(get("contractEndDate"), "Contract End Date"), status: normalizeStatus(get("status")),
-    basicSalary, bankName: get("bankName"), bankAccountNumber: get("bankAccountNumber"), nssfNumber, payrollStructure: get("payrollStructure"),
-    email: get("email"), phone: get("phone"), currentAddress: get("currentAddress"), permanentAddress: get("permanentAddress"), emergencyContactName: get("emergencyContactName"), emergencyPhone: get("emergencyPhone"),
+    basicSalary, bankName: first("bankName"), bankAccountNumber: first("bankAccountNumber"), nssfNumber, payrollStructure: get("payrollStructure"),
+    email: get("email"), phone: get("phone"), currentAddress: get("currentAddress"), permanentAddress: get("permanentAddress"), emergencyContactName: first("emergencyContactName"), emergencyPhone: first("emergencyPhone"),
     employeeData: extras as Partial<EmployeeFormState>, isValid: errors.length === 0, errors,
   };
 }
@@ -72,11 +74,13 @@ export function parseFullFormRows(rawRows: Record<string, unknown>[], mapping: C
   let previous = "";
   for (const row of rawRows) {
     const numberColumn = (row.__columns as { key: string; label: string }[]).find(column => column.label === "No.")?.key || "";
-    const identity = `${row[numberColumn] ?? ""}|${row[mapping.employeeCode] ?? ""}|${row[mapping.fullName] ?? ""}`;
+    const identityValues = [row[numberColumn], row[mapping.employeeCode], row[mapping.fullName]];
+    const identity = identityValues.map(value => value ?? "").join("|");
+    const blankIdentity = identityValues.every(value => value == null || String(value).trim() === "");
     const continuation = !row[mapping.firstName] && !row[mapping.lastName] && !row[mapping.joinDate];
-    if (groups.length && identity === previous && continuation) groups[groups.length - 1].push(row);
+    if (groups.length && continuation && (blankIdentity || identity === previous)) groups[groups.length - 1].push(row);
     else groups.push([row]);
-    previous = identity;
+    if (!blankIdentity) previous = identity;
   }
   return groups.map(rows => parseEmployee(rows, mapping));
 }

@@ -129,7 +129,6 @@ export const MissionInfoFields = memo(function MissionInfoFields({
             required
             value={fromDate}
             onChange={setFromDate}
-            placeholder="DD/MM/YYYY"
             className="w-full px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500 font-normal tracking-normal pr-9"
           />
         </div>
@@ -144,7 +143,6 @@ export const MissionInfoFields = memo(function MissionInfoFields({
             required
             value={toDate}
             onChange={setToDate}
-            placeholder="DD/MM/YYYY"
             className="w-full px-3 py-2 bg-white border border-border rounded-md text-xs focus:outline-none focus:border-sky-500 font-normal tracking-normal pr-9"
           />
         </div>

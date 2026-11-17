@@ -31,11 +31,25 @@ export class OrganizationDataService {
     });
   }
 
-  softDeleteWithAudit(entity: string, id: string, notFound: string, audit: { actorName: string; actorRole: string; entityType: string; description: string }) {
+  softDeleteWithAudit(
+    entity: string,
+    id: string,
+    notFound: string,
+    audit: { actorName: string; actorRole: string; entityType: string; description: string },
+    options: { idempotent?: boolean } = {},
+  ) {
     return prisma.$transaction(async (tx) => {
-      const result = await (tx as unknown as Record<string, any>)[entity].updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
-      if (!result.count) throw new NotFoundError(notFound);
+      const delegate = (tx as unknown as Record<string, any>)[entity];
+      const result = await delegate.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+      if (!result.count) {
+        const alreadyExists = options.idempotent
+          ? await delegate.findUnique({ where: { id }, select: { id: true } })
+          : null;
+        if (alreadyExists) return false;
+        throw new NotFoundError(notFound);
+      }
       await tx.audit_logs.create({ data: { module: 'branches', action: 'deleted', entity_type: audit.entityType, entity_id: id, actor_name: audit.actorName, actor_role: audit.actorRole, description: audit.description } });
+      return true;
     });
   }
 

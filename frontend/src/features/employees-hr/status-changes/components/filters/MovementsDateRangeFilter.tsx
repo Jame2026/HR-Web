@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
+import { getCurrentDmyDatePlaceholder } from "@/components/common/datePlaceholders";
 import { MovementsCalendarView } from "./MovementsCalendarView";
 import { PRESETS, formatDisplayDate, getPresetDates } from "./dateRangeUtils";
 
@@ -17,6 +18,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
   const [activePreset, setActivePreset] = useState("all");
   const [startDate, setStartDate] = useState("2024-01-01");
   const [endDate, setEndDate] = useState("2026-12-31");
+  const currentDatePlaceholder = getCurrentDmyDatePlaceholder();
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
                 pattern="[0-9/]*"
                 value={formatDisplayDate(startDate)}
                 onChange={(e) => setStartDate(e.target.value)}
-                placeholder="DD/MM/YYYY"
+                placeholder={currentDatePlaceholder}
                 className="w-full text-xs text-foreground focus:outline-none"
               />
             </div>
@@ -128,7 +130,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
                 pattern="[0-9/]*"
                 value={formatDisplayDate(endDate)}
                 onChange={(e) => setEndDate(e.target.value)}
-                placeholder="DD/MM/YYYY"
+                placeholder={currentDatePlaceholder}
                 className="w-full text-xs text-foreground focus:outline-none"
               />
             </div>

@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ScheduleTemplate } from "./types";
+import { resolveScheduleTemplateTotals } from "./scheduleTemplateTotals";
 
 interface Props {
   item: ScheduleTemplate;
@@ -36,10 +37,7 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
   const $ui = useAppUiText();
   const isMenuOpen = actionMenuId === item.id;
 
-  const dayOffCount = DAYS_HEADER.filter(
-    (d) => (item.days[d.key] || "OFF").toUpperCase() === "OFF"
-  ).length;
-  const workingDayCount = DAYS_HEADER.length - dayOffCount;
+  const { dayOffWeekend, workingDays } = resolveScheduleTemplateTotals(item);
 
   return (
     <tr className="hover:bg-accent transition-colors">
@@ -82,9 +80,9 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
         </div>
       </td>
       {/* Day Off / Weekend */}
-      <td className="py-4 px-4 text-center font-bold text-foreground">{dayOffCount}</td>
+      <td className="py-4 px-4 text-center font-bold text-foreground">{dayOffWeekend}</td>
       {/* Working Days */}
-      <td className="py-4 px-4 text-center font-bold text-foreground">{workingDayCount}</td>
+      <td className="py-4 px-4 text-center font-bold text-foreground">{workingDays}</td>
       <td className="py-4 px-4 text-center font-bold text-foreground">{item.total_employee}</td>
       <td className="py-4 px-4 text-foreground text-xs">{item.remark || "—"}</td>
       <td className="py-4 px-4 text-center">

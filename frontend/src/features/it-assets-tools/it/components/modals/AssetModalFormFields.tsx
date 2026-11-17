@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { getCurrentIsoDatePlaceholder } from "@/components/common/datePlaceholders";
 import type { AssetFormState, Branch } from "../../types";
 import { ASSET_CATEGORIES, ASSET_CONDITIONS } from "../../constants";
 
@@ -84,7 +85,7 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
             required
             value={assetForm.purchase_date || ""}
             onChange={(e) => setAssetForm((prev) => ({ ...prev, purchase_date: e.target.value }))}
-            placeholder={$ui("Purchase Date")}
+            placeholder={getCurrentIsoDatePlaceholder()}
             className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground focus:outline-none focus:border-[#3498db] bg-white transition-colors"
           />
         </div>

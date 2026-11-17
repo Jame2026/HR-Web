@@ -50,6 +50,8 @@ export function useChangeStatusForm({
     setEmployeeType,
     setEmployeeLevel,
     setSupervisor,
+    setHeadOfDepartment,
+    setHeadOfDepartmentId,
     setSalaryType,
     setSalary,
     setContractType,
@@ -112,6 +114,8 @@ export function useChangeStatusForm({
       setEmployeeType(selectedEmployee.employment_type || "FULL-TIME");
       setEmployeeLevel(selectedEmployee.employee_level || selectedEmployee.level || "");
       setSupervisor(selectedEmployee.line_manager || "");
+      setHeadOfDepartment(selectedEmployee.head_of_department || "");
+      setHeadOfDepartmentId(selectedEmployee.head_of_department_id || "");
       setSalaryType(selectedEmployee.contract_rate_type || "Gross");
       const curSal = selectedEmployee.basic_salary != null ? String(selectedEmployee.basic_salary) :
         selectedEmployee.contract_rate != null ? String(selectedEmployee.contract_rate) : "";
@@ -119,7 +123,7 @@ export function useChangeStatusForm({
       setContractType(selectedEmployee.contract_type || "");
       setSalaryAfterProbation(selectedEmployee.contract_rate_after != null ? String(selectedEmployee.contract_rate_after) : "");
     }
-  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setSalaryType, setSalary, setContractType, setSalaryAfterProbation]);
+  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setContractType, setSalaryAfterProbation]);
 
   const filteredEmployees = useMemo(() => {
     const q = empSearchQuery.trim().toLowerCase();
@@ -158,6 +162,8 @@ export function useChangeStatusForm({
         employeeType: fields.employeeType,
         employeeLevel: fields.employeeLevel,
         supervisor: fields.supervisor,
+        headOfDepartment: fields.headOfDepartment,
+        headOfDepartmentId: fields.headOfDepartmentId,
         salaryType: fields.salaryType,
         salary: fields.salary,
         contractType: fields.contractType,

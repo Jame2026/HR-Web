@@ -56,19 +56,65 @@ function cell(xml, reference) {
 test("108-column mapping places identity, histories, NSSF, joining, contract, payroll and rates in reference cells", () => {
   const input = { ...form, working_hour: "8:00 AM - 5:00 PM (44 hrs/wk)" };
   const original = structuredClone(input);
-  const [row, continuation] = data.getEmployeeFormXlsxRows(input);
+  const rows = data.getEmployeeFormXlsxRows(input);
+  const [row] = rows;
+  assert.equal(rows.length, 1);
   assert.equal(row.length, 108);
-  assert.equal(continuation.length, 108);
   assert.equal(row[2], "Ms");
   assert.equal(row[3], "Example Employee");
-  assert.equal(continuation[2], "Ms");
-  for (const [index, expected] of [[1, "TEST-001"], [11, "Non-Resident"], [17, "000123"], [19, "000789"], [31, "Sample Family"], [39, "Sample School"], [50, "Sample Company"], [57, 0], [59, "Sample Award"], [65, "Yes"], [66, "TEST-NSSF"], [67, form.join_date], [76, form.join_date], [79, "Test BU"], [84, "Test Manager"], [88, "350"], [89, "Gross"], [90, "FDC"], [92, form.contract_end_date], [93, 350], [94, 0], [96, "24"], [97, "8"], [98, "350"], [99, 30], [106, 0], [107, 10]]) assert.equal(row[index], expected, `Wrong column index ${index}`);
-  assert.equal(continuation[1], "TEST-001");
-  assert.equal(continuation[16], "Second Bank");
-  assert.equal(continuation[17], "000456");
-  assert.equal(continuation[88], "", "Salary must not be duplicated on continuation rows");
+  for (const [index, expected] of [[1, "TEST-001"], [11, "Non-Resident"], [16, "1. Test Bank\n2. Second Bank"], [17, "1. 000123\n2. 000456"], [19, "000789"], [31, "Sample Family"], [39, "Sample School"], [50, "Sample Company"], [57, 0], [59, "Sample Award"], [65, "Yes"], [66, "TEST-NSSF"], [67, form.join_date], [76, form.join_date], [79, "Test BU"], [84, "Test Manager"], [88, "350"], [89, "Gross"], [90, "FDC"], [92, form.contract_end_date], [93, 350], [94, 0], [96, "24"], [97, "8"], [98, "350"], [99, 30], [106, 0], [107, 10]]) assert.equal(row[index], expected, `Wrong column index ${index}`);
   assert.equal(row[87], "8:00 AM - 5:00 PM");
   assert.deepEqual(input, original);
+});
+
+test("one employee always produces one worksheet row", () => {
+  const sheet = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([form]))["xl/worksheets/sheet1.xml"]);
+  assert.equal((sheet.match(/<row /g) || []).length, 3);
+  assert.ok(cell(sheet, "Q3").includes("1. Test Bank\n2. Second Bank"));
+  assert.ok(cell(sheet, "R3").includes("1. 000123\n2. 000456"));
+  assert.match(sheet, /<row r="3" ht="56" customHeight="1">/);
+  assert.equal(cell(sheet, "A4"), "");
+});
+
+test("all repeatable records stay grouped inside their existing section cells", () => {
+  const repeated = {
+    employee_code: "MULTI-001",
+    full_name: "Multiple Records",
+    bank_accounts: [
+      { payment_method: "Bank 1", account_number: "001" },
+      { payment_method: "Bank 2", account_number: "002" },
+    ],
+    identifications: [
+      { identification_type: "ID 1", identification_number: "101" },
+      { identification_type: "ID 2", identification_number: "102" },
+    ],
+    emergency_contacts: [
+      { contact_person: "Emergency 1", relationship: "Parent", phone_number: "201" },
+      { contact_person: "Emergency 2", relationship: "Sibling", phone_number: "202" },
+      { contact_person: "Emergency 3", relationship: "Friend", phone_number: "203" },
+    ],
+    family_members: [
+      { name: "Family 1" },
+      { name: "Family 2", relationship: "Mother" },
+    ],
+    education_history: [
+      { institue: "University, Phnom Penh" },
+      { institue: "School 2" },
+      { institue: "School 3" },
+      { institue: "School 4" },
+    ],
+    training_history: [{ institue: "Training 1" }, { institue: "Training 2" }],
+    employment_history: [{ company_name: "Company 1" }, { company_name: "Company 2" }],
+    achievement_history: [{ title: "Award 1" }, { title: "Award 2" }, { title: "Award 3" }],
+  };
+  const rows = data.getEmployeeFormXlsxRows(repeated);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].length, 108);
+  assert.equal(rows[0][39], "1. University, Phnom Penh\n2. School 2\n3. School 3\n4. School 4");
+  assert.equal(rows[0][28], "1. Emergency 1\n2. Emergency 2\n3. Emergency 3");
+  assert.equal(rows[0][31], "1. Family 1\n2. Family 2");
+  assert.equal(rows[0][32], "1. —\n2. Mother", "A numbered placeholder keeps grouped fields aligned by record");
+  assert.equal(rows[0][59], "1. Award 1\n2. Award 2\n3. Award 3");
 });
 
 test("XLSX retains header content, merges, fonts, number formats, theme and widths with requested section fills", () => {
@@ -80,9 +126,9 @@ test("XLSX retains header content, merges, fonts, number formats, theme and widt
   for (const xml of [colors.employeeXlsxHeaderRowsXml, template.columnsXml, colors.employeeXlsxMergesXml]) assert.ok(sheet.includes(xml));
   assert.equal(strFromU8(files["xl/styles.xml"]), colors.employeeXlsxStylesXml);
   assert.equal(strFromU8(files["xl/theme/theme1.xml"]), template.themeXml);
-  assert.match(sheet, /dimension ref="A1:DD4"/);
+  assert.match(sheet, /dimension ref="A1:DD3"/);
   assert.match(sheet, /ySplit="2"/);
-  assert.equal((sheet.match(/<row /g) || []).length, 4);
+  assert.equal((sheet.match(/<row /g) || []).length, 3);
   assert.ok(!files["xl/sharedStrings.xml"], "Reference employee data must not remain in shared strings");
   assert.ok(!Object.keys(files).some(path => /docProps|externalLinks/.test(path)));
 });
@@ -96,7 +142,8 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
   const definitions = [...styles.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)[1].matchAll(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)];
   const originals = [...template.stylesXml.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)[1].matchAll(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)];
   definitions.forEach((definition, index) => {
-    assert.match(definition[0], /horizontal="center" vertical="center" wrapText="0" shrinkToFit="1"/);
+    if (index >= originals.length && index < originals.length * 2) assert.match(definition[0], /horizontal="center" vertical="center" wrapText="1" shrinkToFit="0"/);
+    else assert.match(definition[0], /horizontal="center" vertical="center" wrapText="0" shrinkToFit="1"/);
     if (index < originals.length) assert.equal(definition[0].match(/numFmtId="\d+"/)[0], originals[index][0].match(/numFmtId="\d+"/)[0]);
   });
   assert.match(sheet, /<row r="1" ht="32"/);
@@ -119,12 +166,14 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
       assert.ok(definitions[Number(match[3])][0].includes(`borderId="${headerBorderId}"`));
       assert.match(definitions[Number(match[3])][0], /applyBorder="1"/);
     } else {
-      assert.ok(Number(match[3]) < originals.length, `Header style applied to employee data at ${match[1]}${match[2]}`);
+      assert.ok(Number(match[3]) < originals.length * 2, `Header style applied to employee data at ${match[1]}${match[2]}`);
       assert.equal(xfs[Number(match[3])], 0, `Background fill on employee data at ${match[1]}${match[2]}`);
     }
   }
   const dateStyle = Number(cell(sheet, "I3").match(/s="(\d+)"/)[1]);
   assert.match(definitions[dateStyle][0], /numFmtId="14"/);
+  const repeatedStyle = Number(cell(sheet, "Q3").match(/s="(\d+)"/)[1]);
+  assert.match(definitions[repeatedStyle][0], /wrapText="1"/);
 });
 
 test("section titles span their full section, including Employment History and NSSF Registered", () => {
@@ -166,9 +215,9 @@ test("directory export includes full salary, DOB, NSSF and identity values even 
 
 test("multiple employees and empty exports produce the correct sheet dimensions", () => {
   const populated = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([form, { employee_code: "TEST-002" }]))["xl/worksheets/sheet1.xml"]);
-  assert.match(populated, /dimension ref="A1:DD5"/);
-  assert.ok(cell(populated, "B5").includes("TEST-002"));
-  assert.match(cell(populated, "A5"), /<v>2<\/v>/);
+  assert.match(populated, /dimension ref="A1:DD4"/);
+  assert.ok(cell(populated, "B4").includes("TEST-002"));
+  assert.match(cell(populated, "A4"), /<v>2<\/v>/);
   const empty = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([]))["xl/worksheets/sheet1.xml"]);
   assert.match(empty, /dimension ref="A1:DD2"/);
   assert.equal((empty.match(/<row /g) || []).length, 2);

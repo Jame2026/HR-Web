@@ -25,7 +25,7 @@ const formatSupervisor = (sup?: string | null) => {
   return s;
 };
 
-export function exportMovementsPDF(movements: EmployeeMovement[], title = "Employee Change Statuses Report"): boolean {
+export function exportMovementsPDF(movements: EmployeeMovement[], title = "Employee Change Status Report"): boolean {
   const total = movements.length;
 
   const rows =

@@ -36,7 +36,7 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
     <div className="flex items-center justify-between pt-1 pb-3">
       {/* Title */}
       <div className="flex items-center gap-3">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Change Statuses")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{$ui("Change Status")}</h1>
       </div>
 
       {/* Top Right Actions */}
@@ -48,7 +48,7 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
             onClick={() => setShowDropdown(!showDropdown)}
             className="min-w-[12.5rem] justify-between px-6 text-sm font-semibold shadow-sm"
           >
-            <span>{$ui("Change Statuses")}</span>
+            <span>{$ui("Change Status")}</span>
             <i className={`ri-arrow-down-s-line text-sm transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
           </Button>
 

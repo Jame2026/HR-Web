@@ -27,6 +27,10 @@ interface Props {
   setEmployeeLevel: (v: string) => void;
   supervisor: string;
   setSupervisor: (v: string) => void;
+  headOfDepartment: string;
+  headOfDepartmentId: string;
+  setHeadOfDepartment: (v: string) => void;
+  setHeadOfDepartmentId: (v: string) => void;
   isSupervisorDropdownOpen: boolean;
   setIsSupervisorDropdownOpen: (v: boolean) => void;
   supervisorDropdownRef: RefObject<HTMLDivElement | null>;
@@ -63,6 +67,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   designation, setDesignation,
   employeeType, setEmployeeType, employeeLevel, setEmployeeLevel,
   supervisor, setSupervisor,
+  headOfDepartment, headOfDepartmentId, setHeadOfDepartment, setHeadOfDepartmentId,
   isSupervisorDropdownOpen, setIsSupervisorDropdownOpen,
   supervisorDropdownRef,
   salaryType, setSalaryType,
@@ -120,6 +125,10 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
         <ChangeStatusCompFields
           supervisor={supervisor}
           setSupervisor={setSupervisor}
+          headOfDepartment={headOfDepartment}
+          headOfDepartmentId={headOfDepartmentId}
+          setHeadOfDepartment={setHeadOfDepartment}
+          setHeadOfDepartmentId={setHeadOfDepartmentId}
           isSupervisorDropdownOpen={isSupervisorDropdownOpen}
           setIsSupervisorDropdownOpen={setIsSupervisorDropdownOpen}
           supervisorDropdownRef={supervisorDropdownRef}

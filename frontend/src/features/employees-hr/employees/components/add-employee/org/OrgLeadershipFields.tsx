@@ -1,11 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useEffect, useMemo } from "react";
+import { memo, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { api } from "@/shared/lib/apiClient";
 import type { OrgJoiningDepartmentItem } from "./OrgJoiningInfoSection";
+import { HeadOfDivisionDepartmentSelect } from "../../HeadOfDivisionDepartmentSelect";
 
 interface OrgLeadershipFieldsProps {
   form: EmployeeFormState;
@@ -23,95 +23,32 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
   scheduleTemplates = [],
 }: OrgLeadershipFieldsProps) {
   const $ui = useAppUiText();
-  const [fetchedDepts, setFetchedDepts] = useState<OrgJoiningDepartmentItem[]>([]);
-
-  useEffect(() => {
-    if (orgDepartments && orgDepartments.length > 0) return;
-    api.get<any[]>("/reference/departments").catch(() => null).then((data) => {
-        if (data) setFetchedDepts(data);
-      });
-  }, [orgDepartments]);
-
-  const activeOrgDepts = orgDepartments && orgDepartments.length > 0 ? orgDepartments : fetchedDepts;
-
   const scheduleOptions = useMemo(
     () => scheduleTemplates.map((schedule) => ({ value: schedule.id, label: schedule.title })),
     [scheduleTemplates],
   );
-  // Options for Head of Department: derived strictly from the Departments page at Org
-  const hodOptions = useMemo(() => {
-    const list: Array<{ value: string; label: string; sublabel: string; id?: string }> = [];
-    const seenNames = new Set<string>();
-
-    activeOrgDepts.forEach((dept) => {
-      const hodName = dept.head_of_department_name?.trim();
-      if (hodName && !seenNames.has(hodName.toLowerCase())) {
-        seenNames.add(hodName.toLowerCase());
-        const empMatch = buManagers.find((m) => {
-          const mName = formatKhmerFullName(m).toLowerCase().trim();
-          const hName = hodName.toLowerCase();
-          return mName === hName || mName.includes(hName) || hName.includes(mName);
-        });
-        list.push({
-          value: hodName,
-          label: hodName,
-          sublabel: `Head of ${dept.name}`,
-          id: dept.head_of_department_id || empMatch?.id || "",
-        });
-      }
-    });
-
-    if (form.head_of_department && !seenNames.has(form.head_of_department.toLowerCase())) {
-      list.push({
-        value: form.head_of_department,
-        label: form.head_of_department,
-        sublabel: "Head of Department",
-        id: form.head_of_department_id || "",
-      });
-    }
-
-    list.sort((a, b) => a.label.localeCompare(b.label));
-    return list;
-  }, [activeOrgDepts, buManagers, form.head_of_department, form.head_of_department_id]);
-
-  const selectedHodValue = useMemo(() => {
-    if (!form.head_of_department && !form.head_of_department_id) return "";
-    if (form.head_of_department) {
-      const found = hodOptions.find(
-        (opt) => opt.value.toLowerCase() === form.head_of_department.toLowerCase()
-      );
-      if (found) return found.value;
-      return form.head_of_department;
-    }
-    if (form.head_of_department_id) {
-      const found = hodOptions.find((opt) => opt.id === form.head_of_department_id);
-      if (found) return found.value;
-    }
-    return "";
-  }, [form.head_of_department, form.head_of_department_id, hodOptions]);
 
   return (
     <>
-      {/* 9. Supervisor Name */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
         <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Supervisor Name")}</label>
         <div className="sm:col-span-2">
           <SearchableSelect
-            options={buManagers.map((m) => ({
-              value: m.id,
-              label: formatKhmerFullName(m),
-              sublabel: m.realRole || m.role || m.position || m.department || "Staff",
+            options={buManagers.map((manager) => ({
+              value: manager.id,
+              label: formatKhmerFullName(manager),
+              sublabel: manager.realRole || manager.role || manager.position || manager.department || "Staff",
             }))}
             value={form.reports_to || form.line_manager || ""}
-            onChange={(val) => {
-              if (!val) {
+            onChange={(value) => {
+              if (!value) {
                 onChange("reports_to", "");
                 onChange("line_manager", "");
                 return;
               }
-              const matched = buManagers.find((m) => m.id === val || formatKhmerFullName(m) === val);
-              onChange("reports_to", matched?.id || val);
-              onChange("line_manager", matched ? formatKhmerFullName(matched) : val);
+              const matched = buManagers.find((manager) => manager.id === value || formatKhmerFullName(manager) === value);
+              onChange("reports_to", matched?.id || value);
+              onChange("line_manager", matched ? formatKhmerFullName(matched) : value);
             }}
             placeholder={$ui("Search / Select Supervisor (Line Manager)...")}
             searchPlaceholder="Type name or role to search..."
@@ -120,43 +57,32 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
         </div>
       </div>
 
-      {/* 10. Head of Department */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Head of Department")}</label>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Head of Div. / Depart.")}</label>
         <div className="sm:col-span-2">
-          <SearchableSelect
-            options={hodOptions}
-            value={selectedHodValue}
-            onChange={(val) => {
-              if (!val) {
-                onChange("head_of_department", "");
-                onChange("head_of_department_id", "");
-                return;
-              }
-              const matched = hodOptions.find(
-                (opt) => opt.value.toLowerCase() === val.toLowerCase()
-              );
-              onChange("head_of_department", matched ? matched.label : val);
-              onChange("head_of_department_id", matched?.id || "");
+          <HeadOfDivisionDepartmentSelect
+            name={form.head_of_department || ""}
+            headId={form.head_of_department_id || ""}
+            managers={buManagers}
+            orgDepartments={orgDepartments}
+            onChange={(name, headId) => {
+              onChange("head_of_department", name);
+              onChange("head_of_department_id", headId);
             }}
-            placeholder={$ui("Search / Select Head of Department...")}
-            searchPlaceholder="Type name or department to search..."
-            showClear
           />
         </div>
       </div>
 
-      {/* 11. Approval Condition */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
         <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Approval Condition")}</label>
         <div className="sm:col-span-2">
           <SearchableSelect
             options={[
-              { value: "OR", label: "OR (Supervisor or Head of Department)" },
-              { value: "AND", label: "AND (Supervisor and Head of Department)" },
+              { value: "OR", label: "OR (Supervisor or Head of Div. / Depart.)" },
+              { value: "AND", label: "AND (Supervisor and Head of Div. / Depart.)" },
             ]}
             value={form.leave_approval_condition || ""}
-            onChange={(val) => onChange("leave_approval_condition", val || "")}
+            onChange={(value) => onChange("leave_approval_condition", value || "")}
             placeholder={$ui("Select Approval Condition...")}
             searchPlaceholder="Search condition..."
             showClear
@@ -170,7 +96,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
           <SearchableSelect
             options={scheduleOptions}
             value={form.schedule_template_id || ""}
-            onChange={(val) => onChange("schedule_template_id", val || "")}
+            onChange={(value) => onChange("schedule_template_id", value || "")}
             placeholder={$ui("Select Working Schedule...")}
             searchPlaceholder="Search schedule name..."
             showClear

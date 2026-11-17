@@ -40,7 +40,7 @@ export default function ExitPage() {
   const [filterReasonType, setFilterReasonType] = useState("all");
 
   const {
-    filtered, loading, stats, statusTypes, searchQuery, setSearchQuery,
+    filtered, loading, statusTypes, searchQuery, setSearchQuery,
     filterExitType, setFilterExitType, loadData,
   } = useExitData();
 
@@ -136,41 +136,36 @@ export default function ExitPage() {
         onOpenSettings={() => navigate("/exit/settings")}
       />
 
-      <div className="mb-3 flex items-center gap-2 border border-border bg-white px-3 py-2 text-xs text-foreground dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-        <i className="ri-user-unfollow-line text-primary dark:text-sky-400" />
-        <span>{$ui("Employees exited")}</span>
-        <strong className="text-foreground">{stats.exitedEmployees}</strong>
-      </div>
-
-      <ExitFilterBar
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        filterExitType={filterExitType}
-        setFilterExitType={setFilterExitType}
-        filterReasonType={filterReasonType}
-        setFilterReasonType={setFilterReasonType}
-        showSalary={showSalary}
-        onToggleSalary={() => setShowSalary(!showSalary)}
-
-        onExportXLSX={handleExportXLSX}
-        exitTypeOptions={exitTypes}
-      />
-
-      <div className="bg-white border-t border-border overflow-hidden">
-        <ExitTable
-          exits={displayedExits}
-          loading={loading}
+      <section aria-label={$ui("Exit records")} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <ExitFilterBar
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          filterExitType={filterExitType}
+          setFilterExitType={setFilterExitType}
+          filterReasonType={filterReasonType}
+          setFilterReasonType={setFilterReasonType}
           showSalary={showSalary}
-          canManage={canManage}
-          canCreateExit={canManage}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onRecord={handleOpenRecord}
-          onInterview={(ex) => setInterviewExit(ex)}
-          onRecover={handleRecover}
-          statusTypes={statusTypes}
+          onToggleSalary={() => setShowSalary(!showSalary)}
+          onExportXLSX={handleExportXLSX}
+          exitTypeOptions={exitTypes}
         />
-      </div>
+
+        <div className="overflow-hidden bg-card">
+          <ExitTable
+            exits={displayedExits}
+            loading={loading}
+            showSalary={showSalary}
+            canManage={canManage}
+            canCreateExit={canManage}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onRecord={handleOpenRecord}
+            onInterview={(ex) => setInterviewExit(ex)}
+            onRecover={handleRecover}
+            statusTypes={statusTypes}
+          />
+        </div>
+      </section>
 
       <ExitFormModal
         isOpen={showModal}

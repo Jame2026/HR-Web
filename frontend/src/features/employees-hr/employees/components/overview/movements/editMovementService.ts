@@ -19,6 +19,8 @@ export interface MovementEditPayload {
   employeeType: string;
   employeeLevel?: string;
   supervisor: string;
+  headOfDepartment?: string;
+  headOfDepartmentId?: string;
   salaryType?: string;
   salary: number | null;
   salaryFreq?: string;
@@ -74,6 +76,8 @@ export async function saveMovementInfo(
     employee_type: payload.employeeType,
     employee_level: payload.employeeLevel !== undefined ? payload.employeeLevel : movement?.new_values?.employee_level,
     supervisor: payload.supervisor,
+    head_of_department: payload.headOfDepartment || movement?.new_values?.head_of_department,
+    head_of_department_id: payload.headOfDepartmentId || movement?.new_values?.head_of_department_id,
     salary_type: payload.salaryType || movement?.new_values?.salary_type || "Gross",
     new_salary: payload.salary,
     basic_salary: payload.salary,
@@ -121,6 +125,8 @@ export async function saveMovementInfo(
       contract_remark: payload.remarks || undefined,
     };
     if (payload.contractType) empUpdatePayload.contract_type = payload.contractType;
+    if (payload.headOfDepartment) empUpdatePayload.head_of_department = payload.headOfDepartment;
+    if (payload.headOfDepartmentId) empUpdatePayload.head_of_department_id = payload.headOfDepartmentId;
     if (payload.salaryAfter != null) empUpdatePayload.contract_rate_after = payload.salaryAfter;
     if (payload.division) empUpdatePayload.division = payload.division;
     if (payload.bu) {

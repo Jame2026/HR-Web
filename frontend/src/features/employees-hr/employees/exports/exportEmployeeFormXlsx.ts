@@ -1,6 +1,6 @@
 import { createZip } from "@/lib/xlsx-zip";
 import template from "./employeeFormXlsxTemplate";
-import { employeeXlsxStylesXml, employeeXlsxHeaderRowsXml, employeeXlsxMergesXml } from "./employeeFormXlsxStyles";
+import { employeeXlsxStylesXml, employeeXlsxHeaderRowsXml, employeeXlsxMergesXml, employeeXlsxWrappedStyle } from "./employeeFormXlsxStyles";
 import { EMPLOYEE_XLSX_DATE_COLUMNS, EMPLOYEE_XLSX_NUMBER_COLUMNS, getEmployeeFormXlsxRows, type EmployeeXlsxSource, type EmployeeXlsxValue } from "./employeeFormXlsxData";
 import { employeeExportTextRuns, resolveEmployeeKhmerFont, type EmployeeKhmerFont } from "./employeeExportFonts";
 
@@ -9,7 +9,9 @@ const columnName = (index: number): string => index < 26 ? String.fromCharCode(6
 const dataStyles = new Map(template.dataStyles.map(cell => [cell.ref, cell.style]));
 
 function rowXml(row: EmployeeXlsxValue[], index: number, khmerFont: EmployeeKhmerFont): string {
-  return `<row r="${index + 3}" ht="45" customHeight="1">${row.map((value, column) => cellXml(value, column, index + 3, khmerFont)).join("")}</row>`;
+  const lineCount = Math.max(1, ...row.map(value => typeof value === "string" ? value.split(/\r?\n/).length : 1));
+  const height = Math.max(45, lineCount * 24 + 8);
+  return `<row r="${index + 3}" ht="${height}" customHeight="1">${row.map((value, column) => cellXml(value, column, index + 3, khmerFont)).join("")}</row>`;
 }
 
 function dateSerial(value: EmployeeXlsxValue): number | null {
@@ -31,6 +33,7 @@ function cellXml(value: EmployeeXlsxValue, column: number, row: number, khmerFon
   const date = EMPLOYEE_XLSX_DATE_COLUMNS.includes(column) ? dateSerial(value) : null;
   if (date !== null) { style = style === "9" || style === "10" || style === "11" ? "11" : "14"; value = date; }
   if (EMPLOYEE_XLSX_NUMBER_COLUMNS.includes(column) && typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value)) value = Number(value);
+  if (typeof value === "string" && value.includes("\n")) style = employeeXlsxWrappedStyle(style);
   if (typeof value === "number" && Number.isFinite(value)) return `<c r="${reference}" s="${style}" t="n"><v>${value}</v></c>`;
   if (typeof value === "boolean") return `<c r="${reference}" s="${style}" t="b"><v>${value ? 1 : 0}</v></c>`;
   if (typeof value === "string" && /[\u1780-\u17ff\u19e0-\u19ff]/u.test(value)) {

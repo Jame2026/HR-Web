@@ -147,7 +147,6 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
           <DatePickerDMY
             value={fromDate}
             onChange={onFromDateChange}
-            placeholder="DD/MM/YYYY"
           />
         </div>
       </div>
@@ -160,7 +159,6 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
           <DatePickerDMY
             value={toDate}
             onChange={onToDateChange}
-            placeholder="DD/MM/YYYY"
           />
         </div>
       </div>

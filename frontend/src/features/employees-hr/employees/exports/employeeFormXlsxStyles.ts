@@ -15,31 +15,36 @@ const escapeTitle = (title: string) => title.replaceAll("&", "&amp;").replaceAll
 
 /** Header variants follow the data styles, which retain formats with no fill. */
 export function employeeXlsxStyle(sourceStyle: string, column: number): string {
-  return String(sourceXfs.length + Number(sourceStyle) * 2 + sectionColor(column));
+  return String(sourceXfs.length * 2 + Number(sourceStyle) * 2 + sectionColor(column));
+}
+
+export function employeeXlsxWrappedStyle(sourceStyle: string): string {
+  return String(sourceXfs.length + Number(sourceStyle));
 }
 
 const sourceXfs = template.stylesXml.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)![1].match(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)!;
-const centerWithoutWrapping = (xf: string) => xf
+const center = (xf: string, wrap: boolean) => xf
   .replace(/\sapplyAlignment="[^"]*"/g, "")
   .replace(/<alignment\b[^>]*\/>/, "")
   .replace(/\/>$/, "></xf>")
-  .replace("</xf>", '<alignment horizontal="center" vertical="center" wrapText="0" shrinkToFit="1"/></xf>')
+  .replace("</xf>", `<alignment horizontal="center" vertical="center" wrapText="${wrap ? 1 : 0}" shrinkToFit="${wrap ? 0 : 1}"/></xf>`)
   .replace("<xf ", '<xf applyAlignment="1" ');
-const bodyXfs = sourceXfs.map(xf => centerWithoutWrapping(xf.replace(/fillId="\d+"/, 'fillId="0"')));
+const bodyXfs = sourceXfs.map(xf => center(xf.replace(/fillId="\d+"/, 'fillId="0"'), false));
+const wrappedBodyXfs = sourceXfs.map(xf => center(xf.replace(/fillId="\d+"/, 'fillId="0"'), true));
 const headerBorderId = Number(template.stylesXml.match(/<borders\b[^>]*count="(\d+)"/)![1]);
 const headerBorderXml = `<border>${["left", "right", "top", "bottom"].map(side => `<${side} style="thin"><color rgb="FFB8B8B8"/></${side}>`).join("")}<diagonal/></border>`;
-const coloredXfs = sourceXfs.flatMap(xf => [2, 3].map(fill => centerWithoutWrapping(xf
+const coloredXfs = sourceXfs.flatMap(xf => [2, 3].map(fill => center(xf
   .replace(/fillId="\d+"/, `fillId="${fill}"`)
   .replace(/fontId="\d+"/, 'fontId="2"')
   .replace(/borderId="\d+"/, `borderId="${headerBorderId}"`)
   .replace(/\s(?:applyFill|applyFont|applyAlignment|applyBorder)="[^"]*"/g, "")
-  .replace("<xf ", '<xf applyFill="1" applyFont="1" applyBorder="1" '))));
+  .replace("<xf ", '<xf applyFill="1" applyFont="1" applyBorder="1" '), false)));
 
 export const employeeXlsxStylesXml = template.stylesXml
   .replace(/<borders\b([^>]*)>([\s\S]*?)<\/borders>/, (_, attributes: string, borders: string) => `<borders${attributes.replace(/count="\d+"/, `count="${headerBorderId + 1}"`)}>${borders}${headerBorderXml}</borders>`)
   .replace(/<fonts\b[^>]*>[\s\S]*?<\/fonts>/, fonts => fonts.replace(/<color\b[^>]*\/>/g, "").replace(/<name val="[^"]*"\s*\/>/g, '<name val="Poppins"/>'))
   .replace(/<fills\b[^>]*>[\s\S]*?<\/fills>/, '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDAE9F8"/></patternFill></fill></fills>')
-  .replace(/<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/, `<cellXfs count="${sourceXfs.length + coloredXfs.length}">${bodyXfs.join("")}${coloredXfs.join("")}</cellXfs>`);
+  .replace(/<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/, `<cellXfs count="${sourceXfs.length + wrappedBodyXfs.length + coloredXfs.length}">${bodyXfs.join("")}${wrappedBodyXfs.join("")}${coloredXfs.join("")}</cellXfs>`);
 
 export const employeeXlsxHeaderRowsXml = template.headerRowsXml
   .replace(/<c r="([A-Z]+)1"([^>]*)>[\s\S]*?<\/c>/g, (_, column: string, attributes: string) => `<c r="${column}1"${attributes}><is><t xml:space="preserve">${escapeTitle(sectionTitles.get(columnIndex(column)) || "")}</t></is></c>`)
