@@ -23,6 +23,7 @@ export interface DrawerGroup {
 
 const CORE_ITEMS: DrawerItem[] = [
   { path: "/self-service", label: "Self-Service", sublabel: "Employee view", icon: "ri-user-settings-line", module: "self-service" },
+  { path: "/announcements", label: "Announcements", sublabel: "Company news & updates", icon: "ri-megaphone-line", module: "announcements" },
   {
     path: "/dashboard",
     label: "Dashboard & Analytics",
@@ -122,7 +123,6 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
       { path: "/it-management", label: "Assets", icon: "ri-computer-line", module: "it-management" },
       { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },
       { path: "/tools", label: "Tools", icon: "ri-tools-line", module: "tools" },
-      { path: "/announcements", label: "Announcements", icon: "ri-megaphone-line", module: "announcements" },
       { path: "/documents", label: "Documents", icon: "ri-folder-line", module: "documents" },
     ],
   },

@@ -11,8 +11,8 @@ export type EmployeeXlsxSource = Partial<Employee> & {
 };
 export type EmployeeXlsxValue = string | number | boolean | null | undefined;
 const REPEATED_KEYS = ["bank_accounts", "identifications", "emergency_contacts", "family_members", "education_history", "training_history", "employment_history", "achievement_history"] as const;
-export const EMPLOYEE_XLSX_DATE_COLUMNS = [7, 19, 32, 41, 42, 46, 47, 50, 51, 66, 75, 90];
-export const EMPLOYEE_XLSX_NUMBER_COLUMNS = [56, 59, 72, 73, 87, 91, 92, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105];
+export const EMPLOYEE_XLSX_DATE_COLUMNS = [7, 19, 32, 41, 42, 46, 47, 50, 51, 66, 75, 90].map(column => column + 1);
+export const EMPLOYEE_XLSX_NUMBER_COLUMNS = [56, 59, 72, 73, 87, 91, 92, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105].map(column => column + 1);
 
 const present = (...values: EmployeeXlsxValue[]) => values.find(value => value !== undefined && value !== null && value !== "") ?? "";
 
@@ -27,6 +27,7 @@ export function getEmployeeFormXlsxRows(source: EmployeeXlsxSource, employeeNumb
   const nssf = source.nssf_info || source.hiring_info?.nssf_info;
   const registration = source.register_nssf ?? nssf?.register_nssf;
   const joiningDate = source.join_date || source.start_date;
+  const workingSchedule = source.working_hour?.replace(/\s*\(44 hrs\/wk\)/gi, "").trim();
   const rateAmount = (name: string) => {
     const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
     return source.rate_items?.find(item => normalize(item.name) === normalize(name))?.amount ?? "";
@@ -37,7 +38,7 @@ export function getEmployeeFormXlsxRows(source: EmployeeXlsxSource, employeeNumb
     const identification = source.identifications?.[index];
     const contact = source.emergency_contacts?.[index];
     const row: EmployeeXlsxValue[] = [
-      employeeNumber, source.employee_code || "", fullName,
+      employeeNumber, source.employee_code || "", source.title || "", fullName,
       ...scalar(index, [source.first_name, source.last_name, source.kh_name || source.foreign_name, source.gender, source.date_of_birth, source.marital_status, source.nationality, source.is_resident == null ? "" : source.is_resident ? "Resident" : "Non-Resident", source.blood_group, source.religion, source.employee_tax_number, present(source.nssf_number, nssf?.identity_code)]),
       bank ? bank.payment_method : index === 0 ? source.bank_name : "",
       bank ? bank.account_number : index === 0 ? source.bank_account_number : "",
@@ -50,7 +51,7 @@ export function getEmployeeFormXlsxRows(source: EmployeeXlsxSource, employeeNumb
       ...recordValues(source.employment_history?.[index], ["company_name", "start_date", "end_date", "designation", "supervisor_name", "supervisor_phone_number", "remark", "rate", "reason_for_leaving"]),
       ...recordValues(source.achievement_history?.[index], ["title", "year_awarded", "country", "program_name", "organizer_name", "remark"]),
       ...scalar(index, [registration == null ? "" : registration ? "Yes" : "No", present(nssf?.identity_code, source.nssf_number), joiningDate || nssf?.joining_date, nssf?.first_name_latin, nssf?.last_name_latin, nssf?.first_name_kh, nssf?.last_name_kh, nssf?.monthly_wage_type, nssf?.monthly_wage, nssf?.seniority_pension_fund, nssf?.remark]),
-      ...scalar(index, [joiningDate, source.division, source.department, present(source.bu_full_name, source.branches?.name, source.code_bu), present(source.site, source.work_locations?.name, source.working_location), present(source.position, source.role), source.employment_type, source.employee_level, source.line_manager, source.head_of_department, source.leave_approval_condition, source.working_hour, present(source.basic_salary, source.contract_rate), source.payroll_structure]),
+      ...scalar(index, [joiningDate, source.division, source.department, present(source.bu_full_name, source.branches?.name, source.code_bu), present(source.site, source.work_locations?.name, source.working_location), present(source.position, source.role), source.employment_type, source.employee_level, source.line_manager, source.head_of_department, source.leave_approval_condition, workingSchedule, present(source.basic_salary, source.contract_rate), source.payroll_structure]),
       ...scalar(index, [source.contract_type, source.contract_effective_date, present(source.contract_rate, source.basic_salary), source.contract_rate_after, source.contract_remark]),
       ...scalar(index, [source.apply_day_in_month ? present(source.day_in_month_value, source.hiring_info?.day_in_month_value, source.day_in_month_mode, source.hiring_info?.day_in_month_mode) : source.apply_day_in_month === false ? "No" : "", source.apply_working_hours_per_day ? present(source.working_hours_per_day_value, source.hiring_info?.working_hours_per_day_value, source.working_hours_per_day_mode, source.hiring_info?.working_hours_per_day_mode) : source.apply_working_hours_per_day === false ? "No" : "", source.tax_salary]),
       ...scalar(index, ["Gasoline", "Attendance", "Accommodation", "Transportation", "Parking", "Phone", "13th month salary", "N.OT Allowance", "Position"].map(rateAmount)),

@@ -83,7 +83,7 @@ export const AnnouncementContentEditor = memo(function AnnouncementContentEditor
           ref={contentInputRef}
           value={form.content}
           onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
-          rows={5}
+          rows={6}
           placeholder={$ui("Type your company announcement or bulletin message here...")}
           required
           className="w-full p-3.5 bg-muted hover:bg-white focus:bg-white border border-border rounded-2xl text-xs text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-sans leading-relaxed"

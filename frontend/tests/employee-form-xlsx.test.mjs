@@ -8,7 +8,6 @@ import { unzipSync, strFromU8 } from "fflate";
 
 const require = createRequire(import.meta.url);
 const root = new URL("../src/", import.meta.url);
-const template = JSON.parse(readFileSync(new URL("features/employees-hr/employees/exports/templates/employee-form-template.json", root), "utf8"));
 function loadModule(path, overrides = {}) {
   if (path instanceof URL) path = fileURLToPath(path);
   if (path.endsWith(".json")) return { default: JSON.parse(readFileSync(path, "utf8")) };
@@ -30,8 +29,12 @@ import { fileURLToPath } from "node:url";
 const data = loadModule(fileURLToPath(dataPath));
 const exporter = loadModule(fileURLToPath(exporterPath));
 const colors = loadModule(fileURLToPath(new URL("features/employees-hr/employees/exports/employeeFormXlsxStyles.ts", root)));
+const fonts = loadModule(fileURLToPath(new URL("features/employees-hr/employees/exports/employeeExportFonts.ts", root)));
+
+const template = loadModule(fileURLToPath(new URL("features/employees-hr/employees/exports/employeeFormXlsxTemplate.ts", root))).default;
 
 const form = {
+  title: "Ms",
   employee_code: "TEST-001", full_name: "Example Employee", first_name: "Employee", last_name: "Example", kh_name: "សាកល្បង", date_of_birth: "2000-01-02", phone: "001234", home_phone: "005678", is_resident: false,
   bank_accounts: [{ payment_method: "Test Bank", account_number: "000123" }, { payment_method: "Second Bank", account_number: "000456" }],
   identifications: [{ identification_type: "Passport", identification_number: "000789", expiration_date: "2030-01-31" }],
@@ -50,27 +53,33 @@ function cell(xml, reference) {
   return xml.match(new RegExp(`<c r="${reference}"[^>]*>[\\s\\S]*?<\\/c>`))?.[0] || "";
 }
 
-test("106-column mapping places identity, histories, NSSF, joining, contract, payroll and rates in reference cells", () => {
-  const original = structuredClone(form);
-  const [row, continuation] = data.getEmployeeFormXlsxRows(form);
-  assert.equal(row.length, 106);
-  assert.equal(continuation.length, 106);
-  for (const [index, expected] of [[1, "TEST-001"], [10, "Non-Resident"], [16, "000123"], [18, "000789"], [30, "Sample Family"], [38, "Sample School"], [49, "Sample Company"], [56, 0], [58, "Sample Award"], [64, "Yes"], [65, "TEST-NSSF"], [66, form.join_date], [75, form.join_date], [78, "Test BU"], [83, "Test Manager"], [87, "350"], [88, "Gross"], [89, "FDC"], [91, 350], [92, 0], [94, "24"], [95, "8"], [96, "350"], [97, 30], [104, 0], [105, 10]]) assert.equal(row[index], expected, `Wrong column index ${index}`);
+test("107-column mapping places identity, histories, NSSF, joining, contract, payroll and rates in reference cells", () => {
+  const input = { ...form, working_hour: "8:00 AM - 5:00 PM (44 hrs/wk)" };
+  const original = structuredClone(input);
+  const [row, continuation] = data.getEmployeeFormXlsxRows(input);
+  assert.equal(row.length, 107);
+  assert.equal(continuation.length, 107);
+  assert.equal(row[2], "Ms");
+  assert.equal(row[3], "Example Employee");
+  assert.equal(continuation[2], "Ms");
+  for (const [index, expected] of [[1, "TEST-001"], [11, "Non-Resident"], [17, "000123"], [19, "000789"], [31, "Sample Family"], [39, "Sample School"], [50, "Sample Company"], [57, 0], [59, "Sample Award"], [65, "Yes"], [66, "TEST-NSSF"], [67, form.join_date], [76, form.join_date], [79, "Test BU"], [84, "Test Manager"], [88, "350"], [89, "Gross"], [90, "FDC"], [92, 350], [93, 0], [95, "24"], [96, "8"], [97, "350"], [98, 30], [105, 0], [106, 10]]) assert.equal(row[index], expected, `Wrong column index ${index}`);
   assert.equal(continuation[1], "TEST-001");
-  assert.equal(continuation[15], "Second Bank");
-  assert.equal(continuation[16], "000456");
-  assert.equal(continuation[87], "", "Salary must not be duplicated on continuation rows");
-  assert.deepEqual(form, original);
+  assert.equal(continuation[16], "Second Bank");
+  assert.equal(continuation[17], "000456");
+  assert.equal(continuation[88], "", "Salary must not be duplicated on continuation rows");
+  assert.equal(row[87], "8:00 AM - 5:00 PM");
+  assert.deepEqual(input, original);
 });
 
 test("XLSX retains header content, merges, fonts, number formats, theme and widths with requested section fills", () => {
   const files = unzipSync(exporter.buildEmployeeFormXlsx([form]));
   const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
-  assert.equal(template.headers.length, 106);
+  assert.equal(template.headers.length, 107);
+  assert.deepEqual(template.headers.slice(0, 5), ["No.", "Employee ID", "Title", "Full Name (EN)", "First Name"]);
   for (const xml of [colors.employeeXlsxHeaderRowsXml, template.columnsXml, colors.employeeXlsxMergesXml]) assert.ok(sheet.includes(xml));
   assert.equal(strFromU8(files["xl/styles.xml"]), colors.employeeXlsxStylesXml);
   assert.equal(strFromU8(files["xl/theme/theme1.xml"]), template.themeXml);
-  assert.match(sheet, /dimension ref="A1:DB4"/);
+  assert.match(sheet, /dimension ref="A1:DC4"/);
   assert.match(sheet, /ySplit="2"/);
   assert.equal((sheet.match(/<row /g) || []).length, 4);
   assert.ok(!files["xl/sharedStrings.xml"], "Reference employee data must not remain in shared strings");
@@ -85,14 +94,20 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
   assert.deepEqual([...fills.matchAll(/fgColor rgb="([^"]+)"/g)].map(match => match[1]), ["FFF2F2F2", "FFDAE9F8"]);
   const definitions = [...styles.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)[1].matchAll(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)];
   const originals = [...template.stylesXml.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)[1].matchAll(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)];
-  assert.deepEqual(definitions.slice(0, originals.length).map(match => match[0]), originals.map(match => match[0].replace(/fillId="\d+"/, 'fillId="0"')));
+  definitions.forEach((definition, index) => {
+    assert.match(definition[0], /horizontal="center" vertical="center" wrapText="0" shrinkToFit="1"/);
+    if (index < originals.length) assert.equal(definition[0].match(/numFmtId="\d+"/)[0], originals[index][0].match(/numFmtId="\d+"/)[0]);
+  });
   assert.match(sheet, /<row r="1" ht="32"/);
   assert.match(sheet, /<row r="2" ht="42"/);
   assert.deepEqual([...styles.matchAll(/<name val="([^"]*)"/g)].map(match => match[1]), ["Poppins", "Poppins", "Poppins", "Poppins", "Poppins"]);
   const fonts = [...styles.match(/<fonts\b[^>]*>([\s\S]*?)<\/fonts>/)[1].matchAll(/<font>([\s\S]*?)<\/font>/g)];
   assert.match(fonts[2][1], /<b\s*\/>/);
   const xfs = definitions.map(match => Number(match[0].match(/fillId="(\d+)"/)[1]));
-  const starts = [0, 15, 17, 20, 22, 27, 30, 38, 44, 49, 58, 64, 75, 89, 94, 96, 97];
+  const borders = [...styles.match(/<borders\b[^>]*>([\s\S]*?)<\/borders>/)[1].matchAll(/<border>[\s\S]*?<\/border>/g)];
+  const headerBorderId = borders.length - 1;
+  for (const side of ["left", "right", "top", "bottom"]) assert.ok(borders[headerBorderId][0].includes(`<${side} style="thin">`));
+  const starts = [0, 16, 18, 21, 23, 28, 31, 39, 45, 50, 59, 65, 76, 90, 95, 97, 98];
   for (const match of sheet.matchAll(/<c r="([A-Z]+)(\d+)" s="(\d+)"/g)) {
     const column = [...match[1]].reduce((index, letter) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
     const section = starts.filter(start => start <= column).length - 1;
@@ -100,36 +115,38 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
       assert.equal(xfs[Number(match[3])], 2 + section % 2, `Wrong header color at ${match[1]}${match[2]}`);
       assert.match(definitions[Number(match[3])][0], /fontId="2"/);
       assert.match(definitions[Number(match[3])][0], /vertical="center"/);
+      assert.ok(definitions[Number(match[3])][0].includes(`borderId="${headerBorderId}"`));
+      assert.match(definitions[Number(match[3])][0], /applyBorder="1"/);
     } else {
       assert.ok(Number(match[3]) < originals.length, `Header style applied to employee data at ${match[1]}${match[2]}`);
       assert.equal(xfs[Number(match[3])], 0, `Background fill on employee data at ${match[1]}${match[2]}`);
     }
   }
-  const dateStyle = Number(cell(sheet, "H3").match(/s="(\d+)"/)[1]);
+  const dateStyle = Number(cell(sheet, "I3").match(/s="(\d+)"/)[1]);
   assert.match(definitions[dateStyle][0], /numFmtId="14"/);
 });
 
 test("section titles span their full section, including Employment History and NSSF Registered", () => {
   const sheet = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([form]))["xl/worksheets/sheet1.xml"]);
   const merges = [...sheet.matchAll(/<mergeCell ref="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(merges, ["A1:O1", "P1:Q1", "R1:T1", "U1:V1", "W1:AA1", "AB1:AD1", "AE1:AL1", "AM1:AR1", "AS1:AW1", "AX1:BF1", "BG1:BL1", "BM1:BW1", "BX1:CK1", "CL1:CP1", "CQ1:CR1", "CT1:DB1"]);
-  assert.ok(cell(sheet, "AX1").includes("Employment History Info"));
-  assert.ok(cell(sheet, "BM1").includes("NSSF INFO"));
-  assert.ok(!cell(sheet, "BN1").includes("NSSF INFO"));
-  assert.ok(cell(sheet, "BM2").includes("NSSF Registered"));
+  assert.deepEqual(merges, ["A1:P1", "Q1:R1", "S1:U1", "V1:W1", "X1:AB1", "AC1:AE1", "AF1:AM1", "AN1:AS1", "AT1:AX1", "AY1:BG1", "BH1:BM1", "BN1:BX1", "BY1:CL1", "CM1:CQ1", "CR1:CS1", "CU1:DC1"]);
+  assert.ok(cell(sheet, "AY1").includes("Employment History Info"));
+  assert.ok(cell(sheet, "BN1").includes("NSSF INFO"));
+  assert.ok(!cell(sheet, "BO1").includes("NSSF INFO"));
+  assert.ok(cell(sheet, "BN2").includes("NSSF Registered"));
 });
 
 test("identifiers remain strings, amounts and dates are typed, and text cannot become formulas", () => {
   const files = unzipSync(exporter.buildEmployeeFormXlsx([{ ...form, email: '=HYPERLINK("https://example.test")' }]));
   const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
-  assert.match(cell(sheet, "Q3"), /t="inlineStr".*000123/);
-  assert.match(cell(sheet, "S3"), /t="inlineStr".*000789/);
-  assert.match(cell(sheet, "W3"), /t="inlineStr".*001234/);
-  assert.match(cell(sheet, "H3"), /t="n"><v>36527<\/v>/);
-  assert.match(cell(sheet, "CO3"), /t="n"><v>0<\/v>/);
-  assert.match(cell(sheet, "CJ3"), /t="n"><v>350<\/v>/);
-  assert.match(cell(sheet, "CP3"), /&lt;Edited &amp; value&gt;/);
-  assert.match(cell(sheet, "Z3"), /t="inlineStr"/);
+  assert.match(cell(sheet, "R3"), /t="inlineStr".*000123/);
+  assert.match(cell(sheet, "T3"), /t="inlineStr".*000789/);
+  assert.match(cell(sheet, "X3"), /t="inlineStr".*001234/);
+  assert.match(cell(sheet, "I3"), /t="n"><v>36527<\/v>/);
+  assert.match(cell(sheet, "CP3"), /t="n"><v>0<\/v>/);
+  assert.match(cell(sheet, "CK3"), /t="n"><v>350<\/v>/);
+  assert.match(cell(sheet, "CQ3"), /&lt;Edited &amp; value&gt;/);
+  assert.match(cell(sheet, "AA3"), /t="inlineStr"/);
   assert.ok(!sheet.includes("<f>"));
 });
 
@@ -141,26 +158,26 @@ test("directory export includes full salary, DOB, NSSF and identity values even 
   });
   await directory.exportEmployeesXLSX([form], {}, { showSalary: false });
   const sheet = strFromU8(unzipSync(downloaded)["xl/worksheets/sheet1.xml"]);
-  for (const [reference, expected] of [["H3", "36527"], ["O3", "TEST-NSSF"], ["S3", "000789"], ["BE3", "0"], ["BU3", "300"], ["BV3", "6"], ["CJ3", "350"], ["CN3", "350"], ["CO3", "0"], ["CS3", "350"], ["CT3", "30"]]) assert.ok(cell(sheet, reference).includes(expected), `Missing exported value at ${reference}`);
+  for (const [reference, expected] of [["I3", "36527"], ["P3", "TEST-NSSF"], ["T3", "000789"], ["BF3", "0"], ["BV3", "300"], ["BW3", "6"], ["CK3", "350"], ["CO3", "350"], ["CP3", "0"], ["CT3", "350"], ["CU3", "30"]]) assert.ok(cell(sheet, reference).includes(expected), `Missing exported value at ${reference}`);
   assert.ok(!sheet.includes("*****"));
 });
 
 test("multiple employees and empty exports produce the correct sheet dimensions", () => {
   const populated = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([form, { employee_code: "TEST-002" }]))["xl/worksheets/sheet1.xml"]);
-  assert.match(populated, /dimension ref="A1:DB5"/);
+  assert.match(populated, /dimension ref="A1:DC5"/);
   assert.ok(cell(populated, "B5").includes("TEST-002"));
   assert.match(cell(populated, "A5"), /<v>2<\/v>/);
   const empty = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([]))["xl/worksheets/sheet1.xml"]);
-  assert.match(empty, /dimension ref="A1:DB2"/);
+  assert.match(empty, /dimension ref="A1:DC2"/);
   assert.equal((empty.match(/<row /g) || []).length, 2);
 });
 
 test("directory records export NSSF and payroll data stored inside hiring_info", () => {
   const row = data.getEmployeeFormXlsxRows({ ...form, nssf_info: undefined, day_in_month_value: undefined, working_hours_per_day_value: undefined, hiring_info: { nssf_info: form.nssf_info, day_in_month_value: 24, working_hours_per_day_value: 8 } })[0];
-  assert.equal(row[65], "TEST-NSSF");
-  assert.equal(row[72], 300);
-  assert.equal(row[94], 24);
-  assert.equal(row[95], 8);
+  assert.equal(row[66], "TEST-NSSF");
+  assert.equal(row[73], 300);
+  assert.equal(row[95], 24);
+  assert.equal(row[96], 8);
 });
 
 test("Excel is connected to both the employee form menu and directory export", () => {
@@ -170,4 +187,22 @@ test("Excel is connected to both the employee form menu and directory export", (
   assert.match(menu, /downloadEmployeeFormXlsx\(\[form\]/);
   assert.match(directory, /downloadEmployeeFormXlsx\(sources,/);
   assert.doesNotMatch(directory, /options.showSalary === true/);
+});
+
+test("Khmer uses Battambang when available, otherwise Hanuman, while mixed Latin text stays Poppins", () => {
+  assert.equal(fonts.resolveEmployeeKhmerFont(() => true), "Khmer OS Battambang");
+  assert.equal(fonts.resolveEmployeeKhmerFont(() => false), "Hanuman");
+  const input = { ...form, kh_name: "សាកល្បង", current_address: "Phnom Penh / ភ្នំពេញ & <test>" };
+  for (const khmerFont of ["Khmer OS Battambang", "Hanuman"]) {
+    const sheet = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([input], khmerFont))["xl/worksheets/sheet1.xml"]);
+    assert.ok(cell(sheet, "G3").includes(`<rFont val="${khmerFont}"/>`));
+    assert.ok(cell(sheet, "G3").includes("សាកល្បង"));
+    const address = cell(sheet, "V3");
+    assert.ok(address.includes('<rFont val="Poppins"/>'));
+    assert.ok(address.includes(`<rFont val="${khmerFont}"/>`));
+    assert.ok(address.includes("&amp; &lt;test&gt;"));
+    const runs = fonts.employeeExportTextRuns(input.current_address, khmerFont);
+    assert.equal(runs.map(run => run.text).join(""), input.current_address);
+    assert.match(cell(sheet, "I3"), /t="n"><v>36527<\/v>/);
+  }
 });

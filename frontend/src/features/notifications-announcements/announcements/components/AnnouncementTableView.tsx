@@ -42,64 +42,55 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
   const $ui = useAppUiText();
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+    <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-border bg-muted/60 text-muted-foreground">
-              <th scope="col" className="px-5 py-3.5 font-medium">{$ui("Title")}</th>
-              <th scope="col" className="px-5 py-3.5 font-medium">{$ui("Audience")}</th>
-              <th scope="col" className="px-5 py-3.5 font-medium">{$ui("Priority")}</th>
-              <th scope="col" className="px-5 py-3.5 font-medium">{$ui("Published")}</th>
-              <th scope="col" className="px-5 py-3.5 font-medium">{$ui("Views")}</th>
-              <th scope="col" className="px-5 py-3.5 text-right font-medium">{$ui("Actions")}</th>
+            <tr className="h-11 border-b border-border/60 bg-muted/25 text-[11px] text-muted-foreground">
+              <th scope="col" className="w-[36%] px-4 py-3 font-semibold">{$ui("Announcement")}</th>
+              <th scope="col" className="px-4 py-3 font-semibold">{$ui("Audience")}</th>
+              <th scope="col" className="px-4 py-3 font-semibold">{$ui("Published")}</th>
+              <th scope="col" className="px-4 py-3 font-semibold">{$ui("Category")}</th>
+              <th scope="col" className="px-4 py-3 font-semibold">{$ui("Priority")}</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">{$ui("Actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border/50">
             {announcements.map((announcement) => {
               const category = CATEGORY_CONFIG[announcement.category] || CATEGORY_CONFIG.general;
               const priority = PRIORITY_CONFIG[announcement.priority] || PRIORITY_CONFIG.normal;
               const audience = AUDIENCE_CONFIG[announcement.visible_to] || AUDIENCE_CONFIG.all;
 
               return (
-                <tr key={announcement.id} className="group transition-colors hover:bg-muted/35">
-                  <td className="max-w-[360px] px-5 py-4">
+                <tr key={announcement.id} className="group h-16 transition-colors hover:bg-muted/20">
+                  <td className="max-w-[360px] px-4 py-4">
                     <button
                       type="button"
                       onClick={() => onOpen(announcement)}
                       className="block max-w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
-                      <span className="flex items-center gap-2 font-medium text-foreground transition-colors group-hover:text-primary">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-foreground transition-colors group-hover:text-violet-600">
                         {announcement.pinned && <i aria-hidden="true" className="ri-pushpin-fill size-4 shrink-0 text-amber-500" />}
                         <span className="truncate">{announcement.title}</span>
                       </span>
-                      <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <i aria-hidden="true" className={`${category.icon} size-3.5`} />
-                        {$ui(category.label)}
-                      </span>
                     </button>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-foreground">{$ui(audience.label)}</td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${priority.badge}`}>
-                      <span className={`size-1.5 rounded-full ${priority.dot}`} />
+                  <td className="whitespace-nowrap px-4 py-4">
+                    <span className="inline-flex rounded bg-muted/70 px-2 py-1 text-[10px] font-medium text-muted-foreground">{$ui(audience.label)}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-4 text-[11px] text-muted-foreground">
+                    <time dateTime={announcement.published_at}>{formatPublishedDate(announcement.published_at)}</time>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-4 text-[11px] text-muted-foreground">{$ui(category.label)}</td>
+                  <td className="whitespace-nowrap px-4 py-4">
+                    <span className={`inline-flex items-center rounded px-2 py-1 text-[10px] ${priority.badge}`}>
                       {$ui(priority.label)}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-foreground">
-                    <time dateTime={announcement.published_at}>{formatPublishedDate(announcement.published_at)}</time>
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-foreground">
-                    <span className="inline-flex items-center gap-2">
-                      <i aria-hidden="true" className="ri-eye-line size-4 text-muted-foreground" />
-                      {(announcement.view_count || 0).toLocaleString()}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right">
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button type="button" variant="ghost" size="icon-sm" aria-label={$ui("Announcement actions")} className="text-muted-foreground hover:text-foreground">
-                          <i aria-hidden="true" className="ri-more-2-fill size-5" />
+                          <i aria-hidden="true" className="ri-more-fill size-5" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48 rounded-lg">
@@ -132,7 +123,6 @@ export const AnnouncementTableView = memo(function AnnouncementTableView({
             })}
           </tbody>
         </table>
-      </div>
     </div>
   );
 });

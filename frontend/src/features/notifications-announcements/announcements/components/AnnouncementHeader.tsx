@@ -14,25 +14,24 @@ export const AnnouncementHeader = memo(function AnnouncementHeader({
   const $ui = useAppUiText();
 
   return (
-    <header className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+    <header className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
+        <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           {$ui("Company Announcements")}
         </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {$ui("All company announcements are listed below.")}
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {$ui("Manage your announcements in one place.")}
         </p>
       </div>
 
       {canManage && (
         <Button
           type="button"
-          size="lg"
           onClick={onOpenCreateModal}
-          className="rounded-lg px-5 font-semibold shadow-sm"
+          className="h-11 rounded-lg bg-violet-600 px-5 text-xs font-semibold text-white shadow-none hover:bg-violet-700 focus-visible:ring-violet-500"
         >
           <i aria-hidden="true" className="ri-add-line size-5" />
-          {$ui("Create Announcement")}
+          {$ui("New Announcement")}
         </Button>
       )}
     </header>

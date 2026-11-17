@@ -67,9 +67,9 @@ export const FilterBar = memo(function FilterBar({
   };
 
   return (
-    <section className="mb-5 overflow-hidden rounded-xl border border-border bg-card shadow-sm" aria-label={$ui("Announcement filters")}>
-      <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-md">
+    <section className="mb-4" aria-label={$ui("Announcement filters")}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-xs">
           <i aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -77,7 +77,7 @@ export const FilterBar = memo(function FilterBar({
             onChange={(event) => { setSearchTerm(event.target.value); onFilterChange(); }}
             aria-label={$ui("Search announcements")}
             placeholder={$ui("Search announcements...")}
-            className="h-11 w-full rounded-lg border border-input bg-background pl-11 pr-10 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="h-10 w-full rounded-md border border-border/70 bg-card pl-10 pr-10 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-violet-400 focus:ring-2 focus:ring-violet-500/10"
           />
           {searchTerm && (
             <button
@@ -92,20 +92,26 @@ export const FilterBar = memo(function FilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <AnnouncementExportMenu announcements={announcements} />
+          <select aria-label={$ui("Filter by audience")} value={filterAudience} onChange={(event) => { setFilterAudience(event.target.value); onFilterChange(); }} className="h-10 min-w-36 rounded-md border border-border/70 bg-card px-3 text-xs text-foreground outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/10">
+            <option value="all">{$ui("All Audiences")}</option>
+            <option value="all-employees">{$ui("All Employees")}</option>
+            <option value="hq">{$ui("HQ Staff")}</option>
+            <option value="management">{$ui("Management")}</option>
+          </select>
           <Button
             type="button"
-            variant="outline"
-            size="lg"
+            variant="ghost"
+            size="icon"
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
             aria-controls="announcement-advanced-filters"
-            className="rounded-lg px-4"
+            aria-label={$ui("More filters")}
+            title={$ui("More filters")}
+            className="relative size-10 rounded-md text-muted-foreground"
           >
             <i aria-hidden="true" className="ri-filter-3-line size-5" />
-            {$ui("Filter")}
             {activeFilterCount > 0 && (
-              <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+              <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-violet-600 text-[10px] font-semibold text-white">
                 {activeFilterCount}
               </span>
             )}
@@ -114,7 +120,7 @@ export const FilterBar = memo(function FilterBar({
       </div>
 
       {filtersOpen && (
-        <div id="announcement-advanced-filters" className="space-y-4 border-t border-border bg-muted/20 p-4">
+        <div id="announcement-advanced-filters" className="mt-3 space-y-4 rounded-lg border border-border/70 bg-card p-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label={$ui("Announcement type")}>
             {tabs.map((tab) => (
               <button
@@ -145,11 +151,7 @@ export const FilterBar = memo(function FilterBar({
               <option value="high">{$ui("High Priority")}</option>
               <option value="normal">{$ui("Normal")}</option>
             </select>
-            <select aria-label={$ui("Filter by audience")} value={filterAudience} onChange={(event) => { setFilterAudience(event.target.value); onFilterChange(); }} className="h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
-              <option value="all">{$ui("All Audiences")}</option>
-              <option value="hq">{$ui("HQ Staff")}</option>
-              <option value="management">{$ui("Management")}</option>
-            </select>
+            <AnnouncementExportMenu announcements={announcements} />
             {activeFilterCount > 0 && <Button type="button" variant="ghost" onClick={clearFilters}>{$ui("Clear Filters")}</Button>}
 
             <div className="ml-auto flex items-center rounded-md border border-border bg-card p-1" role="group" aria-label={$ui("Announcement layout")}>

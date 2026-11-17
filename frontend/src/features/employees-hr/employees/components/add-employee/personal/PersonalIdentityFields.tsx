@@ -104,7 +104,7 @@ export const PersonalIdentityFields = memo(function PersonalIdentityFields({
 
       {/* 5. Khmer Name */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Khmer Name (KH Name)")}</label>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Khmer Name")}</label>
         <div className="sm:col-span-2">
           <input
             type="text"
@@ -116,9 +116,9 @@ export const PersonalIdentityFields = memo(function PersonalIdentityFields({
         </div>
       </div>
 
-      {/* 7. Employee Code */}
+      {/* 7. Employee ID */}
       <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Employee Code")}<span className="text-rose-500">*</span>
+        <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("Employee ID")}<span className="text-rose-500">*</span>
         </label>
         <div className="sm:col-span-2">
           <input
@@ -128,7 +128,7 @@ export const PersonalIdentityFields = memo(function PersonalIdentityFields({
               onChange("employee_code", e.target.value);
               onChange("biometric_user_id", e.target.value);
             }}
-            placeholder={$ui("Auto Employee Code")}
+            placeholder={$ui("Auto Employee ID")}
             className="w-full px-3 py-1.5 bg-muted border border-input rounded text-xs font-mono text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           />
         </div>

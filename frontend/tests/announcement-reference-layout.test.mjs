@@ -12,8 +12,9 @@ const filterState = read('src/features/notifications-announcements/announcements
 
 test('announcement header follows the clean reference hierarchy', () => {
   assert.match(header, /Company Announcements/);
-  assert.match(header, /All company announcements are listed below\./);
-  assert.match(header, /Create Announcement/);
+  assert.match(header, /Manage your announcements in one place\./);
+  assert.match(header, /New Announcement/);
+  assert.match(header, /bg-violet-600/);
   assert.match(header, /ri-add-line/);
   assert.doesNotMatch(header, /MetricCards|Corporate Communications|Published<\/span>/);
 });
@@ -29,11 +30,12 @@ test('search and collapsible filters retain all announcement controls', () => {
 
 test('table view is the default and uses real announcement fields', () => {
   assert.match(filterState, /useState<ViewMode>\("table"\)/);
-  for (const column of ['Title', 'Audience', 'Priority', 'Published', 'Views', 'Actions']) {
+  for (const column of ['Announcement', 'Audience', 'Published', 'Category', 'Priority', 'Actions']) {
     assert.match(table, new RegExp(`\\$ui\\("${column}"\\)`));
   }
   assert.match(table, /formatPublishedDate/);
   assert.match(table, /DropdownMenu/);
+  assert.match(table, /ri-more-fill/);
   assert.doesNotMatch(table, /Attachments|Start Date|End Date/);
 });
 
@@ -44,4 +46,5 @@ test('existing announcement workflows remain connected', () => {
   assert.match(page, /onOpenEditModal=\{openEditModal\}/);
   assert.match(page, /onDeleteAnnouncement=\{mutations\.deleteAnnouncement\}/);
   assert.doesNotMatch(page, /<MetricCards/);
+  assert.match(page, /overflow-hidden rounded-lg border border-border\/70 bg-card/);
 });

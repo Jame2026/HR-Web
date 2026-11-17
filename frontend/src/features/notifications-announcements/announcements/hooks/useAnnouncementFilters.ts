@@ -23,7 +23,7 @@ export function useAnnouncementFilters(announcements: Announcement[]) {
 
       if (filterCat !== "all" && a.category !== filterCat) return false;
       if (filterPriority !== "all" && a.priority !== filterPriority) return false;
-      if (filterAudience !== "all" && a.visible_to !== filterAudience) return false;
+      if (filterAudience !== "all" && a.visible_to !== (filterAudience === "all-employees" ? "all" : filterAudience)) return false;
 
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase().trim();

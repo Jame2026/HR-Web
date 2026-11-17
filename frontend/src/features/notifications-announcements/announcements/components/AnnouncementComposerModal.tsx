@@ -42,49 +42,53 @@ export const AnnouncementComposerModal = memo(function AnnouncementComposerModal
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6 pb-20 sm:pb-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto no-scrollbar"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 pb-20 backdrop-blur-xs no-scrollbar sm:p-6 sm:pb-6"
       onClick={() => !submitting && onClose()}
     >
       <div
-        className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-border overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[88vh]"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="announcement-composer-title"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-2xl animate-in zoom-in-95 duration-150"
+        onClick={(event) => event.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="p-5 sm:p-6 border-b border-border bg-gradient-to-r from-slate-50 via-gray-50/50 to-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xl shrink-0 shadow-xs">
-              <i className={editingId ? "ri-edit-line" : "ri-megaphone-line"} />
+        <div className="flex shrink-0 flex-col gap-4 border-b border-border bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-bold text-primary-foreground shadow-sm">
+              <i aria-hidden="true" className={editingId ? "ri-edit-line" : "ri-megaphone-line"} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-foreground tracking-tight">
+              <h2 id="announcement-composer-title" className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
                 {editingId ? $ui("Edit Company Announcement") : $ui("Create Broadcast Announcement")}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
                 {editingId ? $ui("Update announcement parameters and messaging") : $ui("Broadcast company news, operational updates, and policies")}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-muted p-0.5 rounded-xl border border-border">
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <div className="flex items-center rounded-xl border border-border bg-muted p-1" role="group" aria-label={$ui("Composer mode")}>
               <button
                 type="button"
                 onClick={() => setComposerMode("write")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                aria-pressed={composerMode === "write"}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
                   composerMode === "write" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <i className="ri-pencil-line" />
+                <i aria-hidden="true" className="ri-pencil-line" />
                 <span>{$ui("Composer")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setComposerMode("preview")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                aria-pressed={composerMode === "preview"}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
                   composerMode === "preview" ? "bg-white text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <i className="ri-eye-line" />
+                <i aria-hidden="true" className="ri-eye-line" />
                 <span>{$ui("Preview")}</span>
               </button>
             </div>
@@ -92,15 +96,16 @@ export const AnnouncementComposerModal = memo(function AnnouncementComposerModal
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 flex items-center justify-center rounded-xl bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              disabled={submitting}
+              aria-label={$ui("Close announcement composer")}
+              className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-50"
             >
-              <i className="ri-close-line text-lg" />
+              <i aria-hidden="true" className="ri-close-line text-lg" />
             </button>
           </div>
         </div>
 
-        {/* Modal Form */}
-        <form onSubmit={onSubmit} className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
+        <form onSubmit={onSubmit} className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-7">
           {composerMode === "write" ? (
             <>
               <AnnouncementBranchScopePicker
@@ -111,7 +116,7 @@ export const AnnouncementComposerModal = memo(function AnnouncementComposerModal
                 userBranchId={userBranchId}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <AnnouncementCategoryPicker form={form} setForm={setForm} />
                 <AnnouncementPriorityPicker form={form} setForm={setForm} />
               </div>
@@ -124,27 +129,26 @@ export const AnnouncementComposerModal = memo(function AnnouncementComposerModal
             <AnnouncementCardPreview form={form} />
           )}
 
-          {/* Form Actions */}
-          <div className="pt-4 border-t border-border flex items-center justify-end gap-2.5">
+          <div className="flex items-center justify-end gap-2.5 border-t border-border pt-5">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2.5 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+              className="rounded-xl bg-muted px-4 py-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent cursor-pointer disabled:opacity-50"
             >{$ui("Cancel")}</button>
             <button
               type="submit"
               disabled={submitting || !form.title.trim()}
-              className="px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              className="flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 cursor-pointer disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   <span>{$ui("Publishing...")}</span>
                 </>
               ) : (
                 <>
-                  <i className="ri-send-plane-fill text-sm" />
+                  <i aria-hidden="true" className="ri-send-plane-fill text-sm" />
                   <span>{editingId ? $ui("Save Changes") : $ui("Broadcast Notice")}</span>
                 </>
               )}

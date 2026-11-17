@@ -54,7 +54,7 @@ export const AnnouncementAudiencePicker = memo(function AnnouncementAudiencePick
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full px-3.5 py-2.5 bg-muted hover:bg-white border rounded-xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+        className={`w-full px-4 py-3.5 bg-muted hover:bg-white border rounded-xl text-xs text-left font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
           open ? "border-primary ring-2 ring-primary/10 bg-white" : "border-border hover:border-input"
         }`}
       >

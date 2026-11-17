@@ -54,7 +54,7 @@ export default function Announcements() {
         />
       </div>
 
-      <div className="hidden min-h-screen bg-background p-6 font-sans dark:bg-slate-900 md:block lg:p-8">
+      <div className="hidden min-h-screen bg-[#f8f9fc] p-6 font-sans dark:bg-background md:block lg:p-8">
         <AnnouncementHeader canManage={canManage} onOpenCreateModal={openCreateModal} />
 
         <FilterBar
@@ -76,8 +76,9 @@ export default function Announcements() {
           onFilterChange={() => filters.setPage(1)}
         />
 
+        <section className={filters.viewMode === "table" ? "overflow-hidden rounded-lg border border-border/70 bg-card" : "space-y-4"} aria-label={$ui("Announcements")}>
         {filters.filtered.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card py-20 text-center shadow-sm">
+          <div className="bg-card py-20 text-center">
             <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-2xl text-muted-foreground">
               <i className="ri-megaphone-line" />
             </div>
@@ -85,7 +86,7 @@ export default function Announcements() {
             <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{$ui("No announcements match your selected tab, category filter, priority, or search term.")}</p>
             {canManage && (
               <button type="button" onClick={openCreateModal} className="mt-5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">
-                {$ui("Create Announcement")}
+                {$ui("New Announcement")}
               </button>
             )}
           </div>
@@ -120,6 +121,7 @@ export default function Announcements() {
           setPage={filters.setPage}
           totalPages={filters.totalPages}
         />
+        </section>
       </div>
 
       <AnnouncementDrawer

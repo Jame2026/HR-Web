@@ -11,7 +11,7 @@ function loadExportModule(name) {
   const source = readFileSync(new URL(`../src/features/employees-hr/employees/exports/${name}.ts`, import.meta.url), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
-  new Function("exports", "require", compiled)(exports, (path) => path.startsWith("./") ? loadExportModule(path.slice(2)) : require(path));
+  new Function("exports", "require", compiled)(exports, (path) => path.endsWith("?url") ? { default: `/fonts/${path.split("/").pop().replace("?url", "")}` } : path.startsWith("./") ? loadExportModule(path.slice(2)) : require(path));
   return exports;
 }
 const exports = loadExportModule("employeeFormExportData");
@@ -112,4 +112,10 @@ test("PDF HTML and actual Word document contain the same ordered section heading
   }
   assert.ok(xml.includes('w:w="11906"'));
   assert.ok(xml.includes('w:tblHeader'));
+  assert.ok(html.includes('font-family:Hanuman'));
+  assert.ok(html.includes('hanuman-khmer-400-normal.woff2'));
+  assert.ok(html.includes('hanuman-khmer-700-normal.woff2'));
+  const styles = strFromU8(archive["word/styles.xml"]);
+  assert.ok(styles.includes('w:cs="Hanuman"'));
+  assert.ok(styles.includes('w:eastAsia="Hanuman"'));
 });

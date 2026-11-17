@@ -84,7 +84,7 @@ export function useEmployeeProfile(id: string | undefined) {
     if (requestId !== loadRequestId.current) return;
     const assignedShift = shiftAssignment?.shift || null;
     const workingShiftName = assignedShift
-      ? `${assignedShift.name || "Working shift"} (${String(assignedShift.start_time || "").slice(0, 5)} - ${String(assignedShift.end_time || "").slice(0, 5)})`
+      ? assignedShift.name || "Working shift"
       : "";
     const resolvedEmp = { ...emp, working_shift_name: workingShiftName, nssf_info: nssfInfo };
     setEmployee(resolvedEmp as Employee);
