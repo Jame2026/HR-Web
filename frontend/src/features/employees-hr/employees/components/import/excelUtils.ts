@@ -1,3 +1,5 @@
+import { scanEmployeeGrid } from "./spreadsheetScanner";
+import { parseFullFormRows } from "./fullFormImport";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
 import { read as xlsxRead, utils as xlsxUtils, writeFile as xlsxWriteFile } from "xlsx";
@@ -51,68 +53,14 @@ export async function scanSpreadsheetFile(file: File): Promise<{
     return { headers: [], rawRows: [] };
   }
 
-  // Find header row: search first 10 rows for matching column keywords
-  let headerRowIndex = 0;
-  const keywords = [
-    "employee", "name", "code", "id", "date", "status", "department", "position",
-    "division", "bu", "business", "site", "contract", "salary", "supervisor", "no"
-  ];
-
-  let maxScore = 0;
-  for (let r = 0; r < Math.min(grid.length, 10); r++) {
-    const row = grid[r] || [];
-    let score = 0;
-    for (let c = 0; c < row.length; c++) {
-      const cell = row[c];
-      const s = String(cell || "").toLowerCase().trim();
-      if (keywords.some((kw) => s.includes(kw))) {
-        score++;
-      }
-    }
-    if (score > maxScore && score >= 2) {
-      maxScore = score;
-      headerRowIndex = r;
-    }
-  }
-
-  const headerRow = grid[headerRowIndex] || [];
-  const rawHeaders: string[] = [];
-  for (let colIdx = 0; colIdx < headerRow.length; colIdx++) {
-    const str = String(headerRow[colIdx] ?? "").trim();
-    rawHeaders.push(str || `col_${colIdx}`);
-  }
-
-  const headers = rawHeaders.filter((h) => h && !h.startsWith("col_"));
-
-  const rawRows: Record<string, any>[] = [];
-  for (let r = headerRowIndex + 1; r < grid.length; r++) {
-    const row = grid[r] || [];
-    let hasAnyVal = false;
-    for (let c = 0; c < row.length; c++) {
-      if (row[c] !== null && row[c] !== undefined && String(row[c]).trim() !== "") {
-        hasAnyVal = true;
-        break;
-      }
-    }
-    if (!hasAnyVal) continue;
-
-    const rowObj: Record<string, any> = {};
-    for (let colIdx = 0; colIdx < Math.max(rawHeaders.length, row.length); colIdx++) {
-      const h = rawHeaders[colIdx] || `col_${colIdx}`;
-      const val = row[colIdx] ?? "";
-      rowObj[h] = val;
-      rowObj[`__col_${colIdx}`] = val;
-    }
-    rawRows.push(rowObj);
-  }
-
-  return { headers, rawRows };
+  return scanEmployeeGrid(grid);
 }
 
 export function transformRowsWithMapping(
   rawRows: Record<string, any>[],
   mapping: ColumnMappingState
 ): ParsedEmployeeRow[] {
+  if (rawRows.some(row => row.__fullForm)) return parseFullFormRows(rawRows, mapping);
   return rawRows.map((row, idx) => {
     const errors: string[] = [];
     const getMapped = (key: string): string => {
@@ -180,7 +128,7 @@ export function transformRowsWithMapping(
     const biometricId = getMapped("biometricId") || extractVal(row, ["Biometric Device ID", "Biometric ID"]);
 
     return {
-      rowNumber: idx + 2,
+      rowNumber: Number(row.__rowNumber) || idx + 2,
       fullName, firstName, lastName, khName, employeeCode, gender, title, dob,
       maritalStatus, nationality, nationalId, taxNumber, buName, siteName,
       department, division, position, role: position, reportsTo,

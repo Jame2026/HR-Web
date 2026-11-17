@@ -238,6 +238,18 @@ If newly installed skills do not appear in the interactive slash menu, run `/rel
 
 ## Detailed Work Log
 
+### 2026-11-17: complete employee import mapping UI
+
+- User reported incomplete 36-field UI and incorrect personal-name matches. Applied ui-generator skill; preserved unrelated authentication changes.
+- ImportColumnMapper.tsx exposes all 107 reference XLSX columns across 17 sections: 106 editable data fields and No. grouping reference. Added section navigation, search, skipped-field filter, counts, sample dates and unmatched source details. Dropdowns restrict to the same section and blur on wheel.
+- ImportEmployeesModal.tsx widened to max-w-7xl, improved header/footer, compact mobile steps, accessible dialog and close control. Removed hidden automatic-only sections message.
+- fullFormColumns.ts derives complete section catalog from export template. fullFormRecords.ts and fullFormImport.ts apply nested remapping/skips to continuation rows. Personal NSSF number and registration identifier/date now retain separate columns.
+- Read-only user workbook dry run: 107 columns matched, no unclaimed columns, one valid employee group. No actual employee writes; no sensitive values stored.
+- Verification: 54 import/export tests passed, including catalog, nested remapping/skip payload, and distinct NSSF regression cases. npm run type:all and final frontend type-check passed; focused ESLint passed; Vite build passed with existing PostCSS from-option and large-chunk warnings.
+- Synthetic Edge browser QA passed at 1440x1000 and 390x844: all 107 rows, 106 controls, sections/search/skip/preview, correct personal-name selections and no document overflow. Mocked reads and disabled writes; temporary QA artifacts removed. Existing Employee IDs must still be rejected, importing only new employees.
+
+
+
 ### Project skill installation
 
 - Created `ui-generator`, `code-analyzer`, `code-reviewer`, and `live-coding` as user skills, then moved them into this repository's `.agents/skills/` directory at the user's request.
@@ -542,6 +554,14 @@ Resume conditions:
 - Updated `tests/frontend/api-migration.spec.ts` for the Create Announcement label and `tests/frontend/database-backed.spec.ts` for the title-button table row. Added `frontend/tests/announcement-reference-layout.test.mjs` with 4 passing checks.
 - Verification passed: frontend type-check, full frontend lint plus focused lint after final edits, 4/4 announcement regression tests, production build with 2,982 modules, and installed-Edge Playwright preview using mocked API data. Browser checks exercised search, clear search, priority filtering, clear filters, row actions, create modal, and screenshot inspection. The global line-count gate still reports 57 pre-existing oversized files; all files changed for this announcement layout pass the line limits.
 
+### 2026-11-17: no-scroll responsive login, password reset, and OTP
+
+- Updated `frontend/src/features/auth/components/AuthPageLayout.tsx` so login, forgot password, and reset password all use a shared `h-dvh` viewport with `overflow-hidden`; removed the login-only `fitViewport` distinction from `pages/login.tsx`. The language control stays in normal layout flow rather than overlapping the card.
+- Added dynamic card fitting with `ResizeObserver`, window/visual-viewport resize listeners, and height-aware scaling only when content exceeds available space. Compact spacing below 700px reduces the login card's natural height on a 360x640 viewport from 546px to 497px; landscape 844x390 scaling improved from approximately 55% to 62% for readability. Content changes such as errors and longer reset states automatically re-fit without hiding controls.
+- Changed the six OTP inputs in `OtpVerificationForm.tsx` from fixed-width flex children to a responsive six-column grid with `w-full min-w-0`, preserving keyboard, paste, verification, and resend behavior.
+- Added `frontend/tests/auth-responsive-layout.test.mjs`; 3/3 checks pass. Frontend type-check and focused ESLint pass. Final `npm run build:client` passed with 3,002 modules and the existing nonblocking PostCSS `from` and large-chunk warnings.
+- Three installed-Edge Playwright checks passed against the real routes: login at 1440x900, 390x844, 360x640, and 844x390; forgot/reset at the two short sizes; and a mocked credential-to-OTP transition at both short sizes. All assertions confirmed document width/height within the viewport and the card's top/bottom within the screen. Temporary preview files were removed.
+
 ## Current Repository State
 
 ### 2026-11-17: circular progress scroll-to-top control across all mounts
@@ -689,7 +709,25 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - User requested Hanuman for Khmer in exports. `frontend/src/features/employees-hr/employees/exports/exportEmployeeForm.ts` now bundles regular/bold Khmer WOFF2 URLs into the PDF iframe with explicit font-face definitions and waits for `document.fonts.ready` before printing. Word document and heading defaults use Hanuman for complex-script/East Asian text, retaining Arial for Latin. Word recipients need Hanuman installed; the DOCX does not embed a font binary.
 - Updated `frontend/tests/employee-form-export.test.mjs` to resolve font assets in its loader and verify PDF font-face URLs plus actual DOCX `word/styles.xml` Hanuman settings. Type-check and 7/7 focused tests passed. No visual rendering verification performed.
 
+### 2026-11-17: contract End Date beside Effective Date in exports
+
+- Added End Date after Effective Date in the shared employee XLSX template (`employeeFormXlsxTemplate.ts`), expanding it to 108 columns. Header cells, widths, section references, merges and data styles shift together. `employeeFormXlsxData.ts` exports `contract_end_date` with `fdc_end_date` fallback and updates date/number column positions. Applies to directory and add/edit Excel exports.
+- `employeeFormExportStructure.ts` places Contract End Date beside Effective Date and labels it End Date for PDF/Word. Updated existing XLSX tests for shifted columns, typed date serial, headers, colors, merged ranges and numeric values. XLSX tests passed 10/10; frontend type-check passed.
+
 ## Outstanding Issues and Blockers
+
+### 2026-11-17: full employee XLSX import corrected, new employees only
+
+- User asked to make employee import work with the full export workbook. Explicit user decision: **reject existing Employee IDs and import only new employees**, rather than updating existing employees. No real employee records were imported or changed during this work; actual source workbook was read only and QA saves used mocks.
+- Initial actual-file check found 107 columns and one employee row but zero detected headers/valid records. Shared reader failed on inline strings with xml:space and Khmer rich-text runs. Added `frontend/src/lib/xlsx-xml.ts` and refactored `xlsx-read.ts`: supports arbitrary cell attribute order, empty cells/shared strings, inline/shared rich text, XML numeric entities and Unicode without exposing formatting tags as data. Existing CSV reader stays supported.
+- Added import modules under `frontend/src/features/employees-hr/employees/components/import/`: `spreadsheetScanner.ts` detects the real header row and emits unique section-qualified column keys plus actual worksheet row numbers; `fullFormColumns.ts` maps basic fields by section and label, preventing Birthday/Title/Position/Salary/Date/Manager collisions; `fullFormRecords.ts` and `fullFormImport.ts` preserve all eight nested bank/identity/emergency/family/education/training/employment/achievement groups, NSSF, contacts, residency, contract pay, payroll settings and nine rate-item amounts. Export continuation rows are grouped into one employee using employee identity and ordinal, without treating distinct repeated IDs as continuation rows. The provided 107-column format and legacy 106-column full format are supported.
+- Updated `excelUtils.ts`, `columnMatcher.ts`, `types.ts`, `fieldNormalizer.ts`: full exports use the section parser; simpler templates retain editable auto-mapping; added a missing Basic Salary mapping field, narrowed ambiguous fuzzy matching, validate calendar dates, preserve signed/zero amounts, and reject masked/invalid salary values. Plain imported text is not HTML-decoded twice, preserving literal address markers/entities. Mapping labels now match user preferences (Khmer Name, Employee ID).
+- Added `importValidation.ts` to flag existing/repeated IDs, email and phone conflicts and invalid contact values without clearing identifying data. `ImportEmployeesModal.tsx` loads existing directory keys for preview validation, revalidates mapping/form edits, resets stale upload state, explains new-employee-only behavior and automatic nested sections, and uses readable separator/arrow labels. Invalid duplicate rows remain visible and excluded from Confirm & Import. `ImportDropzone.tsx` accurately advertises XLSX/CSV rather than unsupported binary XLS.
+- Added `employeeImportPayload.ts` to build the complete save payload. Unknown supplied business units/sites fail instead of being silently reassigned. NSSF and payroll mode/value settings are stored under `hiring_info`, matching current backend/profile storage. `importActions.ts` rechecks all conflicts immediately before any POST, preserves IDs/contact details, and enforces the existing 500-employee batch limit. Added `importExtraFields.ts`; updated `formHydrator.ts` so Edit in Form preserves nested records/NSSF/residency and distinct contract salary, including zero values.
+- Backend `backend/modules/employees/services/employee.service.ts` now validates each imported row with CreateEmployeeSchema, maps only known writable fields through existing form-field mapping, converts scalar dates for Prisma, rejects existing/repeated Employee IDs/email/phone in a serializable transaction, rolls back the batch on a conflict, and invalidates HTTP cache after success. Existing employees are never updated by this import path. No schema migration or unrelated access-policy changes were made.
+- Added `frontend/tests/employee-full-form-import.test.mjs` (9 cases) and helper `tests/helpers/employee-import-loader.mjs`. Combined employee full-import/export/global export-format checks passed 51/51; latest focused import+XLSX run passed 19/19 after final validation/preview changes. Tests cover 107/106-column files, duplicate headers, rich Khmer text, continuation records, nested save payload matching the backend schema, form editing, conflicts before writes, CSV/simple templates, malformed dates, masked pay and signed/zero amounts. Added three backend import cases to `backend/modules/employees/tests/employee.http.test.mjs`; focused import HTTP tests passed 8/8 across /api and /api/v1 (58 unrelated cases skipped).
+- Root `npm run type:all` passed (frontend/backend). Focused frontend ESLint and targeted diff checks passed; frontend production build passed with existing PostCSS/chunk warnings. Final small preview guidance/contact validation edits were rechecked with focused tests, lint and the mocked browser flow. Actual provided workbook scans 107 unique section-qualified columns into one structurally valid employee; its complete payload passed the backend schema using synthetic organization lookups. No live duplicate check or real database import was performed.
+- Headless Edge exercised the real import modal using fictional XLSX records and mocked API: upload, mapping, two-employee preview, existing ID rejection, Confirm & Import saving only the single new employee, with Khmer, zero salary, residency, family records and NSSF preserved. Inspected mapping/preview screenshots. Temporary fixture/server/bundle/screenshots removed; unrelated existing `.tmp` contents and concurrent export/announcement edits were preserved.
 
 ### 2026-11-17: Announcements promoted out of Operations
 

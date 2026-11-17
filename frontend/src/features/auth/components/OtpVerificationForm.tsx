@@ -64,7 +64,7 @@ export const OtpVerificationForm = memo(function OtpVerificationForm({
         )}
       </div>
 
-      <div className="flex justify-center gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
         {otp.map((digit, i) => (
           <input
             key={i}
@@ -77,7 +77,7 @@ export const OtpVerificationForm = memo(function OtpVerificationForm({
             value={digit}
             onChange={(e) => onOtpChange(i, e.target.value)}
             onKeyDown={(e) => onOtpKeyDown(i, e)}
-            className="h-11 w-9 rounded-md border border-[#cbd5e1] bg-[#fbfdff] text-center text-xl font-semibold text-slate-800 outline-none transition-all focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 sm:h-12 sm:w-11"
+            className="h-11 w-full min-w-0 rounded-md border border-[#cbd5e1] bg-[#fbfdff] text-center text-xl font-semibold text-slate-800 outline-none transition-all focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 sm:h-12"
           />
         ))}
       </div>

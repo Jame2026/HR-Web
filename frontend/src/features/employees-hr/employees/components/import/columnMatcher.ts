@@ -1,9 +1,11 @@
 import { cleanKey } from "./fieldNormalizer";
 import { SYSTEM_FIELDS, type ColumnMappingState } from "./types";
+import { detectFullFormMappings } from "./fullFormColumns";
 
 export function detectColumnMappings(
   detectedHeaders: string[]
 ): ColumnMappingState {
+  if (detectedHeaders.some(header => cleanKey(header.split(" / ")[0]) === "employeeinfo")) return detectFullFormMappings(detectedHeaders);
   const mapping: ColumnMappingState = {};
   const cleanedDetected = detectedHeaders.map((h) => ({
     original: h,
@@ -42,7 +44,7 @@ export function detectColumnMappings(
       if (d.cleaned.length < 4) return false;
       return cleanedAliases.some((alias) => {
         if (alias.length < 4) return false;
-        return d.cleaned.includes(alias) || alias.includes(d.cleaned);
+        return d.cleaned.startsWith(alias) || (d.cleaned.length >= 8 && alias.startsWith(d.cleaned));
       });
     });
 

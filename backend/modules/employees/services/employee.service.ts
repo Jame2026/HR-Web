@@ -2,8 +2,8 @@ import type { Prisma } from '@prisma/client';
 import { listAssetCatalog, listEmployeeAssets } from './employee-assets.service.js';
 import { getProfileRelations, getApprovalOptions } from './employee-profile-queries.js';
 import { EmployeeRepository, employeeRepository } from '../repositories/employee.repository.js';
-import { CreateEmployeeDTO } from '../validators/employee.validator.js';
-import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
+import { CreateEmployeeSchema, type CreateEmployeeDTO } from '../validators/employee.validator.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { PageRequest } from '../../../types/pagination.types.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { prisma } from '../../../config/database.js';
@@ -49,11 +49,34 @@ export class EmployeeService {
   listEmployeeAssets = listEmployeeAssets;
 
   async importEmployees(rows: any[]) {
-    return prisma.$transaction(async (tx) => {
-      const inserted = [];
-      for (const row of rows) inserted.push(await tx.employees.create({ data: row }));
-      return inserted.map(({ id, full_name }) => ({ id, full_name }));
+    const prepared = rows.map((row, index) => {
+      const result = CreateEmployeeSchema.safeParse(row);
+      if (!result.success) throw new ValidationError(`Invalid employee import row ${index + 1}`);
+      const dto = result.data;
+      return {
+        ...mapEmployeeFormFields(dto), employee_code: dto.employeeCode ?? null,
+        first_name: dto.firstName, last_name: dto.lastName, email: dto.email ?? null, phone: dto.phone ?? null,
+        role: dto.role || 'Staff', branch_id: dto.branchId ?? null,
+        telegram_username: dto.telegramUsername ?? null, telegram_chat_id: dto.telegramChatId ?? null,
+      };
     });
+    const imported = await prisma.$transaction(async (tx) => {
+      const inserted = [];
+      for (const row of prepared) {
+        const conditions = [
+          ...(row.employee_code ? [{ employee_code: { equals: row.employee_code, mode: 'insensitive' as const } }] : []),
+          ...(row.email ? [{ email: { equals: row.email, mode: 'insensitive' as const } }] : []),
+          ...(row.phone ? [{ phone: row.phone }] : []),
+        ];
+        if (conditions.length && await tx.employees.findFirst({ where: { OR: conditions }, select: { id: true } })) {
+          throw new ConflictError('Employee ID, email or phone already exists. Import accepts new employees only.');
+        }
+        inserted.push(await tx.employees.create({ data: row as any }));
+      }
+      return inserted.map(({ id, full_name }) => ({ id, full_name }));
+    }, { isolationLevel: 'Serializable' });
+    cacheService.invalidatePrefix('http:');
+    return imported;
   }
   constructor(private readonly employeeRepo: EmployeeRepository = employeeRepository) {}
 

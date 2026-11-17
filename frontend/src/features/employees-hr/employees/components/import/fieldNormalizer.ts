@@ -77,7 +77,7 @@ export function normalizeStatus(val?: string | null): "active" | "onboarding" | 
   return "active";
 }
 
-export function parseExcelDate(val: any): string | undefined {
+function parseExcelDateValue(val: any): string | undefined {
   if (val == null) return undefined;
 
   // 1. If Date object
@@ -151,12 +151,19 @@ export function parseExcelDate(val: any): string | undefined {
   return undefined;
 }
 
+export function parseExcelDate(value: unknown): string | undefined {
+  const parsed = parseExcelDateValue(value);
+  if (!parsed) return undefined;
+  const date = new Date(`${parsed}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === parsed ? parsed : undefined;
+}
+
 export function parseSalary(val: any): number | null {
   if (val == null) return null;
-  const str = String(val).replace(/[^0-9.]/g, "");
-  if (!str) return null;
+  const str = String(val).trim().replace(/[$៛,\s]/g, "").replace(/^(USD|KHR)|(USD|KHR)$/gi, "");
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(str)) return null;
   const num = Number(str);
-  return isNaN(num) ? null : num;
+  return Number.isFinite(num) ? num : null;
 }
 
 export function isRowCompletelyEmpty(row: Record<string, any>): boolean {

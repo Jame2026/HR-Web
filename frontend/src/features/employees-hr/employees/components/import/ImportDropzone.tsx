@@ -41,7 +41,7 @@ export const ImportDropzone = memo(function ImportDropzone({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".xlsx,.xls,.csv"
+        accept=".xlsx,.csv"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onFileSelected(f);
@@ -61,7 +61,7 @@ export const ImportDropzone = memo(function ImportDropzone({
         <div>
           <p className="text-xs font-medium text-foreground">{$ui("Drop your Excel or CSV file here, or")}<span className="text-primary dark:text-[#7ba3d4] underline">{$ui("Browse")}</span>
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Supports .xlsx, .xls, and .csv with standard employee columns")}</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Supports .xlsx and .csv, including full employee exports")}</p>
         </div>
       )}
     </div>

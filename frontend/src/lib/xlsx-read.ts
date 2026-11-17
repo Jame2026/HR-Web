@@ -1,14 +1,6 @@
 import type { WorkBook, WorkSheet } from "./xlsx";
 import { parseZipEntries } from "./xlsx-zip";
-
-function letterToCol(letters: string): number {
-  let col = 0;
-  const upper = letters.toUpperCase();
-  for (let i = 0; i < upper.length; i++) {
-    col = col * 26 + (upper.charCodeAt(i) - 64);
-  }
-  return col - 1;
-}
+import { parseSharedStrings, parseWorksheet } from "./xlsx-xml";
 
 function parseCsvText(text: string): any[][] {
   const clean = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -53,92 +45,6 @@ function parseCsvText(text: string): any[][] {
     if (curLine.some((c) => c !== "")) lines.push(curLine);
   }
   return lines;
-}
-
-function parseSharedStrings(ssEntry: Uint8Array | undefined): string[] {
-  const sharedStrings: string[] = [];
-
-
-  if (ssEntry) {
-    const ssXml = new TextDecoder("utf-8").decode(ssEntry);
-    const siRegex = /<si>(.*?)<\/si>/gs;
-    let siMatch;
-    while ((siMatch = siRegex.exec(ssXml)) !== null) {
-      const siInner = siMatch[1];
-      const tRegex = /<t[^>]*>(.*?)<\/t>/gs;
-      let tMatch;
-      let textVal = "";
-      while ((tMatch = tRegex.exec(siInner)) !== null) {
-        textVal += tMatch[1]
-          .replace(/&amp;/g, "&")
-          .replace(/&lt;/g, "<")
-          .replace(/&gt;/g, ">")
-          .replace(/&quot;/g, '"')
-          .replace(/&apos;/g, "'");
-      }
-      sharedStrings.push(textVal);
-    }
-  }
-
-  return sharedStrings;
-}
-
-function parseCell(cellMatch: RegExpExecArray, sharedStrings: string[]): { colIdx: number; val: any } {
-  const colLetters = cellMatch[1];
-  const colIdx = letterToCol(colLetters);
-  const cellType = cellMatch[3];
-  const inlineText = cellMatch[4];
-  const vText = cellMatch[5];
-
-  let val: any = "";
-  if (inlineText !== undefined) {
-    val = inlineText
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'");
-  } else if (vText !== undefined) {
-    if (cellType === "s") {
-      const sIdx = parseInt(vText, 10);
-      val = sharedStrings[sIdx] ?? "";
-    } else {
-      val = vText;
-    }
-  }
-  return { colIdx, val };
-}
-
-function parseWorksheet(sheetXml: string, sharedStrings: string[]): any[][] {
-  const rows: any[][] = [];
-  const rowRegex = /<row[^>]*r="(\d+)"[^>]*>(.*?)<\/row>/gs;
-  let rowMatch;
-
-  while ((rowMatch = rowRegex.exec(sheetXml)) !== null) {
-    const rowIdx = parseInt(rowMatch[1], 10) - 1;
-    const rowContent = rowMatch[2];
-    const cellRegex = /<c\s+r="([A-Z]+)(\d+)"(?:\s+s="[^"]*")?(?:\s+t="([^"]*)")?[^>]*>(?:<is><t>([\s\S]*?)<\/t><\/is>|<v>([\s\S]*?)<\/v>)?<\/c>/g;
-    let cellMatch;
-
-    if (!rows[rowIdx]) rows[rowIdx] = [];
-
-    while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
-      const { colIdx, val } = parseCell(cellMatch, sharedStrings);
-      rows[rowIdx][colIdx] = val;
-    }
-  }
-
-  const dense: any[][] = [];
-  for (let r = 0; r < rows.length; r++) {
-    const row = rows[r] || [];
-    const cleanRow: any[] = [];
-    for (let c = 0; c < row.length; c++) {
-      cleanRow.push(row[c] !== undefined ? row[c] : "");
-    }
-    dense.push(cleanRow);
-  }
-
-  return dense;
 }
 
 export async function read(buffer: ArrayBuffer | Uint8Array, _options?: any): Promise<WorkBook> {

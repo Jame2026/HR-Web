@@ -156,6 +156,35 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     expect(store.prisma.$transaction).toHaveBeenCalled();
     await api('post', '/import').send({ employees: [] }).expect(400);
   });
+  test('full-form import preserves nested fields and converts scalar dates before persistence', async () => {
+    const res = await api('post', '/import').send({ employees: [{
+      employee_code: 'IMPORT-FULL', first_name: 'Import', last_name: 'Fixture', full_name: 'Import Fixture',
+      date_of_birth: '2000-01-02', join_date: '2026-11-17', contract_effective_date: '2026-11-17',
+      is_resident: false, basic_salary: 0, tax_salary: 0, contract_rate_after: 0,
+      identifications: [{ identification_number: '000123', identification_type: 'Passport' }],
+      family_members: [{ name: 'Fixture Parent', tax_filing: false }],
+      hiring_info: { nssf_info: { identity_code: 'TEST-NSSF' }, day_in_month_value: '24' },
+      rate_items: [{ name: 'Gasoline', amount: 0 }],
+    }] }).expect(201);
+    expect(res.body.data).toHaveLength(1);
+    const employee = store.tables.employees.find(row => row.employee_code === 'IMPORT-FULL');
+    expect(employee.date_of_birth).toEqual(new Date('2000-01-02T00:00:00.000Z'));
+    expect(employee.join_date).toEqual(new Date('2026-11-17T00:00:00.000Z'));
+    expect(employee).toMatchObject({ is_resident: false, basic_salary: 0, tax_salary: 0, contract_rate_after: 0, family_members: [{ tax_filing: false }], hiring_info: { nssf_info: { identity_code: 'TEST-NSSF' } } });
+  });
+  test('import rejects existing or repeated Employee IDs and rolls back the whole batch', async () => {
+    const record = { first_name: 'Import', last_name: 'Fixture', full_name: 'Import Fixture' };
+    const before = store.tables.employees.length;
+    await api('post', '/import').send({ employees: [{ ...record, employee_code: 'IMPORT-NEW' }, { ...record, employee_code: 'PEER' }] }).expect(409);
+    expect(store.tables.employees).toHaveLength(before);
+    await api('post', '/import').send({ employees: [{ ...record, employee_code: 'IMPORT-REPEAT' }, { ...record, employee_code: 'import-repeat' }] }).expect(409);
+    expect(store.tables.employees).toHaveLength(before);
+  });
+  test('import rejects malformed employee rows before creating records', async () => {
+    const before = store.tables.employees.length;
+    await api('post', '/import').send({ employees: [{ first_name: '', last_name: 'Fixture', employee_code: 'IMPORT-INVALID' }] }).expect(400);
+    expect(store.tables.employees).toHaveLength(before);
+  });
   test('rate-item CRUD preserves amount conversion, validation and audit writes', async () => {
     const created = await api('post', '/rate-items').send({ name: 'Allowance', default_amount: 12.5, remark: '', status: 'active', display_order: 1 }).expect(201);
     expect(created.body.data.default_amount).toBe(12.5); const id = created.body.data.id;

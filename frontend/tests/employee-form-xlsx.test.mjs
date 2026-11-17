@@ -44,7 +44,7 @@ const form = {
   achievement_history: [{ title: "Sample Award", year_awarded: "2024", organizer_name: "Sample Issuer" }],
   register_nssf: true, nssf_info: { identity_code: "TEST-NSSF", joining_date: "1999-01-01", monthly_wage: 300, seniority_pension_fund: 6 },
   join_date: "2026-11-17", division: "Test Division", department: "Test Department", bu_full_name: "Test BU", site: "Test Site", position: "Test Position", line_manager: "Test Manager", working_hour: "8 hours", basic_salary: "350", payroll_structure: "Gross",
-  contract_type: "FDC", contract_effective_date: "2026-11-17", contract_rate: 350, contract_rate_after: 0, contract_remark: '<Edited & value>',
+  contract_type: "FDC", contract_effective_date: "2026-11-17", contract_end_date: "2027-11-16", contract_rate: 350, contract_rate_after: 0, contract_remark: '<Edited & value>',
   apply_day_in_month: true, day_in_month_value: "24", apply_working_hours_per_day: true, working_hours_per_day_value: "8", tax_salary: "350",
   rate_items: [{ name: "Gasoline", amount: 30 }, { name: "N.OT Allowance", amount: 0 }, { name: "Position", amount: 10 }],
 };
@@ -53,16 +53,16 @@ function cell(xml, reference) {
   return xml.match(new RegExp(`<c r="${reference}"[^>]*>[\\s\\S]*?<\\/c>`))?.[0] || "";
 }
 
-test("107-column mapping places identity, histories, NSSF, joining, contract, payroll and rates in reference cells", () => {
+test("108-column mapping places identity, histories, NSSF, joining, contract, payroll and rates in reference cells", () => {
   const input = { ...form, working_hour: "8:00 AM - 5:00 PM (44 hrs/wk)" };
   const original = structuredClone(input);
   const [row, continuation] = data.getEmployeeFormXlsxRows(input);
-  assert.equal(row.length, 107);
-  assert.equal(continuation.length, 107);
+  assert.equal(row.length, 108);
+  assert.equal(continuation.length, 108);
   assert.equal(row[2], "Ms");
   assert.equal(row[3], "Example Employee");
   assert.equal(continuation[2], "Ms");
-  for (const [index, expected] of [[1, "TEST-001"], [11, "Non-Resident"], [17, "000123"], [19, "000789"], [31, "Sample Family"], [39, "Sample School"], [50, "Sample Company"], [57, 0], [59, "Sample Award"], [65, "Yes"], [66, "TEST-NSSF"], [67, form.join_date], [76, form.join_date], [79, "Test BU"], [84, "Test Manager"], [88, "350"], [89, "Gross"], [90, "FDC"], [92, 350], [93, 0], [95, "24"], [96, "8"], [97, "350"], [98, 30], [105, 0], [106, 10]]) assert.equal(row[index], expected, `Wrong column index ${index}`);
+  for (const [index, expected] of [[1, "TEST-001"], [11, "Non-Resident"], [17, "000123"], [19, "000789"], [31, "Sample Family"], [39, "Sample School"], [50, "Sample Company"], [57, 0], [59, "Sample Award"], [65, "Yes"], [66, "TEST-NSSF"], [67, form.join_date], [76, form.join_date], [79, "Test BU"], [84, "Test Manager"], [88, "350"], [89, "Gross"], [90, "FDC"], [92, form.contract_end_date], [93, 350], [94, 0], [96, "24"], [97, "8"], [98, "350"], [99, 30], [106, 0], [107, 10]]) assert.equal(row[index], expected, `Wrong column index ${index}`);
   assert.equal(continuation[1], "TEST-001");
   assert.equal(continuation[16], "Second Bank");
   assert.equal(continuation[17], "000456");
@@ -74,12 +74,13 @@ test("107-column mapping places identity, histories, NSSF, joining, contract, pa
 test("XLSX retains header content, merges, fonts, number formats, theme and widths with requested section fills", () => {
   const files = unzipSync(exporter.buildEmployeeFormXlsx([form]));
   const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
-  assert.equal(template.headers.length, 107);
+  assert.equal(template.headers.length, 108);
+  assert.deepEqual(template.headers.slice(90, 96), ["Contract Type*", "Effective Date*", "End Date", "Salary*", "Salary After Probation*", "Remark"]);
   assert.deepEqual(template.headers.slice(0, 5), ["No.", "Employee ID", "Title", "Full Name (EN)", "First Name"]);
   for (const xml of [colors.employeeXlsxHeaderRowsXml, template.columnsXml, colors.employeeXlsxMergesXml]) assert.ok(sheet.includes(xml));
   assert.equal(strFromU8(files["xl/styles.xml"]), colors.employeeXlsxStylesXml);
   assert.equal(strFromU8(files["xl/theme/theme1.xml"]), template.themeXml);
-  assert.match(sheet, /dimension ref="A1:DC4"/);
+  assert.match(sheet, /dimension ref="A1:DD4"/);
   assert.match(sheet, /ySplit="2"/);
   assert.equal((sheet.match(/<row /g) || []).length, 4);
   assert.ok(!files["xl/sharedStrings.xml"], "Reference employee data must not remain in shared strings");
@@ -107,7 +108,7 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
   const borders = [...styles.match(/<borders\b[^>]*>([\s\S]*?)<\/borders>/)[1].matchAll(/<border>[\s\S]*?<\/border>/g)];
   const headerBorderId = borders.length - 1;
   for (const side of ["left", "right", "top", "bottom"]) assert.ok(borders[headerBorderId][0].includes(`<${side} style="thin">`));
-  const starts = [0, 16, 18, 21, 23, 28, 31, 39, 45, 50, 59, 65, 76, 90, 95, 97, 98];
+  const starts = [0, 16, 18, 21, 23, 28, 31, 39, 45, 50, 59, 65, 76, 90, 96, 98, 99];
   for (const match of sheet.matchAll(/<c r="([A-Z]+)(\d+)" s="(\d+)"/g)) {
     const column = [...match[1]].reduce((index, letter) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
     const section = starts.filter(start => start <= column).length - 1;
@@ -129,7 +130,7 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
 test("section titles span their full section, including Employment History and NSSF Registered", () => {
   const sheet = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([form]))["xl/worksheets/sheet1.xml"]);
   const merges = [...sheet.matchAll(/<mergeCell ref="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(merges, ["A1:P1", "Q1:R1", "S1:U1", "V1:W1", "X1:AB1", "AC1:AE1", "AF1:AM1", "AN1:AS1", "AT1:AX1", "AY1:BG1", "BH1:BM1", "BN1:BX1", "BY1:CL1", "CM1:CQ1", "CR1:CS1", "CU1:DC1"]);
+  assert.deepEqual(merges, ["A1:P1", "Q1:R1", "S1:U1", "V1:W1", "X1:AB1", "AC1:AE1", "AF1:AM1", "AN1:AS1", "AT1:AX1", "AY1:BG1", "BH1:BM1", "BN1:BX1", "BY1:CL1", "CM1:CR1", "CS1:CT1", "CV1:DD1"]);
   assert.ok(cell(sheet, "AY1").includes("Employment History Info"));
   assert.ok(cell(sheet, "BN1").includes("NSSF INFO"));
   assert.ok(!cell(sheet, "BO1").includes("NSSF INFO"));
@@ -143,9 +144,10 @@ test("identifiers remain strings, amounts and dates are typed, and text cannot b
   assert.match(cell(sheet, "T3"), /t="inlineStr".*000789/);
   assert.match(cell(sheet, "X3"), /t="inlineStr".*001234/);
   assert.match(cell(sheet, "I3"), /t="n"><v>36527<\/v>/);
-  assert.match(cell(sheet, "CP3"), /t="n"><v>0<\/v>/);
+  assert.match(cell(sheet, "CQ3"), /t="n"><v>0<\/v>/);
+  assert.match(cell(sheet, "CO3"), /t="n"><v>46707<\/v>/);
   assert.match(cell(sheet, "CK3"), /t="n"><v>350<\/v>/);
-  assert.match(cell(sheet, "CQ3"), /&lt;Edited &amp; value&gt;/);
+  assert.match(cell(sheet, "CR3"), /&lt;Edited &amp; value&gt;/);
   assert.match(cell(sheet, "AA3"), /t="inlineStr"/);
   assert.ok(!sheet.includes("<f>"));
 });
@@ -158,17 +160,17 @@ test("directory export includes full salary, DOB, NSSF and identity values even 
   });
   await directory.exportEmployeesXLSX([form], {}, { showSalary: false });
   const sheet = strFromU8(unzipSync(downloaded)["xl/worksheets/sheet1.xml"]);
-  for (const [reference, expected] of [["I3", "36527"], ["P3", "TEST-NSSF"], ["T3", "000789"], ["BF3", "0"], ["BV3", "300"], ["BW3", "6"], ["CK3", "350"], ["CO3", "350"], ["CP3", "0"], ["CT3", "350"], ["CU3", "30"]]) assert.ok(cell(sheet, reference).includes(expected), `Missing exported value at ${reference}`);
+  for (const [reference, expected] of [["I3", "36527"], ["P3", "TEST-NSSF"], ["T3", "000789"], ["BF3", "0"], ["BV3", "300"], ["BW3", "6"], ["CK3", "350"], ["CP3", "350"], ["CQ3", "0"], ["CU3", "350"], ["CV3", "30"]]) assert.ok(cell(sheet, reference).includes(expected), `Missing exported value at ${reference}`);
   assert.ok(!sheet.includes("*****"));
 });
 
 test("multiple employees and empty exports produce the correct sheet dimensions", () => {
   const populated = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([form, { employee_code: "TEST-002" }]))["xl/worksheets/sheet1.xml"]);
-  assert.match(populated, /dimension ref="A1:DC5"/);
+  assert.match(populated, /dimension ref="A1:DD5"/);
   assert.ok(cell(populated, "B5").includes("TEST-002"));
   assert.match(cell(populated, "A5"), /<v>2<\/v>/);
   const empty = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx([]))["xl/worksheets/sheet1.xml"]);
-  assert.match(empty, /dimension ref="A1:DC2"/);
+  assert.match(empty, /dimension ref="A1:DD2"/);
   assert.equal((empty.match(/<row /g) || []).length, 2);
 });
 
@@ -176,8 +178,8 @@ test("directory records export NSSF and payroll data stored inside hiring_info",
   const row = data.getEmployeeFormXlsxRows({ ...form, nssf_info: undefined, day_in_month_value: undefined, working_hours_per_day_value: undefined, hiring_info: { nssf_info: form.nssf_info, day_in_month_value: 24, working_hours_per_day_value: 8 } })[0];
   assert.equal(row[66], "TEST-NSSF");
   assert.equal(row[73], 300);
-  assert.equal(row[95], 24);
-  assert.equal(row[96], 8);
+  assert.equal(row[96], 24);
+  assert.equal(row[97], 8);
 });
 
 test("Excel is connected to both the employee form menu and directory export", () => {

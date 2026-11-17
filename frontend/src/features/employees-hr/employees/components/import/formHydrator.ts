@@ -1,6 +1,8 @@
 import type { EmployeeFormState, Branch } from "../../types";
 import { INITIAL_EMPLOYEE_FORM, getBranchCode, deriveBuHandle } from "../../constants";
 import type { ParsedEmployeeRow } from "./types";
+import { importExtraFields } from "./importExtraFields";
+import { parseSalary } from "./fieldNormalizer";
 
 export function hydrateFormFromParsedRow(
   row: ParsedEmployeeRow,
@@ -25,6 +27,7 @@ export function hydrateFormFromParsedRow(
 
   return {
     ...INITIAL_EMPLOYEE_FORM,
+    ...row.employeeData,
     first_name: firstName,
     last_name: lastName,
     full_name: row.fullName || `${lastName} ${firstName}`.trim(),
@@ -63,7 +66,7 @@ export function hydrateFormFromParsedRow(
     contract_end_date: row.contractEndDate || "",
     status: row.status || "active",
     basic_salary: row.basicSalary != null ? String(row.basicSalary) : "",
-    contract_rate: row.basicSalary != null ? row.basicSalary : 0,
+    contract_rate: row.employeeData?.contract_rate ?? row.basicSalary ?? 0,
     bank_name: row.bankName || "",
     bank_account_number: row.bankAccountNumber || "",
     nssf_number: row.nssfNumber || "",
@@ -82,10 +85,11 @@ export function extractParsedRowFromForm(
   const errors: string[] = [];
   if (!fullName) errors.push("Missing Full Name");
 
-  const salaryNum = form.basic_salary ? Number(String(form.basic_salary).replace(/[^0-9.]/g, "")) : null;
+  const salaryNum = parseSalary(form.basic_salary);
 
   return {
     rowNumber,
+    employeeData: importExtraFields(form),
     fullName,
     firstName: form.first_name,
     lastName: form.last_name,

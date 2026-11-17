@@ -38,7 +38,6 @@ export default function LoginPage() {
 
   return (
     <AuthPageLayout
-      fitViewport
       title={telegramBotUrl
         ? $ui("Connect Your Telegram")
         : step === "password"

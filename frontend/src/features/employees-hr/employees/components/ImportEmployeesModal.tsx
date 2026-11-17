@@ -10,6 +10,8 @@ import { ImportDropzone } from "./import/ImportDropzone";
 import { ImportColumnMapper } from "./import/ImportColumnMapper";
 import { ImportPreviewTable } from "./import/ImportPreviewTable";
 import { ImportRowEditModal } from "./import/ImportRowEditModal";
+import { api } from "@/shared/lib/apiClient";
+import { validateImportedEmployees, type ExistingImportEmployee } from "./import/importValidation";
 
 type ImportStep = "upload" | "mapping" | "preview";
 
@@ -32,6 +34,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editingRow, setEditingRow] = useState<ParsedEmployeeRow | null>(null);
+  const [existingEmployees, setExistingEmployees] = useState<ExistingImportEmployee[]>([]);
 
   if (!isOpen) return null;
 
@@ -39,6 +42,12 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
 
   const handleFileSelected = async (f: File) => {
     setFile(f);
+    setStep("upload");
+    setParsedRows([]);
+    setRawRows([]);
+    setDetectedHeaders([]);
+    setMapping({});
+    setSampleValues({});
     setScanning(true);
     try {
       const { headers, rawRows: rows } = await scanSpreadsheetFile(f);
@@ -52,8 +61,10 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
       setSampleValues(samples);
       setMapping(autoMapping);
 
+      const existing = await api.get<ExistingImportEmployee[]>("/employees/directory?limit=10000");
+      setExistingEmployees(existing || []);
       const parsed = transformRowsWithMapping(rows, autoMapping);
-      setParsedRows(parsed);
+      setParsedRows(validateImportedEmployees(parsed, existing || []));
       setStep("mapping");
       toast(appUiText("File Scanned"), appUiText("Detected {{value0}} columns and {{value1}} rows.", { value0: (headers.length), value1: (rows.length) }), "success");
     } catch (err) {
@@ -67,19 +78,19 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
   const handleUpdateMapping = (fieldKey: string, headerName: string) => {
     const updated = { ...mapping, [fieldKey]: headerName };
     setMapping(updated);
-    setParsedRows(transformRowsWithMapping(rawRows, updated));
+    setParsedRows(validateImportedEmployees(transformRowsWithMapping(rawRows, updated), existingEmployees));
   };
 
   const handleResetAutoMatch = () => {
     const autoMapping = detectColumnMappings(detectedHeaders);
     setMapping(autoMapping);
-    setParsedRows(transformRowsWithMapping(rawRows, autoMapping));
+    setParsedRows(validateImportedEmployees(transformRowsWithMapping(rawRows, autoMapping), existingEmployees));
     toast(appUiText("Reset"), appUiText("Restored auto-detected column matches."), "info");
   };
 
   const handleSaveEditedRow = (updated: ParsedEmployeeRow) => {
     setParsedRows((prev) =>
-      prev.map((r) => (r.rowNumber === updated.rowNumber ? updated : r))
+      validateImportedEmployees(prev.map((r) => (r.rowNumber === updated.rowNumber ? updated : r)), existingEmployees)
     );
     toast(appUiText("Row Updated"), appUiText("Updated details for {{value0}}", { value0: (updated.fullName) }), "success");
   };
@@ -112,17 +123,17 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border overflow-hidden text-xs">
+      <div role="dialog" aria-modal="true" aria-label={$ui("Import Employees")} className="bg-white rounded-2xl max-w-7xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-border overflow-hidden text-xs">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted">
+        <div className="px-6 py-5 border-b border-border flex flex-wrap gap-3 items-center justify-between bg-white">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm shadow-2xs">
               <i className="ri-file-excel-2-line text-base" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-sm">{$ui("Import Employees &bull;")}{step === "upload" ? $ui("Upload File") : step === "mapping" ? $ui("Column Mapping") : $ui("Preview & Verify")}
+              <h3 className="font-semibold text-foreground text-sm">{$ui("Import Employees")}{" · "}{step === "upload" ? $ui("Upload File") : step === "mapping" ? $ui("Column Mapping") : $ui("Preview & Verify")}
               </h3>
-              <p className="text-[11px] text-muted-foreground">{$ui("Scan spreadsheet, match columns with system schema, and batch insert")}</p>
+              <p className="text-[11px] text-muted-foreground">{$ui("Import new employees. Existing Employee IDs are rejected.")}</p>
             </div>
           </div>
 
@@ -138,6 +149,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
             <button
               type="button"
               onClick={onClose}
+              aria-label={$ui("Close import")}
               className="w-7 h-7 rounded text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
             >
               <i className="ri-close-line text-base" />
@@ -146,19 +158,19 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
         </div>
 
         {/* Step Indicator */}
-        <div className="px-5 py-2 bg-muted border-b border-border flex items-center gap-4 text-xs font-medium text-muted-foreground">
+        <div className="px-5 py-3 bg-muted border-b border-border flex items-center gap-4 overflow-x-auto shrink-0 text-xs font-medium text-muted-foreground">
           <span className={`flex items-center gap-1.5 ${step === "upload" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">1</span>{$ui("Upload Spreadsheet")}</span>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">1</span><span className="sm:hidden">{$ui("Upload")}</span><span className="hidden sm:inline">{$ui("Upload Spreadsheet")}</span></span>
           <i className="ri-arrow-right-s-line text-muted-foreground" />
           <span className={`flex items-center gap-1.5 ${step === "mapping" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">2</span>{$ui("Scan & Map Columns")}</span>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">2</span><span className="sm:hidden">{$ui("Map")}</span><span className="hidden sm:inline">{$ui("Scan & Map Columns")}</span></span>
           <i className="ri-arrow-right-s-line text-muted-foreground" />
           <span className={`flex items-center gap-1.5 ${step === "preview" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">3</span>{$ui("Preview & Confirm")}</span>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">3</span><span className="sm:hidden">{$ui("Review")}</span><span className="hidden sm:inline">{$ui("Preview & Confirm")}</span></span>
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-4">
+        <div className="p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
           {step === "upload" && (
             <ImportDropzone file={file} onFileSelected={handleFileSelected} />
           )}
@@ -171,6 +183,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
           )}
 
           {step === "mapping" && (
+            <>
             <ImportColumnMapper
               detectedHeaders={detectedHeaders}
               sampleValues={sampleValues}
@@ -178,6 +191,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
               onUpdateMapping={handleUpdateMapping}
               onResetAutoMatch={handleResetAutoMatch}
             />
+            </>
           )}
 
           {step === "preview" && (
@@ -189,21 +203,21 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-border bg-muted flex items-center justify-between">
+        <div className="px-5 py-4 border-t border-border bg-white flex flex-wrap gap-3 items-center justify-between shrink-0">
           <div>
             {step === "mapping" && (
               <button
                 type="button"
                 onClick={() => setStep("upload")}
                 className="px-3 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
-              >{$ui("&larr; Choose Different File")}</button>
+              >{"← "}{$ui("Choose Different File")}</button>
             )}
             {step === "preview" && (
               <button
                 type="button"
                 onClick={() => setStep("mapping")}
                 className="px-3 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
-              >{$ui("&larr; Back to Column Mapping")}</button>
+              >{"← "}{$ui("Back to Column Mapping")}</button>
             )}
             {step === "upload" && (
               <button
@@ -220,7 +234,7 @@ export const ImportEmployeesModal = memo(function ImportEmployeesModal({
                 type="button"
                 onClick={() => setStep("preview")}
                 className="px-4 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer"
-              >{$ui("Review & Preview (")}{parsedRows.length}{$ui("Rows) &rarr;")}</button>
+              >{$ui("Review & Preview (")}{parsedRows.length}{" "}{$ui("Rows)")}{" →"}</button>
             )}
 
             {step === "preview" && (

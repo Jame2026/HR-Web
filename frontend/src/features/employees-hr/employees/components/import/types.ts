@@ -1,4 +1,4 @@
-import type { Branch } from "../../types";
+import type { Branch, EmployeeFormState } from "../../types";
 
 export interface ImportEmployeesModalProps {
   isOpen: boolean;
@@ -29,6 +29,7 @@ export interface ColumnMappingState {
 }
 
 export interface ParsedEmployeeRow {
+  employeeData?: Partial<EmployeeFormState>;
   rowNumber: number;
   fullName: string;
   firstName?: string;
@@ -79,8 +80,8 @@ export const SYSTEM_FIELDS: SystemFieldDef[] = [
   { key: "fullName", label: "Full Name (English / Latin)", category: "Personal Identity", required: true, aliases: ["fullnameen", "fullname", "employeename", "staffname", "englishname", "latinname", "displayname"] },
   { key: "firstName", label: "First Name", category: "Personal Identity", aliases: ["firstname", "givenname", "first"] },
   { key: "lastName", label: "Last Name", category: "Personal Identity", aliases: ["lastname", "familyname", "surname", "last"] },
-  { key: "khName", label: "Khmer Name (KH Name)", category: "Personal Identity", aliases: ["khmername", "khname", "nameinkhmer", "ឈ្មោះខ្មែរ"] },
-  { key: "employeeCode", label: "Employee ID / Code", category: "Personal Identity", aliases: ["employeeid", "employeecode", "staffid", "badgeid", "code"] },
+  { key: "khName", label: "Khmer Name", category: "Personal Identity", aliases: ["khmername", "khname", "nameinkhmer", "ឈ្មោះខ្មែរ"] },
+  { key: "employeeCode", label: "Employee ID", category: "Personal Identity", aliases: ["employeeid", "employeecode", "staffid", "badgeid", "code"] },
   { key: "gender", label: "Gender (Male/Female)", category: "Personal Identity", aliases: ["gender", "sex", "ភេទ"] },
   { key: "title", label: "Title / Prefix (Mr/Mrs/Ms)", category: "Personal Identity", aliases: ["title", "prefix", "salutation"] },
   { key: "dob", label: "Date of Birth (YYYY-MM-DD)", category: "Personal Identity", aliases: ["dateofbirth", "dob", "birthdate", "birthday", "ថ្ងៃខែឆ្នាំកំណើត"] },
@@ -106,6 +107,7 @@ export const SYSTEM_FIELDS: SystemFieldDef[] = [
   { key: "status", label: "Job Status / Status", category: "Terms & Schedule", aliases: ["employmentstatus", "jobstatus", "status", "hiringstatus", "state"] },
 
   // 4. Compensation & Payroll
+  { key: "basicSalary", label: "Basic Salary", category: "Compensation & Payroll", aliases: ["basicsalaryrate", "basicsalary", "salary"] },
   { key: "bankName", label: "Bank Name", category: "Compensation & Payroll", aliases: ["disbursementbank", "bankname", "bank", "financialinstitution"] },
   { key: "bankAccountNumber", label: "Bank Account Number", category: "Compensation & Payroll", aliases: ["bankaccountnumber", "bankaccount", "accountnumber", "accountno"] },
   { key: "nssfNumber", label: "NSSF Number", category: "Compensation & Payroll", aliases: ["nssfnumber", "nssfid", "nssf", "socialsecurity"] },
