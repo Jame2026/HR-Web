@@ -38,7 +38,7 @@ export const Pagination = memo(function Pagination({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-white border border-border rounded-2xl shadow-2xs mt-6">
       <div className="flex items-center gap-3 flex-wrap">
-        <p className="text-xs text-muted-foreground font-medium">{$ui("Showing")}<span className="font-bold text-foreground">{pageStart}</span>–<span className="font-bold text-foreground">{pageEnd}</span>{" "}{$ui("of")}{" "}<span className="font-bold text-foreground">{totalCount}</span>{$ui("announcements")}</p>
+        <p className="text-xs text-muted-foreground font-medium">{$ui("Showing")} <span className="font-bold text-foreground">{pageStart}</span>–<span className="font-bold text-foreground">{pageEnd}</span>{" "}{$ui("of")}{" "}<span className="font-bold text-foreground">{totalCount}</span> {$ui("announcements")}</p>
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">{$ui("Per page")}</span>
           <select
@@ -49,7 +49,7 @@ export const Pagination = memo(function Pagination({
             }}
             className="px-2 py-1 border border-border rounded-lg text-xs bg-muted font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
           >
-            {[6, 9, 18, 36].map((n) => (
+            {[10, 20, 50].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

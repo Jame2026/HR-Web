@@ -10,8 +10,8 @@ export function useAnnouncementFilters(announcements: Announcement[]) {
   const [filterPriority, setFilterPriority] = useState("all");
   const [filterAudience, setFilterAudience] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("cards");
-  const [pageSize, setPageSize] = useState(9);
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {

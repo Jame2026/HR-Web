@@ -95,6 +95,8 @@ export function toEmployeeEditForm(emp: Employee): EmployeeFormState {
         register_nssf: Boolean(emp.register_nssf),
         email: emp.email || "",
         phone: emp.phone || "",
+        home_phone: emp.home_phone || "",
+        office_phone: emp.office_phone || "",
         current_address: emp.current_address || "",
         permanent_address: emp.permanent_address || "",
         avatar_url: emp.avatar_url || "",

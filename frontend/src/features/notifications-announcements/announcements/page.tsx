@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useAnnouncements } from "./hooks/useAnnouncements";
 import { AnnouncementHeader } from "./components/AnnouncementHeader";
-import { MetricCards } from "./components/MetricCards";
 import { FilterBar } from "./components/FilterBar";
 import { AnnouncementCardsView } from "./components/AnnouncementCardsView";
 import { AnnouncementTableView } from "./components/AnnouncementTableView";
@@ -23,7 +22,7 @@ export default function Announcements() {
 
   if (data.loading && data.announcements.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background dark:bg-slate-900">
         <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading company announcements...")}</p>
       </div>
@@ -32,8 +31,8 @@ export default function Announcements() {
 
   if (data.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
-        <AnnouncementHeader publishedCount={0} canManage={false}  onOpenCreateModal={() => {}} />
+      <div className="min-h-screen bg-background p-5 font-sans dark:bg-slate-900 sm:p-7 lg:p-8">
+        <AnnouncementHeader canManage={false} onOpenCreateModal={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Announcements & Bulletins" userBranchName={userBranchName} hasNoBranch={!userBranchId} />
       </div>
     );
@@ -41,7 +40,6 @@ export default function Announcements() {
 
   return (
     <>
-      {/* ── Mobile View: Clean iOS/Android Feed (< md) ── */}
       <div className="block md:hidden">
         <MobileAnnouncementsView
           announcements={filters.filtered}
@@ -56,118 +54,104 @@ export default function Announcements() {
         />
       </div>
 
-      {/* ── Desktop View (>= md) ── */}
-      <div className="hidden md:block min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
-        <AnnouncementHeader
-          publishedCount={data.announcements.length}
-          canManage={canManage}
-          onOpenCreateModal={openCreateModal}
-          announcements={filters.filtered}
+      <div className="hidden min-h-screen bg-background p-6 font-sans dark:bg-slate-900 md:block lg:p-8">
+        <AnnouncementHeader canManage={canManage} onOpenCreateModal={openCreateModal} />
+
+        <FilterBar
+          announcements={data.announcements}
+          mainTab={filters.mainTab}
+          setMainTab={filters.setMainTab}
+          urgentCount={data.urgentCount}
+          pinnedCount={data.pinnedCount}
+          searchTerm={filters.searchTerm}
+          setSearchTerm={filters.setSearchTerm}
+          filterCat={filters.filterCat}
+          setFilterCat={filters.setFilterCat}
+          filterPriority={filters.filterPriority}
+          setFilterPriority={filters.setFilterPriority}
+          filterAudience={filters.filterAudience}
+          setFilterAudience={filters.setFilterAudience}
+          viewMode={filters.viewMode}
+          setViewMode={filters.setViewMode}
+          onFilterChange={() => filters.setPage(1)}
         />
 
-      <MetricCards
-        activeCount={data.activeCount}
-        urgentCount={data.urgentCount}
-        pinnedCount={data.pinnedCount}
-        totalViews={data.totalViews}
-        mainTab={filters.mainTab}
-        onSelectTab={(t) => { filters.setMainTab(t); filters.setPage(1); }}
-      />
-
-      <FilterBar
-        announcements={data.announcements}
-        mainTab={filters.mainTab}
-        setMainTab={filters.setMainTab}
-        urgentCount={data.urgentCount}
-        pinnedCount={data.pinnedCount}
-        searchTerm={filters.searchTerm}
-        setSearchTerm={filters.setSearchTerm}
-        filterCat={filters.filterCat}
-        setFilterCat={filters.setFilterCat}
-        filterPriority={filters.filterPriority}
-        setFilterPriority={filters.setFilterPriority}
-        filterAudience={filters.filterAudience}
-        setFilterAudience={filters.setFilterAudience}
-        viewMode={filters.viewMode}
-        setViewMode={filters.setViewMode}
-        onFilterChange={() => filters.setPage(1)}
-      />
-
-      {filters.filtered.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-3xl border border-border shadow-2xs">
-          <div className="w-14 h-14 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
-            <i className="ri-newspaper-line" />
+        {filters.filtered.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card py-20 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-2xl text-muted-foreground">
+              <i className="ri-megaphone-line" />
+            </div>
+            <h3 className="text-base font-semibold text-foreground">{$ui("No Announcements Found")}</h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{$ui("No announcements match your selected tab, category filter, priority, or search term.")}</p>
+            {canManage && (
+              <button type="button" onClick={openCreateModal} className="mt-5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">
+                {$ui("Create Announcement")}
+              </button>
+            )}
           </div>
-          <h3 className="text-base font-bold text-foreground">{$ui("No Announcements Found")}</h3>
-          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{$ui("No announcements match your selected tab, category filter, priority, or search term.")}</p>
-          {canManage && (
-            <button type="button" onClick={openCreateModal} className="mt-4 px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs hover:bg-primary transition-all cursor-pointer">{$ui("+ Post New Announcement")}</button>
-          )}
-        </div>
-      ) : filters.viewMode === "cards" ? (
-        <AnnouncementCardsView
-          announcements={filters.pagedAnnouncements}
-          selectedId={selectedId}
-          canManage={canManage}
-          mustAcceptUrgentAnnouncements={data.mustAcceptUrgentAnnouncements}
-          acceptedUrgentIds={data.acceptedUrgentIds}
-          timeAgo={filters.timeAgo}
-          onOpen={mutations.openAnnouncement}
-          onTogglePin={mutations.handleTogglePin}
-          onCopyLink={filters.handleCopyLink}
-        />
-      ) : (
-        <AnnouncementTableView
-          announcements={filters.pagedAnnouncements}
-          canManage={canManage}
-          timeAgo={filters.timeAgo}
-          onOpen={mutations.openAnnouncement}
-          onCopyLink={filters.handleCopyLink}
-          onOpenEditModal={openEditModal}
-          onDeleteAnnouncement={mutations.deleteAnnouncement}
-        />
-      )}
+        ) : filters.viewMode === "cards" ? (
+          <AnnouncementCardsView
+            announcements={filters.pagedAnnouncements}
+            selectedId={selectedId}
+            canManage={canManage}
+            mustAcceptUrgentAnnouncements={data.mustAcceptUrgentAnnouncements}
+            acceptedUrgentIds={data.acceptedUrgentIds}
+            timeAgo={filters.timeAgo}
+            onOpen={mutations.openAnnouncement}
+            onTogglePin={mutations.handleTogglePin}
+            onCopyLink={filters.handleCopyLink}
+          />
+        ) : (
+          <AnnouncementTableView
+            announcements={filters.pagedAnnouncements}
+            canManage={canManage}
+            onOpen={mutations.openAnnouncement}
+            onCopyLink={filters.handleCopyLink}
+            onOpenEditModal={openEditModal}
+            onDeleteAnnouncement={mutations.deleteAnnouncement}
+          />
+        )}
 
-      <Pagination
-        totalCount={filters.filtered.length}
-        pageSize={filters.pageSize}
-        setPageSize={filters.setPageSize}
-        page={filters.page}
-        setPage={filters.setPage}
-        totalPages={filters.totalPages}
+        <Pagination
+          totalCount={filters.filtered.length}
+          pageSize={filters.pageSize}
+          setPageSize={filters.setPageSize}
+          page={filters.page}
+          setPage={filters.setPage}
+          totalPages={filters.totalPages}
+        />
+      </div>
+
+      <AnnouncementDrawer
+        selectedItem={selectedItem}
+        onClose={() => setSelectedId(null)}
+        canManage={canManage}
+        mustAcceptUrgentAnnouncements={data.mustAcceptUrgentAnnouncements}
+        acceptedUrgentIds={data.acceptedUrgentIds}
+        acceptingUrgent={mutations.acceptingUrgent}
+        acceptUrgentError={mutations.acceptUrgentError}
+        timeAgo={filters.timeAgo}
+        onAcceptUrgent={mutations.acceptUrgentAnnouncement}
+        onTogglePin={mutations.handleTogglePin}
+        onCopyLink={filters.handleCopyLink}
+        onOpenEditModal={openEditModal}
+        onDeleteAnnouncement={mutations.deleteAnnouncement}
       />
-    </div>
 
-    <AnnouncementDrawer
-      selectedItem={selectedItem}
-      onClose={() => setSelectedId(null)}
-      canManage={canManage}
-      mustAcceptUrgentAnnouncements={data.mustAcceptUrgentAnnouncements}
-      acceptedUrgentIds={data.acceptedUrgentIds}
-      acceptingUrgent={mutations.acceptingUrgent}
-      acceptUrgentError={mutations.acceptUrgentError}
-      timeAgo={filters.timeAgo}
-      onAcceptUrgent={mutations.acceptUrgentAnnouncement}
-      onTogglePin={mutations.handleTogglePin}
-      onCopyLink={filters.handleCopyLink}
-      onOpenEditModal={openEditModal}
-      onDeleteAnnouncement={mutations.deleteAnnouncement}
-    />
-
-    <AnnouncementComposerModal
-      isOpen={showCreateModal}
-      onClose={() => { setShowCreateModal(false); setEditingId(null); }}
-      editingId={editingId}
-      form={form}
-      setForm={setForm}
-      submitting={mutations.submitting}
-      composerMode={composerMode}
-      setComposerMode={setComposerMode}
-      onSubmit={handleFormSubmit}
-      isSuperAdmin={isSuperAdmin}
-      userBranchName={userBranchName}
-      userBranchId={userBranchId}
-    />
-  </>
-);
+      <AnnouncementComposerModal
+        isOpen={showCreateModal}
+        onClose={() => { setShowCreateModal(false); setEditingId(null); }}
+        editingId={editingId}
+        form={form}
+        setForm={setForm}
+        submitting={mutations.submitting}
+        composerMode={composerMode}
+        setComposerMode={setComposerMode}
+        onSubmit={handleFormSubmit}
+        isSuperAdmin={isSuperAdmin}
+        userBranchName={userBranchName}
+        userBranchId={userBranchId}
+      />
+    </>
+  );
 }

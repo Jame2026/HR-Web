@@ -1,8 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useRef, useEffect, memo } from "react";
 import type { EmployeeFormState } from "../../types";
-import { exportHiringInfoPdf } from "@/features/recruitment-onboarding";
-import { exportHiringInfoWord } from "@/features/recruitment-onboarding";
+import { exportEmployeeFormPdf, exportEmployeeFormWord } from "../../exports/exportEmployeeForm";
+import { toast } from "@/components/Toast";
+import { downloadEmployeeFormXlsx } from "../../exports/exportEmployeeFormXlsx";
 
 interface AddEmployeeExportMenuProps {
   form: EmployeeFormState;
@@ -25,28 +26,31 @@ export const AddEmployeeExportMenu: React.FC<AddEmployeeExportMenuProps> = memo(
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [isOpen]);
 
-    const getExportPayload = () => {
-      const name = form.full_name?.trim() || `${form.last_name || ""} ${form.first_name || ""}`.trim() || "Employee";
-      return {
-        ...form,
-        id: form.employee_code || form.biometric_user_id || "NEW",
-        candidate_code: form.employee_code || form.biometric_user_id || "NEW",
-        full_name: name,
-        job_title: form.position || form.role || "Staff",
-        location: form.working_location || form.site || "",
-      } as any;
-    };
-
     const handlePdf = () => {
       setIsOpen(false);
-      exportHiringInfoPdf(getExportPayload());
+      try {
+        exportEmployeeFormPdf(form);
+      } catch {
+        toast($ui("Export Error"), $ui("Could not generate PDF document"), "error");
+      }
+    };
+
+    const handleExcel = () => {
+      setIsOpen(false);
+      try {
+        downloadEmployeeFormXlsx([form], `Employee_Form_${(form.employee_code || form.full_name || "Employee").replace(/[^\p{L}\p{N}_-]/gu, "_")}.xlsx`);
+      } catch {
+        toast($ui("Export Error"), $ui("Export Failed"), "error");
+      }
     };
 
     const handleWord = async () => {
       setExportingWord(true);
       setIsOpen(false);
       try {
-        await exportHiringInfoWord(getExportPayload());
+        await exportEmployeeFormWord(form);
+      } catch {
+        toast($ui("Export Error"), $ui("Export Failed"), "error");
       } finally {
         setExportingWord(false);
       }
@@ -59,7 +63,7 @@ export const AddEmployeeExportMenu: React.FC<AddEmployeeExportMenuProps> = memo(
           onClick={() => setIsOpen((prev) => !prev)}
           disabled={exportingWord}
           className="px-3 py-2 rounded-xl bg-muted hover:bg-slate-200 text-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs hover:shadow-xs disabled:opacity-50"
-          title={$ui("Export 33-Field Hiring Record")}
+          title={$ui("Export")}
         >
           <i className={exportingWord ? "ri-loader-4-line animate-spin text-sm" : "ri-download-2-line text-sm text-primary"} />
           <span>{exportingWord ? $ui("Exporting...") : $ui("Export")}</span>
@@ -68,7 +72,11 @@ export const AddEmployeeExportMenu: React.FC<AddEmployeeExportMenuProps> = memo(
 
         {isOpen && (
           <div className="absolute left-0 bottom-full mb-2 w-56 rounded-2xl bg-white border border-border shadow-2xl z-50 p-2 animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Export 33-Field Record")}</div>
+            <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{$ui("Export")}</div>
+            <button type="button" onClick={handleExcel} className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-emerald-50 text-foreground hover:text-emerald-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer">
+              <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0"><i className="ri-file-excel-fill text-emerald-600 text-base" /></div>
+              <span className="font-bold">{$ui("Export Excel")}</span>
+            </button>
             <button
               type="button"
               onClick={handlePdf}

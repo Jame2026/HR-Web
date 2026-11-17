@@ -97,6 +97,9 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
               onChange={(val) => {
                 onChange("join_date", val);
                 onChange("start_date", val);
+                if (form.register_nssf || form.nssf_info?.register_nssf) {
+                  onChange("nssf_info", { ...form.nssf_info, joining_date: val });
+                }
               }}
               className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />

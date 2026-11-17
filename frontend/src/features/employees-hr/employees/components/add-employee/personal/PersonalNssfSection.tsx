@@ -25,12 +25,12 @@ export const PersonalNssfSection = memo(function PersonalNssfSection({
   const defaultJoiningDate =
     form.join_date ||
     form.start_date ||
-    new Date().toISOString().slice(0, 10);
+    "";
 
   const nssf: EmployeeNssfInfo = {
     register_nssf: isEnrolled,
     identity_code: form.nssf_info?.identity_code || defaultIdentityCode,
-    joining_date: form.nssf_info?.joining_date || defaultJoiningDate,
+    joining_date: defaultJoiningDate,
     first_name_latin: form.nssf_info?.first_name_latin || form.first_name || "",
     last_name_latin: form.nssf_info?.last_name_latin || form.last_name || "",
     first_name_kh: form.nssf_info?.first_name_kh || defaultKhFirst,

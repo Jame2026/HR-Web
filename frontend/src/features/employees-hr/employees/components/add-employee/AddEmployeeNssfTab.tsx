@@ -25,12 +25,12 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
   const defaultKhFirst = khParts.length > 1 ? khParts.slice(1).join(" ") : (khParts[0] || "");
 
   const defaultIdentityCode = form.nssf_number || form.employee_code || form.national_id_number || "";
-  const defaultJoiningDate = form.join_date || form.start_date || new Date().toISOString().slice(0, 10);
+  const defaultJoiningDate = form.join_date || form.start_date || "";
 
   const nssf: EmployeeNssfInfo = useMemo(() => ({
     register_nssf: Boolean(form.register_nssf || form.nssf_info?.register_nssf || form.nssf_number),
     identity_code: form.nssf_info?.identity_code || defaultIdentityCode,
-    joining_date: form.nssf_info?.joining_date || defaultJoiningDate,
+    joining_date: defaultJoiningDate,
     first_name_latin: form.nssf_info?.first_name_latin || form.first_name || "",
     last_name_latin: form.nssf_info?.last_name_latin || form.last_name || "",
     first_name_kh: form.nssf_info?.first_name_kh || defaultKhFirst,

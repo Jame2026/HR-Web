@@ -51,7 +51,7 @@ test('announcement created in the browser persists through Express and is readab
   expect(persisted, 'the newly created announcement should be returned by a fresh API read from PostgreSQL').toBeTruthy();
 
   await page.reload();
-  await expect(page.locator('h3').filter({ hasText: fixture.announcementTitle })).toBeVisible();
+  await expect(page.getByRole('button', { name: fixture.announcementTitle, exact: true })).toBeVisible();
 
   const deletion = await page.request.delete(new URL(`/api/v1/announcements/${persisted!.id}`, baseURL).toString(), {
     headers: { Authorization: authorization },

@@ -115,7 +115,7 @@ test('migrated frontend screens load data through the Express API', async ({ pag
   await page.goto('/announcements');
   await expect(page.getByText('No Announcements Found')).toBeVisible();
   await expect.poll(() => apiRequests.some((path) => path.startsWith('/api/v1/announcements?branchId=branch-e2e'))).toBe(true);
-  await page.getByRole('button', { name: 'Post Announcement' }).click();
+  await page.getByRole('button', { name: 'Create Announcement' }).click();
   await expect(page.getByRole('button', { name: 'Broadcast Notice' })).toBeDisabled();
   await page.getByPlaceholder(/Mandatory System Maintenance/i).fill('E2E announcement');
   await page.getByPlaceholder(/Type your company announcement/i).fill('Submitted through the Express API.');
@@ -178,5 +178,5 @@ test('employee role cannot publish announcements', async ({ page }) => {
 
   await page.goto('/announcements');
   await expect(page.getByText('No Announcements Found')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Post Announcement' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create Announcement' })).toHaveCount(0);
 });

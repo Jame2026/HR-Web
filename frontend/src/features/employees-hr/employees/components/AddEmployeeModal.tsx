@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useCallback, useEffect } from "react";
+import { memo, useState, useCallback, useEffect, useRef } from "react";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
 import type { Branch, Employee, EmployeeFormState } from "../types";
 import { useBranchScope } from "@/context/BranchContext";
 import { useSidebar } from "@/components/layout/SidebarContext";
@@ -12,6 +13,7 @@ import { AddEmployeeHeader } from "./add-employee/AddEmployeeHeader";
 import { AddEmployeeNavTabs } from "./add-employee/AddEmployeeNavTabs";
 import { AddEmployeeTabRouter } from "./add-employee/AddEmployeeTabRouter";
 import { AddEmployeeFormFooter } from "./add-employee/AddEmployeeFormFooter";
+import { AddEmployeeExportMenu } from "./add-employee/AddEmployeeExportMenu";
 
 interface AddEmployeeModalProps {
   isOpen: boolean;
@@ -48,6 +50,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
   const [activeTab, setActiveTab] = useState<AddEmployeeStepId>("personal");
   const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
+  const formScrollRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
@@ -152,7 +155,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
   return (
     <div
-      className="fixed top-0 bottom-0 right-0 z-40 flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-border"
+      className="fixed top-0 bottom-0 right-0 z-[60] flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-border"
       style={{ left: leftOffset }}
     >
       {/* Top Header */}
@@ -167,7 +170,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
       />
 
       {/* Main 2-Column Content Body */}
-      <form onSubmit={onSubmit} className="flex-1 overflow-y-auto bg-white p-6 sm:p-8">
+      <form ref={formScrollRef} onSubmit={onSubmit} className="flex-1 overflow-y-auto bg-white p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start max-w-7xl mx-auto w-full">
           {/* Left Column: Persistent Avatar & Image Actions */}
           <div className="w-full lg:w-72 shrink-0 flex flex-col items-center lg:sticky lg:top-4">
@@ -234,6 +237,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
               />
             </div>
 
+            <AddEmployeeExportMenu form={form} />
             <AddEmployeeFormFooter
               submitting={submitting}
               onClose={onClose}
@@ -244,6 +248,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
           </div>
         </div>
       </form>
+      <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
     </div>
   );
 });
