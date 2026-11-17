@@ -55,7 +55,11 @@ export function useChangeStatusForm({
     setSalaryType,
     setSalary,
     setContractType,
+    setContractStartDate,
+    setContractEndDate,
     setSalaryAfterProbation,
+    setSalaryAfterCurrency,
+    setSalaryAfterFreq,
   } = fields;
 
   const selectedEmployee = useMemo(
@@ -121,9 +125,15 @@ export function useChangeStatusForm({
         selectedEmployee.contract_rate != null ? String(selectedEmployee.contract_rate) : "";
       setSalary(curSal);
       setContractType(selectedEmployee.contract_type || "");
+      const cStart = selectedEmployee.contract_effective_date || selectedEmployee.contract_start_date || selectedEmployee.start_date || selectedEmployee.join_date || fields.effectiveDate;
+      setContractStartDate(cStart || "");
+      const cEnd = selectedEmployee.contract_end_date || selectedEmployee.fdc_end_date || "";
+      setContractEndDate(cEnd || "");
       setSalaryAfterProbation(selectedEmployee.contract_rate_after != null ? String(selectedEmployee.contract_rate_after) : "");
+      setSalaryAfterCurrency(selectedEmployee.contract_rate_after_currency || "USD");
+      setSalaryAfterFreq(selectedEmployee.contract_rate_after_frequency || "Monthly");
     }
-  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setContractType, setSalaryAfterProbation]);
+  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq, fields.effectiveDate]);
 
   const filteredEmployees = useMemo(() => {
     const q = empSearchQuery.trim().toLowerCase();
@@ -167,7 +177,11 @@ export function useChangeStatusForm({
         salaryType: fields.salaryType,
         salary: fields.salary,
         contractType: fields.contractType,
+        contractStartDate: fields.contractStartDate,
+        contractEndDate: fields.contractEndDate,
         salaryAfterProbation: fields.salaryAfterProbation,
+        salaryAfterCurrency: fields.salaryAfterCurrency,
+        salaryAfterFreq: fields.salaryAfterFreq,
         remark: fields.remark,
         attachmentFile: fields.attachmentFile,
         allBuOptions: masterData.allBuOptions,
@@ -201,6 +215,7 @@ export function useChangeStatusForm({
     allEmployeeLevelOptions: masterData.allEmployeeLevelOptions,
     siteOptions: masterData.siteOptions,
     contractTypes: Array.from(new Set([...masterData.contractTypes, fields.contractType].filter(Boolean))),
+    rawContractTypes: masterData.rawContractTypes || [],
     reloadBranches: masterData.reloadBranches,
     reloadDivisions: masterData.reloadDivisions,
     reloadDepartments: masterData.reloadDepartments,

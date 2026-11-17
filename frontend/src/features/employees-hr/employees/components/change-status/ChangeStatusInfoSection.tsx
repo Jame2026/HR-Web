@@ -3,6 +3,8 @@ import React, { type RefObject } from "react";
 import { type BranchOption } from "./types";
 import { ChangeStatusOrgFields } from "./ChangeStatusOrgFields";
 import { ChangeStatusCompFields } from "./ChangeStatusCompFields";
+import { ChangeStatusContractFields } from "./ChangeStatusContractFields";
+import type { ContractTypeRef } from "../../utils/contractDateUtils";
 
 interface Props {
   statusType: string;
@@ -41,8 +43,17 @@ interface Props {
   contractType: string;
   setContractType: (v: string) => void;
   contractTypes: string[];
+  contractStartDate?: string;
+  setContractStartDate?: (v: string) => void;
+  contractEndDate?: string;
+  setContractEndDate?: (v: string) => void;
   salaryAfterProbation: string;
   setSalaryAfterProbation: (v: string) => void;
+  salaryAfterCurrency?: string;
+  setSalaryAfterCurrency?: (v: string) => void;
+  salaryAfterFreq?: string;
+  setSalaryAfterFreq?: (v: string) => void;
+  rawContractTypes?: ContractTypeRef[];
   remark: string;
   setRemark: (v: string) => void;
   buOptions: BranchOption[];
@@ -73,7 +84,12 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   salaryType, setSalaryType,
   salary, setSalary,
   contractType, setContractType, contractTypes,
+  contractStartDate = "", setContractStartDate = () => {},
+  contractEndDate = "", setContractEndDate = () => {},
   salaryAfterProbation, setSalaryAfterProbation,
+  salaryAfterCurrency = "USD", setSalaryAfterCurrency,
+  salaryAfterFreq = "Monthly", setSalaryAfterFreq,
+  rawContractTypes = [],
   remark, setRemark,
   buOptions = [],
   siteOptions = [],
@@ -87,63 +103,79 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
 }) => {
   const $ui = useAppUiText();
   return (
-    <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("CHANGE STATUS INFO")}</h3>
+    <div className="space-y-4">
+      <div>
+        <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("CHANGE STATUS INFO")}</h3>
 
-      <div className="space-y-2.5">
-        <ChangeStatusOrgFields
-          statusType={statusType}
-          setStatusType={setStatusType}
-          effectiveDate={effectiveDate}
-          setEffectiveDate={setEffectiveDate}
-          bu={bu}
-          setBu={setBu}
-          site={site}
-          setSite={setSite}
-          division={division}
-          setDivision={setDivision}
-          department={department}
-          setDepartment={setDepartment}
-          position={position}
-          setPosition={setPosition}
-          designation={designation}
-          setDesignation={setDesignation}
-          employeeType={employeeType}
-          setEmployeeType={setEmployeeType}
-          employeeLevel={employeeLevel}
-          setEmployeeLevel={setEmployeeLevel}
-          buOptions={buOptions}
-          siteOptions={siteOptions}
-          divisions={divisions}
-          departments={departments}
-          positions={positions}
-          employeeLevels={employeeLevels}
-          onReloadBranches={onReloadBranches}
-          onReloadSites={onReloadSites}
-        />
+        <div className="space-y-2.5">
+          <ChangeStatusOrgFields
+            statusType={statusType}
+            setStatusType={setStatusType}
+            effectiveDate={effectiveDate}
+            setEffectiveDate={setEffectiveDate}
+            bu={bu}
+            setBu={setBu}
+            site={site}
+            setSite={setSite}
+            division={division}
+            setDivision={setDivision}
+            department={department}
+            setDepartment={setDepartment}
+            position={position}
+            setPosition={setPosition}
+            designation={designation}
+            setDesignation={setDesignation}
+            employeeType={employeeType}
+            setEmployeeType={setEmployeeType}
+            employeeLevel={employeeLevel}
+            setEmployeeLevel={setEmployeeLevel}
+            buOptions={buOptions}
+            siteOptions={siteOptions}
+            divisions={divisions}
+            departments={departments}
+            positions={positions}
+            employeeLevels={employeeLevels}
+            onReloadBranches={onReloadBranches}
+            onReloadSites={onReloadSites}
+          />
 
-        <ChangeStatusCompFields
-          supervisor={supervisor}
-          setSupervisor={setSupervisor}
-          headOfDepartment={headOfDepartment}
-          headOfDepartmentId={headOfDepartmentId}
-          setHeadOfDepartment={setHeadOfDepartment}
-          setHeadOfDepartmentId={setHeadOfDepartmentId}
-          isSupervisorDropdownOpen={isSupervisorDropdownOpen}
-          setIsSupervisorDropdownOpen={setIsSupervisorDropdownOpen}
-          supervisorDropdownRef={supervisorDropdownRef}
-          supervisorOptions={supervisorOptions}
-          salaryType={salaryType}
-          setSalaryType={setSalaryType}
-          salary={salary}
-          setSalary={setSalary}
+          <ChangeStatusCompFields
+            supervisor={supervisor}
+            setSupervisor={setSupervisor}
+            headOfDepartment={headOfDepartment}
+            headOfDepartmentId={headOfDepartmentId}
+            setHeadOfDepartment={setHeadOfDepartment}
+            setHeadOfDepartmentId={setHeadOfDepartmentId}
+            isSupervisorDropdownOpen={isSupervisorDropdownOpen}
+            setIsSupervisorDropdownOpen={setIsSupervisorDropdownOpen}
+            supervisorDropdownRef={supervisorDropdownRef}
+            supervisorOptions={supervisorOptions}
+            salaryType={salaryType}
+            setSalaryType={setSalaryType}
+            salary={salary}
+            setSalary={setSalary}
+            remark={remark}
+            setRemark={setRemark}
+          />
+        </div>
+      </div>
+
+      <div className="border-t border-border pt-4">
+        <ChangeStatusContractFields
           contractType={contractType}
           setContractType={setContractType}
           contractTypes={contractTypes}
+          contractStartDate={contractStartDate}
+          setContractStartDate={setContractStartDate}
+          contractEndDate={contractEndDate}
+          setContractEndDate={setContractEndDate}
           salaryAfterProbation={salaryAfterProbation}
           setSalaryAfterProbation={setSalaryAfterProbation}
-          remark={remark}
-          setRemark={setRemark}
+          salaryAfterCurrency={salaryAfterCurrency}
+          setSalaryAfterCurrency={setSalaryAfterCurrency}
+          salaryAfterFreq={salaryAfterFreq}
+          setSalaryAfterFreq={setSalaryAfterFreq}
+          rawContractTypes={rawContractTypes}
         />
       </div>
     </div>

@@ -20,11 +20,11 @@ interface Props {
   setSalaryType: (value: string) => void;
   salary: string;
   setSalary: (value: string) => void;
-  contractType: string;
-  setContractType: (value: string) => void;
-  contractTypes: string[];
-  salaryAfterProbation: string;
-  setSalaryAfterProbation: (value: string) => void;
+  contractType?: string;
+  setContractType?: (value: string) => void;
+  contractTypes?: string[];
+  salaryAfterProbation?: string;
+  setSalaryAfterProbation?: (value: string) => void;
   remark: string;
   setRemark: (value: string) => void;
 }
@@ -44,8 +44,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   setSalaryType,
   salary,
   setSalary,
-  contractType, setContractType, contractTypes,
-  salaryAfterProbation, setSalaryAfterProbation,
   remark,
   setRemark,
 }) => {
@@ -129,20 +127,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label htmlFor={`${fieldId}-contract`} className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Contract Type")}</label>
-        <div className="md:col-span-9">
-          <SearchableSelect
-            id={`${fieldId}-contract`}
-            options={contractTypes}
-            value={contractType}
-            onChange={setContractType}
-            placeholder={$ui("Select Contract Type")}
-            searchPlaceholder="Search contract type..."
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Salary Type")}<span className="text-rose-500">*</span>
         </label>
         <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -159,22 +143,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
             value={salary}
             onChange={(event) => setSalary(event.target.value)}
             placeholder={$ui("Salary Rate ($)")}
-            className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label htmlFor={`${fieldId}-salary-after`} className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Salary After Probation ($)")}</label>
-        <div className="md:col-span-9">
-          <input
-            id={`${fieldId}-salary-after`}
-            type="number"
-            min="0"
-            step="0.01"
-            value={salaryAfterProbation}
-            onChange={(event) => setSalaryAfterProbation(event.target.value)}
-            placeholder={$ui("Salary After Probation ($)")}
             className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7]"
           />
         </div>

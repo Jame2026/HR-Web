@@ -41,7 +41,11 @@ export function useEditMovementForm({
     setSalaryType,
     setSalary,
     setContractType,
+    setContractStartDate,
+    setContractEndDate,
     setSalaryAfterProbation,
+    setSalaryAfterCurrency,
+    setSalaryAfterFreq,
     setRemark,
   } = fields;
   const [saving, setSaving] = useState<boolean>(false);
@@ -117,10 +121,16 @@ export function useEditMovementForm({
       employee.contract_rate != null ? String(employee.contract_rate) : "";
     setSalary(rawSal);
     setContractType(newV.contract_type ?? employee.contract_type ?? "");
+    const initStart = newV.contract_start_date || movement?.effective_date || employee.contract_effective_date || employee.join_date || "";
+    setContractStartDate(initStart);
+    const initEnd = newV.contract_end_date || employee.contract_end_date || employee.fdc_end_date || "";
+    setContractEndDate(initEnd);
     const salaryAfter = newV.salary_after_probation ?? newV.salary_after_contract ?? employee.contract_rate_after;
     setSalaryAfterProbation(salaryAfter != null ? String(salaryAfter) : "");
+    setSalaryAfterCurrency(newV.contract_rate_after_currency || employee.contract_rate_after_currency || "USD");
+    setSalaryAfterFreq(newV.contract_rate_after_frequency || employee.contract_rate_after_frequency || "Monthly");
     setRemark(movement?.remarks || employee.contract_remark || "");
-  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setRemark, setContractType, setSalaryAfterProbation]);
+  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setRemark, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq]);
 
   const supervisorOptions = useMemo(() => {
     return allEmployees.filter((e) => e.id !== employee.id);
@@ -151,7 +161,10 @@ export function useEditMovementForm({
         salary: fields.salary ? Number(fields.salary) : null,
         salaryFreq: "Monthly",
         contractType: fields.contractType,
+        contractStartDate: fields.contractStartDate,
+        contractEndDate: fields.contractEndDate,
         salaryAfter: fields.salaryAfterProbation !== "" ? Number(fields.salaryAfterProbation) : null,
+        salaryAfterFreq: fields.salaryAfterFreq || "Monthly",
         remarks: fields.remark,
         file: fields.attachmentFile,
       });
@@ -177,6 +190,7 @@ export function useEditMovementForm({
     allEmployeeLevelOptions: masterData.allEmployeeLevelOptions,
     siteOptions: masterData.siteOptions,
     contractTypes: Array.from(new Set([...masterData.contractTypes, fields.contractType].filter(Boolean))),
+    rawContractTypes: masterData.rawContractTypes || [],
     reloadBranches: masterData.reloadBranches,
     reloadSites: masterData.reloadWorkLocations,
     handleSubmit,

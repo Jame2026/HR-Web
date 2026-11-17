@@ -144,6 +144,17 @@ If newly installed skills do not appear in the interactive slash menu, run `/rel
 
 ## Detailed Work Log
 
+### 2026-11-17: Change Status modal CONTRACT INFO section separated
+
+- At the user's request, separated Contract Type out of `CHANGE STATUS INFO` into a dedicated `CONTRACT INFO` section in the Change Status modal (`CreateChangeStatusModal.tsx` and `EditMovementInfoModal.tsx`).
+- Created `ChangeStatusContractFields.tsx`: renders `CONTRACT INFO` heading, `Contract Type *`, `Start Date *`, `End Date *`, and `Rate After Contract` (`[ USD | 230 | Monthly v ]`) matching the user reference screenshot.
+- Auto-calculation: when `Contract Type` or `Start Date` changes, dynamically computes `End Date` via `calculateContractEndDate(start, months)` (e.g., `1-YEAR FDC` starting `17/11/2026` auto-calculates end date `16/11/2027`). Clears end date for permanent/UDC contracts.
+- Updated `ChangeStatusCompFields.tsx`: removed embedded `Contract Type` and `Salary After Probation ($)` so compensation fields focus on `Supervisor Name`, `Head of Div. / Depart.`, `Salary Type`, `Salary Rate`, and `Remark`.
+- Updated `ChangeStatusInfoSection.tsx`: renders `CHANGE STATUS INFO` followed by a separator and `CONTRACT INFO` with full two-way data binding.
+- Updated `useChangeStatusFields.ts`, `useChangeStatusForm.ts`, `changeStatusSubmit.ts`, and `useEditMovementForm.ts`: added `contractStartDate`, `contractEndDate`, `salaryAfterCurrency`, and `salaryAfterFreq` to state, initialization from employee/movement, and payload submission.
+- Added `frontend/tests/change-status-contract-info.test.mjs` (4 tests).
+- Verification passed: `npm --prefix frontend run type-check` (tsc exited 0), ESLint on all changed files (exited 0), and 14/14 unit tests passed.
+
 ### 2026-11-17: Change Status name normalized (removed 'es' suffix)
 
 - At the user's request, removed the plural "es" from "Change Statuses" across the feature to standardize on "Change Status", matching the existing navigation label in `frontend/src/components/layout/topbar/constants.ts`.

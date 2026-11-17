@@ -17,7 +17,11 @@ export function useChangeStatusFields() {
   const [salaryType, setSalaryType] = useState<string>("Gross");
   const [salary, setSalary] = useState<string>("");
   const [contractType, setContractType] = useState<string>("");
+  const [contractStartDate, setContractStartDate] = useState<string>("");
+  const [contractEndDate, setContractEndDate] = useState<string>("");
   const [salaryAfterProbation, setSalaryAfterProbation] = useState<string>("");
+  const [salaryAfterCurrency, setSalaryAfterCurrency] = useState<string>("USD");
+  const [salaryAfterFreq, setSalaryAfterFreq] = useState<string>("Monthly");
   const [remark, setRemark] = useState<string>("");
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
 
@@ -49,7 +53,11 @@ export function useChangeStatusFields() {
     setSalaryType("Gross");
     setSalary("");
     setContractType("");
+    setContractStartDate("");
+    setContractEndDate("");
     setSalaryAfterProbation("");
+    setSalaryAfterCurrency("USD");
+    setSalaryAfterFreq("Monthly");
     setRemark("");
     setAttachmentFile(null);
   }, []);
@@ -72,7 +80,11 @@ export function useChangeStatusFields() {
     salaryType, setSalaryType,
     salary, setSalary,
     contractType, setContractType,
+    contractStartDate, setContractStartDate,
+    contractEndDate, setContractEndDate,
     salaryAfterProbation, setSalaryAfterProbation,
+    salaryAfterCurrency, setSalaryAfterCurrency,
+    salaryAfterFreq, setSalaryAfterFreq,
     remark, setRemark,
     attachmentFile, setAttachmentFile,
     resetFields,

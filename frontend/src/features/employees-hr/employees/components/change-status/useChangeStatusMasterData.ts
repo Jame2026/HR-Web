@@ -48,7 +48,7 @@ export function useChangeStatusMasterData({
   const [dbPositions, setDbPositions] = useState<string[]>([]);
   const [dbEmployeeLevels, setDbEmployeeLevels] = useState<string[]>(BU_DEFAULT_EMPLOYEE_LEVELS);
   const [dbWorkLocations, setDbWorkLocations] = useState<Array<{ id: string; name: string; branch_id: string | null }>>([]);
-  const [dbContractTypes, setDbContractTypes] = useState<Array<{ name: string; branch_id?: string | null; status?: string | null }>>([]);
+  const [dbContractTypes, setDbContractTypes] = useState<Array<{ id?: string; name: string; branch_id?: string | null; status?: string | null; period_months?: number | null; term?: string | null }>>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -148,6 +148,7 @@ export function useChangeStatusMasterData({
     buList,
     dbWorkLocations,
     contractTypes,
+    rawContractTypes: dbContractTypes,
     allBuOptions,
     allDivisionOptions,
     siteOptions,

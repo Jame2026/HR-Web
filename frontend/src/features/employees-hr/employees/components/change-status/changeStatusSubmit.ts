@@ -21,7 +21,11 @@ interface SubmitParams {
   salaryType: string;
   salary: string;
   contractType: string;
+  contractStartDate?: string;
+  contractEndDate?: string;
   salaryAfterProbation: string;
+  salaryAfterCurrency?: string;
+  salaryAfterFreq?: string;
   remark: string;
   attachmentFile: File | null;
   allBuOptions: BranchOption[];
@@ -47,7 +51,10 @@ export async function submitChangeStatus({
   salaryType,
   salary,
   contractType,
+  contractStartDate,
+  contractEndDate,
   salaryAfterProbation,
+  salaryAfterFreq,
   remark,
   attachmentFile,
   allBuOptions,
@@ -91,7 +98,10 @@ export async function submitChangeStatus({
     position: resolvedPosition,
     new_role: resolvedPosition,
     contract_type: contractType || undefined,
+    contract_start_date: contractStartDate || effectiveDate || undefined,
+    contract_end_date: contractEndDate || undefined,
     salary_after: salaryAfterProbation !== "" ? Number(salaryAfterProbation) : undefined,
+    salary_after_freq: salaryAfterFreq || "Monthly",
     employee_type: employeeType,
     employee_level: employeeLevel || undefined,
     supervisor: supervisor || undefined,
