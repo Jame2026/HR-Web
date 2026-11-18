@@ -16,6 +16,7 @@ import { terminalRoutes } from './terminal.routes.js';
 import { timeRequestRoutes } from './time-requests.routes.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { attendanceNotificationController } from '../controllers/attendance-notification.controller.js';
+import { autoCheckoutService } from '../services/auto-checkout.service.js';
 
 const router = Router();
 
@@ -77,6 +78,14 @@ router.post('/records/:id/auto-checkout', validateBody(z.object({ clock_out: z.s
     const row = await attendanceOperationsService.update('attendance_records', { where: { id: (req.params.id as string) }, data: req.body });
     clockedIn();
     res.json({ success: true, data: row });
+  } catch (error) { next(error); }
+});
+
+// Manual / on-demand trigger for background auto-checkout service
+router.post('/auto-checkout/trigger', requireRoles('SUPER_ADMIN', 'ADMIN', 'HR ADMIN'), async (req, res, next) => {
+  try {
+    const result = await autoCheckoutService.run();
+    res.json({ success: true, data: result });
   } catch (error) { next(error); }
 });
 router.put('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);

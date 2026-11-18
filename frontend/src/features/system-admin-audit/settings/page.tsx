@@ -11,6 +11,7 @@ import { EmailSmtpSection } from "./components/EmailSmtpSection";
 import { OtpRateLimitSection } from "./components/OtpRateLimitSection";
 import { PasswordResetLimitSection } from "./components/PasswordResetLimitSection";
 import { CachePerformanceSection } from "./components/CachePerformanceSection";
+import { AutoCheckoutSection } from "./components/AutoCheckoutSection";
 
 export default function Settings() {
   const $ui = useAppUiText();
@@ -66,6 +67,7 @@ export default function Settings() {
       {section === "otp_rate_limit" && <OtpRateLimitSection />}
       {section === "password_reset_limit" && <PasswordResetLimitSection />}
       {section === "cache_performance" && <CachePerformanceSection />}
+      {section === "auto_checkout" && <AutoCheckoutSection />}
     </div>
   );
 }

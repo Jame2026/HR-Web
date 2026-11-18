@@ -4,6 +4,7 @@ export interface Branch {
   location: string;
   employee_count: number;
   status: string;
+  work_end_time?: string | null;
 }
 
 export interface AppRole {

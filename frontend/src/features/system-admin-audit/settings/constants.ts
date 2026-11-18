@@ -15,6 +15,7 @@ export const SETTINGS_SECTIONS = [
   { key: "branches", label: "Organization", icon: "ri-building-line" },
   { key: "integrations", label: "Integrations", icon: "ri-apps-2-line" },
   { key: "cache_performance", label: "Global Cache", icon: "ri-flashlight-line" },
+  { key: "auto_checkout", label: "Auto Check-Out", icon: "ri-time-line" },
 ];
 
 export const keyLabels: Record<string, string> = {
