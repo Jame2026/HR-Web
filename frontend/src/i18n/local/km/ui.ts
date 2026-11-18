@@ -973,6 +973,7 @@ export default {
   "ui.Window": "បង្អួច",
   "ui.Exit buffer": "ចាកចេញពីសតិបណ្ដោះអាសន្ន",
   "ui.Auto Check-Out": "ពិនិត្យចេញដោយស្វ័យប្រវត្តិ",
+  "ui.Auto Checkout": "ពិនិត្យចេញដោយស្វ័យប្រវត្តិ",
   "ui.Punch Windows": "វាយវីនដូ",
   "ui.Session": "សម័យ",
   "ui.Allowed Window": "បង្អួចដែលអនុញ្ញាត",

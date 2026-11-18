@@ -973,6 +973,7 @@ export default {
   "ui.Window": "Window",
   "ui.Exit buffer": "Exit buffer",
   "ui.Auto Check-Out": "Auto Check-Out",
+  "ui.Auto Checkout": "Auto Checkout",
   "ui.Punch Windows": "Punch Windows",
   "ui.Session": "Session",
   "ui.Allowed Window": "Allowed Window",

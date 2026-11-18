@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime, calcNetHours } from "../constants";
+import { AutoCheckoutChip } from "./AutoCheckoutChip";
 
 interface AttendanceRowPunchCellProps {
   record: AttendanceRecord;
@@ -36,6 +37,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
             ({netHours})
           </span>
         )}
+        <AutoCheckoutChip record={r} />
 
         {canManage && (
           <button

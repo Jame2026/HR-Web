@@ -7,6 +7,7 @@ import { formatBiometricId } from "@/lib/biometricUtils";
 import type { Holiday } from "@/features/leave-holidays";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
 import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
+import { AutoCheckoutChip } from "./AutoCheckoutChip";
 
 interface AttendanceCardItemProps {
   record: AttendanceRecord;
@@ -167,6 +168,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
                 <p className="font-extrabold text-foreground text-xs mt-0.5">
                   {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />{$ui("Working")}</span> : formatTime(r.clock_out)}
                 </p>
+                <AutoCheckoutChip record={r} />
               </div>
             </div>
           );
