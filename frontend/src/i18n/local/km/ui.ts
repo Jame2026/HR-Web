@@ -9404,5 +9404,24 @@ export default {
   "ui.HRM-OPS": "HRM-OPS",
   "ui.HRM-OPS logo": "ឡូហ្គូ HRM-OPS",
   "ui.OTP Verification": "ការផ្ទៀងផ្ទាត់ OTP",
-  "ui.Welcome back": "សូមស្វាគមន៍ការត្រឡប់មកវិញ"
+  "ui.Welcome back": "សូមស្វាគមន៍ការត្រឡប់មកវិញ",
+
+  "ui.Attendance Distance Alerts": "ការជូនដំណឹងតាមចម្ងាយវត្តមាន",
+  "ui.After 5:00 PM, send two distance warnings before automatic checkout outside the office radius.": "បន្ទាប់ពីម៉ោង ៥ ល្ងាច ផ្ញើការព្រមានចម្ងាយពីរដង មុនពេលចេញដោយស្វ័យប្រវត្តិនៅក្រៅរង្វង់ការិយាល័យ។",
+  "ui.Save distance alerts": "រក្សាទុកការជូនដំណឹងចម្ងាយ",
+  "ui.Company defaults": "លំនាំដើមរបស់ក្រុមហ៊ុន",
+  "ui.Company distances": "ចម្ងាយរបស់ក្រុមហ៊ុន",
+  "ui.First alert": "ការជូនដំណឹងទីមួយ",
+  "ui.Second alert": "ការជូនដំណឹងទីពីរ",
+  "ui.Office Radius": "កាំរង្វង់ការិយាល័យ",
+  "ui.Alert Distances": "ចម្ងាយជូនដំណឹង",
+  "ui.Leave both fields empty to use 50% and 80% of each office radius. For a 100m office, alerts occur at 50m and 80m.": "ទុកប្រអប់ទាំងពីរឱ្យទទេ ដើម្បីប្រើ ៥០% និង ៨០% នៃកាំរង្វង់ការិយាល័យនីមួយៗ។ សម្រាប់កាំរង្វង់ ១០០ ម៉ែត្រ ការជូនដំណឹងនៅចម្ងាយ ៥០ និង ៨០ ម៉ែត្រ។",
+  "ui.Empty fields inherit company defaults.": "ប្រអប់ទទេប្រើលំនាំដើមរបស់ក្រុមហ៊ុន។",
+  "ui.The office radius is managed in branch or site settings. Site overrides take priority over these alert distances.": "កាំរង្វង់ការិយាល័យកំណត់នៅក្នុងការកំណត់សាខា ឬទីតាំង។ ការកំណត់ទីតាំងមានអាទិភាពលើចម្ងាយជូនដំណឹងទាំងនេះ។",
+  "ui.Distance alert settings saved.": "បានរក្សាទុកការកំណត់ការជូនដំណឹងចម្ងាយ។",
+  "ui.Enter both distances: first alert must be greater than 0 and below the second alert.": "បញ្ចូលចម្ងាយទាំងពីរ៖ ចម្ងាយទីមួយត្រូវធំជាង ០ និងតូចជាងចម្ងាយទីពីរ។",
+  "ui.Both alert distances must be below the office radius.": "ចម្ងាយជូនដំណឹងទាំងពីរត្រូវតូចជាងកាំរង្វង់ការិយាល័យ។",
+
+  "ui.Site overrides": "ការកំណត់ជំនួសតាមទីតាំង",
+  "ui.Empty fields inherit branch or company defaults.": "ប្រអប់ទទេប្រើលំនាំដើមរបស់សាខា ឬក្រុមហ៊ុន។",
 };

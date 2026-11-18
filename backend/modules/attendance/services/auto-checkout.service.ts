@@ -1,287 +1,89 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
-import { logger } from '../../../config/logger.js';
-import { hoursWorked, toMin, zonedParts, DEFAULT_TIMEZONE } from './web-attendance-rules.js';
+import { loadDay, openOutsideWork } from './self-attendance.service.js';
+import { clockOutEarly, dayTimes, hoursWorked } from './web-attendance-rules.js';
+import { advanceCheckout, AUTO_CHECKOUT_START_MINUTE, AUTO_CHECKOUT_ALERT_DISTANCES_KEY, checkoutBand, resolveCheckoutDistances, type CheckoutState, type PositionInput } from './geofence-flow.js';
 
-function formatTime12(timeStr: string): string {
-    const [hStr = '00', mStr = '00'] = timeStr.split(':');
-    const h = Number(hStr);
-    const m = Number(mStr);
-    const hour12 = h % 12 || 12;
-    const ampm = h < 12 ? 'AM' : 'PM';
-    return `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
-}
-
-function pad2(n: number) { return String(n).padStart(2, '0'); }
-
-/**
- * Haversine distance in meters between two lat/lon points.
- * Used to determine whether the employee is still inside the company geofence.
- */
-function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-    const R = 6_371_000;
-    const toRad = (deg: number) => (deg * Math.PI) / 180;
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
-    const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-export interface AutoCheckoutPosition {
-    employeeId: string;
-    recordId: string;
-    latitude: number;
-    longitude: number;
-    accuracy: number;
-    timestamp: number;
-}
+export interface AutoCheckoutPosition extends PositionInput { employeeId: string; recordId: string }
+export interface CheckoutAlert { mode: 'checkout' | 'auto_checkout'; title: string; message: string }
+const empty = () => ({ checkedOutCount: 0, processedRecords: 0, skippedInsideGeofence: 0, alert: null as CheckoutAlert | null, time: undefined as string | undefined });
+const day0 = (date: string) => new Date(`${date}T00:00:00Z`);
+const seconds = (time: string) => { const [h, m, s = 0] = time.split(':').map(Number); return h * 3600 + m * 60 + s; };
 
 export class AutoCheckoutService {
-    async run(now = new Date(), position?: AutoCheckoutPosition): Promise<{ checkedOutCount: number; processedRecords: number; skippedInsideGeofence: number; time?: string }> {
-        // Background jobs cannot infer current presence from the check-in GPS.
-        if (!position || !Number.isFinite(position.timestamp) || now.getTime() - position.timestamp > 60000 || position.timestamp > now.getTime() + 5000
-            || !Number.isFinite(position.latitude) || Math.abs(position.latitude) > 90
-            || !Number.isFinite(position.longitude) || Math.abs(position.longitude) > 180
-            || !Number.isFinite(position.accuracy) || position.accuracy < 0) {
-            return { checkedOutCount: 0, processedRecords: 0, skippedInsideGeofence: 0 };
-        }
-        // 1. Resolve system timezone
-        const tzSetting = await prisma.system_settings.findUnique({ where: { key: 'timezone' }, select: { value: true } });
-        const timezone = tzSetting?.value || DEFAULT_TIMEZONE;
-        const clock = zonedParts(now, timezone);
-        const todayYmd = clock.ymd;
-        const currentMinutes = clock.minutesOfDay;
+  /** Compatibility endpoint. Jobs without fresh GPS must never infer a departure. */
+  async run(now = new Date(), position?: AutoCheckoutPosition, userId?: string) {
+    if (!position || !userId) return empty();
+    return this.observe(position.employeeId, userId, position, now, position.recordId);
+  }
 
-        const todayStart = new Date(`${todayYmd}T00:00:00.000Z`);
-        const todayEnd   = new Date(`${todayYmd}T23:59:59.999Z`);
+  /** Called with the signed-in employee's live GPS. All timing and writes stay on the server. */
+  async observe(employeeId: string, userId: string, position: PositionInput, now = new Date(), recordId?: string) {
+    const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
+    if (clock.minutesOfDay < AUTO_CHECKOUT_START_MINUTE) return empty();
+    if (await openOutsideWork(employeeId, ctx.date)) return empty();
+    const date = day0(ctx.date);
+    const [employee, rows, overtime, assignment] = await Promise.all([
+      prisma.employees.findUnique({ where: { id: employeeId }, select: { branch_id: true } }),
+      prisma.system_settings.findMany({ where: { OR: [{ key: { in: ['auto_checkout_enabled', AUTO_CHECKOUT_ALERT_DISTANCES_KEY] } },
+        { key: { startsWith: 'bu_auto_checkout_enabled_' } }, { key: { startsWith: 'site_auto_checkout_enabled_' } },
+        { key: { startsWith: 'bu_auto_checkout_alert_distances_' } }, { key: { startsWith: 'site_auto_checkout_alert_distances_' } }] }, select: { key: true, value: true } }),
+      prisma.overtime_records.findMany({ where: { employee_id: employeeId, status: 'approved', deleted_at: null,
+        from_date: { lt: new Date(date.getTime() + 86400_000) }, to_date: { gte: date } }, select: { time_out: true } }),
+      prisma.shift_assignments.findFirst({ where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: date, deleted_at: null } }, select: { shifts: { select: { is_overnight: true } } } }),
+    ]);
+    if (assignment?.shifts.is_overnight || overtime.some((ot) => clock.minutesOfDay < ot.time_out.getUTCHours() * 60 + ot.time_out.getUTCMinutes())) return empty();
+    const settings = new Map(rows.map((row) => [row.key, row.value]));
+    const enabled = (settings.get(`site_auto_checkout_enabled_${defaultWorkLocationId}`)
+      ?? settings.get(`bu_auto_checkout_enabled_${employee?.branch_id}`) ?? settings.get('auto_checkout_enabled')) !== 'false';
+    if (!enabled) return empty();
+    const alertsValue = settings.get(`site_auto_checkout_alert_distances_${defaultWorkLocationId}`)
+      ?? settings.get(`bu_auto_checkout_alert_distances_${employee?.branch_id}`) ?? settings.get(AUTO_CHECKOUT_ALERT_DISTANCES_KEY);
+    const distances = resolveCheckoutDistances(ctx.site?.geofence_radius_m, alertsValue);
+    if (!distances) return empty();
+    const band = checkoutBand(position, ctx.site, now, distances);
+    if (!band) return empty();
+    const policyKey = `${distances.first_m}/${distances.second_m}/${distances.radius_m}`;
 
-        // 2. Find open attendance records for today (clock_in exists, clock_out is null)
-        const openRecords = await prisma.attendance_records.findMany({
-            where: {
-                id: position.recordId,
-                employee_id: position.employeeId,
-                date: { gte: todayStart, lte: todayEnd },
-                clock_in: { not: null },
-                clock_out: null,
-                deleted_at: null,
-            },
-            select: {
-                id: true,
-                employee_id: true,
-                clock_in: true,
-                notes: true,
-                clock_in_branch_id: true,
-                work_location_id: true,
-                employees: {
-                    select: {
-                        id: true,
-                        branch_id: true,
-                        default_work_location_id: true,
-                        first_name: true,
-                        last_name: true,
-                    },
-                },
-            },
-        });
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${employeeId}:${ctx.date}`}))`;
+      // Coordinate with biometric and admin writes, which also honor PostgreSQL row locks.
+      await tx.$executeRaw`SELECT id FROM public.attendance_records WHERE employee_id = ${employeeId}::uuid AND date = ${date} FOR UPDATE`;
+      const record = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date, deleted_at: null, ...(recordId ? { id: recordId } : {}) } });
+      if (!record?.clock_in || record.clock_out) return empty();
+      const key = { employee_id: employeeId, date };
+      const saved = await tx.attendance_geofence_days.findUnique({ where: { employee_id_date: key } });
+      const previous = (saved?.state || {}) as CheckoutState;
+      const { state, action } = advanceCheckout(previous.recordId === record.id && previous.policyKey === policyKey ? previous : {}, band);
+      state.recordId = record.id;
+      state.policyKey = policyKey;
+      const result = { ...empty(), processedRecords: 1, skippedInsideGeofence: band === 'outside' ? 0 : 1 };
 
-        if (openRecords.length === 0) {
-            return { checkedOutCount: 0, processedRecords: 0, skippedInsideGeofence: 0 };
-        }
-
-        // 3. Load branches, work locations, shifts, settings, and overtime records
-        const empIds = openRecords.map((r) => r.employee_id);
-        const [branches, workLocations, shiftAssignments, settings, overtimeRecords] = await Promise.all([
-            prisma.branches.findMany({
-                select: {
-                    id: true,
-                    name: true,
-                    latitude: true,
-                    longitude: true,
-                    geofence_radius_m: true,
-                    work_end_time: true,
-                    break_start_time: true,
-                    break_end_time: true,
-                },
-            }),
-            prisma.work_locations.findMany({
-                where: { deleted_at: null },
-                select: {
-                    id: true,
-                    name: true,
-                    latitude: true,
-                    longitude: true,
-                    geofence_radius_m: true,
-                    work_end_time: true,
-                    break_start_time: true,
-                    break_end_time: true,
-                },
-            }),
-            prisma.shift_assignments.findMany({
-                where: {
-                    employee_id: { in: empIds },
-                    status: 'scheduled',
-                    deleted_at: null,
-                    shifts: {
-                        shift_date: { gte: todayStart, lte: todayEnd },
-                        deleted_at: null,
-                    },
-                },
-                select: {
-                    employee_id: true,
-                    shifts: { select: { id: true, is_overnight: true, start_time: true, end_time: true } },
-                },
-            }),
-            prisma.system_settings.findMany({
-                where: {
-                    OR: [
-                        { key: { startsWith: 'bu_auto_checkout_' } },
-                        { key: { startsWith: 'site_auto_checkout_' } },
-                        { key: { in: ['work_end_time', 'break_start_time', 'break_end_time', 'auto_checkout_time', 'auto_checkout_enabled'] } },
-                    ],
-                },
-                select: { key: true, value: true },
-            }),
-            // Load approved overtime records (skip employees still legitimately working)
-            prisma.overtime_records.findMany({
-                where: {
-                    employee_id: { in: empIds },
-                    from_date: { lte: todayEnd },
-                    to_date: { gte: todayStart },
-                    status: 'approved',
-                    deleted_at: null,
-                },
-                select: { employee_id: true, time_out: true },
-            }),
-        ]);
-
-        const branchById = new Map(branches.map((b) => [b.id, b]));
-        const locationById = new Map(workLocations.map((l) => [l.id, l]));
-        const settingsMap = new Map(settings.map((s) => [s.key, s.value]));
-        const shiftByEmployee = new Map(shiftAssignments.map((a) => [a.employee_id, a.shifts]));
-
-        // Map approved overtime end times by employee
-        const overtimeByEmployee = new Map<string, number>();
-        for (const ot of overtimeRecords) {
-            const otMin = ot.time_out.getUTCHours() * 60 + ot.time_out.getUTCMinutes();
-            const existing = overtimeByEmployee.get(ot.employee_id);
-            if (!existing || otMin > existing) overtimeByEmployee.set(ot.employee_id, otMin);
-        }
-
-        let checkedOutCount = 0;
-        let skippedInsideGeofence = 0;
-
-        for (const record of openRecords) {
-            try {
-                const emp = record.employees;
-                const empName = emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : record.employee_id;
-                const branchId = record.clock_in_branch_id || emp?.branch_id || undefined;
-                const locationId = record.work_location_id || emp?.default_work_location_id || undefined;
-                const branch = branchId ? branchById.get(branchId) : undefined;
-                const location = locationId ? locationById.get(locationId) : undefined;
-
-                // Guard: overnight shift → always skip
-                const assignedShift = shiftByEmployee.get(record.employee_id);
-                if (assignedShift?.is_overnight) continue;
-
-                // Guard: approved overtime still active → skip
-                const overtimeEndMin = overtimeByEmployee.get(record.employee_id);
-                if (overtimeEndMin !== undefined && currentMinutes < overtimeEndMin) {
-                    logger.info(`[Auto-Checkout] Skipped ${empName} — approved overtime until ${pad2(Math.floor(overtimeEndMin / 60))}:${pad2(overtimeEndMin % 60)}`);
-                    continue;
-                }
-
-                // Guard: auto-checkout disabled for branch/location
-                let isEnabled = true;
-                if (branchId && settingsMap.has(`bu_auto_checkout_enabled_${branchId}`)) {
-                    isEnabled = settingsMap.get(`bu_auto_checkout_enabled_${branchId}`) !== 'false';
-                } else if (locationId && settingsMap.has(`site_auto_checkout_enabled_${locationId}`)) {
-                    isEnabled = settingsMap.get(`site_auto_checkout_enabled_${locationId}`) !== 'false';
-                } else if (settingsMap.has('auto_checkout_enabled')) {
-                    isEnabled = settingsMap.get('auto_checkout_enabled') !== 'false';
-                }
-                if (!isEnabled) continue;
-
-                // Resolve cutoff time
-                let cutoffTimeStr = '18:00';
-                if (branchId && settingsMap.get(`bu_auto_checkout_time_${branchId}`)) {
-                    cutoffTimeStr = settingsMap.get(`bu_auto_checkout_time_${branchId}`)!;
-                } else if (locationId && settingsMap.get(`site_auto_checkout_time_${locationId}`)) {
-                    cutoffTimeStr = settingsMap.get(`site_auto_checkout_time_${locationId}`)!;
-                } else if (settingsMap.get('auto_checkout_time')) {
-                    cutoffTimeStr = settingsMap.get('auto_checkout_time')!;
-                } else if (branch?.work_end_time) {
-                    const we = branch.work_end_time.toISOString().slice(11, 16);
-                    const cut = toMin(we) + 60;
-                    cutoffTimeStr = `${pad2(Math.floor(cut / 60) % 24)}:${pad2(cut % 60)}`;
-                }
-
-                const [coH = 18, coM = 0] = cutoffTimeStr.split(':').map(Number);
-                const cutoffMinutes = coH * 60 + coM;
-
-                // Not yet at cutoff → skip
-                if (currentMinutes < cutoffMinutes) continue;
-
-                // Guard: checkout must be later than clock-in
-                if (!record.clock_in) continue;
-                const ciH = record.clock_in.getUTCHours();
-                const ciM = record.clock_in.getUTCMinutes();
-                const ciS = record.clock_in.getUTCSeconds();
-                const clockInSec = ciH * 3600 + ciM * 60 + ciS;
-                const clockOutSec = clock.hh * 3600 + clock.mm * 60 + clock.ss;
-                if (clockOutSec <= clockInSec) continue;
-
-                // Require a fresh, sufficiently accurate fix outside the assigned site.
-                const fence = location ?? branch;
-                if (fence?.latitude == null || fence.longitude == null) continue;
-                const geofenceRadius = fence.geofence_radius_m ?? 100;
-                const dist = distanceMeters(position.latitude, position.longitude, Number(fence.latitude), Number(fence.longitude));
-                if (position.accuracy > geofenceRadius || dist - position.accuracy <= geofenceRadius) {
-                    skippedInsideGeofence++;
-                    continue;
-                }
-
-                // ── Auto checkout ────────────────────────────────────────────────────
-                const breakStart =
-                    branch?.break_start_time?.toISOString().slice(11, 16) ||
-                    location?.break_start_time?.toISOString().slice(11, 16) ||
-                    settingsMap.get('break_start_time') ||
-                    '12:00';
-                const breakEnd =
-                    branch?.break_end_time?.toISOString().slice(11, 16) ||
-                    location?.break_end_time?.toISOString().slice(11, 16) ||
-                    settingsMap.get('break_end_time') ||
-                    '13:00';
-
-                const hours = hoursWorked(clockInSec, clockOutSec, breakStart, breakEnd);
-                const timeFormatted = clock.time;
-                const time12 = formatTime12(clock.time);
-
-                const autoNote = record.notes
-                    ? `${record.notes}\nAuto checkout at ${time12} (system)`
-                    : `Auto checkout at ${time12} (system)`;
-
-                const updated = await prisma.attendance_records.updateMany({
-                    where: { id: record.id, employee_id: position.employeeId, clock_out: null, deleted_at: null },
-                    data: {
-                        clock_out: new Date(`1970-01-01T${timeFormatted}Z`),
-                        hours_worked: hours,
-                        clock_out_latitude: position.latitude,
-                        clock_out_longitude: position.longitude,
-                        notes: autoNote,
-                    },
-                });
-
-                if (!updated.count) continue;
-                checkedOutCount++;
-                logger.info(`[Auto-Checkout] Checked out ${empName} (Record ${record.id}) at ${time12} (${hours} hrs)`);
-            } catch (recErr: unknown) {
-                logger.error(`[Auto-Checkout] Failed to process record ${record.id}:`, recErr);
-            }
-        }
-
-        return { checkedOutCount, processedRecords: openRecords.length, skippedInsideGeofence, time: clock.time };
-    }
+      if (action === 'auto-out') {
+        const inSeconds = seconds(record.clock_in.toISOString().slice(11, 19));
+        if (seconds(clock.time) <= inSeconds) return result;
+        const times = dayTimes(ctx);
+        const updated = await tx.attendance_records.updateMany({ where: { id: record.id, employee_id: employeeId, clock_out: null, deleted_at: null }, data: {
+          clock_out: new Date(`1970-01-01T${clock.time}Z`),
+          hours_worked: hoursWorked(inSeconds, seconds(clock.time), times.breakStart, times.breakEnd),
+          early_leave_minutes: clockOutEarly(ctx, clock.minutesOfDay).earlyMinutes,
+          clock_out_latitude: position.latitude, clock_out_longitude: position.longitude, clock_out_accuracy_m: position.accuracy,
+          notes: [record.notes, `Auto checkout at ${clock.time} (system; outside ${distances.radius_m}m zone)`].filter(Boolean).join('\n'),
+        } });
+        if (!updated.count) return result;
+        result.checkedOutCount = 1; result.time = clock.time;
+        result.alert = { mode: 'auto_checkout', title: 'Automatic Checkout Completed', message: `You left the ${distances.radius_m}m office zone after 5:00 PM. Checkout time ${clock.time} saved.` };
+      } else if (action === 'notify-first' || action === 'notify-second') {
+        const threshold = action === 'notify-first' ? distances.first_m : distances.second_m;
+        result.alert = { mode: 'checkout', title: `Checkout Reminder (${threshold}m)`,
+          message: `You are at least ${threshold}m from the office after 5:00 PM. Going beyond ${distances.radius_m}m will automatically check you out.` };
+      }
+      await tx.attendance_geofence_days.upsert({ where: { employee_id_date: key },
+        create: { ...key, state: state as Prisma.InputJsonValue }, update: { state: state as Prisma.InputJsonValue } });
+      if (result.alert) await tx.notifications.create({ data: { title: result.alert.title, message: result.alert.message,
+        source: 'attendance', type: 'info', recipient_user_id: userId, entity_id: employeeId } });
+      return result;
+    });
+  }
 }
-
 export const autoCheckoutService = new AutoCheckoutService();

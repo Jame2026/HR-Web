@@ -9404,5 +9404,24 @@ export default {
   "ui.HRM-OPS": "HRM-OPS",
   "ui.HRM-OPS logo": "HRM-OPS logo",
   "ui.OTP Verification": "OTP Verification",
-  "ui.Welcome back": "Welcome back"
+  "ui.Welcome back": "Welcome back",
+
+  "ui.Attendance Distance Alerts": "Attendance Distance Alerts",
+  "ui.After 5:00 PM, send two distance warnings before automatic checkout outside the office radius.": "After 5:00 PM, send two distance warnings before automatic checkout outside the office radius.",
+  "ui.Save distance alerts": "Save distance alerts",
+  "ui.Company defaults": "Company defaults",
+  "ui.Company distances": "Company distances",
+  "ui.First alert": "First alert",
+  "ui.Second alert": "Second alert",
+  "ui.Office Radius": "Office Radius",
+  "ui.Alert Distances": "Alert Distances",
+  "ui.Leave both fields empty to use 50% and 80% of each office radius. For a 100m office, alerts occur at 50m and 80m.": "Leave both fields empty to use 50% and 80% of each office radius. For a 100m office, alerts occur at 50m and 80m.",
+  "ui.Empty fields inherit company defaults.": "Empty fields inherit company defaults.",
+  "ui.The office radius is managed in branch or site settings. Site overrides take priority over these alert distances.": "The office radius is managed in branch or site settings. Site overrides take priority over these alert distances.",
+  "ui.Distance alert settings saved.": "Distance alert settings saved.",
+  "ui.Enter both distances: first alert must be greater than 0 and below the second alert.": "Enter both distances: first alert must be greater than 0 and below the second alert.",
+  "ui.Both alert distances must be below the office radius.": "Both alert distances must be below the office radius.",
+
+  "ui.Site overrides": "Site overrides",
+  "ui.Empty fields inherit branch or company defaults.": "Empty fields inherit branch or company defaults.",
 };

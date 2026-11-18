@@ -35,6 +35,17 @@ function clockedIn() {
   cacheService.invalidatePrefix('attendance:');
   cacheService.invalidatePrefix('http:');
 }
+const PositionSchema = z.object({
+  latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
+  accuracy: z.number().nonnegative(), timestamp: z.number().finite(),
+}).strict();
+router.post('/geofence/ping', validateBody(PositionSchema), async (req, res, next) => {
+  try {
+    const result = await autoCheckoutService.observe(selfEmployeeId(req), req.user!.id, req.body);
+    if (result.checkedOutCount) clockedIn();
+    res.json({ success: true, data: result });
+  } catch (error) { next(error); }
+});
 router.post('/check-in', validateBody(CheckInSchema), async (req, res, next) => {
   try {
     const result = await selfAttendance.checkIn(selfEmployeeId(req), req.body);
@@ -73,14 +84,11 @@ router.get('/geofence-state', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);
-router.post('/records/:id/auto-checkout', validateBody(z.object({
-  latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
-  accuracy: z.number().nonnegative(), timestamp: z.number().finite(),
-}).strict()), async (req, res, next) => {
+router.post('/records/:id/auto-checkout', validateBody(PositionSchema), async (req, res, next) => {
   try {
     const result = await autoCheckoutService.run(new Date(), {
       ...req.body, employeeId: selfEmployeeId(req), recordId: req.params.id as string,
-    });
+    }, req.user!.id);
     if (result.checkedOutCount) clockedIn();
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
