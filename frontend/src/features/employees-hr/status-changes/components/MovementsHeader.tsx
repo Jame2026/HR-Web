@@ -45,6 +45,9 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
           <Button
             type="button"
             size="lg"
+            aria-label={$ui("Change Status")}
+            aria-expanded={showDropdown}
+            aria-haspopup="menu"
             onClick={() => setShowDropdown(!showDropdown)}
             className="min-w-[12.5rem] justify-between px-6 text-sm font-semibold shadow-sm"
           >
@@ -54,11 +57,13 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
 
           {showDropdown && (
             <div
+              role="menu"
               onClick={(e) => e.stopPropagation()}
               className="absolute right-0 top-full mt-2 w-56 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 font-sans"
             >
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setShowDropdown(false);
                   onOpenRecordModal();
@@ -71,6 +76,7 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
               {canManageSettings && (
                 <Link
                   to="/change-statuses/settings"
+                  role="menuitem"
                   onClick={() => {
                     setShowDropdown(false);
                     if (onOpenSettings) onOpenSettings();

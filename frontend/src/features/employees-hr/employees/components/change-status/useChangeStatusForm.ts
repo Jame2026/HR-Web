@@ -6,7 +6,7 @@ import type { BranchOption } from "./types";
 import { submitChangeStatus } from "./changeStatusSubmit";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { useChangeStatusMasterData } from "./useChangeStatusMasterData";
-import { useChangeStatusFields } from "./useChangeStatusFields";
+import { mergeRateItemSettings, useChangeStatusFields } from "./useChangeStatusFields";
 
 interface UseChangeStatusFormParams {
   isOpen: boolean;
@@ -39,7 +39,7 @@ export function useChangeStatusForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const empDropdownRef = useRef<HTMLDivElement>(null);
-  const fields = useChangeStatusFields();
+  const fields = useChangeStatusFields(isOpen);
   const {
     resetFields,
     setBu,
@@ -60,6 +60,7 @@ export function useChangeStatusForm({
     setSalaryAfterProbation,
     setSalaryAfterCurrency,
     setSalaryAfterFreq,
+    setRateItems,
   } = fields;
 
   const selectedEmployee = useMemo(
@@ -135,6 +136,11 @@ export function useChangeStatusForm({
     }
   }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq, fields.effectiveDate]);
 
+  useEffect(() => {
+    if (!isOpen || fields.rateItemsLoading) return;
+    setRateItems(mergeRateItemSettings(fields.rateItemSettings, selectedEmployee?.rate_items || []));
+  }, [isOpen, selectedEmployee, fields.rateItemSettings, fields.rateItemsLoading, setRateItems]);
+
   const filteredEmployees = useMemo(() => {
     const q = empSearchQuery.trim().toLowerCase();
     if (!q) return employees;
@@ -182,6 +188,7 @@ export function useChangeStatusForm({
         salaryAfterProbation: fields.salaryAfterProbation,
         salaryAfterCurrency: fields.salaryAfterCurrency,
         salaryAfterFreq: fields.salaryAfterFreq,
+        rateItems: fields.rateItems,
         remark: fields.remark,
         attachmentFile: fields.attachmentFile,
         allBuOptions: masterData.allBuOptions,

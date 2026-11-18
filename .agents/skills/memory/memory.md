@@ -794,6 +794,20 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - Added `scheduleTemplateTotals.ts` to calculate legacy defaults and prefer valid saved custom totals. `ScheduleTemplateTableRow.tsx` now displays saved totals, with calculated fallback values for older records. English and Khmer catalogue strings were added for the new controls and validation message.
 - Added `frontend/tests/schedule-template-editable-totals.test.mjs`; focused tests passed 3/3. Runtime verification produced calculated `2 / 5` and custom `4 / 26`; focused ESLint, frontend type-check, production Vite build, and targeted `git diff --check` passed. The build retained the existing PostCSS and chunk-size warnings. `npm run check:i18n` still fails on unrelated pre-existing missing catalogue entries elsewhere; none of the new schedule-template strings were reported.
 
+### 2026-11-17: Change Status rate label renamed
+
+- At the user's request, changed `Rate After Contract` to `Rate After Probation` only in the shared Change Status form component `frontend/src/features/employees-hr/employees/components/change-status/ChangeStatusContractFields.tsx`; the separate Add Employee contract label remains unchanged.
+- Added matching English and Khmer catalogue entries in `frontend/src/i18n/local/en/ui.ts` and `frontend/src/i18n/local/km/ui.ts`, and updated `frontend/tests/change-status-contract-info.test.mjs`.
+- Verification passed: 4/4 focused tests, focused ESLint, frontend type-check, production Vite build (3,007 modules), and targeted `git diff --check`. Existing PostCSS `from` and large-chunk warnings remain. `npm run check:i18n` still reports unrelated pre-existing missing catalogue entries and untranslated text elsewhere; the new Rate After Probation label was not reported.
+
+### 2026-11-18: Change Status rate items use setup data; global button focus ring refined
+
+- Added `RATE ITEM INFO` immediately after `CONTRACT INFO` in both create and edit Change Status forms by reusing `CompRateItemsSection.tsx`. The table supports editable amounts and remarks and submits them through movement history and employee profile updates (`changeStatusSubmit.ts`, `movementPayloadBuilder.ts`, and `editMovementService.ts`). Other movement workflows that do not supply rate items preserve existing values.
+- Replaced the initial hardcoded Change Status defaults after the user reported that setup data was not displayed. `useChangeStatusFields.ts` now uses `useEmployeeRateItems(isOpen)` and `mergeRateItemSettings(...)`: only active `/employees/rate-items` records are shown, ordered by `display_order`, with employee/movement amounts and remarks merged by normalized item name. Setup defaults are used when no saved override exists. Closed modals do not fetch; loading and no-active-item rows were added with English/Khmer text.
+- Changed the shared `frontend/src/shared/components/ui/button.tsx` keyboard focus ring from a 2px offset to zero offset, removing the doubled halo while retaining a visible 2px ring. This global style covers Employees and Change Status shared buttons.
+- Added `frontend/tests/change-status-rate-items.test.mjs` and extended `frontend/tests/employee-header-actions.test.mjs`. Verification passed: 12/12 combined focused tests, frontend type-check, focused ESLint for all affected source files, targeted `git diff --check`, and production Vite build (3,007 modules; existing PostCSS `from` and large-chunk warnings remain).
+- Installed-Chrome Playwright checks passed for the Employee three-dot dropdown and the Change Status header/modal. They verified mouse click without a focus halo, keyboard focus without an offset ring, dynamic setup-only rows, inactive-item exclusion, saved employee overrides, and editable amount/remark values using mocked APIs. No real movement or employee save was performed. Temporary QA files and screenshots were removed.
+
 ## Outstanding Issues and Blockers
 
 1. **SonarLint vs. Server Parity**: Resolve the mismatch between locally visible SonarLint findings and zero server API findings.

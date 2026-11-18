@@ -6,7 +6,7 @@ import type { EmployeeMovement } from "@/features/employees-hr/status-changes/ty
 import { saveMovementInfo } from "./editMovementService";
 import { toast } from "@/components/Toast";
 import { useChangeStatusMasterData } from "../../change-status/useChangeStatusMasterData";
-import { useChangeStatusFields } from "../../change-status/useChangeStatusFields";
+import { mergeRateItemSettings, useChangeStatusFields } from "../../change-status/useChangeStatusFields";
 
 interface UseEditMovementFormParams {
   open: boolean;
@@ -23,7 +23,7 @@ export function useEditMovementForm({
   onSaved,
   onClose,
 }: UseEditMovementFormParams) {
-  const fields = useChangeStatusFields();
+  const fields = useChangeStatusFields(open);
   const {
     setAttachmentFile,
     setStatusType,
@@ -46,6 +46,7 @@ export function useEditMovementForm({
     setSalaryAfterProbation,
     setSalaryAfterCurrency,
     setSalaryAfterFreq,
+    setRateItems,
     setRemark,
   } = fields;
   const [saving, setSaving] = useState<boolean>(false);
@@ -132,6 +133,14 @@ export function useEditMovementForm({
     setRemark(movement?.remarks || employee.contract_remark || "");
   }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setRemark, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq]);
 
+  useEffect(() => {
+    if (!open || fields.rateItemsLoading) return;
+    const savedItems = movement?.new_values?.rate_items?.length
+      ? movement.new_values.rate_items
+      : employee.rate_items || [];
+    setRateItems(mergeRateItemSettings(fields.rateItemSettings, savedItems));
+  }, [open, movement, employee.rate_items, fields.rateItemSettings, fields.rateItemsLoading, setRateItems]);
+
   const supervisorOptions = useMemo(() => {
     return allEmployees.filter((e) => e.id !== employee.id);
   }, [allEmployees, employee.id]);
@@ -165,6 +174,7 @@ export function useEditMovementForm({
         contractEndDate: fields.contractEndDate,
         salaryAfter: fields.salaryAfterProbation !== "" ? Number(fields.salaryAfterProbation) : null,
         salaryAfterFreq: fields.salaryAfterFreq || "Monthly",
+        rateItems: fields.rateItems,
         remarks: fields.remark,
         file: fields.attachmentFile,
       });

@@ -1,3 +1,5 @@
+import type { EmployeeRateItem } from "@/features/employees-hr/employees/types";
+
 export type MovementType =
   | "probation"
   | "pass_probation"
@@ -72,6 +74,7 @@ export interface MovementFormData {
   salary_freq?: string;
   salary_after?: number;
   salary_after_freq?: string;
+  rate_items?: EmployeeRateItem[];
   employee_type?: string;
   employee_level?: string;
 

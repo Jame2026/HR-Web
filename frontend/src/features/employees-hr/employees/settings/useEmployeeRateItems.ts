@@ -4,9 +4,9 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { EmployeeRateItemSetting } from "./types";
 
-export function useEmployeeRateItems() {
+export function useEmployeeRateItems(enabled = true) {
   const [rateItems, setRateItems] = useState<EmployeeRateItemSetting[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [saving, setSaving] = useState(false);
 
   const loadRateItems = useCallback(async () => {
@@ -23,8 +23,12 @@ export function useEmployeeRateItems() {
   }, []);
 
   useEffect(() => {
-    loadRateItems();
-  }, [loadRateItems]);
+    if (enabled) {
+      loadRateItems();
+    } else {
+      setLoading(false);
+    }
+  }, [enabled, loadRateItems]);
 
   const saveRateItem = useCallback(
     async (item: Partial<EmployeeRateItemSetting> & { name: string }): Promise<boolean> => {

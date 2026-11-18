@@ -5,11 +5,13 @@ import type { EmployeeRateItem } from "../../../types";
 interface CompRateItemsSectionProps {
   rateItems: EmployeeRateItem[];
   onRateItemChange: (idx: number, field: keyof EmployeeRateItem, value: any) => void;
+  loading?: boolean;
 }
 
 export const CompRateItemsSection = memo(function CompRateItemsSection({
   rateItems,
   onRateItemChange,
+  loading = false,
 }: CompRateItemsSectionProps) {
   const $ui = useAppUiText();
   return (
@@ -27,7 +29,17 @@ export const CompRateItemsSection = memo(function CompRateItemsSection({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {rateItems.map((item, idx) => (
+            {loading && (
+              <tr>
+                <td colSpan={4} className="py-6 px-4 text-center text-muted-foreground">{$ui("Loading...")}</td>
+              </tr>
+            )}
+            {!loading && rateItems.length === 0 && (
+              <tr>
+                <td colSpan={4} className="py-6 px-4 text-center text-muted-foreground">{$ui("No active rate items")}</td>
+              </tr>
+            )}
+            {!loading && rateItems.map((item, idx) => (
               <tr key={idx} className="hover:bg-accent transition-colors">
                 <td className="py-2 px-4 text-center text-foreground font-medium">
                   {idx + 1}
